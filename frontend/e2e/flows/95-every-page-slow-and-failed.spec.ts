@@ -57,7 +57,7 @@ const EXTRA = "a side block that is left out; the page's own subject is on scree
 /** The home page, and the copy of it at a set width. The grid has the «סינון» panel too; same decision as /producers below. */
 const HOME: Array<[read: RegExp, why: string]> = [
   [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
-  [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  [/^\/api\/producers\?facets$/, "the \"סינון\" numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
 ];
 
 /**
@@ -71,7 +71,7 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
     [/^\/api\/categories$/, FROM_SERVER],
     // Sapir, 27/12/2026, by delegating the decision («תחקור מה כדאי לעשות מאשרת מה שתחליט»): the «סינון»
     // numbers are left out when their read fails; every choice stays (lib/use-facet-counts.js). The list read itself still has to say it.
-    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+    [/^\/api\/producers\?facets$/, "the \"סינון\" numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
   ],
   "/producer/[id]": [
     // This address is not drawn by the server (the /[slug] page is). With one review or more the section says it failed, with a retry

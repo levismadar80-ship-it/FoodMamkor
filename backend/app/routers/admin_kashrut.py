@@ -153,7 +153,7 @@ def _turn_on(
             status_code=409,
             detail=api_error_detail(
                 "kashrut_needs_rabbinate",
-                "קודם מאשרים את התג «כשר מרבנות». בלעדיו אסור להציג את בית העסק ככשר.",
+                'קודם מאשרים את התג "כשר מרבנות". בלעדיו אסור להציג את בית העסק ככשר.',
             ),
         )
     apply_badge(producer, badge_code, expires_on, printed, now)
@@ -415,7 +415,7 @@ def revoke_kashrut_badge(
             status_code=409,
             detail=api_error_detail(
                 "kashrut_revoke_others_first",
-                "קודם מבטלים את שאר תגי הכשרות, ורק אז את «כשר מרבנות».",
+                'קודם מבטלים את שאר תגי הכשרות, ורק אז את "כשר מרבנות".',
             ),
         )
 

@@ -31,11 +31,11 @@ const VOCAB = {
 
 // Keys where the word is not about what a business pays. Each needs a reason.
 const OTHER_MEANING = {
-  "admin.help.topics.approved_actions.steps.3": "«מוחק לתמיד» — about deleting a business, not about price",
-  "filter_axes.free_delivery.subtext": "«חינם תמיד» — what the buyer pays for delivery, not what a business pays Mehamakor",
-  "help.words.business.cost": "search words for /help, never shown: someone types «מנוי» and finds the price answer",
-  "nav.opportunities": "«הזדמנויות» — the letters of «מנוי» sit inside the word; it is the tab name, not about price",
-  "search.offers.heading": "«הזדמנויות», the same word as the tab",
+  "admin.help.topics.approved_actions.steps.3": "\"מוחק לתמיד\" — about deleting a business, not about price",
+  "filter_axes.free_delivery.subtext": "\"חינם תמיד\" — what the buyer pays for delivery, not what a business pays Mehamakor",
+  "help.words.business.cost": "search words for /help, never shown: someone types \"מנוי\" and finds the price answer",
+  "nav.opportunities": "\"הזדמנויות\" — the letters of \"מנוי\" sit inside the word; it is the tab name, not about price",
+  "search.offers.heading": "\"הזדמנויות\", the same word as the tab",
 };
 
 // MEH-3180: what an owner under a written notice reads, and the admin who sends

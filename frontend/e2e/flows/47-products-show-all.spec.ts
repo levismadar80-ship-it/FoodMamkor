@@ -113,7 +113,7 @@ test.describe("MEH-3021 — long product list collapses", () => {
 
     const label = (await toggle.textContent())?.trim() ?? "";
     const m = label.match(/\d+/);
-    expect(m, `toggle label carries a count: «${label}»`).not.toBeNull();
+    expect(m, `toggle label carries a count: "${label}"`).not.toBeNull();
     const count = Number(m![0]);
     expect(label).toBe(showAll(count));
 

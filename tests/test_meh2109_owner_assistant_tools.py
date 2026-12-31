@@ -113,7 +113,7 @@ def test_a_change_is_a_preview_and_saves_nothing(db, monkeypatch):
         monkeypatch,
         [
             [_use("update_business_profile", {"short_description": NEW_SHORT})],
-            [_text("התיאור הקצר ישתנה מ«ישן» ל«" + NEW_SHORT + "».")],
+            [_text("התיאור הקצר ישתנה מ\"ישן\" ל\"" + NEW_SHORT + "».")],
         ],
     )
     out = _ask(db, user, "תשני את התיאור הקצר")
@@ -557,7 +557,7 @@ def test_hiding_a_home_address_gets_the_guide_that_covers_it(
     """Staging 29/12 (59f5f92c, 8da17da8): a right answer, the wrong guide."""
     user, _ = _owner(db)
     _scripted(
-        monkeypatch, [[_text("בשדה «דיוק» בוחרים «משוער».\n[מדריך: getting_found]")]]
+        monkeypatch, [[_text("בשדה \"דיוק\" בוחרים \"משוער\".\n[מדריך: getting_found]")]]
     )
     reply = _ask(db, user, question, locale=locale).reply
     assert reply.endswith(f"{_GUIDES}delivery-days")
@@ -602,7 +602,7 @@ def test_a_wrong_guide_link_in_the_words_is_corrected_with_the_tag(db, monkeypat
         [
             [
                 _text(
-                    f"הברקוד מחכה ב-{share}. עוד במדריך «{title}»: "
+                    f"הברקוד מחכה ב-{share}. עוד במדריך \"{title}\": "
                     f"{_GUIDES}self-check.\n[מדריך: self_check]"
                 )
             ]
@@ -610,7 +610,7 @@ def test_a_wrong_guide_link_in_the_words_is_corrected_with_the_tag(db, monkeypat
     )
     right = owner_guides._guides()["getting_found"]["title"]
     assert _ask(db, user, "איפה מורידים ברקוד לדוכן?").reply == (
-        f"הברקוד מחכה ב-{share}. עוד במדריך «{right}»: {_GUIDES}getting-found."
+        f"הברקוד מחכה ב-{share}. עוד במדריך \"{right}\": {_GUIDES}getting-found."
     )
 
 
@@ -783,8 +783,8 @@ def test_the_offline_line_is_in_her_questions_language(
 
 def test_a_tab_a_guide_names_carries_its_path():
     block = owner_guides.prompt_block(False)
-    assert "לשונית «הזמנות» (/producer/dashboard/orders)" in block
-    assert "לשונית «כלים» (/producer/dashboard/tools)" in block
+    assert "לשונית \"הזמנות\" (/producer/dashboard/orders)" in block
+    assert "לשונית \"כלים\" (/producer/dashboard/tools)" in block
 
 
 def test_a_tag_that_names_no_guide_is_dropped_without_a_link(db, monkeypatch):

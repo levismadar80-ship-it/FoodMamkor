@@ -196,6 +196,6 @@ describe("a refused save on the business edit page puts her where the mistake is
     expect(screen.queryByTestId("producer-save-locked")).toBeNull();
     fireEvent.click(place);
     expect(save).toBeDisabled();
-    expect(screen.getByTestId("producer-save-locked")).toHaveTextContent("סמנו למעלה, בחלק «סוג העסק»");
+    expect(screen.getByTestId("producer-save-locked")).toHaveTextContent("סמנו למעלה, בחלק \"סוג העסק\"");
   });
 });

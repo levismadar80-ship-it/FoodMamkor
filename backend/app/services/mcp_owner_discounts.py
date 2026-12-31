@@ -232,7 +232,7 @@ def tool_set_product_discount(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
             if k in arguments
         },
     }
-    action = f"Set a discount on product «{product.name}»"
+    action = f'Set a discount on product "{product.name}"'
     note = _SALE_NOTE if kind == "sale" else None
     return _run_discount_write(
         ctx, "set_product_discount", action, product, bound, change, arguments, note
@@ -256,7 +256,7 @@ def tool_remove_product_discount(ctx: Any, arguments: dict[str, Any]) -> dict[st
     kind = _kind_now(product)
     if kind is None and not _confirm_flag(arguments):
         raise ToolInputError("This product has no discount to remove.")
-    action = f"Remove the discount from product «{product.name}»"
+    action = f'Remove the discount from product "{product.name}"'
     note = _SALE_NOTE if kind == "sale" else None
     bound = {"product_id": str(product.id)}
     return _run_discount_write(

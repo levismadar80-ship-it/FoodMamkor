@@ -613,7 +613,7 @@ def record_no_show(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail(  # MEH-1943: names the «לא הגיע» button label
                 "rescue_no_show_too_early",
-                "אפשר לסמן «לא הגיע» רק אחרי שזמן האיסוף נגמר",
+                'אפשר לסמן "לא הגיע" רק אחרי שזמן האיסוף נגמר',
             ),
         )
     if order.status != "reserved":

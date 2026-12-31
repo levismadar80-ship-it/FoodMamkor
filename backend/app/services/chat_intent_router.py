@@ -84,7 +84,7 @@ ROUTER_PROMPT = (
     "Fill only filters the visitor asked for, in Hebrew where the filter is "
     "Hebrew. Never add a filter to be helpful, and never invent a category. "
     "query is only the food or the activity asked about, one to three Hebrew "
-    "words («חלה», «גבינת עיזים», «סדנת לחם»), never a whole sentence, a "
+    'words ("חלה", "גבינת עיזים", "סדנת לחם"), never a whole sentence, a '
     "person's name or a phone number. Use category only when the question "
     "names a whole category and no product."
 )
@@ -92,8 +92,8 @@ ROUTER_PROMPT = (
 ONE_BUSINESS_PROMPT = (
     "The visitor is now asking about one business whose facts are already "
     "known. Call a tool only when they ask for other or more businesses, or "
-    "for what the whole site has («מי עוד», «עוד מקום», «אצל מישהו אחר», "
-    "«באתר»). For anything else, delivery and products included, call no tool."
+    'for what the whole site has ("מי עוד", "עוד מקום", "אצל מישהו אחר", '
+    '"באתר"). For anything else, delivery and products included, call no tool.'
 )
 # Said only while the bags run (chat_public_tools.bags_on, MEH-2644).
 BAGS_PROMPT = (

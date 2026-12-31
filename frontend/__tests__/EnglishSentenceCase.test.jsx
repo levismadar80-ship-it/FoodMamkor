@@ -60,7 +60,7 @@ function strayCapitals(all) {
     const words = PHRASES.reduce((rest, name) => rest.replaceAll(name, "•"), text).trim().split(/[\s-]+/);
     if (words.length > LABEL_WORDS) return [];
     return words.filter((raw, i) => isStray(raw, words[i - 1]))
-      .map((raw) => `${key}: «${text}» (${wordOf(raw)})`);
+      .map((raw) => `${key}: "${text}" (${wordOf(raw)})`);
   });
 }
 

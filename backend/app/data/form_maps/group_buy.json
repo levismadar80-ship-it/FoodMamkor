@@ -23,7 +23,7 @@
      "units": ["משתתפים", "משתתפות", "מצטרפים", "מצטרפות", "אנשים", "משפחות", "רוכשים", "קונים", "הזמנות"],
      "prompt": "the most people who can join, only if the text gives that number; never the minimum"},
     {"key": "deadline_date", "type": "date", "ai": true,
-     "prompt": "the last day to join, YYYY-MM-DD; work out a weekday or «מחר» from today's date; null if not given"},
+     "prompt": "the last day to join, YYYY-MM-DD; work out a weekday or \"מחר\" from today's date; null if not given"},
     {"key": "deadline_time", "type": "time", "ai": true,
      "prompt": "the hour joining closes on that day, HH:MM in 24 hours; null if not given"},
     {"key": "city", "type": "city", "ai": true,

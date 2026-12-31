@@ -184,7 +184,7 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
-                "product_price_max_needs_min", "מחיר «עד» צריך גם מחיר «מ-»"
+                "product_price_max_needs_min", 'מחיר "עד" צריך גם מחיר "מ-"'
             ),
         )
     if new_min is not None and new_max is not None and new_max < new_min:
@@ -192,7 +192,7 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
             status_code=422,
             detail=api_error_detail(
                 "product_price_max_below_min",
-                "מחיר «עד» צריך להיות גדול או שווה למחיר «מ-»",
+                'מחיר "עד" צריך להיות גדול או שווה למחיר "מ-"',
             ),
         )
     # The season's two ends, checked as the row will be, like the price pair.

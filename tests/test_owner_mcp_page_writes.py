@@ -556,7 +556,7 @@ def test_a_price_range_low_end_above_the_high_end_is_refused_at_the_preview(clie
             {"product_id": str(shop.cheese.id), "price_min_ils": 150},
         )
     )
-    assert "«עד»" in message
+    assert "\"עד\"" in message
 
 
 def test_the_preview_shows_the_allergen_rules_of_the_save(client, db):

@@ -124,7 +124,7 @@ describe("/producer/dashboard/experiences/new (MEH-2249)", () => {
     expect(form).toHaveAttribute("data-initial-title", "סיור במטע");
     expect(form).toHaveAttribute("data-initial-date", "");
     expect(form).toHaveAttribute("data-initial-sessions", "[]");
-    expect(screen.getByTestId("duplicate-note")).toHaveTextContent("הפרטים הועתקו מ«סיור במטע». נשאר לבחור תאריך.");
+    expect(screen.getByTestId("duplicate-note")).toHaveTextContent("הפרטים הועתקו מ\"סיור במטע\". נשאר לבחור תאריך.");
     window.history.replaceState(null, "", "/");
   });
 

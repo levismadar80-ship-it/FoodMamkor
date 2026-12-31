@@ -36,7 +36,7 @@ const HOME_DIR = path.join(FRONTEND, "app", "[locale]", "home");
 function readAdr(md) {
   const lines = md.split("\n");
   const header = lines.findIndex((l) => /^\|\s*#\s*\|/.test(l) && /In code/.test(l));
-  if (header < 0) throw new Error("ADR-046: no section table with an «In code» column");
+  if (header < 0) throw new Error("ADR-046: no section table with an \"In code\" column");
   const cols = lines[header].split("|").map((c) => c.trim());
   const codeCol = cols.indexOf("In code");
   /** @type {{ row: string, names: string[] }[]} */
@@ -105,7 +105,7 @@ function compare({ rows, notSections }, rendered, readFile) {
   const listed = new Set(rows.flatMap((r) => r.names.map((n) => n.split(">")[0])));
   const shown = rendered.filter((n) => !notSections.includes(n));
   for (const n of shown) {
-    if (!listed.has(n)) problems.push(`HomeClient renders <${n}>, which ADR-046's table does not list: add it to the row for its place, or to «Not sections».`);
+    if (!listed.has(n)) problems.push(`HomeClient renders <${n}>, which ADR-046's table does not list: add it to the row for its place, or to "Not sections".`);
   }
   const expected = expectedOrder(rows);
   for (const n of expected) {

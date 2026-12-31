@@ -133,7 +133,7 @@ duplicate	2	הפיכה לתמונה ראשית
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
-duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
+duplicate	2	הפרטים הועתקו מ"{title}". נשאר לבחור תאריך.
 duplicate	2	הפרטים נשמרו בחנות שלכם.
 duplicate	2	הצגה במפה
 duplicate	2	הצטרפות לרשימת ההמתנה
@@ -225,6 +225,7 @@ duplicate	2	ליצירת קשר:
 duplicate	2	לכל בתי העסק ←
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למוצרים
+duplicate	2	למחוק את "{name}"?
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף

@@ -69,7 +69,7 @@ class SupervisorNamed(BaseModel):
         if len(re.findall(r"[א-תa-zA-Z]", name)) < 3:
             raise ValueError("צריך לכתוב את שם הגוף המשגיח")
         if _NOT_A_BODY.search(name):
-            raise ValueError("כותבים כאן רק את שם הגוף, בלי «כשר» ובלי קישור")
+            raise ValueError('כותבים כאן רק את שם הגוף, בלי "כשר" ובלי קישור')
         self.supervisor_name = name
         return self
 

@@ -155,7 +155,7 @@ test("«יציאה להפסקה» reveals the return-date input and «שמרו»
   // above a click→request round-trip, so a healthy run pays it only here, on the
   // "it did not happen" answer — the shape .claude/rules/testing.md prescribes.
   const posted = await expect.poll(() => posts.length, { timeout: 2_000 }).toBeGreaterThan(0).then(() => true).catch(() => false);
-  expect(posted, "«יציאה להפסקה» must not POST — «שמרו» is the only writer").toBe(false);
+  expect(posted, "\"יציאה להפסקה\" must not POST — \"שמרו\" is the only writer").toBe(false);
   // MEH-4467: «ביטול» closes the form and leaves the business open.
   await page.getByTestId("availability-pause-cancel").click();
   await expect(dateInput(page)).toHaveCount(0);

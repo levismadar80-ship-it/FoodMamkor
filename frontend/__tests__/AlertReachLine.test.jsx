@@ -52,7 +52,7 @@ describe("AlertReachLine", () => {
   it("explains the updates when nobody has signed up yet", () => {
     view({ new_product: 0 });
     const text = screen.getByTestId("alert-reach-line").textContent;
-    expect(text).toContain("«קבלת עדכונים»");
+    expect(text).toContain("\"קבלת עדכונים\"");
     expect(text).not.toMatch(/\d/);
   });
 
@@ -82,7 +82,7 @@ describe("AlertReachLine for an update (MEH-4467)", () => {
 
   it("nobody signed up: how it works, with no number", () => {
     const text = line(0, 0);
-    expect(text).toContain("«קבלת עדכונים»");
+    expect(text).toContain("\"קבלת עדכונים\"");
     expect(text).not.toMatch(/\d/);
   });
 

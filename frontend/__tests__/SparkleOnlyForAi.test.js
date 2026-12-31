@@ -31,7 +31,7 @@ const AI_FILES = {
   "components/owner-assistant/OwnerAssistantNudge.jsx": "the owner's AI assistant",
   "components/producer/AiAppearancesCard.jsx": "counts how often AI assistants showed the business",
   "app/[locale]/register/producer/steps/ImportEntry.jsx": "signup import: a menu photo or PDF is read with AI",
-  "app/[locale]/producer/[id]/components/BusinessQuickFind.jsx": "«ask» opens the business page's AI chat",
+  "app/[locale]/producer/[id]/components/BusinessQuickFind.jsx": "\"ask\" opens the business page's AI chat",
   "app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx": "the business page's AI chat",
   "app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx": "AI writes the description",
 };

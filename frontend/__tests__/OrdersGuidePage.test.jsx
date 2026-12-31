@@ -163,7 +163,7 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
 // will actually see: a value in the dashboard or the business page, or the
 // start of one («להזמנה» is the start of «להזמנה · 2 פריטים · 64 ₪»). A rename
 // there, with this page left behind, goes red here.
-const QUOTE = { he: /«([^»]+)»/g, en: /“([^”]+)”/g };
+const QUOTE = { he: /"([^"]+)"/g, en: /“([^”]+)”/g };
 // Quoted, but not a label on a screen: the signature of our own messages.
 const NOT_A_LABEL = { he: ["צוות מהמקור"], en: ["the Mehamakor team"] };
 

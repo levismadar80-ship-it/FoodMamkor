@@ -480,7 +480,7 @@ test.describe("review checklist", () => {
     await expect(dialog).toContainText("נשארו 5 סעיפים לא מסומנים ברשימת הבדיקה. לאשר בכל זאת?");
     await dialog.getByRole("button", { name: "חזרה לבדיקה" }).click();
     await expect(dialog).toHaveCount(0);
-    await expectNoPost(writes, "/approve", "«חזרה לבדיקה» must not approve");
+    await expectNoPost(writes, "/approve", "\"חזרה לבדיקה\" must not approve");
     await approveBtn(page, "ממתין לבדיקה").click();
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
@@ -488,7 +488,7 @@ test.describe("review checklist", () => {
     await expectNoPost(writes, "/approve", "Escape must not approve");
     await approveBtn(page, "ממתין לבדיקה").click();
     await dialog.getByRole("button", { name: "אשרי בכל זאת" }).click();
-    await expect.poll(() => posts(writes, "/approve").length, { message: "«אשרי בכל זאת» never approved" }).toBe(1);
+    await expect.poll(() => posts(writes, "/approve").length, { message: "\"אשרי בכל זאת\" never approved" }).toBe(1);
     expect(posts(writes, "/approve")[0].url).toBe("/admin/producers/304/approve");
     await expect(page.getByText("העסק אושר")).toBeVisible();
   });

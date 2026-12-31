@@ -153,7 +153,7 @@ def _check_all_named(
     if forgotten:
         raise ToolInputError(
             "These sections are missing from the list: "
-            + ", ".join(f"«{n}»" for n in forgotten)
+            + ", ".join(f'"{n}"' for n in forgotten)
             + ". Send every section in order, or name one in remove."
         )
 
@@ -177,7 +177,7 @@ def _removal_effect(now: list[dict[str, Any]], removed: set[str]) -> str | None:
     text = "The products of a removed section stay on the page, in no section."
     timed = [s for s in now if s["section_id"] in removed and s["served_from"]]
     if timed:
-        names = ", ".join(f"«{s['name']}»" for s in timed)
+        names = ", ".join(f'"{s["name"]}"' for s in timed)
         text += f" The serving hours of {names} go too."
     return text
 
@@ -350,7 +350,7 @@ def _products_to_section(
     into = names.get(group_id)
     args = {"product_ids": [str(i) for i in ids], "section_id": group_id}
     action = (
-        f"Move products to the section «{into}»"
+        f'Move products to the section "{into}"'
         if into
         else "Take products out of their section"
     )

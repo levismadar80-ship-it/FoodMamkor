@@ -140,7 +140,7 @@ class TestEachKind:
             row.producer_id,
             row.target_title,
         ) == (kind, item.id, producer.id, TITLES[kind])
-        assert notify.call_args.kwargs["item"] == f"{NOUNS[kind]} «{TITLES[kind]}»"
+        assert notify.call_args.kwargs["item"] == f"{NOUNS[kind]} \"{TITLES[kind]}\""
 
     def test_a_second_report_is_409_in_hebrew(self, client, db, kind):
         producer = _business(db)
@@ -285,9 +285,9 @@ def test_the_admin_email_names_the_item(monkeypatch):
     sent = []
     monkeypatch.setattr(settings, "admin_email", "admin@example.com")
     monkeypatch.setattr(rn, "send_email", lambda *a, **k: sent.append(a))
-    rn.notify_admin_new_report("משק", "פוגעני", 2, item="מתכון «עוגה\nמזויפת»")
+    rn.notify_admin_new_report("משק", "פוגעני", 2, item="מתכון \"עוגה\nמזויפת\"")
     body = sent[0][2]
-    assert body.startswith("דיווח חדש על מתכון «עוגה מזויפת» של בית העסק משק.\n")
+    assert body.startswith("דיווח חדש על מתכון \"עוגה מזויפת\" של בית העסק משק.\n")
 
 
 def test_a_reported_item_that_is_hidden_later_answers_404_not_409(client, db):

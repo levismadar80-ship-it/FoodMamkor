@@ -84,7 +84,7 @@ const EDIT_PAGE = /producer\/dashboard\/edit/;
 // Cards that do not report dirty to the page: no banner, nothing to wait for.
 const SAVE_EXEMPT = {
   "dashboard-locations.spec.ts": "LocationsEditor.jsx never calls reportDirty — no unsaved banner mounts",
-  "dashboard-products.spec.ts": "the product form («שמרו שינויים») is not a reportDirty card — no unsaved banner mounts",
+  "dashboard-products.spec.ts": "the product form (\"שמרו שינויים\") is not a reportDirty card — no unsaved banner mounts",
 };
 
 function saveClickOffenders(file, src) {

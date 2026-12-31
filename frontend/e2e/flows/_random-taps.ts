@@ -252,7 +252,7 @@ export async function randomWalk(
       const errors = [...newHydration(), ...reported().filter((e) => !isHydration(e))];
       if (state === "ok" && errors.length === 0) continue;
       walk.problems = [...(state === "ok" ? [] : [state]), ...errors].map(
-        (p) => `${p}\n  on ${page.url()}, seed «${o.seed}», after:\n  ${walk.steps.slice(-6).join("\n  ")}`,
+        (p) => `${p}\n  on ${page.url()}, seed "${o.seed}", after:\n  ${walk.steps.slice(-6).join("\n  ")}`,
       );
       return walk;
     }

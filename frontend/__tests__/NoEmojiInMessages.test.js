@@ -99,7 +99,7 @@ describe("MEH-1661 Emoji LOCK — messages files", () => {
           `Un-exempted emoji in ${file}:\n${offenders.join("\n")}\n` +
             "UI strings must not carry emoji (MEH-1661 / Emoji LOCK v2). " +
             "Remove the emoji. An exemption needs Sapir's explicit word " +
-            "(docs/STANDING_RULES.md «No emoji, ever»)."
+            "(docs/STANDING_RULES.md \"No emoji, ever\")."
         ).toEqual([]);
       });
 

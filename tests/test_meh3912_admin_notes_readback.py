@@ -16,7 +16,7 @@ import uuid
 from app.schemas.schemas import ProducerDetailOut, ProducerListOut, ProducerOwnerOut
 from tests.conftest import auth_header, make_producer, make_user
 
-NOTE = "מקורות: קבוצת וואטסאפ «עוגות מהיום להיום», תפריט מ-26/11"
+NOTE = "מקורות: קבוצת וואטסאפ \"עוגות מהיום להיום\", תפריט מ-26/11"
 
 
 def _admin(db):

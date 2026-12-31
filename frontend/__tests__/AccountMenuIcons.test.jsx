@@ -139,10 +139,10 @@ describe("account menu icons — one map for both menus (MEH-4315)", () => {
       let shared = 0;
       for (const row of rows) {
         const label = row.textContent.trim();
-        expect(iconOf(row), `desktop row «${label}» has no icon`).not.toBeNull();
+        expect(iconOf(row), `desktop row "${label}" has no icon`).not.toBeNull();
         if (phone.has(label)) {
           shared += 1;
-          expect(iconOf(row), `«${label}»`).toBe(phone.get(label));
+          expect(iconOf(row), `"${label}"`).toBe(phone.get(label));
         }
       }
       // favorites, settings, logout at least (+ dashboard / admin by role)

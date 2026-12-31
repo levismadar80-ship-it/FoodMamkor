@@ -163,7 +163,7 @@ async function startAdding(page: Page, city: string): Promise<void> {
   const cityBox = form(page).getByTestId("location-city-field").getByRole("combobox");
   await cityBox.fill(city);
   const option = page.getByRole("option", { name: city, exact: true });
-  await expect(option, `control: «${city}» never appeared in the city list`).toBeVisible();
+  await expect(option, `control: "${city}" never appeared in the city list`).toBeVisible();
   await option.click();
 }
 

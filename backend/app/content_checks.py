@@ -219,7 +219,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "packaging_stamp_url packaging_supervisor",
             "the kashrut stamp on the package (MEH-4254): public only once the "
-            "admin approved it; the supervisor text refuses the word «כשר»",
+            'admin approved it; the supervisor text refuses the word "כשר"',
         ),
     ),
     "PUT /producers/me/products/{product_id}": (
@@ -229,7 +229,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "packaging_stamp_url packaging_supervisor",
             "the kashrut stamp on the package (MEH-4254): public only once the "
-            "admin approved it; the supervisor text refuses the word «כשר»",
+            'admin approved it; the supervisor text refuses the word "כשר"',
         ),
     ),
     "POST /producers/me/menu-import/publish": (
@@ -262,7 +262,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "products.packaging_stamp_url products.packaging_supervisor",
             "the kashrut stamp on the package (MEH-4254): public only once the "
-            "admin approved it; the supervisor text refuses the word «כשר»",
+            'admin approved it; the supervisor text refuses the word "כשר"',
         ),
     ),
     "POST /producers/me/menu-import/read": (
@@ -339,7 +339,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
     ),
     "PUT /producers/me/rescue/typical-items": (
-        d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
+        d("ai_text", "items", '"בדרך כלל: …" on the public bag page', LIST_CHECK),
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
     # Refs MEH-4069: the buyer's own cart, kept for the reminder email.

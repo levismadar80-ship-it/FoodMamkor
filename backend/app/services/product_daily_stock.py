@@ -65,7 +65,7 @@ def sold_out_detail(name: str) -> dict[str, Any]:
     """409: nothing left of «name» on the slot's day."""
     return api_error_detail(
         "order_product_sold_out",
-        "«{name}» אזל ליום שנבחר. אפשר לבחור יום אחר או להסיר אותו מההזמנה",
+        '"{name}" אזל ליום שנבחר. אפשר לבחור יום אחר או להסיר אותו מההזמנה',
         name=name,
     )
 
@@ -74,7 +74,7 @@ def only_left_detail(name: str, left: int) -> dict[str, Any]:
     """409: fewer left of «name» on the slot's day than the order asks for."""
     return api_error_detail(
         "order_product_only_left",
-        "מ«{name}» אפשר להזמין עד {left} ליום שנבחר. צריך להקטין כמות או לבחור יום אחר",
+        'מ"{name}" אפשר להזמין עד {left} ליום שנבחר. צריך להקטין כמות או לבחור יום אחר',
         name=name,
         left=left,
     )
@@ -320,7 +320,7 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                 status_code=status.HTTP_409_CONFLICT,
                 detail=api_error_detail(
                     "order_below_product_min",
-                    "את «{name}» מזמינים לפחות {least}, ובהזמנה יש {qty}",
+                    'את "{name}" מזמינים לפחות {least}, ובהזמנה יש {qty}',
                     name=str(product.name),
                     least=_quantity_words(least, product.price_unit),
                     qty=_quantity_words(qty, product.price_unit),
@@ -331,7 +331,7 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                 status_code=status.HTTP_409_CONFLICT,
                 detail=api_error_detail(
                     "order_off_product_step",
-                    "את «{name}» מזמינים בכפולות של {step}, ובהזמנה יש {qty}",
+                    'את "{name}" מזמינים בכפולות של {step}, ובהזמנה יש {qty}',
                     name=str(product.name),
                     step=_quantity_words(step, product.price_unit),
                     qty=_quantity_words(qty, product.price_unit),

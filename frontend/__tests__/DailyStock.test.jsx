@@ -341,7 +341,7 @@ describe("«מה להכין» from the server", () => {
     await act(async () => {
       render(wrap(<OrderPrepList orders={[]} />));
     });
-    expect(screen.getByTestId("orders-prep-failed").textContent).toContain("לא הצלחנו לטעון את «מה להכין».");
+    expect(screen.getByTestId("orders-prep-failed").textContent).toContain("לא הצלחנו לטעון את \"מה להכין\".");
     api.get.mockResolvedValueOnce({ data: { days: [{ day: FRI, lines: [prepLine()] }] } });
     await act(async () => fireEvent.click(screen.getByTestId("orders-prep-retry")));
     expect(screen.queryByTestId("orders-prep-failed")).toBeNull();

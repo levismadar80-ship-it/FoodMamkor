@@ -126,7 +126,7 @@ for (const route of ["/", "/producers", "/events"] as const) {
     await page.setViewportSize({ width: 1280, height: 665 });
     await page.goto(route);
     const trigger = page.locator('[data-testid="home-filters-button"]:visible, [data-testid="header-filters-button"]:visible').first();
-    await hydrated(trigger, `${route} «סינון»`);
+    await hydrated(trigger, `${route} "סינון"`);
     await expect(trigger).toBeInViewport();
     await trigger.click();
     const panel = page.locator("#filter-sheet-panel");
@@ -150,7 +150,7 @@ for (const route of ["/producers", "/events"] as const) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(route);
     const trigger = page.locator('[data-testid="header-filters-button"]:visible');
-    await hydrated(trigger, `${route} «סינון»`);
+    await hydrated(trigger, `${route} "סינון"`);
     await page.addStyleTag({ content: "header { contain: layout inline-size style !important; }" });
     await expect(trigger).toBeInViewport();
     await trigger.click();

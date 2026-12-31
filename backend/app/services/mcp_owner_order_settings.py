@@ -168,7 +168,7 @@ def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> lis
     if orders_stopped(ctx.db, producer.id):
         reasons.append(
             "Paid orders are stopped until the owner approves the payment terms "
-            "in the dashboard, on the page «המסלול שלכם»."
+            'in the dashboard, on the page "המסלול שלכם".'
         )
     if not reasons and not takes_orders(producer, order_settings(ctx.db, producer.id)):
         reasons.append(

@@ -84,7 +84,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "availability_state": (
             "accepting_orders, or a pause/vacation state shown on the page."
         ),
-        "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
+        "vacation_until": 'Date she is back (YYYY-MM-DD); null on a pause = "סגור זמנית" (temporarily closed).',
         "opening_hours": "Opening hours as she wrote them (Hebrew free text); null = not stated.",
         **_ORDER_WINDOW,
         "special_hours": ("Dates with their own order hours (holidays). Empty = none."),
@@ -149,7 +149,7 @@ _PAGE_STATE: Docs = {
 }
 _AVAILABILITY: Docs = {
     "state": "accepting_orders, or on_vacation (a break shown on the page).",
-    "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
+    "vacation_until": 'Date she is back (YYYY-MM-DD); null on a pause = "סגור זמנית" (temporarily closed).',
 }
 
 
@@ -1244,7 +1244,7 @@ OUTPUT_DOCS["get_month_summary"] = {
     "received_by_method[].payments": "How many payments.",
     "received_by_method[].total": "Their sum.",
     "cost": "Her cost, only of orders where she entered it. null: she entered none.",
-    "left": "What she earned after that cost, only of those orders. In Hebrew: «כמה הרווחתם אחרי עלות המוצרים», not «נשאר». null: no cost entered.",
+    "left": 'What she earned after that cost, only of those orders. In Hebrew: "כמה הרווחתם אחרי עלות המוצרים", not "נשאר". null: no cost entered.',
     "orders_without_cost": "Orders missing from cost and left because a product has no cost. Say so when it is not 0.",
     "top_products": "Up to five products that brought the most money.",
     "top_products[].name": "The product.",

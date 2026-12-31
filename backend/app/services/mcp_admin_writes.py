@@ -581,7 +581,7 @@ def admin_update_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         return _admin_preview(
             ctx,
             tool,
-            f"Update lead «{lead.name}»",
+            f'Update lead "{lead.name}"',
             bound,
             before,
             after,
@@ -619,7 +619,7 @@ def admin_create_prefill_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         return _admin_preview(
             ctx,
             tool,
-            f"Make a new prefill link for «{lead.name}» "
+            f'Make a new prefill link for "{lead.name}" '
             f"(valid {PREFILL_TTL_DAYS} days; an older link stops working)",
             bound,
             before,
@@ -755,7 +755,7 @@ def admin_update_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
         return _admin_preview(
             ctx,
             tool,
-            f"Edit the draft «{producer.name}»",
+            f'Edit the draft "{producer.name}"',
             bound,
             before,
             after,

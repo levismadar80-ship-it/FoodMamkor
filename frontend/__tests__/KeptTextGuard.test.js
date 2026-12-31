@@ -72,7 +72,7 @@ describe("KeptTextGuard", () => {
 
   it("every window with a text field keeps the text", () => {
     const bad = files.filter((f) => losesText(f.src) && !(f.rel in NO_DRAFT)).map((f) => f.rel);
-    expect(bad, "use useKeptDraft (lib/use-kept-draft.js), see docs/DESIGN.md «Typed text is never lost»").toEqual([]);
+    expect(bad, "use useKeptDraft (lib/use-kept-draft.js), see docs/DESIGN.md \"Typed text is never lost\"").toEqual([]);
   });
 
   it("no stale line in NO_DRAFT", () => {

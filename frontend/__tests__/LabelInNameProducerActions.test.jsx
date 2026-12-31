@@ -54,7 +54,7 @@ function expectLabelInName(btn) {
   expect(visible.length, "button has visible text").toBeGreaterThan(0);
   const name = btn.getAttribute("aria-label") ?? visible;
   // Starts-with is the WCAG 2.5.3 best practice (and implies contains).
-  expect(name.startsWith(visible), `name «${name}» must start with visible «${visible}»`).toBe(true);
+  expect(name.startsWith(visible), `name "${name}" must start with visible "${visible}"`).toBe(true);
 }
 
 describe("Label in Name — producer header actions (WCAG 2.5.3)", () => {

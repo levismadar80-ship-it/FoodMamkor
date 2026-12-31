@@ -111,7 +111,7 @@ INVALID_TRANSITION_DETAIL: Final = api_error_detail(
 # MEH-1943: names two buttons, so the copy lives in he.json.
 READY_NOT_FOR_DELIVERY_DETAIL: Final = api_error_detail(
     "order_ready_not_for_delivery",
-    "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסרה ללקוח».",
+    'בהזמנה במשלוח אין שלב "מוכנה לאיסוף". כשההזמנה נמסרה, לוחצים "נמסרה ללקוח".',
 )
 ACTOR_NOT_ALLOWED_DETAIL: Final = api_error_detail(
     "order_move_not_allowed", "אין הרשאה לבצע את הפעולה הזאת בהזמנה"

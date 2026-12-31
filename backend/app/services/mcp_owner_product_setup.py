@@ -403,13 +403,13 @@ def _refuse_impossible_settings(
 ) -> None:
     """What the dashboard would skip in silence is said here instead."""
     if fields.get("is_orderable"):
-        bare = [f"«{p.name}»" for p in products if p.price_min is None]
+        bare = [f'"{p.name}"' for p in products if p.price_min is None]
         if bare:
             raise ToolInputError(
                 f"Needs a price before it can be ordered: {', '.join(bare)}"
             )
     if fields.get("ships"):
-        alcohol = [f"«{p.name}»" for p in products if p.contains_alcohol]
+        alcohol = [f'"{p.name}"' for p in products if p.contains_alcohol]
         if alcohol:
             raise ToolInputError(f"Alcohol cannot be shipped: {', '.join(alcohol)}")
 
@@ -545,12 +545,12 @@ def _sizes_effect(
 ) -> str | None:
     """What a removed or renamed size takes with it."""
     kept = {row["size_id"] for row in after}
-    gone = [f"«{s['name']}»" for s in before if s["size_id"] not in kept]
+    gone = [f'"{s["name"]}"' for s in before if s["size_id"] not in kept]
     says = [f"These sizes are removed: {', '.join(gone)}. {_KEEPS}"] if gone else []
     # An add-on's price for a size is kept by the size's name.
     names = {_size_key(s["name"]) for s in after}
     lost = {
-        f"«{option['name']}» ({size})"
+        f'"{option["name"]}" ({size})'
         for group in product_options.dish_groups(product)
         for option in group["options"]
         for size in option["size_prices"]
@@ -589,7 +589,7 @@ def tool_set_product_sizes(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
         return before, after, body, {"product_id": str(product.id), "sizes": after}
 
     before, after, body, args = plan()
-    action = f"Set the sizes of «{product.name}»"
+    action = f'Set the sizes of "{product.name}"'
     if not _confirm_flag(arguments):
         with _refusals():
             if after:
@@ -862,7 +862,7 @@ def tool_save_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     product_ids = _group_products(arguments)
     now = _group_now(ctx, group_id) if group_id else None
     plan = _group_plan(ctx, arguments, product_ids, now)
-    action = f"{'Change' if now else 'Add'} the add-on group «{plan.body.name}»"
+    action = f'{"Change" if now else "Add"} the add-on group "{plan.body.name}"'
     if not _confirm_flag(arguments):
         after = _group_attempt(ctx, group_id, plan.body, product_ids)
         return _group_preview(ctx, action, plan, after, sent)
@@ -948,7 +948,7 @@ def tool_set_addon_stock(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     before = {"name": option["name"], "in_stock": option["in_stock"]}
     after = {**before, "in_stock": in_stock}
     tool = "set_addon_stock"
-    action = f"Mark «{option['name']}» {'in stock' if in_stock else 'out of stock'}"
+    action = f'Mark "{option["name"]}" {"in stock" if in_stock else "out of stock"}'
     products = len(now["product_ids"])
     if not _confirm_flag(arguments):
         preview = _page_preview(ctx, tool, action, args, before, after)
@@ -984,7 +984,7 @@ def tool_delete_addon_group(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     )
     args = {"group_id": str(group.id)}
     tool = "delete_addon_group"
-    action = f"Delete the add-on group «{before['name']}»"
+    action = f'Delete the add-on group "{before["name"]}"'
     if not _confirm_flag(arguments):
         preview = _page_preview(
             ctx, tool, action, args, {"group": before}, {"group": None}
@@ -1163,7 +1163,7 @@ PRODUCT_SETUP_TOOLS: list[dict[str, Any]] = [
         "name": "list_addon_groups",
         "title": "My add-on groups",
         "description": (
-            "Her groups of add-ons (sauces, toppings, «without…»): the "
+            'Her groups of add-ons (sauces, toppings, "without…"): the '
             "options with prices and ids, how many a customer picks, and "
             "which products use each group."
         ),

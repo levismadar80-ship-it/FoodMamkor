@@ -45,7 +45,7 @@ _NO_BUSINESS = api_error_detail("business_not_found", "בית עסק לא נמצ
 # DRAFT copy, pending Sapir's word-for-word approval (rule 22).
 _CANNOT_SAVE = api_error_detail(
     "holiday_hours_cannot_save",
-    "לא הצלחנו לשמור את שעות החג אוטומטית. אפשר לעדכן אותן ב«שעות אחרות».",
+    'לא הצלחנו לשמור את שעות החג אוטומטית. אפשר לעדכן אותן ב"שעות אחרות".',
 )
 
 

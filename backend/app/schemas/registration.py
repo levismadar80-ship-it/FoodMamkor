@@ -550,7 +550,7 @@ class ProducerRegister(_StorableText):
         if not has_location_way(self):
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
-            raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
+            raise ValueError('"בתיאום מראש" מסמנים רק כשיש מקום שהלקוחות מגיעים אליו')
         if self.delivery_nationwide and len(self.delivery_cities) > 0:
             raise ValueError("לא ניתן לבחור גם משלוחים לכל הארץ וגם ערים ספציפיות")
         if self.delivery_nationwide and not self.offers_delivery:

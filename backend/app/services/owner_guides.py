@@ -100,7 +100,7 @@ def _offered_guides(rescue_on: bool) -> list[dict[str, str]]:
 
 
 _TAB_PATHS = {name: path for _, path, name, _ in SECTIONS}
-_TAB = re.compile(r"לשונית «([^»]+)»")
+_TAB = re.compile(r'לשונית "([^"]+)"')
 
 
 def _tabs_with_paths(text: str) -> str:
@@ -118,7 +118,7 @@ def _tabs_with_paths(text: str) -> str:
 # What a guide covers and its title does not say.
 _ALSO = {
     "getting_found": "גם: כרטיס QR (ברקוד) להדפסה לדוכן, לאריזה ולמשלוח",
-    "delivery_days": "גם: איך מסתירים את הכתובת המדויקת של העסק («דיוק: משוער»)",
+    "delivery_days": 'גם: איך מסתירים את הכתובת המדויקת של העסק ("דיוק: משוער")',
 }
 
 

@@ -110,7 +110,7 @@ describe("OrderSheet — lead days", () => {
   it("too soon for every slot: names the product and its lead, offers to remove it", () => {
     renderSheet([product(BREAD, "חלה", { lead_days: 3 }), product(JAM, "ריבה")], { [BREAD]: 1, [JAM]: 1 });
     expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
-    expect(screen.getByTestId("order-sheet-day-conflict").textContent).toContain("«חלה» צריך להזמין לפחות 3 ימים מראש");
+    expect(screen.getByTestId("order-sheet-day-conflict").textContent).toContain("\"חלה\" צריך להזמין לפחות 3 ימים מראש");
     expect(screen.getByTestId("order-sheet-day-conflict-remove")).toBeTruthy();
   });
 });

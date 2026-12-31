@@ -90,7 +90,7 @@ describe("ChecklistSettings", () => {
 
   it("withdraws the confirmation when an item is reordered", async () => {
     await renderSaved();
-    fireEvent.click(screen.getByLabelText("הורידי את «פרטים בסיסיים»"));
+    fireEvent.click(screen.getByLabelText("הורידי את \"פרטים בסיסיים\""));
     expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
   });
 

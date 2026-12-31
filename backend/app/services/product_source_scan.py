@@ -194,7 +194,7 @@ def case_line(c: Case) -> str:
     seen: list[str] = []
     if c.products:
         products = sorted(c.products)
-        named = ", ".join(f"«{_digest_name(p)}»" for p in products[:MAX_PRODUCTS_NAMED])
+        named = ", ".join(f'"{_digest_name(p)}"' for p in products[:MAX_PRODUCTS_NAMED])
         more = len(c.products) - MAX_PRODUCTS_NAMED
         if len(c.products) == 1:
             seen.append(f"המוצר {named} מזכיר את {maker}")
@@ -204,11 +204,11 @@ def case_line(c: Case) -> str:
     if c.in_description:
         seen.append(f"התיאור של {seller} מזכיר את {maker}")
     if c.in_partner_list:
-        seen.append(f"{maker} כתב ב«נמכר גם דרך» את {seller}")
+        seen.append(f'{maker} כתב ב"נמכר גם דרך" את {seller}')
     evidence = "; ".join(seen) + (f" ({how})" if how and not c.in_partner_list else "")
     return (
         f"כדאי לבדוק אם {seller} מוכר מוצרים של {maker}: {evidence}. "
-        f"אם כן, אפשר לקשר אותם בשורה «מבית» בעמוד העריכה של {seller}."
+        f'אם כן, אפשר לקשר אותם בשורה "מבית" בעמוד העריכה של {seller}.'
     )
 
 

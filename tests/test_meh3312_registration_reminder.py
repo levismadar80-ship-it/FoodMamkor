@@ -182,8 +182,8 @@ def test_reminder_copy(monkeypatch):
         ),
     )
     _to, subject, body = out[0][:3]
-    assert subject == "תזכורת: «יום פתוח» מחר"
-    assert "מחכים לכם מחר ב«יום פתוח»." in body
+    assert subject == "תזכורת: \"יום פתוח\" מחר"
+    assert "מחכים לכם מחר ב\"יום פתוח\"." in body
     assert "מתי: 17.11.2026, 10:00" in body
     assert "לבטל" not in body  # MEH-4337: no invitation, only the link
     assert "ביטול ההרשמה: https://mehamakor.co.il/registration/t" in body

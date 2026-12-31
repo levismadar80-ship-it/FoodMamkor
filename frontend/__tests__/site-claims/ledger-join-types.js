@@ -24,14 +24,14 @@ const C11 = { says: "the day sheet shows what to pack and who collects", check: 
 const C12 = { says: "a weekly order starts one repeat", check: "pytest:tests/test_meh3933_order_repeats.py::test_an_order_with_every_week_starts_one_repeat" };
 const C13 = { says: "and next week's order is made without the customer", check: "pytest:tests/test_meh3933_order_repeats.py::test_when_due_one_order_is_made_and_a_second_run_makes_none" };
 const C14 = { says: "each place shows its own hours", check: "pytest:tests/test_meh4198_point_schedule.py::test_each_point_shows_its_own_hours_or_the_shared_week" };
-const C15 = { says: "the button shows when the owner marks the product out", check: "vitest:__tests__/RestockControl.test.jsx::marked out by the owner: «לעדכן אותי» instead of «הוספה»" };
+const C15 = { says: "the button shows when the owner marks the product out", check: "vitest:__tests__/RestockControl.test.jsx::marked out by the owner: \"לעדכן אותי\" instead of \"הוספה\"" };
 const C16 = { says: "each area has its days, minimum and cost", check: "pytest:tests/test_meh3484_delivery_zones.py::test_a_zone_gives_its_cities_its_days_minimum_fee_and_threshold" };
 const C17 = { says: "the page shows them per city", check: "pytest:tests/test_meh3484_delivery_zones.py::test_the_public_page_shows_each_citys_days_zone_and_threshold" };
 const C18 = { says: "a customer checks a town and gets day and minimum", check: "vitest:__tests__/DeliveryChecker.test.jsx::state 3 — yes with details: day + minimum on the secondary line" };
 const C19 = { says: "a group that ends below its minimum is closed", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_open_group_past_deadline_is_cancelled_and_each_participant_mailed" };
 const C20 = { says: "the owner writes the shops and the page shows them", check: "pytest:tests/test_meh3977_partner_stores_api.py::test_owner_put_writes_partner_stores_and_page_shows_them" };
 const C21 = { says: "each unit has its own label", check: "vitest:__tests__/ProductPriceUnit.test.jsx::every unit has a Hebrew and an English label" };
-const C26 = { says: "and the customer sees the price per unit", check: "vitest:__tests__/ProductPriceUnit.test.jsx::a range per kg keeps the range and adds «לק״ג»" };
+const C26 = { says: "and the customer sees the price per unit", check: "vitest:__tests__/ProductPriceUnit.test.jsx::a range per kg keeps the range and adds \"לק״ג\"" };
 const C22 = { says: "a photo of the price list is read into rows to check", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" };
 const C23 = { says: "and become products after the owner checks them", check: "pytest:tests/test_meh3430_menu_import.py::test_publish_creates_products_for_this_business_only" };
 const C24 = { says: "a time sooner than the owner's notice is not offered", check: "pytest:tests/test_meh3262_order_windows.py::test_a_slot_closer_than_the_lead_time_is_not_offered" };
@@ -47,7 +47,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.bakery.intro": {
     sha: "ce8bba640eb7",
-    claims: [C1, { says: "opening hours show on the page", check: "vitest:__tests__/ProducerHoursSection.test.jsx::store hours with no location: the «שעות» section renders and the location section does not" }, C2, C3],
+    claims: [C1, { says: "opening hours show on the page", check: "vitest:__tests__/ProducerHoursSection.test.jsx::store hours with no location: the \"שעות\" section renders and the location section does not" }, C2, C3],
   },
   "join_types.bakery.list_heading": {
     sha: "67403ea1f679",
@@ -99,7 +99,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.bakery.screen_alt": {
     sha: "df41de5a6480",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.cakes.h1": {
     sha: "d8802e3049fe",
@@ -159,7 +159,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.cakes.screen_alt": {
     sha: "774081a66eb3",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.cooked.h1": {
     sha: "f04ac15ffd84",
@@ -219,7 +219,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.cooked.screen_alt": {
     sha: "2af7facb9ef1",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.cooked.screen_note": {
     sha: "46f7dfff2778",
@@ -283,7 +283,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.dairy_eggs.screen_alt": {
     sha: "19273d953eae",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.farm.h1": {
     sha: "f3b559bdaad9",
@@ -343,7 +343,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.farm.screen_alt": {
     sha: "1754bfe47abc",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.pantry.h1": {
     sha: "8aa9ea55b774",
@@ -403,7 +403,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.pantry.screen_alt": {
     sha: "d4a7d9ce00de",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.shared.by_type_heading": {
     sha: "a3e6b3642ee4",

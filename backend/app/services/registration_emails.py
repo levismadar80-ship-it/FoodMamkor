@@ -197,7 +197,7 @@ class OwnerNewEmail:
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
     title = _one_line(m.title)
-    subject = f"הרשמה חדשה ל«{title}»"
+    subject = f'הרשמה חדשה ל"{title}"'
     lines = [("שם", m.name), ("טלפון", m.phone), ("מייל", m.email)]
     if m.party_size > 1:
         lines.append(("כמה אנשים", str(m.party_size)))
@@ -261,7 +261,7 @@ def send_owner_cancellation(
     to: str, m: OwnerCancelEmail, test_cause: bool = False
 ) -> None:
     title = _one_line(m.title)
-    subject = f"ביטול הרשמה ל«{title}»"
+    subject = f'ביטול הרשמה ל"{title}"'
     note = f"\n{OWNER_CANCEL_REFUND}" if m.refund_note else ""
     body = f"{subject}\n\nשם: {m.name}{note}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     e = html_escape

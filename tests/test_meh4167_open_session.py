@@ -146,7 +146,7 @@ def test_main_names_the_step_and_the_error_type(bc, capsys, monkeypatch, tmp_pat
     monkeypatch.setattr(sys, "argv", ["back_check", "--udid", "X", "--out", str(tmp_path)])
     assert bc.main() == 2
     err = capsys.readouterr().err
-    assert "step «/producers: open the 3rd card» — TimeoutException" in err
+    assert "step \"/producers: open the 3rd card\" — TimeoutException" in err
     assert '"cards": 23' in err
 
 

@@ -431,7 +431,7 @@ def sold_out_line(db: Session, order: ProductOrder) -> str:
     names = product_daily_stock.filled_by(db, order)
     if not names:
         return ""
-    listed = ", ".join(f"«{name}»" for name in names)
+    listed = ", ".join(f'"{name}"' for name in names)
     return f"\n\nליום {_day(order.slot_start)} כבר אזל: {listed}. לקוחות לא יוכלו להזמין אותם לאותו יום."
 
 

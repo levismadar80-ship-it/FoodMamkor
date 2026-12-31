@@ -61,12 +61,12 @@ function unknownNames(messages) {
   const shown = shownTexts(messages);
   return strings(messages)
     .filter(([k]) => GUIDE.test(k) && !EXAMPLE_KEYS.test(k))
-    .flatMap(([k, v]) => [...v.matchAll(/«([^«»]+)»/g)].map((m) => [k, m[1]]))
+    .flatMap(([k, v]) => [...v.matchAll(/"([^"]+)"/g)].map((m) => [k, m[1]]))
     .filter(([, name]) => !name.startsWith("{") && !NOT_A_NAME_ON_THE_SITE.has(name) && !isShown(name, shown))
-    .map(([k, name]) => `${k}: «${name}»`);
+    .map(([k, name]) => `${k}: "${name}"`);
 }
 
-const BUTTON = /(?:לחצו על|כפתור) ['"«]([^'"»]+)['"»]/g;
+const BUTTON = /(?:לחצו על|כפתור) ['"]([^'"]+)['"]/g;
 
 describe("names quoted in the guides", () => {
   it("are names the site shows", () => {
@@ -82,7 +82,7 @@ describe("names quoted in the guides", () => {
       }
     };
     swap(renamed);
-    expect(unknownNames(renamed).join("\n")).toContain("orders_guide.setup_4: «לקבל הזמנות באתר»");
+    expect(unknownNames(renamed).join("\n")).toContain("orders_guide.setup_4: \"לקבל הזמנות באתר\"");
   });
 });
 
@@ -106,7 +106,7 @@ describe("buttons the AI helper names", () => {
   it("every «name» in its facts is on the site", () => {
     // The facts only: the comments and the code around them quote other things.
     const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).join("\n");
-    const names = [...facts.matchAll(/«([^«»]+)»/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
+    const names = [...facts.matchAll(/"([^"]+)"/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
     expect(names.length).toBeGreaterThan(10);
     expect(names.filter((n) => !isShown(n, shown))).toEqual([]);
   });

@@ -222,8 +222,8 @@ def _tell_allergen_holders(
         background_tasks.add_task(
             send_pickup_updated,
             email,
-            f"«{product.name}» מ{name}",
-            f"{name} עדכנו את רשימת האלרגנים של «{product.name}». כדאי לבדוק אותה.",
+            f'"{product.name}" מ{name}',
+            f'{name} עדכנו את רשימת האלרגנים של "{product.name}". כדאי לבדוק אותה.',
             ("להזמנות שלי", f"{settings.frontend_url}/my-orders"),
             test_cause=bool(producer and producer.is_test),
         )

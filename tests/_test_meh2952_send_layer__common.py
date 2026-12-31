@@ -650,12 +650,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ("services/experience_interest.py", "sign_up", "enqueue_email"): (
         1,
         CON,
-        "host_test_cause(host) (owner «מתעניין חדש»)",
+        "host_test_cause(host) (owner \"מתעניין חדש\")",
     ),
     ("services/experience_interest.py", "notify_date_opened", "enqueue_email"): (
         1,
         CON,
-        "host_test_cause(host) (each interested visitor «נפתח מועד»)",
+        "host_test_cause(host) (each interested visitor \"נפתח מועד\")",
     ),
     ("services/email_outbox.py", "_handle", "send_email_result"): (
         1,
@@ -876,7 +876,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ("services/order_destination_verify.py", "match_inbound", "send_text"): (
         1,
         BUS,
-        "producer.is_test (the «confirmed» reply on the number that sent the code)",
+        "producer.is_test (the \"confirmed\" reply on the number that sent the code)",
     ),
     # MEH-2974 v3: the 6-digit code that proves the address typed on the
     # acceptance page. Same position as the invite itself — no account yet.

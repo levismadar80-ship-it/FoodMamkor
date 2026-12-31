@@ -138,7 +138,7 @@ test("the business page's late parts fill reserved boxes: the fine print and the
 
   expect(after.scrollY, "the scroll position moved: scroll anchoring is not off, the run measures nothing").toBe(before.scrollY);
   expect(after.finePrint, `something that arrived after the paint moved the fine print ${after.finePrint - before.finePrint}px`).toBe(before.finePrint);
-  expect(after.band, "the «other businesses» band arrived after the paint").toBe(before.band);
+  expect(after.band, "the \"other businesses\" band arrived after the paint").toBe(before.band);
   expect(after.footer, `something that arrived after the paint moved the footer ${after.footer - before.footer}px`).toBe(before.footer);
   await settle();
 });

@@ -144,7 +144,7 @@ test.describe("manual order with a free line (MEH-4518)", () => {
 async function shekels(locator: Locator): Promise<number> {
   const text = (await locator.innerText()).replace(/[⁦-⁩,]/g, "");
   const found = [...text.matchAll(/(\d+(?:\.\d+)?)\s*₪/g)].pop();
-  expect(found, `no ₪ amount in «${text}»`).toBeTruthy();
+  expect(found, `no ₪ amount in "${text}"`).toBeTruthy();
   return Number(found![1]);
 }
 

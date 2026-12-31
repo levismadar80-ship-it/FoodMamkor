@@ -73,7 +73,7 @@ def test_every_surface_writes_the_whole_item(surface, data, parts):
     order = ProductOrder(items=[_item(data)])
     text = SURFACES[surface](order)
     for part in parts:
-        assert part in text, f"{surface} left out «{part}»: {text}"
+        assert part in text, f"{surface} left out \"{part}\": {text}"
     assert product_order_copy.order_item_text(order.items[0]) in text
 
 

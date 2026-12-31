@@ -143,12 +143,12 @@ describe("OwnerAttentionCard page checks (MEH-4467)", () => {
     expect(view.container.innerHTML).toBe("");
     view.unmount();
     view = renderCard({ ...none, page_checks: [price] });
-    expect(checkRow("price").textContent).toContain("«52\u00A0₪»");
+    expect(checkRow("price").textContent).toContain("\"52\u00A0₪\"");
     expect(checkRow("price").textContent).toContain("חלה");
     expect(checkRow("price").textContent).toContain("15");
     view.unmount();
     view = renderCard({ ...none, page_checks: [{ ...price, quote: "החל מ-52 ₪" }] });
-    expect(checkRow("price").textContent).toContain("«החל מ-52\u00A0₪»");
+    expect(checkRow("price").textContent).toContain("\"החל מ-52\u00A0₪\"");
     view.unmount();
     renderCard({
       ...none,

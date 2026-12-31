@@ -35,6 +35,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | One spelling per string: `…`, `״`, no stray trailing `.` | MEH-3462 | `frontend/__tests__/CopyVariantsGuard.test.js` |
 | No emoji in copy | BRAND.md §3 Emoji LOCK | `NoEmojiInMessages.test.js`, `NoEmojiInComponents.test.js` |
 | No long dash (—) in text a person reads | §8 below | `scripts/checks/long-dash-guard.sh` |
+| Quotation marks are the plain `"` | §8 below | `scripts/checks/plain-quotes-guard.sh`, `frontend/__tests__/PlainQuotes.test.js` |
 | Copy lives in `messages/*.json`, not in code | MEH-1687 | `frontend/__tests__/HebrewLiteralRatchet.test.js` (ratchet) |
 | Every he key exists in en | MEH-978 | `frontend/__tests__/en-parity-guard.test.js` |
 | Which sentence goes where (tagline, descriptor) | BRAND.md §1b, ADR-043, ADR-011 | `adr011-tagline.test.js`, `CanonicalSentenceCopy.test.js` |
@@ -288,6 +289,14 @@ Write what the dash was doing:
 - A range keeps the short dash with no spaces: «10:00–14:00».
 - A table cell with no value may show «—» alone.
 - No «!» in the site's own Hebrew text either: «תודה, הבקשה התקבלה» (22/12).
+
+**Quotation marks are the plain `"`** (Sapir 31/12/2026): the ones on a Hebrew
+keyboard, in pages, emails and messages. Angle quotes («…») are not on it and
+not used in Hebrew sites, so a reader takes them for AI text. A name in a
+sentence reads: `המוצר "לחם כוסמין" אזל`. The gershayim `״` stays inside
+acronyms and units (`סה״כ`, `ק״ג`). Kept as they are: the terms and privacy
+pages (their wording has a version) and the message texts Meta approved.
+`python3 scripts/codemods/plain_quotes.py` fixes a branch in one run.
 
 The same family, for review (no guard): «לא X אלא Y» used for effect, three
 adjectives in a row, a slogan as the closing line («פחות X, יותר Y»), and one

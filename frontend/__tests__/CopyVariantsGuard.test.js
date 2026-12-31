@@ -81,7 +81,7 @@ describe("MEH-3462: one spelling per Hebrew string", () => {
 
   it("no he.json value uses three dots for an ellipsis", () => {
     const dots = entries.filter(([, v]) => v.includes("...") && !/^https?:/.test(v)).map(([k]) => k);
-    expect(dots, "use the single «…» character").toEqual([]);
+    expect(dots, "use the single \"…\" character").toEqual([]);
   });
 
   it("no string is spelled two ways", () => {
@@ -109,7 +109,7 @@ describe("MEH-3462: one spelling per Hebrew string", () => {
 
   it("MEH-3465: no en.json value uses three dots for an ellipsis", () => {
     const dots = enEntries.filter(([, v]) => v.includes("...") && !isUrl(v)).map(([k]) => k);
-    expect(dots, "use the single «…» character, as he.json does").toEqual([]);
+    expect(dots, "use the single \"…\" character, as he.json does").toEqual([]);
   });
 });
 
@@ -139,7 +139,7 @@ describe("MEH-4467: a customer reads «בית עסק» everywhere", () => {
 
   it("no customer text says «עסק» alone", () => {
     const bad = inArea.filter(([k, v]) => !OTHER_WORDS.has(k) && BARE_BUSINESS.test(v)).map(([k, v]) => `${k}: ${v}`);
-    expect(bad, "write «בית עסק» / «בית העסק»").toEqual([]);
+    expect(bad, "write \"בית עסק\" / \"בית העסק\"").toEqual([]);
   });
 
   it("every exception still needs to be one", () => {

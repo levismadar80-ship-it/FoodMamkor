@@ -200,7 +200,7 @@ describe("OrderSheet — days (MEH-3618)", () => {
     const onChange = vi.fn();
     renderSheet([product(BREAD, "חלה", bit(FRI)), product(CAKE, "עוגה", bit(THU) | bit(SAT))], { [BREAD]: 2, [CAKE]: 1 }, onChange);
     expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
-    expect(screen.getByTestId("order-sheet-day-conflict").textContent).toContain("«חלה» זמין בימי שישי");
+    expect(screen.getByTestId("order-sheet-day-conflict").textContent).toContain("\"חלה\" זמין בימי שישי");
     expect(screen.getByTestId("order-sheet-send").hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByTestId("order-sheet-day-conflict-remove"));
     expect(onChange).toHaveBeenCalledWith(BREAD, 0);

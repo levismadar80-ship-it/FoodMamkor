@@ -109,7 +109,7 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     for (const city of ["ראשון לציון", "מעלה אדומים"]) {
       await input.fill(city);
       await expect(input).toHaveValue(city);
-      expect(await input.evaluate((el) => el.scrollWidth <= el.clientWidth), `«${city}» must fit the field`).toBe(true);
+      expect(await input.evaluate((el) => el.scrollWidth <= el.clientWidth), `"${city}" must fit the field`).toBe(true);
     }
     await input.fill("ראש");
     const list = citySearchList(page, info);
@@ -458,7 +458,7 @@ test.describe("manual › /map list heading + subhead (MEH-826 Gap 3)", () => {
 test.describe("manual › /map service row fits narrow phones (MEH-2514)", () => {
   for (const width of [320, 340, 360, 374]) {
     for (const withCount of [false, true]) {
-      test(`${width}px${withCount ? " with «סינון · 2»" : ""}: «סינון» on screen, each service chip reachable on the rail, no page side-scroll`, async ({ page }, info) => {
+      test(`${width}px${withCount ? " with \"סינון · 2\"" : ""}: «סינון» on screen, each service chip reachable on the rail, no page side-scroll`, async ({ page }, info) => {
         mobileOnly(info, "the service row's narrow-phone geometry");
         await page.setViewportSize({ width, height: 700 });
         const { shell } = await gotoWithCatalog(page, info);

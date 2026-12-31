@@ -110,7 +110,7 @@ def dry_run(
 
 
 _WHY_DROPPED = {
-    "max_participants": "Sign-up «none» keeps no participant cap.",
+    "max_participants": 'Sign-up "none" keeps no participant cap.',
     "registration_url": "Only sign-up through a link keeps the link.",
     "price": "price_on_request keeps no price.",
     "price_per_person": "price_on_request keeps no price.",

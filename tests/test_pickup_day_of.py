@@ -65,7 +65,7 @@ def test_the_body_and_buttons_pass_metas_rules_and_say_today():
         == META_BUTTONS["product_order_tomorrow_v4"]
     )
     for button in META_BUTTONS["product_order_today_v1"]:
-        assert f"«{button}»" in body
+        assert f"\"{button}\"" in body
 
 
 @pytest.mark.parametrize(

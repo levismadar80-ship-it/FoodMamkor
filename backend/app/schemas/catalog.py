@@ -339,7 +339,7 @@ def check_zones(zones: list[DeliveryZoneIn] | None) -> None:
     for zone in zones:
         if zone.name in names:
             raise ValueError(
-                f"יש שני אזורים בשם «{zone.name}». צריך לתת לכל אזור שם אחר."
+                f'יש שני אזורים בשם "{zone.name}". צריך לתת לכל אזור שם אחר.'
             )
         names.add(zone.name)
         for city in zone.cities:

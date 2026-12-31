@@ -372,7 +372,7 @@ def _why_not(custom_days: int | None) -> str:
     if custom_days is None:
         return why + " Suggest contacting it through its page."
     return (
-        f"{why} It does take personal requests: on its page («משהו שלא ברשימה?»), "
+        f'{why} It does take personal requests: on its page ("משהו שלא ברשימה?"), '
         f"for a day at least {custom_days} days ahead; the business sends a price "
         "for her to approve. This connector cannot send one yet."
     )

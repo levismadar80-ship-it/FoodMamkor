@@ -48,7 +48,7 @@ const ON_DARK = ["background", "surface", "green-50", "green-100", "gold-on-dark
 // Used as `text-` only on a mark that carries no words; listed with where.
 const GLYPH_ONLY = {
   "danger-500": "hearts and status dots beside a number (admin)",
-  border: "the «·» between two facts",
+  border: "the \"·\" between two facts",
 };
 
 const PAGE = ["background", "surface", "surface-card", "surface-floating"];

@@ -127,13 +127,13 @@ SCHEMA: dict[str, object] = {
 _PROMPT = """The text below is from a small Israeli food business owner (usually Hebrew). She wants to price a product, or a large order for an event, with a cost calculator. Read the calculator's numbers from the text. Use ONLY numbers the text writes. Anything the text does not state is null (or an empty list). Never guess, never add numbers up yourself.
 - ingredient_items: each ingredient with the cost the text writes for it, in shekels, as written. Empty when the text gives no ingredient costs.
 - ingredients_total: the total cost of ingredients for one batch, only if the text writes that total.
-- units: how many units one batch of those ingredients makes. When she sells by weight, the kilos one batch makes («יוצאים 2.5 קילו» is 2.5).
+- units: how many units one batch of those ingredients makes. When she sells by weight, the kilos one batch makes ("יוצאים 2.5 קילו" is 2.5).
 - waste_pct: percent of units lost (broken, burnt, tasting), only if written.
 - minutes / hours: working time for one batch, in the unit the text uses (one of them, the other null).
 - hourly_rate: what she pays herself per hour, in shekels.
-- pack_size: how many units are sold together in one box or pack («מארז של 6», «קופסה של 13»), only if written. Then packaging is the cost of one pack, and quantity counts packs.
+- pack_size: how many units are sold together in one box or pack ("מארז של 6", "קופסה של 13"), only if written. Then packaging is the cost of one pack, and quantity counts packs.
 - packaging: packaging cost per unit (per pack when pack_size is set), in shekels.
-- quantity: how many units the order or event needs. When the text gives a range («200-250»), the larger number.
+- quantity: how many units the order or event needs. When the text gives a range ("200-250"), the larger number.
 - delivery: one delivery charge for the order, in shekels.
 - overhead_pct, profit_pct, fee_pct: percents for fixed costs, profit and card/payment fees, only if written.
 - vat: "licensed" if she says she is עוסק מורשה or adds מע"מ, "exempt" if she says עוסק פטור, else null.

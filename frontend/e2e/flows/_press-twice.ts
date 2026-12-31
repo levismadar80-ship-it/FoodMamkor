@@ -308,7 +308,7 @@ class Presser {
       const stays = fresh.length > 0 ? new Set((await read()).map(plain)) : new Set<string>();
       for (const found of fresh.filter((f) => stays.has(plain(f)))) {
         this.known.add(plain(found));
-        if (opener !== null) this.report.unfit.push(`«${opener}» opened: ${found}`);
+        if (opener !== null) this.report.unfit.push(`"${opener}" opened: ${found}`);
       }
       if (opener !== null) this.report.measured += 1;
       await scaleText(this.page, "");
@@ -321,7 +321,7 @@ class Presser {
     for (const write of new Set(this.sent)) {
       this.report.writes.push(write);
       const times = this.sent.filter((w) => w === write).length;
-      if (times > 1) this.report.doubled.push(`«${name}» sent ${times}×: ${write}`);
+      if (times > 1) this.report.doubled.push(`"${name}" sent ${times}×: ${write}`);
     }
   }
 }

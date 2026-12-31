@@ -45,7 +45,7 @@ def outside_detail(name: str, hours: dict[str, str]) -> dict[str, Any]:
     """The 409 of an order whose slot is outside a dish's serving hours."""
     return api_error_detail(
         "order_product_outside_hours",
-        "«{name}» מוגש רק בין {start} ל-{end}. "
+        '"{name}" מוגש רק בין {start} ל-{end}. '
         "צריך לבחור מועד אחר או להסיר אותו מההזמנה",
         name=name,
         start=hours["start"],

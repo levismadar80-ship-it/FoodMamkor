@@ -132,7 +132,7 @@ describe("in the dashboard", () => {
     const status = screen.getByTestId("product-group-icon-status");
     type("אופניים");
     expect(screen.queryAllByTestId("product-group-icon")).toHaveLength(0);
-    expect(status).toHaveTextContent("אין אייקון שמתאים ל«אופניים».");
+    expect(status).toHaveTextContent("אין אייקון שמתאים ל\"אופניים\".");
     expect(screen.getByTestId("product-group-icon-none")).toBeInTheDocument();
     type("");
     expect(screen.getAllByTestId("product-group-icon")).toHaveLength(GROUP_ICONS.length);

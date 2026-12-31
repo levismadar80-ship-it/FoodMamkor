@@ -3065,7 +3065,7 @@
                 "type": "null"
               }
             ],
-            "description": "Return date when state='on_vacation'; none = «סגור זמנית» (MEH-4571)",
+            "description": "Return date when state='on_vacation'; none = \"סגור זמנית\" (MEH-4571)",
             "title": "Vacation Until"
           }
         },

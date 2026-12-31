@@ -45,7 +45,7 @@ const QUIET = {
 
 // The same for a spinner drawn outside ui/Button and ui/Pressable.
 const QUIET_SPINNER = {
-  "app/[locale]/login/LoginClient.jsx": "says «נכנסים» beside it",
+  "app/[locale]/login/LoginClient.jsx": "says \"נכנסים\" beside it",
   "app/[locale]/register/producer/steps/ConsentSubmit.jsx": "says what it does beside it",
   "app/[locale]/home/HomeLocationControl.jsx": "waits for the location permission",
   "components/LocationQuickActions.jsx": "waits for the location permission",

@@ -297,7 +297,7 @@ describe("ExperienceForm — sends the dates", () => {
 
     it.each([
       ["nobody is signed up", { sessions: [date("2026-12-07", { registered: 0 })] }, "experience-when-single"],
-      ["it went back to «כמה מועדים»", {}, "experience-when-many"],
+      ["it went back to \"כמה מועדים\"", {}, "experience-when-many"],
     ])("does not ask when %s", async (_why, initial, last) => {
       toOneDate(initial);
       fireEvent.click(screen.getByTestId(last));

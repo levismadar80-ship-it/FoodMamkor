@@ -355,7 +355,7 @@ test.describe("checklist editor — /admin/settings", () => {
     await openSettings(page);
     await saveBtn(page).click();
     await expect(savedMark(page)).toBeVisible();
-    await block(page).getByRole("button", { name: `הורידי את «${seed()[0].label}»` }).click();
+    await block(page).getByRole("button", { name: `הורידי את "${seed()[0].label}"` }).click();
     await expect(savedMark(page)).toHaveCount(0);
     await saveBtn(page).click();
     await expect(savedMark(page)).toBeVisible();
@@ -369,8 +369,8 @@ test.describe("checklist editor — /admin/settings", () => {
     await stubAdmin(page, { writes });
     await openSettings(page);
     const [first, second] = seed().map((i) => i.label);
-    await expect(block(page).getByRole("button", { name: `העלי את «${first}»` }), "the first item's ↑ must be disabled").toBeDisabled();
-    await block(page).getByRole("button", { name: `הורידי את «${first}»` }).click();
+    await expect(block(page).getByRole("button", { name: `העלי את "${first}"` }), "the first item's ↑ must be disabled").toBeDisabled();
+    await block(page).getByRole("button", { name: `הורידי את "${first}"` }).click();
     await expect(labelInputs(page).nth(0)).toHaveValue(second);
     await expect(labelInputs(page).nth(1)).toHaveValue(first);
     await saveBtn(page).click();
@@ -628,7 +628,7 @@ test.describe("double-submit protection — reports and users", () => {
     // MEH-3375: the first click only opens the confirm; the double click moves to it.
     const confirm = page.getByTestId("block-confirm-submit");
     await expect(confirm).toBeEnabled();
-    expect(posts(writes, "/block"), "«חסום» alone must not block").toHaveLength(0);
+    expect(posts(writes, "/block"), "\"חסום\" alone must not block").toHaveLength(0);
     await confirm.dblclick();
     await expect(confirm).toBeDisabled();
     await expect.poll(() => posts(writes, "/block").length).toBe(1);

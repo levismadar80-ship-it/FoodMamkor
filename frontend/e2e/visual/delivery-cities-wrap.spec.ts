@@ -91,7 +91,7 @@ function assertLines({ clip, items, overflowX }: { clip: Box; items: Item[]; ove
     line.forEach((it, i) => {
       expect(inside(it.city, clip), `${label}: line ${li + 1} city ${i + 1} must be fully visible`).toBe(true);
       if (i === 0) {
-        expect(outside(it.sep, clip), `${label}: line ${li + 1} must not open with «·»`).toBe(true);
+        expect(outside(it.sep, clip), `${label}: line ${li + 1} must not open with "·"`).toBe(true);
       } else {
         expect(inside(it.sep, clip), `${label}: line ${li + 1} separator ${i + 1} must show`).toBe(true);
       }

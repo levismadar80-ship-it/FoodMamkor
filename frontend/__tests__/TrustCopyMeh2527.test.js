@@ -85,7 +85,7 @@ describe("MEH-2527 trust copy", () => {
     const outro = he.terms_business.sections.licensing.outro;
     expect(outro).not.toContain("מחזיק בכל הרישיונות");
     expect(outro).toContain("אחראי לבדוק אילו רישיונות");
-    expect(outro).toContain("לא יוצג לו תג «מאומת»");
+    expect(outro).toContain("לא יוצג לו תג \"מאומת\"");
     expect(outro).toContain("ואינה צד לעסקה");
     expect(en.terms_business.sections.licensing.outro).not.toContain("holds all required licenses");
     expect(en.terms_business.sections.licensing.outro).toContain("is not a party to the transaction");
@@ -116,8 +116,8 @@ describe("MEH-2527 trust copy", () => {
   it("business FAQ: the licence question says a licence is not required", () => {
     const { q, a } = he.about_business.faq.license;
     expect(`${q} ${a}`).not.toMatch(/חובה|נדרש|דורש/);
-    expect(a).toContain("«מאומת»");
-    expect(en.about_business.faq.license.a).toContain("«Verified»");
+    expect(a).toContain("\"מאומת\"");
+    expect(en.about_business.faq.license.a).toContain("\"Verified\"");
   });
 
   it("dashboard FAQ: cities come only from signed-in visitors", () => {

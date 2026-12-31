@@ -126,9 +126,9 @@ const SEND = sends("hi");
 const HI = ["POST /api/contact hi"];
 const BYE = ["POST /api/contact bye"];
 for (const { what, label, onclick, writes, doubled } of [
-  { what: "a button with no lock is found", label: "send", onclick: SEND, writes: HI, doubled: ["«||send» sent 2×: POST /api/contact hi"] },
-  { what: "both buttons of a dialog a button opens are pressed, also after the first one sent", label: "open", onclick: "document.querySelector('dialog').showModal()", writes: [...HI, ...BYE], doubled: ["«||send» sent 2×: POST /api/contact hi", "«||remove» sent 2×: POST /api/contact bye"] },
-  { what: "an id made per press does not hide the second one", label: "send", onclick: SEND.replace("'hi'", "'hi '+crypto.randomUUID()"), writes: ["POST /api/contact hi #"], doubled: ["«||send» sent 2×: POST /api/contact hi #"] },
+  { what: "a button with no lock is found", label: "send", onclick: SEND, writes: HI, doubled: ["\"||send\" sent 2×: POST /api/contact hi"] },
+  { what: "both buttons of a dialog a button opens are pressed, also after the first one sent", label: "open", onclick: "document.querySelector('dialog').showModal()", writes: [...HI, ...BYE], doubled: ["\"||send\" sent 2×: POST /api/contact hi", "\"||remove\" sent 2×: POST /api/contact bye"] },
+  { what: "an id made per press does not hide the second one", label: "send", onclick: SEND.replace("'hi'", "'hi '+crypto.randomUUID()"), writes: ["POST /api/contact hi #"], doubled: ["\"||send\" sent 2×: POST /api/contact hi #"] },
   { what: "a button that locks itself passes", label: "send", onclick: `this.disabled=true;${SEND}`, writes: HI, doubled: [] },
 ]) {
   test(`self-test: ${what}`, async ({ page }) => {

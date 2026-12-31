@@ -37,7 +37,7 @@ def day_closed_detail(name: str) -> dict[str, Any]:
     """The 409 of an order whose slot is on a day «name» is not made."""
     return api_error_detail(
         "order_product_closed_day",
-        "«{name}» לא זמין ביום שנבחר. צריך לבחור מועד אחר או להסיר אותו מההזמנה",
+        '"{name}" לא זמין ביום שנבחר. צריך לבחור מועד אחר או להסיר אותו מההזמנה',
         name=name,
     )
 
@@ -77,7 +77,7 @@ def out_of_season_detail(name: str, first: date | None, last: date | None) -> st
         if day is not None
     ]
     return (
-        f"«{name}» נמכר רק {' '.join(parts)}. צריך לבחור מועד אחר או להסיר אותו מההזמנה"
+        f'"{name}" נמכר רק {" ".join(parts)}. צריך לבחור מועד אחר או להסיר אותו מההזמנה'
     )
 
 

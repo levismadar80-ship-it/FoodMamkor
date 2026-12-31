@@ -873,7 +873,7 @@ def upsert_primary_branch_location(
 
 
 MARKET_STAND_UNKNOWN_TOWN_MESSAGE = (
-    "לא מצאנו את העיר «{city}» ברשימת הערים. בחרו את העיר של השוק מהרשימה"
+    'לא מצאנו את העיר "{city}" ברשימת הערים. בחרו את העיר של השוק מהרשימה'
 )
 
 

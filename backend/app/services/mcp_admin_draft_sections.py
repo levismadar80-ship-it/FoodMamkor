@@ -275,7 +275,7 @@ def admin_update_draft_order_settings(
         return _admin_preview(
             ctx,
             tool,
-            f"Change the order settings of the draft «{producer.name}»: "
+            f'Change the order settings of the draft "{producer.name}": '
             + ", ".join(sorted(args)),
             bound,
             before,
@@ -334,7 +334,7 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
         return _admin_preview(
             ctx,
             tool,
-            f"Add the product «{validated.name}» to the draft «{producer.name}» "
+            f'Add the product "{validated.name}" to the draft "{producer.name}" '
             "(no photo, no diet or allergen marks: those are the owner's)",
             bound,
             state,
@@ -455,7 +455,7 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         return _admin_preview(
             ctx,
             tool,
-            f"Add the event «{validated.title}» to the draft «{producer.name}» "
+            f'Add the event "{validated.title}" to the draft "{producer.name}" '
             "(it goes live with the page, not before)",
             bound,
             state,
@@ -524,7 +524,7 @@ def admin_create_draft_preview_link(
             ctx,
             tool,
             f"Make a {DRAFT_PREVIEW_TTL_DAYS}-day preview link to the draft "
-            f"«{producer.name}» (anyone with the link sees the draft; it stops "
+            f'"{producer.name}" (anyone with the link sees the draft; it stops '
             "working when the page is published or claimed)",
             bound,
             None,
@@ -619,7 +619,7 @@ def admin_update_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         return _admin_preview(
             ctx,
             tool,
-            f"Change the product «{product.name}» on the draft «{producer.name}»: "
+            f'Change the product "{product.name}" on the draft "{producer.name}": '
             + ", ".join(keys),
             bound,
             before,
@@ -666,7 +666,7 @@ def admin_remove_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         return _admin_preview(
             ctx,
             tool,
-            f"Remove the product «{product.name}» from the draft «{producer.name}» "
+            f'Remove the product "{product.name}" from the draft "{producer.name}" '
             "(its photo is deleted too; this cannot be undone)",
             bound,
             {k: state[k] for k in ("id", *DRAFT_PRODUCT_ARGS)},
@@ -783,7 +783,7 @@ def admin_update_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         return _admin_preview(
             ctx,
             tool,
-            f"Change the event «{event.title}» on the draft «{producer.name}»: "
+            f'Change the event "{event.title}" on the draft "{producer.name}": '
             + ", ".join(shown),
             bound,
             {k: current.get(k) for k in shown},
@@ -833,7 +833,7 @@ def admin_remove_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         return _admin_preview(
             ctx,
             tool,
-            f"Remove the event «{event.title}» from the draft «{producer.name}» "
+            f'Remove the event "{event.title}" from the draft "{producer.name}" '
             "(this cannot be undone)",
             bound,
             state,
@@ -1072,7 +1072,7 @@ def admin_set_draft_images(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
         return _admin_preview(
             ctx,
             tool,
-            f"Change the pictures of the draft «{producer.name}»: "
+            f'Change the pictures of the draft "{producer.name}": '
             + _picture_change(args, remove),
             args,
             before,

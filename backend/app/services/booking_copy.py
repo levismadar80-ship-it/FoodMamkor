@@ -41,91 +41,91 @@ PICKUP_NOTE = "הוראות איסוף: {note}\n"
 DELIVERY_NOTE = "משלוח: {note}\n"
 WHERE = "איפה: {place}\n"
 
-GROUP_GOAL_SUBJECT = "מהמקור: הקבוצה «{title}» הגיעה ליעד"
+GROUP_GOAL_SUBJECT = 'מהמקור: הקבוצה "{title}" הגיעה ליעד'
 GROUP_GOAL_BODY = (
     "שלום,\n\n"
-    "הקבוצה שהצטרפתם אליה, «{title}», הגיעה ליעד.\n"
+    'הקבוצה שהצטרפתם אליה, "{title}", הגיעה ליעד.\n'
     "לתיאום ההזמנה צרו קשר עם {business}.\n\n"
     "{pickup}\nלפרטי ההזמנה בקבוצה: {group_url}\n"
     "{business_page}\n{seller}" + _END
 )
 
-GROUP_JOINED_SUBJECT = "מהמקור: ההצטרפות לקבוצה «{title}» נקלטה"
+GROUP_JOINED_SUBJECT = 'מהמקור: ההצטרפות לקבוצה "{title}" נקלטה'
 GROUP_JOINED_BODY = (
     "שלום,\n\n"
-    "ההצטרפות לקבוצה «{title}» נקלטה. הכמות שנבחרה: {quantity}.\n"
+    'ההצטרפות לקבוצה "{title}" נקלטה. הכמות שנבחרה: {quantity}.\n'
     "עד עכשיו הצטרפו {joined} מתוך {goal} שצריך כדי שהקבוצה תצא לדרך.\n\n"
     "נעדכן במייל כשהקבוצה תגיע ליעד, או אם עד {day}, היא לא תגיע אליו.\n\n"
     "לצפייה בקבוצה: {group_url}\n\n{seller}" + _END
 )
 
-GROUP_CANCELLED_SUBJECT = "מהמקור: הקבוצה «{title}» בוטלה"
+GROUP_CANCELLED_SUBJECT = 'מהמקור: הקבוצה "{title}" בוטלה'
 GROUP_CANCELLED_BODY = (
     "שלום,\n\n"
-    "הקבוצה שהצטרפתם אליה, «{title}», בוטלה על ידי {business}.\n"
+    'הקבוצה שהצטרפתם אליה, "{title}", בוטלה על ידי {business}.\n'
     "{next_step}\n\n{business_page}{other_groups}" + _END
 )
 GROUP_DELISTED_BODY = (
     "שלום,\n\n"
-    "הקבוצה שהצטרפתם אליה, «{title}», בוטלה כי בית העסק {business} "
+    'הקבוצה שהצטרפתם אליה, "{title}", בוטלה כי בית העסק {business} '
     "כבר לא מופיע במהמקור.\n"
     "{next_step}\n\n{other_groups}" + _END
 )
 DELISTED_GO_ON = "אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל."
 
-GROUP_EXPIRED_SUBJECT = "מהמקור: הקבוצה «{title}» לא הגיעה ליעד"
+GROUP_EXPIRED_SUBJECT = 'מהמקור: הקבוצה "{title}" לא הגיעה ליעד'
 GROUP_EXPIRED_BODY = (
     "שלום,\n\n"
-    "הקבוצה שהצטרפתם אליה, «{title}» של {business}, לא הגיעה "
+    'הקבוצה שהצטרפתם אליה, "{title}" של {business}, לא הגיעה '
     "למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n"
     "{refund}{other_groups}" + _END
 )
 
-GROUP_PRICE_SUBJECT = "מהמקור: המחיר הסופי בקבוצה «{title}»"
+GROUP_PRICE_SUBJECT = 'מהמקור: המחיר הסופי בקבוצה "{title}"'
 GROUP_PRICE_INSTEAD = " (במקום {price})"
 GROUP_PRICE_BODY = (
     "שלום,\n\n"
-    "ההצטרפות לקבוצה «{title}» של {business} נסגרה.\n"
+    'ההצטרפות לקבוצה "{title}" של {business} נסגרה.\n'
     "המחיר הסופי ליחידה: {price}{instead}.\n\n"
     "לפרטי התשלום וההזמנה: {group_url}\n\n" + _END
 )
 
-GROUP_PLACE_SUBJECT = "מהמקור: התפנה מקום בקבוצת הרכישה «{title}»"
+GROUP_PLACE_SUBJECT = 'מהמקור: התפנה מקום בקבוצת הרכישה "{title}"'
 GROUP_PLACE_BODY = (
     "שלום,\n\n"
-    "התפנה מקום בקבוצת הרכישה «{title}», שנרשמתם לרשימת ההמתנה שלה.\n"
+    'התפנה מקום בקבוצת הרכישה "{title}", שנרשמתם לרשימת ההמתנה שלה.\n'
     "המקום לא שמור: הוא הולך להצטרפות הראשונה.\n\n"
     "להצטרפות: {group_url}\n\n" + _END
 )
 
-GROUP_PICKUP_SUBJECT = "מהמקור: מועד האיסוף בקבוצה «{title}» עודכן"
+GROUP_PICKUP_SUBJECT = 'מהמקור: מועד האיסוף בקבוצה "{title}" עודכן'
 GROUP_PICKUP_REMOVED = (
-    "בית העסק הסיר את מועד האיסוף בקבוצת הרכישה «{title}». "
+    'בית העסק הסיר את מועד האיסוף בקבוצת הרכישה "{title}". '
     "את מועד האיסוף מתאמים ישירות מול בית העסק.\n"
 )
-GROUP_PICKUP_SET = "בית העסק קבע מועד איסוף לקבוצת הרכישה «{title}».\n"
-GROUP_PICKUP_MOVED = "בית העסק שינה את מועד האיסוף בקבוצת הרכישה «{title}».\n"
+GROUP_PICKUP_SET = 'בית העסק קבע מועד איסוף לקבוצת הרכישה "{title}".\n'
+GROUP_PICKUP_MOVED = 'בית העסק שינה את מועד האיסוף בקבוצת הרכישה "{title}".\n'
 GROUP_PICKUP_BODY = "שלום,\n\n{news}{facts}\nלדף הקבוצה: {group_url}\n\n" + _END
 
-GROUP_ALLERGENS_SUBJECT = "מהמקור: האלרגנים של «{title}» עודכנו"
+GROUP_ALLERGENS_SUBJECT = 'מהמקור: האלרגנים של "{title}" עודכנו'
 GROUP_ALLERGENS_BODY = (
     "שלום,\n\n"
-    "בית העסק עדכן את רשימת האלרגנים בקבוצת הרכישה «{title}» שהצטרפתם אליה.\n"
+    'בית העסק עדכן את רשימת האלרגנים בקבוצת הרכישה "{title}" שהצטרפתם אליה.\n'
     "כדאי לבדוק אותה בדף הקבוצה לפני האיסוף.\n\n"
     "לדף הקבוצה: {group_url}\n\n" + _END
 )
 
-GROUP_REMINDER_SUBJECT = "מהמקור: תזכורת לאיסוף: «{title}»"
+GROUP_REMINDER_SUBJECT = 'מהמקור: תזכורת לאיסוף: "{title}"'
 GROUP_REMINDER_BODY = (
     "שלום,\n\n"
-    "תזכורת: מתקרב האיסוף של קבוצת הרכישה «{title}» של {business}.\n\n"
+    'תזכורת: מתקרב האיסוף של קבוצת הרכישה "{title}" של {business}.\n\n'
     "{pickup}לדף הקבוצה: {group_url}\n\n" + _END
 )
 
-GROUP_BELOW_SUBJECT = "מהמקור: הקבוצה «{title}» ירדה מתחת ליעד"
-GROUP_BELOW_SOMEONE_LEFT = "מישהו עזב את הקבוצה «{title}» של {business}"
+GROUP_BELOW_SUBJECT = 'מהמקור: הקבוצה "{title}" ירדה מתחת ליעד'
+GROUP_BELOW_SOMEONE_LEFT = 'מישהו עזב את הקבוצה "{title}" של {business}'
 GROUP_BELOW_NUMBER_CHANGED = (
-    "בית העסק {business} עדכן את מספר המצטרפים לקבוצה «{title}»"
+    'בית העסק {business} עדכן את מספר המצטרפים לקבוצה "{title}"'
 )
 GROUP_BELOW_BODY = (
     "שלום,\n\n"
@@ -137,7 +137,7 @@ GROUP_BELOW_BODY = (
 
 GROUP_NO_SHOW_SUBJECT = "ההזמנה מ{business} לא נאספה"
 GROUP_NO_SHOW_MARKED = (
-    "בית העסק {business} סימן שההזמנה שלכם בקבוצת הרכישה «{title}» לא נאספה."
+    'בית העסק {business} סימן שההזמנה שלכם בקבוצת הרכישה "{title}" לא נאספה.'
 )
 GROUP_NO_SHOW_BLOCKED = (
     "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר להצטרף "
@@ -249,24 +249,24 @@ SIGNUP_ON_DAY = " ב{day}"
 SIGNUP_PLANNED_FOR = " שתוכנן ל{day}"
 SIGNUP_INSTEAD = "{new} (במקום {old})"
 
-SIGNUP_RECEIVED_SUBJECT = "ההרשמה ל«{title}» נקלטה"
+SIGNUP_RECEIVED_SUBJECT = 'ההרשמה ל"{title}" נקלטה'
 
-SIGNUP_CANCELLED_SUBJECT = "ההרשמה ל«{title}» בוטלה"
+SIGNUP_CANCELLED_SUBJECT = 'ההרשמה ל"{title}" בוטלה'
 SIGNUP_DELISTED = (
-    "בית העסק {host} כבר לא מופיע במהמקור, ולכן ההרשמה שלכם ל«{title}»{on_day} בוטלה."
+    'בית העסק {host} כבר לא מופיע במהמקור, ולכן ההרשמה שלכם ל"{title}"{on_day} בוטלה.'
 )
-ITEM_CANCELLED_SUBJECT = "«{title}» בוטל"
+ITEM_CANCELLED_SUBJECT = '"{title}" בוטל'
 ITEM_CANCELLED = (
-    "{host} ביטלו את «{title}»{planned_for}, ולכן ההרשמה שלכם בוטלה. אין צורך להגיע."
+    '{host} ביטלו את "{title}"{planned_for}, ולכן ההרשמה שלכם בוטלה. אין צורך להגיע.'
 )
 ASK_HOST = "לשאלות אפשר לפנות ישירות ל{host}."
 
-ITEM_MOVED_SUBJECT = "המועד של «{title}» השתנה"
+ITEM_MOVED_SUBJECT = 'המועד של "{title}" השתנה'
 ITEM_MOVED = "{host} שינו את המועד."
 ITEM_MOVED_WHEN = "המועד החדש"
 SIGNUP_STANDS = "ההרשמה שלכם נשארת בתוקף."
 
-COURSE_CHANGED_SUBJECT = "המפגשים של «{title}» השתנו"
+COURSE_CHANGED_SUBJECT = 'המפגשים של "{title}" השתנו'
 COURSE_CHANGED = "{host} עדכנו את הקורס. אלה המפגשים עכשיו:"
 COURSE_MEETING = "מפגש {number}: {when}"
 COURSE_NEW_MEETING = "{when} (מפגש חדש)"
@@ -274,15 +274,15 @@ COURSE_DROPPED_ONE = "מפגש שבוטל"
 COURSE_DROPPED_MANY = "מפגשים שבוטלו"
 COURSE_SIGNUP_STANDS = "ההרשמה שלכם לקורס נשארת בתוקף."
 
-ITEM_TOMORROW_SUBJECT = "תזכורת: «{title}» מחר"
-ITEM_TOMORROW = "מחכים לכם מחר ב«{title}»."
+ITEM_TOMORROW_SUBJECT = 'תזכורת: "{title}" מחר'
+ITEM_TOMORROW = 'מחכים לכם מחר ב"{title}".'
 
-SIGNUP_VALID_SUBJECT = "ההרשמה שלכם ל«{title}» בתוקף"
-SIGNUPS_MOVED_AWAY = "ההרשמות ל«{title}» אצל {host} כבר לא נעשות דרך מהמקור."
+SIGNUP_VALID_SUBJECT = 'ההרשמה שלכם ל"{title}" בתוקף'
+SIGNUPS_MOVED_AWAY = 'ההרשמות ל"{title}" אצל {host} כבר לא נעשות דרך מהמקור.'
 SIGNUP_VALID = "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים."
 
-ITEM_DETAILS_SUBJECT = "הפרטים של «{title}» השתנו"
-ITEM_DETAILS_CHANGED = "{host} עדכנו את הפרטים של «{title}»:"
+ITEM_DETAILS_SUBJECT = 'הפרטים של "{title}" השתנו'
+ITEM_DETAILS_CHANGED = '{host} עדכנו את הפרטים של "{title}":'
 SIGNUP_STANDS_OR_CANCEL = (
     "ההרשמה שלכם נשארת בתוקף. אם זה כבר לא מתאים, אפשר לבטל אותה כאן למטה."
 )
@@ -292,16 +292,16 @@ FREE = "ללא תשלום"
 BY_ARRANGEMENT = "בתיאום מראש מול בית העסק"
 REGULAR_MEETING = "מפגש קבוע"
 
-WAITLIST_JOINED_SUBJECT = "נכנסתם לרשימת ההמתנה ל«{title}»"
+WAITLIST_JOINED_SUBJECT = 'נכנסתם לרשימת ההמתנה ל"{title}"'
 WAITLIST_JOINED = (
     "כרגע אין מקומות. אם יתפנה מקום, נשלח מייל לראשונים ברשימה עם קישור להרשמה."
 )
-PLACE_FREED_SUBJECT = "התפנה מקום ב«{title}»"
+PLACE_FREED_SUBJECT = 'התפנה מקום ב"{title}"'
 PLACE_FREED = "המקום אצל {host}."
 PLACE_FREED_NOT_HELD = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
 
-DATE_OPENED_SUBJECT = "נפתח מועד ל«{title}»"
-DATE_OPENED = "בית העסק {host} פתח מועד ל«{title}»: {when}."
+DATE_OPENED_SUBJECT = 'נפתח מועד ל"{title}"'
+DATE_OPENED = 'בית העסק {host} פתח מועד ל"{title}": {when}.'
 DATE_OPENED_NO_MORE = "לא רוצים עוד עדכונים על החוויה הזו?"
 STOP_UPDATES = "להסרה מהעדכונים"
 
@@ -328,7 +328,7 @@ PICKUP_UPDATED_SUBJECT = "עדכון על {what}"
 THING_AT = "{thing} ב{business}"
 BAG_YOURS = "הסל ששריינתם"
 ORDER_YOURS = "ההזמנה שלכם"
-GROUP_NAMED = "קבוצת הרכישה «{title}»"
+GROUP_NAMED = 'קבוצת הרכישה "{title}"'
 AND = " ו"
 AND_OF = " ושל "
 PICKUP_PLACE_MOVED = "מקום האיסוף של {things} ב{business} השתנה. {news} אם המקום לא מתאים לכם, דברו עם בית העסק."
@@ -339,7 +339,7 @@ TO_MY_ORDERS = "להזמנות שלי"
 BAG_ALLERGENS = (
     "{business} עדכנו את רשימת האלרגנים של הסל ששריינתם. כדאי לבדוק אותה לפני האיסוף."
 )
-GROUP_UPDATED = "בית העסק עדכן את קבוצת הרכישה «{title}». {news}"
+GROUP_UPDATED = 'בית העסק עדכן את קבוצת הרכישה "{title}". {news}'
 GROUP_ALLERGENS_ALSO = "רשימת האלרגנים השתנתה, וכדאי לבדוק אותה לפני האיסוף. "
 GROUP_NEW_PLACE = "מקום האיסוף החדש: {place}."
 TO_GROUP = "לדף הקבוצה"

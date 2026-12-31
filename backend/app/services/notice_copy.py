@@ -66,6 +66,6 @@ BLOCKED_BODY = (
 )
 BLOCKED_ORDER = "• הזמנה אצל {business}, {day}"
 BLOCKED_BAG = "• סל הפתעה של {business}"
-BLOCKED_GROUP = "• הצטרפות לקבוצה «{title}» של {business}"
-BLOCKED_SIGNUP = "• הרשמה ל«{title}»{by}{day}"
+BLOCKED_GROUP = '• הצטרפות לקבוצה "{title}" של {business}'
+BLOCKED_SIGNUP = '• הרשמה ל"{title}"{by}{day}'
 BLOCKED_SIGNUP_BY = " אצל {host}"

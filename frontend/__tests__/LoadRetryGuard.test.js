@@ -23,7 +23,7 @@ const REFRESH = /רענ/;
 const NO_RETRY = {
   "components/HomepageMiniMap.jsx": "offers the list of businesses instead of the map",
   "components/Lightbox.jsx": "one photo that did not arrive, the next one is a tap away",
-  "app/[locale]/order/handover/HandoverListClient.jsx": "its button says «refresh», as on the list itself",
+  "app/[locale]/order/handover/HandoverListClient.jsx": "its button says \"refresh\", as on the list itself",
   "components/dashboard/RescueScheduleStrip.jsx": "the message follows a save; the button that saves is still there",
   "app/[locale]/admin/AdminLayoutClient.jsx": "a mark next to a count in the menu; the home screen under it has the retry",
   "app/[locale]/map/state/useProducersFeed.js": "a toast; the list beside the map has the retry",

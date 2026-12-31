@@ -75,11 +75,11 @@ NO_CODES_DETAIL = "אי אפשר לאשר הזמנות נוספות כרגע. צ
 WRONG_PICKUP_CODE_DETAIL = "הקוד לא תואם להזמנה הזאת"
 # MEH-1943: names the «לא הגיעו» button, so the copy lives in he.json.
 TOO_EARLY_NO_SHOW_DETAIL = api_error_detail(
-    "order_no_show_too_early", "אפשר לסמן «הלקוח לא הגיע» רק אחרי המועד שנקבע להזמנה"
+    "order_no_show_too_early", 'אפשר לסמן "הלקוח לא הגיע" רק אחרי המועד שנקבע להזמנה'
 )
 # MEH-4293: a parcel is not collected, so nobody can fail to come for it.
 SHIPPING_NO_SHOW_DETAIL = api_error_detail(
-    "order_no_show_shipping", "אי אפשר לסמן «הלקוח לא הגיע» בהזמנה שנשלחת בחבילה"
+    "order_no_show_shipping", 'אי אפשר לסמן "הלקוח לא הגיע" בהזמנה שנשלחת בחבילה'
 )
 # MEH-4876: the nightly purge took the address, so it cannot be delivered again.
 DELIVERY_ERASED_DETAIL = api_error_detail(

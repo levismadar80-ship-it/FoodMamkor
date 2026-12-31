@@ -25,7 +25,7 @@ SECTION = "## 5. Every inventory in the repo"
 
 def _section() -> str:
     text = ARCH.read_text(encoding="utf-8")
-    assert SECTION in text, f"docs/ARCHITECTURE.md lost its «{SECTION}» heading"
+    assert SECTION in text, f"docs/ARCHITECTURE.md lost its \"{SECTION}\" heading"
     rest = text[text.index(SECTION) :]
     nxt = re.search(r"\n## ", rest[3:])
     return rest[: nxt.start() + 3] if nxt else rest
@@ -75,7 +75,7 @@ FOLDERS_PARA = "**Where each code folder is listed.**"
 
 def _folders_paragraph() -> str:
     sec = _section()
-    assert FOLDERS_PARA in sec, f"§5 lost its «{FOLDERS_PARA}» paragraph"
+    assert FOLDERS_PARA in sec, f"§5 lost its \"{FOLDERS_PARA}\" paragraph"
     return sec[sec.index(FOLDERS_PARA) :]
 
 
@@ -83,8 +83,8 @@ def test_every_code_folder_is_named_in_the_inventory_section():
     named = _named_paths(_folders_paragraph())
     unnamed = sorted(d for d in _tracked_folders() if d not in named)
     assert not unnamed, (
-        "A tracked folder is not named in docs/ARCHITECTURE.md §5 «Where each code "
-        "folder is listed». Say which list covers it (CODE_INDEX, DATA.md, …):\n  "
+        "A tracked folder is not named in docs/ARCHITECTURE.md §5 \"Where each code "
+        "folder is listed\". Say which list covers it (CODE_INDEX, DATA.md, …):\n  "
         + "\n  ".join(unnamed)
     )
 
@@ -99,7 +99,7 @@ def test_every_model_table_is_in_data_md():
     missing = sorted(t for t in _model_tables() if not re.search(rf"\b{t}\b", data))
     assert not missing, (
         "These tables are declared in backend/app/models/ but not described in "
-        "docs/DATA.md «DB Schema»:\n  " + "\n  ".join(missing)
+        "docs/DATA.md \"DB Schema\":\n  " + "\n  ".join(missing)
     )
 
 

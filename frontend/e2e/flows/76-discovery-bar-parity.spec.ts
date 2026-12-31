@@ -106,14 +106,14 @@ const KNOWN: readonly Known[] = [
     side: "phone",
     label: /^(משלוח|איסוף עצמי)$/,
     reason:
-      "Phone shortcut chips on the rail (MEH-3062). Desktop picks the same thing in the city dialog («משלוח בלבד», «איסוף עצמי בלבד»).",
+      "Phone shortcut chips on the rail (MEH-3062). Desktop picks the same thing in the city dialog (\"משלוח בלבד\", \"איסוף עצמי בלבד\").",
   },
   {
     page: /^\/(producers|map)$/,
     side: "desktop",
     label: /^(משלוח בלבד|איסוף עצמי בלבד|משלוח או איסוף)$/,
     reason:
-      "The other half of the row above. Since 22/12 (Sapir, one question once) the city dialog drops «איך מקבלים?» where the page's own chip row already asks it: the phone rail and, on /map, the row below lg.",
+      "The other half of the row above. Since 22/12 (Sapir, one question once) the city dialog drops \"איך מקבלים?\" where the page's own chip row already asks it: the phone rail and, on /map, the row below lg.",
   },
   {
     page: /^\/map$/,
@@ -127,7 +127,7 @@ const KNOWN: readonly Known[] = [
     side: "desktop",
     label: /^רשימה$/,
     reason:
-      "The view already on screen. The phone has one button, named for the other view (Sapir 28/12/2026); it reads «רשימה» once the calendar is open (spec 08).",
+      "The view already on screen. The phone has one button, named for the other view (Sapir 28/12/2026); it reads \"רשימה\" once the calendar is open (spec 08).",
   },
 ];
 
@@ -237,12 +237,12 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
     let sheet: string[] = [];
     // These pages always offer «סינון». On a slow load it is drawn after the
     // row has settled, and a count of 0 skipped the whole panel (26/12).
-    if (COUNTED.includes(route)) await expect(trigger, `${route}: «סינון» is offered (${side})`).toBeVisible({ timeout: 20_000 });
+    if (COUNTED.includes(route)) await expect(trigger, `${route}: "סינון" is offered (${side})`).toBeVisible({ timeout: 20_000 });
     if ((await trigger.count()) > 0) {
-      await hydrated(trigger, `${route} «סינון» (${side})`);
-      await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
+      await hydrated(trigger, `${route} "סינון" (${side})`);
+      await expect(trigger, `${route}: "סינון" is on screen (${side})`).toBeInViewport();
       await trigger.click();
-      await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
+      await expect(page.locator(SHEET), `${route}: "סינון" opens its sheet (${side})`).toBeVisible();
       // The panel holds its choices until their numbers answer (26/12: it drew
       // every choice, then dropped the ones that leave nothing). The first
       // choices it shows are its final ones.
@@ -253,10 +253,10 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
       const first = await choicesIn(page, SHEET);
       sheet = await stableChoices(page, SHEET);
       if (COUNTED.includes(route)) {
-        expect(sheet, `${route}: «סינון» opens once, with its final choices (${side})`).toEqual(first);
+        expect(sheet, `${route}: "סינון" opens once, with its final choices (${side})`).toEqual(first);
       }
       await page.keyboard.press("Escape");
-      await expect(page.locator(SHEET), `${route}: Escape closes «סינון» (${side})`).toBeHidden();
+      await expect(page.locator(SHEET), `${route}: Escape closes "סינון" (${side})`).toBeHidden();
     }
     let city: string[] = [];
     const cityTrigger = page.locator(CITY[side]).first();
@@ -369,7 +369,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       const twice = (r: Read, side: Side) => r.row.filter((l) => r.sheet.includes(l) && !explained(route, side, l));
       expect(
         { phone: twice(phone, "phone"), 768: twice(tablet, "desktop"), 1280: twice(desktop, "desktop") },
-        `${route}: a choice both on the row and in «סינון»`,
+        `${route}: a choice both on the row and in "סינון"`,
       ).toEqual({ phone: [], 768: [], 1280: [] });
       const t = new Set([...tablet.row, ...tablet.sheet, ...tablet.city, ...tablet.tiles]);
       expect([...d].filter((l) => !t.has(l) && !explained(route, "desktop", l)), `${route}: a choice 1280 offers and 768 does not`).toEqual([]);
@@ -429,7 +429,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
             expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(width < 768 ? 0 : 1);
             const first = bar.controls[0];
             for (const c of bar.controls) {
-              expect({ h: c.h, radius: c.radius, border: c.border }, `${route} @${width} ${bar.id}: «${c.id}» looks like «${first.id}» (${JSON.stringify(bar.controls)})`).toEqual({ h: first.h, radius: first.radius, border: first.border });
+              expect({ h: c.h, radius: c.radius, border: c.border }, `${route} @${width} ${bar.id}: "${c.id}" looks like "${first.id}" (${JSON.stringify(bar.controls)})`).toEqual({ h: first.h, radius: first.radius, border: first.border });
             }
           }
         } finally {
@@ -478,13 +478,13 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const trigger = page
           .locator('[data-testid="header-discovery-filters"]:visible, [data-testid="header-filters-button"]:visible')
           .first();
-        await hydrated(trigger, `${route} «סינון»`);
+        await hydrated(trigger, `${route} "סינון"`);
         await expect(trigger).toBeInViewport();
         await trigger.click();
         await expect(page.locator(SHEET)).toBeVisible();
         options = (await read(SHEET)) ?? onPage;
       }
-      expect(options, `${route} (${width}): a «מיון» control is on the page or in «סינון»`).not.toBeNull();
+      expect(options, `${route} (${width}): a "מיון" control is on the page or in "סינון"`).not.toBeNull();
       return { sortPlace: onPage ? "page" : "sheet", options: options!, chipKinds };
     } finally {
       await ctx.close();
@@ -497,9 +497,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       test.setTimeout(90_000);
       const list = await listControls(browser, "/producers", side, width);
       const map = await listControls(browser, "/map", side, width);
-      expect(map.sortPlace, "where «מיון» is").toBe(list.sortPlace);
+      expect(map.sortPlace, "where \"מיון\" is").toBe(list.sortPlace);
       const shared = (own: string[], other: string[]) => own.filter((o) => other.includes(o));
-      expect(shared(list.options, map.options).length, "«הצטרפו לאחרונה» and «מרחק» are on both").toBeGreaterThanOrEqual(2);
+      expect(shared(list.options, map.options).length, "\"הצטרפו לאחרונה\" and \"מרחק\" are on both").toBeGreaterThanOrEqual(2);
       expect(shared(map.options, list.options), "the options, in order").toEqual(shared(list.options, map.options));
       // eslint-disable-next-line playwright/no-conditional-in-test -- the side is this test's parameter
       const kinds = side === "phone" ? ["category", "service"] : [];
@@ -583,7 +583,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const page = await ctx.newPage();
         await page.goto(route);
         const trigger = page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first();
-        await hydrated(trigger, `${route} «סינון»`);
+        await hydrated(trigger, `${route} "סינון"`);
         await expect(trigger).toBeInViewport();
         await trigger.click();
         const panel = page.locator(SHEET);
@@ -620,7 +620,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       const page = await ctx.newPage();
       await page.goto("/producers");
       const trigger = page.locator('[data-testid="header-filters-button"]:visible');
-      await hydrated(trigger, "«סינון»");
+      await hydrated(trigger, "\"סינון\"");
       await expect(trigger).toBeInViewport();
       await trigger.click();
       const panel = page.locator(SHEET);
@@ -663,7 +663,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       });
       await page.goto("/producers");
       const trigger = page.locator('[data-testid="header-filters-button"]:visible');
-      await hydrated(trigger, "«סינון»");
+      await hydrated(trigger, "\"סינון\"");
       await expect(trigger).toBeInViewport();
       await trigger.click();
       const panel = page.locator(SHEET);

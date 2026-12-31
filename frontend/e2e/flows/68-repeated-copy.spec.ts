@@ -134,7 +134,7 @@ async function blockCounts(page: Page): Promise<Record<string, number>> {
 function repeats(counts: Record<string, number>): string[] {
   return Object.entries(counts)
     .filter(([text, n]) => n >= MAX_TIMES && OURS.has(text) && !(OURS.get(text)! in KNOWN))
-    .map(([text, n]) => `${n}× ${OURS.get(text)} «${text}»`);
+    .map(([text, n]) => `${n}× ${OURS.get(text)} "${text}"`);
 }
 
 async function open(page: Page, route: string): Promise<void> {

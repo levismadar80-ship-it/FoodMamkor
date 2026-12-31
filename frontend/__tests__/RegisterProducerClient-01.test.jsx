@@ -1106,7 +1106,7 @@ describe("RegisterProducerClient — signup field homes (MEH-3699)", () => {
     if (kind === "testid") return screen.queryAllByTestId(value).length > 0;
     if (kind === "id") return document.getElementById(value) !== null;
     if (kind === "text") return screen.queryAllByText(value, { exact: false }).length > 0;
-    throw new Error(`unknown locator kind «${kind}» in signup-field-homes.json`);
+    throw new Error(`unknown locator kind "${kind}" in signup-field-homes.json`);
   };
 
   it("every field has at least one home, and every anchor exists in the dashboard", () => {

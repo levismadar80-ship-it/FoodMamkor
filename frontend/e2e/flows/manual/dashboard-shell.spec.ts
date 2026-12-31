@@ -411,7 +411,7 @@ test.describe("dashboard shell — tab nav", () => {
     ).toHaveCount(4);
 
     for (const [i, label] of ["סקירה", "עריכה", "תובנות", "כלים"].entries()) {
-      await expect(tabs.nth(i), `tab ${i} must be «${label}»`).toContainText(label);
+      await expect(tabs.nth(i), `tab ${i} must be "${label}"`).toContainText(label);
     }
 
     // Exactly one, and it is the index route we are on.
@@ -455,7 +455,7 @@ test.describe("dashboard shell — tab nav", () => {
       "control: the shell never rendered on /en — the assertions below are void",
     ).toBeVisible({ timeout: 15_000 });
     for (const [i, label] of ["Overview", "Edit", "Insights", "Tools"].entries()) {
-      await expect(nav.getByRole("link").nth(i), `tab ${i} must read «${label}»`).toContainText(
+      await expect(nav.getByRole("link").nth(i), `tab ${i} must read "${label}"`).toContainText(
         label,
       );
     }
@@ -541,7 +541,7 @@ test.describe("dashboard shell — KPI strip", () => {
       "קליקים על טלפון, אתר ועוד",
       "צפיות",
     ].entries()) {
-      await expect(counters.nth(i), `KPI ${i} must be «${label}»`).toContainText(label);
+      await expect(counters.nth(i), `KPI ${i} must be "${label}"`).toContainText(label);
     }
 
     // MEH-4451: the window is said once, above the three counters it covers;

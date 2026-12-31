@@ -23,7 +23,7 @@ import { FRONTEND, REPO, hasFeature, slot } from "./helpers";
 /** The payment answers quote the settings question, its two timings and the customer's button. */
 const prepayNames = (/** @type {string} */ quoted) => {
   const info = he.dashboard.producer.payment_info;
-  return [info.heading, info.timings.advance, info.timings.deposit, he.prepay.cta].every((name) => quoted.includes(`«${name}»`));
+  return [info.heading, info.timings.advance, info.timings.deposit, he.prepay.cta].every((name) => quoted.includes(`"${name}"`));
 };
 
 export const GUIDE_CLAIMS = {
@@ -44,7 +44,7 @@ export const GUIDE_CLAIMS = {
     sha: "79ffb3ef60e6",
     claims: [
       { says: "a business without a licence is approved and appears as usual", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a licence or an exemption, once checked, grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "about_business.faq.price.q": { sha: "a93d5b5cfbaa", noClaim: "a question; its answer carries the claims" },
@@ -59,7 +59,7 @@ export const GUIDE_CLAIMS = {
   "about_business.faq.updates.a": {
     sha: "227c9e3bcb30",
     claims: [
-      { says: "«אזל כרגע» is one switch on the product", check: "vitest:__tests__/ProductOrderGaps.test.jsx::«אזל כרגע» on sends in_stock false" },
+      { says: "\"אזל כרגע\" is one switch on the product", check: "vitest:__tests__/ProductOrderGaps.test.jsx::\"אזל כרגע\" on sends in_stock false" },
       { says: "the label is the dashboard's own", check: () => he.dashboard.producer.orders.products.sold_out === "אזל כרגע" },
       { says: "only for a business that takes orders on the site: a product off an open menu takes no restock request", check: "pytest:tests/test_meh4000_restock_requests.py::test_not_on_an_open_menu_is_404" },
       { says: "customers who asked get an email when it is back, once", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
@@ -70,7 +70,7 @@ export const GUIDE_CLAIMS = {
     sha: "784f77df2987",
     claims: [
       { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
-      { says: "«משוער» is a choice in the location's «דיוק» field", check: () => {
+      { says: "\"משוער\" is a choice in the location's \"דיוק\" field", check: () => {
         const f = he.settings.locations.form;
         return hasFeature("map_precision") && f.precision_label === "דיוק" && f.precision_approximate === "משוער";
       } },
@@ -196,7 +196,7 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
-      { says: "the page answers «יש משלוח אליי?» and «איך מזמינים?» by itself", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
+      { says: "the page answers \"יש משלוח אליי?\" and \"איך מזמינים?\" by itself", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
       { says: "a tool writes the business description", check: "vitest:__tests__/EditTabDescriptionCard.test.jsx::success fills the hero field, fires the toast, and closes the assist" },
       { says: "there is a vacation mode", check: "vitest:__tests__/ProducerCardOrderWindow.test.jsx::says the business is on vacation, with the return date when there is one" },
     ],
@@ -208,7 +208,7 @@ export const GUIDE_CLAIMS = {
   "guides.delivery_days.body.s25.i1": {
     sha: "836725b8b5d6",
     claims: [
-      { says: "the field is named as on the screen, in «הזמנות באתר» under «הגדרות מתקדמות»", check: () => {
+      { says: "the field is named as on the screen, in \"הזמנות באתר\" under \"הגדרות מתקדמות\"", check: () => {
         const s = he.dashboard.producer.orders.settings;
         return s.title === "הזמנות באתר" && s.advanced_cta === "הגדרות מתקדמות" && s.slot_cap.startsWith("כמה הזמנות לכל היותר בכל מועד");
       } },
@@ -222,7 +222,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.setup_1_body": {
     sha: "e415f442ae5a",
     claims: [
-      { says: "in an order the number opens under «פרטי המוכר»", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
+      { says: "in an order the number opens under \"פרטי המוכר\"", check: "vitest:__tests__/SellerDetails.test.jsx::closed: \"not a party\" and the link are in view, the number is not" },
       { says: "also in a bag, a group buy and a paid sign-up, only once opened", check: "vitest:__tests__/SellerDetails.test.jsx::asks for nothing until it is opened, once, and then shows the seller and the law" },
       { says: "a group buy", check: "pytest:tests/test_meh4467_seller_details.py::test_a_group_buy_names_its_seller_while_it_is_on_sale" },
       { says: "a surprise bag", check: "pytest:tests/test_meh4467_seller_details.py::test_a_bag_names_its_seller_while_it_can_be_reserved" },
@@ -232,9 +232,9 @@ export const GUIDE_CLAIMS = {
   "orders_guide.owner_seen": {
     sha: "26dc28c3cba8",
     claims: [
-      { says: "the customer's order page has that exact line", check: () => he.orders_guide.owner_seen.includes(`«${he.order_status.progress.seen}»`) },
+      { says: "the customer's order page has that exact line", check: () => he.orders_guide.owner_seen.includes(`"${he.order_status.progress.seen}"`) },
       { says: "a waiting order on the business's screen is reported, one already accepted is not", check: "vitest:__tests__/OrderSeen.test.jsx::sends the pending cards in one request, and an accepted one not at all" },
-      { says: "a closed row in «מחכות לטיפול» is on the screen too", check: "vitest:__tests__/OrderSeen.test.jsx::counts the closed rows of «מחכות לטיפול» too, not only the open card" },
+      { says: "a closed row in \"מחכות לטיפול\" is on the screen too", check: "vitest:__tests__/OrderSeen.test.jsx::counts the closed rows of \"מחכות לטיפול\" too, not only the open card" },
       { says: "one off the screen is not reported", check: "vitest:__tests__/OrderSeen.test.jsx::sends nothing while the card is off screen" },
       { says: "the customer is told it was seen, and not when", check: "pytest:tests/test_meh4858_order_seen.py::test_one_pending_order_is_stamped_and_the_buyer_is_told" },
     ],
@@ -246,7 +246,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.styles_lead": {
     sha: "5d449f602669",
     claims: [
-      { says: "the dashboard asks «איך מזמינים אצלכם?»", check: () => he.dashboard.producer.orders.style.title === "איך מזמינים אצלכם?" },
+      { says: "the dashboard asks \"איך מזמינים אצלכם?\"", check: () => he.dashboard.producer.orders.style.title === "איך מזמינים אצלכם?" },
       { says: "one answer fills the settings", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a tap fills the settings and every window (many windows); nothing is saved" },
       { says: "each value can still be changed", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a second tap on the same answer puts back a value she changed" },
     ],
@@ -264,7 +264,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.faq_no_show_a": {
     sha: "67a6cda2512d",
     claims: [
-      { says: "marking «הלקוח לא הגיע» closes the order", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_a_no_show_can_only_be_reported_after_the_slot" },
+      { says: "marking \"הלקוח לא הגיע\" closes the order", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_a_no_show_can_only_be_reported_after_the_slot" },
       { says: "two within the window stop orders from that phone, on the whole site", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_two_recent_no_shows_close_ordering_to_that_phone" },
       { says: "a mark by the staff closes the order and is not counted", check: "pytest:tests/test_undo_no_show.py::test_staff_marks_close_the_order_but_never_block_the_phone" },
     ],
@@ -319,11 +319,11 @@ export const GUIDE_CLAIMS = {
   "orders_guide.customer_title": { sha: "e9bb669c58ff", noClaim: "a heading over the customer's steps" },
   "orders_guide.customer_1": {
     sha: "cb27c90b5fc0",
-    claims: [{ says: "the customer adds products from the business's page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" }],
+    claims: [{ says: "the customer adds products from the business's page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers \"הוספה\" only on products the menu has, and \"אזל כרגע\" on a sold-out one" }],
   },
   "orders_guide.customer_2": {
     sha: "339049b48665",
-    claims: [{ says: "the bar shows the total and reads «להזמנה»", check: () => he.producer.detail.order_cart.bar.startsWith("להזמנה") && he.producer.detail.order_cart.bar.includes("{total}") }],
+    claims: [{ says: "the bar shows the total and reads \"להזמנה\"", check: () => he.producer.detail.order_cart.bar.startsWith("להזמנה") && he.producer.detail.order_cart.bar.includes("{total}") }],
   },
   "orders_guide.customer_3": {
     sha: "eafb482c3f70",
@@ -339,7 +339,7 @@ export const GUIDE_CLAIMS = {
       { says: "a guest's order without a new code goes only from the device that proved the phone", check: "pytest:tests/test_meh3684_guest_device.py::test_without_the_cookie_the_same_order_is_refused" },
       { says: "a signed-in buyer's phone counts only once verified", check: "pytest:tests/test_meh3680_verified_buyer_order.py::test_an_unverified_account_phone_still_needs_a_code" },
       { says: "a code works once and only for its phone", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_code_works_once_and_only_for_its_own_phone" },
-      { says: "the form names the business and says Mehamakor is not a party", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
+      { says: "the form names the business and says Mehamakor is not a party", check: "vitest:__tests__/SellerDetails.test.jsx::closed: \"not a party\" and the link are in view, the number is not" },
     ],
   },
   "orders_guide.after_steps.approved.body": {
@@ -353,7 +353,7 @@ export const GUIDE_CLAIMS = {
     sha: "a026f97ba425",
     claims: [
       { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
-      { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
+      { says: "an auto-approved order gets no \"waiting\" reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
       { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
       { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
@@ -456,7 +456,7 @@ export const GUIDE_CLAIMS = {
     sha: "e66706f8f98a",
     claims: [
       { says: "the buyer's address and phone are in the email copy, and not in the WhatsApp one", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_delivery_copy_shows_the_address_and_phone_by_mail_only" },
-      { says: "«רק משלוחים» sends every delivery and no pickup", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
+      { says: "\"רק משלוחים\" sends every delivery and no pickup", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
       { says: "the owner can choose it", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::pickup at her address plus deliveries: a courier row changes to deliveries only" },
       { says: "nothing before the courier confirms", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_an_owner_add_waits_and_owes_no_order" },
     ],
@@ -471,7 +471,7 @@ export const GUIDE_CLAIMS = {
       { says: "she sees the orders and moves them", check: "pytest:tests/test_producer_staff.py::test_staff_sees_and_moves_their_business_orders" },
       { says: "she marks an order paid", check: "pytest:tests/test_meh3962_order_paid.py::test_active_staff_may_mark_and_a_stale_closed_order_is_404" },
       { says: "she cannot change the business's settings", check: "pytest:tests/test_producer_staff.py::test_staff_is_refused_everything_but_the_orders" },
-      { says: "for bags and group buys she sees today's codes, with «נמסר» only", check: "vitest:__tests__/StaffOrdersPageCodes.test.jsx::«היום» shows the group buy's and the bag's codes, open, with «נמסר» only" },
+      { says: "for bags and group buys she sees today's codes, with \"נמסר\" only", check: "vitest:__tests__/StaffOrdersPageCodes.test.jsx::\"היום\" shows the group buy's and the bag's codes, open, with \"נמסר\" only" },
       { says: "she cannot mark a bag no-show or paid", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestSurpriseBag::test_staff_cannot_mark_paid" },
       { says: "she cannot mark a group-buy no-show", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestGroupBuy::test_staff_cannot_mark_a_no_show" },
     ],
@@ -525,7 +525,7 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "the home shelf opens 21 days before a holiday", check: "vitest:__tests__/holidays.test.js::announces Tu BiShvat (23/01/27) on 02/01/27, 21 days ahead, and not on 01/01/27" },
       { says: "each holiday lists its own category: oil on Chanuka, dairy on Shavuot", check: "vitest:__tests__/holidays.test.js::maps each holiday to its category, and pesach to none" },
-      { says: "a business outside the category gets in when its text names the holiday product", check: "vitest:__tests__/HomeHolidayShelf.test.jsx::2 in the category + the free text → fills with the business that names «שמן זית», never the one with the words apart" },
+      { says: "a business outside the category gets in when its text names the holiday product", check: "vitest:__tests__/HomeHolidayShelf.test.jsx::2 in the category + the free text → fills with the business that names \"שמן זית\", never the one with the words apart" },
     ],
   },
   "orders_guide.faq_staff_a": {
@@ -572,9 +572,9 @@ export const GUIDE_CLAIMS = {
   "guides.product_pricing.body.s0.i4": {
     sha: "f1ecc2775023",
     claims: [
-      { says: "the page prints the unit a price is for", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per pack (MEH-3474) adds «למארז»" },
+      { says: "the page prints the unit a price is for", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per pack (MEH-3474) adds \"למארז\"" },
       { says: "the page shows the delivery fee and the free-delivery threshold", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1577 (1/6) both values → one combined line" },
-      { says: "the page shows the delivery minimum", check: "vitest:__tests__/DeliveryTermsMeh3511.test.jsx::Cardinal: «עד 5 ימי עסקים», the minimum, and the express zone on its own terms" },
+      { says: "the page shows the delivery minimum", check: "vitest:__tests__/DeliveryTermsMeh3511.test.jsx::Cardinal: \"עד 5 ימי עסקים\", the minimum, and the express zone on its own terms" },
     ],
   },
   "guides.product_pricing.body.s4": {
@@ -589,15 +589,15 @@ export const GUIDE_CLAIMS = {
     sha: "5515c2238006",
     claims: [
       { says: "each business has a short link", check: () => hasFeature("vanity_link") },
-      { says: "«כלים» has the «שיתוף» tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: «כלים» has the «שיתוף» tile and no QR card or share kit of its own" },
-      { says: "the labels are «כלים» and «שיתוף»", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
-      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, «קישור ו־QR» selected; the link, the QR and «הלינק בכל מקום» are in its panel" },
+      { says: "\"כלים\" has the \"שיתוף\" tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: \"כלים\" has the \"שיתוף\" tile and no QR card or share kit of its own" },
+      { says: "the labels are \"כלים\" and \"שיתוף\"", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
+      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, \"קישור ו־QR\" selected; the link, the QR and \"הלינק בכל מקום\" are in its panel" },
     ],
   },
   "guides.getting_found.body.s0.i3": {
     sha: "ee848a4867b6",
     claims: [
-      { says: "«תובנות» and «7 ימים» are the screen's labels", check: () => he.dashboard.producer.nav.insights === "תובנות" && he.dashboard.producer.insights_period.last_7d === "7 ימים" },
+      { says: "\"תובנות\" and \"7 ימים\" are the screen's labels", check: () => he.dashboard.producer.nav.insights === "תובנות" && he.dashboard.producer.insights_period.last_7d === "7 ימים" },
       { says: "a period choice compares with the period before it", check: "vitest:__tests__/InsightsPeriodSwitcher.test.jsx::each card reads its own metric's previous window for the chosen period" },
       { says: "the previous window is the period just before", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
     ],
@@ -616,10 +616,10 @@ export const GUIDE_CLAIMS = {
   "guides.seasonal_calendar.body.s0.i2": {
     sha: "0fe6827fb5fb",
     claims: [
-      { says: "«כלים» has the «שיתוף» tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: «כלים» has the «שיתוף» tile and no QR card or share kit of its own" },
-      { says: "the labels are «כלים» and «שיתוף»", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
+      { says: "\"כלים\" has the \"שיתוף\" tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: \"כלים\" has the \"שיתוף\" tile and no QR card or share kit of its own" },
+      { says: "the labels are \"כלים\" and \"שיתוף\"", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
       { says: "the share page holds the QR card", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: the share page holds the QR card and the share kit" },
-      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, «קישור ו־QR» selected; the link, the QR and «הלינק בכל מקום» are in its panel" },
+      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, \"קישור ו־QR\" selected; the link, the QR and \"הלינק בכל מקום\" are in its panel" },
     ],
   },
   "guides.delivery_days.subtitle": {
@@ -644,7 +644,7 @@ export const GUIDE_CLAIMS = {
     sha: "74c8ffbed17c",
     claims: [
       { says: "the public page payload carries no street address", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
-      { says: "the field is «דיוק» with the value «משוער»", check: () => he.settings.locations.form.precision_label === "דיוק" && he.settings.locations.form.precision_approximate === "משוער" },
+      { says: "the field is \"דיוק\" with the value \"משוער\"", check: () => he.settings.locations.form.precision_label === "דיוק" && he.settings.locations.form.precision_approximate === "משוער" },
       { says: "an approximate location keeps its street and pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
       { says: "no address before the order is confirmed", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_no_address_before_confirmation_or_for_a_delivery" },
       { says: "after confirmation the customer sees the address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_status_page_carries_the_address_once_confirmed" },
@@ -682,9 +682,9 @@ export const GUIDE_CLAIMS = {
     sha: "e57a1de94b6a",
     claims: [
       { says: "each business has a short link", check: () => hasFeature("vanity_link") },
-      { says: "«כלים» has the «שיתוף» tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: «כלים» has the «שיתוף» tile and no QR card or share kit of its own" },
-      { says: "the labels are «כלים» and «שיתוף»", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
-      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, «קישור ו־QR» selected; the link, the QR and «הלינק בכל מקום» are in its panel" },
+      { says: "\"כלים\" has the \"שיתוף\" tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: \"כלים\" has the \"שיתוף\" tile and no QR card or share kit of its own" },
+      { says: "the labels are \"כלים\" and \"שיתוף\"", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
+      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, \"קישור ו־QR\" selected; the link, the QR and \"הלינק בכל מקום\" are in its panel" },
     ],
   },
   "guides.whatsapp_replies.body.s2": {
@@ -873,27 +873,27 @@ export const GUIDE_CLAIMS = {
   "orders_guide.customer_1_alt": {
     sha: "929922d7a812",
     claims: [
-      { says: "the business page has «הוספה» by each orderable product", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" },
+      { says: "the business page has \"הוספה\" by each orderable product", check: "vitest:__tests__/OrderCartRows.test.jsx::offers \"הוספה\" only on products the menu has, and \"אזל כרגע\" on a sold-out one" },
       { says: "the screenshot file exists and carries this alt", check: "vitest:__tests__/OrdersGuidePage.test.jsx::shows every screenshot from a file that exists, each with alt text" },
     ],
   },
   "orders_guide.setup_3_see": {
     sha: "2bee09b5e816",
     claims: [
-      { says: "the button by the product reads «הוספה»", check: () => he.producer.detail.order_cart.add === "הוספה" },
-      { says: "it appears on products opened for ordering", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" },
+      { says: "the button by the product reads \"הוספה\"", check: () => he.producer.detail.order_cart.add === "הוספה" },
+      { says: "it appears on products opened for ordering", check: "vitest:__tests__/OrderCartRows.test.jsx::offers \"הוספה\" only on products the menu has, and \"אזל כרגע\" on a sold-out one" },
     ],
   },
   "orders_guide.setup_4_see": {
     sha: "83be2de1cf21",
     claims: [
-      { says: "the dashboard shows this exact line when setup is done", check: () => `«${he.dashboard.producer.orders.checklist.done}»` === he.orders_guide.setup_4_see },
+      { says: "the dashboard shows this exact line when setup is done", check: () => `"${he.dashboard.producer.orders.checklist.done}"` === he.orders_guide.setup_4_see },
     ],
   },
   "orders_guide.share_repeat": {
     sha: "bba95e44afed",
     claims: [
-      { says: "the box in the order form reads «להזמין את זה שוב כל שבוע»", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
+      { says: "the box in the order form reads \"להזמין את זה שוב כל שבוע\"", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
       { says: "only a signed-in customer gets it", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_guest_cannot_start_one" },
       { says: "the next order is for the same day a week later", check: "pytest:tests/test_meh3933_order_repeats.py::test_the_next_week_keeps_the_israel_hour_across_the_clock_change" },
       { says: "a product sold until a date cannot repeat", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_product_with_a_last_day_is_not_repeated" },
@@ -902,10 +902,10 @@ export const GUIDE_CLAIMS = {
   "orders_guide.share_body": {
     sha: "5255dbca76fe",
     claims: [
-      { says: "the ready message is headed «מה יש השבוע»", check: () => he.dashboard.producer.orders.share.message.title.startsWith("מה יש השבוע") },
+      { says: "the ready message is headed \"מה יש השבוע\"", check: () => he.dashboard.producer.orders.share.message.title.startsWith("מה יש השבוע") },
       { says: "it names products, days and the link", check: "vitest:__tests__/WeeklyMenuShare.test.jsx::names the business, each product with its price, the days and the link" },
       { says: "with a WhatsApp link that carries it", check: "vitest:__tests__/WeeklyMenuShare.test.jsx::shows the message and a WhatsApp link that carries it" },
-      { says: "the button reads «שליחה בוואטסאפ»", check: () => he.dashboard.producer.share_message.send === "שליחה בוואטסאפ" },
+      { says: "the button reads \"שליחה בוואטסאפ\"", check: () => he.dashboard.producer.share_message.send === "שליחה בוואטסאפ" },
     ],
   },
   "orders_guide.faq_delivery_a": {
@@ -936,7 +936,7 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "the bag shows on the business page", check: "vitest:__tests__/RescueSectionItems.test.jsx::shows the bag first, then each item named, with its reason" },
       { says: "in the public surprise-bag list", check: "pytest:tests/test_rescue.py::TestFlagGate::test_the_list_is_public_once_the_flag_is_on" },
-      { says: "and on the map", check: "vitest:__tests__/MapRescueOnMap.test.jsx::the row says «סל הפתעה», today's window in Israel time and the price, and links to the bag" },
+      { says: "and on the map", check: "vitest:__tests__/MapRescueOnMap.test.jsx::the row says \"סל הפתעה\", today's window in Israel time and the price, and links to the bag" },
     ],
   },
   "group_buys_guide.customer_1": {
@@ -965,7 +965,7 @@ export const GUIDE_CLAIMS = {
     sha: "bebaba55ea9b",
     claims: [
       { says: "the group price must be below the regular price", check: "pytest:tests/_test_group_buys_api__p01.py::TestCreate::test_group_price_must_be_below_regular" },
-      { says: "an existing product is picked in «מילוי ממוצר קיים»", check: () => he.group_buys.dashboard.form.prefill_label === "מילוי ממוצר קיים" },
+      { says: "an existing product is picked in \"מילוי ממוצר קיים\"", check: () => he.group_buys.dashboard.form.prefill_label === "מילוי ממוצר קיים" },
     ],
   },
   "group_buys_guide.setup_5_body": {
@@ -987,8 +987,8 @@ export const GUIDE_CLAIMS = {
   "about_business.showcase.nudge": {
     sha: "b2ac14205733",
     claims: [
-      { says: "the dashboard counts what is missing and opens the missing step", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::one missing (photo) → «לשפר את החנות», 6 מתוך 7, the photo row is the open one" },
-      { says: "at 100% it says the shop is complete", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::all steps done → collapses to «החנות מלאה», no list, no counter" },
+      { says: "the dashboard counts what is missing and opens the missing step", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::one missing (photo) → \"לשפר את החנות\", 6 מתוך 7, the photo row is the open one" },
+      { says: "at 100% it says the shop is complete", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::all steps done → collapses to \"החנות מלאה\", no list, no counter" },
     ],
   },
   "guides.index.card_previews.business_story": {
@@ -1023,7 +1023,7 @@ export const GUIDE_CLAIMS = {
         check: () => {
           const quoted = he.guides.asking_for_reviews.body.s0.i0;
           const card = he.dashboard.producer.request_review;
-          return quoted.includes(`«${card.title}»`) && quoted.includes(`«${card.cta}»`);
+          return quoted.includes(`"${card.title}"`) && quoted.includes(`"${card.cta}"`);
         },
       },
       { says: "the card is on the tools tab", check: "vitest:__tests__/RequestReviewCard.test.jsx::approved business → the card is on the tools tab" },
@@ -1077,14 +1077,14 @@ export const GUIDE_CLAIMS = {
   "process.matrix.intro": {
     sha: "c2588e350425",
     claims: [
-      { says: "the document that grants «מאומת» is a licence, an exemption or a cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "the document that grants \"מאומת\" is a licence, an exemption or a cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.groupA_title": { sha: "3a4724386279", noClaim: "a heading; the text under it carries the claims" },
   "process.matrix.groupA_desc": {
     sha: "2b81d4d2e8d4",
     claims: [
-      { says: "a valid licence that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a valid licence that we checked grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "the badge drops when the licence is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
       { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
     ],
@@ -1093,7 +1093,7 @@ export const GUIDE_CLAIMS = {
   "process.matrix.groupB_desc": {
     sha: "baddce3fef39",
     claims: [
-      { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a licence, an exemption or a registration that we checked grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "every owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
     ],
@@ -1101,13 +1101,13 @@ export const GUIDE_CLAIMS = {
   "process.matrix.catB.oils.doc": {
     sha: "34469f4e9a5c",
     claims: [
-      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "either document, once checked, grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.catB.spices.doc": {
     sha: "f24227f14293",
     claims: [
-      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "either document, once checked, grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "badges.kosher.tooltip": {
@@ -1140,7 +1140,7 @@ export const GUIDE_CLAIMS = {
     sha: "6a7e7bb15f5b",
     claims: [
       { says: "the question, both timings and the button carry the names the answer quotes", check: () => prepayNames(he.rescue_guide.faq_prepay_a) },
-      { says: "after reserving, the button opens the business's own link", check: "vitest:__tests__/Prepay.test.jsx::advance: the price says «מראש» and the button opens the link in a new tab" },
+      { says: "after reserving, the button opens the business's own link", check: "vitest:__tests__/Prepay.test.jsx::advance: the price says \"מראש\" and the button opens the link in a new tab" },
     ],
   },
   "group_buys_guide.faq_prepay_a": {
@@ -1158,7 +1158,7 @@ export const GUIDE_CLAIMS = {
         check: () => {
           const day = he.dashboard.producer.orders.day;
           const quoted = he.guides.delivery_days.body.s27;
-          return day.only_group.startsWith("להציג רק ") && quoted.includes("«להציג רק»") && quoted.includes(`«${day.handover.make}»`);
+          return day.only_group.startsWith("להציג רק ") && quoted.includes("\"להציג רק\"") && quoted.includes(`"${day.handover.make}"`);
         },
       },
       { says: "a pickup host sees a first name, the code and the items", check: "pytest:tests/test_meh4232_handover_link.py::test_a_pickup_host_sees_first_name_code_and_items_only" },
@@ -1173,7 +1173,7 @@ export const GUIDE_CLAIMS = {
     sha: "dee8d05f0d23",
     claims: [
       { says: "a workshop is listed on the page of its business", check: "vitest:__tests__/ProducerActivities.test.jsx::events and experiences render as ONE list, sorted by date, without the business name" },
-      { says: "people sign up for a workshop date on the site", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal «הרשמה לסדנה», no interest note" },
+      { says: "people sign up for a workshop date on the site", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal \"הרשמה לסדנה\", no interest note" },
     ],
   },
   "guides.asking_for_reviews.body.s2": { sha: "f9f01e7ac130", noClaim: "a sample message to a customer; says nothing about what the site does" },
@@ -1196,10 +1196,10 @@ export const GUIDE_CLAIMS = {
         says: "the tab, the group and the two tools carry these names",
         check: () => {
           const { nav, quick_links: links } = he.dashboard.producer;
-          return [nav.tools, he.nav.events, links.manage_events.title, links.manage_experiences.title].every((name) => he.guides.events_workshops.body.s0.i0.includes(`«${name}»`));
+          return [nav.tools, he.nav.events, links.manage_events.title, links.manage_experiences.title].every((name) => he.guides.events_workshops.body.s0.i0.includes(`"${name}"`));
         },
       },
-      { says: "both tools sit inside «אירועים»", check: "vitest:__tests__/ToolsGroups.test.jsx::opening «אירועים» shows exactly events and experiences (many × open)" },
+      { says: "both tools sit inside \"אירועים\"", check: "vitest:__tests__/ToolsGroups.test.jsx::opening \"אירועים\" shows exactly events and experiences (many × open)" },
     ],
   },
   "guides.events_workshops.body.s3": { sha: "73af9d21fac4", noClaim: "a heading" },
@@ -1229,7 +1229,7 @@ export const GUIDE_CLAIMS = {
     sha: "11230f4978b6",
     claims: [
       { says: "a workshop can repeat, and a course can run over several meetings", check: "vitest:__tests__/OwnerListsActiveFirst.test.jsx::a recurring workshop and a course under way still run, though their first date passed" },
-      { says: "people sign up in advance", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal «הרשמה לסדנה», no interest note" },
+      { says: "people sign up in advance", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal \"הרשמה לסדנה\", no interest note" },
     ],
   },
   "orders_guide.faq_whatsapp_q": { sha: "62a6b5ffa0a4", noClaim: "a question; its answer carries the claims" },
@@ -1244,7 +1244,7 @@ export const GUIDE_CLAIMS = {
   "about_badges.groups.admin-verified.intro": {
     sha: "b689babef51c",
     claims: [
-      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "\"מאומת\" is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "group_buys_guide.answer_too_many_a": {
@@ -1269,31 +1269,31 @@ export const GUIDE_CLAIMS = {
   "diet_pages.pages.gluten_free.faq.1.answer": {
     sha: "dee0c2041f2f",
     claims: [
-      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+      { says: "the filter is called \"משלוח\"", check: () => he.home.location.fulfillment_delivery === "משלוח" },
     ],
   },
   "diet_pages.pages.lactose_free.faq.1.answer": {
     sha: "dee0c2041f2f",
     claims: [
-      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+      { says: "the filter is called \"משלוח\"", check: () => he.home.location.fulfillment_delivery === "משלוח" },
     ],
   },
   "diet_pages.pages.no_added_sugar.faq.1.answer": {
     sha: "dee0c2041f2f",
     claims: [
-      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+      { says: "the filter is called \"משלוח\"", check: () => he.home.location.fulfillment_delivery === "משלוח" },
     ],
   },
   "diet_pages.pages.vegan.faq.1.answer": {
     sha: "dee0c2041f2f",
     claims: [
-      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+      { says: "the filter is called \"משלוח\"", check: () => he.home.location.fulfillment_delivery === "משלוח" },
     ],
   },
   "diet_pages.pages.vegetarian.faq.1.answer": {
     sha: "dee0c2041f2f",
     claims: [
-      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+      { says: "the filter is called \"משלוח\"", check: () => he.home.location.fulfillment_delivery === "משלוח" },
     ],
   },
   "guides.business_story.body.s6.i2": { sha: "d18b7be54130", noClaim: "writing advice; it says nothing about the site" },
@@ -1311,7 +1311,7 @@ export const GUIDE_CLAIMS = {
   "guides.product_pricing.body.s8": {
     sha: "59cddd1c5382",
     claims: [
-      { says: "a product offers three kinds of discount", check: "vitest:__tests__/ProductDiscountField.test.jsx::open: three choices, no form until one is picked; «ביטול» closes" },
+      { says: "a product offers three kinds of discount", check: "vitest:__tests__/ProductDiscountField.test.jsx::open: three choices, no form until one is picked; \"ביטול\" closes" },
       { says: "with a cost, the profit after the discount is shown", check: "vitest:__tests__/ProductDiscountField.test.jsx::a sale: per unit, next to what is left today" },
     ],
   },

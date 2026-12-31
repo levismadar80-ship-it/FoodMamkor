@@ -120,8 +120,8 @@ async function renderWith(products) {
 const panel = () => screen.queryByTestId("product-diet");
 const rows = () => screen.queryAllByTestId("product-diet-row");
 const openIt = () => fireEvent.click(within(panel()).getByRole("button", { name: T.open }));
-const tickName = (id) => `סימון «טבעוני»: עוגה ${id} טבעונית`;
-const noName = (id) => `הסימון «טבעוני» לא מתאים: עוגה ${id} טבעונית`;
+const tickName = (id) => `סימון "טבעוני": עוגה ${id} טבעונית`;
+const noName = (id) => `הסימון "טבעוני" לא מתאים: עוגה ${id} טבעונית`;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -168,7 +168,7 @@ describe("ProductDietPanel", () => {
     const vegan = within(screen.getByTestId("product-diet-tag-vegan"));
     expect(vegan.getAllByText(P.form.diet_def_vegan)).toHaveLength(1);
     expect(vegan.getAllByTestId("product-diet-row")).toHaveLength(3);
-    expect(vegan.getByText("«טבעונית»")).toBeInTheDocument();
+    expect(vegan.getByText("\"טבעונית\"")).toBeInTheDocument();
     expect(within(screen.getByTestId("product-diet-tag-gluten_free")).getAllByTestId("product-diet-row")).toHaveLength(1);
   });
 

@@ -41,7 +41,7 @@ OPEN_OWED_STATUSES = ("confirmed", "ready")
 # like handed_at.
 OWED_HANDED_SINCE = datetime(2026, 11, 27, 22, 0, tzinfo=UTC)
 NOT_PAYABLE_DETAIL = api_error_detail(  # MEH-1943
-    "order_paid_mark_not_payable", "אפשר לסמן «שולם» רק בהזמנה שאישרתם"
+    "order_paid_mark_not_payable", 'אפשר לסמן "שולם" רק בהזמנה שאישרתם'
 )
 
 

@@ -109,7 +109,7 @@ def email_taken_error(user: User, tried: str) -> HTTPException:
     else:
         detail = api_error_detail(
             "oauth_email_other_identity",
-            "המייל הזה כבר רשום בדרך אחרת. קבעו סיסמה דרך «שכחתם סיסמה?» בעמוד ההתחברות.",
+            'המייל הזה כבר רשום בדרך אחרת. קבעו סיסמה דרך "שכחתם סיסמה?" בעמוד ההתחברות.',
         )
     return HTTPException(status_code=409, detail=detail)
 

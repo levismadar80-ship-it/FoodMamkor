@@ -854,7 +854,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
     const centre = (b: { y: number; height: number }) => b.y + b.height / 2;
     const chip = centre(await box(more.locator("span").first()));
     for (const pill of await card.locator("[data-badge]").all()) {
-      expect(Math.abs(centre(await box(pill)) - chip), "pill and «+N» share one line").toBeLessThanOrEqual(4);
+      expect(Math.abs(centre(await box(pill)) - chip), "pill and \"+N\" share one line").toBeLessThanOrEqual(4);
     }
     // sheetOnMobile popover → announced as a dialog, never as a menu ("true").
     await expect(more).toHaveAttribute("aria-haspopup", "dialog");

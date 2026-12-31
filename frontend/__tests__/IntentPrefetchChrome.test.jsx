@@ -66,7 +66,7 @@ describe("header — prefetch on intent (MEH-3628)", () => {
 
   it.each([
     ["the cart", "header-cart-link", "/cart"],
-    ["«כניסה»", "header-login-link", "/login?redirect=%2Fabout"],
+    ["\"כניסה\"", "header-login-link", "/login?redirect=%2Fabout"],
   ])("a touch on %s starts loading its page", (_name, id, href) => {
     render(<Header />);
     fireEvent.touchStart(screen.getByTestId(id));

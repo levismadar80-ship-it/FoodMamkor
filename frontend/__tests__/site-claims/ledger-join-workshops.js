@@ -21,7 +21,7 @@ export const JOIN_WORKSHOPS_CLAIMS = {
   },
   "join_types.workshops.hero_alt": {
     sha: "79a68e3fb7b9",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.workshops.intro": {
     sha: "20070bb208d8",
@@ -29,7 +29,7 @@ export const JOIN_WORKSHOPS_CLAIMS = {
       { says: "a workshop shows its upcoming dates and places", check: "pytest:tests/test_meh3441_session_signups.py::TestReads::test_the_public_page_lists_upcoming_dates_with_places" },
       { says: "people sign up on the site", check: "pytest:tests/test_meh2763_registrations.py::TestExperienceSignup::test_signup_counts_with_the_hosts_own_tally" },
       { says: "photos", check: "vitest:__tests__/ExperienceDetailRedesign.test.jsx::a photo → the cover, sized through Cloudinary" },
-      { says: "and the price", check: "vitest:__tests__/ExperienceDetailRedesign.test.jsx::a price → «לאדם»" },
+      { says: "and the price", check: "vitest:__tests__/ExperienceDetailRedesign.test.jsx::a price → \"לאדם\"" },
       { says: "people in the area find it: the workshops list is filtered by city", check: "pytest:tests/_test_experiences__p01.py::TestExperienceListing::test_filter_by_city" },
       { says: "a workshop on the list links to its business", check: "pytest:tests/_test_experiences__p02.py::TestHostBusinessLink::test_list_carries_the_business" },
     ],
@@ -135,7 +135,7 @@ export const JOIN_WORKSHOPS_CLAIMS = {
   },
   "join_types.workshops.screen_alt": {
     sha: "b8efaf43c894",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.workshops.screen_note": {
     sha: "3d74cb350121",

@@ -170,9 +170,9 @@ export async function seededOrders(owner: BrowserContext): Promise<Record<keyof 
   let day = "";
   for (const key of Object.keys(SEEDED) as (keyof typeof SEEDED)[]) {
     const order = orders.find((o) => o.customer_name.startsWith(SEEDED[key]));
-    expect(order, `the seed's order «${SEEDED[key]}» (seed_delivery_days_demo.py)`).toBeTruthy();
+    expect(order, `the seed's order "${SEEDED[key]}" (seed_delivery_days_demo.py)`).toBeTruthy();
     day ||= dayOf(order!.slot_start);
-    expect(dayOf(order!.slot_start), `«${order!.customer_name}» on the seed's day`).toBe(day);
+    expect(dayOf(order!.slot_start), `"${order!.customer_name}" on the seed's day`).toBe(day);
     found[key] = order!.customer_name;
   }
   return { ...found, day };

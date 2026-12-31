@@ -35,7 +35,7 @@ def answer(heading: str) -> str:
     match = re.search(
         re.escape(heading) + r"(.*?)(?:\n\n|\n- \*\*|\Z)", chat.SYSTEM_PROMPT, re.S
     )
-    assert match, f"no paragraph «{heading}» in the chat prompt"
+    assert match, f"no paragraph \"{heading}\" in the chat prompt"
     return match.group(1)
 
 

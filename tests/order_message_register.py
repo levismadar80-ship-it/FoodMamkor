@@ -258,7 +258,7 @@ ROUTES: dict[str, Moves | Says | No | Gap] = {
         "the business hears by email, outside the outbox (product_order_repeat)"
     ),
     "POST /product-orders/status/report": No(
-        "the buyer's own answer to «לא הגעתם»; it shows on the order card. Switched "
+        "the buyer's own answer to \"לא הגעתם\"; it shows on the order card. Switched "
         "off with the no-show email (pricing.BUYER_REPORTS_OPEN)"
     ),
     "POST /product-orders/status": _READS,
@@ -280,11 +280,11 @@ ROUTES: dict[str, Moves | Says | No | Gap] = {
     "POST /producers/me/product-orders/{order_id}/late": Says(("late_email",)),
     "PUT /producers/me/product-orders/{order_id}/lines": Gap(
         "edited",
-        "an edited order tells nobody; the branch of «shipped, late, edited» adds it",
+        "an edited order tells nobody; the branch of \"shipped, late, edited\" adds it",
     ),
     "POST /producers/me/product-orders/{order_id}/undo-no-show": Gap(
         "no_show_undone",
-        "a buyer who already got «סומן שלא הגעתם» does not hear it was taken back",
+        "a buyer who already got \"סומן שלא הגעתם\" does not hear it was taken back",
     ),
     "POST /producers/me/product-orders/{order_id}/repeat/stop": No(
         "tells the buyer by email, outside the outbox (product_order_repeat)"
@@ -342,7 +342,7 @@ WAITING: dict[str, tuple[str, str | No | Gap, str | No | Gap]] = {
         No(
             "day_before and day_of remind a buyer who comes to collect, and the "
             "business has its day list. A parcel, and an order for less than a day "
-            "ahead, have no reminder: she has just heard «אושרה»"
+            "ahead, have no reminder: she has just heard \"אושרה\""
         ),
         Gap("handover_unmarked", "an order nobody marked stays open for ever"),
     ),
@@ -356,8 +356,8 @@ WAITING: dict[str, tuple[str, str | No | Gap, str | No | Gap]] = {
 # Every step of the 2-minute order job. Read from startup.py: a new one fails.
 JOB_STEPS: dict[str, str] = {
     "expire_due": "closes a request nobody answered: `expired` in WAITING",
-    "notify_freed": "«עדכנו אותי אם יתפנה»: its own email, about a time, not an order",
-    "take_due_all": "«שוב במלאי»: its own email, about a product, not an order",
+    "notify_freed": "\"עדכנו אותי אם יתפנה\": its own email, about a time, not an order",
+    "take_due_all": "\"שוב במלאי\": its own email, about a product, not an order",
     "dispatch_due": "sends what is owed",
     "dispatch_copies_due": "sends the business's extra copies",
     "alert_unreached": "tells the site's team that a business did not hear of an order",
@@ -405,11 +405,11 @@ WRITERS: dict[str, str] = {
     "product_order_sweeper": "nobody answered",
     "product_order_privacy": "a buyer deletes her account",
     "blocked_customer_orders": "the site blocks a buyer",
-    "product_order_arrival": "a tap in WhatsApp: «לא מסתדר לי»",
+    "product_order_arrival": "a tap in WhatsApp: \"לא מסתדר לי\"",
     "product_order_sold_out": "a product ran out",
-    "product_order_thanks": "«תודה»",
+    "product_order_thanks": "\"תודה\"",
     "product_order_late": "a new hour",
-    "product_order_no_show_email": "«לא הגיע»",
+    "product_order_no_show_email": "\"לא הגיע\"",
     "product_order_items_removed_email": "a product came off",
 }
 
@@ -417,7 +417,7 @@ WRITERS: dict[str, str] = {
 # file. Read from the code: a new sender fails. None is composed by the tests
 # here; each has its own tests.
 OUTSIDE: dict[str, str] = {
-    "whatsapp_webhook": "answers «הסר» and unknown writers",
+    "whatsapp_webhook": "answers \"הסר\" and unknown writers",
     "billing_unmarked_orders": "asks the business to mark orders whose day passed",
     "blocked_customer_orders": "one email about everything the block cancelled",
     "booking_cancellations": "events and workshops; tells a business that left "
@@ -504,13 +504,13 @@ SHOPIFY: dict[str, str | No | Gap] = {
     "order confirmation": "confirmed",
     "order edited": Gap("edited", "see PUT …/lines"),
     "order canceled": "closed",
-    "order refund": No("the site never holds the money; «closed» names the business"),
-    "invoice for an outstanding balance": Gap("confirmed_prepay", "see «paid ahead»"),
+    "order refund": No("the site never holds the money; \"closed\" names the business"),
+    "invoice for an outstanding balance": Gap("confirmed_prepay", "see \"paid ahead\""),
     "payment receipt": No("the business is paid directly and gives the receipt"),
     "shipping confirmation": Gap("shipped", "the parcel branch adds it"),
     "shipping update": No("the site has no courier's tracking"),
     "local delivery: out for delivery": No(
-        "the business drives itself; it says so with «מתעכבת» or a phone call"
+        "the business drives itself; it says so with \"מתעכבת\" or a phone call"
     ),
     "local delivery: delivered": No("she is holding it"),
     "local delivery: missed": Gap("no_show_email_on", _NO_SHOW_OFF),
@@ -522,18 +522,18 @@ SHOPIFY: dict[str, str | No | Gap] = {
 # hand. Compared on 29/12/2026 with a second list of 85 events, made by a reader
 # who had not seen this one; the rows it added are marked (second list).
 BY_HAND: dict[str, str | No | Gap] = {
-    "a buyer taps «אני מגיע/ה» or «לא מסתדר לי»": "product_order_arrival",
+    "a buyer taps \"אני מגיע/ה\" or \"לא מסתדר לי\"": "product_order_arrival",
     "a buyer with an open order writes free text": Gap(
         "product_order_auto_answer", "nobody answers her and the business never sees it"
     ),
     "somebody with no open order writes": No("the site's own watchdog answers"),
     # A message that does not arrive (second list).
     "a new order reached the business in no way": "alert_unreached",
-    "WhatsApp refuses «מוכנה», «נסגרה» or a change, to a buyer with an account": (
+    "WhatsApp refuses \"מוכנה\", \"נסגרה\" or a change, to a buyer with an account": (
         "the email instead"
     ),
     "WhatsApp refuses a reminder of the pickup to a buyer with an account": No(
-        "«אושרה» went to her email too, with the time"
+        "\"אושרה\" went to her email too, with the time"
     ),
     "WhatsApp refuses a message to a guest": Gap(
         "tell the business", "nobody hears it: the business can still phone her"
@@ -577,10 +577,10 @@ BY_HAND: dict[str, str | No | Gap] = {
     ),
     "a guest sends an order": Gap("received", "PR 8242 sends it by WhatsApp"),
     "a delivery leaves for her": No("the business phones; it has no courier screen"),
-    "a buyer says «לא מסתדר לי» and the business does not answer": Gap(
+    "a buyer says \"לא מסתדר לי\" and the business does not answer": Gap(
         "remind the business", "she was told the business will get back to her"
     ),
-    "a buyer is marked «לא הגיע»": Gap(
+    "a buyer is marked \"לא הגיע\"": Gap(
         "no_show_email",
         "switched off (pricing.BUYER_REPORTS_OPEN), and the mark still counts "
         "towards the block on her phone",

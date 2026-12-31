@@ -133,7 +133,7 @@ describe("Group-buy join — sign in without leaving the page (MEH-3679)", () =>
   });
 
   it.each([
-    ["«אולי אחר כך»", () => fireEvent.click(screen.getByRole("button", { name: "dismiss_cta" }))],
+    ["\"אולי אחר כך\"", () => fireEvent.click(screen.getByRole("button", { name: "dismiss_cta" }))],
     ["Escape", () => fireEvent.keyDown(document.activeElement || document.body, { key: "Escape" })],
   ])("closing the window with %s sends nothing", async (_how, close) => {
     render(<Harness />);

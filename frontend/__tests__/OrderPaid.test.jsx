@@ -188,13 +188,13 @@ describe("the order card", () => {
     api.post.mockRejectedValue({
       response: {
         data: {
-          detail: { code: "order_paid_mark_not_payable", message: "אפשר לסמן «שולם» רק בהזמנה שאישרתם", params: {} },
+          detail: { code: "order_paid_mark_not_payable", message: "אפשר לסמן \"שולם\" רק בהזמנה שאישרתם", params: {} },
         },
       },
     });
     wrap(<ul><OrderCard order={owed()} onChanged={vi.fn()} /></ul>);
     fireEvent.click(screen.getByTestId("order-paid-mark"));
-    expect(await screen.findByText("אפשר לסמן «שולם» רק בהזמנה שאישרתם")).toBeTruthy();
+    expect(await screen.findByText("אפשר לסמן \"שולם\" רק בהזמנה שאישרתם")).toBeTruthy();
   });
 });
 

@@ -94,7 +94,7 @@ test.beforeAll(() => {
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
   if (PROMOTED.includes("verified"))
-    throw new Error("«מאומת» is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
+    throw new Error("\"מאומת\" is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
   const windowed = PRODUCERS.filter((p) => p.order_window).length;
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
@@ -794,7 +794,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     for (const heading of [HERO_SEARCH.section_producers, HERO_SEARCH.section_categories, HERO_SEARCH.section_cities]) {
       await expect(dropdown).toContainText(heading);
     }
-    await expect(dropdown.getByRole("option"), "one row per group in this fixture, under the «search for …» row").toHaveCount(4);
+    await expect(dropdown.getByRole("option"), "one row per group in this fixture, under the \"search for …\" row").toHaveCount(4);
   });
 
   // MT:MEH-99:5 — ArrowDown/Up walk the FLAT row list and Enter opens the

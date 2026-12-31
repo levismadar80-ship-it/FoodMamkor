@@ -43,6 +43,7 @@ _EMOJI = re.compile(
     "\u20e3\u203c\u2049\u2139\u21a9\u21aa\u25aa\u25ab\u25b6\u25c0"
     "\u25fb-\u25fe\u3030\u303d\u3297\u3299\U000e0020-\U000e007f]"
 )
+_ANGLE_QUOTES = re.compile("[«»]")
 # A spaced dash between two clauses. A range (10:00–14:00) has no spaces and a
 # dash that opens a line is a list marker; both stay.
 _LONG_DASH = re.compile(r"(?<=\S)(?:[ \t]*—[ \t]*|[ \t]+–[ \t]+)(?=\S)")
@@ -87,8 +88,9 @@ def strip_long_dash(text: str) -> str:
 
 
 def clean_for_reader(text: str) -> str:
-    """What every model text passes before a person reads it."""
-    return strip_long_dash(strip_emoji(text))
+    """What every model text passes before a person reads it. Angle quotes
+    become plain ones: they read as written by AI (Sapir 31/12)."""
+    return _ANGLE_QUOTES.sub('"', strip_long_dash(strip_emoji(text)))
 
 
 def wrap(tag: str, value: str) -> str:

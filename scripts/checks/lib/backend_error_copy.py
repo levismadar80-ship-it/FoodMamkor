@@ -42,7 +42,7 @@ THE RULES
      word, no list of enum keys. Use validation_messages.not_in_list /
      invalid_value, which put those in `ctx`. Quoting a label is allowed there,
      because E5 checks it.
-  E5 live-label — a «label» quoted by an error (he/en.json LABEL_TABLES, a
+  E5 live-label — a "label" quoted by an error (he/en.json LABEL_TABLES, a
      Hebrew ValueError, a fallback `message`, a `*_MESSAGE` / `*_DETAIL` /
      `*_ERROR` constant) is the text of some he.json /
      en.json key outside those tables. A renamed label turns this red instead
@@ -72,7 +72,7 @@ HELPER = "api_error_detail"
 HEBREW = re.compile("[֐-׿]")
 QUOTED = re.compile(
     r"«[^»]+»|“[^”]+”"
-    r'|(?<![֐-׿])"[^"]{2,}"(?![֐-׿])'
+    r'|"[^"]{2,}"(?![֐-׿])'
     r"|(?:^|(?<=[\sלבכהושמ]))'[֐-׿][^']*'(?=$|[\s.,:;—)])"
 )
 ASCII_WORD = re.compile(r"[A-Za-z][A-Za-z_]+")
@@ -93,7 +93,7 @@ EXTERNAL_LABELS = {
     "שם", "מחיר", "יחידה", "במלאי", "תיאור", "מק״ט",
     "Anyone with the link", "Save As", "name", "price", "unit", "in stock", "sku",
 }
-LABEL = re.compile(r"«([^»{}]+)»")
+LABEL = re.compile(r'"([^"{}]+)"')
 TEMPLATE_FIELD = re.compile(r"\{\w+\}")  # str.format fills it
 CONSTANT_NAME = re.compile(r"^[A-Z][A-Z0-9_]*_(MESSAGE|DETAIL|ERROR)$")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
@@ -607,7 +607,7 @@ def self_test() -> int:
     hit = {line: bool(validator_leaks(text, node)) for line, node, text in val}
     expect("E4: f-string join, + join and a field name fail; https and a count pass",
            hit == {1: True, 2: True, 3: True, 4: False, 6: False})
-    dead, _ = dead_labels({"error": {"api": {"a": "לחצו «שמירה»", "b": "לחצו «שמור»", "c": "«שמור»"}},
+    dead, _ = dead_labels({"error": {"api": {"a": 'לחצו "שמירה"', "b": 'לחצו "שמור"', "c": '"שמור"'}},
                            "form": {"save": "שמירה"}})
     expect("E5: a label on a screen passes, a renamed one fails, a label quoted by another error is no proof",
            dead == [("error.api.b", "שמור"), ("error.api.c", "שמור")])

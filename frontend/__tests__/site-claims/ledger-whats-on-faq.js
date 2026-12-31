@@ -12,9 +12,9 @@ export const WHATS_ON_FAQ_CLAIMS = {
     sha: "2563b61f4acc",
     claims: [
       { says: "some sign up with a form on the site", check: "vitest:__tests__/RegistrationCta.test.jsx::success → posts trimmed values and shows the approved confirmation" },
-      { says: "others on WhatsApp", check: "vitest:__tests__/RegistrationCta.test.jsx::whatsapp + mobile → «הרשמה בוואטסאפ» to that number" },
-      { says: "by phone", check: "vitest:__tests__/RegistrationCta.test.jsx::phone → «התקשרות להרשמה» (tel:)" },
-      { says: "or on another site", check: "vitest:__tests__/RegistrationCta.test.jsx::external_url → «להרשמה ←» to the owner's link; none without a link" },
+      { says: "others on WhatsApp", check: "vitest:__tests__/RegistrationCta.test.jsx::whatsapp + mobile → \"הרשמה בוואטסאפ\" to that number" },
+      { says: "by phone", check: "vitest:__tests__/RegistrationCta.test.jsx::phone → \"התקשרות להרשמה\" (tel:)" },
+      { says: "or on another site", check: "vitest:__tests__/RegistrationCta.test.jsx::external_url → \"להרשמה ←\" to the owner's link; none without a link" },
       { says: "no sign-up needed: the page says so, with no button", check: "vitest:__tests__/RegistrationCta.test.jsx::one approved line, and no button, link or form — even with a phone" },
     ],
   },
@@ -38,7 +38,7 @@ export const WHATS_ON_FAQ_CLAIMS = {
   "listing_questions.faq.events.items.full.a": {
     sha: "7a245512964d",
     claims: [
-      { says: "a full item with the site form offers the waiting list", check: "vitest:__tests__/RegistrationCta.test.jsx::full site_form → «אין יותר מקומות» and «להצטרף לרשימת ההמתנה», even with a WhatsApp waitlist link" },
+      { says: "a full item with the site form offers the waiting list", check: "vitest:__tests__/RegistrationCta.test.jsx::full site_form → \"אין יותר מקומות\" and \"להצטרף לרשימת ההמתנה\", even with a WhatsApp waitlist link" },
       { says: "a freed place is offered by email", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_cancel_offers_the_spot_to_the_first_waiting_once" },
       { says: "the offer email leads to the sign-up", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_waitlist_emails_copy" },
       { says: "the list takes a full event", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_full_event_puts_the_signup_on_the_waitlist" },
@@ -58,17 +58,17 @@ export const WHATS_ON_FAQ_CLAIMS = {
     sha: "676201dfe051",
     claims: [
       { says: "some sign up with a form on the site", check: "vitest:__tests__/RegistrationCta.test.jsx::success → posts trimmed values and shows the approved confirmation" },
-      { says: "others on WhatsApp", check: "vitest:__tests__/RegistrationCta.test.jsx::whatsapp + mobile → «הרשמה בוואטסאפ» to that number" },
-      { says: "by phone", check: "vitest:__tests__/RegistrationCta.test.jsx::phone → «התקשרות להרשמה» (tel:)" },
-      { says: "or on another site", check: "vitest:__tests__/RegistrationCta.test.jsx::external_url → «להרשמה ←» to the owner's link; none without a link" },
+      { says: "others on WhatsApp", check: "vitest:__tests__/RegistrationCta.test.jsx::whatsapp + mobile → \"הרשמה בוואטסאפ\" to that number" },
+      { says: "by phone", check: "vitest:__tests__/RegistrationCta.test.jsx::phone → \"התקשרות להרשמה\" (tel:)" },
+      { says: "or on another site", check: "vitest:__tests__/RegistrationCta.test.jsx::external_url → \"להרשמה ←\" to the owner's link; none without a link" },
     ],
   },
   "listing_questions.faq.experiences.items.arranged.q": { sha: "b9089f2ed4e8", noClaim: "a question; its answer carries the claims" },
   "listing_questions.faq.experiences.items.arranged.a": {
     sha: "20bfffdf2577",
     claims: [
-      { says: "the words are the ones on the page, and no date is shown", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::«מועד בתיאום מראש» + the usual days, no date tile, no «החל מ-»" },
-      { says: "the button leads to arranging a date with the business", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::no date open → «אני רוצה להשתתף» and what happens next" },
+      { says: "the words are the ones on the page, and no date is shown", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::\"מועד בתיאום מראש\" + the usual days, no date tile, no \"החל מ-\"" },
+      { says: "the button leads to arranging a date with the business", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::no date open → \"אני רוצה להשתתף\" and what happens next" },
     ],
   },
   "listing_questions.faq.experiences.items.pay.q": { sha: "dfe80b918deb", noClaim: "a question; its answer carries the claims" },
@@ -91,7 +91,7 @@ export const WHATS_ON_FAQ_CLAIMS = {
   "listing_questions.faq.experiences.items.full.a": {
     sha: "de1c7f8a4a4e",
     claims: [
-      { says: "a full item with the site form offers the waiting list", check: "vitest:__tests__/RegistrationCta.test.jsx::full site_form → «אין יותר מקומות» and «להצטרף לרשימת ההמתנה», even with a WhatsApp waitlist link" },
+      { says: "a full item with the site form offers the waiting list", check: "vitest:__tests__/RegistrationCta.test.jsx::full site_form → \"אין יותר מקומות\" and \"להצטרף לרשימת ההמתנה\", even with a WhatsApp waitlist link" },
       { says: "a freed place is offered by email", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_cancel_offers_the_spot_to_the_first_waiting_once" },
       { says: "the offer email leads to the sign-up", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_waitlist_emails_copy" },
       { says: "the list takes a full workshop", check: "pytest:tests/test_meh3314_registration_waitlist.py::test_a_full_workshop_takes_a_waitlist_too" },

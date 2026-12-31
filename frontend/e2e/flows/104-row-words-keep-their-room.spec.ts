@@ -101,7 +101,7 @@ if (Object.keys(EXAMPLE_LINKS).length > 0) {
         const menu = await waiting.getByRole("button").last().boundingBox();
         // At 200% the two are wider than the row together, so there the menu may go under the button.
         const apart = Math.abs(hand!.y + hand!.height / 2 - (menu!.y + menu!.height / 2));
-        expect(size === "200%" || apart < 4, "«אישור מסירה» and ⋮ on one line").toBe(true);
+        expect(size === "200%" || apart < 4, "\"אישור מסירה\" and ⋮ on one line").toBe(true);
         const row = await waiting.boundingBox();
         expect(menu!.x, "⋮ stays inside its row").toBeGreaterThanOrEqual(row!.x - 1);
         await keepRefreshedSession(page, "producer");

@@ -70,6 +70,6 @@ describe("a shopping symbol keeps one meaning", () => {
   });
 
   it.each(Object.entries(ALLOWED))("%s is imported only where it means what it says", (name, files) => {
-    expect([...users.get(name)].sort(), "see docs/DESIGN.md «Icons» for the symbol of each meaning").toEqual([...files].sort());
+    expect([...users.get(name)].sort(), "see docs/DESIGN.md \"Icons\" for the symbol of each meaning").toEqual([...files].sort());
   });
 });

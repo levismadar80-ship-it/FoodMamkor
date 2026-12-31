@@ -295,7 +295,7 @@ def _place_effect(
         not was.get("is_primary") or after["city"] != was.get("city")
     )
     if main_now and town_key(after["city"]) != town_key(ctx.session.producer.city):
-        notes.append(f"The business's own town becomes «{after['city']}».")
+        notes.append(f'The business\'s own town becomes "{after["city"]}".')
     if (
         after["pickup_note"]
         and not exact
@@ -345,7 +345,7 @@ def _add_location(
         {**body.model_dump(include=_FIELDS), "is_primary": main, "shows_street": False},
         {},
     )
-    tool, action = "save_location", f"Add a place in «{body.city}»"
+    tool, action = "save_location", f'Add a place in "{body.city}"'
     if not _confirm_flag(arguments):
         preview = _page_preview(ctx, tool, action, after, None, after, bound=others)
         preview["effect"] = _place_effect(ctx, None, None, after)
@@ -400,7 +400,7 @@ def _edit_location(
     _refuse_hidden(after["kind"], _shows_features(loc), clean)
     _check_edit(ctx, loc, clean)
     tool = "save_location"
-    action = f"Change the place «{loc.label or loc.city or loc.kind}»"
+    action = f'Change the place "{loc.label or loc.city or loc.kind}"'
     changed = [k for k in after if after[k] != before[k]]
     args = {"location_id": str(loc.id), **{k: after[k] for k in changed}}
     if not _confirm_flag(arguments):
@@ -524,7 +524,7 @@ def tool_delete_location(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     bound = [_place_state(loc), goes]
     last = len(_owner_places(db, loc.producer_id)) == 1
     tool, args = "delete_location", {"location_id": str(loc.id)}
-    action = f"Delete the place «{loc.label or loc.city or loc.kind}»"
+    action = f'Delete the place "{loc.label or loc.city or loc.kind}"'
     if not confirmed:
         preview = _page_preview(
             ctx, tool, action, args, before, {"deleted": True}, bound=bound

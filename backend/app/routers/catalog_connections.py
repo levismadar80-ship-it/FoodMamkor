@@ -81,12 +81,12 @@ CATALOG_RUN_BUSY = api_error_detail(
 
 CATALOG_BAD_URL = api_error_detail(
     "catalog_bad_url",
-    "זה לא קישור לגיליון בגוגל שיטס. את הקישור מעתיקים מהכפתור «שיתוף» בגיליון.",
+    'זה לא קישור לגיליון בגוגל שיטס. את הקישור מעתיקים מהכפתור "שיתוף" בגיליון.',
 )
 
 CATALOG_NOT_PUBLIC = api_error_detail(
     "catalog_not_public",
-    "אין לנו גישה לגיליון. בכפתור «שיתוף» בגיליון בוחרים «כל מי שיש לו את הקישור», ואז מנסים שוב.",
+    'אין לנו גישה לגיליון. בכפתור "שיתוף" בגיליון בוחרים "כל מי שיש לו את הקישור", ואז מנסים שוב.',
 )
 
 CATALOG_UNREACHABLE = api_error_detail(
@@ -101,12 +101,12 @@ CATALOG_TOO_BIG = api_error_detail(
 
 CATALOG_BAD_FILE = api_error_detail(
     "catalog_bad_file",
-    "לא הצלחנו לקרוא את הקובץ. באקסל בוחרים «שמירה בשם» ואז «CSV UTF-8», ומעלים שוב.",
+    'לא הצלחנו לקרוא את הקובץ. באקסל בוחרים "שמירה בשם" ואז "CSV UTF-8", ומעלים שוב.',
 )
 
 CATALOG_NO_NAME_COLUMN = api_error_detail(
     "catalog_no_name_column",
-    "לא מצאנו עמודה של שם המוצר. כתבו בשורה הראשונה «שם», ואם רוצים גם «מחיר», «יחידה», «במלאי», «תיאור» ו«מק״ט».",
+    'לא מצאנו עמודה של שם המוצר. כתבו בשורה הראשונה "שם", ואם רוצים גם "מחיר", "יחידה", "במלאי", "תיאור" ו"מק״ט".',
 )
 
 CATALOG_SHEET_TOO_BIG = api_error_detail(

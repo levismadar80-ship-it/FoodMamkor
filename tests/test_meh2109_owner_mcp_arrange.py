@@ -89,7 +89,7 @@ def test_a_section_is_added_renamed_moved_and_timed(s):
 
 
 def test_a_forgotten_section_is_refused_and_a_named_one_goes(s):
-    assert "«עוגות»" in _error(s.call("save_sections", {"sections": [BREADS]}))
+    assert "\"עוגות\"" in _error(s.call("save_sections", {"sections": [BREADS]}))
     args = {"sections": [CAKES], "remove": ["b"]}
     preview = _ok(s.call("save_sections", args))
     assert "stay on the page" in preview["effect"]
@@ -196,7 +196,7 @@ def test_the_serving_hours_of_a_section_are_told_and_bound(s):
     out = _ok(s.call("arrange_products", {**args, "section_id": "b"}))
     assert "no longer limit" in out["effect"]
     gone = _ok(s.call("save_sections", {"sections": [BREADS], "remove": ["c"]}))
-    assert "serving hours of «עוגות»" in gone["effect"]
+    assert "serving hours of \"עוגות\"" in gone["effect"]
 
 
 def test_a_product_added_after_the_preview_needs_a_new_yes(s):
@@ -270,7 +270,7 @@ def test_a_place_that_leaves_the_shared_times_is_named(s):
     _do(s, "set_order_times", {"times": [SUNDAY]})
     friday = {**SUNDAY, "day": "friday", "location_id": point}
     out = _ok(s.call("set_order_times", {"times": [SUNDAY, friday]}))
-    assert "«הדוכן, חיפה» will have only the times set for it" in out["effect"]
+    assert "\"הדוכן, חיפה\" will have only the times set for it" in out["effect"]
     assert "gone" not in out["effect"]
 
 
@@ -283,7 +283,7 @@ def test_the_delivery_days_the_page_will_show_are_told(s):
     s.db.commit()
     zone = {**SUNDAY, "fulfilment": "delivery", "zone_name": "צפון"}
     preview, _ = _do(s, "set_order_times", {"times": [zone]})
-    assert "delivery days for «צפון»: ראשון." in preview["effect"]
+    assert "delivery days for \"צפון\": ראשון." in preview["effect"]
     assert _saved(s).delivery_zones[0]["delivery_days"] == ["ראשון"]
 
 
