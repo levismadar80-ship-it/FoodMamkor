@@ -4228,7 +4228,7 @@
     },
     "whatsapp_failures": {
       "title": "Undelivered WhatsApp messages",
-      "subtitle": "Last 7 days: customers who didn't receive the message",
+      "subtitle": "Messages to customers and businesses not delivered in the last 7 days",
       "empty": "No undelivered messages in the last 7 days, great",
       "load_error": "We could not load the messages.",
       "columns": {
@@ -4856,10 +4856,10 @@
         "whatsapp_failures": {
           "q": "Why was a WhatsApp message not delivered?",
           "steps": [
-            "The list shows Mehamakor WhatsApp messages that did not reach customers in the last 7 days.",
-            "“24-hour window closed”: the customer has not written in the last 24 hours, so WhatsApp does not allow a free-form message.",
+            "The list shows Mehamakor WhatsApp messages that did not reach customers or businesses in the last 7 days.",
+            "“24-hour window closed”: no message came from this number in the last 24 hours, so WhatsApp does not allow a free-form message.",
             "“Failed”: an error on WhatsApp's side. Details are in the error column.",
-            "There is no resend here. Reach the customer another way."
+            "There is no resend here. Get in touch another way."
           ]
         },
         "experiences": {

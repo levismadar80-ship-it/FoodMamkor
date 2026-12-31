@@ -259,6 +259,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
               <Pressable
                 type="button"
                 onClick={() => setImageUrl("")}
+                tapArea
                 className="text-xs text-fg-muted hover:text-text underline"
                 data-testid="posts-image-remove"
               >

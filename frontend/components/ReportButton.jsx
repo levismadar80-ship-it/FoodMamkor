@@ -127,6 +127,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   <Pressable
                     type="button"
                     onClick={close}
+                    tapArea
                     className="text-muted hover:text-text"
                   >
                     {t("cancel")}

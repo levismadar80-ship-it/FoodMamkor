@@ -98,6 +98,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
                 // private browsing / storage disabled — flag is best-effort
               }
             }}
+            tapArea
             className="text-xs text-primary underline mt-1 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.write_later")}
@@ -122,6 +123,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
                 // private browsing / storage disabled — best-effort
               }
             }}
+            tapArea
             className="text-xs text-primary underline mt-1 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.edit_description")}
