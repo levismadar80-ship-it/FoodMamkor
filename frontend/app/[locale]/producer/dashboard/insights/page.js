@@ -59,6 +59,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
+import { formatDate } from "@/lib/format-date";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
 
@@ -200,6 +201,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       copy: copyShareUrl,
     });
   const tp = useTranslations("dashboard.producer.insights_period");
+  const locale = useLocale();
   const [period, setPeriod] = useState("last_30d");
   const {
     profile_views,
@@ -230,6 +232,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
+    // MEH-4467: null for a business with nothing before the clean start, and 30 days after it → no line.
+    counted_since,
   } = analytics;
   /** @type {("agent_appearances" | "search_terms" | "coverage_requests")[]} */
   const notYet = [];
@@ -262,6 +266,11 @@ function DeepAnalyticsSection({ analytics, profile }) {
           </Pressable>
         ))}
       </div>
+      {counted_since && (
+        <p className="text-sm text-fg-muted" data-testid="insights-counted-since">
+          {tp("counted_since", { date: formatDate(counted_since, locale, "numeric") })}
+        </p>
+      )}
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
           (gap-px over the border colour), not four separate boxes. */}
       <div className={METRIC_GROUP + " grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr))] lg:grid-cols-4"} data-testid="insights-metrics">

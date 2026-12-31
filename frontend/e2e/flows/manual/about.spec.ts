@@ -472,24 +472,23 @@ test.describe("manual › /about/process (MEH-534)", () => {
 
   // MT:MEH-534:6 — matrix group A: every category carries the «מאומת» tag.
   //   Count is DERIVED (9 today — the checklist's "8" predates MEH-927's meat/fish split).
-  test("matrix group A: one row per licensed category, all tagged verified", async ({
+  test("matrix group A: every licensed category once, the verified tag and its document once above them", async ({
     page,
   }) => {
     await gotoProcess(page);
     const groupA = scope(page).getByTestId("process-matrix-a");
     await groupA.scrollIntoViewIfNeeded();
     await expect(groupA).toContainText(PROCESS_HE.matrix.groupA_title);
+    // Said once for all of them (Sapir 29/12), not on every row.
+    await expect(groupA.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
+    await expect(groupA.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(0);
+    await expect(groupA.getByText(PROCESS_HE.matrix.groupA_doc, { exact: true })).toHaveCount(1);
     const rows = groupA.getByTestId("process-matrix-row");
     const expectedLabels = Object.values(CAT_A_HE);
     await expect(rows).toHaveCount(expectedLabels.length);
     const seen: string[] = [];
     for (let i = 0; i < expectedLabels.length; i += 1) {
-      const row = rows.nth(i);
-      const label = ((await row.locator("div").first().textContent()) ?? "").trim();
-      seen.push(label);
-      await expect(row.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
-      await expect(row.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(0);
-      await expect(row).toContainText(PROCESS_HE.matrix.groupA_doc);
+      seen.push(((await rows.nth(i).textContent()) ?? "").trim());
     }
     expect([...seen].sort(), "every group-A category from the copy renders exactly once").toEqual(
       [...expectedLabels].sort(),

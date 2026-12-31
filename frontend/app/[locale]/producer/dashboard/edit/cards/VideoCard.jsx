@@ -4,10 +4,10 @@
 /**
  * Module:   producer/dashboard/edit/cards/VideoCard
  * Purpose:  The business's one video (MEH-339): paste a YouTube, Instagram or
- *           Facebook link, see whether it waits for review, is live, was not
- *           approved, or stopped working, and remove it.
- * Touches:  GET / PUT / DELETE /producers/me/video. A new link waits for the
- *           admin; the approved one stays on the page meanwhile.
+ *           Facebook link and it is on the page at once (Sapir 30/12/2026);
+ *           see that it is live or stopped working, and remove it.
+ * Touches:  GET / PUT / DELETE /producers/me/video. A link sent before that
+ *           date may still wait for the admin, or carry her «not approved».
  * Does NOT: upload a file (no free host allows video, MEH-339 research), or
  *           show the video itself (the public page's VideoChip does).
  * History:  MEH-339 (creation, 04/12/2026).
@@ -41,8 +41,8 @@ export function VideoCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
-  // MEH-4251: removing takes an approved video off the page and a new one
-  // needs review again, so it asks once more before it acts.
+  // MEH-4251: removing takes the video off the page, so it asks once more
+  // before it acts.
   const [confirmRemove, setConfirmRemove] = useState(false);
   const tMissing = useTranslations("forms.missing");
   const missing = useMissingFields([{ id: "video-link", problem: !url.trim() && tMissing("video_link") }]);

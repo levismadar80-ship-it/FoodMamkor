@@ -26,7 +26,7 @@
  *           non-element target is ignored, Sentry JAVASCRIPT-NEXTJS-31).
  */
 import { useEffect } from "react";
-import { isTextEntry } from "@/components/IosViewportPin";
+import { isTextEntry } from "@/lib/text-entry";
 
 /** The nearest box around `el` that scrolls sideways now. @param {HTMLElement} el */
 function sidewaysRow(el) {

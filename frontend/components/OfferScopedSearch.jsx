@@ -22,7 +22,7 @@ export default function OfferScopedSearch({ initialQuery, label, placeholder, on
         type="search" enterKeyHint="search" maxLength={120} /* under the server search cap (q max_length=200, routers/search.py) */ placeholder={placeholder}
         aria-describedby={`${id}-hint`} />
       <p id={`${id}-hint`} className="text-xs text-fg-muted">{t("scope_hint")}</p>
-      <Button variant="text" className="-ms-5 underline underline-offset-4" onClick={() => searchSite(query.trim())}>{t("site_wide")}</Button>
+      <Button variant="text" className="-ms-4 underline underline-offset-4" onClick={() => searchSite(query.trim())}>{t("site_wide")}</Button>
     </form>
   );
 }

@@ -193,7 +193,7 @@ Stella Laurenzo (AMD) ניתחה 6,852 sessions של Claude Code אחרי Feb 20
 ```
 Opus 5.5  → adaptive thinking ON תמיד
 Sonnet 5.5 → ON ל-reasoning tasks, OFF ל-mechanical tasks
-Haiku 5.5  → אין adaptive thinking (manual mode בלבד)
+Haiku 5.5  → adaptive thinking ON כברירת מחדל, effort `medium`
 
 כשבספק → ON. הcost לא משמעותי כי המודל בוחר.
 ```

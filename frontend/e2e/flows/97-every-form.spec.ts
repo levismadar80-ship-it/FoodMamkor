@@ -120,6 +120,20 @@ document.querySelector("form").onsubmit = async (e) => {
 };
 </script></main></html>`;
 
+/** The good form behind a sign-in. Like ExperienceForm it asks the server about its text by itself, and it covers itself when told 401. */
+const ASKS_BY_ITSELF = (kept: string) => FORM("none", kept).replace("</main>", `</main>
+<div role="dialog" data-testid="sign-in-again" hidden><h2 tabindex="-1">צריך להתחבר שוב</h2><input id="again-email"><input id="again-password"><button type="button" data-testid="again-submit">התחברות</button></div>
+<script>
+const page = document.querySelector("main"), cover = document.querySelector("[data-testid=sign-in-again]"), ask = window.fetch;
+window.fetch = async (...sent) => {
+  const answer = await ask(...sent);
+  if (answer.status === 401 && cover.hidden) { page.inert = true; cover.hidden = false; cover.querySelector("h2").focus(); }
+  return answer;
+};
+setInterval(() => { if (cover.hidden) window.fetch("/api/experiences/validate", { method: "POST" }).catch(() => {}); }, 5);
+cover.querySelector("button").onclick = async () => { await ask("/api/auth/login", { method: "POST" }); cover.remove(); page.inert = false; };
+</script>`);
+
 const SELF: [Fault, RegExp | null][] = [
   ["none", null],
   ["quiet", /^empty: nothing announced; on the screen only: «כתבו הודעה»$/],
@@ -148,4 +162,18 @@ test.describe("the check itself", () => {
       expect(faults(entry, await sendFourWays(page, entry, entry.at))).toEqual(expected);
     });
   }
+
+  test("a form that asks the server about its text by itself", async ({ page }) => {
+    let kept = "";
+    await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: ASKS_BY_ITSELF(kept) }));
+    await page.route("**/api/contact", (route) => {
+      kept = (route.request().postDataJSON() as { message: string }).message;
+      return route.fulfill({ json: {} });
+    });
+    await page.route("**/api/experiences/validate", (route) => route.fulfill({ json: {} }));
+    const entry: FormEntry = { file: "self-test", role: "producer", at: "/form-self-test", send: "שליחה" };
+    const rounds = await sendFourWays(page, entry, entry.at);
+    expect(rounds.ended.said, "the press on send is what finds the session ended").toBe("צריך להתחבר שוב");
+    expect(faults(entry, rounds)).toEqual([]);
+  });
 });

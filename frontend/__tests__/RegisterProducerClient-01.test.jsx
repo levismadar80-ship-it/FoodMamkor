@@ -80,7 +80,7 @@ vi.mock("@/lib/auth-context", () => ({
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 // MEH-4467: Cloudflare is not reached here; the submit tests read what was asked.
 const humanCheck = vi.hoisted(() => vi.fn(async () => [{ headers: { "X-Human-Check": "t" } }]));
-vi.mock("@/lib/human-check", () => ({ humanCheck }));
+vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck }));
 
 // CitySearch stub — emits a string via onChange (MEH-853 contract), so the test
 // can set `city` without the real /cities fetch. Mirrors ModalFocusReturn:62.
