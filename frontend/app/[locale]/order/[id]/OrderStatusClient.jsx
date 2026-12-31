@@ -38,6 +38,7 @@ import Card from "@/components/ui/Card";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import RefundNote from "@/components/ui/RefundNote";
 import Dialog from "@/components/ui/Dialog";
@@ -83,7 +84,7 @@ import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderSharePickup from "./OrderSharePickup";  // MEH-4467
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
-import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
+import OrderClosedNote, { closedBodyKey } from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
 import OrderRemovedItems from "./OrderRemovedItems";
 import OrderThanks from "./OrderThanks";  // MEH-4867
@@ -214,8 +215,8 @@ function CancelRow({ order, showUntil, busy = false, onCancel, onChange = null, 
     <div className="border-t border-border pt-3" data-testid="order-cancel-row">
       <CancelUntil order={order} show={showUntil} />
       <div className="-my-2 -mx-3 flex flex-wrap justify-between">
-        {onChange && <Button variant="text" size="sm" className="underline underline-offset-4" onClick={onChange} disabled={busy} data-testid="order-change">{t("change")}</Button>}
-        <Button variant="text" size="sm" className="underline underline-offset-4" onClick={onCancel} disabled={busy} data-testid="order-cancel">{t(label)}</Button>
+        {onChange && <Button variant="text" size="sm" className="underline underline-offset-4" onClick={onChange} busy={busy} data-testid="order-change">{t("change")}</Button>}
+        <Button variant="text" size="sm" className="underline underline-offset-4" onClick={onCancel} busy={busy} data-testid="order-cancel">{t(label)}</Button>
       </div>
     </div>
   );
@@ -452,6 +453,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
     if (!state.busy) setState({});
   };
   // Under the buttons that were pressed: at the foot of the page nobody saw it.
+  // Not a proposal the buyer left unanswered: there the business did reply.
+  const unanswered = order.status === "declined" || (order.status === "expired" && !order.lapsed_proposal);
   const refused = state.error && !state.asking && !state.changing && !state.atThanks && <InlineMessage tone="error">{state.error}</InlineMessage>;
   const deadline = order.expires_at ? t("day_at", { day: dayLabel(order.expires_at, locale), time: hhmm(order.expires_at) }) : null;
   return (
@@ -492,10 +495,12 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           MEH-4867: beside the thank-you while she can still send one. */}
       {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
       <OrderThanks order={order} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} review={reviewButton} again={canReview && canOrderAgain(order) ? <OrderAgain order={order} primary={false} /> : null} onThank={() => run(thankBusiness, { atThanks: true })} />
-      {((reviewButton && !order.can_thank) || (canOrderAgain(order) && !(canReview && order.can_thank))) && (
+      {(unanswered || (reviewButton && !order.can_thank) || (canOrderAgain(order) && !(canReview && order.can_thank))) && (
         <ActionRow data-testid="order-next">
+          {/* MEH-4821 (Sapir 31/12): this business said no or did not answer, so the way on is to another one. */}
+          {unanswered && <Link href="/producers" className={buttonLook("primary", "md")} data-testid="order-others">{t("other_businesses")}</Link>}
           {!order.can_thank && reviewButton}
-          {canOrderAgain(order) && !(canReview && order.can_thank) && <OrderAgain order={order} primary={!canReview} />}
+          {canOrderAgain(order) && !(canReview && order.can_thank) && <OrderAgain order={order} primary={!canReview && !unanswered} />}
         </ActionRow>
       )}
       {order.gift_recipient_name && <p className="text-text" data-testid="order-gift-for">{t("gift.for", { name: isolate(order.gift_recipient_name) })}</p>}
@@ -711,8 +716,9 @@ export default function OrderStatusClient({ orderId }) {
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
     if (fresh.status !== order.status) {
       const said = t(statusView(fresh).headline);
-      // MEH-4467: these two headlines no longer carry the whole message.
-      setNews(["expired", "no_show"].includes(fresh.status) && !fresh.lapsed_proposal ? `${said}. ${t(`${fresh.status}_body`)}` : said);
+      // MEH-4467: these headlines do not carry the whole message.
+      const body = closedBodyKey(fresh);
+      setNews(body ? `${said.replace(/\.$/, "")}. ${t(body)}` : said);
     }
     setOrder(fresh);
   });

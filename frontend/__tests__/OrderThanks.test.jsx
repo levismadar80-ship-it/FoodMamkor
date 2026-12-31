@@ -86,7 +86,7 @@ describe("the private thank-you (MEH-4867)", () => {
   it("stands with the review, under one line that tells them apart", () => {
     render(view({ review_url: "https://mehamakor.co.il/he/review/x" }));
     const block = screen.getByTestId("order-thanks");
-    expect(block.textContent).toContain("הביקורת עוזרת לאחרים לבחור. את התודה רואה רק בית העסק.");
+    expect(block.textContent).toContain("הביקורת שלכם עוזרת לאחרים לבחור. התודה מגיעה ישר לבית העסק, ורק הוא רואה אותה.");
     expect(within(block).getAllByRole("button").map((b) => b.textContent)).toEqual(["לכתוב ביקורת", "לשלוח תודה"]);
     expect(screen.getAllByTestId("order-write-review")).toHaveLength(1);
   });

@@ -210,6 +210,31 @@ describe("what each status shows", () => {
     expect(screen.queryByTestId("order-next")).toBeNull();
   });
 
+  // MEH-4821: a business that said no or did not answer: the way on is another one.
+  it.each([
+    ["declined", {}, true],
+    ["expired", {}, true],
+    ["expired", { lapsed_proposal: true }, false],
+    ["cancelled", {}, false],
+  ])("%s %o: a link to other businesses: %s", (status, extra, shown) => {
+    const items = [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }];
+    show(order({ status, can_cancel: false, items, ...extra }));
+    const link = screen.queryByTestId("order-others");
+    expect(Boolean(link)).toBe(shown);
+    // One filled button in the row, whichever leads.
+    expect(screen.getByTestId("order-again").className.includes("bg-action-primary")).toBe(!shown);
+    if (!link) return;
+    expect(link.textContent).toBe("לבתי עסק אחרים");
+    expect(link.getAttribute("href")).toMatch(/\/producers$/);
+    expect(screen.getByTestId("order-closed-body").textContent).toMatch(/לא חויבתם\.$/);
+  });
+
+  it("declined with nothing to order again still offers other businesses", () => {
+    show(order({ status: "declined", can_cancel: false, items: [] }));
+    expect(screen.getByTestId("order-others")).toBeTruthy();
+    expect(screen.queryByTestId("order-again")).toBeNull();
+  });
+
   // MEH-3960: while she waits, the time she asked for is on the page — no
   // address and no «הוספה ליומן», since the business has not agreed to it yet.
   it("pending pickup: the time she asked for, with no address and no calendar button", () => {

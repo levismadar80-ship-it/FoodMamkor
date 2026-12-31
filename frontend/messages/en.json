@@ -1905,7 +1905,6 @@
         "code_failed": "We couldn't send a code. Please try again in a moment.",
         "add_note": "Note for the order",
         "pairs_title": "Goes well with",
-        "add_line_note": "Note for this product",
         "line_note": "Note for this product",
         "line_note_placeholder": "e.g. no cilantro",
         "note": "Note for the business",
@@ -14493,6 +14492,8 @@
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
+    "declined_body": "You weren't charged.",
+    "other_businesses": "See other businesses",
     "cancelled": "The order was cancelled",
     "expired_proposal": "The proposed change wasn't answered in time, so the order was cancelled. You weren't charged.",
     "expired": "The request was not approved in time",
@@ -14502,7 +14503,7 @@
     "no_show_ask": "The business marked that you didn't come to receive the order.",
     "thanks": {
       "ask": "Enjoyed it? You can send a thank-you that only the business sees.",
-      "ask_both": "A review helps others choose. Only the business sees a thank-you.",
+      "ask_both": "Your review helps others choose. The thank-you goes straight to the business, and only they see it.",
       "send": "Send a thank-you",
       "sent": "Your thank-you was sent to the business"
     },
