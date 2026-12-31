@@ -1,7 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { NAV_ITEMS, REQUIRED_NAV } from "../../lib/nav-registry";
+import en from "../../messages/en.json";
+import he from "../../messages/he.json";
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
+import { scaleText } from "./_text-scale";
 
 /**
  * Sapir 31/12/2026: «גלו» and «מפה» had left the desktop header and nobody
@@ -33,11 +36,11 @@ const CONTROLS: Record<string, { find: (page: Page) => Locator; opens: (page: Pa
   },
 };
 
-function button(page: Page, id: string) {
+function button(page: Page, id: string, locale = "") {
   const item = NAV_ITEMS.find((i) => i.id === id) as { href?: string } | undefined;
   const control = CONTROLS[id];
   expect(control || item?.href, `«${id}» is no link: say in CONTROLS how it is found`).toBeTruthy();
-  const href = item?.href;
+  const href = locale + (item?.href ?? "");
   return {
     // The logo also leads home; it is not the «גלו» button.
     at: (control ? control.find(page) : page.locator(`header nav a[href="${href}"]:not(:has([data-testid^="header-logo-"])), [data-testid="bottom-nav"] a[href="${href}"]`)).filter({ visible: true }),
@@ -45,8 +48,11 @@ function button(page: Page, id: string) {
   };
 }
 
+const ASSISTANT = new RegExp(`^(${he.chat.launcher_open_label}|${en.chat.launcher_open_label})$`);
+
 /** On the screen, and a press in its middle reaches it and nothing over it. */
 async function pressable(target: Locator) {
+  if (!(await target.count())) return false;
   return target.first().evaluate((el) => {
     const r = el.getBoundingClientRect();
     const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
@@ -93,6 +99,28 @@ test.describe("the buttons every visitor has", () => {
       });
     }
 
+    test(`@${width}: nothing covers the open account menu on the home page`, async ({ page }) => {
+      await signIn(page);
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const account = CONTROLS.account.find(page).filter({ visible: true }).first();
+      await hydrated(account, "the account button");
+      await account.click();
+      const panel = page.locator('[data-testid="user-menu-panel"], [role="dialog"]').filter({ visible: true }).first();
+      await expect(panel).toBeVisible();
+      // The whole panel, not the middle of each row: the search covered only a strip of it.
+      await expect.poll(() => panel.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const covered = new Set<string>();
+        for (let x = r.left + 16; x < r.right - 16; x += 16)
+          for (let y = r.top + 16; y < Math.min(r.bottom, innerHeight) - 16; y += 8) {
+            const hit = document.elementFromPoint(x, y);
+            if (hit && !el.contains(hit)) covered.add(hit.closest("[data-testid]")?.getAttribute("data-testid") ?? hit.tagName);
+          }
+        return [...covered];
+      }), { message: `@${width}: what covers the open account menu` }).toEqual([]);
+    });
+
     test(`@${width}: each leads where it says`, async ({ page }) => {
       test.setTimeout(90_000);
       await page.setViewportSize({ width, height: 844 });
@@ -100,9 +128,54 @@ test.describe("the buttons every visitor has", () => {
         await page.goto("/producers");
         const { at, opens } = button(page, id);
         await hydrated(at.first(), id);
+        await expect(at.first(), `«${id}»`).toBeVisible();
         await at.first().click();
         await opens();
       }
     });
+  }
+});
+
+test.describe("the same buttons in the other states", () => {
+  // The text grows on a loaded page, so the page moves by design (as in spec 94).
+  test.use({ loadGuard: "errors" });
+
+  test.beforeEach(async ({ page }, info) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- it sets its own widths, so one project is enough
+    test.skip(!!info.project.use.isMobile, "sets its own widths; the desktop project runs it");
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  });
+
+  for (const width of WIDTHS) {
+    // The states a picture of the usual page never shows (31/12: «Sign in» broke
+    // into two lines in English on a tablet, and nobody had looked there).
+    for (const [state, locale] of [["English", "/en"], ["dark", ""], ["text at 200%", ""]] as const) {
+      test(`@${width}, ${state}: the buttons fit on one line and nothing covers them`, async ({ page }) => {
+        // eslint-disable-next-line playwright/no-conditional-in-test -- `state` is this test's parameter, not page state
+        if (state === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(locale || "/");
+        // eslint-disable-next-line playwright/no-conditional-in-test -- as above
+        if (state === "text at 200%") await page.addStyleTag({ content: "html{font-size:200%!important}" });
+        await hydrated(button(page, "search").at.first(), "the search");
+        const header = page.locator("header a, header button").filter({ visible: true });
+        const assistant = page.getByRole("button", { name: ASSISTANT }).filter({ visible: true });
+        await expect.poll(async () => {
+          const wrong: string[] = [];
+          for (const id of ["search", "cart", "account"]) if (!(await pressable(button(page, id, locale).at))) wrong.push(id);
+          if (!(await pressable(assistant))) wrong.push("assistant");
+          for (const el of await header.all()) {
+            const lines = await el.evaluate((node) => {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              const tops = [...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.top);
+              return node.textContent?.trim() && node.childElementCount === 0 ? new Set(tops.map(Math.round)).size : 1;
+            }).catch(() => 1);
+            if (lines > 1) wrong.push(`two lines: ${await el.textContent()}`);
+          }
+          return wrong;
+        }, { message: `@${width}, ${state}` }).toEqual([]);
+      });
+    }
   }
 });

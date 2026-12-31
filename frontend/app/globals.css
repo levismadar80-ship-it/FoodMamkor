@@ -2260,6 +2260,7 @@ body:has([aria-modal="true"]:not(
   --docked: min(34rem, 100% - 2rem - var(--header-gaps) - 2 * var(--header-side));
   width: var(--docked);
 }
+@keyframes home-search-under-menu { from { z-index: calc(var(--z-header) - 1); } to { z-index: var(--z-header); } }
 @keyframes home-search-narrow { from { width: min(48rem, 100% - 4rem); } to { width: var(--docked); } }
 @media (min-width: 768px) {
   @supports (animation-timeline: scroll()) {
@@ -2267,6 +2268,13 @@ body:has([aria-modal="true"]:not(
       animation: home-search-narrow linear both;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--home-dock, 320px) - 240px) calc(var(--home-dock, 320px) - 80px);
+    }
+    /* Below the header until it reaches the row: both are at --z-header and
+       the search is later on the page, so it covered an open account menu. */
+    [data-home-search-entry-desktop] {
+      animation: home-search-under-menu step-end both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 320px) - 80px) calc(var(--home-dock, 320px) - 60px);
     }
   }
 }

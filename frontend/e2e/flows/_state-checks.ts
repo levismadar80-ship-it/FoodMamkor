@@ -71,6 +71,33 @@ export function pinnedOverlap(): string[] {
   return problems;
 }
 
+/**
+ * An open menu or list with something of the page drawn over it. 31/12 (Sapir):
+ * the home search lay over the open account menu on a tablet and hid a row.
+ * The whole box is read, not each row's middle: only a strip was covered.
+ */
+export function openMenuCovered(): string[] {
+  const problems = new Set<string>();
+  const name = (el: Element): string => el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
+  for (const menu of Array.from(document.querySelectorAll("[role=menu], [role=listbox]"))) {
+    const r = menu.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40 || getComputedStyle(menu).visibility === "hidden") continue;
+    // The box it floats in: a heading or a clipped scroll inside it is no cover.
+    let box: Element = menu;
+    while (box.parentElement && !["absolute", "fixed"].includes(getComputedStyle(box).position)) box = box.parentElement;
+    if (!["absolute", "fixed"].includes(getComputedStyle(box).position)) continue;
+    for (let x = Math.max(r.left, 0) + 12; x < Math.min(r.right, window.innerWidth) - 12; x += 16)
+      for (let y = Math.max(r.top, 0) + 8; y < Math.min(r.bottom, window.innerHeight) - 8; y += 8) {
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || box.contains(hit) || hit.contains(box)) continue;
+        // A window, a message or the cookie notice stands above everything on purpose.
+        if (hit.closest("[aria-modal='true'], [role=dialog], [role=status], [role=alert], [data-testid*=cookie]")) continue;
+        problems.add(`menu-covered ${location.pathname} ${name(menu)} under ${name(hit)}`);
+      }
+  }
+  return Array.from(problems);
+}
+
 /** A control inside an open dialog whose job a visible control outside already does. */
 export function dialogDuplicates(): string[] {
   const problems: string[] = [];
@@ -199,7 +226,7 @@ function windowAtBigText(read: (scope: Element) => Reading): string[] {
  * runs the checks and reports every new problem string once, to the
  * `__stateReport` binding (survives navigations) and to window.__stateProblems.
  */
-function installStateChecks(pinned: () => string[], dupes: () => string[], bigText: () => string[]): void {
+function installStateChecks(pinned: () => string[], dupes: () => string[], bigText: () => string[], menus: () => string[]): void {
   if (window.top !== window) return;
   const w = window as unknown as {
     __stateProblems?: string[];
@@ -259,7 +286,15 @@ function installStateChecks(pinned: () => string[], dupes: () => string[], bigTe
     if (moving()) window.setTimeout(whenStill, 100);
     else run([bigText]);
   };
+  // A menu is read once it has stood for 300 ms, and again after each change.
+  let menuTimer: number | undefined;
+  const checkMenus = (): void => {
+    menuTimer = undefined;
+    if (moving()) menuTimer = window.setTimeout(checkMenus, 100);
+    else run([menus]);
+  };
   const onMutation = (): void => {
+    if (menuTimer === undefined && document.querySelector("[role=menu], [role=listbox]")) menuTimer = window.setTimeout(checkMenus, 300);
     if (dialogTimer !== undefined) return;
     if (!document.querySelector("[role=dialog]") && !openDialogs.size) return;
     dialogTimer = window.setTimeout(checkDialogs, 300);
@@ -283,12 +318,15 @@ function installStateChecks(pinned: () => string[], dupes: () => string[], bigTe
   (w as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow = () => {
     if (dialogTimer !== undefined) window.clearTimeout(dialogTimer);
     if (scrollTimer !== undefined) window.clearTimeout(scrollTimer);
+    if (menuTimer !== undefined) window.clearTimeout(menuTimer);
     dialogTimer = undefined;
     scrollTimer = undefined;
+    menuTimer = undefined;
     const now = Array.from(document.querySelectorAll("[role=dialog]")).filter(isOpen);
     openDialogs.clear();
     now.forEach((d) => openDialogs.add(d));
     run(document.querySelector("[role=dialog]") ? [dupes, pinned, ...(moving() ? [] : [bigText])] : [pinned]);
+    if (!moving()) run([menus]);
     const wait = Promise.allSettled(inFlight);
     inFlight = [];
     return wait;
@@ -297,5 +335,5 @@ function installStateChecks(pinned: () => string[], dupes: () => string[], bigTe
 
 /** The init-script source: the functions above, wired together. */
 export function stateChecksInitScript(): string {
-  return `(${installStateChecks.toString()})(${pinnedOverlap.toString()}, ${dialogDuplicates.toString()}, () => (${windowAtBigText.toString()})(${textScaleReader.toString()}));`;
+  return `(${installStateChecks.toString()})(${pinnedOverlap.toString()}, ${dialogDuplicates.toString()}, () => (${windowAtBigText.toString()})(${textScaleReader.toString()}), ${openMenuCovered.toString()});`;
 }

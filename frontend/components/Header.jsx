@@ -839,7 +839,7 @@ function LoginAccount({ label, href = "/login" }) {
       // Booking do with one «Log in or sign up» entry. Replaces MEH-1964's
       // separate «הרשמה» pill (MEH-3080 had made it the filled one).
       // MEH-4821: outlined, so the search button is the bar's one filled shape.
-      className={buttonLook("outlined", "md").replace("inline-flex", "hidden md:inline-flex")}
+      className={buttonLook("outlined", "md").replace("inline-flex", "hidden shrink-0 whitespace-nowrap md:inline-flex")}
     >
       {label}
     </Link>
