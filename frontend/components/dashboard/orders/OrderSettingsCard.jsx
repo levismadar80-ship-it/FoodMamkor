@@ -24,7 +24,7 @@
  *           Refs MEH-4467 (the parcel moved to the shop editor's delivery card)
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
@@ -80,6 +80,19 @@ export function businessIdFromInput(typed) {
   return digits.padStart(BUSINESS_ID_DIGITS, "0");
 }
 
+/**
+ * Does the last digit fit the other eight? ת״ז, עוסק and ח״פ share one rule
+ * (backend twin: schemas/product_orders.py mistyped_business_id).
+ * @param {string} digits nine digits
+ */
+export function businessIdAddsUp(digits) {
+  const total = [...digits].reduce((sum, d, i) => {
+    const n = Number(d) * (1 + (i % 2));
+    return sum + Math.floor(n / 10) + (n % 10);
+  }, 0);
+  return total > 0 && total % 10 === 0;
+}
+
 /** Settings → the form's string fields. */
 function toForm(settings) {
   return {
@@ -98,6 +111,8 @@ export function toBody(form) {
   if (form.auto_confirm && !(cap && cap >= 1)) return { problem: "cap_required" };
   const businessId = businessIdFromInput(form.businessId);
   if (Number.isNaN(businessId)) return { problem: "business_id_format" };
+  // A number saved before this check stays: only a new one is held to it.
+  if (businessId && businessId !== form.business_id_number && !businessIdAddsUp(businessId)) return { problem: "business_id_check" };
   if (form.enabled && !businessId) return { problem: "business_id_required" };
   return {
     body: {
@@ -142,7 +157,8 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
   const opened = useSeen(settings); // MEH-3625: two windows on the same settings
-  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: string }} */ ({}));
+  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, idError?: string, saved?: string }} */ ({}));
+  const idField = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [advanced, setAdvanced] = useState(false);
   // A new draft fills the form while rendering (React's "adjust state on a
   // prop change"), once per draft.
@@ -172,6 +188,11 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
 
   const save = async () => {
     const { body, problem } = toBody(form);
+    // «המספר לא תקין» far down by the save button does not say which number.
+    if (problem?.startsWith("business_id_")) {
+      idField.current?.focus();
+      return setState({ idError: t(problem) });
+    }
     if (problem) {
       if (ADVANCED_PROBLEMS.has(problem) && !(problem === "cap_required" && capAskedHere(form))) setAdvanced(true);
       return setState({ error: t(problem) });
@@ -213,7 +234,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       </p>
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
-      <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
+      <BusinessIdField value={form.businessId} onChange={(value) => { set("businessId", value); setState((old) => ({ ...old, idError: undefined })); }} error={state.idError} inputRef={idField} />
       <OrderApprovalChoice form={form} set={set} onPick={(picked) => setForm((old) => applyApproval(old, picked))} />
       <SettingsGroup title={t("group_ordering")}>
         <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>

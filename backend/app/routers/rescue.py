@@ -147,7 +147,10 @@ from app.services.seller_details import (  # MEH-4467
     seller_details,
 )
 from app.utils.clock import israel_today, utc_now
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.image_ownership import (  # MEH-3247
+    assert_own_new_images,
+    assert_own_person_photo,
+)
 from app.services.people_photos import REVIEWS  # MEH-4839
 from app.services.rescue_payment import (  # MEH-3897
     paid_open_order_ids,
@@ -693,7 +696,7 @@ def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-424
     about the bag. The 409 comes first, so a second rating of the same bag
     never reaches the business review."""
     order = reviewable_order(db, user=current_user, order_id=order_id)
-    assert_own_new_images(current_user, body.photo_url, kind=REVIEWS)  # MEH-3247
+    assert_own_person_photo(current_user, body.photo_url, REVIEWS)  # MEH-3247
     if order.review is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

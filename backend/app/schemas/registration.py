@@ -9,7 +9,6 @@ every name is still importable from app.schemas.schemas.
 
 from datetime import datetime
 from typing import Annotated, Any, Literal, Self
-from urllib.parse import urlparse
 from uuid import UUID
 from pydantic import (
     BaseModel,
@@ -303,12 +302,7 @@ class ProducerRegister(_StorableText):
     @field_validator("import_source_url")
     @classmethod
     def _import_source_url_is_a_web_link(cls, v: str | None) -> str | None:
-        v = (v or "").strip()
-        if not v:
-            return None
-        if urlparse(v).scheme not in ("http", "https"):
-            raise ValueError("קישור לא תקין")
-        return v
+        return _url_scheme_validator(v)
 
     # MEH-293/MEH-479: dietary flags moved to per-product tagging via /settings.
     # Delivery areas

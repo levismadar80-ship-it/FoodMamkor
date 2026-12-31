@@ -47,7 +47,9 @@ def _dialled(national: str) -> bool:
     """Whether the number is whole: a mobile with a digit missing has the
     length of a landline, and no landline area starts with 5."""
     short_mobile = len(national) == _NATIONAL_LENGTHS[0] and national[0] == "5"
-    return len(national) in _NATIONAL_LENGTHS and not short_mobile
+    # No Israeli number starts with 0 or 1 after its first 0 («0000000000»).
+    real_area = national[:1] not in ("0", "1")
+    return len(national) in _NATIONAL_LENGTHS and not short_mobile and real_area
 
 
 class GiftIn(BaseModel):
