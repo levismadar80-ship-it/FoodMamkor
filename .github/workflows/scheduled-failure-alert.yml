@@ -29,6 +29,7 @@ name: Scheduled failure alert
       - "Golden path"
       - "Recurring checks"
       - "Product pictures"
+      - "Server tests in random order"
     types: [completed]
 
 permissions: {}

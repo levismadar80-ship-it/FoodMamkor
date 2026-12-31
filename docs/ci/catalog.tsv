@@ -4,6 +4,7 @@ deploy.yml	שער מיזוג	ב-PR: בדיקת חוזה ה-API ומוכנות ה
 staging-health.yml	שער מיזוג	האם staging אדום לפי ריצת ה-E2E האחרונה שבאמת רצה (כלל 41). מפרסם status על כל PR.	קפטן המיזוג	כן (Staging health, ב-staging)	active
 e2e.yml	בדיקה ב-PR	כל בדיקות Playwright בדפדפן: ב-PR רק בבאץ׳ של תור המיזוג (Mergify) או עם תווית run-e2e (מ-21/12; עם התווית רצות רק הבדיקות שהשינוי נוגע בהן, לפי מפת הדפים מריצות staging, MEH-4467; הבאץ׳ תמיד מלא), בכל push ל-staging שנוגע ב-frontend, ובלילה (Chromium + WebKit). ב-PR גם תקציב Lighthouse על הבנייה של ה-PR, אזהרה בלבד.	ה-thread שפתח את ה-PR; ריצת לילה אדומה, ה-thread של בדיקות לא יציבות	לא ישירות: «E2E gate» לא ב-ruleset, נאכף ע״י כללים 39–41 וע״י Staging health	active
 dependency-audit.yml	בדיקה ב-PR	חולשות ידועות (CVE) בחבילות Python ו-npm, כשקבצי התלויות משתנים ופעם בשבוע.	ה-thread שפתח את ה-PR; ריצה שבועית, thread תחזוקה	לא (לא ב-ruleset)	active
+pytest-random-order.yml	ניטור מתוזמן	כל בדיקות השרת בסדר אקראי, כל לילה, עם מספר שמאפשר לחזור על אותו סדר (pytest-randomly).	issue אוטומטי ב-GitHub; thread תחזוקה	לא (לא רץ על PR)	active
 i18n-icu-parity.yml	בדיקה ב-PR	צורות רבים זהות בעברית ובאנגלית בקבצי התרגום.	ה-thread שפתח את ה-PR	לא (לא ב-ruleset)	active
 skills-audit.yml	בדיקה ב-PR	שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם.	ה-thread שפתח את ה-PR	לא (לא ב-ruleset)	active
 vrt-update.yml	בדיקה ב-PR	מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית.	ה-thread שביקש	לא	active

@@ -1,0 +1,100 @@
+name: Server tests in random order
+
+# MEH-4467 (Sapir approved pytest-randomly 31/12/2026). Every other run takes the
+# server tests in the same order, so a test that passes only because an earlier one
+# left something behind stays green for months, then fails in somebody's train.
+# Once a night the order is drawn from the run's number. A red night names the seed;
+# the same order again, on any computer:
+#   uv run --project backend --with pytest-randomly==5.1.0 --with numpy==2.3.5 python -m pytest tests/ \
+#     --randomly-seed=<seed> --randomly-dont-reset-seed -m "not serial"
+# The plugin is installed for this run only: with it in pyproject.toml every PR would
+# be shuffled too, and a PR must not fail on somebody else's test.
+# A red run opens a GitHub issue (scheduled-failure-alert.yml).
+
+"on":
+  schedule:
+    - cron: '30 1 * * *' # 03:30 in winter, 04:30 in summer, Asia/Jerusalem
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Repeat the order of an earlier run (its seed)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  random-order:
+    name: Server tests, random order (${{ matrix.shard }}/3)
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+      SECRET_KEY: ci-test-secret-not-for-production
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: backend
+
+      - name: Alembic upgrade head
+        run: .venv/bin/alembic upgrade head
+        working-directory: backend
+
+      - name: Run the tests in random order
+        env:
+          SEED: ${{ inputs.seed || github.run_number }}
+          PYTEST_SHARD: ${{ matrix.shard }}/3
+        run: |
+          set -euo pipefail
+          echo "Seed: $SEED (shard $PYTEST_SHARD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          # --randomly-dont-reset-seed: only the order changes. Resetting the seed
+          # before each test would hand every test the same «random» names.
+          # numpy: seven tests of the iPhone flash detector need it, the server does not.
+          uv run --project backend --frozen --with pytest-randomly==5.1.0 --with numpy==2.3.5 \
+            python -m pytest tests/ -n auto -m "not serial" \
+            --randomly-seed="$SEED" --randomly-dont-reset-seed \
+            --tb=long --timeout=60 --junitxml="$RUNNER_TEMP/pytest.xml"
+
+      - name: No server test was skipped for an unapproved reason
+        if: ${{ !cancelled() }}
+        run: python3 scripts/ci/pytest_never_ran.py "$RUNNER_TEMP/pytest.xml" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
