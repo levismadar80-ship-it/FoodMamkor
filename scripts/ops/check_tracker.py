@@ -63,6 +63,8 @@ NAME_ONLY = {"security", "legal"}
 BLOCK_FROM = "2027-01-03"
 # The same for a PR that reviewed a page and did not renew its row.
 PR_BLOCK_FROM = "2027-01-10"
+# A «found» from this day on says in its note what is still wrong; 99 of 168 older ones say nothing.
+NOTE_FROM = "2026-12-29"
 
 
 def read_tsv(path: Path) -> tuple[list[str], list[dict]]:
@@ -172,6 +174,13 @@ def row_faults(row: dict, checks: set[str], today: str) -> list[str]:
             bad.append(
                 "a checked row needs evidence: https://…, project-files:… or docs/…"
             )
+        if (
+            row["result"] == "found"
+            and row["date"] >= NOTE_FROM
+            and row["check"] not in NAME_ONLY
+            and len(row["note"].strip()) < 10
+        ):
+            bad.append("«found» needs a note: what is still wrong")
         if row["result"] == "found" and row["check"] in NAME_ONLY:
             bad.append(
                 f"a {row['check']} row is public: write «passed» for «was done»; what was found stays in the report"
@@ -223,6 +232,10 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
     for row in rows:
         where = f"{row['_path'].relative_to(base)}:{row['_line']}"
         faults += [f"{where}: {f}" for f in row_faults(row, checks, today)]
+        if (row["evidence"] or "").startswith("docs/") and not (
+            base / row["evidence"]
+        ).exists():
+            faults.append(f"{where}: {row['evidence']} does not exist")
         key = (row["item"], row["check"])
         if key in seen:
             faults.append(f"{where}: «{key[0]}» {key[1]} is already at {seen[key]}")
@@ -355,7 +368,19 @@ def report(
     runs: list | None,
     n: int,
     stale: list[str] | None = None,
+    moved: set[tuple[str, str]] | None = None,
 ) -> str:
+    """`moved`: (item, check) of the rows whose files changed since. Only a row
+    that passed and did not move is fine today: on 28/12/2026 the old headline
+    said 363 of 382 were checked, and 15 of 160 pages were fine and unchanged."""
+    moved = moved or set()
+
+    def fine(row: dict) -> bool:
+        return (
+            state_of(row, days, today) == "passed"
+            and (row["item"], row["check"]) not in moved
+        )
+
     by: dict[str, list[dict]] = {}
     for row in rows:
         by.setdefault(state_of(row, days, today), []).append(row)
@@ -363,8 +388,9 @@ def report(
         k: len(by.get(k, [])) for k in ("passed", "found", "expired", "unchecked", "na")
     }
     out = [
-        f"נבדקו {count['passed'] + count['found']} מתוך {len(rows) - count['na']}"
-        f" (מהם ב-{count['found']} נמצא משהו לתקן). עבר זמנם: {count['expired']}. לא נבדקו: {count['unchecked']}.",
+        f"תקינים היום: {sum(map(fine, rows))} מתוך {len(rows) - count['na']}."
+        f" נמצא בהם משהו לתקן: {count['found']}. השתנו מאז שנבדקו: {len(moved)}."
+        f" עבר זמנם: {count['expired']}. לא נבדקו: {count['unchecked']}.",
         "",
     ]
     if runs is not None:
@@ -393,14 +419,17 @@ def report(
         "",
         "## לפי אזור",
         "",
-        "| אזור | נבדקו | עבר זמנם | לא נבדקו |",
-        "|---|---|---|---|",
+        "| אזור | תקינים היום | נמצא משהו לתקן | עבר זמנם | לא נבדקו | ציון |",
+        "|---|---|---|---|---|---|",
     ]
     for area in sorted({r["area"] for r in rows}):
-        got = [state_of(r, days, today) for r in rows if r["area"] == area]
-        done = got.count("passed") + got.count("found")
+        here = [r for r in rows if r["area"] == area]
+        got = [state_of(r, days, today) for r in here]
+        good, owed = sum(map(fine, here)), len(here) - got.count("na")
+        grade = f"{round(100 * good / owed)}%" if owed else "אין מה לבדוק"
         out.append(
-            f"| {area} | {done} | {got.count('expired')} | {got.count('unchecked')} |"
+            f"| {area} | {good} | {got.count('found')} | {got.count('expired')}"
+            f" | {got.count('unchecked')} | {grade} |"
         )
     return "\n".join(out) + "\n"
 
@@ -640,6 +669,24 @@ def self_test() -> int:
         got = row_faults(secret | {"result": result}, {"security"}, today)
         if len(got) != wrong:
             fails.append(f"security {result}: {got}")
+
+    expect(
+        "evidence in docs that is not there",
+        [*base_rows[:2], line("/b", "passed", **(ok | {"evidence": "docs/no.md"}))],
+        "does not exist",
+    )
+    open_row = secret | {"check": "look", "result": "found", "date": NOTE_FROM}
+    for note, wrong in (("", 1), ("the title is cut at 320", 0)):
+        got = row_faults(open_row | {"note": note}, {"look"}, NOTE_FROM)
+        if len(got) != wrong:
+            fails.append(f"found with the note «{note}»: {got}")
+    fine = load(
+        tree([line("/"), line("/a", "passed", **ok), line("/b", "found", **ok)])
+    )
+    for moved, head in ((set(), "1 מתוך 3"), ({("/a", "look")}, "0 מתוך 3")):
+        got = report(fine, {"look": 90}, today, None, 5, moved=moved).split("\n")[0]
+        if f"תקינים היום: {head}" not in got:
+            fails.append(f"fine today, moved {moved}: {got}")
 
     rows = load(
         tree(
@@ -1082,7 +1129,8 @@ def main(argv: list[str]) -> int:
     if over := changes.over_the_page(a.base):
         stale += ["## מצויר מעל העמוד ולא ברשימת החלונות", ""]
         stale += [f"- {f}" for f in over] + [""]
-    print(report(rows, days, a.today, runs, a.next, stale), end="")
+    moved = {(r["item"], r["check"]) for r in changed}
+    print(report(rows, days, a.today, runs, a.next, stale, moved), end="")
     return 4 if any(problem == "unread" for problem, _ in runs or []) else 0
 
 

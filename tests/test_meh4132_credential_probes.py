@@ -150,6 +150,49 @@ def test_route_ok_is_not_reported(client: TestClient, wa_configured):
     capture.assert_not_called()
 
 
+def _answered_by(version: str) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={"id": "123456"},
+        headers={"facebook-api-version": version},
+        request=httpx.Request("GET", "https://example.test"),
+    )
+
+
+def test_whatsapp_answered_by_another_version_is_ok_and_reported(
+    client: TestClient, wa_configured, monkeypatch
+):
+    # Meta answers a retired version with a newer one and no error at all.
+    monkeypatch.setattr(cp.settings, "whatsapp_api_version", "v21.0")
+    with (
+        patch.object(cp.httpx, "get", return_value=_answered_by("v22.0")),
+        patch("sentry_sdk.capture_message") as capture,
+    ):
+        r = client.get("/health/whatsapp")
+    assert r.status_code == 200
+    assert r.json() == {
+        "status": "ok",
+        "code": "version_moved",
+        "asked": "v21.0",
+        "served": "v22.0",
+    }
+    assert capture.call_count == 1
+    assert "v22.0" in capture.call_args.args[0]
+
+
+def test_whatsapp_answered_by_our_version_is_not_reported(
+    client: TestClient, wa_configured, monkeypatch
+):
+    monkeypatch.setattr(cp.settings, "whatsapp_api_version", "v26.0")
+    with (
+        patch.object(cp.httpx, "get", return_value=_answered_by("v26.0")),
+        patch("sentry_sdk.capture_message") as capture,
+    ):
+        r = client.get("/health/whatsapp")
+    assert r.json() == {"status": "ok"}
+    capture.assert_not_called()
+
+
 def test_whatsapp_200_that_is_not_graph_is_an_error(client: TestClient, wa_configured):
     # A captive page or proxy answering 200 HTML is not a working token.
     html = httpx.Response(

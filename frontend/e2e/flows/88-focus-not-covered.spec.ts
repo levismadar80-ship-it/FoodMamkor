@@ -122,6 +122,7 @@ const NO_CONTROLS_WITHOUT: Record<string, string> = {
   // The page is cached, so the link can outlive the business: the count is then 0 or more.
   "/stories/[slug]": "/api/producers/by-slug/gindi-farm",
 };
+const CONTROLS = "a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, summary, [tabindex='0']";
 const leastStops = async (page: Page, route: string) =>
   route in NO_CONTROLS_WITHOUT && (await page.request.get(NO_CONTROLS_WITHOUT[route])).status() === 404 ? 0 : 1;
 /** Lists whose rows bring the only controls: with nothing in them there is nowhere to stop. */
@@ -132,7 +133,7 @@ const leastOwnStops = async (page: Page, route: string) => {
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 }), "an empty list still shows its page").toBeVisible();
   // The side menu is inside <main> too, but it is pinned, and the walk leaves pinned controls out.
-  return Math.min(1, await main.locator(":is(a[href], button, input, select, textarea, [tabindex='0']):not(aside *)").filter({ visible: true }).count());
+  return Math.min(1, await main.locator(CONTROLS).and(page.locator(":not(aside *)")).filter({ visible: true }).count());
 };
 const pageTurn = pageTurns();
 

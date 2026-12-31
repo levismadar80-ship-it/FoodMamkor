@@ -97,6 +97,11 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 
 ---
 
+**Several at a time.** The guards run together, one per core, and report in the
+order of the list. A guard writes only to a temporary folder of its own, never to
+a fixed `/tmp` name. One that must write to files of the repo says so in a line
+`# run-alone: <why>` and runs after the others. `GUARD_JOBS=1` runs them one by one.
+
 **History on a PR runner.** `run-all.sh` fetches the base, the PR head and
 staging once. A guard that needs more deepens only when
 `git merge-base "origin/$GITHUB_BASE_REF" HEAD` still fails. Never run a fetch
@@ -197,6 +202,7 @@ too), not a row here.
 | [`e2e-fake-token-fixture-guard.sh`](./e2e-fake-token-fixture-guard.sh) | Flags recognizable direct token writes or stubbed login replies in `.ts` E2E files lacking the shared fixture import or a documented guard exception. Indirect keys, multiline writes and storageState are not detected. Self-test covers six synthetic files plus the real spec30, and missing scan roots fail. | MEH-4707 |
 | [`access-register-guard.sh`](./access-register-guard.sh) | A workflow `secrets.X` / `secrets['X']`, a Worker folder under `infra/cloudflare/`, an `infra/apps-script/*.gs` or a known vendor config file (`.mergify.yml`, `.github/dependabot.yml`, `frontend/vercel.json`, …) with no entry, in backticks, in a **table row** of `docs/ACCESS.md` (a mention in prose does not count). Exits 2 when the secret scan sees nothing (dead probe). Shown red on 20/12 with 13 missing, then with one row removed and with a name only in prose. | MEH-4234 |
 | [`access-staleness.sh`](./access-staleness.sh) | **Never fails.** Rows of `docs/ACCESS.md` §2 / §5 whose «Last checked» is `unchecked` or over 120 days old. Prints WARNING only when `GITHUB_EVENT_NAME` is `schedule` or `workflow_dispatch`, so the weekly job files it and PRs stay quiet. Exits 2 when it finds no rows between the markers. | MEH-4234 |
+| [`private-docs-guard.sh`](./private-docs-guard.sh) | A file tracked under `docs/legal/` (other than its `README.md`) or `docs/compliance/`, or a line of `docs/ACCESS.md` with an ID of 9+ digits, an email address or a sum of money. The repo is public; these live in the private Drive folder. It does not recognise a legal paper saved under another folder. | MEH-4467 |
 
 ### File taxonomy — what `changelog-branch-guard.sh` calls "docs"
 

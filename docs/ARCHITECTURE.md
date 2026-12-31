@@ -98,7 +98,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Central-component guardrails + emergency skips → [`docs/CENTRAL_COMPONENTS.md`](./CENTRAL_COMPONENTS.md) · [`docs/EMERGENCY_OVERRIDE.md`](./EMERGENCY_OVERRIDE.md)
 - Security checklist (past-incident traps) → [`docs/SECURITY-CHECKLIST.md`](./SECURITY-CHECKLIST.md)
 - Opening the site in another country (everything Israel-specific, and what each needs) → [`docs/NEW_COUNTRY_CHECKLIST.md`](./NEW_COUNTRY_CHECKLIST.md)
-- Privacy-law compliance (security level, database definitions, security procedure, the July report) → [`docs/compliance/`](./compliance/)
+- Privacy-law compliance and legal papers: in a private Drive folder, not in this repo → [`docs/legal/README.md`](./legal/README.md)
 
 ---
 

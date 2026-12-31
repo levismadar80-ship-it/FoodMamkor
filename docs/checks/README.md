@@ -32,6 +32,10 @@ python scripts/ops/check_tracker.py mark "/cart" look passed --evidence https://
 python scripts/ops/check_tracker.py add events state "אירוע: נדחה" look --value events.status=postponed
 ```
 
+## איך קוראים את המספר
+
+«תקינים היום» הוא המספר היחיד שאומר שהכול בסדר: נבדק, נמצא תקין, לא פג, והקוד שלו לא השתנה מאז. «נמצא משהו לתקן» הוא לא תקין, גם אם הדבר כבר תוקן, עד שבודקים שוב. הציון של אזור הוא החלק התקין היום מתוך מה שצריך לבדוק בו, והאזור עם הציון הנמוך הוא הבא בתור.
+
 ## מה עוצר דברים חדשים
 
 - עמוד חדש בלי שורה: `scripts/checks/checks-tracker-guard.sh`. אזהרה עד 3/1/2027, ואז חסימה. `scripts/scaffold/new-page.py` מוסיף את השורה לבד.

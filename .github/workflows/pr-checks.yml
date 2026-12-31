@@ -1403,14 +1403,14 @@ jobs:
         if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: frontend/.eslintcache
+          path: frontend/node_modules/.cache/eslint-ratchet
           key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
           restore-keys: |
             eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-
 
       - name: Knip ratchet (baseline frozen; only NEW findings fail)
         env:
-          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/.eslintcache', github.workspace) || '' }}
+          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/node_modules/.cache/eslint-ratchet', github.workspace) || '' }}
         run: npm run lint:ratchet
 
   # ─────────────────────────────────────────────

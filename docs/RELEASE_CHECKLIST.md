@@ -26,7 +26,7 @@
 ## א׳ — שערים אוטומטיים (ה-thread)
 
 - [ ] `CI gate` ו-`Deploy gate` ירוקים על ה-head של `staging`
-- [ ] ריצת `Playwright E2E` ירוקה על ה-push האחרון ל-`staging` (MEH-2779). בפלט של אותה ריצה מצטטים את פרויקט `mobile` (Pixel 5) ואת `WebKit core — blocking` כשהם נדרשים.
+- [ ] ריצת `Playwright E2E` **מלאה** וירוקה על ה-commit שעולה לאתר (MEH-2779): הריצה של ה-PR ל-`main`, שמריצה תמיד הכול. ריצה עם `main paths` בשם (אחרי מיזוג ל-`staging`, MEH-4467) היא קצרה ולא מספיקה כאן. בפלט של אותה ריצה מצטטים את פרויקט `mobile` (Pixel 5) ואת `WebKit core — blocking` כשהם נדרשים.
 - [ ] «Post-deploy checks» ירוק אחרי פריסת staging. מקשרים ל־Summary של הריצה ובודקים בו את הסביבה, הקומיט ואת מצב אימות הפריסה. תוצאה «Not confirmed» מצריכה אימות לפני שמייחסים את הבדיקות לגרסה.
 - [ ] Sentry: אין issues חדשים מפריסת staging מאז שעלתה. תוצאת production מתועדת בסעיף ו׳.
 - [ ] תקציב התקלות ([SLO.md](./SLO.md)): `python scripts/release/reliability.py budget --last28 …`, והשורה שהוא מדפיס ב-PR הגרסה. `SPENT` = יוצאים רק תיקוני יציבות, אבטחה וזרימה שבורה, אלא אם ספיר אמרה אחרת

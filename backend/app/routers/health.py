@@ -295,7 +295,7 @@ def whatsapp_health(request: Request) -> dict[str, Any] | JSONResponse:
     status, body = credential_probes.cached(
         "whatsapp", credential_probes.whatsapp_probe
     )
-    if status != 200:
+    if status != 200 or body.get("code") == credential_probes.VERSION_MOVED:
         credential_probes.report("whatsapp", body)
     return JSONResponse(status_code=status, content=body)
 

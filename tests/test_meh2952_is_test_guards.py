@@ -437,6 +437,8 @@ WRITERS_ALLOWED: frozenset[str] = frozenset(
     {
         "backend/app/routers/admin_test_business.py",
         "backend/scripts/seed_demo_business.py",
+        # The hidden business of the order walk on staging (Sapir 30/12/2026).
+        "backend/scripts/seed_order_journey_demo.py",
     }
 )
 
