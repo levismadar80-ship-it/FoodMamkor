@@ -15,7 +15,8 @@
  */
 import NAMES from "./ui-names.json";
 
-const QUOTED = /("[^"]+"|“[^”]+”)/;
+// A mark next to a space on its inside is a stray one (its pair is in a link beside this text), not the start of a name.
+const QUOTED = /("(?!\s)[^"]+(?<!\s)"|“[^”]+”)/;
 const names = new Set(NAMES);
 
 /** The label without the mark a sentence or a button adds at its end. @param {string} text */

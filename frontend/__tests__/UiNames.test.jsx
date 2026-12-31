@@ -14,9 +14,10 @@ import { bareName } from "../lib/ui-names";
 const FILE = path.resolve(__dirname, "../lib/ui-names.json");
 const LEGAL = new Set(["terms", "terms_business", "privacy"]);
 // On a screen somewhere, but quoted as a word or as what somebody says.
-const NOT_NAMES = new Set(["מהמקור", "צוות מהמקור", "כשר", "אתר", "הגעתי דרך מהמקור", "הכול מוכן. לקוחות יכולים להזמין מהחנות שלכם.", "Shop", "Business", "description"]);
+const NOT_NAMES = new Set(["מהמקור", "צוות מהמקור", "כשר", "אתר", "הגעתי דרך מהמקור", "הכול מוכן. לקוחות יכולים להזמין מהחנות שלכם.", "Shop", "Business", "description", "מאשרים"]);
 // Buttons and fields that no message of ours holds as a label: in our emails, joined from parts, or in Google, Excel and WhatsApp.
-const OTHER_NAMES = ["ביטול ההרשמה", "הקבוצות שלי", "כל ההזמנות של", "להציג רק", "נרשמו באתר", "עליי", "דיוק: מדויק", "שאלו על המוצר", "צור עסק", "כל מי שיש לו את הקישור", "שמירה בשם", "CSV UTF-8", "הוספת יומן", "מכתובת URL", "הודעת פתיחה", "הודעת היעדרות", "הזמנת אוכל"];
+const OTHER_NAMES = ["ביטול ההרשמה", "הקבוצות שלי", "כל ההזמנות של", "להציג רק", "נרשמו באתר", "עליי", "דיוק: מדויק", "שאלו על המוצר", "צור עסק", "כל מי שיש לו את הקישור", "שמירה בשם", "CSV UTF-8", "הוספת יומן", "מכתובת URL", "הודעת פתיחה", "הודעת היעדרות", "הזמנת אוכל", "מק״ט",
+  "Save As", "Save as", "Anyone with the link", "All orders for", "Signed up on the site", "Add calendar", "From URL", "Greeting message", "Away message", "Precision: exact", "Ask about this product", "Food ordering", "SKU"];
 
 const texts = (node) => (typeof node === "string" ? [node] : Object.values(node).flatMap(texts));
 function build(messages) {
@@ -45,6 +46,10 @@ describe("names of buttons, tabs and fields", () => {
   it("a link that is a name loses the marks around it, and the names after it stay whole", () => {
     expect(html(uiNames(['ב"', <a key="a" href="/x">הגדרות</a>, '", בכפתור "שמירה".']))).toBe('<p>ב<a href="/x">הגדרות</a><span>, בכפתור <strong class="font-semibold">שמירה</strong>.</span></p>');
     expect(html(uiNames(['המוצר "', <a key="a" href="/x">לחם כוסמין</a>, '" אזל']))).toBe('<p>המוצר "<a href="/x">לחם כוסמין</a>" אזל</p>');
+  });
+
+  it("a stray mark before a name does not take the name's mark", () => {
+    expect(html(uiNames('" ואז לוחצים "שמירה".'))).toBe('<p><span>" ואז לוחצים <strong class="font-semibold">שמירה</strong>.</span></p>');
   });
 
   it("text without a name, an element and nothing come back as they were", () => {

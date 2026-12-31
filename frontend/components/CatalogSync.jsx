@@ -384,7 +384,7 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
             {t("file_button")}
           </Button>
           {file && <p className="text-sm text-text [overflow-wrap:anywhere]" data-testid="catalog-file-name">{t("file_chosen", { name: file.name })}</p>}
-          <p className="text-xs text-fg-muted">{t("file_help")}</p>
+          <p className="text-xs text-fg-muted">{uiNames(t("file_help"))}</p>
           {fieldError === "file_required" && <InlineMessage size="xs">{t("file_required")}</InlineMessage>}
         </div>
       )}

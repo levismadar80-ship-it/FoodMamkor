@@ -46,7 +46,7 @@ describe("BlockUserConfirm (MEH-3375)", () => {
     renderWith({ business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 });
     expect(await screen.findByText(/לא תהיה אפשרות להתחבר לחשבון/)).toBeTruthy();
     expect(screen.queryByTestId("block-confirm-bookings")).toBeNull();
-    expect(screen.queryByText(/"הפעל"/)).toBeNull();
+    expect(screen.queryByText("הפעל")).toBeNull();
   });
 
   it("a business with no open bookings", async () => {
