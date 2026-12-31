@@ -55,6 +55,7 @@ from app.services.product_order_buyer_answer import (  # MEH-3180
 )
 from app.services.product_order_paid import (
     cancelled_after_paying,
+    due_at_pickup,
     is_owed,
     with_logged_payment,
 )
@@ -276,6 +277,15 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
     return stored_prepay_link(producer.payment_info)
 
 
+def pays_all_ahead(producer: Any, order: ProductOrder) -> bool:
+    """MEH-4467: the buyer still owes the whole sum ahead. A deposit is part of
+    it, so the texts that ask for all of it do not fit one."""
+    return (
+        order_prepay_link(producer, order) is not None
+        and prepay_timing(producer.payment_info) == "advance"
+    )
+
+
 # MEH-4126: what a list of orders loads with them, so buyer_views reads no
 # relationship per order. A caller that lists orders passes these to its query.
 BUYER_VIEW_LOADS = (
@@ -301,7 +311,7 @@ class _BuyerFacts:
     primary: dict[Any, ProducerLocation]
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
-    logged: set[Any]  # cancelled orders the business logged a payment on
+    logged: set[Any]  # orders the business logged a payment on
     punch: dict[Any, PunchRules]  # «כרטיסייה ללקוחות» of each business
     cards: dict[tuple[Any, str], Card]  # each buyer's card there
 
@@ -478,6 +488,13 @@ class _BuyerFacts:
                 producer.payment_info if producer else None,
                 order.id in self.logged,
             ),
+            "due_at_pickup_agorot": due_at_pickup(
+                order,
+                producer.payment_info if producer else None,
+                order.id in self.logged,
+            )
+            if order.fulfilment == "pickup"
+            else None,
             "prepay_link": link,  # MEH-4199
             "prepay_timing": prepay_timing(producer.payment_info)
             if link and producer

@@ -4,7 +4,7 @@
 import React from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { Cow, Medal, Seal, Circle, StarOfDavid, Warning } from "@phosphor-icons/react";
+import { CheckCircle, Cow, Medal, Seal, StarOfDavid, Warning, WarningCircle } from "@phosphor-icons/react";
 import Pagination from "@/components/Pagination";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import StoryCardCanvas from "@/components/StoryCardCanvas";
@@ -205,6 +205,8 @@ function RiskBadge({ score, reasoning }) {
   );
 }
 
+// Three shapes, not one dot in three colours: the state must read without colour
+// (WCAG 1.4.1) and no coloured dot stands beside a name (Sapir 29/12).
 export function CompletenessBadge({ missing, priority }) {
   const t = useTranslations("admin");
   // MEH-2760: `missing` holds field slugs; the words are the owner dashboard's.
@@ -218,7 +220,7 @@ export function CompletenessBadge({ missing, priority }) {
         role="img"
         aria-label={t("producers.table.completeness.missing_critical_aria")}
       >
-        <Circle size={ICON_SIZE_SM} weight="fill" className="text-danger-500" aria-hidden="true" />
+        <WarningCircle size={ICON_SIZE_SM} weight="fill" className="text-danger-500" aria-hidden="true" />
       </span>
     );
   }
@@ -230,7 +232,7 @@ export function CompletenessBadge({ missing, priority }) {
         role="img"
         aria-label={t("producers.table.completeness.missing_aria")}
       >
-        <Circle size={ICON_SIZE_SM} weight="fill" className="text-warning-700" aria-hidden="true" />
+        <Warning size={ICON_SIZE_SM} weight="fill" className="text-warning-700" aria-hidden="true" />
       </span>
     );
   }
@@ -241,7 +243,7 @@ export function CompletenessBadge({ missing, priority }) {
       role="img"
       aria-label={t("producers.table.completeness.complete_aria")}
     >
-      <Circle size={ICON_SIZE_SM} weight="fill" className="text-primary" aria-hidden="true" />
+      <CheckCircle size={ICON_SIZE_SM} weight="fill" className="text-primary" aria-hidden="true" />
     </span>
   );
 }

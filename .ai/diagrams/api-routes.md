@@ -156,7 +156,7 @@ graph TD
     SignUp[/register page] --> RegConsumer[POST /auth/register<br/>🌐 rate-limited 10/hour<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: returns RegisterAck no token<br/>MEH-3975: optional claim_code rides on the verify link]
     SignUp --> RegProducer[POST /auth/register/producer<br/>🌐 multi-step form<br/>🌐 rate-limited 10/hour (MEH-1635)<br/>routers/auth_register_producer.py (MEH-3293)<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: non-upgrade RegisterAck, upgrade Token<br/>creates Producer+User on new-email branch only]
     SignUp --> IdentityCheck[POST /producer-identity-check<br/>🌐 MEH-3884 phone / own account email vs every business, any status, owned or not<br/>returns one masked owner email, never reads an email from the body;<br/>register + submit-for-review also email the admin per suspected pair]
-    IdentityCheck --> AccessRequest[POST /producer-access-request<br/>🌐 MEH-4096 «בקשת גישה»: the same match, found again from the phone;<br/>emails its owner name + address + where to add to the team; grants nothing]
+    IdentityCheck --> AccessRequest[POST /producer-access-request<br/>🌐 MEH-4096 «בקשת גישה»: the same match, found again from the phone;<br/>emails its owner (or the admin when it has no account, MEH-4590); grants nothing]
     SignUp --> OAuthG[POST /auth/google<br/>🌐 id_token + terms_accepted?]
     SignUp --> OAuthGC[POST /auth/google/code<br/>🌐 code → id_token, MEH-3690]
     SignUp --> OAuthA[POST /auth/apple<br/>🌐 identity_token + terms_accepted?<br/>App Store requirement]
@@ -180,7 +180,7 @@ graph TD
     AlertPrefs[AlertPrefsPanel · WhatsApp on, phone unverified] --> UserOtp[POST /users/me/verify-phone<br/>🔑 3/10min · 3 per user and 3 per phone a day<br/>none to a number whose last message was «הסר» · MEH-3302]
     AlertPrefs --> UserOtpConfirm[POST /users/me/verify-phone/confirm<br/>🔑 5/min · code bound to the canonical phone<br/>5 wrong guesses kill it · stamps phone_verified_at + whatsapp_consent_at]
     UserOtpConfirm -.->|fire_alerts sends WhatsApp only when both are set| FireAlerts[fire_alerts]
-    AlertReach[GET /producers/me/alert-reach<br/>👤 MEH-4281: who a new product reaches] -.->|same query and channel test| FireAlerts
+    AlertReach[GET /producers/me/alert-reach<br/>👤 MEH-4281: who a new product or an update reaches] -.->|same query and channel test| FireAlerts
 ```
 
 ## 4. Producer self-management (role=producer)
@@ -193,7 +193,7 @@ graph TD
     Dashboard --> Avail[POST /producers/me/availability-state<br/>👤 pause-only write: accepting_orders or on_vacation MEH-2758]
     Dashboard --> AvailConfirm[POST /producers/me/availability-confirm<br/>👤 stamps availability_confirmed_at, changes nothing else MEH-2697<br/>caller: dashboard «עדיין נכון»; a vacation that ended by itself hides the stamp]
     Dashboard --> Update[PUT /producers/me<br/>👤 edit own profile<br/>city: organizer only MEH-2475]
-    Dashboard --> UploadImg[POST /upload/image<br/>🔑 Cloudinary, magic-byte validated<br/>copy to R2 by crop and width MEH-4190<br/>20/hour per IP · admin 200/hour per user MEH-3906]
+    Dashboard --> UploadImg[POST /upload/image<br/>🔑 magic-byte validated, cleaned and kept in R2 with all sizes MEH-4225<br/>Cloudinary only for a link, a HEIC, faces, or when R2 fails<br/>20/hour per IP · admin 200/hour per user MEH-3906]
     Dashboard --> UploadOwner[POST /upload/owner-photo<br/>👤 MEH-1335 owner photo — no freemium gate,<br/>square crop, writes producers.owner_photo_url]
     AdminEdit[/admin/producers/:id/edit] --> UploadProductImg[POST /upload/product-image/:product_id<br/>🛡️ MEH-3456 admin-only product photo, any business;<br/>same size cap + magic-byte sniff, writes products.image_url]
     Dashboard --> ReqReview[POST /producers/me/request-review<br/>👤 MEH-1236 resubmit ping — pending: notification-only, no DB write;<br/>MEH-2210 rejected: cap 3 → 409, completeness gate → 422, else → pending + resubmission_count+1; other statuses 409; 3/hr]
@@ -242,7 +242,7 @@ graph TD
     Producers --> ProductStamps[GET /admin/product-stamps · POST …/{id}/approve · …/{id}/reject<br/>🛡️ MEH-4254 product package stamps pending review, on /admin/kashrut;<br/>approve may correct the body name; never the business kashrut badge (ADR-022)]
     Producers --> HolidayCampaigns[GET/POST /admin/holiday-campaigns · PUT …/{id} · POST …/{id}/approve · …/{id}/cancel · GET …/audience<br/>🛡️ MEH-4210: holiday emails to consented subscribers; only an approved campaign is sent, by the hourly job; no Shabbat/holiday send_at]
     HolidayCampaigns --> NewsletterOneClick[POST /newsletter/unsubscribe/one-click?token=<br/>MEH-4210: RFC 8058 target of the campaign List-Unsubscribe header; GET only redirects]
-    Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live only after approval]
+    Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live at once; the queue holds only links sent before 30/12/2026]
     Producers --> Faqs[POST /producers/me/faqs · PUT/DELETE /producers/me/faqs/{id} · POST /producers/me/faqs/check · POST /producers/me/faqs/{id}/confirm · POST /producers/me/faqs/from-site · GET/DELETE /admin/producers/{id}/faqs<br/>MEH-3506: up to 10 questions the business answers itself; AI check before save; read on the page and by the chat; `topic` on POST clears that unanswered topic]
     Producers --> SocialConsent[GET/PUT /producers/me/social-consent · PUT /admin/producers/{id}/social-consent<br/>MEH-3326: consent to a brand post; off cancels the queued social_posts row; on for a live business queues it (MEH-3327)]
     Producers --> SocialPosts[GET /admin/social-posts · POST /admin/social-posts/{id}/approve · POST /admin/social-posts/{id}/outcome<br/>🛡️ MEH-3327: posts queued on approval / un-pause / consent (12:00 Israel, one a day);<br/>Sapir approves, the social-publish-noon job publishes through Meta; a hand-sent post is recorded; delist_business cancels]

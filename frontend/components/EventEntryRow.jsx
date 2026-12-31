@@ -33,6 +33,7 @@ import useImageLoads from "@/lib/use-image-loads";
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { formatEventDate } from "@/lib/format-date";
+import { railWeekday } from "@/lib/rail-weekday";
 import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
@@ -101,7 +102,7 @@ function ByArrangementRail({ className }) {
   return (
     <div className="py-4 md:py-5 grid justify-items-center content-start">
       <span
-        className={`text-2xs font-semibold text-center leading-tight px-1.5 py-1 rounded-md ${className}`}
+        className={`text-2xs font-semibold text-center leading-tight px-1.5 ltr:px-1 ltr:tracking-tight py-1 rounded-md ${className}`}
         data-testid="event-row-by-arrangement"
       >
         {t("when_by_arrangement")}
@@ -154,7 +155,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // text-accent to 5.19:1.
   const catChip = isExp ? "bg-surface-card text-accent" : "bg-green-50 text-primary";
   const day = formatEventDate(entry.date, locale, { day: "2-digit" });
-  const weekday = formatEventDate(entry.date, locale, { weekday: "long" });
+  const weekday = formatEventDate(entry.date, locale, { weekday: railWeekday(locale) });
   const month = formatEventDate(entry.date, locale, { month: "long" });
   // MEH-2619: start time only. The «09:30–15:00» range (MEH-2469) is wider
   // than the 64px date rail at 375; the full range
@@ -180,8 +181,8 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   const picture = ownPicture || ownerPicture;
   const big = lead && Boolean(picture);
   const cols = compact
-    ? "grid-cols-[64px_1fr_auto] md:grid-cols-[104px_1fr_auto] lg:grid-cols-[104px_1fr]"
-    : "grid-cols-[64px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
+    ? "grid-cols-[64px_1fr_auto] ltr:max-md:grid-cols-[76px_1fr_auto] md:grid-cols-[104px_1fr_auto] lg:grid-cols-[104px_1fr]"
+    : "grid-cols-[64px_1fr_auto] ltr:max-md:grid-cols-[76px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
   // MEH-2802: in the home 3-up grid (lg+) every row must FILL its grid cell, or
   // the cell stretches while the row ends where its content ends — three cards
   // of three heights, the bottom border stopping short, the
@@ -294,7 +295,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
               several lines into a 375px row. */}
           {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{keepNumbersWhole(meta)}</p>}
           {entry.description && (
-            <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}>{keepNumbersWhole(entry.description)}</p>
+            <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}><bdi>{keepNumbersWhole(entry.description)}</bdi></p>
           )}
           <div
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}

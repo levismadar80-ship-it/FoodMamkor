@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui";
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import BackLink from "@/components/ui/BackLink";
+import CopyLine from "@/components/ui/CopyLine";
+import ShareCodeButton from "@/components/ui/ShareCodeButton";
 import CopyButton from "@/components/ui/CopyButton";
 import CopyLabel from "@/components/ui/CopyLabel";
 import EmailAddress from "@/components/ui/EmailAddress";
@@ -23,6 +25,9 @@ export const States = {
       "out of the site": <ExternalLink href="https://example.com" newTab className="underline">Waze</ExternalLink>,
       "an email address": <ExternalLink href="mailto:orders@a-long-business-name.example.com" dir="ltr" className="underline"><EmailAddress email="orders@a-long-business-name.example.com" /></ExternalLink>,
       source: <SourceLink href="https://example.com">משרד הבריאות</SourceLink>,
+      "copy link": <CopyLine value="https://example.test/order/demo-pickup" testId="story-copy-link" labels={COPY} />,
+      "share pickup": <ShareCodeButton text="Demo pickup 123" />,
+      "share pickup, medium": <ShareCodeButton size="md" text={() => "Demo pickup 123"} testId="story-share-medium" />,
       copy: <CopyButton value="123" testId="story-copy" labels={COPY} />,
       "copy, icon only": <CopyButton value="123" testId="story-copy-icon" labels={COPY} iconOnly variant="ghost" />,
       "copied just now": <Button variant="outlined" size="sm"><CopyLabel copied label="העתקה" copiedLabel="הועתק" /></Button>,

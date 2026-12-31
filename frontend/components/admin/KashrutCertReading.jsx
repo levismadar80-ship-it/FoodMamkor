@@ -22,7 +22,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { KashrutCertReadingSchema } from "@/lib/api-responses";
+import { KashrutCertReadingSchema } from "@/lib/api-responses-admin";
 import { defaultCodeResolver, detailToMessage } from "@/lib/errors";
 import InlineMessage from "@/components/ui/InlineMessage";
 

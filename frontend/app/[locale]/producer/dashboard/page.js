@@ -1054,7 +1054,7 @@ function ZeroStateShareButton({ slug }) {
 }
 
 // MEH-964 1C → MEH-2884: the WhatsApp nudge that used to head the separate
-// activity-pulse card, folded into the strip. Rulings kept (Sapir, 03/07):
+// activity-pulse card, right after the strip. Rulings kept (Sapir, 03/07):
 // bound to whatsapp_clicks.last_7d (never .total — the "new" claim must be
 // truthful), and the wa.me CTA shows only with it. The pulse's presence rows
 // (a «צפייה בפרופיל» line, a «קליק על כפתור הוואטסאפ» line) are dropped:
@@ -1069,7 +1069,7 @@ function WeekWhatsappNudge({ count }) {
         href={getWhatsAppChatHref()}
         newTab
         data-testid="week-whatsapp-cta"
-        className="btn-whatsapp inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
+        className="btn-whatsapp w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
       >
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
@@ -1106,7 +1106,6 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
     <div className="space-y-4">
       {/* KPI strip — identical mobile + desktop. No deltas/arrows (data
           reality; see header). */}
-      <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
       {/* MEH-4467: the four numbers in one strip. MEH-4451 still holds: the
           7-day label sits over the three counters only, and the rating (every
           review ever) is its own cell, past a divider, with its review count. */}
@@ -1159,6 +1158,9 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
           </LocaleLink>
         )}
       </div>
+      {/* After the strip: above it, this card cut the month's line off from the
+          numbers it belongs to and left it alone between two cards. */}
+      <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
     </div>
   );
 }

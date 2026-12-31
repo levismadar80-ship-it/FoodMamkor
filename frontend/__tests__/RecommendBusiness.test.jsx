@@ -319,6 +319,24 @@ describe("RecommendClient", () => {
   });
 
   // ---------- state 4: error ----------
+  it("MEH-4467: a wrong Instagram username is named, not «try again»", async () => {
+    registerApiErrorResolver((code, params) => `${code} ${params.example}`);
+    try {
+      const example = { example: "your_business" };
+      api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "invalid_instagram", loc: ["body", "instagram"], msg: "server words", ctx: { ...example, code: "invalid_instagram", params: example } }] } } });
+      render(<RecommendClient />);
+      fillValid();
+      fireEvent.submit(screen.getByTestId("recommend-form"));
+      const line = await screen.findByText("invalid_instagram your_business");
+      const field = screen.getByRole("textbox", { name: /^אינסטגרם/ });
+      expect(field).toHaveAccessibleDescription(line.textContent);
+      expect(field).toHaveFocus();
+      expect(screen.queryByTestId("recommend-error")).toBeNull(); // said once, at the field
+    } finally {
+      registerApiErrorResolver(undefined);
+    }
+  });
+
   it("MEH-4467: words that are too long are named, not «try again»", async () => {
     registerApiErrorResolver((code, params) => `${code} ${params.max}`);
     try {

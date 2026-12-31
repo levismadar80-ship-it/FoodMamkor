@@ -18,6 +18,8 @@ export type FormEntry = {
   role: FormRole;
   /** Another demo account of that role, when the form changes the account or the shared one has no such data. */
   as?: string;
+  /** What the `as` account's profile holds before it opens the form, when an earlier check may have filled it. */
+  profile?: Record<string, string | null>;
   /** The page: an address, or a route of axe-routes.ts whose address is built from a feed. */
   at: string;
   /** What is pressed to open it, in order: the button's name, or `#its-test-id`; `field=words` types and presses Enter; `its-test-id:value` picks from a list; a step with `?` before it is skipped when its button is not there. */
@@ -26,7 +28,7 @@ export type FormEntry = {
   send: string;
   /** A value for a field whose id, label or name holds the key, where the general one does not fit. */
   values?: Record<string, string>;
-  /** What is chosen by pressing (a chip, a date) once the fields are filled. */
+  /** What is chosen by pressing (a chip, a date) once the fields are filled. `#its-test-id last` is the last choice of that group: hours leave the list as the day goes by. */
   choose?: string[];
   /** The part every page shares (the footer), outside `main`. */
   chrome?: true;
@@ -51,7 +53,7 @@ export type FormEntry = {
 };
 
 /** A place where a person picks a photo or a file. */
-export type UploadEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "at" | "open"> & {
+export type UploadEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "profile" | "at" | "open"> & {
   /** The test id or the id of the file field; without it, the first one of what is open. */
   input?: string;
   /** Where the photo goes when it is not `/api/upload/…`. */
@@ -89,13 +91,13 @@ const VISITOR: FormEntry[] = [
   { file: "components/ReportButton.jsx", role: "consumer", at: "/events/[id]", open: ["דיווח על האירוע"], send: "שלחו דיווח", notSeen: SENT },
   { file: "components/ReviewReportMenu.jsx", role: "guest", at: "/[slug]", open: ["אפשרויות לביקורת", "דיווח על הביקורת"], send: "שליחת הדיווח", choose: ["לא קשורה לבית העסק"], notSeen: SENT },
   { file: "components/ReviewsSection.jsx", which: "review", role: "consumer", at: "/[slug]", open: ["#reviews-star-4"], send: "פרסמו ביקורת" },
-  { file: "app/[locale]/my-orders/GuestOrdersByPhone.jsx", role: "consumer", at: "/my-orders", open: ["אימות טלפון"], send: "#my-orders-guest-phone-save", notSeen: "a code is sent", turn: "the customer's phone" },
+  { file: "app/[locale]/my-orders/GuestOrdersByPhone.jsx", role: "consumer", as: "demo-consumer@example.com", profile: { phone: null }, at: "/my-orders", open: ["אימות טלפון"], send: "#my-orders-guest-phone-save", notSeen: "a code is sent", turn: "the customer's phone" },
   { file: "app/[locale]/settings/page.jsx", role: "consumer", at: "/settings", send: "שמרו", locked: "nothing changed yet", turn: "the customer's phone" },
   { file: "app/[locale]/recommend/OwnBusinessRequestClient.jsx", role: "guest", at: "/recommend?mine=1", send: "#own-request-submit", notSeen: SENT },
   { file: "app/[locale]/register/producer/steps/AccountStep.jsx", role: "guest", at: "/register/producer", send: "הבא", notSeen: "the next step opens", noWrite: "the last step sends it all" },
   { file: "components/DeliveryWaitlistForm.jsx", role: "guest", at: "/[slug]", open: ["#info-delivery-toggle", "delivery-checker-city=אילת", "#delivery-waitlist-cta"], send: "#delivery-waitlist-submit", notSeen: SENT },
   { file: "components/public/CustomRequestSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["#custom-request-open"], send: "#custom-request-send", notSeen: SENT, values: { "טלפון": "0500000091" }, choose: ["#order-sheet-send-code", "order-sheet-code=246810"] },
-  { file: "components/public/OrderSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["?#order-add", "#order-bar-open"], send: "#order-sheet-send", notSeen: SENT, values: { "טלפון": "0500000092" }, choose: ["10:00–11:00", "#order-sheet-send-code", "order-sheet-code=246810"], locked: "the sheet says what is missing" },
+  { file: "components/public/OrderSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["?#order-add", "#order-bar-open"], send: "#order-sheet-send", notSeen: SENT, values: { "טלפון": "0500000092" }, choose: ["#order-sheet-slot last", "#order-sheet-send-code", "order-sheet-code=246810"], locked: "the sheet says what is missing" },
   { file: "components/AccountDeleteCard.jsx", role: "consumer", at: "/settings", open: ["אבטחה", "מחיקת החשבון"], send: "מחיקת החשבון", values: { "danger-email": "demo-consumer@example.com" }, locked: "the field above it asks for the account's address first", unsaved: "it deletes the account" },
   { file: "components/join/PresenceOpening.jsx", role: "guest", at: "/join/check", open: ["#presence-place-site"], send: "#presence-start", choose: ["#presence-owner"], noWrite: "the questions open next, also when the site cannot be read", notSeen: "the questions open next" },
   { file: "components/group-buy/GroupBuyMemberPanel.jsx", role: "consumer", at: "/group-buys/[id]", send: "#group-buy-qty-save", turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", values: { "כמות": "6" } },
@@ -107,7 +109,7 @@ const OWNER: FormEntry[] = [
   { file: `${CARDS}/DescriptionCard.jsx`, role: "producer", at: `${EDIT}#bio`, send: "שמרו", optional: "nothing in it is required" },
   { file: `${CARDS}/OwnerStoryCard.jsx`, role: "producer", at: `${EDIT}#owner-story`, send: "שמרו", values: { "שנת הקמה": "2015" }, optional: "nothing in it is required" },
   { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "בקשת שינוי שם", notSeen: "it goes to the team" },
-  { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שליחה לאישור", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
+  { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שמירת הסרטון", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
   { file: `${CARDS}/CategoriesCard.jsx`, role: "producer", at: `${EDIT}#categories`, send: "שמירת קטגוריות", choose: ["#category-chip-4"], locked: "nothing changed yet" },
   { file: `${CARDS}/ContactChannelsCard.jsx`, role: "producer", at: `${EDIT}#contact-channels`, send: "שמירת ערוצי קשר", values: { "עדכונים בוואטסאפ": "https://chat.whatsapp.com/FormCheck", "טיקטוק": "https://www.tiktok.com/@formcheck" } },
   { file: `${CARDS}/FaqCard.jsx`, role: "producer", at: `${EDIT}#questions`, send: "#faq-save", locked: "nothing written yet" },
@@ -138,7 +140,7 @@ const OWNER: FormEntry[] = [
   { file: "components/dashboard/RescueTab.jsx", which: "publish", role: "producer", at: "/producer/dashboard/rescue", open: ["#rescue-publish-open"], send: "#rescue-publish-today" },
   { file: "components/dashboard/RescueRoutineEditor.jsx", role: "producer", at: "/producer/dashboard/rescue/schedule", open: ["#rescue-schedule-add"], send: "#rescue-schedule-save", choose: ["#rescue-schedule-day-0"], again: ["#rescue-schedule-edit"], turn: "rescue" },
   { file: "components/dashboard/orders/OrderDestinationForm.jsx", role: "producer", at: `${ORDERS}?tab=settings`, open: ["הוספת מישהו", "מייל"], send: "הוספה לרשימה" },
-  { file: "components/dashboard/orders/OwnerNoteField.jsx", role: "producer", at: ORDERS, open: ["#order-more-toggle", "#owner-note-add"], send: "שמירה", optional: "nothing in it is required", turn: "the orders" },
+  { file: "components/dashboard/orders/OwnerNoteField.jsx", role: "producer", at: ORDERS, open: ["#order-more-toggle", "#owner-note-add"], send: "שמירה", optional: "nothing in it is required", again: [], turn: "the orders" },
   { file: "components/dashboard/orders/OrderPayments.jsx", role: "producer", at: ORDERS, open: ["#order-pay-toggle", "#order-payment-add"], send: "#order-payment-save", turn: "the orders" },
   { file: "components/dashboard/orders/OrderDialogs.jsx", which: "decline", role: "producer", at: ORDERS, open: ["#order-action-decline"], send: "לדחות", notSeen: SENT, turn: "the orders", complete: "a reason is chosen from the start", unsaved: "there is one waiting order, and «propose» sends it" },
   { file: "components/dashboard/orders/OrderDialogs.jsx", which: "propose", role: "producer", at: ORDERS, open: ["#order-action-propose"], send: "שליחת ההצעה", notSeen: "it goes to the customer", turn: "the orders" },

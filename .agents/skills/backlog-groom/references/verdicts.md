@@ -70,7 +70,7 @@ linked.
 Change nothing about the content. Fix only:
 
 - **(a) Labels are exclusive.** `needs-sapir` XOR `cc-queue`. Both together is a
-  labeling bug — see the label semantics below.
+  labeling bug: flag it in the note, change neither label (label semantics below).
 - **(b) A post-launch card carries the `post-launch` label.** A marker in the title
   (`[post-launch]`, `deferred`, `signal-gated`, `v2`) filters nothing; only the label
   does. This is a real and recurring gap, not a hypothetical one.

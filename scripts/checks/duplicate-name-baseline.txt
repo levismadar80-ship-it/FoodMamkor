@@ -35,7 +35,6 @@ js:getProducer 2
 js:groupOf 2
 js:hasStorage 2
 js:hhmm 3
-js:isCloudinaryUrl 3
 js:isUrl 2
 js:isUsableCoord 2
 js:isWholeNumber 2

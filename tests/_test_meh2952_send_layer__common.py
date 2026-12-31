@@ -987,7 +987,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ): (
         1,
         OWN,
-        "requester_is_test or the owner's is_test (MEH-4096)",
+        "requester_is_test or the owner's is_test (MEH-4096, MEH-4590)",
     ),
     (
         "services/billing_start_signal.py",
@@ -1172,6 +1172,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         NONE,
         "admin notice; a test business is never queued, so never published (MEH-3327)",
+    ),
+    ("services/whatsapp_template_alerts.py", "on_change", "send_email"): (
+        1,
+        NONE,
+        "admin notice about our template at Meta; no business in it (MEH-4467)",
     ),
     # --- delivery waitlist ---
     ("services/delivery_waitlist.py", "_notify_cities", "send_email"): (

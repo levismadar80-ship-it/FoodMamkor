@@ -12,10 +12,11 @@ const VARIANT_CLASSES = {
     "bg-primary/10 hover:bg-primary/20 active:bg-primary/25 text-primary-dark border border-transparent",
   // A way to contact a business (28/12/2026). Opaque, because on a phone it
   // floats over photos; from green-300, because a tint of `primary` this light
-  // comes out grey and reads as a disabled button. The fill is `.contact-fill`
-  // (app/globals.css), which has a night value.
+  // comes out grey and reads as a disabled button. Mixed with the surface, not
+  // with white: at night white stayed white under pale words (1.5:1).
+  // `contact-look` (globals.css) turns the words light there.
   contact:
-    "contact-fill text-primary-dark border border-transparent",
+    "contact-look bg-[color-mix(in_srgb,theme(colors.green-300)_35%,rgb(var(--color-surface)))] hover:bg-[color-mix(in_srgb,theme(colors.green-300)_48%,rgb(var(--color-surface)))] active:bg-[color-mix(in_srgb,theme(colors.green-300)_56%,rgb(var(--color-surface)))] text-primary-dark border border-transparent",
   outlined:
     "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-action-primary border border-action-primary",
   ghost:

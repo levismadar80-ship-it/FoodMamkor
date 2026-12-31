@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
 /**
  * Dialog — the one centred modal of the site (MEH-3096).
@@ -77,6 +78,7 @@ export default function Dialog({
 }) {
   const ref = useRef(null);
   useDialogFocus(ref, open, fallbackFocus);
+  const keyboard = useKeyboardRoom(open, ref);
   const dragHandle = useDragToClose({ panelRef: ref, onClose });
   useDialogEscape(open && dismissible, onClose);
   // Sapir 22/12: the phone's own Back closes the dialog, not the page.
@@ -103,6 +105,7 @@ export default function Dialog({
           : "fixed inset-0 !m-0 flex items-center justify-center bg-black/40 enter-scrim p-[min(1rem,5vw)]",
         interrupt ? "z-modal-interrupt" : "z-modal",
       ].join(" ")}
+      style={keyboard?.overlay}
       onClick={(e) => {
         // A dialog holding typed text passes closeOnBackdrop={false}: a stray
         // click (or a text-selection drag ending on the scrim) must not discard it.
@@ -120,7 +123,7 @@ export default function Dialog({
         data-clarity-mask="true" // a form or an order; see PrivateScreen.jsx
         onSubmit={onSubmit}
         noValidate={noValidate}
-        className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl [--dialog-end:max(1.5rem,env(safe-area-inset-bottom))] pb-[var(--dialog-end)]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
+        className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[min(90dvh,100%)] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl [--dialog-end:max(1.5rem,env(safe-area-inset-bottom))] pb-[var(--dialog-end)]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
       >
         {mobileSheet && dismissible && (
           // MEH-4467: the phone sheet follows the finger, as FilterSheet does.

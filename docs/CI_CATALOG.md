@@ -33,15 +33,30 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 (רצה על PR, לא חוסמת לבד) · **אחרי מיזוג** · **ניטור מתוזמן** · **תחזוקה** ·
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
-<!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-37 workflows · 35 פעילים · 2 כבויים ב-GitHub · 17 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
+## באיזה שלב נכנסת בדיקה חדשה
 
+בשלב המוקדם ביותר שבו היא יכולה לתפוס את התקלה, לפי הזמן שלה ומה שהיא צריכה:
+
+| מה הבדיקה צריכה | לאן היא נכנסת |
+|---|---|
+| עד דקה, רק קבצים (כלל, קוד מיותר) | `scripts/checks/`: רצה גם לפני ששולחים וגם ב-PR |
+| כמה דקות, על קוד או מסך אחד | pytest או vitest, על כל PR |
+| דפדפן, מסלול שבלעדיו האתר לא עובד (הזמנה, כניסה, תשלום) | Playwright, לפני הכניסה ל-staging |
+| דפדפן, ארוכה או על כל העמודים | ריצת הלילה |
+| תלויה בזמן או בשירות חיצוני, לא בשינוי שלנו | שבועית או חודשית |
+| מכשיר אמיתי | לפני גרסה |
+
+1. קודם מחפשים בקטלוג: אם בדיקה קיימת יכולה לתפוס את התקלה, מרחיבים אותה.
+2. תקלה שנמצאה בשלב מאוחר מקבלת בדיקה בשלב מוקדם יותר, אם אפשר.
+3. בדיקה חדשה נראתה נכשלת לפני שסומכים עליה (MEH-1619), ומקבלת שורה כאן או ב-[recurring-checks.md](./ops/recurring-checks.md).
+
+<!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
 ### שער מיזוג
 
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `deploy.yml` | Deploy | ב-PR: בדיקת חוזה ה-API ומוכנות הפריסה, מסוכמת ב-«Deploy gate». אחרי מיזוג: פריסה מחדש של ה-backend ב-Railway. | push → main/staging<br>PR → main/staging (opened, synchronize, reopened, ready_for_review)<br>ידני | 7 | רק ב-PR | כן (Deploy gate, ב-staging וב-main) | ה-thread שפתח את ה-PR; אחרי מיזוג, קפטן המיזוג | פעיל |
-| `ios-safari-check.yml` | iOS Safari check (simulator) | שער האייפון ב-PR לשחרור (base main): החלקת Back ב-staging באפליקציית WKWebView קטנה בסימולטור, ותזמון מהלוג של WebKit. ידנית מריץ גם את סבבי ה-Safari. | PR → main (opened, synchronize, reopened, ready_for_review)<br>ידני | 1 | רק ב-PR | לא עדיין (יהיה חובה ב-main אחרי ש-#6256 על staging) | ה-thread שפתח את ה-PR לשחרור; קפטן המיזוג | פעיל |
+| `ios-safari-check.yml` | iOS Safari check (simulator) | שער האייפון ב-PR לשחרור (base main): החלקת Back ב-staging באפליקציית WKWebView קטנה בסימולטור, ותזמון מהלוג של WebKit. ידנית מריץ גם את סבבי ה-Safari. במקביל, אצבע שמחליקה כל שורה וגלריה שנגללות לצד בדפים הציבוריים (MEH-4467). | PR → main (opened, synchronize, reopened, ready_for_review)<br>ידני | 2 | רק ב-PR | לא עדיין (יהיה חובה ב-main אחרי ש-#6256 על staging) | ה-thread שפתח את ה-PR לשחרור; קפטן המיזוג | פעיל |
 | `pr-checks.yml` | PR Checks | כל הבדיקות של הקוד ב-PR: build, pytest, vitest, ruff, mypy, knip, tsc, guards של הריפו, pip-audit, npm audit, ורישיון וחולשות של ספרייה חדשה (dependency-review). מסוכמות ב-«CI gate». | ידני<br>PR → staging/main (opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited) | 21 | רק ריצת קוד | כן (CI gate, ב-staging וב-main) | ה-thread שפתח את ה-PR | פעיל |
 | `pr-screenshots.yml` | PR screenshots | ב-PR מוכן לבדיקה: מצלם את העמודים שהשתנו (טלפון 390 WebKit, מחשב 1280 Chromium) מהבנייה של ה-PR מול staging, מעלה ומקשר בתגובה, ומפרסם את הסטטוס «PR screenshots» (כללים 23, 38). הקריאה של «Visual review» בתשלום, ורצה רק עם התווית merge-queue או בהרצה ידנית. באותה הרצה מצלם גם מצבים של מסך שאין להם כתובת (עסק שנדחה, מושהה, חדש), לפני השינוי ואחריו, ורק מה שהשתנה נקרא, עד 12 תמונות. גם השלמה ל-PR פתוח (התווית merge-queue או הרצה ידנית עם pr). | PR → staging (opened, synchronize, reopened, ready_for_review, labeled)<br>ידני | 2 | כן | לא עדיין (יהיה תנאי תור אחרי פיילוט) | ה-thread שפתח את ה-PR | פעיל |
 | `staging-health.yml` | Staging health | האם staging אדום לפי ריצת ה-E2E האחרונה שבאמת רצה (כלל 41). מפרסם status על כל PR. | PR → staging (opened, synchronize, reopened, labeled, unlabeled)<br>אחרי workflow אחר → staging (completed) אחרי E2E Tests | 1 | כן | כן (Staging health, ב-staging) | קפטן המיזוג | פעיל |
@@ -69,6 +84,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `post-deploy-checks.yml` | Post-deploy checks | אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי. | push → staging/main<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | כן | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-merge-lock-check.yml` | Post-merge lock check | uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging. | push → staging | 1 | — | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `release-check.yml` | Release check | כל שעה: שגיאות ואיטיות של הגרסה החדשה ב-production מול הגרסה התקינה האחרונה, מ-Sentry (docs/SLO.md). פותח issue כשהגרסה גרועה יותר או כשאין תשובה, וסוגר לבד. לא מחזיר גרסה אחורה. | תזמון `37 * * * *` UTC<br>ידני | 1 | לא | לא | ספיר מקבלת את ה-issue; שיחה בפרויקט מטפלת | פעיל |
+| `release-pictures.yml` | Home page before a release | ב-PR של גרסה ל-main: מצלם את דף הבית המלא באתר מול staging, בטלפון ובמחשב, זה ליד זה, ומקשר בתגובה עם מה שהמדידה מצאה רק בחדש. | PR → main (opened, synchronize, reopened, ready_for_review)<br>ידני | 1 | כן | לא | ה-thread שפתח את ה-PR לשחרור | פעיל |
 | `sync-generated-conflicts.yml` | Sync generated-file conflicts | אחרי כל מיזוג ל-staging: PR בתור שמתנגש רק בקבצים שנוצרים אוטומטית מקבל מיזוג של staging ובנייה מחדש של הקבצים (scripts/merge-staging.sh), ונדחף בטוקן של GitHub App (MEH_SYNC_APP_* או בוט ה-VRT). התנגשות בקוד אמיתי: Claude מציע פתרון לפי resolve-conflicts בלי לדחוף. ה-PR יוצא מהתור ומקבל תגובה עם הפתרון, ואדם בודק ודוחף (תווית conflict-proposal, או auto-resolve-failed). עד 2 PRs בכל מיזוג. | push → staging<br>ידני | 3 | לא | לא | ה-thread שפתח את ה-PR (ההתנגשות שנשארה מופיעה בסיכום הריצה) | פעיל |
 
 ### ניטור מתוזמן
@@ -99,7 +115,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `cls-measure.yml` | CLS measurement (manual) | מדידת קפיצות פריסה (CLS) של דף אחד. | ידני | 1 | — | לא | מי שהריצה | פעיל |
-| `iphone-real-device.yml` | Real iPhone check (BrowserStack) | Back בהחלקה על iPhone אמיתי ב-BrowserStack, וחיפוש פריים שחור בווידאו. לא עושה כלום בלי הסודות BROWSERSTACK_USERNAME ו-BROWSERSTACK_ACCESS_KEY. | push → feature/meh-4167-** רק כשקבצים מסוימים השתנו<br>ידני | 1 | לא | לא | ה-thread שהפעיל אותו | פעיל |
+| `iphone-real-device.yml` | Real iPhone check (BrowserStack) | Back בהחלקה על iPhone אמיתי ב-BrowserStack, וחיפוש פריים שחור בווידאו. עם `what=order`: הזמנה שלמה על אייפון ועל אנדרואיד, על אתר ומסד של הריצה עצמה, לפני כל גרסה. לא עושה כלום בלי הסודות BROWSERSTACK_USERNAME ו-BROWSERSTACK_ACCESS_KEY. | push → feature/meh-4167-** רק כשקבצים מסוימים השתנו<br>ידני | 2 | לא | לא | ה-thread שהפעיל אותו | פעיל |
 | `load-test.yml` | Load test (manual) | בדיקת עומס מול staging. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
 | `staging-smoke.yml` | Staging smoke | הרשמת בית עסק מקצה לקצה מול staging. ידני בלבד. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
 <!-- END GENERATED -->
@@ -165,7 +181,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`api-docs-route-guard.sh`](../scripts/checks/api-docs-route-guard.sh) | fail when a path in backend/openapi.json is not named in docs/DATA.md (workflow rule 12 / backend.md «Docs update rule» was prose only — 25 of 202 paths had drifted out, 14/11/2026). | Repo guards |
 | [`backend-error-copy-guard.sh`](../scripts/checks/backend-error-copy-guard.sh) | MEH-1943 — API error copy a person reads lives in frontend/messages/*.json (`error.api.<code>`), not in a Hebrew sentence written in backend/app. | Repo guards |
 | [`big-sites-guard.sh`](../scripts/checks/big-sites-guard.sh) | Warn when a pull request changes user-facing code (frontend/app or frontend/components, tests excluded) and its body has neither a «## Big sites» section nor a «Big sites: n/a — <reason>» line. | Repo guards |
-| [`brand-colors-guard.sh`](../scripts/checks/brand-colors-guard.sh) | Fail when a colour is written by hand in an email, or when a colour of the emails, a static page or a manifest is not the design token. | Repo guards |
+| [`brand-colors-guard.sh`](../scripts/checks/brand-colors-guard.sh) | Fail when a colour is written by hand in an email, or when a colour of the emails, a static page, a manifest or a design document is not the design token. | Repo guards |
 | [`brand-lexicon-guard.sh`](../scripts/checks/brand-lexicon-guard.sh) | Turn docs/BRAND.md §7 "Anti-patterns (forbidden phrasings)" into a red CI check. | Repo guards |
 | [`business-types-guard.sh`](../scripts/checks/business-types-guard.sh) | FAIL a pull request that changes business-facing code (what an owner fills or a customer sees on a business page, an email or a card) and whose body has no `Business types:` line saying the change was walked through the ten business types in… | Repo guards |
 | [`bypass-scope-guard.sh`](../scripts/checks/bypass-scope-guard.sh) | Fail when a Playwright browser context sends the Vercel protection-bypass secret in extraHTTPHeaders, which hands it to every host the page loads (MEH-3607). | Repo guards |
@@ -256,6 +272,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`permissions-patch-guard.sh`](../scripts/checks/permissions-patch-guard.sh) | Fail when one of the three MEH-1779 guardrails (lint-config edits are blocked, workflow changes are gated at merge, five docs hosts are allowed) is no longer in place. | Repo guards |
 | [`post-deploy-trim-guard.sh`](../scripts/checks/post-deploy-trim-guard.sh) | MEH-2864 («ייעול הבדיקות») — keep the two helpers the post-deploy workflow leans on honest: scripts/frontend-touched.sh   — decides "skip the live checks", must fail SAFE (unknown → touched) scripts/checks/vercel_count.py — what «requests to Vercel: N» counts… | Repo guards |
 | [`pr-evidence-guard.sh`](../scripts/checks/pr-evidence-guard.sh) | A PR must carry the evidence that four workflow rules ask for, decided by what its diff touches (Danger-style PR checks): rule 23 — UI change → a `Screenshots:` line (or `## Screenshots`) in the body with an https link to the 375 + 1440 captures (MEH-3534:… | Repo guards |
+| [`project-instructions-pointers-guard.sh`](../scripts/checks/project-instructions-pointers-guard.sh) | Fail when the project instructions block in docs/PROJECT_INSTRUCTIONS.md grows past 35 lines or repeats a value that has a home elsewhere (a price, a percentage, a colour, a screen width). | Repo guards |
 | [`prose-rules-guard.sh`](../scripts/checks/prose-rules-guard.sh) | Hold rules that were written only in words (routers/CLAUDE.md, db.md, backend.md, testing.md) with a machine check. | Repo guards |
 | [`raw-color-tokens.sh`](../scripts/checks/raw-color-tokens.sh) | Ratchet raw colours in the product UI. Every colour that bypasses the design tokens (ADR-019, frontend/tailwind.tokens.json) is frozen, occurrence by occurrence, in a committed baseline; a raw colour that is not in the baseline fails, and a baseline line that… | Repo guards |
 | [`real-clock-test-guard.sh`](../scripts/checks/real-clock-test-guard.sh) | A NEW unit-test file that reads the real clock (datetime.now, utcnow, utc_now(), date.today, time.time; Date.now, new Date()) must also freeze it (freezegun / time_machine / monkeypatch of the clock; vi.useFakeTimers / setSystemTime / a Date spy), or carry… | Repo guards |
@@ -286,6 +303,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`text-map-guard.sh`](../scripts/checks/text-map-guard.sh) | FAIL a pull request that changes code a user-facing text describes (the privacy policy, the terms, the cookie notice, the owner guides, the outreach facts sheet) and whose body does not say, for each such text, whether it was updated. | Repo guards |
 | [`text-wrap-guard.sh`](../scripts/checks/text-wrap-guard.sh) | Fail when frontend code uses `break-all`, which splits an email or a web address after any letter, or when a new page sends people to our mailbox instead of /contact (MEH-2109). | Repo guards |
 | [`three-screens-guard.sh`](../scripts/checks/three-screens-guard.sh) | FAIL a pull request that changes how a screen looks and whose body has no `Screens:` line saying what happens on a phone, on a tablet and on a computer. | Repo guards |
+| [`time-words-guard.sh`](../scripts/checks/time-words-guard.sh) | A NEW text in he.json with «השנה», «בקרוב», «לאחרונה» and the like and no date: it turns false by itself. | Repo guards |
 | [`tool-copy-sync-guard.sh`](../scripts/checks/tool-copy-sync-guard.sh) | A PR that adds a file to an existing tool's `codeRef` in frontend/lib/business-features.js must change that tool's copy too (business_features.items.<id> in frontend/messages/he.json) — the /join list and the site assistant both read it — or say why not in… | Repo guards |
 | [`train-members-guard.sh`](../scripts/checks/train-members-guard.sh) | BLOCKING. A merge train's PR body lists every PR it carries with the commit it took, so close-train-members.yml can close the members when the train lands (MEH-4440, Sapir 26/12/2026: «אז איך תדע לשים את החוק הזה פעם הבאה»). | Repo guards |
 | [`typed-new-modules.sh`](../scripts/checks/typed-new-modules.sh) | New code is type-checked from its first commit, so an AI agent gets a red on a wrong type instead of a runtime bug. | Repo guards |

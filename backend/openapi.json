@@ -2680,13 +2680,23 @@
       "AlertReachOut": {
         "description": "MEH-4281: how many customers a new item of each kind would reach now.",
         "properties": {
+          "new_post": {
+            "title": "New Post",
+            "type": "integer"
+          },
+          "new_post_now": {
+            "title": "New Post Now",
+            "type": "integer"
+          },
           "new_product": {
             "title": "New Product",
             "type": "integer"
           }
         },
         "required": [
-          "new_product"
+          "new_product",
+          "new_post",
+          "new_post_now"
         ],
         "title": "AlertReachOut",
         "type": "object"
@@ -5543,6 +5553,17 @@
           "delivery_fee_agorot": {
             "title": "Delivery Fee Agorot",
             "type": "integer"
+          },
+          "due_at_pickup_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At Pickup Agorot"
           },
           "estimated_total_agorot": {
             "title": "Estimated Total Agorot",
@@ -16332,6 +16353,17 @@
             "title": "Delivery Fee Agorot",
             "type": "integer"
           },
+          "due_at_pickup_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At Pickup Agorot"
+          },
           "estimated_total_agorot": {
             "title": "Estimated Total Agorot",
             "type": "integer"
@@ -20802,6 +20834,71 @@
           "status"
         ],
         "title": "OwnerPhotoOut",
+        "type": "object"
+      },
+      "OwnerPostOut": {
+        "description": "MEH-4467: the owner's own list also says what the alert did. Never on\nthe public page: `ProducerPostOut` stays without these two.",
+        "properties": {
+          "alerted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alerted"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ordered_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordered After"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "OwnerPostOut",
         "type": "object"
       },
       "OwnerProductOut": {
@@ -42362,6 +42459,55 @@
         },
         "title": "WhatsAppClickIn",
         "type": "object"
+      },
+      "WritingHelpIn": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "update",
+              "faq",
+              "story"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "text": {
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "WritingHelpIn",
+        "type": "object"
+      },
+      "WritingHelpOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "WritingHelpOut",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -49606,7 +49752,7 @@
     },
     "/admin/recipes/{recipe_id}/approve": {
       "post": {
-        "description": "Approve and publish. published=True flips the recipe onto the\npublic producer page (and into the partial index from MEH-588).\n\nMEH-1361: this is the ONLY code path that makes a recipe publicly\nvisible (producers can't set `published` — ProducerRecipeUpdate has\nno such field; every other writer only unpublishes), so the\nnew_recipe favorite alert fires here, on the false→true `published`\ntransition. A re-approve of an already-published recipe is a no-op\nfor alerts; an edit→re-approve cycle counts as newly-visible again\n(the MEH-1338 per-(user, producer, channel) 24h cap also dedupes).",
+        "description": "Approve and publish. published=True flips the recipe onto the\npublic producer page (and into the partial index from MEH-588).\n\nMEH-1361: this is the ONLY code path that makes a recipe publicly\nvisible (producers can't set `published` — ProducerRecipeUpdate has\nno such field; every other writer only unpublishes), so the\nnew_recipe favorite alert fires here, on the false→true `published`\ntransition. A re-approve of an already-published recipe is a no-op\nfor alerts; an edit→re-approve cycle counts as newly-visible again\n(the MEH-1338 per-(user, producer) 24h cap also dedupes).",
         "operationId": "approve_recipe_admin_recipes__recipe_id__approve_post",
         "parameters": [
           {
@@ -58743,7 +58889,7 @@
     },
     "/producers/me/alert-reach": {
       "get": {
-        "description": "MEH-4281: how many customers a new product would reach right now.\n\nShown in the add-product form, so the owner knows a new product is a\nmessage to the people who asked for updates from her. Same predicate as\nthe send itself (`alert_reach` in routers/alerts.py).",
+        "description": "MEH-4281: how many customers a new product would reach right now, and\n(MEH-4467) an update of the business.\n\nShown in the add-product form and above the publish button of an update,\nso the owner knows each is a message to the people who asked for updates\nfrom her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).",
         "operationId": "my_alert_reach_producers_me_alert_reach_get",
         "responses": {
           "200": {
@@ -58770,7 +58916,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100,\n    missing_count, total}] (the last two for product photos only) what\n    the page is missing (gallery, product photos, owner photo) and the\n    site-wide WhatsApp taps per 100 views with and without it, numbers\n    null unless the sample is large and the difference clear\n  - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday\n    first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,\n    Israel time; null under 50 views\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:\n    [{url, clicks}]} the most-opened products and gallery photos on the\n    business page, last 30 days, top 5 each\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100,\n    missing_count, total}] (the last two for product photos only) what\n    the page is missing (gallery, product photos, owner photo) and the\n    site-wide WhatsApp taps per 100 views with and without it, numbers\n    null unless the sample is large and the difference clear\n  - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday\n    first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,\n    Israel time; null under 50 views\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:\n    [{url, clicks}]} the most-opened products and gallery photos on the\n    business page, last 30 days, top 5 each\n  - counted_since (MEH-4467): the day views and clicks are counted from;\n    null 30 days after it, and for a business with none before it\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -61646,7 +61792,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ProducerPostOut"
+                    "$ref": "#/components/schemas/OwnerPostOut"
                   },
                   "title": "Response List My Posts Producers Me Posts Get",
                   "type": "array"
@@ -63723,6 +63869,25 @@
       },
       "post": {
         "operationId": "create_my_product_producers_me_products_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "copy_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Copy Of"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -65995,7 +66160,7 @@
         ]
       },
       "put": {
-        "description": "The owner's new link waits for the admin; the live one stays meanwhile.",
+        "description": "The owner's link is on the page at once and replaces the one there.",
         "operationId": "set_my_video_producers_me_video_put",
         "requestBody": {
           "content": {
@@ -66105,6 +66270,52 @@
           }
         ],
         "summary": "Set Weekly Summary Setting",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/writing-help": {
+      "post": {
+        "operationId": "suggest_wording_producers_me_writing_help_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WritingHelpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WritingHelpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Suggest Wording",
         "tags": [
           "producer-management"
         ]

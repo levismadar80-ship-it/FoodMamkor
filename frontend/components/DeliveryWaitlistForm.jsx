@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
 import { refusalText } from "@/lib/errors";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse as WaitlistOut } from "@/lib/generated/api.zod";
@@ -181,6 +181,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   return (
     <form
       onSubmit={submit}
+      onChange={() => startHumanCheck("delivery_waitlist")}
       className="basis-full"
       data-testid="delivery-waitlist"
       data-phase={phase}

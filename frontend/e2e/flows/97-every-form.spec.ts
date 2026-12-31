@@ -39,13 +39,14 @@ test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${i
 const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, ""), which].filter(Boolean).join(" · ");
 
 /** Who fills it in: nobody, the role's shared account, or an account of its own. */
-async function signedIn({ role, as }: FormEntry | UploadEntry, baseURL: string, headers: Record<string, string>) {
+async function signedIn({ role, as, profile }: FormEntry | UploadEntry, baseURL: string, headers: Record<string, string>) {
   if (role === "guest") return undefined;
   if (!as) return sessionOf(role);
   const ctx = await request.newContext({ baseURL, extraHTTPHeaders: headers });
   const answer = await ctx.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
   expect(answer.ok(), `${as} signs in`).toBe(true);
   const { access_token: token } = (await answer.json()) as { access_token: string };
+  if (profile) expect((await ctx.patch("/api/users/me", { data: profile, headers: { Authorization: `Bearer ${token}` } })).ok(), `the profile of ${as} is set`).toBe(true);
   const { cookies } = await ctx.storageState();
   await ctx.dispose();
   return { cookies, origins: [{ origin: baseURL, localStorage: [{ name: "token", value: token }] }] };
@@ -119,6 +120,20 @@ document.querySelector("form").onsubmit = async (e) => {
 };
 </script></main></html>`;
 
+/** The good form behind a sign-in. Like ExperienceForm it asks the server about its text by itself, and it covers itself when told 401. */
+const ASKS_BY_ITSELF = (kept: string) => FORM("none", kept).replace("</main>", `</main>
+<div role="dialog" data-testid="sign-in-again" hidden><h2 tabindex="-1">צריך להתחבר שוב</h2><input id="again-email"><input id="again-password"><button type="button" data-testid="again-submit">התחברות</button></div>
+<script>
+const page = document.querySelector("main"), cover = document.querySelector("[data-testid=sign-in-again]"), ask = window.fetch;
+window.fetch = async (...sent) => {
+  const answer = await ask(...sent);
+  if (answer.status === 401 && cover.hidden) { page.inert = true; cover.hidden = false; cover.querySelector("h2").focus(); }
+  return answer;
+};
+setInterval(() => { if (cover.hidden) window.fetch("/api/experiences/validate", { method: "POST" }).catch(() => {}); }, 5);
+cover.querySelector("button").onclick = async () => { await ask("/api/auth/login", { method: "POST" }); cover.remove(); page.inert = false; };
+</script>`);
+
 const SELF: [Fault, RegExp | null][] = [
   ["none", null],
   ["quiet", /^empty: nothing announced; on the screen only: «כתבו הודעה»$/],
@@ -147,4 +162,33 @@ test.describe("the check itself", () => {
       expect(faults(entry, await sendFourWays(page, entry, entry.at))).toEqual(expected);
     });
   }
+
+  test("a form that asks the server about its text by itself", async ({ page }) => {
+    let kept = "";
+    await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: ASKS_BY_ITSELF(kept) }));
+    await page.route("**/api/contact", (route) => {
+      kept = (route.request().postDataJSON() as { message: string }).message;
+      return route.fulfill({ json: {} });
+    });
+    await page.route("**/api/experiences/validate", (route) => route.fulfill({ json: {} }));
+    const entry: FormEntry = { file: "self-test", role: "producer", at: "/form-self-test", send: "שליחה" };
+    const rounds = await sendFourWays(page, entry, entry.at);
+    expect(rounds.ended.said, "the press on send is what finds the session ended").toBe("צריך להתחבר שוב");
+    expect(faults(entry, rounds)).toEqual([]);
+  });
+
+  test("«#its-test-id last» presses the last choice of a group, whatever it is called", async ({ page }) => {
+    const pressed: string[] = [];
+    await page.exposeFunction("pressed", (hour: string) => pressed.push(hour));
+    let kept = "";
+    const hours = ["14:00", "15:00"].map((hour) => `<button type="button" role="radio" aria-checked="false" onclick="pressed('${hour}')">${hour}</button>`).join("");
+    await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: FORM("none", kept).replace("<main>", `<main><div role="radiogroup" aria-label="שעה" data-testid="hours">${hours}</div>`) }));
+    await page.route("**/api/contact", (route) => {
+      kept = (route.request().postDataJSON() as { message: string }).message;
+      return route.fulfill({ json: {} });
+    });
+    const entry: FormEntry = { file: "self-test", role: "guest", at: "/form-self-test", send: "שליחה", choose: ["#hours last"] };
+    expect(faults(entry, await sendFourWays(page, entry, entry.at))).toEqual([]);
+    expect([...new Set(pressed)]).toEqual(["15:00"]);
+  });
 });

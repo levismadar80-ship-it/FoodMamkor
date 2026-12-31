@@ -15,6 +15,8 @@
  * History:  MEH-4623 (creation).
  */
 
+import { isCountedVisit } from "@/lib/counted-visit"; // MEH-4467
+
 /** @type {Set<string>} */
 const sent = new Set();
 
@@ -25,6 +27,7 @@ const sent = new Set();
  */
 export function trackItemClick(producerId, { kind, item }) {
   if (!producerId || typeof item !== "string" || !item.trim()) return;
+  if (!isCountedVisit()) return;
   const key = `${producerId}|${kind}|${item}`;
   if (sent.has(key)) return;
   sent.add(key);

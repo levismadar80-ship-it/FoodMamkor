@@ -17,6 +17,14 @@
   /* Same selector as the preflight rule it replaces: a bare ::placeholder loses to it. */
   input::placeholder,
   textarea::placeholder { color: theme("textColor.muted"); }
+  /* MEH-4467: a hint is laid out by its own language, not by the field's. An
+     email, phone or number field is dir="ltr" so what is typed reads right, and
+     an empty dir="auto" field counts as ltr: both pulled a Hebrew hint to the
+     left. `plaintext` takes the side from the first letter, so an example such
+     as name@example.com stays left and /en is unchanged. The typed value and
+     the caret are not touched. Only for these two: in a field that follows the
+     page, a hint of digits alone would leave the page's side. */
+  :is(input, textarea):is([dir="ltr"], [dir="auto"])::placeholder { unicode-bidi: plaintext; }
   /* A browser never lets a fieldset be narrower than its fields, so one long
      field pushed the page off a phone with enlarged text (MEH-4467). */
   fieldset { min-width: 0; }
@@ -83,19 +91,16 @@
   }
 }
 
-/* The fill of buttonLook("contact"): green over the card's own ground, so it is
-   opaque by day and by night. At night half the green: the words are light. */
-.contact-fill {
-  --contact-green: 35%;
-  background-color: color-mix(in srgb, theme("colors.green-300") calc(var(--contact-green) * var(--contact-share, 1)), theme("colors.surface"));
+/* The «WhatsApp» button of a business (ui/button-look.js `contact`) at night:
+   its tint follows the dark surface, and the pale green words on it were
+   4.35:1, 3:1 while pressed. The text colour is 6:1 and up in every state. */
+:root[data-theme="dark"] .contact-look {
+  color: rgb(var(--ink-text));
 }
-@media (hover: hover) {
-  .contact-fill:hover { --contact-green: 48%; }
-}
-.contact-fill:active { --contact-green: 56%; }
-:root[data-theme="dark"] { --contact-share: 0.5; }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] { --contact-share: 0.5; }
+  :root[data-theme="system"] .contact-look {
+    color: rgb(var(--ink-text));
+  }
 }
 
 /* A category's own colour on its glyph. The colours are picked for cream and
@@ -234,6 +239,16 @@
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--color-fg-muted) / 0.45) transparent;
 }
+/* Safari on a Mac always draws small arrows inside a number field (Chrome only
+   under the mouse). They crowded the short fields; the arrow keys still work. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  appearance: textfield;
+}
 /* :where() keeps this at zero specificity, so a utility such as
    `touch-none` (ProductOrganizer's drag handle) still wins. */
 :where(a, button, input, select, textarea, label, summary, [role="button"]) {
@@ -288,6 +303,14 @@
 .focus-ring:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px theme("colors.surface"), 0 0 0 4px theme("ringColor.primary"); /* MEH-4350: ring = ink */
+}
+
+/* The same ring drawn inside the control, for one in a row that scrolls: the
+   row cuts what is drawn outside it, and on an iPhone the pressed order tab
+   kept one loose green line at its side (30/12/2026). */
+.focus-ring-inset:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px theme("ringColor.primary");
 }
 
 /* Ghost button: transparent bg, border/text from the `text` token on cream
@@ -794,16 +817,22 @@ body:has([data-meets-footer]) footer[data-site-footer] {
    cream strip behind the nav. Same value — var(--bottom-inset), no new
    number — just a different owner. Desktop is unchanged: there the var is the
    cookie banner's live height only (0 once dismissed). Routes without the
-   site footer (/map, the dashboard + /admin's DashboardFooter) match neither
-   rule and keep the reserve on <body> (layout.js `pb-[var(--bottom-inset)]`).
+   site footer (/map) match no rule and keep the reserve on <body> (layout.js `pb-[var(--bottom-inset)]`).
    Specificity (0,2,2) beats the Tailwind utility (0,1,0) regardless of order.
    Guard: e2e/flows/manual/footer-nav-clearance.spec.ts.
    Both rules sit behind @supports: a browser without :has() (Safari < 15.4)
    would drop the body rule but keep the footer one and reserve the space
    TWICE. Without :has() nothing changes — the reserve stays on <body>. */
 @supports selector(:has(*)) {
-  body:has(footer[data-site-footer]) {
+  body:has(footer[data-site-footer]),
+  body:has(footer[data-dashboard-footer]) {
     padding-bottom: 0;
+  }
+  /* The dashboard's and /admin's footer keeps the same reserve inside its own
+     green (29/12/2026): on <body> it was a cream strip under the footer. */
+  footer[data-dashboard-footer] {
+    padding-bottom: var(--bottom-inset);
+    transition-property: none;
   }
   /* Below md 64px of green stay under the footer: the back-to-top button sits
      there (MEH-4821; the floating chat button it was made for is gone).
@@ -2194,13 +2223,17 @@ body:has([aria-modal="true"]:not(
    (Sapir 28/12: «הקטגוריות קצת עולות על התמונות»). The row over it is
    `relative`, so it paints above the fade with no z-index.
    Kept solid: a top row with no floating shape, where bare text would run
-   behind the logo (MEH-947), and one with the section tabs under it, whose
-   band is solid. */
+   behind the logo (MEH-947), and one with a solid row stuck under it
+   (`data-solid-under-header`: the section tabs, the dashboard tabs), or a
+   title that scrolls away stands half seen between the two (30/12). A page
+   kept hidden for Back does not count. */
 .floating-fade-bottom {
   background: linear-gradient(to top, theme("colors.background"), theme("colors.background / 80%"), transparent);
 }
 @media (max-width: 767.98px) {
-  body:not(:has([data-testid="section-anchor-nav"])) .floating-fade-top:not([data-home-search-header]):has([data-floating-shadow]) {
+  body:not(:has([data-solid-under-header]:not(
+    [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
+  ))) .floating-fade-top:not([data-home-search-header]):has([data-floating-shadow]) {
     background: linear-gradient(to bottom, theme("colors.background"), theme("colors.background / 90%") 70%, transparent);
   }
   .floating-fade-under { background: none; }
@@ -2380,6 +2413,17 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   html[data-card-view="large"] [data-card-grid] [data-testid="card-description"] {
     -webkit-line-clamp: none;
   }
+  /* One card in a row has no neighbour to match: no blank line is kept, and how
+     the food is received is told to its end. */
+  html[data-card-view="large"] [data-card-grid] [data-card-details] {
+    min-block-size: 0;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-card-details] > [data-blank-line] {
+    display: none;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-testid="card-fulfillment"] {
+    white-space: normal;
+  }
 }
 /* The open place in the phone's bottom bar; a cart with items is green, so
    there the fill is light. */
@@ -2497,5 +2541,8 @@ html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map])
   :root label:has(input[type="file"]:focus-visible) {
     outline: 3px solid CanvasText !important;
     outline-offset: 2px !important;
+  }
+  :root .focus-ring-inset:focus-visible {
+    outline-offset: -3px !important;
   }
 }

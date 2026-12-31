@@ -109,7 +109,7 @@ jobs:
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
       # set for this job only (this job comments on nothing). pull-requests:
-      # read stays: dorny/paths-filter lists a PR's files through the API.
+      # read was for dorny/paths-filter, which compares in git since MEH-4467.
       permissions:
         contents: read
         actions: read
@@ -201,10 +201,20 @@ jobs:
           env:
             GITHUB_TOKEN: ${{ github.token }}
           run: echo "sha=$(python3 scripts/ci/staging_health.py last-green)" >> "$GITHUB_OUTPUT"
+        # MEH-4467: on a PR, list its files from the checkout, not from GitHub's
+        # API. The API read broke off mid-page («other side closed», 30/12) and
+        # turned a whole batch red. HEAD is the merge commit, so its first parent
+        # is the base this PR is measured against; same list as the API gives.
+        - name: Base commit of this PR
+          id: base
+          if: github.event_name == 'pull_request'
+          run: echo "sha=$(git rev-parse --verify 'HEAD^1')" >> "$GITHUB_OUTPUT"
         - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
           id: filter
           with:
-            base: ${{ steps.last_green.outputs.sha }}
+            # empty on a PR = compare in git, no network
+            token: ${{ github.event_name != 'pull_request' && github.token || '' }}
+            base: ${{ steps.base.outputs.sha || steps.last_green.outputs.sha }}
             filters: |
               frontend:
                 - 'frontend/**'
@@ -1519,6 +1529,67 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # MEH-4467: no order was sent on Safari in any run: the WebKit jobs use
+      # staging's backend, where no business takes orders. The three journeys
+      # only: the rest of the order specs look at screens Chromium covers.
+      # Last, after the forms' report is kept, on a database, a server and a
+      # site of its own: the forms leave the shop closed for a while and codes
+      # used up, and a walk before them left the example customer's phone proven.
+      - name: Start a fresh site for Safari
+        id: fresh
+        if: ${{ !cancelled() && steps.forms.outcome != 'skipped' }}
+        run: |
+          (cd frontend && npx playwright install --with-deps webkit)
+          fuser -k 8080/tcp 3000/tcp || true
+          createdb -h localhost -U postgres mehamakor_safari
+          scripts/e2e/start-local-backend.sh > /tmp/backend-safari-setup.log 2>&1 || { tail -50 /tmp/backend-safari-setup.log; exit 1; }
+          cd frontend
+          rm -rf .next/cache/fetch-cache # the first site's answers
+          nohup npm run start > /tmp/next-safari.log 2>&1 &
+          curl -s -o /dev/null --retry 30 --retry-delay 3 --retry-all-errors --fail http://localhost:3000/
+        env:
+          PGPASSWORD: postgres
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_safari
+          TRUSTED_PROXY: "1"
+          BACKEND_LOG: /tmp/backend-safari.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Walk three orders on Safari
+        id: safari_orders
+        if: ${{ !cancelled() && steps.fresh.outcome == 'success' }}
+        timeout-minutes: 10
+        working-directory: frontend
+        run: |
+          npx playwright test 57-order-journey 98-delivery-order-journey 99-custom-and-weekly-orders --project=webkit-iphone13 --workers=1 --retries=1
+          node -e '
+            const s = require("./playwright-report/results.json").stats;
+            console.log("ran", s.expected + s.flaky, "tests,", s.skipped, "skipped,", s.flaky, "passed only on the second try");
+            if (s.skipped || !(s.expected + s.flaky)) { console.log("::error::an order did not run on Safari"); process.exit(1); }'
+        env:
+          PW_WEBKIT: "1"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      - name: Upload the Safari report
+        if: always() && steps.safari_orders.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safari-orders-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
   # ─────────────────────────────────────────────────────────────────
   # MEH-4467 — THE GALLERY: every page of the site in one place, for Sapir's
   # phone and for a session (reg.json beside it is the list). Public, so only
@@ -2115,9 +2186,10 @@ jobs:
   #   - a manual run.
   # Never on the nightly or weekly cron: the shadow job covers those.
   #
-  # Backend: Railway staging, like the shadow job — also on a PR. This job
-  # checks the browser engine, not the PR's backend; the Chromium `e2e` job
-  # keeps its local backend for that (MEH-2973).
+  # Backend: a local one on a PR, like the Chromium job (MEH-2973); Railway
+  # staging on a push and a manual run. Until 30/12/2026 a PR read staging too,
+  # and several PRs at once emptied it: calls waited out the page's 8 s limit
+  # and two business-page tests failed on a PR that changed neither (MEH-4467).
   #
   # Strict like the Chromium gate: --fail-on-flaky-tests (MEH-484), and a run
   # that executed 0 tests is a failure, not a green.
@@ -2162,6 +2234,25 @@ jobs:
       github.actor != 'dependabot[bot]' &&
       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/'))
 
+    env:
+      E2E_API_URL: ${{ github.event_name == 'pull_request' && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
+
+    # Used by PR runs only; an empty image starts no container.
+    services:
+      postgres:
+        image: ${{ github.event_name == 'pull_request' && 'mirror.gcr.io/library/postgres:18' || '' }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mehamakor_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2173,6 +2264,69 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
+
+      # MEH-3607: the reporter that cleans secrets out of the uploaded report
+      # runs a Python script, and the Playwright image has no python3. Without
+      # it the reporter deletes the whole report (nothing raw may be uploaded),
+      # and the count step below fails a run that passed (job 157668782376).
+      # From the runner's tool cache, not the apt mirror (MEH-4716).
+      # The local backend's start script needs python3 too.
+      - name: Set up Python (cleans the report)
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv (PR runs — local backend)
+        if: github.event_name == 'pull_request'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies (PR runs)
+        if: github.event_name == 'pull_request'
+        # uv's own Python, which carries its OpenSSL. The one setup-python
+        # fetches is built for the runner's system and asks for OpenSSL 3.3; the
+        # image has 3.0, so the server ended at `import ssl` (job 162957606322).
+        run: uv sync --frozen --python 3.12 --managed-python
+        working-directory: backend
+
+      # The image has no /usr/share/zoneinfo, and the app reads Asia/Jerusalem as
+      # it is imported (job 162945514689). Python's own copy, in the version of
+      # uv.lock, where it is listed for Windows only; not from the apt mirror.
+      - name: Give Python the time zones the image lacks (PR runs in the image)
+        if: ${{ github.event_name == 'pull_request' && job.container.id }}
+        run: |
+          version="$(sed -n '/^name = "tzdata"$/{n;s/^version = "\(.*\)"$/\1/p;}' uv.lock)"
+          uv pip install --python .venv/bin/python "tzdata==${version:?not in uv.lock}"
+          .venv/bin/python -c 'import ssl, zoneinfo; print(ssl.OPENSSL_VERSION, zoneinfo.ZoneInfo("Asia/Jerusalem"))'
+        working-directory: backend
+
+      # In a container job the service answers at `postgres`, not localhost, and
+      # start-local-backend.sh and every seed script refuse any other host. So
+      # localhost:5432 is carried to the service of this same job.
+      - name: Carry localhost:5432 to the job's Postgres (PR runs in the image)
+        if: ${{ github.event_name == 'pull_request' && job.container.id }}
+        run: |
+          cat > /tmp/pg-forward.js <<'JS'
+          const net = require("node:net");
+          net.createServer((from) => {
+            const to = net.connect(5432, "postgres");
+            from.on("error", () => to.destroy()).pipe(to).on("error", () => from.destroy()).pipe(from);
+          }).listen(5432, "127.0.0.1");
+          JS
+          nohup node /tmp/pg-forward.js > /tmp/pg-forward.log 2>&1 &
+
+      - name: Start local backend (PR runs, background)
+        if: github.event_name == 'pull_request'
+        run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          BACKEND_LOG: /tmp/backend.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
       # Same key as the shadow job: both install webkit only. Host runs only:
       # in the image the browser is in /ms-playwright (PLAYWRIGHT_BROWSERS_PATH,
@@ -2207,15 +2361,30 @@ jobs:
           fi
         working-directory: frontend
 
-      # MEH-3607: the reporter that cleans secrets out of the uploaded report
-      # runs a Python script, and the Playwright image has no python3. Without
-      # it the reporter deletes the whole report (nothing raw may be uploaded),
-      # and the count step below fails a run that passed (job 157668782376).
-      # From the runner's tool cache, not the apt mirror (MEH-4716).
-      - name: Set up Python (cleans the report)
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.12"
+      # Joined BEFORE the build: `next build` prerenders the home page and the
+      # sitemap against NEXT_PUBLIC_API_URL, so a backend still seeding would
+      # bake empty data into them (reviewer finding, PR #4346). Setup (~40 s)
+      # normally finishes during npm ci, so this costs ~0 s. Fails at once if
+      # the setup script already exited non-zero (its status file).
+      - name: Wait for local backend (PR runs)
+        if: github.event_name == 'pull_request'
+        run: |
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/health; then
+              echo "local backend ready (waited ${i}s before the build)"
+              tail -5 /tmp/backend-setup.log
+              exit 0
+            fi
+            if [ -s /tmp/backend-setup.status ] && [ "$(cat /tmp/backend-setup.status)" != "0" ]; then
+              echo "::error::local backend setup failed (exit $(cat /tmp/backend-setup.status))"
+              break
+            fi
+            sleep 1
+          done
+          echo "::error::local backend not ready — setup log:"
+          cat /tmp/backend-setup.log
+          tail -50 /tmp/backend.log || true
+          exit 1
 
       # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
       # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
@@ -2249,7 +2418,7 @@ jobs:
         working-directory: frontend
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-          NEXT_PUBLIC_API_URL: https://foodmamkor-staging.up.railway.app
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: 591935721343-jjrco2vpmok72to1fm8rq1ss0i2s0cj7.apps.googleusercontent.com
 
       - name: Start Next.js server (background)
@@ -2257,7 +2426,7 @@ jobs:
           nohup npm run start > /tmp/next-start-webkit-core.log 2>&1 &
         working-directory: frontend
         env:
-          NEXT_PUBLIC_API_URL: https://foodmamkor-staging.up.railway.app
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
 
       - name: Wait for localhost readiness
         run: |
@@ -2294,6 +2463,10 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      - name: Print local backend logs (PR runs, capture-only)
+        if: always() && github.event_name == 'pull_request'
+        run: for f in /tmp/backend-setup.log /tmp/backend.log; do [ ! -s "$f" ] || tail -n 200 "$f"; done
 
       # A blocking job that ran nothing must not read as a pass (MEH-1604).
       - name: Report WebKit core executed count

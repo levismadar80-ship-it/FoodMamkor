@@ -409,7 +409,7 @@ class Producer(ProducerNotificationColumns, Base):
     # via ProducerAdminOut.
     producer_license_number = Column(String(20), nullable=True)
     # MEH-2072: the licence's expiry date, read off the document by the admin
-    # at approval. Without it the "licensed businesses only" promise is checked
+    # at approval. Without it the licence behind the «מאומת» badge is checked
     # once, on day one, and never again — a lapsed licence is indistinguishable
     # from a current one in the data.
     #
@@ -961,8 +961,8 @@ class Producer(ProducerNotificationColumns, Base):
         revisit if that ever stops being true.
         """
         today = israel_today()
-        offer: ProducerOffer
-        for offer in self.offers:
+        offers: list[ProducerOffer] = self.offers
+        for offer in offers:
             # BOTH ends of the window, not just the far one. Omitting the
             # starts_at half served a scheduled offer as live from the moment it
             # was created — measured: starts_at 2026-09-01 returned on

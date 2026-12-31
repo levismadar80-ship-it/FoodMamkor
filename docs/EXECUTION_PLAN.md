@@ -2,6 +2,8 @@
 
 > **Historical (May 2026).** Task state is in Linear; brand and product rules are in
 > `docs/CONTEXT.md` and the ADRs. The thesis, fonts and voice below are of that date.
+> How work is approved and merged today: [ADR-032](./decisions/ADR-032-autonomous-remediation-mode.md)
+> and `.claude/rules/`. «Smadar» here is Sapir.
 >
 > **Source of truth** for execution sequencing of all 143 Linear tasks.  
 > Generated: 2026-05-10  

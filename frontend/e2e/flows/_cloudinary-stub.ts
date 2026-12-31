@@ -86,6 +86,7 @@ import {
   stubEmailStatusForFakeToken,
   stubHolidayHoursForFakeToken,
 } from "./_unstubbed-me-guard";
+import { startWithListBudget } from "./_list-budget";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
 import { installMainThreadProbe, explainFailure } from "./_main-thread-probe";
 // MEH-4467: records the pages each spec opens (only when E2E_ROUTE_MAP is set).
@@ -227,6 +228,7 @@ export const test = base.extend<{
   ],
   page: async ({ page, baseURL, loadGuard, browserName }, use, testInfo) => {
     attachRouteRecorder(page.context(), testInfo.file, testInfo.project.use.baseURL);
+    await startWithListBudget(page.context(), testInfo);
     // MEH-3809: installed before any navigation, so the first document's
     // layout shifts and errors are seen. See _load-guard.ts.
     const loadState = loadGuard === "off" ? null : await installLoadGuard(page);

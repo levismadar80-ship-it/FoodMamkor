@@ -289,9 +289,9 @@ def _table(header: list[str], rows: list[list[str]], empty: str) -> list[str]:
 
 
 def render(jobs: list[ServerJob], crons: list[WorkflowCron]) -> str:
+    # No totals line: two PRs that each add one write the same new total, git
+    # sees no conflict, and the merge-queue batch is red (30/12/2026).
     lines = [
-        f"{len(jobs)} server jobs · {len(crons)} GitHub Actions schedules.",
-        "",
         "### משימות בשרת (APScheduler)",
         "",
         *_table(

@@ -17,7 +17,7 @@ const HEADERS = { "X-Human-Check": "token-1" };
 const TOKEN = { headers: HEADERS };
 const REFUSED = { response: { status: 403, data: { detail: { code: "human_check_failed", message: "refused in words" } } } };
 const { humanCheck, toastError } = vi.hoisted(() => ({ humanCheck: vi.fn(), toastError: vi.fn() }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: toastError, success: vi.fn() } }));
 vi.mock("next-intl", () => ({
   useTranslations: () => Object.assign((key) => key, { rich: (key) => key }),

@@ -8,12 +8,12 @@
  *           headings»):
  *             size="page"    (default) a row on a front / landing page — home,
  *                            /about, /about/process, /join. headline-lg,
- *                            Frank Ruhl 900, 32px.
+ *                            bold, 32px.
  *             size="content" a section inside a content page — business page,
- *                            event, recipe, legal pages. Frank Ruhl 700, 24px.
+ *                            event, recipe, legal pages. Bold, 24px.
  *             size="tool"    a section under a 24px tool title (PageTitle
- *                            kind="tool"): /favorites, /my-orders, /settings. DM Sans
- *                            700, 18px, the same as a settings card title, so
+ *                            kind="tool"): /favorites, /my-orders, /settings. Bold,
+ *                            18px, the same as a settings card title, so
  *                            a section never reads as big as its page.
  *           Card, sheet, dialog and form-step titles are not section headings
  *           and stay out of this component.

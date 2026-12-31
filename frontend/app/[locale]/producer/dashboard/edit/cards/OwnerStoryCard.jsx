@@ -9,6 +9,7 @@
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
+ *           MEH-4467 — «הצעת ניסוח» under the bio (WritingHelp.jsx).
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -25,6 +26,7 @@ import Input from "@/components/ui/Input";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
+import WritingHelp from "@/components/dashboard/WritingHelp";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
@@ -62,6 +64,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const [year, setYear] = useState(profile.established_year ?? "");
   const [savedYear, setSavedYear] = useState(profile.established_year ?? "");
   const [photoUrl, setPhotoUrl] = useState(profile.owner_photo_url || "");
+  const [choosing, setChoosing] = useState(false); // a suggestion waits for a choice
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   // Back to «שמירה» after 3 seconds, as on the other cards.
@@ -211,7 +214,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           id={bioId}
           placeholder={t("bio_placeholder")}
           className="resize-none h-24"
-          dir="auto"
+          dir={bio ? "auto" : undefined}
           maxLength={OWNER_BIO_MAX}
           data-testid="owner-bio-input"
         />
@@ -221,10 +224,21 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
             {bio.length}/{OWNER_BIO_MAX}
           </span>
         </div>
+        <WritingHelp
+          kind="story"
+          text={bio}
+          fieldId={bioId}
+          maxLength={OWNER_BIO_MAX}
+          onOpenChange={setChoosing}
+          onUse={(text) => {
+            setBio(text);
+            setSaved(false);
+          }}
+        />
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}
-      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={save} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={save} disabled={!dirty || choosing} />
 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

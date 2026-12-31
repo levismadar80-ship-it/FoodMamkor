@@ -10,9 +10,9 @@
 
 **מה בית עסק יכול להפסיק (בדיקת ההתראות, 10/12/2026):** כל מייל לא-תפעולי לבית עסק עובר דרך `backend/app/services/owner_email_prefs.py`, ושם הטבלה `CATALOG` אומרת לאיזו קטגוריה הוא שייך. שלוש קטגוריות, כמו ב-Google Business Profile: `tips` (סדרת הקליטה, תזכורות להשלמת ההרשמה), `info_reminders` (העדכון החודשי, והשאלה על שעות הפעילות לפני חג), `customer_activity` (ביקורת חדשה). הסיכום השבועי נשאר עם עמודה, קישור ומתג משלו (`weekly_summary_opt_out`). כולן פועלות כברירת מחדל, ובסוף כל מייל קישור «להפסקת…» לקטגוריה שלו. מה שלא בטבלה הוא תפעולי ואין לו כיבוי (הזמנה, הרשמה, אישור או דחייה, חשבון), כמו ב-Airbnb. **מייל לא-תפעולי חדש לבית עסק:** מוסיפים אותו ל-`CATALOG`, קוראים ל-`send_block_reason` לפני השליחה ומוסיפים את `stop_footer` לגוף ולכותרות. תזכורת שעוברת בשבת או בחג מחכה ליום החול הבא; טיפים ועדכון חודשי גם לא יוצאים כשבית העסק כבר קיבל מייל לא-תפעולי ב-20 השעות האחרונות.
 
-<!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
+**בקשת גישה (MEH-4590):** `request_access` כותבת לבעלת העסק. כשלעמוד אין חשבון, המייל הולך למנהלת, אף שבטבלה כתוב «בעלת העסק».
 
-111 send sites · 108 on a single channel.
+<!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | `routers/admin_decisions.py` | `request_producer_changes` | מייל | בעלת העסק |
 | `routers/admin_kashrut.py` | `kashrut_expiry_reminders` | וואטסאפ | בעלת העסק |
 | `routers/admin_outreach.py` | `thank_suggester` | מייל | בלי שורת עסק |
-| `routers/alerts.py` | `_send_to_each` | push | לקוחה |
+| `routers/alerts.py` | `_push_alert` | push | לקוחה |
 | `routers/marketing.py` | `_send_contact_email` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_confirm` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_welcome` | מייל | בלי שורת עסק |
@@ -127,5 +127,6 @@
 | `services/staff_emails.py` | `send_staff_invite_email` | מייל | בית עסק / מנהלת |
 | `services/submission_confirmation.py` | `send_submission_confirmation` | מייל | בעלת העסק |
 | `services/weekly_owner_summary.py` | `send_weekly_summaries` | מייל | בעלת העסק |
+| `services/whatsapp_template_alerts.py` | `on_change` | מייל | בלי שורת עסק |
 
 <!-- END GENERATED -->

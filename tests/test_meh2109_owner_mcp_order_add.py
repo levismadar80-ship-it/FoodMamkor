@@ -358,9 +358,9 @@ def test_no_slot_lists_the_free_times_and_adds_nothing(s):
     assert _orders(s) == []
     assert {slot["fulfilment"] for slot in out["slots"]} == {"pickup"}
     assert out["later_slots"] > 0  # the list is cut, and says so
-    # A listed start is taken as it is.
+    # A listed start is taken as it is (the second: the first can begin meanwhile).
     assert start
-    assert _ok(s.call(ADD, {**args, "slot_start": out["slots"][0]["start"]}))["preview"]
+    assert _ok(s.call(ADD, {**args, "slot_start": out["slots"][1]["start"]}))["preview"]
 
 
 def test_her_minimum_does_not_bind_her(s):

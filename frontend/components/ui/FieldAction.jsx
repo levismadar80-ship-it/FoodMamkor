@@ -5,12 +5,14 @@
  *
  * Module:   FieldAction
  * Purpose:  A form that is one short field and one action on it (join by email,
- *           search in a list). The field's name is written inside it and the
- *           label stays for screen readers (`label`).
+ *           search in a list, hand over by code). The field's name is written
+ *           inside it and the label stays for screen readers (`label`).
  * Does NOT: own the <form>, its state or its messages. Not for a form with a
  *           second field, a tick box between the field and the button, or an
  *           error under the field: there the label stands above (ui/Input.jsx).
- * Used by:  Footer.jsx (newsletter), OfferScopedSearch.jsx.
+ * Used by:  Footer.jsx (newsletter), OfferScopedSearch.jsx, and since 30/12/2026
+ *           (Sapir) dashboard/RescueTab.jsx (pickup code), google-profile/
+ *           GoogleProfileLink.jsx and join/PresenceLookup.jsx.
  * History:  MEH-4467 (Sapir 26/12/2026: the button as in Shopify's form).
  *
  * `onDark`: on the dark green footer. See-through with a thin light line, 46px
@@ -21,11 +23,16 @@
  *
  * `clear`: an X beside the button while the field has text (a search that opens
  * with the last words in it). It empties the field and leaves the cursor there.
+ *
+ * `labelAbove`: the name stands over the field, seen, and stays once it is full.
+ * `code`: a short code, large and in the middle.
+ * `actionHref`: the action opens this address in a new tab, as a link.
  */
 
 import { forwardRef, useRef } from "react";
 import { X } from "@phosphor-icons/react";
-import Button from "./Button";
+import Button, { buttonLook } from "./Button";
+import ExternalLink from "./ExternalLink";
 import IconButton from "./IconButton";
 
 const LOOKS = {
@@ -45,6 +52,16 @@ const LOOKS = {
   },
 };
 
+/** @param {{ look: { button: string, buttonFocus: string }, href?: string, testId?: string, loading?: boolean, children: string }} props */
+function PillButton({ look, href, testId, loading, children }) {
+  if (href) {
+    return (
+      <ExternalLink href={href} newTab className={`${buttonLook(look.button, "sm")} shrink-0 max-w-[60%] ${look.buttonFocus}`} data-testid={testId}>{children}</ExternalLink>
+    );
+  }
+  return <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 max-w-[60%] ${look.buttonFocus}`} data-testid={testId}>{children}</Button>;
+}
+
 /**
  * @type {import("react").ForwardRefExoticComponent<{
  *   id: string,
@@ -52,24 +69,29 @@ const LOOKS = {
  *   action: string,
  *   loading?: boolean,
  *   onDark?: boolean,
+ *   labelAbove?: boolean,
+ *   code?: boolean,
+ *   actionHref?: string,
+ *   actionTestId?: string,
  *   clear?: { label: string, onClear: () => void },
  * } & import("react").InputHTMLAttributes<HTMLInputElement> & import("react").RefAttributes<HTMLInputElement>>}
  */
 const FieldAction = forwardRef(function FieldAction(
-  { id, label, action, loading = false, onDark = false, clear, placeholder = label, ...rest },
+  { id, label, action, loading, onDark, labelAbove, code, actionHref, actionTestId, clear, placeholder = labelAbove ? undefined : label, ...rest },
   ref,
 ) {
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   const look = onDark ? LOOKS.dark : LOOKS.light;
-  return (
+  const name = <label htmlFor={id} className={labelAbove ? "mb-1.5 block text-sm font-medium text-text" : "sr-only"}>{label}</label>;
+  const field = (
     <div ref={box} className={`flex items-center rounded-full ${look.box}`}>
-      <label htmlFor={id} className="sr-only">{label}</label>
+      {!labelAbove && name}
       {/* MEH-976: plaintext bidi: a Hebrew placeholder reads RTL, a typed address LTR. */}
       <input
         ref={ref}
         id={id}
         placeholder={placeholder}
-        className={`min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none [unicode-bidi:plaintext] [&::-webkit-search-cancel-button]:hidden ${look.input}`}
+        className={`min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 ${code ? "text-center text-xl font-bold tracking-[0.3em]" : "text-base"} outline-none [unicode-bidi:plaintext] [&::-webkit-search-cancel-button]:hidden ${look.input}`}
         {...rest}
       />
       {clear && rest.value ? (
@@ -84,9 +106,10 @@ const FieldAction = forwardRef(function FieldAction(
           <X size={16} aria-hidden="true" />
         </IconButton>
       ) : null}
-      <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 max-w-[60%] ${look.buttonFocus}`}>{action}</Button>
+      <PillButton look={look} href={actionHref} testId={actionTestId} loading={loading}>{action}</PillButton>
     </div>
   );
+  return labelAbove ? <div>{name}{field}</div> : field;
 });
 
 export default FieldAction;
