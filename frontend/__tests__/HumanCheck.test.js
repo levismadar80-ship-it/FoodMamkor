@@ -273,9 +273,10 @@ it("every form with fields to type in starts its check while she types", () => {
   });
   const early = new Set([...out.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
   // No typing before these: a picked photo, or a phone that is itself what
-  // starts the check.
+  // starts the check. "access_request" is on both sides: the sign-up button has
+  // nothing to type, the window on a business page does (MEH-4590).
   const atSend = ["request_photo", "identity_check", "access_request"];
-  expect([...early, ...atSend].sort()).toEqual([...SHARED.human_check_forms].sort());
+  expect([...new Set([...early, ...atSend])].sort()).toEqual([...SHARED.human_check_forms].sort());
 
   // By file too: three dialogs share the name "report", so one of them could
   // lose its early start unseen above.
