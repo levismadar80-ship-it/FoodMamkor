@@ -12,6 +12,8 @@ History:  MEH-4467 (creation)
 
 from __future__ import annotations
 
+from functools import partial
+
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, User
@@ -57,7 +59,7 @@ def unit_price_lines(db: Session, gb: GroupBuy) -> Lines:
         return str(text.format(price=price))
 
     return {
-        email: in_every_language(lambda at, q=quantity: line(q, at))  # type: ignore[misc]
+        email: in_every_language(partial(line, quantity))
         for email, quantity in _units_by_email(db, gb).items()
     }
 
@@ -79,6 +81,6 @@ def own_order_lines(db: Session, gb: GroupBuy) -> Lines:
         return str(words.GROUP_YOUR_ORDER.format(order=order))
 
     return {
-        email: in_every_language(lambda at, q=quantity: line(q, at))  # type: ignore[misc]
+        email: in_every_language(partial(line, quantity))
         for email, quantity in _units_by_email(db, gb).items()
     }

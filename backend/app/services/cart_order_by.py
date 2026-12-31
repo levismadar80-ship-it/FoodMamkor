@@ -17,6 +17,7 @@ History:  Refs MEH-4069 (creation, 30/12/2026)
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from datetime import datetime, time, timedelta
 from itertools import groupby
 from typing import Any
@@ -85,9 +86,9 @@ def _nearest_day(
     by_day = groupby(slots, key=lambda s: product_daily_stock.israel_day(s.start))
     for _, group in by_day:
         day = list(group)
-        if not _takes(lambda start=day[0].start: day_takes(start)):  # type: ignore[misc]
+        if not _takes(partial(day_takes, day[0].start)):
             continue
-        fits = [s for s in day if _takes(lambda at=s.start: hour_takes(at))]  # type: ignore[misc]
+        fits = [s for s in day if _takes(partial(hour_takes, s.start))]
         if fits:
             return fits
     return []
