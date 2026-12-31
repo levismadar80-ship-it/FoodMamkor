@@ -3,6 +3,7 @@ import { settledField } from "./_settled-field";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 import { readList } from "./_list-read";
+import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 
 /**
  * MEH-1536 — "מגיעים אלייך?" delivery checker on the producer detail page.
@@ -42,8 +43,13 @@ async function fetchProducers(page: import("@playwright/test").Page): Promise<Pr
 const namedAreas = (p: Producer) => (p.delivery_areas || []).filter((a) => !!a?.city);
 
 // Explicit per-city delivery: the common case the checker is built for.
+// Sapir 31/12: the checker is on the page only from seven towns.
 const withAreas = (ps: Producer[]) =>
-  ps.find((p) => p.offers_delivery && !p.delivery_nationwide && namedAreas(p).length > 0);
+  ps.find(
+    (p) =>
+      !p.delivery_nationwide &&
+      isDeliveryCheckerOnPage({ offersDelivery: p.offers_delivery, nationwide: false, areas: namedAreas(p) }),
+  );
 
 // MEH-1255 exclusion mode: nationwide, minus a list.
 const withExclusions = (ps: Producer[]) =>

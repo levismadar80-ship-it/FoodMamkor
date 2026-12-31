@@ -83,6 +83,14 @@ PRODUCERS: list[dict[str, Any]] = [
             {"city": "חיפה", "min_order": 200, "delivery_day": "שלישי"},
             {"city": "כרמיאל", "min_order": 100, "delivery_day": "ראשון"},
             {"city": "עכו", "min_order": 200, "delivery_day": "שלישי"},
+            # Sapir 31/12: the business page shows the delivery checker only
+            # from seven towns (frontend/lib/delivery-coverage.js
+            # CHECKER_FROM_TOWNS); these four keep one seeded business there,
+            # for e2e/flows/26, 49 and 81.
+            {"city": "נהריה", "min_order": 200, "delivery_day": "שלישי"},
+            {"city": "טבריה", "min_order": 200, "delivery_day": "שלישי"},
+            {"city": "צפת", "min_order": 200, "delivery_day": "שלישי"},
+            {"city": "עפולה", "min_order": 200, "delivery_day": "שלישי"},
         ],
     },
     {

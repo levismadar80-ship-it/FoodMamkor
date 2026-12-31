@@ -20,7 +20,7 @@ import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import NationwideZones from "@/components/NationwideZones"; // MEH-3511
 import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
-import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
+import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
 import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
@@ -696,11 +696,13 @@ export default function DeliveryBlock({
   // At or under the cap this is the identity, so the markup is byte-identical
   // to the pre-ticket render — the "≤6 rows changes nothing" criterion is
   // enforced here, by the pass-through, not by a separate branch below.
-  const listCollapsible =
-    !!grouped &&
-    !nationwide &&
-    areaRowCount > LIST_COLLAPSE_FROM &&
-    isDeliveryCheckerUsable({ offersDelivery: !!producer?.offers_delivery, nationwide, excluded, areas });
+  const checkerShown = isDeliveryCheckerOnPage({
+    offersDelivery: !!producer?.offers_delivery,
+    nationwide,
+    excluded,
+    areas,
+  });
+  const listCollapsible = !!grouped && !nationwide && areaRowCount > LIST_COLLAPSE_FROM && checkerShown;
   const showAllAreas = areasExpanded || !areasOverLimit || listCollapsible;
   const visibleSections = showAllAreas
     ? areaSections
@@ -737,13 +739,15 @@ export default function DeliveryBlock({
           yes or uniformly no — see DeliveryChecker.jsx:70-83). Everything
           below it — grouped rows, CompactCities, pickup — is untouched
           (MEH-1435 lock: cities are never hidden behind a search box). */}
-      <DeliveryChecker
-        offersDelivery={!!producer?.offers_delivery}
-        nationwide={nationwide}
-        excluded={excluded}
-        areas={areas}
-        producer={producer}
-      />
+      {checkerShown && (
+        <DeliveryChecker
+          offersDelivery={!!producer?.offers_delivery}
+          nationwide={nationwide}
+          excluded={excluded}
+          areas={areas}
+          producer={producer}
+        />
+      )}
 
       {/* MEH-1577: cost before geography — the reader's first question is
           "what does delivery cost", not "where do they go" (Baymard: surprise
@@ -785,13 +789,7 @@ export default function DeliveryBlock({
               under the nationwide badge instead. When the checker DOES render
               (nationwide + exclusions), the pill lives in its "yes" answer
               only — the same gate function decides both, so never two. */}
-          {whatsappUpdatesHref(producer) &&
-            !isDeliveryCheckerUsable({
-              offersDelivery: !!producer?.offers_delivery,
-              nationwide,
-              excluded,
-              areas,
-            }) && (
+          {whatsappUpdatesHref(producer) && !checkerShown && (
               <div className="mb-4">
                 <WhatsAppUpdatesPill producer={producer} />
               </div>
@@ -902,6 +900,14 @@ export default function DeliveryBlock({
         // no-areas fallback must not promise delivery to a business that has
         // none. `=== false`, not falsy: callers without a producer keep it.
         <p className="text-sm text-fg-muted mb-4">{t("arranged")}</p>
+      )}
+      {/* Gate 4 (31/12): a short town list has no checker, so no verdict to
+          carry the WhatsApp updates pill; it sits under the list, as it does
+          under the nationwide badge (MEH-2626). */}
+      {!nationwide && hasAreas && !checkerShown && whatsappUpdatesHref(producer) && (
+        <div className="mb-4">
+          <WhatsAppUpdatesPill producer={producer} />
+        </div>
       )}
     </div>
   );

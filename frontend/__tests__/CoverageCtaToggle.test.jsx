@@ -14,13 +14,13 @@ vi.mock("next-intl", () => ({ useTranslations: (ns) => (k) => `${ns}.${k}` }));
  * value to PUT /producers/me, and a failed save rolls the switch back.
  */
 // An owner whose public page CAN show the CTA: a WhatsApp phone, delivery on,
-// and a named-areas list (DeliveryChecker's gate 3 passes).
+// and a named-areas list of seven towns (the checker is on the page, Sapir 31/12).
 const REACHABLE = {
   phone: "0501234567",
   offers_delivery: true,
   delivery_nationwide: false,
   delivery_excluded_cities: [],
-  delivery_areas: [{ city: "חיפה" }],
+  delivery_areas: ["חיפה", "עכו", "נהריה", "טבריה", "צפת", "עפולה", "כרמיאל"].map((city) => ({ city })),
 };
 
 describe("CoverageCtaToggle (MEH-1676)", () => {
@@ -79,6 +79,7 @@ describe("CoverageCtaToggle visibility (MEH-1676)", () => {
     ["delivery off", { ...REACHABLE, offers_delivery: false }],
     ["nationwide, no exclusions", { ...REACHABLE, delivery_nationwide: true, delivery_areas: [] }],
     ["local, no named areas", { ...REACHABLE, delivery_areas: [] }],
+    ["local, under seven towns", { ...REACHABLE, delivery_areas: [{ city: "אופקים" }] }],
     ["no WhatsApp phone", { ...REACHABLE, phone: "" }],
   ])("is not rendered when %s (0)", (_name, producer) => {
     render(<CoverageCtaToggle producer={producer} />);
