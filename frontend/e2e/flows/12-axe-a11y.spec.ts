@@ -119,7 +119,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     const res = await readList(page.request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
-    const producers = stableCatalog((await res.json()) as Array<{ id: string; name?: string; lat?: number | null; lng?: number | null; has_physical_location?: boolean | null; locations?: unknown[] | null }>);
+    const producers = stableCatalog((await res.json()) as Array<{ id: string; slug?: string | null; name?: string; lat?: number | null; lng?: number | null; has_physical_location?: boolean | null; locations?: unknown[] | null }>);
     if (producers.length === 0) {
       // test.skip(condition, ...) throws to abort the test — no return needed.
       test.skip(true, "No producers in the feed — staging DB may be empty");
@@ -129,7 +129,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     const points = (p: { locations?: unknown[] | null }) => p.locations?.length ?? 0;
     const target = producers
       .filter((p) => p.lat != null && p.lng != null && p.has_physical_location !== false)
-      .sort((a, b) => points(b) - points(a) || String(a.id).localeCompare(String(b.id)))[0];
+      .sort((a, b) => points(b) - points(a) || (a.slug || a.id).localeCompare(b.slug || b.id))[0];
     expect(target, "no business in the feed has a point on the map").toBeTruthy();
 
     await page.goto(`/producer/${target.id}`);

@@ -31,8 +31,8 @@ frontend/e2e/
     03-view-producer-detail.spec.ts  click card → detail h1 + CTA
     04-whatsapp-click.spec.ts     WA CTA click → analytics beacon fires
     05-map-navigation.spec.ts     /map loads + centered on Israel
-  rtl.spec.ts                   ← RTL layout regression (existing)
-  screenshots.spec.ts           ← Visual smoke + issue reporter (existing)
+    105-rtl.spec.ts               RTL layout regression
+  screenshots.spec.ts           ← run by hand, no CI job loads it
 ```
 
 ### CI — GitHub Actions (e2e.yml)

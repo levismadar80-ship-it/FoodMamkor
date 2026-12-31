@@ -66,9 +66,11 @@ export async function resolvePath(page: Page, entry: ScanEntry): Promise<string>
   }
   const res = await page.request.get(entry.api);
   expect(res.ok(), `GET ${entry.api} must respond 2xx`).toBeTruthy();
-  const rows = stableCatalog((await res.json()) as Array<{ id: string }>);
+  const rows = stableCatalog((await res.json()) as Array<{ id: string; slug?: string | null; title?: string | null; name?: string | null }>);
   expect(rows.length, `${entry.api} has a row to open`).toBeGreaterThan(0);
-  return entry.href([...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)))[0]);
+  // By address or name: an id is drawn again for every CI database, so by id each run opened another row.
+  const key = (row: (typeof rows)[number]) => row.slug || row.title || row.name || String(row.id);
+  return entry.href([...rows].sort((a, b) => key(a).localeCompare(key(b)))[0]);
 }
 
 /**

@@ -59,7 +59,7 @@ async function reachDetails(page: Page): Promise<void> {
   await page.goto("/register/producer");
   await expect(page.getByTestId("register-frame-account")).toBeVisible();
   await page.getByTestId("register-account-name").fill("טסט בדיקה");
-  await page.getByTestId("register-account-email").fill(`axis+${Date.now()}@mehamakor.online`);
+  await page.getByTestId("register-account-email").fill(`axis-${Date.now()}@mehamakor.online`);
   await page.getByTestId("register-account-password").fill("Abcdefgh1234");
   await page.getByTestId("register-account-next").click();
   await expect(page.getByTestId("register-frame-details")).toBeVisible();

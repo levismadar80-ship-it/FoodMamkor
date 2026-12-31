@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { ownVisitor } from "./_own-visitor";
 
 /**
  * MEH-306 sub-B — password-policy E2E coverage.
@@ -46,7 +47,7 @@ function uniqueSignup(prefix: string) {
 test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
   // Cold Vercel preview can take >10s to hydrate the register form;
   // override the global 10s actionTimeout so fill() actions don't race.
-  test.use({ actionTimeout: 20_000 });
+  test.use({ actionTimeout: 20_000, extraHTTPHeaders: ownVisitor });
 
   test("Signup: short password is blocked with the Hebrew length message", async ({
     page,

@@ -101,8 +101,8 @@ const NO_CONTROLS_WITHOUT: Record<string, string> = {
   // The page is cached, so the link can outlive the business: the count is then 0 or more.
   "/stories/[slug]": "/api/producers/by-slug/gindi-farm",
 };
-/** Tables to read: few rows bring no control («עוד» shows under a full page of rows), as in spec 96. */
-const ONLY_ROWS = new Set(["/admin/audit-log", "/admin/whatsapp-failures"]);
+/** Tables to read: few rows bring no control («עוד» shows under a full page of rows), as in spec 96. The videos queue has its buttons in its rows, so an empty one has none. */
+const ONLY_ROWS = new Set(["/admin/audit-log", "/admin/videos", "/admin/whatsapp-failures"]);
 const CONTROLS = "a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, summary, [tabindex='0']";
 /** One stop at least. On a table to read: one where the page holds a control of its own, none where it holds none. The admin's side menu is not its own. */
 const leastOwnStops = async (page: Page, route: string) =>

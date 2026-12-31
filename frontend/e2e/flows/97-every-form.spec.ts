@@ -24,6 +24,7 @@ import { EXAMPLE_LINKS, SCANNED } from "../axe-routes";
 import { FORMS, UPLOADS, type FormEntry, type UploadEntry } from "../form-list";
 import { GUEST_PAGES, keepRefreshedSession, resolvePath, sessionOf } from "./_every-page";
 import { faults, givePhotos, photoFaults, sendFourWays } from "./_form-check";
+import { ownVisitor } from "./_own-visitor";
 
 test.use({ loadGuard: "off" });
 test.describe.configure({ timeout: 90_000 });
@@ -34,7 +35,7 @@ test.beforeEach(({}, info) => {
 });
 
 /** Each form comes from its own visitor: the limits per minute are per address, and all the forms share one computer. */
-test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${info.repeatEachIndex}.${info.parallelIndex}.${(Date.now() >> 3) % 250}` }) });
+test.use({ extraHTTPHeaders: ownVisitor });
 
 const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, ""), which].filter(Boolean).join(" · ");
 

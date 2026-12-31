@@ -80,7 +80,7 @@ async function startWizard(page: Page) {
 async function gotoDetails(page: Page) {
   await startWizard(page);
   await page.getByTestId("register-account-name").fill("טסט בדיקה");
-  await page.getByTestId("register-account-email").fill(`c9+${Date.now()}@mehamakor.online`);
+  await page.getByTestId("register-account-email").fill(`c9-${Date.now()}@mehamakor.online`);
   await page.getByTestId("register-account-password").fill("Abcdefgh1234");
   await page.getByTestId("register-account-next").click();
   await expect(page.getByTestId("register-frame-details")).toBeVisible();

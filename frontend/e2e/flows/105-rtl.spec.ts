@@ -26,6 +26,9 @@
  * input) are documented in `.claude/rules/rtl.md` and asserted here as
  * *expected physical placement*, so a "logical properties" sweep cannot quietly
  * relocate them either.
+ *
+ * MEH-4467: the file sat outside the folders playwright.config.ts loads, so no
+ * run ever opened it, and two of its tests had gone out of date unseen.
  */
 
 import { test, expect } from "@playwright/test";
@@ -48,34 +51,28 @@ test.describe("RTL layout regression", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 
-  test("form controls inherit the document direction in each locale", async ({ page }) => {
-    // The email input declares no `dir` of its own, so it must follow <html>.
-    // A hardcoded physical alignment on this control would surface here.
-    await page.goto("/login");
-    await expect(page.getByTestId("login-email")).toBeVisible();
-    expect(
-      await page.getByTestId("login-email").evaluate((el) => getComputedStyle(el).direction),
-      "he: email input must inherit rtl from <html>",
-    ).toBe("rtl");
-
-    await page.goto("/en/login");
-    await expect(page.getByTestId("login-email")).toBeVisible();
-    expect(
-      await page.getByTestId("login-email").evaluate((el) => getComputedStyle(el).direction),
-      "en: email input must inherit ltr from <html>",
-    ).toBe("ltr");
+  test("the sign-in form follows the document direction in each locale", async ({ page }) => {
+    for (const [path, direction] of [["/login", "rtl"], ["/en/login", "ltr"]] as const) {
+      await page.goto(path);
+      const label = page.locator('label[for="login-email"]');
+      await expect(label).toBeVisible();
+      await expect(label).toHaveCSS("direction", direction);
+    }
   });
 
   // ---------------------------------------------------------------
   // Documented physical exceptions — asserted, not assumed.
   // ---------------------------------------------------------------
 
-  test("password input stays dir=ltr in both locales", async ({ page }) => {
-    // A password is LTR content regardless of page direction
-    // (.claude/rules/rtl.md § intentional exceptions).
+  test("what is typed in the email and password fields stays ltr in both locales", async ({ page }) => {
+    // Both are LTR content regardless of page direction
+    // (.claude/rules/rtl.md § intentional exceptions). Whether the field or its
+    // wrapper says so does not matter to the person typing.
     for (const path of ["/login", "/en/login"]) {
       await page.goto(path);
-      await expect(page.getByTestId("login-password")).toHaveAttribute("dir", "ltr");
+      for (const field of ["login-email", "login-password"]) {
+        await expect(page.getByTestId(field), `${path}: ${field}`).toHaveCSS("direction", "ltr");
+      }
     }
   });
 

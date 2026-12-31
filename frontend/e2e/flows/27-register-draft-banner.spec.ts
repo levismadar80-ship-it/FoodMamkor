@@ -175,7 +175,7 @@ test.describe("MEH-1769 — draft-resume banner render condition", () => {
     await page.getByTestId("register-account-name").fill("ספיר בודקת");
     await page
       .getByTestId("register-account-email")
-      .fill(`sapir.qa+${Date.now()}@example.com`);
+      .fill(`sapir.qa-${Date.now()}@example.com`);
     await page.getByTestId("register-account-password").fill("Abcdefgh1234");
     await page.getByTestId("register-account-next").click();
 

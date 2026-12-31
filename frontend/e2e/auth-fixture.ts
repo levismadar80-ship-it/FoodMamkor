@@ -63,6 +63,16 @@ export const fixturePath = (role: string): string =>
 export const fixtureExists = (role: string): boolean =>
   fs.existsSync(fixturePath(role));
 
+/**
+ * The admin this run can sign in as: the staging smoke account when its secrets
+ * are set, the seeded demo admin otherwise. Three specs asked for the first by
+ * name, and e2e.yml never sets it, so they were skipped in every run (MEH-4467).
+ */
+export const adminRole = (): string => (fixtureExists("smoke-admin") ? "smoke-admin" : "admin");
+
+/** A run on GitHub always has the demo passwords; a developer's own may not. */
+export const noAdminHere = (): boolean => !process.env.CI && !fixtureExists(adminRole());
+
 /** The JWT global-setup injected into localStorage["token"] for this role. */
 function tokenFromFixture(role: string): string {
   const file = fixturePath(role);

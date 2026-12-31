@@ -56,7 +56,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.goto("/register/producer");
     await expect(page.getByTestId("register-frame-account")).toBeVisible();
     await page.getByTestId("register-account-name").fill("טסט בדיקה");
-    await page.getByTestId("register-account-email").fill(`back+${Date.now()}@mehamakor.online`);
+    await page.getByTestId("register-account-email").fill(`back-${Date.now()}@mehamakor.online`);
     await page.getByTestId("register-account-password").fill("Abcdefgh1234");
     await page.getByTestId("register-account-next").click();
     await expect(page.getByTestId("register-frame-details")).toBeVisible();
@@ -92,7 +92,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     // MEH-960: hero pitch is visible while filling the wizard (steps 1-4)…
     await expect(page.getByTestId("register-hero-heading")).toBeVisible();
     await page.getByTestId("register-account-name").fill("טסט בדיקה");
-    await page.getByTestId("register-account-email").fill(`wizard+${Date.now()}@mehamakor.online`);
+    await page.getByTestId("register-account-email").fill(`wizard-${Date.now()}@mehamakor.online`);
     await page.getByTestId("register-account-password").fill("Abcdefgh1234"); // ≥12 (passwordValid)
     await page.getByTestId("register-account-next").click();
 
@@ -147,7 +147,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await expect(page.getByTestId("register-frame-details")).toBeHidden(); // did NOT silently advance
 
     // fix the email → advance to DETAILS
-    await page.getByTestId("register-account-email").fill(`wizard+${Date.now()}@mehamakor.online`);
+    await page.getByTestId("register-account-email").fill(`wizard-${Date.now()}@mehamakor.online`);
     await page.getByTestId("register-account-next").click();
 
     // ── DETAILS: invalid phone → aria-invalid + aria-describedby → the error id ──
@@ -198,7 +198,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await expect(page.getByTestId("register-account-name")).toBeFocused();
 
     await page.getByTestId("register-account-name").fill("טסט בדיקה");
-    await email.fill(`wizard+${Date.now()}@mehamakor.online`);
+    await email.fill(`wizard-${Date.now()}@mehamakor.online`);
     await page.getByTestId("register-account-password").fill("Abcdefgh1234");
     await expect(account.getByRole("alert")).toHaveCount(0);
     await next.click();
@@ -232,7 +232,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     // ACCOUNT → DETAILS
     await expect(page.getByTestId("register-frame-account")).toBeVisible();
     await page.getByTestId("register-account-name").fill("טסט בדיקה");
-    await page.getByTestId("register-account-email").fill(`wizard+${Date.now()}@mehamakor.online`);
+    await page.getByTestId("register-account-email").fill(`wizard-${Date.now()}@mehamakor.online`);
     await page.getByTestId("register-account-password").fill("Abcdefgh1234");
     await page.getByTestId("register-account-next").click();
 

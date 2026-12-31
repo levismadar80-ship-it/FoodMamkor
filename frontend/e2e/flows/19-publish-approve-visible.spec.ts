@@ -1,10 +1,13 @@
+import type { APIRequestContext } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
-import { authedContext, fixtureExists } from "../auth-fixture";
+import { adminRole, authedContext, noAdminHere } from "../auth-fixture";
+import { expectDraftStaysDraft } from "./_draft-gates";
+import { ownVisitor } from "./_own-visitor";
 
 /**
  * Spec:     19-publish-approve-visible
  * Purpose:  Guards the single most critical path on the site —
- *           producer publish → admin approve → public visibility. A silent
+ *           a business registers, a shop goes live, a shop is hidden. A silent
  *           regression anywhere in the chain (status propagation, MEH-799
  *           image gate, admin queue, /producers + /map filters) breaks the
  *           core product unnoticed; this spec fails loudly when it does.
@@ -30,33 +33,26 @@ import { authedContext, fixtureExists } from "../auth-fixture";
  *   driven through the REAL admin API (seeded admin → JWT), which is exactly
  *   how the queue is operated in production. No request is stubbed — this is a
  *   real-backend flow, honouring the no-mocks rule (frontend/e2e/CLAUDE.md).
- * - MEH-799: approval is gated on >=1 image. We attach one (+ has_physical_location
- *   for /map) via the admin PUT before approving — same step a human admin takes.
+ * - From a draft to approval the owner confirms her e-mail, which no browser test
+ *   can do (_draft-gates.ts), so the second test starts from a shop the admin
+ *   publishes, the way most shops here begin.
  * - Cleanup: the disposable producer is deleted in `finally` regardless of
  *   outcome. The name carries a unique E2E-MEH216-<ts> tag so any orphan left
  *   by an aborted run is trivially identifiable in the admin queue.
  *
- * Required CI env (graceful-skip when absent — mirrors 10-producer-oauth-409):
- *   SMOKE_ADMIN_EMAIL / SMOKE_ADMIN_PASSWORD — the seeded staging admin. These
- *   are the SAME secrets the staging smoke job already uses (staging-smoke.yml;
- *   backend/.env.example), so no new env var is introduced. They still need to
- *   be passed through to the Playwright step in e2e.yml; see PR description.
+ * The admin: auth-fixture.ts adminRole(). Until 31/12/2026 this spec asked for
+ *   SMOKE_ADMIN_*, which e2e.yml never sets, and was skipped in every run
+ *   (MEH-4467). It now runs on each run's own backend, with its demo admin.
  */
 
 const TAG = `E2E-MEH216-${Date.now()}`;
 const PRODUCER_NAME = `בדיקת ${TAG}`; // Hebrew letters satisfy the >=3-letter validator (MEH-555)
 
-// Tel Aviv — real coordinates so the row clears the /map geo + radius filter.
+// Tel Aviv: real coordinates, so the row clears the /map geo + radius filter.
 const LAT = 32.0853;
 const LNG = 34.7818;
-
-// MEH-799 image gate: approval only checks `producer.images` is non-empty; the
-// URL is never fetched. A Cloudinary demo asset keeps the value well-formed for
-// the fail-open Cloudinary cleanup on DELETE.
+// The create asks for a photo and never fetches it (MEH-799).
 const TEST_IMAGE = "https://res.cloudinary.com/demo/image/upload/sample.jpg";
-
-const ADMIN_EMAIL = process.env.SMOKE_ADMIN_EMAIL || "";
-const ADMIN_PASSWORD = process.env.SMOKE_ADMIN_PASSWORD || "";
 
 interface QueueProducer {
   id: string;
@@ -76,21 +72,13 @@ interface Category {
 
 
 
-test.describe("Publish → approve → visible (MEH-216 critical path)", () => {
-  test("a published producer is pending, hidden until approved, then live on /producers and /map", async ({
+test.describe("Register → live → hidden (MEH-216 critical path)", () => {
+  test.use({ extraHTTPHeaders: ownVisitor });
+
+  test("a business that registers is a draft: not in the queue, not public, and can't be approved unsent", async ({
     request,
-    page,
   }) => {
-    test.skip(
-      !ADMIN_EMAIL || !ADMIN_PASSWORD,
-      "SMOKE_ADMIN_EMAIL/SMOKE_ADMIN_PASSWORD not configured — admin-driven path unavailable",
-    );
-    // MEH-1858 / MEH-999: vars set but fixture absent = real provisioning
-    // breakage, which must fail loud rather than hide behind a skip.
-    expect(
-      fixtureExists("smoke-admin"),
-      "SMOKE_ADMIN_* are set but e2e/.auth/smoke-admin.json is missing — global-setup did not provision it",
-    ).toBeTruthy();
+    test.skip(noAdminHere(), "the demo passwords are not set on this computer");
     // Run on ONE project only: this spec creates a real staging producer, and
     // the /auth/register limiter quota is shared across CI runs (frontend/e2e/
     // CLAUDE.md). Two projects → two registrations → wasted quota + DB litter.
@@ -100,9 +88,11 @@ test.describe("Publish → approve → visible (MEH-216 critical path)", () => {
     );
 
     let producerId = "";
+    // .test TLD is rejected (MEH-353); the password is >=12 and unique, so it clears HIBP and the deny-list.
+    const owner = { email: `e2e-${Date.now()}@example.com`, password: `Meh216Qa!${Date.now()}` };
     // MEH-1858: an authenticated CONTEXT, not a bare token — _check_fingerprint
     // (auth.py:211-230) needs the __Secure-Fgp cookie that storageState carries.
-    const adminCtx = await authedContext("smoke-admin");
+    const adminCtx = await authedContext(adminRole());
 
     try {
 
@@ -116,9 +106,9 @@ test.describe("Publish → approve → visible (MEH-216 critical path)", () => {
       // ── 2) PUBLISH via the REAL public route ────────────────────────────
       const regRes = await request.post("/api/auth/register/producer", {
         data: {
-          email: `e2e+${Date.now()}@example.com`, // .test TLD is rejected (MEH-353)
+          email: owner.email,
           name: "בודקת אוטומציה",
-          password: `Meh216Qa!${Date.now()}`, // >=12, unique → clears HIBP/deny-list
+          password: owner.password,
           producer_name: PRODUCER_NAME,
           short_description: "בית עסק בדיקה אוטומטי",
           city: "תל אביב",
@@ -169,64 +159,71 @@ test.describe("Publish → approve → visible (MEH-216 critical path)", () => {
         "a pending producer must NOT be publicly visible",
       ).toBeFalsy();
 
-      // ── 4) Admin attaches the MEH-799 required image + physical location ─
-      const putRes = await adminCtx.put(`/api/admin/producers/${producerId}`, {
-        data: { images: [TEST_IMAGE], has_physical_location: true, by_arrangement: true, lat: LAT, lng: LNG },
-      });
-      expect(
-        putRes.ok(),
-        `admin update (image/location) failed (${putRes.status()}): ${await putRes.text()}`,
-      ).toBeTruthy();
-
-      // ── 5) Admin approves ───────────────────────────────────────────────
-      const approveRes = await adminCtx.post(`/api/admin/producers/${producerId}/approve`);
-      expect(
-        approveRes.ok(),
-        `approve failed (${approveRes.status()}): ${await approveRes.text()}`,
-      ).toBeTruthy();
-
-      // ── 6) Visible on /producers (public list — the directory data source) ─
-      const listRes = await request.get(`/api/producers?q=${encodeURIComponent(TAG)}`);
-      expect(listRes.ok(), `public list failed (${listRes.status()})`).toBeTruthy();
-      const listed = ((await listRes.json()) as ListProducer[]).find((p) => p.id === producerId);
-      expect(listed, "approved producer missing from public /producers list").toBeTruthy();
-      expect(listed!.status).toBe("approved");
-
-      // ── 6b) Visible on /map (geo query — the marker data source) ─────────
-      const mapRes = await request.get(
-        `/api/producers?lat=${LAT}&lng=${LNG}&radius_km=25&q=${encodeURIComponent(TAG)}`,
-      );
-      expect(mapRes.ok(), `map geo query failed (${mapRes.status()})`).toBeTruthy();
-      expect(
-        ((await mapRes.json()) as ListProducer[]).find((p) => p.id === producerId),
-        "approved producer missing from /map geo results (status/has_physical_location/coords)",
-      ).toBeTruthy();
-
-      // ── 6c) UI sanity: the /producers page renders a card for the search ─
-      // TAG is unique, so the only card returned is ours.
-      await page.goto(`/producers?q=${encodeURIComponent(TAG)}`);
-      await page.waitForLoadState("domcontentloaded");
-      await expect(page.locator('[data-testid="producer-card"]').first()).toBeVisible({
-        timeout: 15_000,
-      });
-
-      // ── 6d) UI sanity: the /map page mounts (markers are data-driven; the
-      //        specific marker presence is already proven by 6b's data source) ─
-      await page.goto("/map");
-      await page.waitForFunction(
-        () =>
-          (window as unknown as { __MAP_CENTER__?: [number, number] }).__MAP_CENTER__ !==
-          undefined,
-        { timeout: 45_000 },
-      );
+      // ── 4) Nothing moves it forward before it is ready ───────────────────
+      await expectDraftStaysDraft(adminCtx, request, producerId, owner);
     } finally {
-      // Cleanup — delete the disposable producer no matter what happened above.
-      if (producerId) {
-        await adminCtx.delete(`/api/admin/producers/${producerId}`).catch(() => {
-          /* fail-open: an orphan is tagged E2E-MEH216-* and admin-sweepable */
-        });
-      }
-      await adminCtx.dispose();
+      await removeBusiness(adminCtx, producerId);
+    }
+  });
+
+  test("a shop the admin publishes is live on /producers and /map, and gone from both when hidden", async ({
+    request,
+    page,
+  }) => {
+    test.skip(noAdminHere(), "the demo passwords are not set on this computer");
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the page cannot move
+    test.skip(test.info().project.name !== "desktop", "one project is enough: it writes a business");
+    const tag = `${TAG}-live`;
+    const name = `בדיקת ${tag}`;
+    const adminCtx = await authedContext(adminRole());
+    let producerId = "";
+    const inList = async (query = "") => {
+      const res = await request.get(`/api/producers?q=${encodeURIComponent(tag)}${query}`);
+      expect(res.ok(), `public list (${res.status()})`).toBeTruthy();
+      return ((await res.json()) as ListProducer[]).map((p) => p.id);
+    };
+    const onMap = () => inList(`&lat=${LAT}&lng=${LNG}&radius_km=25`);
+
+    try {
+      const made = await adminCtx.post("/api/admin/producers", {
+        data: {
+          name,
+          city: "תל אביב",
+          phone: "0501234567",
+          allow_duplicate: true, // the phone is shared by every business of the tests (MEH-3883)
+          short_description: "בית עסק בדיקה אוטומטי",
+          description: "נוצר על ידי בדיקה אוטומטית ונמחק בסופה.",
+          category_ids: [],
+          images: [TEST_IMAGE],
+          has_physical_location: true,
+          by_arrangement: true,
+          lat: LAT,
+          lng: LNG,
+        },
+      });
+      expect(made.ok(), `admin create (${made.status()}): ${await made.text()}`).toBeTruthy();
+      producerId = ((await made.json()) as { id: string }).id;
+
+      expect(await inList(), "live in the directory").toEqual([producerId]);
+      expect(await onMap(), "live on the map").toEqual([producerId]);
+
+      await page.goto(`/producers?q=${encodeURIComponent(tag)}`);
+      const card = page.getByTestId("producer-card").filter({ visible: true });
+      await expect(card).toHaveCount(1);
+      await expect(card).toContainText(name);
+
+      const hidden = await adminCtx.post(`/api/admin/producers/${producerId}/toggle-status`);
+      expect(hidden.ok(), `hide (${hidden.status()}): ${await hidden.text()}`).toBeTruthy();
+      expect(await inList(), "hidden: out of the directory").toEqual([]);
+      expect(await onMap(), "hidden: off the map").toEqual([]);
+    } finally {
+      await removeBusiness(adminCtx, producerId);
     }
   });
 });
+
+/** A business left by a run that broke off carries the E2E-MEH216 tag. */
+async function removeBusiness(admin: APIRequestContext, id: string): Promise<void> {
+  if (id) await admin.delete(`/api/admin/producers/${id}`).catch(() => undefined);
+  await admin.dispose();
+}

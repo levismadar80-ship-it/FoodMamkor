@@ -223,7 +223,7 @@ async function stubPasswordCheck(page: Page): Promise<void> {
 async function reachDetailsFrame(page: Page): Promise<void> {
   await expect(page.getByTestId("register-frame-account")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("register-account-name").fill("בדיקת פריפיל");
-  await page.getByTestId("register-account-email").fill(`prefill+${RUN_TAG}@mehamakor.online`);
+  await page.getByTestId("register-account-email").fill(`prefill-${RUN_TAG}@mehamakor.online`);
   await page.getByTestId("register-account-password").fill("Abcdefgh1234");
   await page.getByTestId("register-account-next").click();
   await expect(page.getByTestId("register-frame-details")).toBeVisible({ timeout: 15_000 });

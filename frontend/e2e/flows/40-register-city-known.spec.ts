@@ -34,7 +34,7 @@ async function reachDetails(page: Page) {
   await page.goto("/register/producer");
   await expect(page.getByTestId("register-frame-account")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("register-account-name").fill("טסט בדיקה");
-  await page.getByTestId("register-account-email").fill(`city+${Date.now()}@mehamakor.online`);
+  await page.getByTestId("register-account-email").fill(`city-${Date.now()}@mehamakor.online`);
   await page.getByTestId("register-account-password").fill("Abcdefgh1234");
   await page.getByTestId("register-account-next").click();
   await expect(page.getByTestId("register-frame-details")).toBeVisible();
