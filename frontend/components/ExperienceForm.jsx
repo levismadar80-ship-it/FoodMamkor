@@ -697,7 +697,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                   new key and the en twin already exists. EventForm.jsx has the
                   same alt="" gap; not touched from here, noted on the PR.
                   (CI reviewer, PR #2814.) */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
               <img
                 src={optimizeCloudinary(form.image_url, { width: 320 })}
                 alt={t("field_image")}

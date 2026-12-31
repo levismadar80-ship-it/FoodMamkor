@@ -934,7 +934,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
     return () => window.clearTimeout(timer);
     // Only a snap change scrolls: picking a row while the sheet is open must
     // leave the list still (the MEH-1243 tap-again-to-open gesture).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a snap change scrolls the list, a pick with the sheet open must not (MEH-1243)
   }, [sheetSnap]);
 
   const mapPane = (

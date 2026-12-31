@@ -166,7 +166,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               <span className="text-sm">{t("image_error")}</span>
             </div>
           ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
+            /* eslint-disable-next-line @next/next/no-img-element -- Cloudinary sizes each photo to LIGHTBOX_MAX_WIDTH; next/image would resize it a second time */
             <img
               key={index}
               src={optimizeCloudinary(images[index], {

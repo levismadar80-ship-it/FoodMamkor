@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines-per-function */
+/* eslint-disable max-lines-per-function -- one static page whose sections run in the order the copy reads; splitting it is a refactor of its own */
 "use client";
 
 /**

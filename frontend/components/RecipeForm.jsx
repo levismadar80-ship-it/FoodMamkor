@@ -323,7 +323,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             {/* MEH-2033: NOT alt="" — there is no live region for upload
                 success, so the preview appearing IS the success state; an
                 empty alt announces nothing (same reasoning as EventForm:379). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
             <img
               src={optimizeCloudinary(form.image_url, { width: 320 })}
               alt={t("image_label")}

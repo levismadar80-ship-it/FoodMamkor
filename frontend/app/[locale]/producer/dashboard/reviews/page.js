@@ -145,7 +145,7 @@ export default function ProducerDashboardReviewsPage() {
     }
     // `router` is left out on purpose: a new object per render would push on
     // every render (same choice as recipes/page.js).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- router is a new object each render and would push on every render
   }, [user, authLoading]);
 
   // A saved reply replaces the row in place — re-sorting would move the

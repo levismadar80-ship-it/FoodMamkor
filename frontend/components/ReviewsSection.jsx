@@ -568,7 +568,7 @@ export default function ReviewsSection({
   const [eager] = useState(() => reviewCount > 0);
   useEffect(() => {
     if (producerId && eager) fetchPage(1);
-  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps -- eager is decided once at mount; fetchPage is a new function each render
 
   // Lazy-load via IntersectionObserver — only fetch when section is visible.
   useEffect(() => {
@@ -587,7 +587,7 @@ export default function ReviewsSection({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps -- one observer per business; fetchPage is a new function each render
 
   // Pre-fill form if user already has a review (passed WA gate before), in
   // render, once per review read (the effect this replaced re-ran on the same

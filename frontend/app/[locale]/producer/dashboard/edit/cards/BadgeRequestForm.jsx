@@ -159,7 +159,7 @@ function PhotoField({ form, t, idPrefix, required }) {
         {form.certUrl && (
           /* raw img: certificate upload preview, same mixed provenance as the
              photo cards (upload.py:115). */
-          /* eslint-disable-next-line @next/next/no-img-element */
+          /* eslint-disable-next-line @next/next/no-img-element -- the owner's own certificate photo as uploaded, a 64 px check before sending */
           <img
             src={form.certUrl}
             alt={t("upload_label")}

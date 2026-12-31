@@ -418,7 +418,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                     The field label is reused rather than inventing copy, so there
                     is no new key and the en twin already exists.
                     REUSES: components/ExperienceForm.jsx:465-476 (MEH-2012). */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
                 <img
                   src={optimizeCloudinary(form.image_url, { width: 320 })}
                   alt={t("image_label")}

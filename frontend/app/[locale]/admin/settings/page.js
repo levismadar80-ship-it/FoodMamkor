@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection */
+/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection -- one admin form; the keys index the settings object the server sent, never user input */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
