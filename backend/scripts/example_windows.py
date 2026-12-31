@@ -86,10 +86,10 @@ MATCH_FROM = 100
 SHEKEL = 100
 
 
-def _password(user: Any, variable: str) -> None:
+def _password(user: Any) -> None:
     from app.auth import hash_password
 
-    if password := os.environ.get(variable):
+    if password := os.environ.get("DEMO_CONSUMER_PASSWORD"):
         user.password_hash = hash_password(password)
 
 
@@ -137,7 +137,7 @@ def praise(biz: Any) -> None:
 def staff_member(db: Any, biz: Any) -> None:
     """Someone who handles the shop's orders and may leave."""
     person = User(email=STAFF, name="Demo staff", role="consumer", email_verified=True)
-    _password(person, "DEMO_CONSUMER_PASSWORD")
+    _password(person)
     db.add(person)
     db.flush()
     db.add(

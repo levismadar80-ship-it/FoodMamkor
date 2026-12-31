@@ -40,6 +40,7 @@
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_owner_invite_code_email` | מייל | בית עסק / מנהלת |
 | `services/auth_emails.py` | `send_owner_invite_email` | מייל | בית עסק / מנהלת |
+| `services/auth_emails.py` | `send_ownership_link_email` | מייל | בית עסק / מנהלת |
 | `services/auth_emails.py` | `send_passkey_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_password_changed_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_reset_email` | מייל | משתמשת (חשבון) |
@@ -50,6 +51,7 @@
 | `services/auth_notifications.py` | `notify_admin_producer_resubmit` | מייל + וואטסאפ | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_producer_review_ready` | מייל + וואטסאפ | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_producer_sensitive_edit` | מייל | בית עסק / מנהלת |
+| `services/auth_notifications.py` | `notify_admin_shop_connected` | מייל | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_approved` | וואטסאפ | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_changes_requested` | וואטסאפ | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_registered` | וואטסאפ | בעלת העסק |
