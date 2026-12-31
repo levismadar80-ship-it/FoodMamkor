@@ -179,7 +179,7 @@ async function expectSaysItFailed(page: Page, entry: ScanEntry): Promise<void> {
   page.on("pageerror", (e) => crashes.push(e.message));
   const reads = await openWithBrokenReads(page, entry, "failed");
   await expect(page.locator('main [aria-busy="true"]:visible'), "the loader ends").toHaveCount(0);
-  const silent = SILENT[entry.route] ?? [];
+  const silent = SILENT[entry.route.split("?")[0]] ?? []; // a second state of a page reads what the page reads (MEH-4590)
   const own = [...new Set(reads.seen)].filter((r) => !isChrome(r, entry.route) && !silent.some(([read]) => read.test(r)));
   const { lines } = await readMain(page);
   expect(lines.length, "the page is not blank").toBeGreaterThan(0);
