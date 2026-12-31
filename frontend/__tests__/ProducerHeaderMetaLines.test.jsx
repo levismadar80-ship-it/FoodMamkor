@@ -266,7 +266,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     const row = screen.getByTestId("producer-header-tags");
     const kosher = within(row).getByText("producer.detail.header.attr.kosher");
     expect(row.children).toHaveLength(2);
-    expect(kosher.className).toMatch(/\brounded-full\b/);
+    expect(kosher.closest("p").className).toMatch(/\brounded-full\b/);
   });
 
   it("the gluten sentence stays plain text BELOW the status, never a tag", () => {

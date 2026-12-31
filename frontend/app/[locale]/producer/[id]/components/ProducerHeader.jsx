@@ -8,6 +8,7 @@ import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
 import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
+import DotLine from "@/components/ui/DotLine";
 import { SupervisedBy, SupervisionSentence } from "@/components/KashrutSupervision"; // MEH-4467
 import OfferBadge from "@/components/OfferBadge";
 import { useAuth } from "@/lib/auth-context";
@@ -106,15 +107,18 @@ function KosherTag({ producer, supervision, now }) {
   // MEH-2518: same expiry gate as the strip, so a lapsed certificate never reads «כשר».
   if (!isKashrutCurrent(producer, now)) return null;
   return (
-    <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
-      <StarOfDavid size={14} aria-hidden="true" />
-      {t("producer.detail.header.attr.kosher")}
-      {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
-      {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
-        <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
-      )}
-      {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
-    </p>
+    <DotLine
+      className={KOSHER_CHIP}
+      lead={<StarOfDavid size={14} aria-hidden="true" />}
+      facts={[
+        t("producer.detail.header.attr.kosher"),
+        // MEH-4379: the kitchen, same as the badge strip's quiet line.
+        ["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
+          <span data-testid="kashrut-kitchen-mark">{t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
+        ),
+        supervision?.kosher_shown && <SupervisedBy supervision={supervision} />,
+      ]}
+    />
   );
 }
 

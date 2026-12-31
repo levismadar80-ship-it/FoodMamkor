@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import DotLine from "@/components/ui/DotLine";
 import { useTranslations, useFormatter } from "next-intl";
 import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
@@ -196,46 +197,39 @@ export default function KashrutBadgeStrip({
       // of the <p>, not a child, so the line stays a plain <p> exactly as
       // before MEH-1672.
       <>
-        <p
-          className={`flex flex-wrap items-center gap-x-1.5 ${className || "text-xs text-muted"}`}
+        <DotLine
+          className={className || "text-xs text-muted"}
           title={[...tooltips, expiryText].filter(Boolean).join(" · ")}
           data-testid="kashrut-quiet-line"
-        >
-          <StarOfDavid size={14} aria-hidden="true" />
-          {/* Same "label · label" row as before. MEH-1672 only changes the
-              labels that HAVE a certificate into buttons — the separator, the
-              order, and every label without a cert are untouched. */}
-          {shown.map((code, i) => {
-            const label = t(`badges.${CODE_TO_KEY[code]}.label`);
-            return (
-              <span key={code} className="flex items-center gap-x-1.5">
-                {i > 0 && <span aria-hidden="true">·</span>}
-                {certCodes.has(code) ? (
-                  <Pressable
-                    type="button"
-                    onClick={() => setOpenCert(code)}
-                    aria-haspopup="dialog"
-                    data-testid={`kashrut-cert-trigger-${code}`}
-                    className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
-                  >
-                    {label}
-                    {/* MEH-4159: a phone has no hover, so the underline alone
-                        did not say «tap to see the certificate» (Sapir 02/12).
-                        The icon marks only labels that open one. */}
-                    <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
-                  </Pressable>
-                ) : (
-                  label
-                )}
-              </span>
-            );
-          })}
-          {KITCHENS.includes(kitchen) && (
-            <span data-testid="kashrut-kitchen-mark">· {t(`kitchen.${kitchen}`)}</span>
-          )}
-          {supervised && <SupervisedBy supervision={supervised} />}
-          {nearExpiry && <span className="text-accent">· {t("expiry.near_expiry")}</span>}
-        </p>
+          lead={<StarOfDavid size={14} aria-hidden="true" />}
+          facts={[
+            // MEH-1672: a label that HAS a certificate is a button; the rest is text.
+            ...shown.map((code) => {
+              const label = t(`badges.${CODE_TO_KEY[code]}.label`);
+              return certCodes.has(code) ? (
+                <Pressable
+                  key={code}
+                  type="button"
+                  onClick={() => setOpenCert(code)}
+                  aria-haspopup="dialog"
+                  data-testid={`kashrut-cert-trigger-${code}`}
+                  className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+                >
+                  {label}
+                  {/* MEH-4159: a phone has no hover, so the underline alone
+                      did not say «tap to see the certificate» (Sapir 02/12).
+                      The icon marks only labels that open one. */}
+                  <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
+                </Pressable>
+              ) : (
+                label
+              );
+            }),
+            KITCHENS.includes(kitchen) && <span data-testid="kashrut-kitchen-mark">{t(`kitchen.${kitchen}`)}</span>,
+            supervised && <SupervisedBy supervision={supervised} />,
+            nearExpiry && <span className="text-accent">{t("expiry.near_expiry")}</span>,
+          ]}
+        />
         {openCert && (
           <CertModal
             src={certSrc(openCert)}

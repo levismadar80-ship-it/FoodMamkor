@@ -699,7 +699,8 @@ except the second line of cards that all keep one height. A line that appears
 on leaving a field keeps its height while empty (`min-h-5 md:min-h-4`), so the
 button below does not move under the finger.
 Facts joined by « · » drop the dot where the line breaks (each fact draws the
-dot before it, inside a clipped box). Under 360px the owner's top bar and the
+dot before it, inside a clipped box): `components/ui/DotLine.jsx`, for any such
+line that can wrap on a phone. Under 360px the owner's top bar and the
 names under the round contact buttons are `text-2xs`.
 Guard: `PhoneTextSize.test.js`.
 

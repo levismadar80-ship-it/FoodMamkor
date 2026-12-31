@@ -61,6 +61,7 @@ import { shekelsText } from "@/lib/product-orders";
 import { rowEstimateAgorot, rowEstimateKey, sharedEstimateKeys } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { POPULAR_MIN, SEARCH_FROM, isMostOrdered, mostOrderedIds, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
@@ -73,6 +74,7 @@ import ReviewsSection from "@/components/ReviewsSection";
 // from) the native reviews block, only for producers an admin mapped.
 import GoogleRatingLine from "@/components/GoogleRatingLine";
 import CardRail from "@/components/ui/CardRail";
+import DotLine from "@/components/ui/DotLine";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
@@ -209,6 +211,7 @@ export default function ProducerSections({
   const locale = useLocale();
   const route = usePathname();
   const inPreview = usePreviewMode();
+  const viewer = useOptionalAuth()?.user;
   const finderEnabled = !inPreview && producer.status === "approved";
   const infoIds = new Set(infoRowsOf(producer, useIsraelToday()).map((row) => row.id));
   // MEH-1460: "report wrong info" modal — moved from ContactCard so the
@@ -951,37 +954,34 @@ export default function ProducerSections({
           <Info size={16} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden="true" />
           <DirectoryDisclaimer />
         </div>
-        <div
-          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 text-xs text-fg-muted"
+        {/* DotLine: the dots stay between two items of one row, so a phone's
+            second row does not open with «·». */}
+        <DotLine
+          as="div"
+          className="mt-4 text-xs text-fg-muted"
+          rowClassName="gap-y-3"
           data-testid="producer-fine-print-meta"
-        >
-          {/* MEH-1291: last-updated freshness signal. Renders ONLY when a real
-              edit has stamped producer.updated_at (nullable, no backfill), so
-              untouched producers show nothing. Month-year granularity. */}
-          {producer.updated_at && (
-            <span>
-              {t("producer.detail.last_updated", {
-                date: formatDate(producer.updated_at, locale, "monthYear"),
-              })}
-              {/* the dot rides with its item, so a wrap never strands it */}
-              <span aria-hidden="true" className="ms-2">·</span>
-            </span>
-          )}
-          {/* MEH-1460: quiet "טעות בפרטים? עדכנו אותנו" correction link (opens
-              the MEH-1443 email-only modal). */}
-          <Pressable
-            type="button"
-            onClick={() => setReportOpen(true)}
-            // MEH-3195: 44px to press on a 16px line. tap-area stays 44px at 200%
-            // text; min-h-11 grew to 88 and reached into the line below it.
-            className="tap-area underline hover:text-text transition"
-          >
-            {t("producer.detail.contact_card.report_info_link")}
-          </Pressable>
-          {/* Nothing for a guest on a preview, so it carries its own leading
-              separator. */}
-          <ReportButton producerId={producer.id} quiet />
-        </div>
+          facts={[
+            // MEH-1291: last-updated freshness signal. Only when a real edit
+            // stamped producer.updated_at (nullable, no backfill). Month-year.
+            producer.updated_at &&
+              t("producer.detail.last_updated", { date: formatDate(producer.updated_at, locale, "monthYear") }),
+            // MEH-1460: quiet "טעות בפרטים? עדכנו אותנו" correction link (opens
+            // the MEH-1443 email-only modal).
+            <Pressable
+              key="correct"
+              type="button"
+              onClick={() => setReportOpen(true)}
+              // MEH-3195: 44px to press on a 16px line. tap-area stays 44px at 200%
+              // text; min-h-11 grew to 88 and reached into the line below it.
+              className="tap-area underline hover:text-text transition"
+            >
+              {t("producer.detail.contact_card.report_info_link")}
+            </Pressable>,
+            // ReportButton draws nothing for a guest on a preview: no dot there either.
+            (viewer || !inPreview) && <ReportButton key="report" producerId={producer.id} quiet />,
+          ]}
+        />
       </div>
 
       {reportOpen && (

@@ -22,13 +22,13 @@ import SHARED from "@/lib/server-constants.json";
 const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
-// underlined link as its neighbours, led by a « · » separator. The red trigger
-// stood out as the loudest thing in the page's fine print.
+// underlined link as its neighbours; the row (ui/DotLine.jsx) draws the « · ».
+// The red trigger stood out as the loudest thing in the page's fine print.
 // MEH-4182: `kind` + `itemId` report one item of the business (recipe,
 // experience, event, group_buy) instead of the business: POST
-// /reports/{kind}/{itemId}, its own trigger label, always the quiet look and
-// no separator (it stands alone at the end of the item's page, as Airbnb's
-// and Eventbrite's «report this listing / event» do).
+// /reports/{kind}/{itemId}, its own trigger label, always the quiet look
+// (it stands alone at the end of the item's page, as Airbnb's and
+// Eventbrite's «report this listing / event» do).
 // MEH-1266, 27/12/2026: a business is reported by anyone, in its own dialog
 // (BusinessReportDialog, loaded on the press); an item only by a signed-in visitor.
 /**
@@ -81,7 +81,6 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   return (
     <>
-      {quiet && !kind && <span aria-hidden="true" className="me-2">·</span>}
       <Pressable
         type="button"
         onClick={() => setShowModal(true)}

@@ -59,7 +59,7 @@ describe("EventEntryRow", () => {
     expect(tile.querySelector("svg")).toBeTruthy();
     expect(container.querySelector("a").className).toContain("grid-cols-[64px_1fr_auto]");
     expect(screen.getByText("חינם")).toBeTruthy();
-    expect(screen.getByText("מארגן: שוק גלם · חיפה")).toBeTruthy();
+    expect(container.textContent).toContain("מארגן: שוק גלם · חיפה");
     expect(container.querySelector("a").getAttribute("href")).toBe("/events/7");
   });
 
@@ -69,7 +69,7 @@ describe("EventEntryRow", () => {
     );
     const img = screen.getByTestId("event-row-image");
     expect(img.className).not.toContain("lg:hidden");
-    expect(screen.getByText("משק ברק · קצרין · כל יום שישי")).toBeTruthy();
+    expect(container.textContent).toContain("משק ברק · קצרין · כל יום שישי");
     expect(screen.queryByText("חינם")).toBeNull();
     expect(container.querySelector("a").getAttribute("href")).toBe("/experiences/9");
     expect(container.querySelector("a").className).not.toContain("lg:grid-cols-[104px_1fr]");
@@ -218,11 +218,26 @@ describe("EventEntryRow", () => {
     // No forced direction: ₪ sits where it does in every price (24/12).
     expect(paidEl.hasAttribute("dir")).toBe(false);
     expect(paidEl.className.split(/\s+/).sort()).toEqual(freeCls);
-    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-text"]) {
+    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "text-text"]) {
       expect(freeCls, want).toContain(want);
     }
+    // MEH-4821: the row spreads chip and price; a price alone on its row starts
+    // it (an ms-auto on the price left «כניסה חופשית» floating at the far side).
+    expect(freeCls).not.toContain("ms-auto");
+    expect(paidEl.parentElement.className).toContain("justify-between");
     for (const banned of ["italic", "font-english", "text-sm"]) expect(freeCls, banned).not.toContain(banned);
     paid.unmount();
+  });
+
+  it("a description that only repeats the title is not said twice; any other is", () => {
+    const text = (description) => {
+      const { container, unmount } = render(<EventEntryRow entry={toEventEntry({ ...EVENT, description }, "events", t)} freeLabel="חינם" />);
+      const found = container.textContent;
+      unmount();
+      return found;
+    };
+    expect(text(EVENT.title).split(EVENT.title)).toHaveLength(2);
+    expect(text("טעימות ומוזיקה")).toContain("טעימות ומוזיקה");
   });
 
   it("a priced workshop says the price is per person; an event and a free workshop do not", () => {
@@ -244,12 +259,12 @@ describe("EventEntryRow", () => {
       const { container, unmount } = render(
         <EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="כניסה חופשית" compact={compact} />,
       );
-      const cls = container.querySelector('[data-testid="event-row-price"]').className.split(/\s+/);
+      const cls = container.querySelector('[data-testid="event-row-price"]').parentElement.className.split(/\s+/);
       unmount();
       return cls;
     };
-    expect(price(false)).toContain("md:ms-1");
-    expect(price(true)).not.toContain("md:ms-1");
+    expect(price(false)).toContain("md:justify-start");
+    expect(price(true)).not.toContain("md:justify-start");
   });
 
   // MEH-4487 (Sapir 08/12): the time on the date rail is upright Frank Ruhl
