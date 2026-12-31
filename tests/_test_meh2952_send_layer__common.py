@@ -448,6 +448,15 @@ def wrapper_violations(sources: dict[str, str]) -> list[str]:
     forgot the flag would otherwise pass the site check while sending."""
     parsed = {rel: ast.parse(src) for rel, src in sources.items()}
     aliases = {rel: _aliases(t) for rel, t in parsed.items()}
+    # Each tree is walked once: the rounds below ran past the 60 s limit in CI.
+    calls = {rel: list(_walk(t)) for rel, t in parsed.items()}
+    # Only a call that hands on its own parameter can make its function a wrapper.
+    handed_on = [
+        (rel, fn, call)
+        for rel, found in calls.items()
+        for fn, _name, call in found
+        if _is_param_passthrough(fn, call)
+    ]
     wrappers: set[str] = set()
 
     def local_wrapper_names(fn) -> set[str]:
@@ -472,23 +481,18 @@ def wrapper_violations(sources: dict[str, str]) -> list[str]:
     changed = True
     while changed:
         changed = False
-        for rel, tree in parsed.items():
-            for fn, _name, call in _walk(tree):
-                callee = _callee_name(call.func, aliases[rel])
-                if (
-                    (
-                        callee in SEND_NAMES
-                        or callee in wrappers
-                        or callee in local_wrapper_names(fn)
-                    )
-                    and _is_param_passthrough(fn, call)
-                    and fn.name not in wrappers
-                ):
-                    wrappers.add(fn.name)
-                    changed = True
+        for rel, fn, call in handed_on:
+            callee = _callee_name(call.func, aliases[rel])
+            if fn.name not in wrappers and (
+                callee in SEND_NAMES
+                or callee in wrappers
+                or callee in local_wrapper_names(fn)
+            ):
+                wrappers.add(fn.name)
+                changed = True
     out = []
-    for rel, tree in parsed.items():
-        for _fn, name, call in _walk(tree):
+    for rel, found in calls.items():
+        for _fn, name, call in found:
             callee = _callee_name(call.func, aliases[rel])
             first = _callee_name(call.args[0], aliases[rel]) if call.args else None
             if callee in wrappers:
