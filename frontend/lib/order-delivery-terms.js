@@ -5,7 +5,8 @@
  *           courier (order settings) is edited beside its own nationwide
  *           delivery (business page), and costs the same unless she once wrote
  *           two different prices. Pure rules: when the two share one price,
- *           what to save, and which delivery days have no order hours.
+ *           what to save, which delivery days have no order hours, and which
+ *           days a city or a zone can pick once there are such hours.
  * Touches:  nothing: pure functions of the two records and the form.
  * Does NOT: change a saved price on its own. Two different prices stay, and
  *           are named, until she picks one.
@@ -153,6 +154,19 @@ export function deliveryHourDays(windows) {
     shared: days(rows.filter((row) => !row.zone_name)),
   };
 }
+
+/**
+ * The days a city or a zone can pick: those of the shared delivery hours, plus
+ * one already stored, so a saved day never vanishes. No hours: every day.
+ * @param {string[]} hourDays @param {string[]} stored
+ */
+export const dayChoices = (hourDays, stored) =>
+  hourDays.length === 0 ? DELIVERY_DAYS : DELIVERY_DAYS.filter((day) => hourDays.includes(day) || stored.includes(day));
+
+/** The business's one delivery day, when nothing else is stored: nothing to pick.
+ * @param {string[]} hourDays @param {string[]} stored @returns {string | null} */
+export const onlyDeliveryDay = (hourDays, stored) =>
+  hourDays.length === 1 && stored.every((day) => day === hourDays[0]) ? hourDays[0] : null;
 
 /**
  * Days chosen on the page that no order hour covers, so nobody can order for

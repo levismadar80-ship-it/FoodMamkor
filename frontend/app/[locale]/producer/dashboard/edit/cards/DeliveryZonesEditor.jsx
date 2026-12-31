@@ -28,6 +28,7 @@ import OrderCutoffPicker from "../OrderCutoffPicker";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import { ZoneHourDays } from "./OrderHoursDays";
+import { dayChoices, onlyDeliveryDay } from "@/lib/order-delivery-terms";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
@@ -149,11 +150,12 @@ function withCities(zones, i, picked) {
 
 /**
  * @param {{ zones: ZoneForm[], cities: string[], nationwide?: boolean,
- *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, hoursHref?: string, headingAs?: "h3" | "h4" }} props
+ *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, sharedDays?: string[], hoursHref?: string, headingAs?: "h3" | "h4" }} props
  *   hourDays: the days of each zone that has order hours of its own.
+ *   sharedDays: the days of the shared delivery hours, for every other zone.
  *   headingAs: one level under the heading of the card it sits in.
  */
-export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, hoursHref, headingAs = "h4" }) {
+export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, sharedDays = [], hoursHref, headingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
   const cityLabel = useCityLabel();
   const namesLocale = useNamesLocale();
@@ -163,6 +165,13 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
 
   /** @param {number} i @param {Partial<ZoneForm>} patch */
   const update = (i, patch) => onChange(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
+
+  /** The days a zone cannot pick here: its own order hours', or the business's
+   * one delivery day. @param {ZoneForm} z @returns {string[] | null} */
+  const setDays = (z) => {
+    const only = onlyDeliveryDay(sharedDays, z.days);
+    return hourDays[z.savedName || z.name] ?? (only ? [only] : null);
+  };
 
   const add = () =>
     onChange([
@@ -215,19 +224,19 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 testid={`delivery-zone-${i}-city`}
               />
             )}
-            {hourDays[z.savedName || z.name] ? (
-              <ZoneHourDays days={hourDays[z.savedName || z.name]} testid={`delivery-zone-${i}-hour-days`} href={hoursHref} />
+            {setDays(z) ? (
+              <ZoneHourDays days={setDays(z)} testid={`delivery-zone-${i}-hour-days`} href={hoursHref} />
             ) : (
             <div>
               <CheckGroup
                 legend={t("zone_days_label")}
-                items={DELIVERY_DAYS}
+                items={dayChoices(sharedDays, z.days)}
                 nameOf={(/** @type {string} */ d) => deliveryDayText(d, namesLocale)}
                 checked={z.days}
                 onToggle={(d) => toggleDay(i, d)}
                 testid={`delivery-zone-${i}-day`}
               />
-              <p className="text-xs text-fg-muted mt-1">{t("zone_days_hint")}</p>
+              <p className="text-xs text-fg-muted mt-1">{t(sharedDays.length > 0 ? "zone_days_all_hint" : "zone_days_hint")}</p>
             </div>
             )}
             <ZoneMoney t={t} zone={z} index={i} onChange={(patch) => update(i, patch)} />

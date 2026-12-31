@@ -214,6 +214,17 @@ def test_a_value_and_its_clear_together_are_refused(client, db, flag_on):  # noq
     assert _row(db, shop).min_order_agorot == 5000
 
 
+def test_a_page_with_no_days_takes_the_new_notice_and_says_so(client, db, flag_on):  # noqa: F811
+    """MEH-4821: with site orders on, the notice is set in one place."""
+    shop, token = _token(client, db, lead_time_hours=24)
+    args = {"lead_time_hours": 48}
+    preview = _ok(_call(client, token, "update_order_settings", args))
+    assert preview["page_change"] == {"order_days_ahead": {"before": None, "after": 2}}
+    _ok(_confirm(client, token, args))
+    db.expire_all()
+    assert shop.producer.order_lead_days == 2
+
+
 def test_a_new_notice_shows_and_moves_the_days_on_the_page(client, db, flag_on):  # noqa: F811
     """MEH-4145: she approves the public line's change, not only the hours."""
     shop, token = _token(client, db, lead_time_hours=72)

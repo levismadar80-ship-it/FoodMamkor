@@ -9483,6 +9483,10 @@
         "catalog_pickup": "For pickup, tick the box below that customers can come to you.",
         "catalog_add": "Add the delivery areas",
         "catalog_added": "The areas were added. Check them below and save.",
+        "days_from_orders": "Delivery days follow the handover hours on your orders page.",
+        "day_all_delivery": "All delivery days",
+        "zone_days_all_hint": "None picked: all delivery days.",
+        "order_lead_change": "Change on the orders page",
         "zone_days_from_orders": "Delivery days come from the handover hours you set for this area in your orders: {days}.",
         "days_no_hours": "{count, plural, one {{days} has no delivery hours in your orders, so it cannot be ordered for on the site.} other {{days} have no delivery hours in your orders, so they cannot be ordered for on the site.}}"
       },

@@ -126,11 +126,25 @@ def producer_by_id_for_viewer(
     return producer
 
 
+def _delivery_days_from_order_hours(
+    db: Session, result: Any, producer: Producer
+) -> None:
+    """MEH-4821: a city with no day of its own is delivered to on every day of
+    the shared delivery hours, and the order form offers those days
+    (order_delivery_days.fits), so the page names them instead of «בתיאום
+    מראש». A zone with hours of its own already has its days."""
+    shared, zones = order_places.delivery_hour_days(db, producer.id)
+    for area in result.delivery_areas if shared else []:
+        if not area.delivery_days and area.zone_name not in zones:
+            area.delivery_days = list(shared)
+
+
 def _days_from_order_hours(db: Session, result: Any, producer: Producer) -> None:
     """MEH-4198: a pickup point shows the days of its order hours, so the
     page and the order form name the same days. The public row carries no
     id (ProducerLocationOut), so it is matched to the ORM row it was read
     from, in the same order; a point with no hours keeps its written days."""
+    _delivery_days_from_order_hours(db, result, producer)
     days = order_places.point_days(db, producer.id)
     if not days or len(producer.locations) != len(result.locations):
         return
