@@ -238,7 +238,7 @@
 | `DATABASE_URL` | `scripts/audit_orphans.py`, `scripts/backup_production_db.py`, `scripts/normalize_delivery_days.py` |
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` and more |
+| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/example_windows.py`, `backend/scripts/reset_staging.py` and more |
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/example_links.py`, `backend/scripts/reset_staging.py` and more |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GH_REPO` | `scripts/ci/railway_ensure_deployed.py` |
