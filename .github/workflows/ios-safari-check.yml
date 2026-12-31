@@ -7,7 +7,8 @@
 # A second job, side by side, puts a finger on every row and gallery that goes
 # sideways (scripts/ios-sim/side_swipe_check.py, MEH-4467).
 #
-# Cost: macOS minutes count against the account's included Actions usage
+# Cost: nothing while the repo is public (standard runners are free there).
+# With the repo private, macOS minutes count against the account's included Actions usage
 # ($12 a month on GitHub Free; macOS $0.062/min). The account budget is $0
 # with «Stop usage» (Sapir 10/12), so it is never charged: when the month's
 # minutes are spent the job does not start and shows red.
@@ -69,8 +70,11 @@ jobs:
           path: ios-sim-out/
           retention-days: 14
 
+  # Public repo: macOS runners are free. Private: the month's minutes do not
+  # cover even the job above, so there this one runs only by hand; spec 105
+  # (Linux) still looks for the cause on every page.
   ios-side-swipe:
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    if: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && vars.CI_MODE != 'private' && !github.event.repository.private) }}
     runs-on: macos-15
     timeout-minutes: 30
     env:
