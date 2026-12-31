@@ -1970,6 +1970,27 @@ the row's place and cost a tap. The number of rows a list opens with comes from
 when it is the only one left. Test: `__tests__/fold-limit.test.js`. The city, area
 and pickup lists of `DeliveryBlock.jsx` do not use it yet.
 
+## Few or many (31/12/2026)
+
+Before drawing a list, or a choice from one, say what it looks like with 0, 1, a
+few and many. The first two are rules, the last two are defaults:
+
+- **0:** no empty area. Draw nothing, or say what can be done.
+- **1:** show the thing itself, already chosen. No select, radios, tabs, chips,
+  filter, sort, search or view switch over a single item.
+- **2 to 6:** everything on the screen, no search.
+- **From 7:** a search, a filter or a fold may help. None is owed.
+
+A list that has its own measured number keeps it (`SEARCH_FROM`,
+`EVENTS_PREVIEW`, `PICKUP_PREVIEW_LIMIT`, `AREA_PREVIEW_LIMIT`): say why beside
+the number. The 7 is our choice, not a standard. A chip that would hold the whole
+list is no choice either, as one with no result is not (`lib/chip-gate.js`).
+
+`__tests__/FewOrMany.test.jsx` draws the lists in its `LISTS` with 0, 1, 3 and 10
+items and fails on a choice there is not; a new file that draws a choice needs a
+row there. It does not see a layout, whether an empty area says enough, or the
+files in `__tests__/helpers/few-or-many-not-drawn.js`, which nobody has drawn yet.
+
 ## Back links (MEH-3085, 13/11/2026)
 
 A link back to a parent page is `components/ui/BackLink` — it draws the arrow
