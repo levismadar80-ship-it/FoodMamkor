@@ -125,25 +125,26 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
 
 
 def _suite_passed_whole(jobs: list[dict]) -> bool:
-    """Every Chromium shard and the WebKit core job ran and passed.
+    """Every Chromium shard and every WebKit core shard ran and passed.
 
     Stricter than the verdict: a verdict may rest on the jobs that ran, a
     baseline says «nothing before this commit needs testing again», so a shard
-    that is missing or skipped, or a red WebKit, rejects the run.
+    that is missing or skipped, or a red WebKit, rejects the run. Each suite
+    counts its own shards: WebKit's 2/2 does not stand in for Chromium's.
     """
-    shards, total = set(), 0
-    for job in jobs:
-        name = job.get("name") or ""
-        if not name.startswith((PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX)):
-            continue
-        if job.get("conclusion") != "success":
+    for prefix in (PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX):
+        suite = [j for j in jobs if (j.get("name") or "").startswith(prefix)]
+        if not suite or any(j.get("conclusion") != "success" for j in suite):
             return False
-        part = re.search(r" (\d+)/(\d+)$", name)
-        if part:
-            shards.add(int(part.group(1)))
-            total = int(part.group(2))
-    webkit = any((j.get("name") or "").startswith(WEBKIT_CORE_PREFIX) for j in jobs)
-    return webkit and total > 0 and shards == set(range(1, total + 1))
+        parts = [m for j in suite if (m := re.search(r" (\d+)/(\d+)$", j["name"]))]
+        if not parts:
+            # Only the WebKit job of a run before MEH-4467 had no shard number.
+            if prefix == PLAYWRIGHT_PREFIX:
+                return False
+            continue
+        if {int(m[1]) for m in parts} != set(range(1, int(parts[0][2]) + 1)):
+            return False
+    return True
 
 
 def last_green(runs: list[dict], jobs_of, is_ancestor) -> str:
@@ -385,8 +386,9 @@ def _last_green_self_test() -> int:
     def run(i: int, status: str = "completed") -> dict:
         return {"id": i, "status": status, "event": "push", "head_sha": f"c{i}"}
 
-    def suite(shards=("success",) * 3, webkit: str | None = "success") -> list[dict]:
+    def suite(shards=("success",) * 3, webkit: str | None = "success", halves=()) -> list[dict]:
         jobs = [{"name": f"{PLAYWRIGHT_PREFIX} {n}/3", "conclusion": c} for n, c in enumerate(shards, 1)]
+        jobs += [{"name": f"{WEBKIT_CORE_PREFIX} — blocking) {n}/2", "conclusion": "success"} for n in halves]
         return jobs + ([{"name": f"{WEBKIT_CORE_PREFIX} — blocking)", "conclusion": webkit}] if webkit else [])
 
     ok3 = "success"
@@ -402,6 +404,10 @@ def _last_green_self_test() -> int:
         ("one shard missing", suite((ok3, ok3)), "completed", True, "c1"),
         ("WebKit red", suite(webkit="failure"), "completed", True, "c1"),
         ("WebKit missing", suite(webkit=None), "completed", True, "c1"),
+        ("both WebKit halves green", suite(webkit=None, halves=(1, 2)), "completed", True, "c2"),
+        ("one WebKit half missing", suite(webkit=None, halves=(1,)), "completed", True, "c1"),
+        ("a WebKit half does not stand in for a Chromium shard",
+         suite(("success",) * 1, webkit=None, halves=(1, 2)), "completed", True, "c1"),
         ("still running", suite(), "in_progress", True, "c1"),
         ("green on a commit that is not behind this one", suite(), "completed", False, "c1"),
     ]:
