@@ -21,14 +21,20 @@ import { pathToFileURL } from "node:url";
 /** Tests with this tag run in the nightly «Every form» job, on the example data. */
 const NIGHTLY_TAG = "example";
 
+/**
+ * The reason a page waits for its turn at night: NOT_TONIGHT in
+ * frontend/e2e/flows/_every-page.ts. Read from the skip itself and not from a
+ * list of files: two specs that took turns after the list was written turned a
+ * run with no failed test red (31/12/2026).
+ */
+export const NIGHT_TURN = "in CI: nightly, one seventh of the pages a night";
+
 /** Spec file → why no test of it need run here. This list only gets shorter. */
 export const ELSEWHERE = {
   "82-random-taps.spec.ts": "nightly: random taps, a new seed each night",
-  "88-focus-not-covered.spec.ts": "nightly: a seventh of the pages each night (pageTurns)",
-  "96-every-page-press-twice.spec.ts": "nightly: a seventh of the pages each night (pageTurns)",
 };
 
-/** Every spec of a Playwright JSON report as {file, title, tags, ran}, projects and shards joined. */
+/** Every spec of a Playwright JSON report as {file, title, tags, ran, atNight}, projects and shards joined. */
 export function collect(report) {
   const byKey = new Map();
   const walk = (suite, titles) => {
@@ -36,8 +42,9 @@ export function collect(report) {
       const file = spec.file ?? suite.file ?? "";
       const title = [...titles, spec.title].join(" › ");
       const key = `${file} › ${title}`;
-      const entry = byKey.get(key) ?? { file, title, tags: spec.tags ?? [], ran: false };
+      const entry = byKey.get(key) ?? { file, title, tags: spec.tags ?? [], ran: false, atNight: false };
       if ((spec.tests ?? []).some((t) => t.status !== "skipped")) entry.ran = true;
+      if ((spec.tests ?? []).some((t) => (t.annotations ?? []).some((a) => a.type === "skip" && a.description === NIGHT_TURN))) entry.atNight = true;
       byKey.set(key, entry);
     }
     for (const child of suite.suites ?? []) walk(child, child.title === child.file ? titles : [...titles, child.title]);
@@ -49,7 +56,7 @@ export function collect(report) {
 /** The tests that ran nowhere and have no known place to run. */
 export function neverRan(report, elsewhere = ELSEWHERE) {
   return collect(report).filter(
-    (t) => !t.ran && !t.tags.some((tag) => tag.replace(/^@/, "") === NIGHTLY_TAG) && !(basename(t.file) in elsewhere),
+    (t) => !t.ran && !t.atNight && !t.tags.some((tag) => tag.replace(/^@/, "") === NIGHTLY_TAG) && !(basename(t.file) in elsewhere),
   );
 }
 
