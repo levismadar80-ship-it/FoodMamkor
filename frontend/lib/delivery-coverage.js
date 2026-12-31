@@ -42,7 +42,9 @@ export const CHECKER_FROM_TOWNS = 7;
 /**
  * Does the business page mount the checker? The checker's own gates, and on
  * a per-town list at least CHECKER_FROM_TOWNS towns. DeliveryBlock (mount,
- * list fold, WhatsApp updates pill) and coverageCtaReachable read this one rule.
+ * list fold, WhatsApp updates pill) reads this one rule. Under it, the page
+ * opens the checker on «העיר שלכם לא ברשימה?», so coverageCtaReachable keeps
+ * the checker's own gates.
  * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[], areas?: Array<{ city?: string } | null> }} args
  */
 export function isDeliveryCheckerOnPage({ offersDelivery, nationwide = false, excluded = [], areas = [] }) {
@@ -60,7 +62,7 @@ export function isDeliveryCheckerOnPage({ offersDelivery, nationwide = false, ex
  */
 export function coverageCtaReachable(producer) {
   if (!normalizePhone(producer?.phone)) return false;
-  return isDeliveryCheckerOnPage({
+  return isDeliveryCheckerUsable({
     offersDelivery: !!producer?.offers_delivery,
     nationwide: producer?.delivery_nationwide,
     excluded: producer?.delivery_excluded_cities || [],

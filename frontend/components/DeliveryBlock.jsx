@@ -20,7 +20,7 @@ import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import NationwideZones from "@/components/NationwideZones"; // MEH-3511
 import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
-import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
+import { isDeliveryCheckerOnPage, isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
 import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
@@ -557,6 +557,7 @@ export default function DeliveryBlock({
   // behind one button (Shopify's pickup pattern: one summary, details in a
   // drawer). Not a search box: every town is one tap away (MEH-1435).
   const [listOpen, setListOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false); // gate 4: a short list opens the checker on demand
   const hasAreas = areas.length > 0;
   // MEH-1646 (a): non-null ONLY when order_window has exactly one open day —
   // the one unambiguous "מקבלים הזמנות עד" case. Clock-free → SSR-safe.
@@ -703,6 +704,10 @@ export default function DeliveryBlock({
     areas,
   });
   const listCollapsible = !!grouped && !nationwide && areaRowCount > LIST_COLLAPSE_FROM && checkerShown;
+  const askable =
+    !nationwide &&
+    !checkerShown &&
+    isDeliveryCheckerUsable({ offersDelivery: !!producer?.offers_delivery, nationwide, excluded, areas });
   const showAllAreas = areasExpanded || !areasOverLimit || listCollapsible;
   const visibleSections = showAllAreas
     ? areaSections
@@ -901,10 +906,23 @@ export default function DeliveryBlock({
         // none. `=== false`, not falsy: callers without a producer keep it.
         <p className="text-sm text-fg-muted mb-4">{t("arranged")}</p>
       )}
-      {/* Gate 4 (31/12): a short town list has no checker, so no verdict to
-          carry the WhatsApp updates pill; it sits under the list, as it does
-          under the nationwide badge (MEH-2626). */}
-      {!nationwide && hasAreas && !checkerShown && whatsappUpdatesHref(producer) && (
+      {/* Gate 4 (31/12): a short town list has no checker on show. A visitor
+          whose town is missing opens it here, and its «no» answer brings the
+          waitlist and «לבקש משלוח» (MEH-2618, MEH-1675), as on a long list. */}
+      {askable && (
+        <ShowMore
+          size="inline"
+          className="mb-2"
+          onClick={() => setAskOpen((v) => !v)}
+          expanded={askOpen}
+          data-testid="delivery-ask-toggle"
+          label={t("not_in_list")}
+        />
+      )}
+      {askable && askOpen && <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} />}
+      {/* The WhatsApp updates pill sits under the list, as under the nationwide
+          badge (MEH-2626); once the checker is open its «yes» carries it. */}
+      {!nationwide && hasAreas && !checkerShown && !askOpen && whatsappUpdatesHref(producer) && (
         <div className="mb-4">
           <WhatsAppUpdatesPill producer={producer} />
         </div>

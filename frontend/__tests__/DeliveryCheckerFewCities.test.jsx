@@ -2,7 +2,7 @@
 // צריך להציג את כל זה». Under seven delivery towns the business page shows the
 // town list open, with no city field, «המיקום שלי» or saved-city button.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
@@ -38,10 +38,9 @@ describe("isDeliveryCheckerOnPage", () => {
     expect(onPage([], { nationwide: true, excluded: ["אילת"] })).toBe(true);
   });
 
-  it("the owner's coverage switch follows the page: no checker, no CTA to switch", () => {
+  it("the owner's coverage switch stays: a short list still opens the checker on demand", () => {
     const producer = { phone: "0501234567", offers_delivery: true, delivery_nationwide: false };
-    expect(coverageCtaReachable({ ...producer, delivery_areas: towns(1) })).toBe(false);
-    expect(coverageCtaReachable({ ...producer, delivery_areas: towns(CHECKER_FROM_TOWNS) })).toBe(true);
+    expect(coverageCtaReachable({ ...producer, delivery_areas: towns(1) })).toBe(true);
   });
 });
 
@@ -58,9 +57,21 @@ describe("DeliveryBlock with a short town list", () => {
     expect(screen.queryByTestId("delivery-checker-saved-city")).toBeNull();
   });
 
-  it("seven towns: the checker as before", () => {
+  it("one town: «not in the list» opens the checker under the list, and closes it", () => {
+    block([{ id: 1, city: "אופקים" }]);
+    const ask = screen.getByTestId("delivery-ask-toggle");
+    expect(ask).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(ask);
+    expect(ask).toHaveAttribute("aria-expanded", "true");
+    expect(within(screen.getByTestId("delivery-checker")).getByRole("combobox")).toBeInTheDocument();
+    fireEvent.click(ask);
+    expect(screen.queryByTestId("delivery-checker")).toBeNull();
+  });
+
+  it("seven towns: the checker as before, no «not in the list» link", () => {
     block(towns(CHECKER_FROM_TOWNS));
     expect(screen.getByTestId("delivery-checker")).toBeInTheDocument();
     expect(screen.getByRole("combobox")).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-ask-toggle")).toBeNull();
   });
 });
