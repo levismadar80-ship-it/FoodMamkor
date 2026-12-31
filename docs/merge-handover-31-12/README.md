@@ -49,6 +49,23 @@ Dates: 8359 (in group 1) must be live before 15/1. 8637 (in group 3) must be on 
 judge line, 5/1 silenced places, 6/1 the `Pattern:` line. The Pillow exception in `pr-checks.yml`
 ends 5/1; on 31/12 there was no fixed release. Check on 4/1; ask Sapir before extending it.
 
+**Group 2 has 8 failing server tests, reported by another thread on 7f77fe01af (31/12 20:08 Israel),
+not fixed and not checked by me. Fix them before opening its PR**, in group 1 if they fail there too:
+1. `test_delete_with_everything_attached`, 3 cases: `contact_messages` rows outlive the deleted
+   person or business. Privacy: fix the code, or state the reason; never loosen the test.
+2. `test_meh3247_shared_image_destroy::test_every_image_column_says_whether_it_shows_people`: the
+   list of image columns differs by one (`social_posts.story_image_url` / `users.avatar_url`).
+3. `test_meh3350_heartbeat_logging::test_every_heartbeat_slug_is_classified`:
+   `held-post-alerts-morning` is listed and no job uses it.
+4. `test_meh4210_consent_wording_pinned`: the newsletter consent text changed under the key
+   `2026-12-footer-v10`; it needs a new key and a new pin.
+5. `test_meh4467_logout_ends_session::test_every_sign_in_ends_the_session_before_it`:
+   `update_profile` is not on the list. Check that it does end the earlier session first.
+6. `test_order_message_register::test_every_message_about_orders_outside_the_outbox_is_on_the_list`:
+   the row `change_notices` in `OUTSIDE` is stale since fc03b9034b.
+
+The same list and that thread's own work: branch `feature/meh-4467-order-texts-handover`.
+
 ## After the three groups: branches with no PR
 | Branch | Head | Body | Notes |
 |---|---|---|---|
