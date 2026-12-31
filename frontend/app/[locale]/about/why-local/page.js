@@ -101,7 +101,7 @@ function WhyHeader({ t }) {
 function Changes({ t }) {
   return (
     <div data-testid="why-local-changes" className="rounded-lg bg-background-alt p-5 sm:p-7">
-      <SectionHeading size="content" className="mb-3 text-primary">{t("changes_h")}</SectionHeading>
+      <SectionHeading size="content" className="mb-3">{t("changes_h")}</SectionHeading>
       {/* role="list": Tailwind's list-style:none makes Safari/VoiceOver
           drop the list semantics; this restores "list, 3 items". */}
       <ul role="list" className="grid gap-2.5">
@@ -168,7 +168,7 @@ export default async function WhyLocalPage({ params }) {
           <div className={`${WRAP} py-14 md:py-24`}>
             <div className="flex items-baseline gap-3">
               <ReasonNumber n={3} />
-              <SectionHeading size="content" className="text-primary">{t("fairness_h")}</SectionHeading>
+              <SectionHeading size="content">{t("fairness_h")}</SectionHeading>
             </div>
             <p className="mt-4 max-w-[20ch] font-headline-lg text-headline-lg font-bold leading-tight text-balance md:text-headline-display">
               {t("fairness_body")}

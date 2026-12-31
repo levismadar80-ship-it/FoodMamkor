@@ -6,7 +6,7 @@ Lives in a separate file from admin.py to keep things readable.
 MEH-460 Pkg 1: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 """
 
-from typing import Annotated, Any
+from typing import Any
 import logging
 from datetime import datetime
 from uuid import UUID
@@ -17,7 +17,6 @@ from fastapi import (
     Body,
     Depends,
     HTTPException,
-    Path,
     Query,
 )
 from sqlalchemy import func
@@ -30,7 +29,6 @@ from app.models import (
     Favorite,
     Producer,
     ProducerCategory,
-    StaticPage,
     User,
 )
 from app.schemas.admin_block import BlockImpactOut  # MEH-3375
@@ -38,8 +36,6 @@ from app.schemas.schemas import (
     CategoryCreate,
     CategoryIn,
     CategoryOut,
-    StaticPageOut,
-    StaticPageUpdate,
     UserAdminOut,
     UserRoleUpdate,
     VacationModeState,
@@ -63,7 +59,6 @@ from app.services.admin_settings import (  # MEH-3538
     write_settings,
     write_vacation_mode,
 )
-from app.services.edit_conflict import merge_whole  # MEH-3625
 from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services.admin_category_writes import (  # MEH-3537
     create_category_row,
@@ -367,49 +362,6 @@ def delete_category(
 ) -> dict[str, Any]:
     # MEH-3537: the rules live in services/admin_category_writes.py.
     return delete_category_row(db, category_id)
-
-
-# MEH-3911: page slugs are English; the GET auto-creates a row, so an
-# unchecked path param would let any string become a page slug.
-PageSlug = Annotated[str, Path(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=50)]
-
-
-@router.get("/pages/{slug}", response_model=StaticPageOut)
-def get_static_page(
-    slug: PageSlug,
-    user: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> StaticPageOut | StaticPage:
-    page = db.query(StaticPage).filter(StaticPage.slug == slug).first()
-    if not page:
-        # Auto-create empty page on first access so editor has something to edit
-        page = StaticPage(slug=slug, title=slug, body="")
-        db.add(page)
-        db.commit()
-        db.refresh(page)
-    return page
-
-
-@router.put("/pages/{slug}", response_model=StaticPageOut)
-def update_static_page(
-    slug: PageSlug,
-    data: StaticPageUpdate,
-    user: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> StaticPageOut | StaticPage:
-    page = db.query(StaticPage).filter(StaticPage.slug == slug).first()
-    if not page:
-        page = StaticPage(slug=slug, title=data.title, body=data.body)
-        db.add(page)
-    else:
-        if data.seen:  # MEH-3625
-            db.refresh(page, with_for_update=True)
-            data = merge_whole(data, {"title": page.title, "body": page.body})
-        page.title = data.title  # type: ignore[assignment]
-        page.body = data.body  # type: ignore[assignment]
-    db.commit()
-    db.refresh(page)
-    return page
 
 
 # ============================================================

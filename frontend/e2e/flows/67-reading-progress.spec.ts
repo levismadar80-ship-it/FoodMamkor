@@ -25,11 +25,11 @@ async function scrollArticleEndTo(page: Page, offset: number) {
 }
 
 test("the reading line grows with the article and is full where the article ends", async ({ page }) => {
-  // The suite runs with reduced motion on; the line is off then (previous test), so this one asks for motion.
+  // The suite runs with reduced motion on; the line is off then (the reduced-motion test below), so this one asks for motion.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(ARTICLE);
   const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move; the next test covers the other engines
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move; the next test covers engines without it
   test.skip(!supported, "this engine has no scroll-driven animation");
 
   const viewport = await page.evaluate(() => window.innerWidth);
@@ -59,11 +59,23 @@ test("the reading line grows with the article and is full where the article ends
 });
 
 test("an engine without scroll-driven animation draws no reading line", async ({ page }) => {
+  // Every engine we run supports the feature, so the style sheet is served with
+  // the condition of its @supports block made false: what such a browser reads.
+  let turnedOff = 0;
+  await page.route(/\.css(\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/@supports\s*\(animation-timeline:\s*view\(\)\)/g, () => {
+      turnedOff += 1;
+      return "@supports (animation-timeline: not-a-value)";
+    });
+    await route.fulfill({ response, body });
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(ARTICLE);
-  const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move; the test above covers this engine
-  test.skip(supported, "this engine draws the line; the test above checks it");
-  await expect(page.getByTestId("reading-progress")).toBeHidden();
+  const line = page.getByTestId("reading-progress");
+  await expect(line).toBeAttached();
+  expect(turnedOff, "the @supports block was not found in the served CSS").toBeGreaterThan(0);
+  await expect(line).toHaveCSS("display", "none");
 });
 
 test("reduced motion hides the reading line before and after scrolling", async ({ page }) => {

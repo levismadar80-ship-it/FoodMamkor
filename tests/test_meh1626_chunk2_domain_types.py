@@ -25,7 +25,6 @@ from app.schemas.schemas import (
     ProductCreate,
     ProductUpdate,
     ProfileUpdate,
-    StaticPageUpdate,
 )
 from conftest import auth_header, make_producer, make_user
 from pydantic import ValidationError
@@ -44,7 +43,6 @@ BASE = {
     ProductCreate: {"name": "גבינת עיזים", "price_min": 10},
     ProductUpdate: {},
     ProfileUpdate: {},
-    StaticPageUpdate: {"title": "מי אנחנו", "body": "תוכן העמוד"},
 }
 
 
@@ -60,7 +58,6 @@ REJECT_CASES = [
     (OutreachLeadUpdate, "name", "<i></i>"),
     (ProductCreate, "name", "   "),
     (ProductUpdate, "name", "<b></b>"),
-    (StaticPageUpdate, "title", "   "),
     (AppleAuthRequest, "name", "<b></b>"),
     (ProducerOAuthSignupRequest, "name", "   "),
     (ProfileUpdate, "name", "   "),
@@ -93,7 +90,6 @@ ACCEPT_CASES = [
     (OutreachLeadUpdate, "name", "<b>חוות הזית</b>", "חוות הזית"),
     (ProductCreate, "name", "תה", "תה"),  # a real 2-letter product
     (ProductUpdate, "name", "<b>גבינה</b>", "גבינה"),
-    (StaticPageUpdate, "title", "מי אנחנו", "מי אנחנו"),
     (AppleAuthRequest, "name", "גל", "גל"),  # 2-letter Hebrew given name
     (ProducerOAuthSignupRequest, "name", "טל", "טל"),
     (ProfileUpdate, "name", "בר", "בר"),

@@ -27,12 +27,13 @@ import SortSelect from "@/components/ui/SortSelect";
  * @param {{
  *   value: string, onChange: (value: string) => void, testId: string,
  *   distanceValue: string, ratingEnabled?: boolean, pending?: boolean,
- *   inSheet?: boolean, className?: string, textClassName?: string,
+ *   inSheet?: boolean, besideProducts?: boolean, className?: string, textClassName?: string,
  * }} props
  * `distanceValue`: each page's own state name for «מרחק» (`distance` / `nearest`).
+ * `besideProducts`: the sheet sorts products too, so the title says what this one sorts.
  */
 export default function DiscoverySort({ value, onChange, testId, distanceValue, ratingEnabled = false,
-  pending = false, inSheet = false, className = "", textClassName = "" }) {
+  pending = false, inSheet = false, besideProducts = false, className = "", textClassName = "" }) {
   const t = useTranslations("producers.sort");
   // The sheet mounts this when it opens and keeps the orders it opened with:
   // the map learns whether «rating» is offered only when its businesses come,
@@ -52,7 +53,7 @@ export default function DiscoverySort({ value, onChange, testId, distanceValue, 
   // four, and a list hidden behind a small caret was the panel's weakest line
   // (Baymard: fewer than five options are shown, not dropped down).
   if (inSheet) return (
-    <FilterSheetSection title={t("short_label")}>
+    <FilterSheetSection title={t(besideProducts ? "aria_label" : "short_label")}>
       <div aria-busy={pending || undefined} className={pending ? "opacity-60" : ""}>
         <PillChoice hideLabel label={t("aria_label")} value={value} options={options} testId={testId}
           onChange={(next) => { if (!pending) onChange(next); }} />

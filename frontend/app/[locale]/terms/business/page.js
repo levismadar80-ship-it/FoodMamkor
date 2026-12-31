@@ -11,7 +11,7 @@
  *           lib/legal-paths.js, backend/app/constants.py TERMS_VERSION.
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Envelope } from "@phosphor-icons/react/ssr";
+import { EnvelopeSimple } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
@@ -94,7 +94,7 @@ function renderBusinessSection(id, t, tTerms, pricingValues) {
         <>
           {t("sections.contact.intro")}
           <br />
-          <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
+          <EnvelopeSimple size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
         </>
       );
     default:

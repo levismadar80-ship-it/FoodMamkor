@@ -1,11 +1,13 @@
 /**
  * Spec:     78-cut-labels-phone
  * Purpose:  On a phone, no button, tab, form label, heading or city name has
- *           its words cut («…»). A new cut fails here and names the element,
+ *           its words cut («…»). A new cut fails and names the element,
  *           so it stops the PR instead of waiting for someone to read a
  *           screenshot. Sapir 22/12: «איך האתרים הגדולים מונעים».
- * How:      every public page (../sweep-pages.ts) and owner screen at 375, then 360 and 320 in the same
- *           load. _cut-labels.ts measures; CUT_ON_PURPOSE is the short list of
+ * How:      every page is measured at 375, 360 and 320 in one visit by
+ *           94-every-page-big-text.spec.ts (_page-looks.ts). Here: the control
+ *           of the finder, and the states no address opens (a chosen city).
+ *           _cut-labels.ts measures; CUT_ON_PURPOSE is the short list of
  *           words the design cuts, each with its reason. Fix a new cut by
  *           letting the text wrap or giving it room, not by adding an entry.
  * Touches:  nothing, reads only.
@@ -18,18 +20,9 @@
  * History:  MEH-4778 (creation).
  */
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
-import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
-import { sweepPages } from "../sweep-pages";
-import { signInAs } from "./_real-session";
-
-const WIDTHS = [375, 360, 320];
-const PUBLIC = sweepPages("cut-labels");
-// Some pages leave on their own (_owner-sweep.ts staysOpen); a flagged page
-// is a 404 by design when its build flag is off.
-const OWNER = PAGES.filter((p) => staysOpen(p) && !FLAGGED[p]);
-
-const read = (page: Page) => page.evaluate(cutLabels, CUT_ON_PURPOSE.map((e) => e.selector));
+import { cutLabels } from "./_cut-labels";
+import { barePath, settled, watchFailedReads } from "./_owner-sweep";
+import { cutAt, PHONE_WIDTHS } from "./_page-looks";
 
 /** Open a page and wait for its loaders and its own reads (watchFailedReads counts them). */
 async function open(page: Page, path: string, baseURL: string | undefined): Promise<void> {
@@ -42,15 +35,11 @@ async function open(page: Page, path: string, baseURL: string | undefined): Prom
   expect(barePath(page), "control: still on the page asked for").toBe(path.split("?")[0]);
 }
 
-async function expectNoCut(page: Page, at: string, widths: readonly number[] = WIDTHS): Promise<void> {
+async function expectNoCut(page: Page, at: string, widths: readonly number[]): Promise<void> {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 740 });
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const { measured, cut } = await read(page);
-    expect(measured, `control: ${at} at ${width} has labels to measure`).toBeGreaterThan(3);
-    expect.soft(cut, `words cut on ${at} at ${width}px`).toEqual([]);
-  }
+  const { measured, cut } = await cutAt(page, widths);
+  expect(measured, `control: ${at} has labels to measure`).toBeGreaterThan(3);
+  expect(cut, `words cut on ${at}`).toEqual([]);
 }
 
 test.describe("no control has its words cut on a phone (MEH-4778)", () => {
@@ -87,28 +76,11 @@ test.describe("no control has its words cut on a phone (MEH-4778)", () => {
 
   // The longest name in the list needs a third line at 320, so it stops at 360;
   // its full name is in the button's aria-label.
-  for (const [city, widths] of [["תל אביב-יפו", WIDTHS], ["מודיעין-מכבים-רעות", [375, 360]]] as const) {
+  for (const [city, widths] of [["תל אביב-יפו", PHONE_WIDTHS], ["מודיעין-מכבים-רעות", [375, 360]]] as const) {
     test(`a chosen city keeps its whole name: ${city}`, async ({ page, baseURL }) => {
       await open(page, `/producers?city=${encodeURIComponent(city)}`, baseURL);
       await expect(page.getByTestId("header-discovery-location")).toContainText(city);
       await expectNoCut(page, `/producers with ${city}`, widths);
-    });
-  }
-
-  for (const path of PUBLIC) {
-    test(`${path}`, async ({ page, baseURL }) => {
-      await open(page, path, baseURL);
-      await expectNoCut(page, path);
-    });
-  }
-
-  for (const path of OWNER) {
-    test(`${path}`, async ({ page, baseURL }) => {
-      await signInAs(page, "producer");
-      await answerOrderSeen(page);
-      await open(page, path, baseURL);
-      await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
-      await expectNoCut(page, path);
     });
   }
 });

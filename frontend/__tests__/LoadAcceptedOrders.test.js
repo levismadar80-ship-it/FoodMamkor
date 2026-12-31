@@ -57,4 +57,19 @@ describe("loadAcceptedOrders", () => {
     const statuses = api.get.mock.calls.map(([, { params }]) => `${params.status}@${params.offset}`);
     expect(statuses.sort()).toEqual(["confirmed@0", `confirmed@${PAGE_LIMIT}`, "ready@0"]);
   });
+
+  // MEH-4467: read oldest first, 500 orders never closed hid every order ahead.
+  it("past the page cap it keeps the orders ahead, soonest first", async () => {
+    const soonestFirst = Array.from({ length: 501 }, (_, i) => row(i, "confirmed"));
+    api.get.mockImplementation(async (_url, { params }) => {
+      const all = params.status === "confirmed" ? [...soonestFirst] : [];
+      if (params.newest === "true") all.reverse();
+      return { data: { orders: all.slice(params.offset, params.offset + params.limit), total: all.length } };
+    });
+
+    const got = await loadAcceptedOrders();
+
+    expect(got).toHaveLength(500);
+    expect([got[0].id, got.at(-1).id]).toEqual([uuid(1), uuid(500)]);
+  });
 });

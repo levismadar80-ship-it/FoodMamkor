@@ -158,9 +158,13 @@ def pickup_note(offer: RescueOffer) -> str | None:
 def seller_text(producer: Producer, locale: str) -> str:
     """MEH-4467: who sells, for the written record. Like the pickup note, a
     failed read never costs the buyer the code email."""
+    db = object_session(producer)
+    if db is None:
+        return ""
     try:
-        db = object_session(producer)
-        return seller_line(db, producer, words_in(locale)) if db is not None else ""
+        # A savepoint: the emails after this one read on the same session.
+        with db.begin_nested():
+            return seller_line(db, producer, words_in(locale))
     except Exception:  # noqa: BLE001 — the code email matters more
         logger.warning("rescue: seller line failed for producer %s", producer.id)
         return ""

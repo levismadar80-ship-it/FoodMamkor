@@ -47,7 +47,7 @@ function decl(body, prop) {
   return m ? m[2].trim() : null;
 }
 
-/** Inline zIndex values in ChatWidget (launcher + panel), numeric or `var(--z-…)`. */
+/** Inline zIndex values in ChatWidget (the panel; its floating launcher is gone since 29/12/2026), numeric or `var(--z-…)`. */
 function chatZ() {
   const src = read("components/ChatWidget.jsx");
   return [...src.matchAll(/zIndex:\s*(?:(\d+)|"(var\(--z-[a-z0-9-]+\))")/g)]
@@ -84,12 +84,12 @@ describe("CustomCursor paints above fixed overlays (MEH-2300)", () => {
     expect(rule, ".custom-cursor rule not found in globals.css").not.toBeNull();
     expect(decl(rule, "z-index"), ".custom-cursor has no z-index").not.toBeNull();
     expect(decl(rule, "position")).toBe("fixed");
-    // Launcher + panel. If this drops to 0 the comparison below is vacuous.
-    expect(chatZ().length, "ChatWidget inline zIndex values not found").toBeGreaterThanOrEqual(2);
+    // The panel. If this drops to 0 the comparison below is vacuous.
+    expect(chatZ().length, "ChatWidget inline zIndex values not found").toBeGreaterThanOrEqual(1);
     expect(tailwindZ().length, "no z-[N] tokens found in code").toBeGreaterThan(15);
   });
 
-  it("cursor z-index is strictly above the chat launcher and panel", () => {
+  it("cursor z-index is strictly above the chat panel", () => {
     const cursor = zOfVar(decl(cursorRule(), "z-index"));
     for (const z of chatZ()) {
       expect(cursor, `cursor ${cursor} must be > chat zIndex ${z} (a tie loses on DOM order)`).toBeGreaterThan(z);

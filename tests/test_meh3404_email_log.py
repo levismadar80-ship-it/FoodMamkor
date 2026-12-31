@@ -447,16 +447,26 @@ def test_kinds_built_at_runtime_are_listed():
     from app.routers.registrations import _COMPOSERS
     from app.services import (
         admin_digest,
+        billing_bills,
+        billing_month,
+        billing_notice,
+        billing_report,
+        billing_unmarked_orders,
         cart_reminder,
+        change_notices,
         document_expiry_email,
+        email_outbox,
         holiday_campaigns,
         onboarding_followup,
         owner_tomorrow_email,
         product_order_outbox,
         rescue_reminders,
+        staff_invite_expiry,
     )
 
     built = {
+        *change_notices.KINDS,
+        staff_invite_expiry.KIND,
         *_COMPOSERS,
         *(f"onboarding_{step}" for step, *_ in onboarding_followup._FOLLOWUP_STEPS),
         *(
@@ -471,6 +481,16 @@ def test_kinds_built_at_runtime_are_listed():
         owner_tomorrow_email.KIND,
         rescue_reminders.REMINDER_KIND,
         rescue_reminders.EVENING_REMINDER_KIND,
+        billing_notice.KIND_NOTICE,
+        billing_notice.KIND_REMINDER,
+        billing_notice.KIND_TRACK,
+        billing_notice.KIND_STOPPED,
+        billing_month.KIND_SUMMARY,
+        billing_report.KIND_ANSWER,
+        billing_bills.KIND_BILL,
+        billing_bills.KIND_REMINDER,
+        billing_unmarked_orders.KIND,
+        email_outbox.LAST_MONTH_KIND,
     }
     assert built - set(email_log.EMAIL_KINDS) == set()
 
@@ -536,6 +556,8 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "producer_changes_requested",
         "producer_rejected",
         "page_merged",
+        "category_request_answered",
+        "reply_removed",
         "owner_detach",
         "recipe_approved",
         "recipe_changes",
@@ -547,6 +569,13 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "kashrut_rejected",
         "video_approved",
         "video_rejected",
+        "certificate_approved",
+        "certificate_rejected",
+        "supervisor_approved",
+        "supervisor_rejected",
+        "stamp_approved",
+        "stamp_rejected",
+        "post_removed",
         "review_reply",
         "brand_post_live",
         "brand_post_failed",

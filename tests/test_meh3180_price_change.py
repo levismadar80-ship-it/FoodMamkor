@@ -76,6 +76,8 @@ def announced(monkeypatch, clock, mail):
     monkeypatch.setitem(pricing.PRICE_LISTS, 3, NEW)
     monkeypatch.setattr(pricing, "PRICE_CHANGES_TO_ANNOUNCE", (3,))
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
     monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", date(2020, 1, 1))
 
 

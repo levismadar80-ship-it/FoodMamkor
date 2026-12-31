@@ -57,6 +57,7 @@ import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+import MarkedText from "@/components/ui/MarkedText";
 
 // It opens only after a tap, so its code loads then (spec 60, first-load budget).
 const HomeFilterPanel = dynamic(windowChunk(() => import("./HomeFilterPanel"), "HomeFilterPanel"), { ssr: false, loading: WindowLoading });
@@ -438,6 +439,13 @@ export function HomeProducersGrid({
       </FollowsCardView.Provider>
     )
     : null;
+  // Without a heading the cards after the row read as «in season» too.
+  const seasonSlot = (/** @type {boolean} */ cardsFollow) => seasonRow && (
+    <>
+      {seasonRow}
+      {cardsFollow && <SectionHeading className="mt-10 -mb-2" data-testid="home-more-heading">{t("home.producers.more_heading")}</SectionHeading>}
+    </>
+  );
   const seasonInSkeleton = showSkeleton && unfiltered;
   const seasonInGrid = !showSkeleton && !feedFailed && shownSet.unfiltered && visibleProducers.length >= SEASON_ROW_AFTER;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
@@ -600,7 +608,7 @@ export function HomeProducersGrid({
       {showSkeleton ? (
         <div data-home-filter-hide>
           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
-          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
+          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonSlot(true) : null} slotAfter={SEASON_ROW_AFTER} />
         </div>
       ) : feedFailed ? (
         <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
@@ -645,7 +653,7 @@ export function HomeProducersGrid({
                 {/* By DOM position, never by CSS placement (VisualOrderGuard),
                     so it is drawn once and read where it is seen. */}
                 {seasonInGrid && seasonRow && idx === SEASON_ROW_AFTER - 1 && (
-                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonRow}</div>
+                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonSlot(visibleProducers.length > SEASON_ROW_AFTER)}</div>
                 )}
               </Fragment>
             ))}
@@ -790,7 +798,7 @@ export function HomeProducersGrid({
                 <Link
                   href={filters.delivery_city ? `/recommend?city=${encodeURIComponent(filters.delivery_city)}` : "/recommend"}
                   data-testid="recommend-link-home-empty"
-                  className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {t("nav.footer.recommend")}
                   <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
@@ -812,9 +820,11 @@ export function HomeProducersGrid({
                   data-testid="home-full-results-link"
                   className={SHOW_MORE_COMPACT_CLASSES}
                 >
-                  {unfiltered
-                    ? t("home.producers.all_businesses_count", { count: producersTotal })
-                    : t("home.producers.all_businesses")}
+                  <MarkedText mark="next">
+                    {unfiltered
+                      ? t("home.producers.all_businesses_count", { count: producersTotal })
+                      : t("home.producers.all_businesses")}
+                  </MarkedText>
                 </Link>
               ) : (
                 <ShowMore

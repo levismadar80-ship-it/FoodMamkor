@@ -73,6 +73,15 @@ beforeEach(() => {
 });
 
 describe("admin social posts", () => {
+  it("the actions stand on lines of their own, not glued to the status", async () => {
+    apiMock.lists = { open: [post()] };
+    renderPage();
+    const approve = await screen.findByRole("button", { name: he.admin.social_posts.actions.approve });
+    const actions = /** @type {HTMLElement} */ (approve.parentElement);
+    expect(actions.className).toContain("flex-col");
+    expect(within(actions).queryByText(he.admin.social_posts.status.queued)).toBeNull();
+  });
+
   it("0 rows → the empty line", async () => {
     renderPage();
     expect(await screen.findByText(he.admin.social_posts.empty_open)).toBeTruthy();

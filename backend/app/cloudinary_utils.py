@@ -236,6 +236,7 @@ def _still_referenced(
     itself failed. Never raises: a failed check rolls the session back (so the
     caller's response is not turned into a 500) and the caller skips every
     destroy — fail closed, the orphan sweep picks up a real orphan later."""
+    from app.database import rollback_or_log
     from app.services.image_refs import referenced_public_ids
 
     try:
@@ -244,10 +245,7 @@ def _still_referenced(
         log.error(
             "Cloudinary reference check failed [%s], destroy skipped: %s", context, exc
         )
-        try:
-            db.rollback()
-        except Exception:  # noqa: BLE001 — best effort, never raise from cleanup
-            pass
+        rollback_or_log(db, f"cloudinary {context}")
         return None
 
 

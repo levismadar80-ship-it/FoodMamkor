@@ -360,7 +360,7 @@ class TestProductsWithoutPhoto:
         line = "ל-3 מתוך 4 המוצרים בחנות שלכם עוד אין תמונה."
         assert line in mail["body"] and line in mail["html"]
         assert "להוספת תמונות למוצרים: " in mail["body"]
-        assert "/producer/dashboard/edit#profile-products" in mail["html"]
+        assert "/producer/dashboard/edit#product-photos" in mail["html"]
 
     def test_no_line_when_every_product_has_a_photo(self, db, sent):
         producer, _ = _business(db)
@@ -370,7 +370,7 @@ class TestProductsWithoutPhoto:
         wos.send_weekly_summaries(db)
         (mail,) = sent
         assert "אין תמונה" not in mail["body"]
-        assert "profile-products" not in mail["html"]
+        assert "product-photos" not in mail["html"]
 
     def test_a_failed_count_still_sends_the_email_without_the_line(self, db, sent, monkeypatch):
         producer, _ = _business(db)

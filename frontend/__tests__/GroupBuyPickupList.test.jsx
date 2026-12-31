@@ -66,6 +66,17 @@ describe("GroupBuyPickupList", () => {
     expect(await screen.findByText("0001")).toBeTruthy();
   });
 
+  it("the closed row says that it opens: a caret, which turns when the list is open", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1)]));
+    render(<GroupBuyPickupList gb={GB} />);
+    const caret = () => screen.getByTestId("group-buy-pickups-toggle").innerHTML.match(/<svg[^>]*aria-hidden[^>]*>/)?.[0] ?? "no caret";
+    expect(caret()).toContain("<svg");
+    expect(caret()).not.toContain("rotate-180");
+    openList();
+    await screen.findByText("0001");
+    expect(caret()).toContain("rotate-180");
+  });
+
   it("open with many: one row per code with its quantity, and a pair of buttons on each", async () => {
     apiMock.get.mockResolvedValue(payload([row(1), row(2), row(3)]));
     render(<GroupBuyPickupList gb={GB} />);

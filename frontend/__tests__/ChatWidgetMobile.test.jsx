@@ -4,9 +4,9 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
-// MEH-4821 (Sapir 25/12): no floating button on a phone; the assistant button in
-// the header, the search rows and the account row open the panel there
-// (AssistantEntries.test.jsx). From 768px up the corner button stays.
+// No floating button at any width (MEH-4821 on a phone, Sapir 29/12 on a
+// computer): the header's button, the search rows and the account row open the
+// panel (AssistantEntries.test.jsx).
 // The widget imports `@/lib/api`; stub it so these render-only tests stay
 // offline and deterministic.
 //
@@ -29,10 +29,9 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
 import ChatWidget from "@/components/ChatWidget";
+import { openSiteChat } from "@/lib/business-chat";
 
-const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const launcherName = (m) =>
-  new RegExp(`^${reEsc(m.chat.launcher_open_label)}$`);
+const ask = () => act(() => openSiteChat("header"));
 
 function mockMatchMedia(matches) {
   window.matchMedia = vi.fn().mockImplementation((query) => ({
@@ -61,22 +60,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ChatWidget launcher by width (MEH-4821)", () => {
-  it("draws nothing on a phone until something opens it", () => {
-    mockMatchMedia(false);
+describe("no floating button at any width", () => {
+  it.each([["phone", false], ["desktop", true]])("%s: draws nothing until something opens it", (_label, desktop) => {
+    mockMatchMedia(desktop);
     const { container } = renderWidget();
     expect(container).toBeEmptyDOMElement();
-  });
-
-  it("desktop: the corner button is there, and stays through a scroll and an open panel", () => {
-    mockMatchMedia(true);
-    renderWidget();
-    const btn = () => screen.getByRole("button", { name: launcherName(he) });
-    act(() => { window.dispatchEvent(new Event("scroll")); });
-    expect(btn()).toBeVisible();
-    fireEvent.click(btn());
+    ask();
     expect(screen.getByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
-    expect(screen.getByTestId("chat-launcher")).toBeVisible();
+    // MEH-4467: at once. A question typed in the first moment is not lost.
+    expect(screen.getByPlaceholderText(he.chat.input_placeholder)).toHaveFocus();
   });
 });
 
@@ -106,16 +98,15 @@ describe("ChatWidget i18n (MEH-1617)", () => {
   it("renders in English under the en locale", () => {
     mockMatchMedia(true);
     renderWidget("en");
-    // The launcher label resolves from en.json, not the old hardcoded Hebrew.
-    expect(screen.getByRole("button", { name: launcherName(en) })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: launcherName(he) })).not.toBeInTheDocument();
+    ask();
+    expect(screen.getByRole("dialog", { name: en.chat.panel_title })).toBeInTheDocument();
   });
 
   // Sapir 26/12: three questions, not six.
   it("offers three suggested questions, as one named group", () => {
     mockMatchMedia(true);
     renderWidget("he");
-    fireEvent.click(screen.getByRole("button", { name: launcherName(he) }));
+    ask();
     const group = screen.getByRole("list", { name: he.chat.panel_title });
     const { register, find_nearby, is_free } = he.chat.prompts;
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([register, find_nearby, is_free]);
@@ -126,11 +117,11 @@ describe("ChatWidget i18n (MEH-1617)", () => {
   });
 
   it.each([
-    ["he", launcherName(he), he.chat.prompts.register, he.chat.answers.register],
-    ["en", launcherName(en), en.chat.prompts.register, en.chat.answers.register],
+    ["he", he.chat.prompts.register, he.chat.answers.register],
+    ["en", en.chat.prompts.register, en.chat.answers.register],
   ])(
     "answers a suggested prompt from the message file without an API call (%s)",
-    (locale, launcherLabel, promptText, answerText) => {
+    (locale, promptText, answerText) => {
       // The regression this locks: HARDCODED_ANSWERS used to be keyed by the
       // Hebrew question string and matched byte-for-byte. Once the prompts
       // became translation keys, that lookup would miss on /en — the click
@@ -140,7 +131,7 @@ describe("ChatWidget i18n (MEH-1617)", () => {
       mockMatchMedia(true);
       renderWidget(locale);
 
-      fireEvent.click(screen.getByRole("button", { name: launcherLabel }));
+      ask();
       fireEvent.click(screen.getByRole("button", { name: promptText }));
 
       // Asserted against the log region's raw textContent rather than
@@ -156,17 +147,4 @@ describe("ChatWidget i18n (MEH-1617)", () => {
       expect(api.post).not.toHaveBeenCalled();
     },
   );
-});
-
-// MEH-3080 (Sapir 22/12): the desktop pill with words lay over the text of the
-// last business card in the row. A circle is all the launcher ever is.
-describe("ChatWidget launcher: a 48px circle on desktop too, never words over a card (MEH-3080)", () => {
-  it("a first desktop visit shows the circle, named by its aria-label", () => {
-    localStorage.removeItem("chatWasOpened");
-    mockMatchMedia(true);
-    renderWidget();
-    const btn = screen.getByRole("button", { name: he.chat.launcher_open_label });
-    expect(btn).toHaveTextContent(/^$/);
-    expect(btn).toHaveClass("w-12", "h-12");
-  });
 });

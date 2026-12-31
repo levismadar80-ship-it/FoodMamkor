@@ -83,9 +83,10 @@ def refuse_if_decided_since(
     server cannot tell the two apart alone: the screen sends the status it
     showed (`expected_status`). A caller that sends none is not checked.
 
-    A read and not a lock: an approval must never make the owner's own save
-    wait (MEH-2007, MEH-2908). Two decisions sent in the same few milliseconds
-    are therefore not told apart; a list that is seconds old, or older, is.
+    A read and not a lock: approving a business must never make the owner's own
+    save wait (MEH-2007, MEH-2908), so two decisions on a business sent in the
+    same few milliseconds are not told apart. A route that decides on one item
+    (a recipe, an experience) locks that row before calling this.
     """
     if expected_status is not None and current != expected_status:
         raise HTTPException(
