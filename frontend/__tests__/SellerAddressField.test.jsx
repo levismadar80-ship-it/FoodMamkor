@@ -9,7 +9,7 @@ import he from "../messages/he.json";
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
-vi.mock("@/i18n/navigation", () => ({ Link: (/** @type {any} */ { href, children }) => <a href={href}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: (/** @type {any} */ { href, children }) => <span data-href={href}>{children}</span> }));
 
 import OrderSettingsCard, { toBody } from "@/components/dashboard/orders/OrderSettingsCard";
 

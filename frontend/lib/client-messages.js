@@ -303,7 +303,7 @@ export const ROUTE_NAMESPACES = {
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
+  "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "order_status", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "long_wait", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
@@ -606,6 +606,8 @@ export const ROUTE_KEEPS = {
     group_buys: ["delivery"],
     map: ["applied", "chip_scroll", "client", "errors", "filter", "producer_card"],
   },
+  // MEH-4467: the note a member wrote, in the order page's words (GroupBuyMemberPanel).
+  "group-buys/[id]": { order_status: ["my_note"] },
   // MEH-4467: the allergens block (AllergenSection) and the allergen names.
   "experiences/[id]": { rescue: ["section"], settings: ["products"] },
 };

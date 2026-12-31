@@ -3,7 +3,7 @@
 // not in the visible text, «not a party» is. Open: the full seller line and
 // the law line. The same control on the order page, after the order.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -114,7 +114,7 @@ describe("the buyer's order page", () => {
   ])("with the address %s says «%s», like the order form", (address, line) => {
     wrap(<OrderStatusView order={order({ seller_id_number: NUMBER, seller_city: "רחובות", seller_address: address })} onChange={() => {}} refOf={() => ({})} />);
     fireEvent.click(screen.getByTestId("order-seller-toggle"));
-    expect(screen.getByTestId("order-seller-details").querySelector("li:last-child")?.textContent).toBe(line);
+    expect(within(screen.getByTestId("order-seller-details")).getByText(line)).toBeVisible();
   });
 
   it("an order with no number on file shows no seller block", () => {

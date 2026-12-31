@@ -2437,7 +2437,6 @@
       "pay_line_prepay_final": "No payment now. Once the final price is set, a link to pay the business directly appears here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
-      "my_note": "Your note: {note}",
       "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
       "member_off": "Your join was cancelled.",
       "note_help": "For example an allergy, or a time when you cannot collect. Only the business sees it.",

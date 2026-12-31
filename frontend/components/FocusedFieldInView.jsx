@@ -74,7 +74,7 @@ const onLetGo = () => { held = null; };
 let kept = null;
 
 /** Is all of `el` between the header and the bottom bar? @param {HTMLElement} el */
-function onScreen(el) {
+function betweenTheBars(el) {
   const page = getComputedStyle(document.documentElement);
   const { top, bottom } = el.getBoundingClientRect();
   return top >= (Number.parseFloat(page.getPropertyValue("--chrome-top")) || 0)
@@ -82,13 +82,13 @@ function onScreen(el) {
 }
 
 /** A scroll that takes the control away is the visitor's own: let it go. */
-function onScroll() {
-  if (kept && !onScreen(kept)) kept = null;
+function letGoOnScroll() {
+  if (kept && !betweenTheBars(kept)) kept = null;
 }
 
 /** The page grew or shrank. Its own move fires no scroll event in Safari, so `kept` still holds. */
 function onPageResize() {
-  if (kept && document.activeElement === kept && !onScreen(kept)) kept.scrollIntoView({ block: "nearest", behavior: "instant" });
+  if (kept && document.activeElement === kept && !betweenTheBars(kept)) kept.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 /** @param {HTMLElement} el */
@@ -125,7 +125,7 @@ function onFocusIn(event) {
 export default function FocusedFieldInView() {
   useEffect(() => {
     /** @type {Array<[string, any]>} */
-    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", onScroll]];
+    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", letGoOnScroll]];
     for (const [name, answer] of heard) document.addEventListener(name, answer, { capture: true, passive: true });
     const size = new ResizeObserver(onPageResize);
     size.observe(document.body);
