@@ -42,6 +42,7 @@ import { orderSumText, shekelsText } from "@/lib/product-orders";
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
 import { useManualOrder } from "@/lib/preview-mode";
 import { MARKET } from "@/lib/site-region";
+import { useStuckRowRoom } from "@/lib/use-stuck-row-room";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
@@ -70,6 +71,8 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
   // the same dish is added twice in a row (same text, batched state).
   const [addedN, setAddedN] = useState(0);
   const root = useRef(/** @type {HTMLElement | null} */ (null));
+  const row = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const tallRow = useStuckRowRoom(row);
 
   const size = sizes.find((s) => s.id === sizeId) ?? null;
   // Before a size is picked: the lowest one, never a price no size has.
@@ -223,7 +226,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
 
       {/* Sticky at the bottom of the sheet's scroll, so the price and «הוספה»
           stay in view while she goes through long groups (Wolt, 10bis). */}
-      <div className="sticky bottom-0 -mx-4 mt-2 border-t border-border-subtle bg-surface px-4 pt-3 pb-1">
+      <div ref={row} className={`${tallRow ? "static" : "sticky"} bottom-0 -mx-4 mt-2 border-t border-border-subtle bg-surface px-4 pt-3 pb-1`}>
       {soldOut ? (
         <p className="text-sm text-fg-muted" data-testid="dish-sold-out">
           {orderable.in_stock ? tCart("sold_out_days") : tCart("sold_out")}

@@ -420,6 +420,9 @@ export default function MapBottomSheet({
       <div
         ref={contentRef}
         data-testid="map-sheet-content"
+        // No header to clear in here (globals.css, scroll-margin-top): with that
+        // room the picked shop's row was scrolled half under the bottom menu.
+        data-top-bar="always"
         // MEH-4467: at PEEK the list has no visible height, so Tab moved
         // through businesses nobody could see. Keyboard focus opens the sheet.
         onFocus={(e) => {

@@ -85,7 +85,8 @@ export default async function MapPage({ params }) {
         <ul>
           {producers.map((p) => (
             <li key={p.id}>
-              <BusinessLink href={`/${p.slug}`}>
+              {/* The same shops are cards in the sheet: without this, Tab went through each a second time, unseen. */}
+              <BusinessLink href={`/${p.slug}`} tabIndex={-1}>
                 {p.name}{p.city ? ` | ${cityLabelFor(locale, p.city)}` : ""}
               </BusinessLink>
             </li>

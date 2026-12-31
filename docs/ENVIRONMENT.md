@@ -156,7 +156,7 @@
 | `BACKEND_URL` | `next.config.js` |
 | `CI` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `lib/site-server-headers.js`, `middleware.js` |
-| `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
+| `NEXT_PHASE` | `app/sitemap.js`, `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
 | `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` and more |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
@@ -192,7 +192,7 @@
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` and more |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/12-axe-a11y.spec.ts`, `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts` and more |
-| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` and more |
+| `E2E_API_URL` | `e2e/flows/103-window-above-keyboard.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts` and more |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
