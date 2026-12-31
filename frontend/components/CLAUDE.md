@@ -85,7 +85,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A real step's number (1, 2, 3) in a green circle; form parts in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
 | Card rating «★ 4.8 (12)»; by a name | `ui/RatingCompact.jsx`, `ui/BusinessRating.jsx` | `RatingCompactGuard` |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
-| Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
+| Old price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
 | A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
 | Detail one tap away on the /join pages: a green text row with a caret over a native `<details>` | `join/MoreDetails.jsx` | `JoinStepNumerals`, `JoinFeatures` |
 | The state of one thing in a word (approved, waiting, failed), as a coloured pill: pass a `tone`, never a colour | `ui/StatePill.jsx` (colours: `lib/dashboard-status-classes.js`) | ESLint `design-system/no-html-status-pill` |
@@ -140,7 +140,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
 | City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
-| How many ratings gave each number of stars, 5★ first | `ui/RatingDistribution.jsx` | — |
+| Ratings per number of stars, 5★ first | `ui/RatingDistribution.jsx` | — |
 | The phone's floating white shape | `ui/FloatingShadow.jsx` | — |
 | The city of an earlier visit offered in a city button (window; «חיפה», one tap applies it) | `LocationQuickActions.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
@@ -162,9 +162,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
 | A product's photo (square, or the `ratio` you pass), or its initial on a light tint when there is no photo or it fails (product row and product photo on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
 | Landing for an email «unsubscribe» link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |
-| Admin line about another business with the same phone / email / site / social — the create form's duplicate list and the edit page's matches panel | `admin/AdminMatchLine.jsx` | — |
+| Admin line about another business with the same phone / email / site / social (create and edit) | `admin/AdminMatchLine.jsx` | — |
 | Admin panel that mints + copies a signed 14-day link for a draft | `admin/AdminLinkPanel.jsx` | `AdminClaimLink` (+ `scripts/checks/clone-ratchet.sh` for copies) |
-| AI suggestion button + editable preview that hands text to a field (product description, review reply) | `AiTextSuggest.jsx` | — |
+| AI suggestion button + editable preview that hands text to a field | `AiTextSuggest.jsx` | — |
 | Offer page blocks (group buy, bag): pickup time · «איפה ומתי», map · allergens · steps | `offer-detail/PickupLine.jsx` · `offer-detail/WhereSection.jsx` · `offer-detail/AllergenSection.jsx` · `offer-detail/HowSteps.jsx` · `offer-detail/MoreFromBusiness.jsx` | `GroupBuyBagParity` |
 
 **When none fits:** extend the owner with a prop before writing a sibling.
