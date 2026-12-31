@@ -83,10 +83,10 @@ describe("the private thank-you (MEH-4867)", () => {
     expect(screen.queryByTestId("order-thanks-send")).toBeNull();
   });
 
-  it("stands in one row with the review, under one line that tells them apart", () => {
+  it("stands with the review, under one line that tells them apart", () => {
     render(view({ review_url: "https://mehamakor.co.il/he/review/x" }));
     const block = screen.getByTestId("order-thanks");
-    expect(block.textContent).toContain("איך היה? הביקורת מתפרסמת באתר, ואת התודה רואה רק בית העסק.");
+    expect(block.textContent).toContain("הביקורת עוזרת לאחרים לבחור. את התודה רואה רק בית העסק.");
     expect(within(block).getAllByRole("button").map((b) => b.textContent)).toEqual(["לכתוב ביקורת", "לשלוח תודה"]);
     expect(screen.getAllByTestId("order-write-review")).toHaveLength(1);
   });
@@ -96,13 +96,14 @@ describe("the private thank-you (MEH-4867)", () => {
   const filled = (/** @type {HTMLElement} */ b) => /(^|\s)bg-action-primary(\s|$)/.test(b.className);
 
   it.each([
-    ["with a review", { review_url: "https://mehamakor.co.il/he/review/x" }, ["order-write-review"]],
-    ["without one", {}, ["order-again"]],
-  ])("one filled button %s, and «להזמין שוב» stands outside the block", (_name, over, expected) => {
+    ["with a review", { review_url: "https://mehamakor.co.il/he/review/x" }, ["order-write-review"], true],
+    ["without one", {}, ["order-again"], false],
+  ])("one filled button %s; «להזמין שוב» joins the thank-you only under a review", (_name, over, expected, joined) => {
     render(view({ ...again, ...over }));
     const orderAgain = screen.getByTestId("order-again");
-    expect(screen.getByTestId("order-thanks").contains(orderAgain)).toBe(false);
-    const row = [...within(screen.getByTestId("order-thanks")).getAllByRole("button"), orderAgain];
+    expect(screen.getByTestId("order-thanks").contains(orderAgain)).toBe(joined);
+    expect(screen.getAllByTestId("order-again")).toHaveLength(1);
+    const row = [...new Set([...within(screen.getByTestId("order-thanks")).getAllByRole("button"), orderAgain])];
     expect(row.filter(filled).map((b) => b.dataset.testid)).toEqual(expected);
   });
 

@@ -180,23 +180,19 @@ describe("what each status shows", () => {
     expect(screen.queryByTestId("order-code")).toBeNull();
   });
 
-  // 23/12: the two buttons touched each other. 29/12 (Sapir): cancel is a quiet
-  // line of its own under a rule, after the change and not beside it; with
-  // neither there is no empty row.
-  it("cancel sits apart from change, last, and no row is left when neither shows", () => {
+  // 31/12 (Sapir): change and cancel are both quiet lines, one at each end of
+  // the last row, under a rule; with neither there is no empty row.
+  it("change and cancel share the last row as quiet lines, and no row is left when neither shows", () => {
     const { unmount } = show(
       order({ items: [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }] }),
     );
-    const actions = screen.getByTestId("order-actions");
     const last = screen.getByTestId("order-cancel-row");
-    expect(actions.contains(screen.getByTestId("order-change"))).toBe(true);
-    expect(actions.contains(screen.getByTestId("order-cancel"))).toBe(false);
-    expect(last.contains(screen.getByTestId("order-cancel"))).toBe(true);
+    expect(within(last).getAllByRole("button").map((b) => b.dataset.testid)).toEqual(["order-change", "order-cancel"]);
+    for (const b of within(last).getAllByRole("button")) expect(b.className).toMatch(/\bunderline\b/);
     expect(last.className).toMatch(/\bborder-t\b/);
-    expect(actions.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     show(order({ status: "handed", can_cancel: false }));
-    expect(screen.queryByTestId("order-actions")).toBeNull();
+    expect(screen.queryByTestId("order-change")).toBeNull();
     expect(screen.queryByTestId("order-cancel-row")).toBeNull();
   });
 
@@ -488,7 +484,7 @@ describe("acting on the order", () => {
     const onChange = vi.fn();
     show(order({ status: "change_proposed", proposal }), onChange);
     expect(screen.getByTestId("order-headline").textContent).toBe("בית העסק מציע שינוי");
-    expect(screen.getByTestId("order-proposal-pending").textContent).toMatch(/עדיין לא אושרה/);
+    expect(screen.getByTestId("order-proposal-pending").textContent).toMatch(/^אפשר לענות עד .+\. בלי תשובה, ההזמנה תתבטל\.$/);
     expect(screen.getByTestId("order-proposed-time").textContent).toMatch(/^איסוף מוצע:/);
     expect(screen.queryByTestId("order-when")).toBeNull();
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
@@ -845,13 +841,13 @@ describe("until when to cancel", () => {
     expect(screen.getByTestId("order-cancel-until").textContent).not.toMatch(/\d\u00a0\d/);
   });
 
-  it("a proposed change: the line sits in the proposal card, above its cancel, once", () => {
+  it("a proposed change: no second deadline, and its cancel says it is the way to refuse", () => {
     const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null };
     show(order({ status: "change_proposed", proposal, cancel_until: "2026-11-20T07:00:00Z" }));
-    const line = screen.getByTestId("order-cancel-until");
-    expect(screen.getByTestId("order-proposal").contains(line)).toBe(true);
-    expect(line.nextElementSibling).toBe(screen.getByTestId("order-cancel"));
-    expect(line.textContent).toMatch(/^גם אחרי שתאשרו, אפשר לבטל עד /);
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+    const cancel = screen.getByTestId("order-cancel");
+    expect(screen.getByTestId("order-proposal").contains(cancel)).toBe(true);
+    expect(cancel.textContent).toBe("לא מתאים, לבטל את ההזמנה");
   });
 
   it("a confirmed order gets the plain line", () => {

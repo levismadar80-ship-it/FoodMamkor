@@ -9,7 +9,6 @@ import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 // router.push, and the shared (whats-on)/layout.js keeps this screen mounted.
 import { usePathname, useRouter } from "@/i18n/navigation";
 import {
-  ArrowCounterClockwise,
   ArrowRight,
   CalendarBlank,
   Plus,
@@ -731,7 +730,6 @@ function LoadError({ tErr, onRetry }) {
         data-testid="events-retry"
         variant="primary" size="sm" className="mt-6"
       >
-        <ArrowCounterClockwise size={18} />
         {tErr("retry")}
       </Button>
     </div>

@@ -2348,7 +2348,6 @@
       "funded_title": "Price unlocked!",
       "funded_subtitle": "The group reached its goal! To arrange your order, contact {name}",
       "cancelled": "This group buy was cancelled.",
-      "owner_page": "Go to {name}'s page",
       "fulfilled": "Group buy completed",
       "by_producer": "by {name}",
       "unit_suffix": "/ {unit}",
@@ -14503,7 +14502,7 @@
     "no_show_ask": "The business marked that you didn't come to receive the order.",
     "thanks": {
       "ask": "Enjoyed it? You can send a thank-you that only the business sees.",
-      "ask_both": "How was it? A review is published on the site. Only the business sees a thank-you.",
+      "ask_both": "A review helps others choose. Only the business sees a thank-you.",
       "send": "Send a thank-you",
       "sent": "Your thank-you was sent to the business"
     },
@@ -14580,6 +14579,8 @@
     },
     "when_shipping": "Nationwide shipping: the parcel goes out on {day}",
     "requested_shipping": "You asked for nationwide shipping. The parcel goes out on {day}",
+    "proposal_until": "You can answer until {deadline}. Without an answer, the order is cancelled.",
+    "cancel_not_fit": "It doesn't work for me, cancel the order",
     "proposal_pending": "The business's proposal isn't accepted yet. If it works for you, tap “Works for me”.",
     "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
     "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
@@ -14591,8 +14592,7 @@
     "cancelled_by_business": "The business cancelled the order",
     "day_at": "{day} at {time}",
     "cant_come": "You wrote that you can't come, and we told the business. You can contact it to arrange another time.",
-    "return_terms": "Even after you receive the order, you can cancel the purchase of a packaged product that keeps, by writing to the business, up to 14 days after you receive the product or the written order details, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if the purchase included a conversation with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered.",
-    "cancel_until_after_accept": "You can still cancel after you accept, until {cutoff}."
+    "return_terms": "Even after you receive the order, you can cancel the purchase of a packaged product that keeps, by writing to the business, up to 14 days after you receive the product or the written order details, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if the purchase included a conversation with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered."
   },
   "order_again": {
     "button": "Order again",
