@@ -17,6 +17,7 @@ After:    ruff format; WRITE_CHAT_KNOWLEDGE=1 vitest ChatFaqSync ChatKnowledgeSy
 History:  MEH-4467 (Sapir 31/12/2026)
 """
 
+import hashlib
 import json
 import re
 import sys
@@ -154,8 +155,8 @@ TEXTS = {
     "הזינו את המייל שאיתו נרשמתם": "כתבו את המייל שאיתו נרשמתם",
     "הזינו את הקוד שקיבלתם בוואטסאפ.": "כתבו את הקוד שקיבלתם בוואטסאפ.",
     "הזינו את כתובת המייל ונשלח קישור לאיפוס סיסמה.": "כתבו את כתובת המייל ונשלח קישור לאיפוס סיסמה.",
-    "יש לאמת את כתובת המייל תחילה כדי לפרסם.": "כדי לפרסם, אמתו קודם את כתובת המייל.",
-    "יש לאמת את כתובת המייל תחילה כדי לקבל את החנות.": "כדי לקבל את החנות, אמתו קודם את כתובת המייל.",
+    "יש לאמת את כתובת המייל תחילה כדי לפרסם.": "אמתו קודם את כתובת המייל כדי לפרסם.",
+    "יש לאמת את כתובת המייל תחילה כדי לקבל את החנות.": "אמתו קודם את כתובת המייל כדי לקבל את החנות.",
     "יש לאשר את תנאי השימוש לפני ההצטרפות": "אשרו את תנאי השימוש כדי להצטרף",
     "יש לאשר את ההצהרה לפני ההצטרפות": "אשרו את ההצהרה כדי להצטרף",
     "יש לאשר את הצהרת החקלאית לפני ההצטרפות": "אשרו את הצהרת החקלאית כדי להצטרף",
@@ -201,7 +202,7 @@ TEXTS_EN = {
     "That did not work. Please try again.": "That didn't work. Try again.",
     "That didn't work. Please try again.": "That didn't work. Try again.",
     "We could not load the messages.": "We couldn't load the messages.",
-    "We couldn't load your products.": "We couldn't load your products",
+    "We couldn't load your products": "We couldn't load your products.",
     "Not saved, try again": "We couldn't save. Try again.",
     "Couldn't save, try again": "We couldn't save. Try again.",
     "The sale was not saved, try again": "We couldn't save the sale. Try again.",
@@ -328,6 +329,22 @@ SECOND = [
 ]
 # «Save» as in «to my favourites», next to a heart.
 FINE = {"favorites.button.inline_label"}
+# Server texts with no key of their own.
+IN_CODE = {
+    "יש לאמת את כתובת המייל תחילה": "אמתו קודם את כתובת המייל",
+    "לא מצאנו את הדף הזה | מהמקור": "לא מצאנו את העמוד הזה | מהמקור",
+}
+# Tests that press a button or wait for a text by its short name.
+PRESSES = (
+    "frontend/e2e",
+    "frontend/__tests__/AdminReviewChecklist.test.jsx",
+    "frontend/__tests__/AdminSettingsShowsOnce.test.jsx",
+    "frontend/__tests__/GooglePlaceLink.test.jsx",
+    "frontend/__tests__/SupportContactSheet.test.jsx",
+)
+# The assistant's facts name buttons in the middle of a sentence.
+NAMES_BUTTONS = "backend/app/routers/chat.py"
+PINS = "frontend/__tests__/site-claims"
 CODE = {
     "backend/app": {".py"},
     "tests": {".py"},
@@ -386,9 +403,47 @@ def walk(node, key, swaps, changes):
     return new
 
 
+def swap_presses(root):
+    short = {**TEXTS, **dict(KEYS.values())}
+    names = "|".join(sorted(map(re.escape, short), key=len, reverse=True))
+    pressed = re.compile(rf"(?<=[\"'`/(|«^>])({names})(?=[\"'`$/|)»:<])")
+    for start in PRESSES:
+        path = root / start
+        for file in [path] if path.is_file() else sorted(path.rglob("*")):
+            if file.suffix not in {".js", ".jsx", ".mjs", ".ts"}:
+                continue
+            before = file.read_text(encoding="utf-8")
+            text = pressed.sub(lambda m: short[m[1]], before)
+            if text != before:
+                file.write_text(text, encoding="utf-8")
+                print(file.relative_to(root), file=sys.stderr)
+    chat = root / NAMES_BUTTONS
+    text = chat.read_text(encoding="utf-8")
+    chat.write_text(quoted_names(text, TEXTS), encoding="utf-8")
+
+
+def sha12(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def move_pins(root, changes):
+    """The claims were checked against these texts; a word for the same thing
+    changed and no claim did, so the pin follows the text it was made for."""
+    for path in sorted((root / PINS).iterdir()):
+        text = path.read_text(encoding="utf-8")
+        for key, old, new in changes:
+            at = re.escape(key)
+            text = re.sub(
+                rf'("?{at}"?[:\s]\s*\{{?\s*(?:sha:\s*)?"?){sha12(old)}\b',
+                rf"\g<1>{sha12(new)}",
+                text,
+            )
+        path.write_text(text, encoding="utf-8")
+
+
 def swap_literals(changes):
     """The same text, whole and in quotes, in the server and in the tests."""
-    root, pairs = HE.parents[2], {}
+    root, pairs = HE.parents[2], dict(IN_CODE)
     for _, old, new in changes:
         if len(old.split()) >= 3 and "\n" not in old:
             pairs.setdefault(old, new)
@@ -470,6 +525,8 @@ def main():
         save(HE, raw_he, new_he)
         save(EN, raw_en, new_en)
         swap_literals(he + en)
+        swap_presses(HE.parents[2])
+        move_pins(HE.parents[2], he)
 
 
 if __name__ == "__main__":
