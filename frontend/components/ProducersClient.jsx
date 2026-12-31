@@ -1375,7 +1375,9 @@ export default function ProducersClient({
       {/* Content area */}
       {listLoading || products.pending || offers.pending ? (
         // data-route-loader: the footer waits while this shows (MEH-3878), as in page.jsx.
-        <div data-route-loader=""><SkeletonProducerGrid followsView count={8} /></div>
+        // key: without it React turns this very box into the list below, and the rows that
+        // come in above it count as the list jumping (CLS 0.25 on a search with offers).
+        <div key="loading" data-route-loader=""><SkeletonProducerGrid followsView count={8} /></div>
       ) : listFailed ? (
         <ListLoadError message={tLoad("load_failed")} onRetry={retryList} testId="producers-load-error" />
       ) : showFilterEmpty ? (

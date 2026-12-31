@@ -21,6 +21,8 @@ const PRODUCT = {
   producer_id: "00000000-0000-4000-8000-000000000002", producer_name: "מאפייה לבדיקה",
   producer_slug: "tap-check", producer_city: "חיפה", can_add: false, in_stock: true,
 };
+/** A row of offers above the list too: with it the list once counted as jumping (CLS 0.25). */
+const OFFERS = [{ kind: "event", id: "00000000-0000-4000-8000-000000000003", title: "סדנת לחם לבדיקה", producer_name: "מאפייה לבדיקה", city: "חיפה", date: null }];
 const QUERY = "לחם";
 
 /** The list's own request, not the counts of the filter sheet. */
@@ -46,6 +48,7 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
       await page.setViewportSize({ width: 390, height: 760 });
       await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
       await page.route((url) => url.pathname.endsWith("/search/products"), (route) => route.fulfill({ json: [PRODUCT] }));
+      await page.route((url) => url.pathname.endsWith("/search") && url.searchParams.has("offers"), (route) => route.fulfill({ json: { offers: OFFERS } }));
       const first = page.waitForResponse((r) => isList(new URL(r.url())) && r.ok());
       await page.goto(`/producers?q=${encodeURIComponent(QUERY)}${extra}`);
 
