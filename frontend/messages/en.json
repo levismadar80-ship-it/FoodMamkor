@@ -4857,9 +4857,9 @@
           "q": "Why was a WhatsApp message not delivered?",
           "steps": [
             "The list shows WhatsApp messages the site sent in the last 7 days that did not arrive.",
-            "“24-hour window closed”: no message came from this number in the last 24 hours, so WhatsApp does not allow a free-form message.",
+            "“24-hour window closed”: no message came from this number in the last 24 hours, so WhatsApp only lets us send it wording it approved in advance.",
             "“Failed”: an error on WhatsApp's side. Details are under “Why it was not delivered”.",
-            "There is no resend here. Get in touch another way."
+            "You can't resend from this screen. Get in touch another way, for example by phone or email."
           ]
         },
         "experiences": {
