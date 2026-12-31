@@ -319,7 +319,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         onChange={() => startHumanCheck("signup_import")}
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
-        <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
+        <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={social ? undefined : t("url_hint")}
           placeholder="www.example.co.il" value={url} onChange={(e) => { setSocial(false); setTyped({ url: e.target.value, consentedAt }); }}
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}

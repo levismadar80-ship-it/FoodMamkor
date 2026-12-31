@@ -968,6 +968,24 @@ function RegisterProducerPageBody({ routeKind }) {
     );
   }
 
+  // MEH-3816 (design sweep #59): on a phone the header «כניסה» is hidden and
+  // BottomNav is off on register routes, so an owner who already has an
+  // account had no way to sign in from here. Same words and destination as
+  // /register (RegisterClient.jsx). On the opener and on the account step;
+  // signing in brings her back to the one she left.
+  const loginLine = !submitted && !isUpgrade && (
+    <p className="mt-6 text-center text-sm text-fg-muted" data-testid="register-producer-login">
+      {t("auth.register.consumer.have_account")}{" "}
+      <Link
+        href={`/login?redirect=${encodeURIComponent(formShown && !routeIsOrganizer ? FORM_PATH : routePath)}`}
+        data-testid="register-producer-login-link"
+        className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        {t("auth.register.consumer.login_link")}
+      </Link>
+    </p>
+  );
+
   if (!formShown && !submitted) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
@@ -978,6 +996,7 @@ function RegisterProducerPageBody({ routeKind }) {
           <ImportOpener screen={importScreen} goTo={goToImport}
             typed={importTyped} setTyped={setImportTyped} read={importRead} setRead={setImportRead}
             onApply={applyImport} onSkip={closeOpener} />
+          {importScreen === "choose" && loginLine}
         </div>
       </div>
     );
@@ -1118,22 +1137,7 @@ function RegisterProducerPageBody({ routeKind }) {
           />
         )}
 
-        {/* MEH-3816 (design sweep #59): on a phone the header «כניסה» is
-            hidden and BottomNav is off on register routes, so an owner who
-            already has an account had no way to sign in from here. Same
-            words and destination as /register (RegisterClient.jsx). */}
-        {step === STEP.ACCOUNT && !submitted && !isUpgrade && (
-          <p className="mt-6 text-center text-sm text-fg-muted" data-testid="register-producer-login">
-            {t("auth.register.consumer.have_account")}{" "}
-            <Link
-              href={`/login?redirect=${encodeURIComponent(routeIsOrganizer ? routePath : FORM_PATH)}`}
-              data-testid="register-producer-login-link"
-              className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {t("auth.register.consumer.login_link")}
-            </Link>
-          </p>
-        )}
+        {step === STEP.ACCOUNT && loginLine}
 
         {/* Step 2: Business basics */}
         {step === STEP.DETAILS && (

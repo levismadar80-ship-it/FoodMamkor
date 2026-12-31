@@ -307,6 +307,8 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     const door = screen.getByTestId("register-preflight-organizer-link");
     expect(door.tagName).toBe("A");
     expect(door.getAttribute("href")).toBe("/register/organizer");
+    // An owner with an account can sign in from here, and comes back to the list.
+    expect(screen.getByTestId("register-producer-login-link").getAttribute("href")).toBe(`/login?redirect=${encodeURIComponent("/register/producer")}`);
     expect(screen.queryByText(`${K}.preflight.organizer_entry`)).toBeNull();
   });
 

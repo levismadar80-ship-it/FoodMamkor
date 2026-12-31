@@ -119,6 +119,8 @@ describe("ImportOpener — an Instagram or Facebook address (Sapir 31/12)", () =
     fireEvent.click(screen.getByTestId("import-scan"));
     expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByTestId("import-social").textContent).toContain("social_link");
+    // The hint says the same thing, so it gives way to the message.
+    expect(screen.queryByText(/url_hint/)).toBeNull();
     fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
     expect(screen.queryByTestId("import-social")).toBeNull();
   });
