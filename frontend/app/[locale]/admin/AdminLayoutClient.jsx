@@ -309,13 +309,12 @@ function AdminShell({ children }) {
       {/* MEH-4318: light sidebar in the site's own palette, like the owner
           dashboard's nav (was dark green, the last dark panel on the site).
           RTL, so it's on the right. */}
-      <aside className="hidden md:flex fixed top-16 start-0 bottom-0 w-64 bg-surface-card border-e border-border text-text flex-col z-40">
+      <aside className="hidden md:flex fixed top-16 start-0 bottom-0 w-60 bg-surface-card border-e border-border text-text flex-col z-40">
         <div className="px-5 py-6 border-b border-border">
           <p className="font-headline-md text-xl text-text">{t("common.brand_admin")}</p>
           <p className="text-fg-muted text-xs mt-1">{user.name}</p>
         </div>
-        {/* w-64 and px-2: «הופעה ב-Gemini וב-Claude» stays in one line beside a scrollbar too (Sapir 31/12). */}
-        <nav className="flex-1 px-2 py-4 overflow-y-auto">
+        <nav className="flex-1 px-3 py-4 overflow-y-auto">
           {NAV_SECTIONS.map((section) => {
             const items = itemsOf(section);
             const label = (
@@ -414,7 +413,7 @@ function AdminShell({ children }) {
           not <main> — the root layout's <main id="main-content"> already wraps
           every page, and a second main landmark nested in it is an a11y defect
           (one main per document). */}
-      <div data-testid="admin-content" className="flex-1 md:ms-64 min-w-0 p-5 max-md:px-[min(1.25rem,6.5vw)] md:p-8">
+      <div data-testid="admin-content" className="flex-1 md:ms-60 min-w-0 p-5 max-md:px-[min(1.25rem,6.5vw)] md:p-8">
         {children}
         {/* MEH-2533: below md /admin had no way out. The header avatar menu
             is md+ only (Header.jsx UserMenu `hidden md:block`) and BottomNav,

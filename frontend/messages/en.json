@@ -2922,7 +2922,7 @@
         "category_requests": "Category requests",
         "whatsapp_failures": "Undelivered messages",
         "analytics": "Analytics",
-        "ai_visibility": "Gemini and Claude visibility",
+        "ai_visibility": "AI assistant visibility",
         "billing": "Billing",
         "audit_log": "Audit log",
         "emails": "Sent emails",
@@ -4958,9 +4958,9 @@
           ]
         },
         "ai_visibility": {
-          "q": "How do I check whether Gemini and Claude name a business?",
+          "q": "How do I check whether AI assistants name a business?",
           "steps": [
-            "Open “Gemini and Claude visibility” under “More”.",
+            "Open “AI assistant visibility” under “More”.",
             "Paste the addresses of up to 10 businesses (the part after mehamakor.co.il/) and choose how many times to ask each question.",
             "Press “Start test”. It takes about half an hour; refresh the page to see where it stands.",
             "If one of them has reached its limit, the test runs with the other only, and a message says which limit: daily or monthly.",
@@ -5249,7 +5249,7 @@
       "deleted": "Question deleted"
     },
     "ai_visibility": {
-      "title": "Gemini and Claude visibility test",
+      "title": "AI assistant visibility test",
       "intro": "Asks Gemini and Claude up to 10 customer questions about each business, and checks whether it is named. Up to 10 businesses at a time, about half an hour. Only the business owners see the result, on their insights page.",
       "slugs_label": "Business page addresses (the part after mehamakor.co.il/)",
       "slugs_placeholder": "dana, kfar-cheese",
