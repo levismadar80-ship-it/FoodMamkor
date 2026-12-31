@@ -976,6 +976,7 @@ const ALLOWED_BETWEEN = [
   "home-recently-viewed", "home-recent-placeholder",
   "home-whats-on", "home-whats-on-sentinel",
   "home-featured",
+  "home-open-cart", "home-open-cart-room", // the unsent cart, MEH-4069
 ];
 
 export function strangersBetweenGridAndMap(page: Page): Promise<string[]> {
