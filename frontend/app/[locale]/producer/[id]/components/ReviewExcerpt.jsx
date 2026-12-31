@@ -94,7 +94,7 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
         {/* The quote text IS the link's accessible name so AT users hear the
             actual review; the nav purpose is an sr-only suffix instead of an
             aria-label (which would override — and hide — the quote). */}
-        <span className="line-clamp-2" data-testid="review-excerpt-text" lang={hebrewLang(excerpt)}>{keepNumbersWhole(excerpt)}</span>
+        <span className="line-clamp-2" data-testid="review-excerpt-text" lang={hebrewLang(excerpt)}><bdi>{keepNumbersWhole(excerpt)}</bdi></span>
       </span>
       <span className="mt-2 flex items-center gap-1 text-xs text-fg-muted">
         {t("producer.detail.header.excerpt_footer")}

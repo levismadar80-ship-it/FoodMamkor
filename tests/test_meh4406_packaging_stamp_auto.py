@@ -2,9 +2,13 @@
 everything matches (Sapir 14/12/2026, «אוטומטי רק כשהכול תואם»). Anything
 less stays 'pending' for the admin's list (MEH-4254)."""
 
+import pytest
+
 from app.config import settings
+from app.models.email_outbox import EmailOutbox
 from app.models.models import Product
 from app.services import packaging_stamp_auto as auto
+from app.services.admin_digest import DIGEST_KIND
 from conftest import auth_header, make_producer, make_user
 
 BODY = "בד״ץ קהילת חב״ד ליובאוויטש בת חפר"
@@ -99,6 +103,18 @@ def test_a_full_match_is_approved(db, monkeypatch):
     _reads(monkeypatch, _stamp_reading("בהשגחת " + BODY))
     assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is True
     assert _status(db, p) == "approved"
+
+
+@pytest.mark.parametrize(("is_test", "lines"), [(False, 1), (True, 0)])
+def test_only_a_real_business_is_in_the_morning_email(db, monkeypatch, is_test, lines):
+    monkeypatch.setattr(settings, "admin_email", "admin@example.com")
+    p = _pending(db)
+    p.producer.is_test = is_test
+    db.commit()
+    _reads(monkeypatch, _stamp_reading(BODY))
+    assert auto.auto_review_stamp(p.id, STAMP, BODY, NAME) is True
+    waiting = db.query(EmailOutbox).filter(EmailOutbox.kind == DIGEST_KIND)
+    assert waiting.count() == lines
 
 
 def test_after_an_admin_said_no_a_person_looks(client, db, monkeypatch):

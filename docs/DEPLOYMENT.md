@@ -2041,7 +2041,7 @@ disappear without manual intervention.
 
 ### C. Manual backup (any time, locally)
 
-Smadar runs this from her own Git Bash on Windows when she wants a
+Sapir runs this from her own Git Bash on Windows when she wants a
 backup outside the cron schedule (e.g., before a risky deploy).
 
 ```bash
@@ -2147,7 +2147,7 @@ Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 - **Two `DATABASE_URL` forms.** The Railway-internal host
   (`postgres.railway.internal`) only resolves inside Railway's private
   network — it is the value the cron service uses. The public proxy host
-  is the value Smadar uses for local `docker run` tests. Both point at
+  is the value Sapir uses for local `docker run` tests. Both point at
   the same DB; do not mix them up. MEH-408 Phase 3 introduced the
   `DATABASE_URL_PRODUCTION` / `DATABASE_URL_STAGING` env var names to make
   this distinction explicit; see §2.3 "Migration order" for the transition

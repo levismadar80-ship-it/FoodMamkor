@@ -38,8 +38,13 @@ import RequiredNote from "@/components/ui/RequiredNote";
 // the fields and the button name it with the HTML `form` attribute.
 const FORM_ID = "email-change-form";
 
-export default function EmailChangeForm() {
+/** @param {{ children?: import("react").ReactNode, onOpenChange?: (open: boolean) => void }} props
+ *  `children`: the address as it is now. «שינוי» stands on its line, and goes
+ *  under a long one. `onOpenChange`: the page steps its own save button back
+ *  while this form is open, so one filled button shows. */
+export default function EmailChangeForm({ children, onOpenChange }) {
   const t = useTranslations("settings.profile.email_change");
+  const tShort = useTranslations("choice_disclosure");
   const tPw = useTranslations("settings.security.password");
   const tProfile = useTranslations("settings.profile");
   const tMissing = useTranslations("forms.missing");
@@ -54,7 +59,8 @@ export default function EmailChangeForm() {
   const [error, setError] = useState(/** @type {string|null} */ (null));
   const emailRef = useRef(/** @type {HTMLInputElement|null} */ (null));
   const closedRef = useRef(/** @type {HTMLDivElement|null} */ (null));
-  const pendingFocus = useRef(/** @type {"email"|"button"|null} */ (null));
+  const openRef = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const pendingFocus = useRef(/** @type {"email"|"email-link"|"button"|null} */ (null));
   // The bounce banner links to #email-change: open the form in place, as
   // Shopify's «Update» beside the email does, instead of a second click.
   // The page renders this after a skeleton, so the browser's own anchor
@@ -64,21 +70,24 @@ export default function EmailChangeForm() {
       if (globalThis.location.hash !== "#email-change") return;
       setError(null);
       setOpen(true);
-      pendingFocus.current = "email";
+      pendingFocus.current = "email-link";
     };
     fromHash();
     globalThis.addEventListener("hashchange", fromHash);
     return () => globalThis.removeEventListener("hashchange", fromHash);
   }, []);
+  useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
   // Focus follows the form: the new-address field when it opens, the open
   // button when it closes after a save (the submit button is gone by then).
   useEffect(() => {
     // Consume the request only in the state it was made for: on mount the
     // hash asks for "email" while the form is still closed.
     const target = pendingFocus.current;
-    if (target === "email" && open && emailRef.current) {
+    if ((target === "email" || target === "email-link") && open && emailRef.current) {
       pendingFocus.current = null;
-      emailRef.current.scrollIntoView?.({ block: "center" });
+      // Only a link from another page needs a scroll. After a tap on «שינוי»
+      // the form opens where the eyes are, and the page stays put.
+      if (target === "email-link") openRef.current?.scrollIntoView?.({ block: "nearest" });
       emailRef.current.focus();
     } else if (target === "button" && !open) {
       pendingFocus.current = null;
@@ -127,29 +136,35 @@ export default function EmailChangeForm() {
 
   if (!open) {
     return (
-      <div ref={closedRef} id="email-change" className="mt-2 space-y-2" data-testid="email-change">
+      <div ref={closedRef} id="email-change" data-testid="email-change">
         {/* Always mounted, so a screen reader announces the text when it lands. */}
         <div aria-live="polite">
-          {sentTo && <InlineMessage tone="success">{t("sent", { email: sentTo })}</InlineMessage>}
+          {sentTo && <InlineMessage tone="success" className="mt-2">{t("sent", { email: sentTo })}</InlineMessage>}
         </div>
-        <Button
-          variant="outlined"
-          size="sm"
-          aria-expanded={false}
-          onClick={() => {
-            setError(null);
-            setOpen(true);
-            pendingFocus.current = "email";
-          }}
-        >
-          {t("open")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-3">
+          {children}
+          <Button
+            variant="text"
+            size="sm"
+            className="-ms-3 underline underline-offset-4"
+            aria-expanded={false}
+            aria-label={t("open")}
+            onClick={() => {
+              setError(null);
+              setOpen(true);
+              pendingFocus.current = "email";
+            }}
+          >
+            {tShort("change")}
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div id="email-change" className="mt-3 space-y-3" data-testid="email-change">
+    <div ref={openRef} id="email-change" className="scroll-mt-24 space-y-3" data-testid="email-change">
+      {children}
       {createPortal(<form id={FORM_ID} noValidate onSubmit={submit} />, document.body)}
       <RequiredNote />
       <Input

@@ -6,9 +6,9 @@
  * Purpose:  A page's h1 takes its size from what kind of page it is (`kind`), never
  *           from classes written at the call site. Four kinds:
  *             kind="tool"  a working screen: business dashboard, admin,
- *                          account. headline-md size (24px), Frank Ruhl 900.
+ *                          account. headline-md size (24px), bold.
  *             kind="page"  a public content or landing page. headline-lg,
- *                          Frank Ruhl 900, 32px.
+ *                          bold, 32px.
  *             kind="card"  the name of a business on its own page: 24px on a
  *                          phone, beside the logo in the card; 32px from md
  *                          and 48px from lg, where it lies on the photo.

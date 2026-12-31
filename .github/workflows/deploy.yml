@@ -76,8 +76,8 @@ concurrency:
 # job here needs write scope on the GitHub side, so we don't widen.
 permissions:
   contents: read
-  # F2: dorny/paths-filter@v3 calls the PR Files API on pull_request
-  # events (same justification as pr-checks.yml). Read-only — no write scope.
+  # F2: was for dorny/paths-filter; since MEH-4467 it compares in git and does
+  # not call the PR Files API (as in pr-checks.yml). Read-only — no write scope.
   pull-requests: read
 
 jobs:
@@ -100,10 +100,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2  # MEH-4467: step `base` reads the merge commit's first parent
           persist-credentials: true  # paths-filter fetches the base commit on push events
+      # MEH-4467: on a PR, list its files from the checkout, not from GitHub's
+      # API. The API read broke off mid-page («other side closed», 30/12) and
+      # turned a whole batch red. HEAD is the merge commit, so its first parent
+      # is the base this PR is measured against; same list as the API gives.
+      - name: Base commit of this PR
+        id: base
+        if: github.event_name == 'pull_request'
+        run: echo "sha=$(git rev-parse --verify 'HEAD^1')" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
+          # empty on a PR = compare in git, no network
+          token: ${{ github.event_name != 'pull_request' && github.token || '' }}
+          base: ${{ steps.base.outputs.sha }}
           filters: |
             frontend:
               - 'frontend/**'

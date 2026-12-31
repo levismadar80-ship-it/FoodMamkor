@@ -39,6 +39,7 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
+from app.services.count_start import counted  # MEH-4467
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import (  # MEH-3999
     attach_home_pickup,
@@ -278,6 +279,7 @@ def dashboard(
         .filter(
             ProducerWhatsAppClick.producer_id == producer.id,
             ProducerWhatsAppClick.clicked_at >= week_ago,
+            counted(ProducerWhatsAppClick.clicked_at),
         )
         .scalar()
         or 0

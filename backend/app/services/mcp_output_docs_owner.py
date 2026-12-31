@@ -962,7 +962,7 @@ _UPDATE: Docs = {
 }
 _VIDEO: Docs = {
     "on_page": "The video on the page now; null = none.",
-    "waiting_for_check": "One that waits for Mehamakor's check; null = none.",
+    "waiting_for_check": "One sent before 30/12/2026 that still waits for a check; null = none.",
     "returned_because": "Why the last one was returned (Hebrew); null = it was not.",
     "stopped_working": "True: the video on the page no longer plays.",
 }
@@ -1027,10 +1027,10 @@ OUTPUT_DOCS.update(
             **_PAGE_WRITE_ENVELOPE,
             **_CONTENT_STATES,
             **_SETUP_EFFECT,
-            "will_apply.url": "The video it will send.",
+            "will_apply.url": "The video it will put on the page.",
             "will_apply.remove": "True: takes the video off.",
             **_under("before.", _VIDEO),
-            "after.url": "The video that will wait for a check.",
+            "after.url": "The video that will be on the page.",
             "after.remove": "True: no video.",
             "video": "The page video as saved.",
             **_under("video.", _VIDEO),
