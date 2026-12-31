@@ -585,7 +585,7 @@ def _about(producer: Any) -> str | None:
     return (short or public_text(producer, producer.description) or "")[:400] or None
 
 
-def _stated(own: int | None, fallback: int | None) -> int | None:
+def _own_or_site_days(own: int | None, fallback: int | None) -> int | None:
     return fallback if own is None else own
 
 
@@ -665,7 +665,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
             ),  # MEH-4147
             "orders_on_the_site": takes_site_orders,
             # MEH-4145: the page's «מזמינים לפחות X ימים מראש»; None = not stated.
-            "days_ahead_to_order": _stated(
+            "days_ahead_to_order": _own_or_site_days(
                 getattr(producer, "order_lead_days", None), site_order_days
             ),
         },
