@@ -10,7 +10,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const date = vars?.date ?? "";
-    const count = vars?.count ?? "";
     const map = {
       "expiry.valid_until": `בתוקף עד ${date}`,
       "expiry.near_expiry": "פג בקרוב",

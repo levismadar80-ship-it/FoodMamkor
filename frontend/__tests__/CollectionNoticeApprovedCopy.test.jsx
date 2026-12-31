@@ -18,7 +18,7 @@
  * which the verbatim assertion rejects — so a green here has one cause.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, act } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -174,7 +174,6 @@ function expectNotice(testId, expectedLine) {
 }
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 

@@ -10,7 +10,7 @@
  * exist and the banner never re-opens once answered, so every case below fails.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import CookieBanner from "@/components/CookieBanner";
 import { openCookieSettings } from "@/lib/cookie-consent";
 
@@ -40,7 +40,6 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  cleanup();
   Object.defineProperty(window, "location", { configurable: true, value: realLocation });
   localStorage.clear();
 });

@@ -157,7 +157,7 @@ describe("RescueList filters", () => {
     fireEvent.click(await screen.findByTestId("header-filters-button"));
     const panel = await screen.findByTestId("rescue-filters-sheet");
     expect(screen.getByRole("dialog", { name: he.filters.sheet.title })).toContainElement(panel);
-    expect(within(panel).queryByTestId("rescue-filters-kosher")).not.toBeNull();
+    expect(within(panel).getByTestId("rescue-filters-kosher")).not.toBeNull();
     expect(within(panel).queryByTestId("rescue-filters-vegan")).toBeNull();
     // The kinds are on the row only, and only those a bag has.
     expect(within(panel).queryByTestId("rescue-filters-bakery")).toBeNull();

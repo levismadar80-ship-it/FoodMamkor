@@ -44,7 +44,7 @@ describe("badge that names a category uses the category glyph (MEH-4356)", () =>
     );
   });
 
-  for (const { key, slug, cert } of named.filter((n) => !n.cert)) {
+  for (const { key, slug } of named.filter((n) => !n.cert)) {
     it(`${key} shows the «${slug}» category glyph`, () => {
       const Glyph = CATEGORY_GLYPHS[slug];
       expect(Glyph, `no category glyph for ${slug}`).toBeTruthy();

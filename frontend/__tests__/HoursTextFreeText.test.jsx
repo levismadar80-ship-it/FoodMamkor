@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 
 // MEH-2604 — free-text hours (the location form's own example is Hebrew:
 // «למשל: ימים א׳–ה׳, 9:00–17:00») must reach the producer page, and every

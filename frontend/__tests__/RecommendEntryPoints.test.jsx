@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 /**
  * MEH-2827 PR 4 — /recommend is reachable from more than the footer.
@@ -64,7 +64,6 @@ import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
 const LABEL = "המליצו על בית עסק";
 
 afterEach(() => {
-  cleanup();
   window.history.replaceState({}, "", "/");
 });
 

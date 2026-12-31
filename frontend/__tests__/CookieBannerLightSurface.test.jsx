@@ -7,7 +7,7 @@
  * DISCRIMINATION: on the previous banner every case below fails.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import CookieBanner from "@/components/CookieBanner";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -23,7 +23,6 @@ vi.mock("next-intl", () => {
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 
