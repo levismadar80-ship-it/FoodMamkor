@@ -807,7 +807,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend": { shell: "desktop", why: "desktop legend panel (MapPane.jsx hidden lg:block, MEH-979)" },
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
-  "map-sort-select": { shell: "desktop", why: "the desktop list header; the phone's is map-sort-select-sheet, first in the «סינון» sheet, outside the shell (MEH-3080)" },
+  "map-sort-select": { shell: "desktop", why: "the desktop list header; the phone's is map-sort-select-sheet, in the bottom sheet's own line (Sapir 31/12)" },
   "map-matching-list": { shell: "desktop", why: "the way back to the list; the phone has it as the two list pictures of list-view-switch" },
   "map-desktop-row": { shell: "desktop", why: "the one-row bar's container (categories); the phone's is map-service-row" },
   // mobile

@@ -486,7 +486,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // It is a trigger now. The request is in-context, never on page load
   // (Lighthouse geolocation-on-start), and every failure names the manual way.
   const handleSortChange = useCallback(
-    async (value, closeSheet) => {
+    async (value) => {
       if (value !== "nearest" || userLoc) {
         setSortBy(value);
         return;
@@ -513,7 +513,6 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
         // so offer it — the same fallback handleGpsClick uses.
         // The sheet closes first: two open dialogs would fight over focus.
         if (fix.error === "denied") {
-          closeSheet?.();
           setGeoDenied(true);
           setLocationModalOpen(true);
         }
@@ -527,11 +526,10 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
     [userLoc, t]
   );
 
-  // The /producers sort (DiscoverySort): beside the count on desktop, at the
-  // top of «סינון» on the phone shell, as on /producers (MEH-3080).
-  const renderSort = (testId, inSheet = false, closeSheet = undefined) => (
-    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort}
-      onChange={(value) => handleSortChange(value, closeSheet)} distanceValue="nearest"
+  // The /producers sort (DiscoverySort), beside the count in both shells.
+  const renderSort = (testId) => hasOrder(sortedProducers.length, [feed.loading, geoSortPending]) && (
+    <DiscoverySort testId={testId} value={effectiveSort}
+      onChange={handleSortChange} distanceValue="nearest"
       ratingEnabled={ratingSortEnabled} pending={geoSortPending}
       className="-my-2.5" textClassName="text-sm" />
   );
@@ -785,7 +783,6 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
       whenOn={Boolean(discovery.orderDate)}
       whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
         onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
-      sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
       // On a phone the sheet carries the way back, except in the states that
       // give its line to a message.
@@ -1099,7 +1096,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              {hasOrder(sortedProducers.length, [feed.loading, geoSortPending]) && renderSort("map-sort-select")}
+              {renderSort("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin
@@ -1207,6 +1204,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
             empty "0" state before the first /producers response lands. */}
         <MapBottomSheet
           listHref={switchListHref}
+          sort={renderSort("map-sort-select-sheet")}
           snap={hints.sheetSnap}
           onSnapChange={hints.setSheetSnap}
           // MEH-2639: in the city-zero state the row below the count is the

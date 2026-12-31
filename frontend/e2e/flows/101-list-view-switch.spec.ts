@@ -4,7 +4,8 @@ import { fingerDrag } from "./_real-touch";
 
 /**
  * MEH-4467 (Sapir 28/12/2026): on a phone the line above a list of businesses
- * chooses two cards in a row, one large card, or the map.
+ * chooses two cards in a row or one large card, with one button (31/12); the
+ * map is the bottom bar's.
  * WHAT IT CHECKS, in a real layout (BusinessListBar.test.jsx has the logic):
  *  1. The choice is painted on the first frame of the next page: a list that
  *     starts with two and turns into one would move under the finger.
@@ -28,7 +29,7 @@ test.beforeEach(async ({ page }, info) => {
 
 test("the large card is kept from the list to home, from the first paint", async ({ page }) => {
   await page.goto("/producers");
-  const large = page.locator('[data-view-option="large"]');
+  const large = page.getByTestId("list-view-toggle");
   await hydrated(large, "large view button");
   expect(await columns(page, "producers-grid")).toBe(2);
   await large.click();
@@ -49,9 +50,9 @@ test("one «מפה» stays at hand once the line has scrolled away, and Back ret
   await page.goto("/producers");
   const bar = page.getByTestId("bottom-nav");
   const atHand = bar.getByRole("link", { name: "מפה" });
-  await hydrated(page.getByTestId("list-view-map"), "map link");
+  await hydrated(page.getByTestId("list-view-toggle"), "view button");
   await page.evaluate(() => window.scrollTo(0, 1200));
-  await expect(page.getByTestId("list-view-map")).not.toBeInViewport();
+  await expect(page.getByTestId("list-view-switch")).not.toBeInViewport();
   await expect(page.getByTestId("producers-map-link")).toBeHidden(); // the wide screens' button
   await expect(atHand).toBeInViewport();
   const before = await page.evaluate(() => window.scrollY);
@@ -62,7 +63,7 @@ test("one «מפה» stays at hand once the line has scrolled away, and Back ret
   await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(120);
   await page.goForward();
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await page.getByTestId("map-bottom-sheet").getByTestId("list-view-toggle").click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
 });
 

@@ -57,8 +57,6 @@ export const NAV_SURFACES = Object.freeze({
   header: "components/Header.jsx",
   /** Desktop avatar dropdown — Header.jsx:569-586 (mounts only when signed in). */
   headerMenu: "components/Header.jsx",
-  /** Phone only: «מפה» in the line above a list of businesses (MEH-4467). */
-  listPhone: "components/BusinessListBar.jsx",
   /** Mobile bottom pill's destination tabs — BottomNav.jsx:142-146. */
   bottomNav: "components/BottomNav.jsx",
   /** Mobile account sheet rows — AccountSheet.jsx:129-225. */
@@ -76,7 +74,6 @@ export const NAV_SURFACES = Object.freeze({
 export const NAV_PLATFORMS = Object.freeze({
   header: "desktop",
   headerMenu: "desktop",
-  listPhone: "mobile",
   bottomNav: "mobile",
   accountSheet: "mobile",
 });
@@ -160,12 +157,11 @@ export const NAV_ITEMS = Object.freeze([
     href: "/map",
     surfaces: {
       header: { labelKey: "nav.map", audience: "all", row: true },
-      listPhone: { labelKey: "nav.map", audience: "all" },
       bottomNav: { labelKey: "nav.map", audience: "all" },
     },
     note:
-      "MEH-4467 (Sapir 28/12): on a phone the map is one of the ways to look at a list of businesses, " +
-      "in the line above it (BusinessListBar.jsx), and always a tab of the bottom bar. " +
+      "On a phone the map is always a tab of the bottom bar, and opens the map of the list on screen. " +
+      "A second link in the line above the list (MEH-4467, 28/12) left on 31/12 (Sapir: it was there twice). " +
       "In the desktop header beside the logo since 31/12/2026 (Sapir). In REQUIRED_NAV.",
   },
   // About has one public entry point in Footer, not a primary app tab.

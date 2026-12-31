@@ -26,7 +26,6 @@ import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import OrderDateRow, { initOrderDate } from "@/components/OrderDateRow"; // MEH-4074
 import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import BackToTop from "@/components/BackToTop";
-import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useAnsweredSearch } from "@/lib/use-answered-search";
 import { rowOffWhenNothingFound } from "@/lib/row-off-when-nothing-found";
@@ -48,7 +47,7 @@ import {
 // workflow rules name — /map and /producers are both discovery surfaces and
 // their filter IA should not diverge again.
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
-import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useFiltersOnArrival, useMobileDiscoveryToolbar, useSortOnArrival } from "@/lib/mobile-discovery-toolbar";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
@@ -147,8 +146,6 @@ export default function ProducersClient({
 }) {
   const t = useTranslations("producers");
   const cityLabel = useCityLabel();
-  const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
-  const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
   const tLoad = useTranslations("map.errors"); // shared with /map's list
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
@@ -1024,6 +1021,8 @@ export default function ProducersClient({
     count: activeAttributeCount + Number(Boolean(orderDate)),
     connectedOnServer: true,
   });
+  useFiltersOnArrival("/producers", !listLoading, () => setSheetOpen(true));
+  useSortOnArrival("/producers", !listLoading, handleSortChange);
   const hydrated = useHydrated();
   // Drawn with the list, never after it. Their sort stands in the one «סינון» panel (Sapir 30/12).
   const { products, sortChoice: productSortChoice } = useSearchProductsByPrice(searchQ, chips);
@@ -1039,8 +1038,8 @@ export default function ProducersClient({
   // MEH-4821: only beside the count (from lg): in the «סינון» sheet nothing moves under a tap.
   const shownCount = hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal;
   const sortable = hasOrder(shownCount, [!showGrid, geoSortPending]);
-  const renderSort = (testId, inSheet = false) => (
-    <DiscoverySort testId={testId} inSheet={inSheet} besideProducts={Boolean(productSortChoice)} value={effectiveSort} onChange={handleSortChange}
+  const renderSort = (testId) => (
+    <DiscoverySort testId={testId} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
   );
   // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
@@ -1248,9 +1247,9 @@ export default function ProducersClient({
           the row past the viewport at 200% text (WCAG 1.4.4, 44-text-scale;
           same as /map ServiceChipRow). */}
       {/* On phones the search and category rows pin directly below Header;
-          the count line and the cards scroll under them. Wider screens keep the
-          same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
-      <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-[transform,opacity] max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full max-md:data-[scroll-hidden=true]:opacity-0`} data-testid="producers-sticky-controls">
+          the count line and the cards scroll under them. Pinned at every width
+          and in both directions, as on home (Sapir 26/12 and 31/12). */}
+      <div data-top-bar="always" className={DISCOVERY_PINNED} data-testid="producers-sticky-controls">
       <div
         className={`-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0 ${hiddenRow}`}
         data-testid="producers-filter-bar"
@@ -1268,15 +1267,15 @@ export default function ProducersClient({
             the sticky «סינון» block (at 200% text the two together outgrew the
             phone, 44-text-scale). A plain button with «סינון»'s own chip classes:
             one control, nothing to scroll. me-2 clears the block's -ms-4. */}
-        {matchOn && (
+        {matchOn && match.profile && (
         <Pressable
           type="button"
           onClick={() => match.setOpen(true)}
           aria-haspopup="dialog"
           data-testid="personal-match-chip"
-          className={`shrink-0 me-2 lg:me-0 ${DISCOVERY_CHIP} ${match.profile ? DISCOVERY_CHIP_SELECTED : DISCOVERY_CHIP_IDLE}`}
+          className={`shrink-0 me-2 lg:me-0 ${DISCOVERY_CHIP} ${DISCOVERY_CHIP_SELECTED}`}
         >
-          {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
+          {t("personal_match.edit")}
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
@@ -1292,7 +1291,7 @@ export default function ProducersClient({
             resultCount={listFailed ? null : shownCount}
             optionCounts={optionCounts}
             optionCountsSettled={optionCountsSettled}
-            leading={headerConnected && <><div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>{productSortChoice}</>}
+            leading={headerConnected && productSortChoice}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
@@ -1348,20 +1347,18 @@ export default function ProducersClient({
       {/* One mount of each action, below the pinned rows and, on a search, below
           the product and offer rows, so the count sits on the businesses it counts. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone's
-          sort moves into the sheet. Beside the count the phone has the view
+          sort had moved into the sheet; since 31/12 it stands here again, beside the
+          view switch, because it orders and doesn't narrow. Beside the count the phone has the view
           switch and the map (BusinessListBar.jsx, Sapir 28/12); from md up the
           map floats at the bottom centre. */}
         <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${hiddenRow} ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
-          <BusinessListBar mapHref={mapHref} mapLabel={t("title.map_link")} mapTestId="producers-map-link">
+          <BusinessListBar mapHref={mapHref} mapLabel={t("title.map_link")} mapTestId="producers-map-link" sort={!showFilterEmpty && sortable && renderSort("producers-sort")}>
           <div className={`flex flex-wrap items-center gap-x-2 ${hasWideLine ? "" : "md:hidden"}`} data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
             <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite"
               {...countHeadingProps(counterText)}>
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
-            <div className={headerConnected ? "contents max-lg:hidden" : "contents"}>
-              {!showFilterEmpty && sortable && renderSort("producers-sort")}
-            </div>
           </div>
           </BusinessListBar>
         </div>
@@ -1412,6 +1409,17 @@ export default function ProducersClient({
                   </span>
                 )}
               </div>
+              {/* Sapir 31/12: the quiz is a tool, not a category, so it left the chip row for a
+                  place of its own after the first whole rows of cards: four cards, or six where a row holds three. */}
+              {matchOn && !match.profile && (i === 3 || i === 5) && (
+                <div className={`${i === 3 ? "flex lg:max-xl:hidden" : "hidden lg:max-xl:flex"} col-span-full my-1 items-center gap-3 rounded-2xl border border-border bg-surface p-4`} data-testid="personal-match-offer">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-text">{t("personal_match.title")}</p>
+                    <p className="mt-0.5 text-sm text-fg-muted">{t("personal_match.offer")}</p>
+                  </div>
+                  <Button variant="outlined" size="sm" onClick={() => match.setOpen(true)} aria-haspopup="dialog">{t("personal_match.entry")}</Button>
+                </div>
+              )}
               </Fragment>
             ))}
           </BusinessCardGrid>

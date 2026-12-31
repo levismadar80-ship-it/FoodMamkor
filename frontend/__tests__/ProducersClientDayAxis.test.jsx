@@ -42,6 +42,7 @@ vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{c
 // Enumerated, not a Proxy: a Proxy's getter runs during ProducersClient's
 // import and dereferences the JSX runtime before vitest has initialised it.
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -229,17 +230,23 @@ describe("ProducersClient weekdays from an old link (MEH-1825)", () => {
   });
 });
 
-// MEH-4360 (Sapir 7/12): the «התאמה אישית» chip shows only from 100 published
-// businesses; the count is the server's initialTotal, so it is in the first frame.
-describe("ProducersClient personal-match chip gate", () => {
+// MEH-4360 (Sapir 7/12): «התאמה אישית» shows only from 100 published businesses;
+// the count is the server's initialTotal, so it is in the first frame. MEH-4821
+// (31/12): a line of its own among the cards, and none before the first rows.
+const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `בית עסק ${i}`, category_id: 1, images: [] }));
+describe("ProducersClient personal match gate", () => {
   it.each([
-    [0, false],
-    [29, false],
-    [99, false],
-    [100, true],
-  ])("initialTotal %i -> chip shown: %s", (total, shown) => {
-    render(<ProducersClient {...PROPS} initialTotal={total} />);
-    expect(screen.queryByTestId("personal-match-chip") !== null).toBe(shown);
+    [0, 0, 0],
+    [99, 6, 0],
+    [100, 1, 0],
+    [100, 4, 1],
+    // Two places in the HTML; the page's width shows one of them.
+    [100, 6, 2],
+  ])("initialTotal %i with %i cards -> offers in the HTML: %i", (total, cards, offers) => {
+    localStorage.clear();
+    render(<ProducersClient {...PROPS} initialItems={rows(cards)} initialTotal={total} />);
+    expect(screen.queryAllByTestId("personal-match-offer")).toHaveLength(offers);
+    expect(screen.queryByTestId("personal-match-chip")).toBeNull();
   });
 
   // Saved answers from an earlier visit: below the gate they never reach the

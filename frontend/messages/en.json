@@ -6401,6 +6401,7 @@
       "by_arrangement": "By arrangement"
     },
     "personal_match": {
+      "offer": "Four short questions, and the businesses that suit you come first.",
       "entry": "Personal match",
       "edit": "Edit your match",
       "title": "What suits you?",
@@ -12612,9 +12613,9 @@
     }
   },
   "holiday_pages": {
+    "eve_line": "Eve of {name}: {date}",
     "meta_title": "{name}: {heading}",
     "meta_description": "{tagline}. Local businesses ready for {name}. Contact the business directly for delivery or pickup.",
-    "date_line": "Next {name}: {date}",
     "empty": "No businesses here for {name} yet. In the meantime, see all the businesses on the site.",
     "showing": "Showing {shown} of {total} businesses",
     "breadcrumb_producers": "Businesses",
@@ -12642,12 +12643,13 @@
     "siblings_aria": "More dietary pages",
     "back_to_hub": "All businesses",
     "honesty": "Marked according to the business's own declaration about products in its catalog.",
+    "count_line": "{count, plural, one {# business with {products}} other {# businesses with {products}}}",
     "pages": {
       "vegan": {
+        "products": "vegan products",
         "meta_description": "Local businesses that marked vegan products in their catalog. Marked by the business itself.",
         "meta_description_types": "Local businesses that marked vegan products in their catalog: {types} and more. Marked by the business itself.",
         "intro": "Every business here marked at least one product as vegan. Only some are fully vegan.",
-        "intro_types": "The businesses here offer {types} and more. Each marked at least one product as vegan, and only some are fully vegan.",
         "faq": [
           {
             "question": "Are all products at these businesses vegan?",
@@ -12660,10 +12662,10 @@
         ]
       },
       "vegetarian": {
+        "products": "vegetarian products",
         "meta_description": "Local businesses that marked vegetarian products in their catalog. Marked by the business itself.",
         "meta_description_types": "Local businesses that marked vegetarian products in their catalog: {types} and more. Marked by the business itself.",
         "intro": "Every business here marked at least one product as vegetarian, without meat or fish. A vegan product counts as vegetarian too.",
-        "intro_types": "The businesses here offer {types} and more. Each marked at least one product as vegetarian, without meat or fish. A vegan product counts as vegetarian too.",
         "faq": [
           {
             "question": "What is the difference between vegetarian and vegan here?",
@@ -12676,10 +12678,10 @@
         ]
       },
       "gluten_free": {
+        "products": "gluten-free products",
         "meta_description": "Local businesses that marked gluten-free products in their catalog. Marked by the business itself.",
         "meta_description_types": "Local businesses that marked gluten-free products in their catalog: {types} and more. Marked by the business itself.",
         "intro": "Every business on this page marked at least one product in its catalog as gluten-free.",
-        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as gluten-free.",
         "faq": [
           {
             "question": "Is the kitchen completely gluten-free?",
@@ -12692,10 +12694,10 @@
         ]
       },
       "lactose_free": {
+        "products": "lactose-free products",
         "meta_description": "Local businesses that marked lactose-free products in their catalog. Marked by the business itself.",
         "meta_description_types": "Local businesses that marked lactose-free products in their catalog: {types} and more. Marked by the business itself.",
         "intro": "Every business on this page marked at least one product in its catalog as lactose-free.",
-        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as lactose-free.",
         "faq": [
           {
             "question": "What counts as lactose-free?",
@@ -12708,6 +12710,7 @@
         ]
       },
       "no_added_sugar": {
+        "products": "products with no added sugar",
         "meta_description": "Local businesses that marked products with no added sugar in their catalog: sweets, breads and spreads. Marked by the business itself.",
         "intro": "Every business here marked at least one product as having no added sugar.",
         "faq": [
@@ -13717,10 +13720,12 @@
     "meta_description": "{count, plural, one {One local {category} business in {region_in}. It has its own page with details and a way to get in touch, and you buy directly from it.} other {# local {category} businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.}}",
     "h1": "{category} in {region_in}",
     "count_line": "{count, plural, one {One local business} other {# local businesses}}",
+    "count_line_in": "{count, plural, one {# business {region_in}} other {# businesses {region_in}}}",
     "breadcrumb_producers": "Businesses",
     "chips_same_category": "{category} in other regions",
     "chips_same_region": "More in {region_in}",
     "back_to_hub": "All businesses",
+    "region_names": {"north": "The North", "haifa": "Haifa and the Krayot", "carmel_coast": "Carmel Coast", "sharon": "The Sharon", "hefer_valley": "Hefer Valley", "gush_dan": "Gush Dan", "shfela": "The Shfela", "jerusalem": "Jerusalem area", "south": "The South"},
     "regions": {
       "north": "the North",
       "haifa": "Haifa & the Krayot",

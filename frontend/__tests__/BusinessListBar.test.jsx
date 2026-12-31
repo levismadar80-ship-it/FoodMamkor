@@ -4,7 +4,7 @@
  * and the map links back to the list with its filters.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { within, act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -45,17 +45,17 @@ afterEach(() => {
 describe("the choice of view", () => {
   it("is two in a row until the visitor asks for the large card, and is kept", () => {
     show(<BusinessListBar mapHref="/map">34</BusinessListBar>);
-    expect(option("two")).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(option("large"));
-    expect(option("large")).toHaveAttribute("aria-pressed", "true");
-    expect(option("two")).toHaveAttribute("aria-pressed", "false");
+    const toggle = screen.getByTestId("list-view-toggle");
+    // One button, and its name is what a tap does (Sapir 31/12).
+    expect(toggle).toHaveAccessibleName(he.list_view.large);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName(he.list_view.two);
     expect(root).toHaveAttribute("data-card-view", "large");
     // The next visit: the inline script reads the same key before the first paint.
-    root.removeAttribute("data-card-view");
+    delete root.dataset.cardView;
     runFlagsScript();
     expect(root).toHaveAttribute("data-card-view", "large");
-    fireEvent.click(option("two"));
-    // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
+    fireEvent.click(toggle);
     expect(stored(CARD_VIEW_KEY)).toBeNull();
     expect(root).not.toHaveAttribute("data-card-view");
   });
@@ -69,13 +69,13 @@ describe("the choice of view", () => {
     expect(screen.getByTestId("shelf")).toHaveTextContent("small");
   });
 
-  it("names its buttons in both languages", () => {
+  it("shows one button, named in both languages", () => {
     for (const messages of [he, en]) {
       const { unmount } = show(<BusinessListBar mapHref="/map" />, messages);
-      expect(screen.getByRole("button", { name: messages.list_view.two })).toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
       expect(screen.getByRole("button", { name: messages.list_view.large })).toBeInTheDocument();
-      expect(screen.getByTestId("list-view-map")).toHaveAccessibleName(messages.nav.map);
-      expect(screen.getByTestId("list-view-map")).toHaveAttribute("href", "/map");
+      // The map is «מפה» in the bottom bar and nowhere else on a phone.
+      expect(within(screen.getByTestId("list-view-switch")).queryByRole("link")).toBeNull();
       unmount();
     }
   });
@@ -108,13 +108,10 @@ describe("«מפה» in the bottom bar", () => {
 });
 
 describe("on the map", () => {
-  it("marks the map and links both views to the list", () => {
+  it("links back to the list", () => {
     show(<BusinessListBar listHref="/producers?category=bread" />);
-    expect(screen.getByText(he.nav.map)).toHaveAttribute("aria-current", "page");
-    expect(option("two")).toHaveAttribute("href", "/producers?category=bread");
+    expect(screen.getByRole("link", { name: he.map.applied.list_view })).toHaveAttribute("href", "/producers?category=bread");
     expect(screen.queryByRole("link", { name: he.nav.map })).toBeNull();
-    fireEvent.click(option("large"));
-    expect(root).toHaveAttribute("data-card-view", "large");
   });
 });
 

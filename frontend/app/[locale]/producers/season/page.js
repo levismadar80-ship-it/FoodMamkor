@@ -226,7 +226,6 @@ export default async function SeasonHubPage({ params, searchParams }) {
       {/* The footer link and this H1 are one string, nav.footer.season. */}
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: tNav("season") }]} />
       <PageTitle kind="page">{tNav("season")}</PageTitle>
-      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{t("intro")}</p>
 
       <section className="mt-3" aria-labelledby="season-businesses">
         {/* The page title says the same just above, so it is for screen readers only. */}
@@ -265,7 +264,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         <NextHolidayShelf
           shelf={shelf}
           heading={tH.has(`${nextHoliday.key}.shelf_heading`) ? tH(`${nextHoliday.key}.shelf_heading`) : tH(`${nextHoliday.key}.name`)}
-          dateLine={tP("date_line", { name: tH(`${nextHoliday.key}.name`), date: holidayDate(nextHoliday) })}
+          dateLine={holidayDate(nextHoliday)}
           cta={tH(`${nextHoliday.key}.cta`)}
         />
       )}
