@@ -176,4 +176,19 @@ test.describe("the check itself", () => {
     expect(rounds.ended.said, "the press on send is what finds the session ended").toBe("צריך להתחבר שוב");
     expect(faults(entry, rounds)).toEqual([]);
   });
+
+  test("«#its-test-id last» presses the last choice of a group, whatever it is called", async ({ page }) => {
+    const pressed: string[] = [];
+    await page.exposeFunction("pressed", (hour: string) => pressed.push(hour));
+    let kept = "";
+    const hours = ["14:00", "15:00"].map((hour) => `<button type="button" role="radio" aria-checked="false" onclick="pressed('${hour}')">${hour}</button>`).join("");
+    await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: FORM("none", kept).replace("<main>", `<main><div role="radiogroup" aria-label="שעה" data-testid="hours">${hours}</div>`) }));
+    await page.route("**/api/contact", (route) => {
+      kept = (route.request().postDataJSON() as { message: string }).message;
+      return route.fulfill({ json: {} });
+    });
+    const entry: FormEntry = { file: "self-test", role: "guest", at: "/form-self-test", send: "שליחה", choose: ["#hours last"] };
+    expect(faults(entry, await sendFourWays(page, entry, entry.at))).toEqual([]);
+    expect([...new Set(pressed)]).toEqual(["15:00"]);
+  });
 });
