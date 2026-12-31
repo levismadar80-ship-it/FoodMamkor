@@ -290,7 +290,7 @@ class TestNoShowOnSomeoneElsesOrder:
     def test_a_rival_business_cannot_mark_no_show_and_nothing_moves(
         self, client, db, shop, rescue_on
     ):
-        """403, the order untouched, and the buyer's counter not incremented.
+        """404 (MEH-2949), the order untouched, and the buyer's counter not incremented.
 
         The caller is another APPROVED business's owner, not a consumer: a
         consumer would be refused by a `_require_offer_owner` reduced to a
@@ -393,7 +393,7 @@ class TestReviewSomeoneElsesOrder:
     def test_a_stranger_cannot_review_and_no_row_is_written(
         self, client, db, shop, rescue_on
     ):
-        """403, and no review row exists afterwards.
+        """404 (MEH-2949), and no review row exists afterwards.
 
         The order is `handed`, which is the one state where a review is
         accepted — so without the ownership check this call would write a
@@ -485,7 +485,7 @@ class TestCancelSomeoneElsesOffer:
     def test_a_rival_business_cannot_cancel_the_offer_and_nothing_moves(
         self, client, db, shop, rescue_on, monkeypatch
     ):
-        """403, the offer untouched in every column, the reservation intact.
+        """404 (MEH-2949), the offer untouched in every column, the reservation intact.
 
         The bag is `active` with a live reservation on it, i.e. the state in
         which the owning business's cancel succeeds and mails every buyer —
@@ -556,3 +556,40 @@ class TestCancelSomeoneElsesOffer:
         assert resp.status_code == 401, resp.text
         db.expire_all()
         assert db.get(RescueOffer, offer.id).status == "active"
+
+
+# ---------------------------------------------------------------------------
+# MEH-2949: the business-side order routes, reached by an order id
+# ---------------------------------------------------------------------------
+
+# Each route with the body it sends. A rival business is refused before any
+# status or window check (rescue_writes.require_offer_owner, by_order=True).
+_ORDER_ROUTES = [
+    ("handed", None),
+    ("no-show", None),
+    ("paid", {"paid": True}),
+]
+
+
+class TestOrderRoutesHideWhatExists:
+    @pytest.mark.parametrize(("route", "body"), _ORDER_ROUTES)
+    def test_a_rival_gets_the_same_answer_as_for_no_order(
+        self, client, db, shop, rescue_on, route, body
+    ):
+        """Someone else's order and an id that never existed answer with the
+        same status and the same body, so the answer tells nothing."""
+        offer = _closed_window_offer(db, shop["location"])
+        buyer = make_user(db, email="victim@example.com")
+        db.commit()
+        order = _reserve_directly(db, offer, buyer)
+        rival = auth_header(_another_business(db))
+
+        someone_elses = client.post(
+            f"/rescue/orders/{order.id}/{route}", json=body, headers=rival
+        )
+        never_existed = client.post(
+            f"/rescue/orders/{_ABSENT_ID}/{route}", json=body, headers=rival
+        )
+
+        assert someone_elses.status_code == 404, someone_elses.text
+        assert someone_elses.json() == never_existed.json()

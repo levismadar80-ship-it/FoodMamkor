@@ -40,7 +40,7 @@ def set_paid(
     """Mark or unmark; owner (or admin) only; commits. Idempotent: marking a
     paid order keeps its first time, unmarking an unpaid one is a no-op."""
     order = order_or_404(db, order_id)
-    require_offer_owner(user, order.offer)
+    require_offer_owner(user, order.offer, by_order=True)  # MEH-2949
     # Lock the offer, then the order, and read the status again (MEH-2865, as
     # hand_over): a buyer's cancel in the same instant must not end with a
     # cancelled order stamped paid after its refund email went out.

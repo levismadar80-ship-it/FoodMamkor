@@ -78,7 +78,7 @@ class TestSurpriseBag:
         r = client.post(
             f"/rescue/orders/{order.id}/no-show", headers=auth_header(staff)
         )
-        assert r.status_code == 403
+        assert r.status_code == 404
         db.refresh(order)
         assert order.status == "reserved"
 
@@ -90,13 +90,13 @@ class TestSurpriseBag:
             json={"paid": True},
             headers=auth_header(staff),
         )
-        assert r.status_code == 403
+        assert r.status_code == 404
 
     def test_staff_cannot_cancel_the_bag(self, client, db, shop, rescue_on):
         staff = _staff(db, shop["producer"].id, "bag-staff5@example.com")
         offer, _ = _bag(db, shop)
         r = client.post(f"/rescue/offers/{offer.id}/cancel", headers=auth_header(staff))
-        assert r.status_code == 403
+        assert r.status_code == 404
 
     def test_staff_of_another_business_cannot_hand_over(
         self, client, db, shop, rescue_on
@@ -105,7 +105,7 @@ class TestSurpriseBag:
         staff = _staff(db, other.id, "bag-staff6@example.com")
         _, order = _bag(db, shop)
         r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(staff))
-        assert r.status_code == 403
+        assert r.status_code == 404
         listed = client.get("/producers/me/rescue/orders", headers=auth_header(staff))
         assert listed.status_code == 200
         assert listed.json() == []
@@ -116,7 +116,7 @@ class TestSurpriseBag:
         )
         _, order = _bag(db, shop)
         r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(staff))
-        assert r.status_code == 403
+        assert r.status_code == 404
         listed = client.get("/producers/me/rescue/orders", headers=auth_header(staff))
         assert listed.status_code == 403
 
@@ -134,7 +134,7 @@ class TestSurpriseBag:
         )
         _, order = _bag(db, shop)
         r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(staff))
-        assert r.status_code == 403
+        assert r.status_code == 404
         listed = client.get("/producers/me/rescue/orders", headers=auth_header(staff))
         assert listed.status_code == 403
 
@@ -146,7 +146,7 @@ class TestSurpriseBag:
         shop["owner"].producer_id = None
         db.commit()
         r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(staff))
-        assert r.status_code == 403
+        assert r.status_code == 404
 
     def test_an_admin_still_hands_over(self, client, db, shop, rescue_on):
         admin = make_user(db, role="admin", email="bag-admin@example.com")

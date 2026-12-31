@@ -108,19 +108,24 @@ def owns(user: User, producer_id: UUID) -> bool:
     return bool(user.producer_id) and user.producer_id == producer_id  # type: ignore[return-value]
 
 
-def require_offer_owner(user: User, offer: RescueOffer) -> None:
+def require_offer_owner(
+    user: User, offer: RescueOffer, *, by_order: bool = False
+) -> None:
     """The business that published the offer, or an admin. Admin override is
-    the house IDOR rule (.claude/rules/security.md)."""
+    the house IDOR rule (.claude/rules/security.md). `by_order`: the route was
+    reached by an order id, so the refusal is that route's own «not found»."""
     if user.role == "admin":
         return
     location = offer.location
     if not location or not owns(user, location.producer_id):
-        # MEH-2949: another business's bag answers as one that does not exist,
-        # so its id tells a stranger nothing (the GitHub / OWASP practice).
-        raise _offer_not_found()
+        # MEH-2949: someone else's bag or order answers exactly as one that does
+        # not exist on the same route, so its id tells a stranger nothing (the
+        # GitHub / OWASP practice).
+        raise order_not_found() if by_order else _offer_not_found()
 
 
 def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
+    # Reached only by an order id (POST /rescue/orders/{id}/handed).
     """MEH-4461: the hand-over alone also lets the business's active order
     staff in (`order_access.may_hand_over`). Every other write on a bag keeps
     `require_offer_owner`, which also gives the refusal here its 404 (MEH-2949)."""
@@ -131,7 +136,7 @@ def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
     location = offer.location
     if location and may_hand_over(db, user, location.producer_id, location.id):
         return
-    require_offer_owner(user, offer)
+    require_offer_owner(user, offer, by_order=True)
 
 
 def issue_order(  # noqa: PLR0913 — the lock, the day and what is reserved
@@ -194,16 +199,16 @@ def order_or_404(db: Session, order_id: UUID) -> RescueOrder:
         .first()
     )
     if not order:
-        raise _order_not_found()
+        raise order_not_found()
     return order
 
 
-def _order_not_found() -> HTTPException:
+def order_not_found() -> HTTPException:
     """The one answer for an order that is missing or not the caller's
     (MEH-2949): the same status and body, so it is no existence oracle."""
     return HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
-        detail=api_error_detail("rescue_order_not_found", "ההזמנה לא נמצאה"),
+        detail=api_error_detail("rescueorder_not_found", "ההזמנה לא נמצאה"),
     )
 
 
@@ -619,7 +624,7 @@ def record_no_show(
 ) -> RescueOrder:
     """Mark nobody came, only after `pickup_end`; commits."""
     order = order_or_404(db, order_id)
-    require_offer_owner(user, order.offer)
+    require_offer_owner(user, order.offer, by_order=True)
 
     if order.offer.pickup_end > utc_now():
         raise HTTPException(
@@ -668,7 +673,7 @@ def buyer_cancel(
     order = order_or_404(db, order_id)
     if order.user_id != user.id:
         # MEH-2949: someone else's order answers as a missing one.
-        raise _order_not_found()
+        raise order_not_found()
     if order.status != "reserved":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -713,7 +718,7 @@ def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
     order = order_or_404(db, order_id)
     if order.user_id != user.id:
         # MEH-2949: someone else's order answers as a missing one.
-        raise _order_not_found()
+        raise order_not_found()
     if order.status != "handed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

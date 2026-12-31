@@ -100,9 +100,9 @@ def test_nobody_else_can_mark_it(client, db, shop, rescue_on):
     stranger = make_user(db, email="other-owner@example.com", role="producer")
     stranger.producer_id = other.id
     db.commit()
-    assert _paid(client, stranger, oid).status_code == 403
+    assert _paid(client, stranger, oid).status_code == 404
     assert (
-        _paid(client, buyer, oid).status_code == 403
+        _paid(client, buyer, oid).status_code == 404
     )  # the buyer cannot vouch for herself
     assert (
         client.post(f"/rescue/orders/{oid}/paid", json={"paid": True}).status_code
