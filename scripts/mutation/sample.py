@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import os
 import random
 import re
@@ -35,6 +36,12 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND, FRONTEND = "backend/app/", "frontend/"
 SECONDS_PER_FAULT = 600
+# The site's tests nearest to the file by import. `vitest related` loads the
+# whole graph first: 7 GB and minutes for one file such as lib/errors.js.
+SITE_TESTS = 60
+
+SCRIPT_FILES = (".js", ".jsx", ".mjs", ".ts", ".tsx")
+IMPORTED = re.compile(r"""(?:\bfrom|\bimport|\bimport\(|\bmock\()\s*["']([^"']+)["']""")
 
 PYTHON = [
     (r" == ", " != "),
@@ -198,6 +205,39 @@ def _python_tests(file: str, deep: bool) -> list[str]:
     return sorted(set(re.findall(r"tests/\S+?\.py", listed)))
 
 
+@functools.cache
+def _site_importers() -> dict[str, set[str]]:
+    """file -> the site's files that import, or mock, it (paths under frontend/)."""
+    site = ROOT / FRONTEND
+    listed = _git("ls-files", "--", FRONTEND).splitlines()
+    files = {f.removeprefix(FRONTEND) for f in listed}
+    importers: dict[str, set[str]] = {}
+    for file in files:
+        if not file.endswith(SCRIPT_FILES) or file.startswith("e2e/"):
+            continue
+        for named in IMPORTED.findall((site / file).read_text(encoding="utf-8")):
+            if named.startswith("@/"):
+                path = named[2:]
+            elif named.startswith("."):
+                path = os.path.normpath(os.path.join(os.path.dirname(file), named))
+            else:
+                continue
+            ends = ("", *SCRIPT_FILES, *(f"/index{end}" for end in SCRIPT_FILES))
+            if found := next((path + end for end in ends if path + end in files), None):
+                importers.setdefault(found, set()).add(file)
+    return importers
+
+
+def site_tests(file: str) -> list[str]:
+    """The nearest tests to a file of the site: those that import it, then further."""
+    seen, ring, tests = {file}, {file}, []
+    while ring and len(tests) < SITE_TESTS:
+        ring = {up for f in ring for up in _site_importers().get(f, ())} - seen
+        seen |= ring
+        tests += sorted(f for f in ring if re.search(r"\.test\.\w+$", f))
+    return tests[:SITE_TESTS]
+
+
 def read_pytest(code: int | None, out: str) -> Answer:
     last = re.findall(r"\d+ (?:failed|passed|error)[^\n]* in [^\n]*", out)
     if re.search(r"\b\d+ failed", last[-1] if last else ""):
@@ -224,7 +264,10 @@ def ask_the_tests(file: str) -> Answer:
     """Do the tests of this file see it as it is on the disk now?"""
     if not file.startswith(BACKEND):
         relative = file.removeprefix(FRONTEND)
-        command = ["npx", "vitest", "related", "--run", "--bail", "1", relative]
+        tests = site_tests(relative)
+        if not tests:
+            return Answer("no tests")
+        command = ["npx", "vitest", "run", "--bail", "1", *tests]
         return read_vitest(*_run(command, ROOT / "frontend"))
     direct = _python_tests(file, deep=False)
     answer = Answer("no tests")

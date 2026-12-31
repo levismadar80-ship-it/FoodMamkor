@@ -121,3 +121,9 @@ def test_tests_that_already_fail_make_the_run_void(monkeypatch):
     assert not sample.controls_hold([fault])
     said["result"] = "missed"
     assert sample.controls_hold([fault])
+
+
+def test_the_nearest_tests_of_a_site_file_come_first():
+    assert sample.site_tests("lib/money.js")[0] == "__tests__/money.test.js"
+    assert len(sample.site_tests("lib/errors.js")) == sample.SITE_TESTS
+    assert sample.site_tests("lib/no-such-file.js") == []
