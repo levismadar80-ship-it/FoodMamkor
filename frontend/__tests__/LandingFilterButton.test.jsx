@@ -6,7 +6,7 @@ import he from "@/messages/he.json";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/producers/bread" }));
-vi.mock("@/components/LocationModalLazy", () => ({ default: ({ onSelectCity }) => <span role="option" aria-selected="false" onClick={() => onSelectCity("חיפה")}>עיר</span> }));
+vi.mock("@/components/LocationModalLazy", () => ({ default: ({ onSelectCity }) => <input type="button" value="עיר" onClick={() => onSelectCity("חיפה")} /> }));
 import LandingCityButton from "@/components/landing/LandingCityButton";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
