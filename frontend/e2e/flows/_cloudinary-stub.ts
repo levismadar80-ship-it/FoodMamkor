@@ -166,8 +166,8 @@ export async function freshContext(browser: Browser, options?: BrowserContextOpt
   return ctx;
 }
 
-/** A window that does not fit at 200% text only warns until this day, then it fails the test (MEH-4467). */
-const WINDOW_BIG_TEXT_FAILS_FROM = "2027-01-04";
+/** A window that does not fit at 200% text fails the test from this day on (MEH-4467). */
+const WINDOW_BIG_TEXT_FAILS_FROM = "2026-12-31";
 /** How long the end-of-test check waits for the page of a test that already failed (MEH-4854). */
 const STATE_CHECK_ANSWER_MS = 5000;
 /** The size is held from 375px up, as on the pages (spec 94); a narrower screen only warns. */
