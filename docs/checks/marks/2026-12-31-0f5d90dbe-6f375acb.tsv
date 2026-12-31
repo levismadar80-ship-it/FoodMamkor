@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	שורות כרטיסים: שורה אחת בכל רוחב מסך	look	2	passed	2026-12-31	0f5d90dbe	project-files:audits/found-91-recheck-3112/README.md		10 רוחבים, 320 עד 1440, בית ודף חנות. לא נראו: מדף החג ו«להזמין שוב»
