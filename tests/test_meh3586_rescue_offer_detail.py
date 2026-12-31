@@ -21,6 +21,7 @@ from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401 — fixtures
 from app.config import settings
 from app.models.models import ProducerLocation, RescueTypicalItems
 from app.routers import rescue as rescue_module
+from app.services import rescue_offer_writes
 from app.utils.clock import utc_now
 from app.api_errors import detail_text
 
@@ -103,9 +104,8 @@ def test_yesterdays_bag_is_not_found(client, db, rescue_on, shop, monkeypatch):
     offer = _seed_offer(db, shop["location"])
     # `rescue_on` pinned today in both places; move only the route a day on.
     today = rescue_module.israel_today()
-    monkeypatch.setattr(
-        rescue_module, "israel_today", lambda: today + timedelta(days=1)
-    )
+    for module in (rescue_module, rescue_offer_writes):
+        monkeypatch.setattr(module, "israel_today", lambda: today + timedelta(days=1))
     assert _get(client, offer.id).status_code == 404
 
 

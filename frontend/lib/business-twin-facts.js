@@ -15,7 +15,7 @@
  * History:  MEH-4735 (creation, 22/12/2026).
  */
 import { createTranslator } from "next-intl";
-import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { getOpeningSoonDate, getVacationReturnDate } from "@/lib/producer-format";
 import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";

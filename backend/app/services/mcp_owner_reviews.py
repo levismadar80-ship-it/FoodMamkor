@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ProducerReview
 from app.routers.producer_me_analytics import producer_analytics
-from app.routers.reviews import apply_review_reply
+from app.services.review_public_writes import apply_review_reply
 from app.schemas.reviews import ReviewReplyUpdate
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require

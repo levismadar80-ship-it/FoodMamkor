@@ -46,8 +46,8 @@ READERS = {
     "routers/registrations.py:experience_seller",
     # A buyer, once, in the record after it
     "routers/registrations.py:_place_seller_line",
-    "routers/registrations.py:_queue_experience_visitor_mail",
-    "routers/registrations.py:sign_up_for_event",
+    "services/signup_writes.py:_queue_experience_visitor_mail",
+    "services/signup_writes.py:sign_up_for_event",
     "services/group_buy_join_mails.py:_confirm_join",
     "services/group_buy_join_mails.py:_maybe_notify_funded",
     "services/group_buy_join_mails.py:_notify_late_joiner",

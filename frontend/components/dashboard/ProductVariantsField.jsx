@@ -37,7 +37,7 @@ import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
-import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
+import { costFieldAgorot } from "@/lib/product-cost";
 import { LeftText } from "@/components/dashboard/DiscountLeft";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.

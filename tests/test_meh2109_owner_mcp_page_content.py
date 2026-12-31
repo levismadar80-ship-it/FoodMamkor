@@ -15,7 +15,8 @@ from app.limits import MAX_FAQS, MAX_LIVE_POSTS
 from app.models import Producer
 from app.models.producer_faqs import ProducerFaq
 from app.models.producer_posts import ProducerPost
-from app.routers import producer_posts, producer_video
+from app.services import producer_post_writes
+from app.services import producer_video_owner
 from app.services import approved_edit_moderation
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop
@@ -38,7 +39,7 @@ def s(setup, monkeypatch):  # noqa: F811
     monkeypatch.setattr(approved_edit_moderation, "moderate", moderate)
     setup.alerts = []
     monkeypatch.setattr(
-        producer_posts, "fire_new_post_alert", lambda *a: setup.alerts.append(a)
+        producer_post_writes, "fire_new_post_alert", lambda *a: setup.alerts.append(a)
     )
     return setup
 
@@ -287,7 +288,7 @@ def test_a_video_approved_meanwhile_is_seen_under_the_lock(s):
         {"video_provider": "youtube", "video_id": VIDEO[-11:]},
         synchronize_session=False,
     )
-    producer_video.drop_video(s.db, producer.id)
+    producer_video_owner.drop_video(s.db, producer.id)
     s.db.expire_all()
     assert s.db.get(Producer, producer.id).video_id is None
 
@@ -329,6 +330,6 @@ def test_an_event_organizer_has_no_page_for_these(s):
     s.db.query(Producer).filter_by(id=s.shop.producer.id).update({"kind": "organizer"})
     s.db.commit()
     with pytest.raises(HTTPException):
-        producer_posts.updates_business(s.db, s.shop.owner)
+        producer_post_writes.updates_business(s.db, s.shop.owner)
     assert _error(s.call("save_faq", FAQ))
     assert _error(s.call("publish_update", {"text": "לחם"}))

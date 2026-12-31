@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.rate_limit import limiter
-from app.routers.product_order_business import _own_order_id
+from app.services.order_business_reads import _own_order_id
 from app.schemas.product_order_buy import BusinessOrderOut
 from app.schemas.product_order_edit import OrderEditIn, OrderLateIn
 from app.services.order_access import OrderAccess, require_order_access

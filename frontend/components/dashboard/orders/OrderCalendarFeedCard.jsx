@@ -28,7 +28,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { showErrorToast } from "@/lib/errors";
 import { googleHref, webcalHref } from "@/lib/calendar-links";
 import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { showToast } from "@/lib/toast";
 
 /** @param {{ url: string }} props */

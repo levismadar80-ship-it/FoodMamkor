@@ -17,7 +17,7 @@ A file of its own because producer_me.py does not grow (code-execution §16).
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
@@ -34,38 +34,9 @@ from app.services import approved_edit_moderation  # MEH-4242
 from app.services.edit_conflict import merge_with_newer, rows_of  # MEH-3625
 from app.services.owner_products import replace_variants
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
+from app.services.product_variant_access import _writable_product
 
 router = APIRouter(tags=["product-variants"])
-
-PRODUCT_NOT_FOUND_DETAIL = "מוצר לא נמצא"
-
-
-def _writable_product(db: Session, user: User, product_id: UUID) -> Product:
-    """The product, locked, when the caller owns it or is an admin; else 404.
-
-    404 and not 403 for someone else's product, so an id is not confirmed to
-    exist (the same answer own_product_or_404 gives). A draft is the admin
-    import's until approved (MEH-2312), so only an admin reaches it.
-    """
-    product = (
-        db.query(Product)
-        .filter(Product.id == product_id)
-        .with_for_update(of=Product)
-        .first()
-    )
-    is_admin = user.role == "admin"
-    owns = (
-        product is not None
-        and user.role == "producer"
-        and user.producer_id is not None
-        and product.producer_id == user.producer_id
-        and not product.is_draft
-    )
-    if product is None or not (owns or is_admin):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCT_NOT_FOUND_DETAIL
-        )
-    return product
 
 
 def _check_new_names(

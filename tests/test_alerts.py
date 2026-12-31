@@ -21,7 +21,7 @@ from uuid import uuid4
 from conftest import auth_header, make_producer, make_user, verify_phone
 
 from app.models import AlertLog, Favorite, FavoriteAlert
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 
 # The lengths a browser sends: 65 and 16 bytes in base64url.
@@ -161,7 +161,7 @@ class TestFireAlerts:
             lambda sub, **kw: push_calls.append(sub) or "sent",
         )
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.services.alert_sends.send_template", lambda to, tmpl, test_cause=False: True
         )
 
         producer = make_producer(db, name="Farm FanOut")
@@ -196,7 +196,7 @@ class TestFireAlerts:
             captured["template"] = template
             return True
 
-        monkeypatch.setattr("app.routers.alerts.send_template", fake_send_template)
+        monkeypatch.setattr("app.services.alert_sends.send_template", fake_send_template)
         monkeypatch.setattr(
             "app.services.push.send_push_notification", lambda *a, **k: None
         )
@@ -276,7 +276,7 @@ class TestFireAlerts:
         wa_calls = []
         push_calls = []
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda *a, **k: wa_calls.append(1)
+            "app.services.alert_sends.send_template", lambda *a, **k: wa_calls.append(1)
         )
         monkeypatch.setattr(
             "app.services.push.send_push_notification",
@@ -312,7 +312,7 @@ class TestFireAlerts:
 
         monkeypatch.setattr("app.services.push.send_push_notification", fake_push)
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.services.alert_sends.send_template", lambda to, tmpl, test_cause=False: True
         )
 
         producer = make_producer(db, name="Farm Push")
@@ -338,7 +338,7 @@ class TestFireAlerts:
 
         monkeypatch.setattr("app.services.push.send_push_notification", flaky_push)
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.services.alert_sends.send_template", lambda to, tmpl, test_cause=False: True
         )
 
         producer = make_producer(db, name="Farm Failopen")
@@ -362,7 +362,7 @@ class TestFireAlerts:
             lambda *a, **k: push_calls.append(1) or "sent",
         )
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda *a, **k: wa_calls.append(1)
+            "app.services.alert_sends.send_template", lambda *a, **k: wa_calls.append(1)
         )
 
         producer = make_producer(db, name="Farm Unknown")
@@ -409,7 +409,7 @@ class TestDeliveryAreaTargeting:
 
         monkeypatch.setattr("app.services.push.send_push_notification", fake_push)
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.services.alert_sends.send_template", lambda to, tmpl, test_cause=False: True
         )
         return calls
 

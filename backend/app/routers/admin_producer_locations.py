@@ -27,7 +27,7 @@ from app.rate_limit import limiter
 
 # REUSES: backend/app/routers/producer_me_locations.py — the owner's own
 # writes, called rather than copied (one owner of each rule).
-from app.routers.producer_me_locations import (
+from app.services.location_writes import (
     add_location,
     edit_location,
     locations_of,

@@ -55,7 +55,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/",
 }));
 vi.mock("@phosphor-icons/react", () => ({ EnvelopeSimple: () => null, Leaf: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
 vi.mock("@/lib/password-messages", () => ({ firstFailureMessage: () => "policy" }));

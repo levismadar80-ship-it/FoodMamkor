@@ -52,7 +52,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 const registerHref = () => screen.getByTestId("login-register-link").getAttribute("href");
 

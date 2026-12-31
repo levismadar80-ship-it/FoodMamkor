@@ -107,7 +107,7 @@ def held_alert(db: Session, producer_id: Any) -> ProducerPost | None:
 
 
 def _reach_at(db: Session, post: ProducerPost) -> int:
-    from app.routers.alerts import alert_reach_now
+    from app.services.alert_sends import alert_reach_now
 
     return alert_reach_now(
         db,
@@ -250,7 +250,7 @@ def fire_new_post_alert(
 
 
 def _tell_now(db: Session, producer_id: UUID, content: Any) -> None:
-    from app.routers.alerts import fire_alerts
+    from app.services.alert_sends import fire_alerts
 
     fire_alerts(db, producer_id, "new_post", content)
     # After the send: with no stamp the owner is told nothing, never «nobody».
@@ -269,7 +269,7 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
     """Send the alerts whose morning came, oldest update first. A deleted
     update has no row, so its alert is never sent."""
     from app.models import Producer
-    from app.routers.alerts import fire_alerts
+    from app.services.alert_sends import fire_alerts
 
     moment = now or utc_now()
     due = (

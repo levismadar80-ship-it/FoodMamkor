@@ -107,7 +107,7 @@ vi.mock("@phosphor-icons/react", () => ({
 // pulls CATEGORY_ICONS from here) don't need to be enumerated in the partial
 // phosphor mock above. The open-now chip has no icon entry in chip-icons.js, so
 // it passes through withChipIcons text-only and needs no glyph of its own.
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},

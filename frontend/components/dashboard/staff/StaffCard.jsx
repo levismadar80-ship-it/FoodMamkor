@@ -32,7 +32,7 @@ import OrderScopeSelect from "@/components/dashboard/orders/OrderScopeSelect";
 import { orderGroups, scopeBody, scopeValue } from "@/lib/order-scope";
 import { loadSettings, loadWindows } from "@/lib/product-orders";
 import { isolate } from "@/lib/bidi";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { changeStaffOrders, inviteStaff, listStaff, removeStaff } from "@/lib/staff";
 
 /** The server's Hebrew reason, or our own fallback. */

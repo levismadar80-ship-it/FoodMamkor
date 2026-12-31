@@ -71,7 +71,6 @@
 1	currency-sign	frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx
 1	tz	frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx
 3	currency-sign	frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx
-1	tz	frontend/app/[locale]/producer/[id]/lib/order-status.js
 1	currency-sign	frontend/app/[locale]/producer/[id]/lib/section-nav.js
 2	currency-sign	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx
 2	currency-sign	frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx

@@ -23,7 +23,7 @@ import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
-import { useScopedSearch } from "@/lib/use-scoped-search";
+import { useScopedSearch } from "@/components/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import FilterOption from "@/components/FilterOption";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps

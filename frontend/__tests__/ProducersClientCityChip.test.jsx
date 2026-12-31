@@ -92,7 +92,7 @@ vi.mock("@phosphor-icons/react", () => ({
 // Stub the icon module so the real Phosphor glyphs it maps (category-registry
 // pulls CATEGORY_ICONS from here) don't need to be enumerated in the partial
 // phosphor mock above. City-chip wiring never renders category glyphs.
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},

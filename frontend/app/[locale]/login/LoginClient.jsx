@@ -15,7 +15,7 @@ import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
 import PasskeyLoginButton from "@/components/PasskeyLoginButton"; // MEH-4467
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
 import { carryEmail } from "@/lib/carried-email";
 import { landingPath, safeInternalRedirect } from "@/lib/safe-redirect";

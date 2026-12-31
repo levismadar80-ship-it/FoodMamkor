@@ -42,7 +42,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Producer, User
 from app.models.admin_ops import OutreachLead
-from app.routers.admin_outreach import THANKABLE_STATUS
+from app.services.outreach_leads import THANKABLE_STATUS
 from app.routers.producer_claim import _has_owner
 from app.routers.producer_draft_preview import _ownerless_draft
 from app.routers.producer_owner_invite import _INVITABLE_STATUSES, _email_taken

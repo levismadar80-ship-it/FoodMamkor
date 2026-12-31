@@ -58,7 +58,7 @@ def _capture_fire_alerts(monkeypatch):
     def fake_fire_alerts(db, producer_id, alert_type, content, target_cities=None):
         calls.append({"alert_type": alert_type, "content": content})
 
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", fake_fire_alerts)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", fake_fire_alerts)
     return calls
 
 
@@ -167,7 +167,7 @@ class TestNewRecipeFanOut:
             lambda sub, **kw: pushes.append({"sub": sub, **kw}) or "sent",
         )
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
+            "app.services.alert_sends.send_template", lambda to, tmpl, **kw: True
         )
         return pushes
 

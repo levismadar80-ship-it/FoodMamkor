@@ -29,7 +29,7 @@ import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import IconButton from "@/components/ui/IconButton";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467

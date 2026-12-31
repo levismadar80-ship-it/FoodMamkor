@@ -87,7 +87,7 @@ vi.mock("@phosphor-icons/react", () => ({
 // to the partial mock above (search wiring here doesn't render category glyphs).
 // Category-tint: lib/map-categories.js (imported by ProducersClient for the tint
 // lookup) pulls these named glyphs too, so the strict mock must export them.
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},

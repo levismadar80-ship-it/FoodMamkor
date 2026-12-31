@@ -20,7 +20,7 @@ from app.models import (
     UserPhoneOtpToken,
 )
 from app.routers import producer_me_review
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user, verify_phone
@@ -253,7 +253,7 @@ class TestFireAlertsGate:
     def wa(self, monkeypatch):
         to = []
         monkeypatch.setattr(
-            "app.routers.alerts.send_template",
+            "app.services.alert_sends.send_template",
             lambda phone, tmpl, test_cause=False: to.append(phone) or True,
         )
         monkeypatch.setattr(

@@ -35,6 +35,7 @@ from app import pricing
 from app.models.billing import BusinessBilling
 from app.models.models import RescueOffer, RescueOrder
 from app.routers import rescue as rescue_module
+from app.services import rescue_offer_writes
 from app.schemas.rescue_schedule import RescueScheduleIn, weekday_bit
 from app.services import rescue_schedule as schedule_module
 from app.services.rescue_schedule import publish_due, save_routine, set_skip
@@ -85,7 +86,8 @@ def morning(monkeypatch, rescue_on):
     (09:00 or 10:00 in Israel), so today's and tomorrow's windows are ahead."""
     today = rescue_module.israel_today()
     now = datetime(today.year, today.month, today.day, 7, 0, tzinfo=UTC)
-    monkeypatch.setattr(rescue_module, "utc_now", lambda: now)
+    for module in (rescue_module, rescue_offer_writes):
+        monkeypatch.setattr(module, "utc_now", lambda: now)
     return today
 
 

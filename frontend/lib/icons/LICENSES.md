@@ -1,7 +1,7 @@
 # Category icon licenses & provenance (MEH-683)
 
 The unified category icon family in
-[`frontend/components/CategoryIcons.jsx`](../../components/CategoryIcons.jsx)
+[`frontend/components/icons/CategoryIcons.jsx`](../../components/CategoryIcons.jsx)
 (with `Hive`, `OliveOil` and the Tabler line shell in
 [`frontend/components/icons/FoodGlyphs.jsx`](../../components/icons/FoodGlyphs.jsx),
 shared with the «בעונה» badge since MEH-4356) combines three open-source sources. Every vendored glyph's path data is copied

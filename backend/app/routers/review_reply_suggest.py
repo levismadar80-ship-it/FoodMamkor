@@ -22,10 +22,7 @@ from app.auth import get_current_user
 from app.database import get_db
 from app.models import ProducerReview, User
 from app.rate_limit import limiter
-from app.routers.product_describe import (  # REUSES: per-business daily key
-    DAILY_CAP,
-    _business_key,
-)
+from app.services.ai_helper_limits import DAILY_CAP, _business_key
 from app.schemas.review_reply_suggest import ReviewReplySuggestOut
 from app.services import reply_writer
 

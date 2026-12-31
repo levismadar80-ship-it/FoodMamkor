@@ -32,6 +32,7 @@ from app.services.human_check import require_human  # MEH-4467
 from app.services.listing_delivery_filters import _city_matches
 from app.services.producer_duplicates import phone_key
 from app.utils.clock import utc_now
+from app.services.suggestion_prefix import SECOND_SUGGESTION_PREFIX
 
 log = logging.getLogger(__name__)
 
@@ -50,10 +51,6 @@ EXTRA_LINKS_NOTE = "קישורים נוספים"
 CONTACT_EMAIL_NOTE = "מייל"
 PHOTOS_NOTE = "תמונות"
 
-# Prefix for the line appended to an existing lead's notes when a second
-# person suggests the same business. Hebrew copy per the card's <hebrew_copy>
-# (NOT yet approved by Sapir — flagged in the PR).
-SECOND_SUGGESTION_PREFIX = "המלצה נוספת"
 
 # Ceiling on the notes column, which is unbounded TEXT. `notes` is the one
 # field a public caller can make grow without limit: five suggestions an hour

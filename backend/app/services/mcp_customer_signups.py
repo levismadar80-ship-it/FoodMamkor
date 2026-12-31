@@ -351,7 +351,7 @@ def _booked(status: str, url: str, *, again: bool) -> dict[str, Any]:
 
 def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # Call-time: the routers import the MCP servers' neighbours.
-    from app.routers.registrations import _event_for_signup, sign_up_for_event
+    from app.services.signup_writes import _event_for_signup, sign_up_for_event
     from app.services.registrations import registered_counts
 
     _known(
@@ -406,7 +406,7 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    from app.routers.registrations import (
+    from app.services.signup_writes import (
         _experience_for_signup,
         _experience_places,
         sign_up_for_experience,
@@ -633,7 +633,7 @@ def tool_reserve_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
 def _reserve(
     ctx: Any, offer_id: uuid.UUID, qty: int, before: tuple[int, int]
 ) -> dict[str, Any]:
-    from app.routers.rescue import _offer_for_update, mail_reservation
+    from app.services.rescue_offer_writes import _offer_for_update, mail_reservation
     from app.services.rescue_writes import reserve
 
     db: Session = ctx.db
