@@ -17,12 +17,14 @@ History:  MEH-3506 (creation).
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, Text, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.models.utc_datetime import UtcDateTime
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 # Mirrored by the CHECKs below, the schema and the form's counters
 # (scripts/shared_constants.py). The answer's cap keeps ten answers short
@@ -46,21 +48,23 @@ class ProducerFaq(Base):
         Index("ix_producer_faqs_producer_id", "producer_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    question = Column(Text, nullable=False)
-    answer = Column(Text, nullable=False)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    answer: Mapped[str] = mapped_column(Text, nullable=False)
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
         server_default=text("now()"),
     )
-    created_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )

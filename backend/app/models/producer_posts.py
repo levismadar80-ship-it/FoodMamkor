@@ -17,12 +17,14 @@ History:  MEH-4569 (creation); MEH-4467 (alert_due_at, 30/12/2026).
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, Text, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 # The longest update, in characters. Mirrored by the CHECK below, by the
 # schema (schemas/producer_posts.py) and by the form's counter.
@@ -42,25 +44,27 @@ class ProducerPost(Base):
         Index("ix_producer_posts_expires_at", "expires_at"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    body = Column(Text, nullable=False)
-    image_url = Column(Text, nullable=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Naive UTC, like every other expiry here (utc_now).
-    expires_at = Column(UtcDateTime, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     # MEH-4467: an update posted at night or on a rest day tells its followers
     # at 08:00. due NULL: told at once, or nobody to tell; sent: when its
     # alert was handled (services/producer_posts.py).
-    alert_due_at = Column(UtcDateTime, nullable=True)
-    alert_sent_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(
+    alert_due_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    alert_sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,

@@ -11,12 +11,15 @@ Related:  app/services/holiday_hours.py, app/routers/holiday_hours.py,
 History:  MEH-4568 (creation, 11/12/2026)
 """
 
-from sqlalchemy import Column, ForeignKey, String
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+import uuid
 
 
 class HolidayHoursReminder(Base):
@@ -26,13 +29,17 @@ class HolidayHoursReminder(Base):
 
     __tablename__ = "holiday_hours_reminders"
 
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    season = Column(String(20), nullable=True)
-    sent_at = Column(UtcDateTime, nullable=True)
-    opted_out_at = Column(UtcDateTime, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
-    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    season: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    opted_out_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

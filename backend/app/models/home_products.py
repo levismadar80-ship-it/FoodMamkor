@@ -25,6 +25,10 @@ from sqlalchemy.orm import relationship
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from decimal import Decimal
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 # MEH-587: Recipe + RecipeIngredient removed (chunk 0/4) ahead of the
@@ -45,52 +49,76 @@ class HomeProduct(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    title = Column(String(200), nullable=False)
-    description = Column(Text)
-    photo = Column(Text)  # Cloudinary URL (primary/cover — first of `images`)
-    quantity = Column(String(100))
-    price = Column(Numeric(10, 2))
-    neighborhood = Column(String(100))
-    city = Column(String(100))
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    photo: Mapped[str | None] = mapped_column(
+        Text
+    )  # Cloudinary URL (primary/cover — first of `images`)
+    quantity: Mapped[str | None] = mapped_column(String(100))
+    price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    neighborhood: Mapped[str | None] = mapped_column(String(100))
+    city: Mapped[str | None] = mapped_column(String(100))
     # Private address details (docs/archive/FIXES_V2.md fix 7c) — persisted server-side
     # but NEVER exposed in the public HomeProductOut schema. Only the
     # seller and admin can see these via a future authenticated endpoint.
-    street = Column(String(200), nullable=True)
-    zip_code = Column(String(20), nullable=True)
-    phone = Column(String(20))  # for WhatsApp redirect
-    available_until = Column(UtcDateTime, nullable=True)  # expiry date
-    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
-    is_hidden = Column(
+    street: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    zip_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(20))  # for WhatsApp redirect
+    available_until: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )  # expiry date
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    is_hidden: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )  # auto-hidden by 3 negative ratings
     # --- expanded fields (docs/archive/FIXES_V2.md fix 2) ---
-    category = Column(String(50), nullable=True)  # e.g. "בשר ועוף" / "דגים" / "ירקות"
-    prep_date = Column(Date, nullable=True)  # preparation / harvest date
-    expiry_date = Column(Date, nullable=True)  # expiry date
+    category: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )  # e.g. "בשר ועוף" / "דגים" / "ירקות"
+    prep_date: Mapped[date | None] = mapped_column(
+        Date, nullable=True
+    )  # preparation / harvest date
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # expiry date
     # e.g. "מקרר" / "מקפיא" / "טמפרטורת חדר"
-    storage_type = Column(String(30), nullable=True)
-    allergens = Column(Text, nullable=True)  # "חיטה, ביצים, חלב..."
-    kosher = Column(String(30), nullable=True)  # values: "כשר" / "לא כשר" / "לא ידוע"
-    is_organic = Column(Boolean, nullable=False, default=False, server_default="false")
-    unit = Column(String(30), nullable=True)  # e.g. "ק״ג" / "יח׳" / "ליטר" / "מנות"
-    delivery_method = Column(String(30), nullable=True)  # pickup / delivery / both
-    location_notes = Column(Text, nullable=True)  # "ליד הסופר, כניסה מהחנייה"
+    storage_type: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    allergens: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )  # "חיטה, ביצים, חלב..."
+    kosher: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )  # values: "כשר" / "לא כשר" / "לא ידוע"
+    is_organic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    unit: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )  # e.g. "ק״ג" / "יח׳" / "ליטר" / "מנות"
+    delivery_method: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )  # pickup / delivery / both
+    location_notes: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )  # "ליד הסופר, כניסה מהחנייה"
     # up to 4 photos (Cloudinary URLs)
     images: Column[list[str]] = Column(ARRAY(Text), default=[])
     # AI moderation (see docs/MODERATION.md)
-    moderation_status = Column(
+    moderation_status: Mapped[str | None] = mapped_column(
         String(20), default="APPROVED"
     )  # APPROVED|FLAGGED|REJECTED
-    moderation_reason = Column(Text, nullable=True)
-    moderation_suggestion = Column(Text, nullable=True)
-    created_at = Column(UtcDateTime, default=utc_now)
+    moderation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    moderation_suggestion: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
 
     user = relationship("User")
     ratings = relationship(
@@ -106,23 +134,31 @@ class HomeProduct(UpdatedAt, Base):
 class HomeProductWhatsAppClick(CreatedAt, UpdatedAt, Base):
     __tablename__ = "home_product_whatsapp_clicks"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    home_product_id = Column(
+    home_product_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("home_products.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    clicked_at = Column(UtcDateTime, default=utc_now)
-    rating_sent = Column(Boolean, nullable=False, default=False, server_default="false")
-    rated = Column(Boolean, nullable=False, default=False, server_default="false")
-    rating_token = Column(String(100), unique=True, nullable=True)
+    clicked_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
+    rating_sent: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    rated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    rating_token: Mapped[str | None] = mapped_column(
+        String(100), unique=True, nullable=True
+    )
 
     user = relationship("User")
     home_product = relationship("HomeProduct", back_populates="whatsapp_clicks")
@@ -139,27 +175,29 @@ class HomeProductRating(UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    click_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    click_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("home_product_whatsapp_clicks.id", ondelete="CASCADE"),
         nullable=False,
     )
-    user_id = Column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    home_product_id = Column(
+    home_product_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("home_products.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    stars = Column(Integer, nullable=False)  # 1-5
-    comment = Column(String(100))
-    created_at = Column(UtcDateTime, default=utc_now)
+    stars: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    comment: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=utc_now)
 
     click = relationship("HomeProductWhatsAppClick", back_populates="rating")
     user = relationship("User")

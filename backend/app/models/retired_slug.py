@@ -7,12 +7,15 @@ Moved out of models/models.py on 14/12/2026 (MEH-4443) to keep that file under
 the 1,500-line ratchet; `from app.models.models import RetiredSlug` still works.
 """
 
-from sqlalchemy import Column, ForeignKey, String
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
+import uuid
 
 
 class RetiredSlug(CreatedAt, UpdatedAt, Base):
@@ -38,12 +41,14 @@ class RetiredSlug(CreatedAt, UpdatedAt, Base):
 
     __tablename__ = "retired_slugs"
 
-    slug = Column(String(100), primary_key=True)
-    producer_id = Column(
+    slug: Mapped[str] = mapped_column(String(100), primary_key=True)
+    producer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
-    reason = Column(String(20), nullable=False)  # deleted | renamed
-    retired_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    reason: Mapped[str] = mapped_column(String(20), nullable=False)  # deleted | renamed
+    retired_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )

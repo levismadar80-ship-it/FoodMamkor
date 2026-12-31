@@ -16,12 +16,14 @@ History:   MEH-4422 (creation, 08/12/2026; Sapir: «מאשרת מה שתחליט
 
 import uuid
 
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey
 from sqlalchemy import Index, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 from app.models.utc_datetime import CreatedAt, UpdatedAt
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column
 
 CONNECTION_KINDS = ("sheet", "csv", "mypips", "shopify", "woocommerce")
 CONNECTION_STATUSES = ("active", "paused", "error", "revoked")
@@ -65,36 +67,50 @@ class CatalogConnection(Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    kind = Column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
     # The link as the owner gave it; `source_key` is its normalized form
     # (business_identity.website_key, or the sheet id), used for uniqueness.
-    source_url = Column(Text, nullable=False)
-    source_key = Column(String(300), nullable=False)
-    status = Column(String(20), nullable=False, server_default=text("'active'"))
-    is_primary = Column(Boolean, nullable=False, server_default=text("false"))
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    source_key: Mapped[str] = mapped_column(String(300), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default=text("'active'")
+    )
+    is_primary: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     # Who approved reading this source, and when (the owner, or an admin on the
     # owner's written consent).
-    consent_at = Column(DateTime(timezone=True), nullable=False)
-    consented_by = Column(
+    consent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    consented_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    last_run_at = Column(DateTime(timezone=True), nullable=True)
-    last_ok_at = Column(DateTime(timezone=True), nullable=True)
-    failure_count = Column(Integer, nullable=False, server_default=text("0"))
-    last_error = Column(Text, nullable=True)
-    created_at = Column(
+    last_run_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_ok_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    failure_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
@@ -130,23 +146,37 @@ class CatalogSyncRun(CreatedAt, UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    connection_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    connection_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("catalog_connections.id", ondelete="CASCADE"),
         nullable=False,
     )
-    started_at = Column(
+    started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    finished_at = Column(DateTime(timezone=True), nullable=True)
-    outcome = Column(String(20), nullable=True)
-    items_seen = Column(Integer, nullable=False, server_default=text("0"))
-    items_created = Column(Integer, nullable=False, server_default=text("0"))
-    items_updated = Column(Integer, nullable=False, server_default=text("0"))
-    items_skipped = Column(Integer, nullable=False, server_default=text("0"))
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    outcome: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    items_seen: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    items_created: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    items_updated: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    items_skipped: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
     # More items than the business's product cap: the rest were not imported.
-    truncated = Column(Boolean, nullable=False, server_default=text("false"))
+    truncated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     # sha256 of the normalized snapshot: an unchanged source is not re-applied.
-    snapshot_hash = Column(String(64), nullable=True)
-    error = Column(Text, nullable=True)
+    snapshot_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)

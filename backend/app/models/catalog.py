@@ -41,20 +41,26 @@ from app.data.cities import canonical_city
 from app.database import Base
 from app.market import MARKET
 from app.utils.clock import utc_now
+from datetime import date
+from datetime import datetime
+from decimal import Decimal
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class Product(CreatedAt, UpdatedAt, Base):
     __tablename__ = "products"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    name = Column(String(200), nullable=False)
-    description = Column(Text)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
     # LEGACY(2027-03-31, MEH-2064)
     # MEH-2145: the swap MEH-1857 asked for. That marker pointed at ITSELF
     # because the "MEH-295 follow-up" the line below promised had never been
@@ -71,28 +77,30 @@ class Product(CreatedAt, UpdatedAt, Base):
     #
     # Separate instance from the producer-level price alias MEH-1855 retired
     # (chunk 2, 9849fab1637a) — same class, different column.
-    price_range = Column(String(50))  # legacy: removal tracked in MEH-2064
-    image_url = Column(Text)
-    price_min = Column(Numeric(10, 2), nullable=True)
-    price_max = Column(Numeric(10, 2), nullable=True)
+    price_range: Mapped[str | None] = mapped_column(
+        String(50)
+    )  # legacy: removal tracked in MEH-2064
+    image_url: Mapped[str | None] = mapped_column(Text)
+    price_min: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    price_max: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     # MEH-293: per-product dietary flags. Old producer-level columns
     # (producers.gluten_free / vegan / lactose_free) preserved during the
     # 7-day overlap; reads aggregate `any(p.is_X for p in producer.products)`
     # and the public filter switches to an EXISTS subquery on these.
-    is_gluten_free = Column(
+    is_gluten_free: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    is_vegan = Column(
+    is_vegan: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-1438: vegetarian axis (4th dietary flag). A vegan product is
     # vegetarian by definition, so the public ?vegetarian filter matches
     # `is_vegetarian OR is_vegan` (producer_listing.py) and the aggregation
     # counts is_vegan too — the owner needn't mark both. Mirrors MEH-293.
-    is_vegetarian = Column(
+    is_vegetarian: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    is_lactose_free = Column(
+    is_lactose_free: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-1934: fifth + sixth dietary axes — "ללא סוכר מוסף" / "דל פחמימות".
@@ -101,20 +109,20 @@ class Product(CreatedAt, UpdatedAt, Base):
     # nothing in the catalog implies "no added sugar" or "low carb", so seeding
     # would invent a nutrition claim on the business's behalf. The owner's
     # product form is the only writer.
-    is_no_added_sugar = Column(
+    is_no_added_sugar: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    is_low_carb = Column(
+    is_low_carb: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-2662: owner-declared, optional — free-text ingredient list and
     # allergen codes from the closed list in app/allergens.py. NULL = not
     # filled (the sheet shows nothing), never "contains none".
-    ingredients = Column(Text, nullable=True)
+    ingredients: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-3055: owner order (NULL = never ordered) + group id from
     # producers.product_groups (no FK; cleared by routers/product_organize.py).
-    position = Column(Integer, nullable=True)
-    group_id = Column(String(36), nullable=True)
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    group_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # MEH-3439: «עלול להכיל» — cross-contact codes, same closed list. NULL =
     # not filled, never "no cross-contact". A code in `allergens` is never
@@ -122,16 +130,16 @@ class Product(CreatedAt, UpdatedAt, Base):
     may_contain: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # MEH-3444: «אחסון ותוקף» — owner-declared free text (e.g. «בקירור, עד 10
     # ימים מיום הקנייה»). NULL = not filled, the sheet shows nothing.
-    storage_info = Column(Text, nullable=True)
+    storage_info: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-3442: «איזה דגן?» / «איזה אגוז?» — owner free text naming the source of
     # gluten / tree nuts; kept only while that code is declared (allergens.py).
-    gluten_detail = Column(Text, nullable=True)
-    nuts_detail = Column(Text, nullable=True)
+    gluten_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    nuts_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-3445: «אין במוצר אלרגנים מהרשימה» — the owner's explicit declaration
     # that none of the listed allergens is in the product. Distinct from NULL
     # lists («לא ציין»). Never true while a code is in `allergens` or
     # `may_contain` (schemas/catalog.py, producer_me.update_my_product).
-    no_allergens = Column(
+    no_allergens: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-4254: «על האריזה: בהשגחת X» — the supervising body as PRINTED on the
@@ -139,27 +147,33 @@ class Product(CreatedAt, UpdatedAt, Base):
     # business's kashrut badge (ADR-022) and never the word «כשר» on the page.
     # Public only while packaging_stamp_status = 'approved' (admin, /admin/kashrut);
     # NULL status = nothing submitted. Revision e5b7d9f1a3c6.
-    packaging_supervisor = Column(Text, nullable=True)
-    packaging_stamp_url = Column(Text, nullable=True)
-    packaging_stamp_status = Column(String(10), nullable=True)
+    packaging_supervisor: Mapped[str | None] = mapped_column(Text, nullable=True)
+    packaging_stamp_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    packaging_stamp_status: Mapped[str | None] = mapped_column(
+        String(10), nullable=True
+    )
     # Sale price «במקום X» (Sapir 26/12/2026, revision f6a2c8e4b1d7). The
     # prior price is the regular price above, never a typed one; the rules
     # (30 days at the regular price, at most 30 days of sale) live in
     # app/services/product_sale.py, which also sets price_changed_at.
-    sale_price_agorot = Column(Integer, nullable=True)
+    sale_price_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Or a percent off every size, when the sizes have prices of their own
     # (27/12/2026, revision a5d7f9b1c3e6); a product has one of the two.
-    sale_percent = Column(SmallInteger, nullable=True)
-    sale_started_at = Column(UtcDateTime, nullable=True)
-    sale_ends_at = Column(UtcDateTime, nullable=True)
-    price_changed_at = Column(UtcDateTime, nullable=True)
+    sale_percent: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    sale_started_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    sale_ends_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    price_changed_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # «3 ב-100» (Sapir 26/12/2026, revision d8b2f4a6c0e3): this many for this
     # price; both NULL = no deal. Priced in app/services/product_multi_buy.py.
-    multi_buy_qty = Column(SmallInteger, nullable=True)
-    multi_buy_price_agorot = Column(Integer, nullable=True)
+    multi_buy_qty: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    multi_buy_price_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Or a percent off from a quantity (Sapir 27/12/2026, revision e4c6a8d0b2f5):
     # [{"min_qty": 5, "percent": 10}, …], up to three rising steps; NULL = none.
-    qty_discounts = Column(JSONB(none_as_null=True), nullable=True)
+    qty_discounts: Mapped[Any | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
 
     @property
     def public_packaging_stamp(self) -> Any:
@@ -200,48 +214,48 @@ class Product(CreatedAt, UpdatedAt, Base):
     # is: `price_min == price_max` is an exact price, a real range means the
     # final price is set at confirmation. No second price column, so one owner
     # of what a product costs.
-    price_unit = Column(
+    price_unit: Mapped[str] = mapped_column(
         String(10), default="unit", nullable=False, server_default=text("'unit'")
     )
-    is_orderable = Column(
+    is_orderable: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=False, server_default=text("true")
     )
-    in_stock = Column(
+    in_stock: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=False, server_default=text("true")
     )
     # MEH-3218: an alcoholic drink. Left unset, the name answers (product_alcohol.py).
-    contains_alcohol = Column(
+    contains_alcohol: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # Above 15.5% alcohol: the law has another warning text for it.
-    alcohol_strong = Column(
+    alcohol_strong: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-3618: the days the product is made — a bitmask, Sunday = 1 …
     # Saturday = 64. NULL = every day, as before. Conversions and the order
     # check: services/product_weekdays.py.
-    available_weekdays = Column(SmallInteger, nullable=True)
+    available_weekdays: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     # Daily stock: how many units (in the product's own order unit) can be
     # ordered for one pickup day, counted across all its variants. NULL = no
     # limit. Counting and refusal: services/product_daily_stock.py.
-    daily_limit = Column(SmallInteger, nullable=True)
+    daily_limit: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     # MEH-3932: how many days ahead it must be ordered — the pickup's Israel
     # day is at least today + lead_days. NULL = no product rule (the
     # business's lead_time_hours still applies). services/product_lead_days.py.
-    lead_days = Column(SmallInteger, nullable=True)
+    lead_days: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     # Season dates (26/12/2026): the first and last pickup day it is sold, on
     # the Israel calendar, both included. NULL = no bound on that side. One
     # season at a time, never yearly: a holiday item moves with the Hebrew
     # calendar. After the last day the product leaves every public read by
     # itself; before the first it is shown with its date. The rule:
     # services/product_weekdays.py.
-    available_from = Column(Date, nullable=True)
-    available_until = Column(Date, nullable=True)
+    available_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    available_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     # The fewest units of it one order may ask for, and the step above that
     # («ארוז בשישיות»), counted over all the order's lines of the product.
     # NULL = no rule. Checked for buyers only: services/product_daily_stock.py.
-    min_order_qty = Column(SmallInteger, nullable=True)
-    order_qty_step = Column(SmallInteger, nullable=True)
+    min_order_qty: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    order_qty_step: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     # «מתאים גם»: up to three of the business's own products, in her order,
     # offered in the order sheet beside this one. Ids, not a foreign key: a
     # deleted or hidden product is simply not on the menu that is read against
@@ -253,17 +267,19 @@ class Product(CreatedAt, UpdatedAt, Base):
     # in the country (oil, honey, hard cheese). Off by default: a fresh loaf
     # must never be offered «משלוח לכל הארץ». Read by the order menu and
     # services/product_order_shipping.py.
-    ships = Column(Boolean, default=False, nullable=False, server_default=text("false"))
+    ships: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
     # MEH-3962: what one unit costs the business (materials and packaging, and
     # her own work), agorot, the calculator's split. NULL = not entered; no
     # «נשאר לכם» on an order with such a product. Owner-only (OwnerProductOut).
     # CHECK 0..1,000,000 in revision c6d3c555b20c.
-    cost_materials_agorot = Column(Integer, nullable=True)
-    cost_labour_agorot = Column(Integer, nullable=True)
+    cost_materials_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cost_labour_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # MEH-2312: an imported product lands as a draft. A draft is invisible to
     # every public read (producer page, search, sitemap, counts) until an
     # admin approves it. Owner-created products never set it.
-    is_draft = Column(
+    is_draft: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-3926: the admin hid this product from a live page (wrong, duplicate
@@ -272,7 +288,9 @@ class Product(CreatedAt, UpdatedAt, Base):
     # (Producer.products, search, ordering); the owner still sees it in her
     # dashboard, marked, and cannot show it again herself. Only
     # PUT /admin/producers/{id}/products/{product_id}/hidden sets it.
-    hidden_by_admin_at = Column(DateTime(timezone=True), nullable=True)
+    hidden_by_admin_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     @classmethod
     def on_public_page(cls) -> Any:
@@ -305,14 +323,14 @@ class Product(CreatedAt, UpdatedAt, Base):
     # MEH-2312: the source store's image URL, kept for a future image import
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.
-    source_image_url = Column(Text, nullable=True)
+    source_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-3977: «מבית» — the business on the site that makes this product,
     # when a shop sells someone else's (Pri Teva's eggs come from Ilan
     # Halulan). Picked from businesses, never free text. NULL = the business
     # makes it itself, or nobody said. SET NULL: the source leaving the site
     # never takes the shop's product with it. Shown only while the source is
     # a live business (services/product_source.py).
-    source_producer_id = Column(
+    source_producer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
@@ -321,26 +339,28 @@ class Product(CreatedAt, UpdatedAt, Base):
     # MEH-4422 (ADR-044 §7): where a synced product came from. All NULL for a
     # product the owner typed. SET NULL: disconnecting a source never takes a
     # product with it; the product simply stops syncing.
-    connection_id = Column(
+    connection_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("catalog_connections.id", ondelete="SET NULL"),
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
     # The item's id in the source (a SKU, a row id); unique per connection.
-    external_id = Column(String(200), nullable=True)
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # sha256 of the source item as last applied: an unchanged item is skipped.
-    source_hash = Column(String(64), nullable=True)
+    source_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # MEH-4425: why a synced draft waits for the admin and does not go live by
     # itself: "unit" / "price" (that cell was not understood) or "text:<sha256>" (the AI
     # did not approve that exact text, so it is not asked again until it changes).
     # "reading:<seconds>:<sha256>": a task sent that text to the AI a moment ago.
-    publish_hold = Column(String(80), nullable=True)
+    publish_hold: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # Fields the owner edited on the site after a sync; a sync never overwrites
     # them (ADR-044 §4). Names of Product columns, e.g. {'price_min','name'}.
     owner_edited_fields: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # Last time the source still listed this item; missing → out of stock.
-    source_seen_at = Column(DateTime(timezone=True), nullable=True)
+    source_seen_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # MEH-2137: the other half of the same disambiguation — see the comment on
     # Producer.products. Without it this side raises the same error.
@@ -537,9 +557,9 @@ def _mark_price_changed(product: Product) -> None:
     """The price a buyer pays changed: its 30 days start again, and a running
     sale ends now (its «במקום» would no longer be the real price)."""
     now = utc_now()
-    product.price_changed_at = now  # type: ignore[assignment]
+    product.price_changed_at = now
     if product.sale_ends_at is not None and product.sale_ends_at > now:
-        product.sale_ends_at = now  # type: ignore[assignment]
+        product.sale_ends_at = now
 
 
 # MEH-3617: the cap on variants per product is MAX_VARIANTS_PER_PRODUCT in
@@ -581,26 +601,30 @@ class ProductVariant(CreatedAt, UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    product_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("products.id", ondelete="CASCADE"),
         nullable=False,
     )
-    name = Column(String(VARIANT_NAME_MAX), nullable=False)
-    price_agorot = Column(Integer, nullable=True)
+    name: Mapped[str] = mapped_column(String(VARIANT_NAME_MAX), nullable=False)
+    price_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # What one costs the business, her own work included; NULL = not filled.
     # Owner-only (schemas/product_variants.py OwnerVariantOut).
-    cost_agorot = Column(Integer, nullable=True)
-    in_stock = Column(
+    cost_agorot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    in_stock: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=False, server_default=text("true")
     )
-    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    position: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     # Daily stock of this size or flavour alone; NULL = only the product's
     # own limit (if any) applies. services/product_daily_stock.py.
-    daily_limit = Column(SmallInteger, nullable=True)
+    daily_limit: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     # MEH-4422: the variant's id in the catalog source; NULL = not synced.
-    external_id = Column(String(200), nullable=True)
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     product = relationship("Product", back_populates="variants")
 
@@ -673,27 +697,33 @@ class ProductOptionGroup(Base):
         Index("ix_product_option_groups_producer_id", "producer_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    name = Column(String(OPTION_NAME_MAX), nullable=False)
-    min_select = Column(
+    name: Mapped[str] = mapped_column(String(OPTION_NAME_MAX), nullable=False)
+    min_select: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default=text("0")
     )
-    max_select = Column(
+    max_select: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=1, server_default=text("1")
     )
     # How many of ONE option a buyer may take («פעמיים גבינה»); 1 = once.
-    max_per_option = Column(
+    max_per_option: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=1, server_default=text("1")
     )
-    options = Column(JSONB, nullable=False)
-    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
-    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
-    updated_at = Column(
+    options: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    position: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
     )
 
@@ -708,25 +738,27 @@ class ProductOptionLink(Base):
     __tablename__ = "product_option_links"
     __table_args__ = (Index("ix_product_option_links_group_id", "group_id"),)
 
-    product_id = Column(
+    product_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("products.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    group_id = Column(
+    group_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("product_option_groups.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    position: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     # MEH-4460 base rule (train 10).
-    created_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utc_now,
         nullable=False,
         server_default=text("now()"),
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utc_now,
         onupdate=utc_now,
@@ -758,19 +790,23 @@ class ProductTag(UpdatedAt, Base):
         Index("ix_product_tags_confirmed_by", "confirmed_by"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    product_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("products.id", ondelete="CASCADE"),
         nullable=False,
     )
-    code = Column(Text, nullable=False)
-    source = Column(Text, nullable=False)
-    confirmed_by = Column(
+    code: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    confirmed_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(
+    confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=utc_now,
@@ -789,16 +825,18 @@ class DeliveryArea(CreatedAt, UpdatedAt, Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    city = Column(String(100), nullable=False)
-    min_order = Column(Integer)
-    delivery_day = Column(String(50))
+    city: Mapped[str] = mapped_column(String(100), nullable=False)
+    min_order: Mapped[int | None] = mapped_column(Integer)
+    delivery_day: Mapped[str | None] = mapped_column(String(50))
     # MEH-1772: per-area OVERRIDE of producers.delivery_fee (MEH-1577).
     # NULL = no override → the public page inherits the producer-level fee.
     # 0 is NOT absence: it means "משלוח חינם" to this area specifically, so
@@ -808,7 +846,7 @@ class DeliveryArea(CreatedAt, UpdatedAt, Base):
     # same rendered "₪" (whole shekels, display-only; Sapir 27/07).
     # DO NOT add the column here without the paired Alembic revision —
     # Alembic is the sole schema authority since MEH-267 (a4f7c2e91b58).
-    delivery_fee = Column(Integer)
+    delivery_fee: Mapped[int | None] = mapped_column(Integer)
     # MEH-3484 (f2c6a8e4b0d7). Several days per city; NULL = read
     # delivery_day, which stays written (the first day) so single-day readers
     # answer as before. zone_name = the producers.delivery_zones entry this
@@ -816,16 +854,16 @@ class DeliveryArea(CreatedAt, UpdatedAt, Base):
     # the business-level one). Zone values are COPIED onto the row by
     # services/delivery_zones.py — the one writer — so every reader of
     # min_order / delivery_fee / delivery_day stays unchanged.
-    zone_name = Column(String(40))
+    zone_name: Mapped[str | None] = mapped_column(String(40))
     delivery_days: Column[list[str]] = Column(ARRAY(String(10)), nullable=True)
-    free_delivery_above = Column(Integer)
+    free_delivery_above: Mapped[int | None] = mapped_column(Integer)
     # MEH-3511 (b4e6a8c0d2f3): the zone's delivery time in business days and
     # its own order cutoff, copied by services/delivery_zones.py like the
     # rest. NULL = the business-level days / order_window apply.
-    delivery_days_min = Column(SmallInteger)
-    delivery_days_max = Column(SmallInteger)
-    order_cutoff_day = Column(String(10))
-    order_cutoff_time = Column(String(5))
+    delivery_days_min: Mapped[int | None] = mapped_column(SmallInteger)
+    delivery_days_max: Mapped[int | None] = mapped_column(SmallInteger)
+    order_cutoff_day: Mapped[str | None] = mapped_column(String(10))
+    order_cutoff_time: Mapped[str | None] = mapped_column(String(5))
 
     producer = relationship("Producer", back_populates="delivery_areas")
 
@@ -866,33 +904,35 @@ class ProducerLocation(Base):
 
     __tablename__ = "producer_locations"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     # branch | pickup | market_stand — CHECK mirrored in the revision.
-    kind = Column(String(20), nullable=False)
-    label = Column(String(200), nullable=True)
-    city = Column(String(100), nullable=True, index=True)
-    address = Column(String(255), nullable=True)
-    lat = Column(Float, nullable=True)
-    lng = Column(Float, nullable=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     # Same unbounded free-text type as Producer.opening_hours (MEH-102).
-    opening_hours = Column(String, nullable=True)
+    opening_hours: Mapped[str | None] = mapped_column(String, nullable=True)
     # MEH-3512 (a3d5f7b9c1e2): the pickup weekdays as a field, not inside the
     # label. NULL/[] = «בתיאום» (renders as before). Cutoff NULL = the
     # business-wide order_window applies.
     pickup_days: Column[list[str]] = Column(ARRAY(String(10)), nullable=True)
-    order_cutoff_day = Column(String(10), nullable=True)
-    order_cutoff_time = Column(String(5), nullable=True)
-    phone = Column(String(20), nullable=True)
+    order_cutoff_day: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    order_cutoff_time: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # MEH-3593: «הוראות איסוף» for this point («נכנסים מהכניסה האחורית»). On
     # the address, not on a bag or an order, so every pickup here reads one
     # text. NULL = none; the schema stores "" as NULL.
-    pickup_note = Column(Text, nullable=True)
+    pickup_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-4478: what a visitor finds here (seating, takeaway, accessibility…),
     # declared by the business. Closed list app.constants.PLACE_FEATURES,
     # enforced by the schema. NULL / [] = nothing declared.
@@ -904,21 +944,23 @@ class ProducerLocation(Base):
     # none_as_null: Python None must write SQL NULL, not the JSON value null,
     # which the CHECK (an object or NULL) refuses — a DELETE of the routine
     # would otherwise fail.
-    rescue_schedule = Column(JSONB(none_as_null=True), nullable=True)
-    is_primary = Column(
+    rescue_schedule: Mapped[Any | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    is_primary: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     # exact | approximate — CHECK mirrored in the revision.
-    location_precision = Column(
+    location_precision: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
         default="exact",
         server_default=text("'exact'"),
     )
-    created_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,
@@ -1019,29 +1061,31 @@ class ProducerOffer(Base):
 
     __tablename__ = "producer_offers"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    offer_type = Column(Text, nullable=False)
+    offer_type: Mapped[str] = mapped_column(Text, nullable=False)
     # NULL together with threshold_unit = "no threshold"; > 0 when stated.
-    threshold_value = Column(Integer, nullable=True)
-    threshold_unit = Column(Text, nullable=True)
-    headline = Column(Text, nullable=True)
+    threshold_value: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    threshold_unit: Mapped[str | None] = mapped_column(Text, nullable=True)
+    headline: Mapped[str | None] = mapped_column(Text, nullable=True)
     # NULL = active now. A future date is a scheduled offer; nothing reads it
     # in chunks 2-3.
-    starts_at = Column(Date, nullable=True)
-    expires_at = Column(Date, nullable=False)
-    is_active = Column(
+    starts_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expires_at: Mapped[date] = mapped_column(Date, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )
-    created_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime,
         nullable=False,
         default=utc_now,

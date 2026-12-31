@@ -59,19 +59,19 @@ def settle_alcohol(product: Product, old_name: str, was_marked: bool) -> None:
         and is_alcoholic_name(name)
         and not is_alcoholic_name(old_name)
     ):
-        product.contains_alcohol = True  # type: ignore[assignment]  # a bool into products.contains_alcohol, a Column() field mypy types as Column[bool]
+        product.contains_alcohol = True
     if not product.contains_alcohol:
-        product.alcohol_strong = False  # type: ignore[assignment]  # alcohol_strong is a Column() bool; no drink, so not strong
+        product.alcohol_strong = False
     elif "alcohol_strong" not in answered and (
         not was_marked or is_strong_name(name) != is_strong_name(old_name)
     ):
-        product.alcohol_strong = is_strong_name(name)  # type: ignore[assignment]  # alcohol_strong is a Column() bool; is_strong_name returns a bool
+        product.alcohol_strong = is_strong_name(name)
 
 
 def _fill_alcohol(product: Product, name: str) -> None:
     if product.contains_alcohol is None:
         product.contains_alcohol = is_alcoholic_name(name)
     if not product.contains_alcohol:
-        product.alcohol_strong = False  # type: ignore[assignment]  # alcohol_strong is a Column() bool; not a drink, so not strong
+        product.alcohol_strong = False
     elif product.alcohol_strong is None:
         product.alcohol_strong = is_strong_name(name)
