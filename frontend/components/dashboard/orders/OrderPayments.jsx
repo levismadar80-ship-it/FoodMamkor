@@ -16,7 +16,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
+import { Trash, Plus } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
@@ -143,7 +143,7 @@ export default function OrderPayments({ order, onChanged }) {
         />
       )}
       {!open && !order.paid_at && canMarkPaid(order) && (
-        <Button variant="text" size="sm" onClick={() => setOpen(true)} data-testid="order-payment-add">
+        <Button variant="text" size="sm" onClick={() => setOpen(true)} leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="order-payment-add">
           {t("add")}
         </Button>
       )}

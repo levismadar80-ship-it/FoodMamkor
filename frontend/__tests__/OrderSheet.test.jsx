@@ -500,7 +500,7 @@ describe("OrderSheet", () => {
     });
     renderSheet();
     expect(screen.queryByTestId("order-sheet-note")).toBeNull();
-    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הערה להזמנה");
+    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("הערה להזמנה");
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(screen.queryByTestId("order-sheet-add-note")).toBeNull();
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });

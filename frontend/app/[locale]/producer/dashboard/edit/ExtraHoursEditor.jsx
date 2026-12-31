@@ -19,7 +19,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle, Warning } from "@phosphor-icons/react";
+import { CheckCircle, Warning, Plus } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { rangePair } from "@/lib/bidi";
@@ -41,7 +41,7 @@ import Pressable from "@/components/ui/Pressable";
 import Select from "@/components/ui/Select";
 import LocationHoursField from "./LocationHoursField";
 
-const LINK_CLASS = "inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm font-medium text-primary underline underline-offset-2";
+const LINK_CLASS = "inline-flex items-center gap-1 min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm font-medium text-primary underline underline-offset-2";
 
 /**
  * The add / edit form of one service.
@@ -255,6 +255,7 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
           className={LINK_CLASS}
           data-testid="extra-hours-add"
         >
+          <Plus size={14} aria-hidden="true" />
           {t("add_link")}
         </Pressable>
       )}

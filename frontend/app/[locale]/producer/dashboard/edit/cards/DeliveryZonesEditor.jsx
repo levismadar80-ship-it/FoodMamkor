@@ -19,7 +19,7 @@
  */
 import { useTranslations } from "next-intl";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
-import { Trash } from "@phosphor-icons/react";
+import { Trash, Plus } from "@phosphor-icons/react";
 import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -264,7 +264,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
         className="mt-3"
         onClick={add}
         disabled={zones.length >= MAX_DELIVERY_ZONES}
-        data-testid="delivery-zone-add"
+        leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="delivery-zone-add"
       >
         {t("zone_add")}
       </Button>

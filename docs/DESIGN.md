@@ -1841,7 +1841,10 @@ icons doing the same job look the same anywhere on the site.
   has to tell apart. No: send, save, continue, confirm, cancel, delete, back and
   try again; a button repeated on every card of a list; a symbol that only
   decorates. Before the words, 18px, `leadingIcon`, `aria-hidden`; never an emoji.
-  The same action looks the same on every page.
+  The same action looks the same on every page. An underlined line of words is a
+  link and carries none. The list of words and their icons is
+  `frontend/__tests__/ButtonIconRules.test.js`: it reads every button of the site
+  (the admin's screens apart) and names the ones that differ.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
 - **Sparkle means AI (Sapir 22/12/2026).** `Sparkle` marks only a feature

@@ -23,6 +23,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -117,7 +118,8 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }, [ask]);
   if (!shown) {
     return (
-      <Pressable type="button" onClick={() => setOpen(true)} className="min-h-touch self-start text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
+      <Pressable type="button" onClick={() => setOpen(true)} className="inline-flex min-h-touch items-center gap-1 self-start text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
+        <Plus size={14} aria-hidden="true" />
         {t("add_note")}
       </Pressable>
     );

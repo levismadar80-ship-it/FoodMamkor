@@ -22,6 +22,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -249,7 +250,7 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
         variant="outlined"
         size="sm"
         aria-expanded={false}
-        data-testid="owner-passkey-add"
+        leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="owner-passkey-add"
         onClick={() => {
           onOpen();
           setOpen(true);

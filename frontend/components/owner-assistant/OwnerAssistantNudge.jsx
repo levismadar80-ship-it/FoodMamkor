@@ -49,9 +49,8 @@ export default function OwnerAssistantNudge({ producer, variant = "card" }) {
       data-testid="owner-assistant-nudge"
       className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4"
     >
-      <Sparkle size={20} aria-hidden="true" className="text-primary shrink-0 hidden sm:block" />
       <p className="text-sm text-text flex-1">{t("body")}</p>
-      <Button variant="outlined" size="sm" onClick={() => openOwnerAssistant("next_step")} className="self-start sm:self-auto">
+      <Button variant="outlined" size="sm" leadingIcon={<Sparkle size={16} aria-hidden="true" />} onClick={() => openOwnerAssistant("next_step")} className="self-start sm:self-auto">
         {t("cta")}
       </Button>
     </section>

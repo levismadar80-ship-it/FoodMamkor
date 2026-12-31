@@ -196,7 +196,7 @@ describe("a note for one dish (MEH-4073)", () => {
 
   it("1 line, closed: the link, no field", () => {
     renderSheet({ [BREAD]: 1 });
-    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toHaveTextContent("+ הערה למוצר");
+    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toHaveTextContent(/^הערה למוצר$/);
     expect(screen.queryByTestId("order-sheet-line-note")).toBeNull();
   });
 

@@ -1903,9 +1903,9 @@
         "code": "Verification code",
         "code_sent": "We sent a code on WhatsApp to this number.",
         "code_failed": "We couldn't send a code. Please try again in a moment.",
-        "add_note": "+ Note for the order",
+        "add_note": "Note for the order",
         "pairs_title": "Goes well with",
-        "add_line_note": "+ Note for this product",
+        "add_line_note": "Note for this product",
         "line_note": "Note for this product",
         "line_note_placeholder": "e.g. no cilantro",
         "note": "Note for the business",
@@ -2109,7 +2109,7 @@
         "self_service": "Self-service fridge or stand"
       },
       "always_open": "Open 24 hours, every day",
-      "add_link": "+ Add hours for another service",
+      "add_link": "Add hours for another service",
       "kind_label": "What is open at these hours",
       "summary_always_open": {
         "self_service": "Fridge 24/7",

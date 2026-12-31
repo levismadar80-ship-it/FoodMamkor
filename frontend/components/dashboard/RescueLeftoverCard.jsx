@@ -15,6 +15,7 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { ShareNetwork } from "@phosphor-icons/react";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button, { buttonLook } from "@/components/ui/Button";
@@ -57,7 +58,7 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
         {/* Without the business name the text would carry an empty slot. */}
         {businessName && (
-          <Button onClick={share} data-testid="rescue-leftover-share" className="w-full">
+          <Button onClick={share} leadingIcon={<ShareNetwork size={18} aria-hidden="true" />} data-testid="rescue-leftover-share" className="w-full">
             {tShare("trigger")}
           </Button>
         )}

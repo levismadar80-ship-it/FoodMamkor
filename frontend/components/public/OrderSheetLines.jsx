@@ -19,6 +19,7 @@
  */
 
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
 import OrderStepper from "@/components/public/OrderStepper";
@@ -110,7 +111,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
             </span>
           )}
           {onNote && !noteOpen && (
-            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start text-start underline" data-testid="order-sheet-add-line-note">
+            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start text-start underline" leadingIcon={<Plus size={14} aria-hidden="true" />} data-testid="order-sheet-add-line-note">
               {t("add_line_note")}
             </Button>
           )}
