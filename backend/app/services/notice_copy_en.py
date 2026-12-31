@@ -47,7 +47,7 @@ CART_WHY = (
 )
 CART_STOP = "Stop advertising emails about orders you did not send"
 SENDER_LINE = (
-    "Sent by Mehamakor (Topaz Schnapp). "
+    "Sent by Mehamakor (Sapir Schnapp). "
     f"To contact us or unsubscribe: {SUPPORT_REPLY_TO}"
 )
 
