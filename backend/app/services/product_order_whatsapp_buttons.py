@@ -52,6 +52,11 @@ ORDER_BUTTONS_LIVE = False
 # The two pickup reminders mix answer buttons with a link button. Their own
 # switch: they go on only if the three buttons show on a computer too.
 REMINDER_BUTTONS_LIVE = False
+# A map above «ready for pickup», only where the buyer may see the exact street
+# (Sapir 30/12/2026). A new order feature: it stays off until the pause Sapir set
+# on them ends (3-10/1/2027) and one real message showed the map on an iPhone,
+# an Android phone and a computer.
+READY_MAP_LIVE = False
 
 NOT_CHARGED = "לא חויבתם"
 _REASONS = {
@@ -175,17 +180,27 @@ def _ready_buttons(ask: _Ask) -> tuple[bt.OrderButtonTemplate, ...]:
     """With navigation and the pickup number, and behind it the text without
     them. Meta twice filed another text with this number as a login code
     (30/12/2026); if it does so here, the buyer still gets the button."""
-    from app.services.product_order_views import pickup_route  # cycle, as above
+    # cycle, as above
+    from app.services.product_order_views import _location_text, pickup_place_on_map
 
-    street, code = pickup_route(ask.db, ask.order), ask.order.pickup_code
+    place, code = pickup_place_on_map(ask.db, ask.order), ask.order.pickup_code
+    street = _location_text(place)
     plain = _fill_buttons(bt.ProductOrderReadyV3, ask)
-    if not street or not code:
+    if place is None or not street or not code:
         return (plain,)
-    route = quote(street, safe="")
-    pickup = _fill_buttons(
-        bt.ProductOrderReadyPickupV1, ask, pickup_code=str(code), map_query=route
+    facts = {"pickup_code": str(code), "map_query": quote(street, safe="")}
+    pickup = _fill_buttons(bt.ProductOrderReadyPickupV1, ask, **facts)
+    if not READY_MAP_LIVE or place.lat is None or place.lng is None:
+        return (pickup, plain)
+    with_map = _fill_buttons(
+        bt.ProductOrderReadyPickupMapV1,
+        ask,
+        **facts,
+        latitude=str(place.lat),
+        longitude=str(place.lng),
+        address=street,
     )
-    return (pickup, plain)
+    return (with_map, pickup, plain)
 
 
 def _waiting_buttons(ask: _Ask) -> bt.OrderButtonTemplate | None:

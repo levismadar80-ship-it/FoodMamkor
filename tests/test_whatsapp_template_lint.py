@@ -38,7 +38,7 @@ _CLASSES = {
     and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
     and getattr(cls, "name", None)
 }
-# Fields that fill a URL button, not the body (see each class's to_components).
+# Fields that fill a button or the map in the header, not the body (see each class's to_components).
 _BUTTON_ONLY_FIELDS = {
     "favorite_alert_he_v1": {"url_path"},
     # MEH-4467: the quick-reply button's payload (the order id), not a body var.
@@ -46,9 +46,10 @@ _BUTTON_ONLY_FIELDS = {
     # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).
     "product_order_tomorrow_v4": {"payload", "cant_payload"},
     "product_order_today_v1": {"payload", "cant_payload"},  # MEH-4772
-    # Every order text whose link is a button names its own (MEH-4467).
+    # Every order text whose link is a button names its own, and the one with
+    # a map in the header names those too (MEH-4467).
     **{
-        name: set(cls.button_fields)
+        name: {*cls.button_fields, *cls.map_fields}
         for name, cls in _CLASSES.items()
         if issubclass(cls, whatsapp_button_templates.OrderButtonTemplate)
     },

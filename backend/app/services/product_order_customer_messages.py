@@ -111,9 +111,9 @@ def _render(template: wt.WhatsAppTemplate) -> str:
     for number, field in enumerate(type(template).model_fields, start=1):
         body = body.replace("{{" + str(number) + "}}", str(getattr(template, field)))
     if template.name in button_bodies.BODIES:
-        body = "\n".join(
-            (button_bodies.HEADERS[template.name], body, button_bodies.FOOTER)
-        )
+        header = button_bodies.HEADERS[template.name]  # empty when it is a map
+        parts = (header, body, button_bodies.FOOTER)
+        body = "\n".join(part for part in parts if part)
     # The buttons show under the text, in their order.
     buttons = {**META_BUTTONS, **button_bodies.BUTTONS}.get(template.name, ())
     return body + "".join(f"\n[{button}]" for button in buttons)

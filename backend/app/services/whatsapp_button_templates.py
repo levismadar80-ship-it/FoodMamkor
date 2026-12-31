@@ -30,16 +30,24 @@ class OrderButtonTemplate(WhatsAppTemplate):
     meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, 30/12/2026
     # The button fields, in the order of the buttons in the message.
     button_fields: ClassVar[tuple[str, ...]] = ("page",)
+    # The fields of a map above the text, for a template whose header is one.
+    map_fields: ClassVar[tuple[str, ...]] = ()
+
+    def _header(self) -> list[dict[str, object]]:
+        """What Meta wants before the text; a header of words needs nothing."""
+        return []
 
     def to_components(self) -> list[dict[str, object]]:
-        body = [f for f in type(self).model_fields if f not in self.button_fields]
+        elsewhere = (*self.button_fields, *self.map_fields)
+        body = [f for f in type(self).model_fields if f not in elsewhere]
         parts: list[dict[str, object]] = [
+            *self._header(),
             {
                 "type": "body",
                 "parameters": [
                     {"type": "text", "text": getattr(self, field)} for field in body
                 ],
-            }
+            },
         ]
         for index, field in enumerate(self.button_fields):
             reply = field in _REPLIES
@@ -142,6 +150,27 @@ class ProductOrderReadyPickupV1(OrderButtonTemplate):
     pickup_code: str
     map_query: str  # after https://waze.com/ul?navigate=yes&q=, URL-encoded
     page: str
+
+
+class ProductOrderReadyPickupMapV1(ProductOrderReadyPickupV1):
+    """The same news under a map of the pickup place."""
+
+    name: ClassVar[str] = "product_order_ready_pickup_map_v1"
+    map_fields: ClassVar[tuple[str, ...]] = ("latitude", "longitude", "address")
+    latitude: str
+    longitude: str
+    address: str
+
+    def _header(self) -> list[dict[str, object]]:
+        place = {"name": self.business_name} | {
+            field: getattr(self, field) for field in self.map_fields
+        }
+        return [
+            {
+                "type": "header",
+                "parameters": [{"type": "location", "location": place}],
+            }
+        ]
 
 
 class ProductOrderTomorrowV5(OrderButtonTemplate):
