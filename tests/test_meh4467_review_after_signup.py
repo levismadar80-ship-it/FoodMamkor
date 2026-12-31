@@ -15,8 +15,11 @@ from app.utils.clock import israel_today
 from tests.conftest import auth_header, make_user
 from test_meh2763_registrations import _event, _experience, _owner
 
-YESTERDAY = israel_today() - timedelta(days=1)
 EMAIL = "dana@example.com"
+
+
+def _yesterday():
+    return israel_today() - timedelta(days=1)
 
 
 def _signed_up(db, item, **kw):
@@ -58,11 +61,11 @@ def buyer(db):
 
 
 def _past_event(db, owner):
-    return _event(db, owner, event_date=YESTERDAY)
+    return _event(db, owner, event_date=_yesterday())
 
 
 def _past_workshop(db, owner):
-    return _experience(db, owner, event_date=YESTERDAY)
+    return _experience(db, owner, event_date=_yesterday())
 
 
 @pytest.mark.parametrize("item", [_past_event, _past_workshop])
@@ -85,25 +88,26 @@ def test_the_email_is_matched_whatever_its_case(client, db, owner, buyer):
 
 def test_a_past_date_of_a_recurring_workshop_counts(client, db, owner, buyer):
     workshop = _experience(db, owner, is_recurring=True)
-    _signed_up(db, workshop, session_date=YESTERDAY)
+    _signed_up(db, workshop, session_date=_yesterday())
     assert _form_opens(client, owner.producer_id, buyer) is True
 
 
 @pytest.mark.parametrize(
-    ("day", "signup"),
+    ("days", "signup"),
     [
-        (YESTERDAY, {"status": "cancelled"}),
-        (YESTERDAY, {"status": "waitlisted"}),
-        (YESTERDAY, {"status": "interested"}),
-        (YESTERDAY, {"email": "other@example.com"}),
-        (israel_today(), {}),
-        (israel_today() + timedelta(days=1), {}),
+        (-1, {"status": "cancelled"}),
+        (-1, {"status": "waitlisted"}),
+        (-1, {"status": "interested"}),
+        (-1, {"email": "other@example.com"}),
+        (0, {}),
+        (1, {}),
         (None, {}),
     ],
 )
-def test_what_is_not_a_proof(client, db, owner, buyer, day, signup):
-    """`day` None = nobody signed up at all."""
-    if day is not None:
+def test_what_is_not_a_proof(client, db, owner, buyer, days, signup):
+    """`days` from today; None = nobody signed up at all."""
+    if days is not None:
+        day = israel_today() + timedelta(days=days)
         _signed_up(db, _event(db, owner, event_date=day), **signup)
     assert _form_opens(client, owner.producer_id, buyer) is False
     assert _write(client, owner.producer_id, buyer).status_code == 403
@@ -111,16 +115,18 @@ def test_what_is_not_a_proof(client, db, owner, buyer, day, signup):
 
 def test_a_recurring_workshop_with_no_date_is_not_a_proof(client, db, owner, buyer):
     """Its own event_date is a placeholder: nothing says it took place."""
-    _signed_up(db, _experience(db, owner, event_date=YESTERDAY, is_recurring=True))
+    _signed_up(db, _experience(db, owner, event_date=_yesterday(), is_recurring=True))
     assert _form_opens(client, owner.producer_id, buyer) is False
 
 
 def test_a_rejected_workshop_is_not_a_proof(client, db, owner, buyer):
-    _signed_up(db, _experience(db, owner, event_date=YESTERDAY, status="rejected"))
+    _signed_up(db, _experience(db, owner, event_date=_yesterday(), status="rejected"))
     assert _form_opens(client, owner.producer_id, buyer) is False
 
 
-def test_the_business_cannot_block_a_review_by_marking_no_show(client, db, owner, buyer):
+def test_the_business_cannot_block_a_review_by_marking_no_show(
+    client, db, owner, buyer
+):
     _signed_up(db, _past_event(db, owner), attendance="no_show")
     assert _form_opens(client, owner.producer_id, buyer) is True
 

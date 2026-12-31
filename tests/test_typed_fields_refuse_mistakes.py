@@ -153,7 +153,9 @@ def test_the_walk_sees_the_fields_we_know():
 def test_a_mistyped_value_is_refused(name, kind, model, field, bad):
     taken = _accepted(model, field, bad)
     if name in CHECKED_ELSEWHERE:
-        assert taken, f"{name} refuses all of these now: drop it from CHECKED_ELSEWHERE"
+        assert taken, (
+            f"{name} refuses all of these now: its CHECKED_ELSEWHERE line is stale"
+        )
         return
     assert not taken, (
         f"{name} ({kind}) saves {taken}. Use the shared type of that kind "

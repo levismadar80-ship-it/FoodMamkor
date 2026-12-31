@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   latin-prefix
  * Purpose:  «לכתוב ל-Hill Bakery», not «לכתוב לHill Bakery»: a Hebrew prefix

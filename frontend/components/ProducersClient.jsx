@@ -29,6 +29,7 @@ import BackToTop from "@/components/BackToTop";
 import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useAnsweredSearch } from "@/lib/use-answered-search";
+import { rowOffWhenNothingFound } from "@/lib/row-off-when-nothing-found";
 import { useListReturn } from "@/lib/use-list-return";
 import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams, hasOrder } from "@/lib/producers-sort";
 import {
@@ -106,15 +107,6 @@ const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 
 // MEH-2634: the empty state offers the live `categoryChips` (`?category=<id>`, MEH-1081),
 // not the old hardcoded free-text escape chips that could lead to a second empty state.
-
-/** A search that found nothing (Sapir 30/12): another category would filter an
- *  empty list, and there are no cards to switch the view of. The ways on are in
- *  the empty state alone, so they start on the first screen. Only once every
- *  part of the search has answered: earlier the loading cards jumped up. A filter
- *  tapped on a search that did find leaves the row in place (issue 8593). */
-function rowOffWhenNothingFound(/** @type {boolean} */ isEmpty, /** @type {string} */ query, /** @type {{ pending: boolean }[]} */ searches) {
-  return isEmpty && query && !searches.some((search) => search.pending) ? "hidden" : "";
-}
 
 function initChipsFromParams(searchParams) {
   const result = { ...CHIPS_DEFAULT };
@@ -1044,8 +1036,7 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
-  // MEH-4821: only beside the count (from lg). In the «סינון» sheet the choices
-  // under a tap must not move when a filter leaves one business.
+  // MEH-4821: only beside the count (from lg): in the «סינון» sheet nothing moves under a tap.
   const shownCount = hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal;
   const sortable = hasOrder(shownCount, [!showGrid, geoSortPending]);
   const renderSort = (testId, inSheet = false) => (
@@ -1348,9 +1339,8 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* Matching products from several businesses, above them; nothing if none match.
-          Both rows are settled by the tap, never by the list's answer: a row that
-          left while the list loaded pushed «מפה» from under the finger (issue 8593). */}
+      {/* Matching products, above the businesses. Both rows are settled by the tap, never by
+          the list's answer: one that left while it loaded moved «מפה» (issue 8593). */}
       {rowsStay && onlySearched && <SearchProductRow found={products} />}
       {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
       {rowsStay && <SearchOfferRow offers={shownOffers} />}

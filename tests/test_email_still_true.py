@@ -255,7 +255,7 @@ def test_nothing_happened_and_both_leave(client, db, resend, out):  # noqa: F811
 @pytest.mark.parametrize(
     "edit",
     [
-        {"event_date": (israel_today() + timedelta(days=20)).isoformat()},
+        {"event_date": 20},
         {"event_time": "21:45"},
         {"location": "הברוש 9"},
         {"location": "הרצל 1"},
@@ -263,6 +263,8 @@ def test_nothing_happened_and_both_leave(client, db, resend, out):  # noqa: F811
     ids=["date", "hour", "place", "place, the start of the old one"],
 )
 def test_the_event_moved_before_her_confirmation_left(client, db, resend, out, edit):  # noqa: F811
+    if "event_date" in edit:  # days from the day the test runs
+        edit = {"event_date": (israel_today() + timedelta(days=20)).isoformat()}
     event, owner = _site_event(db, location="הרצל 12")
     _sign_up(client, event)
     _quota_day(db, resend)

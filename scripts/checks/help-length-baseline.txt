@@ -95,14 +95,15 @@ dashboard.producer.orders.past_due.hint	16
 dashboard.producer.orders.settings.advanced_hint	18
 dashboard.producer.orders.settings.custom_hint	16
 dashboard.producer.orders.settings.lead	17
+dashboard.producer.orders.settings.seller_address_help	18
 dashboard.producer.orders.settings.shipping_hint	16
 dashboard.producer.orders.share.intro	19
 dashboard.producer.orders.staff_leave_body	17
 dashboard.producer.orders.windows.zones_lead	18
-dashboard.producer.payment_info.link_help	31
+dashboard.producer.payment_info.link_help	30
 dashboard.producer.pricing.scope_helper	17
 dashboard.producer.qr.body	16
-dashboard.producer.staff.intro	32
+dashboard.producer.staff.intro	29
 dashboard.producer.status.pending.body	16
 dashboard.producer.supervisors.intro	37
 dashboard.producer.testimonials.hint	22
@@ -189,7 +190,7 @@ order_repeat.status_active	18
 order_status.account_offer.body	16
 order_status.change_body	19
 order_status.link_inactive	16
-order_status.return_terms	66
+order_status.return_terms	64
 owner_email_unsubscribe.success_body	16
 page_fill.blocked	15
 page_fill.intro	19

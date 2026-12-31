@@ -29,6 +29,7 @@ from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.models.utc_datetime import as_utc
 from app.services.email_log import address_hash
 from app.utils.clock import ISRAEL_TZ, israel_day_start
+from app.services.review_asked import review_requests
 
 # Most important first, among those that can still come tomorrow: a review
 # request moves to the next day, and a cart reminder waits for a later run and
@@ -68,9 +69,6 @@ def got_one_today(db: Session, address: str, now: datetime) -> bool:
 
 def review_request_due_today(db: Session, user_id: Any, now: datetime) -> bool:
     """«איך היה?» about one of her orders is still to go out today."""
-    # Lazy: the outbox imports this module.
-    from app.services.product_order_outbox import review_requests
-
     _, end = _israel_day_span(now)
     return (
         review_requests(db)

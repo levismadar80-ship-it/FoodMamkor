@@ -86,7 +86,6 @@ def transport(monkeypatch):
         email_module, "configure_resend", lambda key: SimpleNamespace(Emails=_Emails)
     )
 
-    # The newsletter list and the search engines' ping are not messages: no-ops.
     monkeypatch.setattr(resend.Contacts, "get", lambda **_: {})
     monkeypatch.setattr(resend.Contacts, "remove", lambda **_: {})
     monkeypatch.setattr(indexnow, "_post", lambda batch: None)
@@ -743,7 +742,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "producer.is_test or owner.is_test or buyer.is_test (order_people)",
     ),
-    # MEH-4467: the answer to a buyer who wrote to our number about an open order.
     ("services/product_order_auto_answer.py", "answer", "send_text"): (
         1,
         CON,
@@ -877,7 +875,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "wrapper param ← producer.is_test (no account exists until acceptance)",
     ),
-    # MEH-4590: the same invite, asked for on the shop's page.
     ("services/auth_emails.py", "send_ownership_link_email", "send_email_result"): (
         1,
         BUS,
@@ -1054,7 +1051,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "letter.test",
     ),
-    # The last summary again, after it came back.
     ("services/billing_closing.py", "_send_last", "send_email_result"): (
         1,
         OWN,
@@ -1153,7 +1149,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "producer_is_test or owner_is_test",
     ),
-    # MEH-4467: the one sender behind every change_notices email.
     ("services/change_notices.py", "_queue_notice", "enqueue_email"): (
         1,
         OWN,

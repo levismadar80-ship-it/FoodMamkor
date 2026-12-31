@@ -28,8 +28,11 @@ from test_meh997_admin_recipes_badge import _make_recipe
 from test_producer_claim import _wait_until_a_backend_queues_on_a_lock
 
 CERT = "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg"
-SOON = (israel_today() + timedelta(days=90)).isoformat()
 NOTE = {"feedback": "חסרות כמויות", "expected_status": "pending"}
+
+
+def _soon():
+    return (israel_today() + timedelta(days=90)).isoformat()
 
 
 def _badge(db, producer, owner, status="pending", code="rabanut"):
@@ -66,7 +69,7 @@ RACES = {
     ),
     "kashrut approve after reject": (
         _badge, "status", "rejected",
-        "post", "/admin/kashrut/{id}/approve", {"expires_on": SOON},
+        "post", "/admin/kashrut/{id}/approve", lambda: {"expires_on": _soon()},
     ),
     "name approve after reject": (
         _name, "status", "rejected",
@@ -117,6 +120,7 @@ def test_the_second_decision_sees_the_first(client, db, monkeypatch, race):
     for module in (content_mail, host_mail):
         monkeypatch.setattr(module, "send_email", lambda *a, **k: mails.append(a))
     make, column, first, method, path, body = RACES[race]
+    body = body() if callable(body) else body  # a date is read here, not at import
     producer = make_producer(db, name="מאפיית הגליל")
     owner = make_user(db, role="producer")
     owner.producer_id = producer.id
@@ -153,7 +157,7 @@ def test_two_badges_approved_at_once_are_both_on(client, db):
     db.add(rabbinate)
     db.commit()
     url = f"/admin/kashrut/{rabbinate.id}/approve"
-    assert client.post(url, json={"expires_on": SOON}, headers=headers).is_success
+    assert client.post(url, json={"expires_on": _soon()}, headers=headers).is_success
     extra = _badge(db, producer, None, code="mehadrin")
     db.add(extra)
     db.commit()
@@ -164,7 +168,7 @@ def test_two_badges_approved_at_once_are_both_on(client, db):
     held.kashrut_badges = [*held.kashrut_badges, "badatz"]
     db.flush()
     worker, out = _second_call(
-        client, "post", f"/admin/kashrut/{extra_id}/approve", {"expires_on": SOON}, headers
+        client, "post", f"/admin/kashrut/{extra_id}/approve", {"expires_on": _soon()}, headers
     )  # fmt: skip
     queued = _wait_until_a_backend_queues_on_a_lock()
     db.commit()

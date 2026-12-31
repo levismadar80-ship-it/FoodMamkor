@@ -8600,7 +8600,7 @@
         "insights": "Insights",
         "tools": "Tools",
         "view_page": "View shop",
-        "view_page_organizer": "View page",
+        "view_page_organizers": "View page",
         "organizer_events": "Your events",
         "orders": "Orders"
       },
@@ -8921,7 +8921,7 @@
       "states": {
         "zero_activity_title": "Views and clicks",
         "zero_activity": "No views or clicks yet. Share your shop to get started",
-        "zero_activity_organizer": "No views or clicks yet. Share your page to get started",
+        "zero_activity_organizers": "No views or clicks yet. Share your page to get started",
         "share_locked": "You'll be able to share soon. Let's finish approval and details first"
       },
       "changes_requested": {

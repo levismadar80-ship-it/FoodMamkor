@@ -128,3 +128,5 @@ tests/test_meh4612_admin_queue_card.py::ALLOWED_ROW_KEYS	note	not an exception l
 tests/test_restore_anonymize.py::EXEMPT	test	tests/test_restore_anonymize.py	a renamed or deleted column is red	-
 tests/test_same_move_every_door.py::HELD_ELSEWHERE	note	nothing fails on a stale line yet; holds: moves that another test holds		
 tests/test_schema_symmetry.py::ALLOWLIST	test	tests/test_schema_symmetry.py	an entry that no longer matches a real field is red	-
+frontend/__tests__/FewOrMany.test.jsx::KNOWN	note	nothing fails on a stale line yet; holds: lists that still ask for a choice there is not		
+tests/test_typed_fields_refuse_mistakes.py::CHECKED_ELSEWHERE	test	tests/test_typed_fields_refuse_mistakes.py	a field that refuses all of the mistakes now is red	-

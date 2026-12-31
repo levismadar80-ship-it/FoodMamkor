@@ -139,6 +139,15 @@ def cancelled_channels() -> tuple[str, ...]:
     return ("whatsapp", "email") if _buttons_on() else ("email",)
 
 
+def received_text(
+    order: ProductOrder, name: str, link: str, _place: str | None, _words: ModuleType
+) -> wt.WhatsAppTemplate:
+    """To a buyer with no proven address: her order reached the business."""
+    custom = bool(order.is_custom)  # MEH-4390: no price yet
+    of = wt.ProductOrderCustomReceivedV1 if custom else wt.ProductOrderReceivedV1
+    return of(business_name=name, link=link)
+
+
 def change_waiting_buttons(
     order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
 ) -> wt.WhatsAppTemplate:

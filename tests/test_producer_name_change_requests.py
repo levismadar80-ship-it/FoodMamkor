@@ -384,8 +384,8 @@ class TestLiveAtOnce:
     @pytest.mark.parametrize(
         "row",
         [
-            {"verified_at": utc_now()},
-            {"kashrut_verified_at": utc_now()},
+            {"verified_at": utc_now},
+            {"kashrut_verified_at": utc_now},
             {"status": "pending"},
             {"status": "inactive"},
         ],
@@ -396,7 +396,7 @@ class TestLiveAtOnce:
     ):
         producer = make_producer(db, name="מאפיית הכפר")
         for field, value in row.items():
-            setattr(producer, field, value)
+            setattr(producer, field, value() if callable(value) else value)
         db.commit()
         assert _file(client, _owner(db, producer)).json()["status"] == "pending"
         db.refresh(producer)

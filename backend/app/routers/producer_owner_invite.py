@@ -277,14 +277,9 @@ def _load_invitable(
     the one action that must never be gated on the state of the thing it
     protects. Found in review, not in production.
     """
-    # populate_existing: a caller that read the row before the lock
-    # (access_request.py) must decide on what the lock waited for (MEH-4590).
-    producer = (
-        db.query(Producer)
-        .filter(Producer.id == producer_id)
-        .populate_existing()
-        .with_for_update()
-        .first()
+    # populate_existing: access_request.py read the row before the lock (MEH-4590).
+    producer = db.get(
+        Producer, producer_id, populate_existing=True, with_for_update=True
     )
     if not producer:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
@@ -307,9 +302,7 @@ def _mint(producer: Producer, admin_id: UUID | None) -> tuple[str, datetime]:
     Replacement IS revocation — the previous link's hash is gone, so it can
     never match again. That is why resend needs no separate "revoke" step and
     why there is no invite history: one business, one live link.
-
-    `admin_id` is None when no admin sent it: the shop's own contact asked
-    (services/access_request.py start_handover, MEH-4590), and acceptance tells the admin.
+    `admin_id` is None when the shop's own contact asked (start_handover, MEH-4590).
     """
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)

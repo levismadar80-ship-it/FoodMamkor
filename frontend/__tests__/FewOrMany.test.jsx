@@ -134,8 +134,12 @@ const LISTS = {
     },
     items: () => named("עסק"),
     empty: id("rescue-list-empty"),
-    // On a phone the button itself stays for 0 or 1 bag (RescueList.jsx: the header keeps its place).
-    open: async () => { press("header-filters-button"); await screen.findByTestId("rescue-filters-sheet"); },
+    // On a phone 0 or 1 bag has no «סינון» button; with 10 the controls below must be found in its sheet.
+    open: async () => {
+      if (all(id("header-filters-button")) === 0) return;
+      press("header-filters-button");
+      await screen.findByTestId("rescue-filters-sheet");
+    },
     controls: { [id("rescue-filters-kosher")]: 2, [`${id("rescue-list-chips")}, [role=toolbar]`]: 2 },
   },
   "group buys": {
@@ -210,19 +214,8 @@ function problems({ controls }, n) {
 const KNOWN = new Set([
   'workshop dates × 1: select: registration-session',
   'workshop dates × 1: #signup-session with 1, needs 2',
-  'workshop places × 1: select: registration-party',
-  'workshop places × 1: #signup-party with 1, needs 2',
   'dish choice, required × 1: radios: dish-group',
   'dish choice, required × 1: fieldset input[type=radio] with 1, needs 2',
-  'surprise bags × 0: [data-testid="rescue-filters-kosher"] with 0, needs 2',
-  'surprise bags × 1: [data-testid="rescue-filters-kosher"] with 1, needs 2',
-  'group buys × 0: chips: סינון לפי תכונה',
-  'group buys × 0: [data-testid="group-buys-desktop-status"] [role=toolbar] with 0, needs 2',
-  'group buys × 1: chips: סינון לפי תכונה',
-  'group buys × 1: [data-testid="group-buys-desktop-status"] [role=toolbar] with 1, needs 2',
-  'events × 1: [data-testid="events-view-other"] with 1, needs 2',
-  'products, most ordered × 3: [data-testid="product-group-chips"] with 3, needs 4',
-  'orders board × 1: [data-testid="orders-search"] with 1, needs 2',
 ]);
 
 afterEach(() => { net.answer = () => []; });

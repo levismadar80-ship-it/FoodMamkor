@@ -114,7 +114,7 @@ export function toBody(form) {
   const businessId = businessIdFromInput(form.businessId);
   if (Number.isNaN(businessId)) return { problem: "business_id_format" };
   // A number saved before this check stays: only a new one is held to it.
-  if (businessId && businessId !== form.business_id_number && !businessIdAddsUp(businessId)) return { problem: "business_id_check" };
+  if (businessId && businessId !== form.business_id_number && !businessIdAddsUp(String(businessId))) return { problem: "business_id_check" };
   if (form.enabled && !businessId) return { problem: "business_id_required" };
   return {
     body: {

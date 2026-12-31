@@ -142,7 +142,6 @@ duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו שוב.
 duplicate	2	התג הוסר
-duplicate	2	התחברו
 duplicate	2	התקשרו
 duplicate	2	זכרון יעקב
 duplicate	2	זמינות ב׳–ה׳ ⁦9:00–17:00⁩
@@ -150,7 +149,7 @@ duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
 duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומיים
 duplicate	2	חזרה לאתר
-duplicate	2	חזרה להתחברות
+duplicate	2	חזרה לכניסה
 duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
@@ -438,6 +437,7 @@ duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
 duplicate	3	הוספה
 duplicate	3	הושלמה
+duplicate	3	היכנסו
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
 duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
@@ -541,7 +541,6 @@ duplicate	4	טבעוני
 duplicate	4	טופס הזמנות
 duplicate	4	טעימות
 duplicate	4	כותרת
-duplicate	4	כניסה
 duplicate	4	כניסה חופשית
 duplicate	4	כשרות
 duplicate	4	כתבו לנו
@@ -575,6 +574,7 @@ duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
 duplicate	5	חזרה לכלים
+duplicate	5	כניסה
 duplicate	5	לא הצלחנו לטעון את הרשימה.
 duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה

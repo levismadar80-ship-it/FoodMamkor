@@ -305,11 +305,12 @@ def test_no_consent_is_recorded_for_her(db, delivered, fixed_code, way):
         {"phone": "04-8123456"},
         {"phone": None},
         {"images": []},
-        {"owner_invite_accepted_at": utc_now()},
+        {"owner_invite_accepted_at": utc_now},
     ],
     ids=["landline", "no contact", "no photo", "handed over before"],
 )
 def test_goes_to_a_person_when(db, fixed_code, fields):
+    fields = {k: v() if callable(v) else v for k, v in fields.items()}
     assert access_request.start_handover(db, _shop(db, **fields)) is None
 
 

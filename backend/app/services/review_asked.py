@@ -22,6 +22,15 @@ from app.models.models import Event, Experience, Registration, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
 
 
+def review_requests(db: Session) -> Any:
+    """Every «איך היה?» about an order, sent or owed, joined to its order."""
+    return (
+        db.query(ProductOrderNotification.id)
+        .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
+        .filter(ProductOrderNotification.kind == "review_request")
+    )
+
+
 def asked_after_signup(db: Session, email: str, producer_id: Any) -> bool:
     """A review request went to this address after an event or a workshop."""
     found = (
@@ -41,9 +50,6 @@ def asked_after_signup(db: Session, email: str, producer_id: Any) -> bool:
 
 def asked_after_order(db: Session, user_id: Any, producer_id: Any) -> bool:
     """A review request went to this account after an order, or is owed."""
-    # Lazy: the outbox imports this module.
-    from app.services.product_order_outbox import review_requests
-
     found = (
         review_requests(db)
         .filter(
@@ -59,9 +65,6 @@ def asked_after_order(db: Session, user_id: Any, producer_id: Any) -> bool:
 def asked_after_another_order(db: Session, order: ProductOrder) -> bool:
     """MEH-3624: one «איך היה?» per buyer per business, ever: a second order
     from the same place is not a reason to ask again."""
-    # Lazy: the outbox imports this module.
-    from app.services.product_order_outbox import review_requests
-
     earlier = review_requests(db).filter(
         ProductOrderNotification.outcome == "sent",
         ProductOrder.user_id == order.user_id,

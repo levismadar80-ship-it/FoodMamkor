@@ -18,6 +18,7 @@ pair	chat.answers.find_nearby
 pair	dashboard.producer.delivery.errors.nationwide_requires_delivery
 pair	dashboard.producer.delivery.fill_intro
 pair	dashboard.producer.dietaryScope.conflict_gluten
+pair	dashboard.producer.orders.help.business_id_number
 pair	dashboard.producer.pricing.scope_helper
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2

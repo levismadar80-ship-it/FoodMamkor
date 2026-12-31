@@ -23,8 +23,6 @@ import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
 import { formatAgorot } from "@/lib/money";
 import { pickedTotalAgorot } from "@/lib/order-cart";
 import { orderByDeadline } from "@/lib/order-sheet";
-import { pickedTotalAgorot } from "@/lib/order-cart";
-import { formatAgorot } from "@/lib/money";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";

@@ -667,7 +667,7 @@ export default function ProducerDashboardPage() {
           <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
           <div className="flex items-center gap-3">
             <Eye size={20} className="text-primary shrink-0" aria-hidden="true" />
-            <p className="text-sm text-fg-muted">{t(isOrganizer ? "states.zero_activity_organizer" : "states.zero_activity")}</p>
+            <p className="text-sm text-fg-muted">{t(isOrganizer ? "states.zero_activity_organizers" : "states.zero_activity")}</p>
           </div>
           {/* Same gate as «הלינק שלי» on «שיתוף» (slug + complete + approved):
               with the profile incomplete that card shows «share locked», and a
@@ -749,7 +749,7 @@ export default function ProducerDashboardPage() {
           <Eye size={16} aria-hidden="true" />
           {/* Only organizers read this link, and theirs is «העמוד» and not
               «החנות» (BRAND.md §11). */}
-          {t("nav.view_page_organizer")}
+          {t("nav.view_page_organizers")}
         </LocaleLink>
       )}
 

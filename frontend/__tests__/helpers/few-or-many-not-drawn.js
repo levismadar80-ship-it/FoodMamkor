@@ -86,4 +86,9 @@ export const NOT_DRAWN_YET = new Set([
   "components/public/OrderSheetFullSlot.jsx",
   "components/public/OrderSheetRunsOut.jsx",
   "components/rescue/RescueReview.jsx",
+  // Joined in the same change as this list, from branches older than it.
+  "app/[locale]/producer/dashboard/edit/cards/CityDayField.jsx",
+  "components/dashboard/BulkPricePanel.jsx",
+  "components/producer/StoryDesignPicker.jsx",
+  "components/public/ProductPriceFilter.jsx",
 ]);

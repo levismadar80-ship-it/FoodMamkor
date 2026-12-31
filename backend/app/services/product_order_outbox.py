@@ -85,6 +85,7 @@ from app.services.product_order_whatsapp_buttons import (
     cancelled_channels,
     change_reminder_on,
     change_waiting_buttons,
+    received_text,
     with_buttons,
 )
 from app.services.product_order_paid import (
@@ -362,8 +363,7 @@ def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
 
 
 def _owe_change(db: Session, order: ProductOrder, now: datetime) -> None:
-    """The business proposed a change: the buyer hears now, and once more
-    while she has not answered. With no answer the order is cancelled."""
+    """The buyer hears of the change now, and once more if she has not answered."""
     _owe(db, order, "change_proposed", ("whatsapp",), now)
     if change_reminder_on():
         _owe(db, order, "change_waiting", ("whatsapp",), change_reminder_at(now))
@@ -551,14 +551,6 @@ def _confirmed(
     )
 
 
-def _received(
-    order: ProductOrder, name: str, link: str, _place: str | None, _words: ModuleType
-) -> wt.WhatsAppTemplate:
-    custom = bool(order.is_custom)  # MEH-4390: no price yet
-    of = wt.ProductOrderCustomReceivedV1 if custom else wt.ProductOrderReceivedV1
-    return of(business_name=name, link=link)
-
-
 def _change_proposed(
     _order: ProductOrder, name: str, link: str, _place: str | None, _words: ModuleType
 ) -> wt.WhatsAppTemplate:
@@ -595,15 +587,6 @@ def _ready(
         starts=_hhmm(_starts(order)),
         ends=_hhmm(_ends(order)),
         link=link,
-    )
-
-
-def review_requests(db: Session) -> Any:
-    """Every «איך היה?» about an order, sent or owed, joined to its order."""
-    return (
-        db.query(ProductOrderNotification.id)
-        .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
-        .filter(ProductOrderNotification.kind == "review_request")
     )
 
 
@@ -1037,7 +1020,7 @@ KINDS: dict[str, Kind] = {
     "day_of": Kind(buyer_whatsapp=_today, names_place=True),
     "ready": Kind(buyer_whatsapp=_ready, names_place=True, email_instead="ready_email"),
     "closed": Kind(buyer_whatsapp=_closed, email_instead="closed_email"),
-    "received": Kind(buyer_whatsapp=_received, buyer_email=_received_email),
+    "received": Kind(buyer_whatsapp=received_text, buyer_email=_received_email),
     "review_request": Kind(buyer_email=_review_request),
     "ready_email": Kind(buyer_email=_ready_email),
     "closed_email": Kind(buyer_email=_closed_email),
@@ -1219,15 +1202,11 @@ def _push_new_order_once(
     if row.last_error == "quota":  # held by email_quota_wait: already pushed
         return
     try:
-        # A savepoint: a failed statement here must not abort the transaction
-        # that still has to send the email and hold the row's lock.
+        # A savepoint: a failure here must not abort the send of the email.
         with db.begin_nested():
             business_push.push_new_order(db, order, producer)
     except Exception as exc:  # noqa: BLE001 — a push never costs the email
-        log.warning(
-            "[PRODUCT-ORDERS] new-order push failed (non-fatal): %s",
-            type(exc).__name__,
-        )
+        log.warning("[PRODUCT-ORDERS] new-order push failed: %s", type(exc).__name__)
 
 
 # A buyer with an account still hears by email when the WhatsApp will not reach

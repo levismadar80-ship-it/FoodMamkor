@@ -26,11 +26,10 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
-import RequiredNote from "@/components/ui/RequiredNote";
 import api from "@/lib/api";
 import { OwnershipRequestResponseSchema } from "@/lib/api-responses";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
@@ -105,7 +104,6 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
       ) : (
         <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("access_request")} className="space-y-4">
           <p className="text-sm text-text">{t("intro")}</p>
-          <RequiredNote />
           <Input
             size="sm"
             id="ownership-name"
