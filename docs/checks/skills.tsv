@@ -8,3 +8,4 @@ project-files:audits/card-lines/README.md	screenshot-review
 project-files:next-train/messages-after-action/MERGE-NOTES.md	screenshot-review
 project-files:next-train/rare-states/README.md	screenshot-review
 project-files:next-train/one-button-shape/README.md	extract,normalize,screenshot-review
+project-files:hidden-issues-3112/types/	screenshot-review
