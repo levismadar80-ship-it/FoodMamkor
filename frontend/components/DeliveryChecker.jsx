@@ -222,8 +222,12 @@ export default function DeliveryChecker({
     if (request !== requestRef.current) return;
     setLocating(false);
     if ("city" in found) {
-      setCity(found.city);
-      setChecked(found.city);
+      flushSync(() => {
+        setCity(found.city);
+        setChecked(found.city);
+      });
+      // The button leaves with the answer; keep the keyboard's place on it.
+      if (document.activeElement === document.body) resultRef.current?.focus({ preventScroll: true });
       rememberFirstCity(found.city);
     } else {
       setGeoError(found.error === "denied" ? tGeo("geo_denied") : tGeo("geo_failure"));
@@ -274,7 +278,9 @@ export default function DeliveryChecker({
         {/* MEH-4452: the server cannot know whether the browser can locate, so
             the button's place is held, unseen, until it can tell. Mounted only
             after hydration, it pushed the rest of the business page down 48px. */}
-        <div className="mt-1 flex items-center gap-2">
+        {/* It leaves while an answer is on show, so the answer stands right
+            under the city it is about (Sapir 31/12). */}
+        {!result && <div className="mt-1 flex items-center gap-2">
           {geoAvailable ? (
             <Button
               variant="text"
@@ -309,7 +315,7 @@ export default function DeliveryChecker({
               </span>
             </Button>
           )}
-        </div>
+        </div>}
         {geoError && <InlineMessage tone="error" className="mt-1">{geoError}</InlineMessage>}
       </div>
 
@@ -319,7 +325,7 @@ export default function DeliveryChecker({
         ref={resultRef}
         tabIndex={-1}
         aria-live="polite"
-        className="mt-2.5 empty:mt-0 rounded-lg outline-none focus-ring"
+        className="mt-4 empty:mt-0 rounded-lg outline-none focus-ring"
         data-testid="delivery-checker-result"
         data-result={result?.status ?? "none"}
       >

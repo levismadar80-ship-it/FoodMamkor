@@ -105,6 +105,37 @@ describe("how many rows", () => {
   });
 });
 
+// Sapir 31/12: «חינם», and under it «הוד השרון» again as a list of one.
+describe("a pickup row that is only a town", () => {
+  const pickup = (...points) =>
+    show({ ...BASE, ...DELIVERY, pickup_points: true, locations: points.map((p) => ({ kind: "pickup", city: "הוד השרון", ...p })) });
+  const row = () => screen.getByTestId("info-pickup");
+
+  it.each([
+    ["an area on the map, not a door", { precision: "approximate", lat: 32.1, lng: 34.8 }],
+    ["no place on the map", {}],
+  ])("%s: the town once, on the line, nothing to open", (_, point) => {
+    pickup(point);
+    expect(row()).toHaveTextContent("איסוף עצמיחינם · הוד השרון");
+    expect(within(row()).getAllByText(/הוד השרון/)).toHaveLength(1);
+    expect(screen.queryByTestId("info-pickup-toggle")).toBeNull();
+  });
+
+  it.each([
+    ["a name", [{ label: "שוק הנמל" }]],
+    ["hours", [{ opening_hours: "ראשון 10:00-12:00" }]],
+    ["a phone", [{ phone: "0501234567" }]],
+    ["pickup days", [{ pickup_days: ["שלישי"] }]],
+    ["an order cutoff", [{ order_cutoff_day: "שני", order_cutoff_time: "20:00" }]],
+    ["a group link", [{ pickup_group_url: "https://chat.whatsapp.com/x" }]],
+    ["an exact point, with navigation", [{ precision: "exact", lat: 32.1, lng: 34.8 }]],
+    ["two points", [{}, { city: "רעננה" }]],
+  ])("%s: the details stay", (_, points) => {
+    pickup(...points);
+    expect(screen.getByTestId("info-pickup-toggle")).toBeInTheDocument();
+  });
+});
+
 describe("a link to a row opens it", () => {
   it("on arrival, from the address", () => {
     window.history.replaceState(null, "", "/x#section-business-hours");

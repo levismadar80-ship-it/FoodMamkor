@@ -23,6 +23,7 @@ import {
   israelNowParts,
   normalizeDayEntries,
 } from "@/lib/order-window-status";
+import { coordsNavLinks } from "@/lib/nav-links";
 import { pickupPointsOf, primaryPoint } from "@/lib/producer-points";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers";
 import { humanTime } from "@/lib/time-format";
@@ -161,6 +162,24 @@ function pickupSummary(producer, t, cityLabel) {
   return `${free} · ${where}`;
 }
 
+// What a pickup point can say besides its town.
+const POINT_FACTS = ["label", "opening_hours", "phone", "order_cutoff_day", "pickup_note", "pickup_group_url"];
+
+/**
+ * Whether the pickup row has details to open. One point that is only a town is
+ * all in the row's line («חינם · הוד השרון»); a list under it said the town a
+ * second time (Sapir 31/12).
+ * @param {any} producer
+ * @returns {boolean}
+ */
+export function pickupHasDetails(producer) {
+  const points = pickupPointsOf(producer);
+  if (points.length !== 1) return points.length > 1;
+  const [point] = points;
+  const navigable = (point.precision ?? "exact") === "exact" && coordsNavLinks(point.lat, point.lng) !== null;
+  return !point.city || navigable || (point.pickup_days ?? []).some(Boolean) || POINT_FACTS.some((fact) => String(point[fact] ?? "").trim() !== "");
+}
+
 // Drawn through HoursText, which isolates each range left-to-right.
 /** @param {{ open: string, close: string }[]} ranges */
 const todaysRangesText = (ranges) =>
@@ -235,7 +254,7 @@ export function infoRowSummary(key, producer, { t, now, cityLabel = (city) => ci
  */
 export function infoRowOpenSummary(key, producer, context) {
   if (key === "delivery") return !producer.delivery_nationwide && townsOf(producer).length > 1 ? infoRowSummary(key, producer, context) : null;
-  if (key === "pickup") return context.t("group_buys.delivery.free");
+  if (key === "pickup" && pickupHasDetails(producer)) return context.t("group_buys.delivery.free");
   // MEH-4467: «ביקור בתיאום מראש» titles the hours right below.
   if (key === "hours" && resolveStoreHours(producer) && visitsByArrangement(producer)) return null;
   return infoRowSummary(key, producer, context);
