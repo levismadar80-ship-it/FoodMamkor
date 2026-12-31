@@ -12,7 +12,6 @@
  * History:  MEH-2359 (creation).
  */
 import { useState } from "react";
-import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -20,12 +19,13 @@ import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import { NOTE_MAX, REASON_MAX, TEXT_MIN } from "./decisions";
+import { useApprovalWords } from "./words";
 
 /** The text field and its two buttons, shared by both questions.
  * @param {{ label: string, value: string, onChange: (v: string) => void, max: number, submit: string, variant?: string, rows: number,
  *   focus?: boolean, onSend: (text: string) => void, onClose: () => void }} props */
 function WordsForm({ label, value, onChange, max, submit, variant = "primary", rows, focus = false, onSend, onClose }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const [short, setShort] = useState(false);
   return (
     <form
@@ -62,7 +62,7 @@ function WordsForm({ label, value, onChange, max, submit, variant = "primary", r
 /** @param {{ item: import("./decisions").ApprovalItem, value: string, onChange: (v: string) => void, onClose: () => void,
  *   onReason: (reason: { presetKey?: string, text: string }) => void }} props */
 export function ReasonDialog({ item, value, onChange, onClose, onReason }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const takeDown = item.kind === "report";
   return (
     <Dialog mobileSheet closeOnBackdrop={false} labelledBy="approval-reason-title" onClose={onClose} testId="approval-reason-dialog">
@@ -89,7 +89,7 @@ export function ReasonDialog({ item, value, onChange, onClose, onReason }) {
 
 /** @param {{ name: string, value: string, onChange: (v: string) => void, onClose: () => void, onNote: (text: string) => void }} props */
 export function NoteDialog({ name, value, onChange, onClose, onNote }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   return (
     <Dialog mobileSheet closeOnBackdrop={false} labelledBy="approval-note-title" onClose={onClose} testId="approval-note-dialog">
       <Heading level={2} size={3} id="approval-note-title">{t("note_title", { name })}</Heading>

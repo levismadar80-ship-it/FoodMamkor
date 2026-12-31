@@ -20,6 +20,7 @@ import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import { sendDecision, versionOf } from "./decisions";
 import { useApprovals } from "./use-approvals";
+import { useApprovalWords } from "./words";
 
 /** @typedef {import("./decisions").ApprovalItem} ApprovalItem */
 /** @typedef {import("./decisions").Decision} Decision */
@@ -27,7 +28,7 @@ import { useApprovals } from "./use-approvals";
 /** @typedef {{ id: string, action: Decision["action"] }} Decided */
 
 /** @param {ApprovalItem} item */
-const idOf = (item) => `${item.key}@${versionOf(item)}`;
+const versionId = (item) => `${item.key}@${versionOf(item)}`;
 
 /** Whose item it is; a workshop or a request for a category may have no business behind it.
  * @param {ApprovalItem} item @param {(key: string) => string} t */
@@ -37,7 +38,7 @@ export const titleOf = (item, t) => item.business?.name ?? item.content?.title ?
  * @param {{ decided: Decided[], skipped: string[], kind: string | null }} walk */
 export function leftOf(items, { decided, skipped, kind }) {
   const done = new Set(decided.map((d) => d.id));
-  const left = items.filter((item) => !done.has(idOf(item)));
+  const left = items.filter((item) => !done.has(versionId(item)));
   /** @param {ApprovalItem} item */
   const place = (item) => {
     const at = skipped.lastIndexOf(item.key);
@@ -49,7 +50,7 @@ export function leftOf(items, { decided, skipped, kind }) {
 
 /** @param {string | null} kind the kind she chose to start from */
 export function useApprovalQueue(kind) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const tError = useTranslations("error");
   const { items, loading, error, reload } = useApprovals();
   const undo = useUndoDelete();
@@ -63,7 +64,7 @@ export function useApprovalQueue(kind) {
   // Held once it is on screen: a report that arrives meanwhile comes next.
   if (current && current.key !== currentKey) setCurrentKey(current.key);
 
-  const id = current ? idOf(current) : "";
+  const id = current ? versionId(current) : "";
   const setDraft = useCallback((/** @type {Draft} */ part) => {
     setDrafts((all) => ({ ...all, [id]: { ...all[id], ...part } }));
   }, [id]);

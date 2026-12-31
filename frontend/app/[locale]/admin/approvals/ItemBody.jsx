@@ -30,7 +30,8 @@ import { reportCategoryKey } from "@/lib/report-categories";
 import { useBadgeCodeLabel, isSupervisorCode } from "@/lib/use-badge-code-label";
 import { useNow } from "@/lib/use-israel-today";
 import { formatPrice } from "@/lib/utils";
-import { pickedOf, supervisorOf } from "./decisions";
+import { productsToPublish, supervisorOf } from "./decisions";
+import { useApprovalWords } from "./words";
 
 /** @typedef {import("./decisions").ApprovalItem} ApprovalItem */
 /** @typedef {import("./decisions").Draft} Draft */
@@ -55,7 +56,7 @@ function Fact({ label, big = false, children }) {
 /** The pictures she must read, each one opening at full size.
  * @param {{ images: string[] }} props */
 function Pictures({ images }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   if (images.length === 0) return null;
   const [first, ...more] = images;
   /** @param {string} url @param {number} width @param {string} look @param {number} n */
@@ -79,7 +80,7 @@ function Pictures({ images }) {
 
 /** @param {PartProps} props */
 function ReportPart({ item }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const tAll = useTranslations();
   const locale = useLocale();
   const report = /** @type {NonNullable<ApprovalItem["report"]>} */ (item.report);
@@ -111,7 +112,7 @@ function ReportPart({ item }) {
 
 /** @param {PartProps} props */
 function BusinessPart({ item }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const tMissing = useTranslations("dashboard.producer.draft.missing");
   const about = /** @type {NonNullable<ApprovalItem["new_business"]>} */ (item.new_business);
   const missing = about.missing ?? [];
@@ -151,7 +152,7 @@ function BusinessPart({ item }) {
 
 /** @param {PartProps} props */
 function NamePart({ item }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const name = /** @type {NonNullable<ApprovalItem["name"]>} */ (item.name);
   return (
     <>
@@ -165,7 +166,7 @@ function NamePart({ item }) {
 
 /** @param {PartProps} props */
 function CertificatePart({ item, draft, setDraft }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const tk = useTranslations("admin.kashrut");
   const labelOf = useBadgeCodeLabel();
   const now = useNow().getTime();
@@ -203,7 +204,7 @@ function CertificatePart({ item, draft, setDraft }) {
 
 /** @param {PartProps} props */
 function StampPart({ item, draft, setDraft }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   return (
     <>
       <Fact label={t("product")} big>{item.stamp?.product_name}</Fact>
@@ -220,7 +221,7 @@ function StampPart({ item, draft, setDraft }) {
 /** @param {PartProps} props */
 function SheetPart({ item, draft, setDraft }) {
   const products = item.sheet ?? [];
-  const picked = pickedOf(item, draft);
+  const picked = productsToPublish(item, draft);
   return (
     <ul className="divide-y divide-border">
       {products.map((p) => (
@@ -266,7 +267,7 @@ function VideoPart({ item }) {
   return (
     <>
       {video.plays_in_page ? (
-        <div className="aspect-video w-full bg-black rounded-md overflow-hidden">
+        <div className="aspect-video w-full bg-background-alt rounded-md overflow-hidden">
           <iframe
             src={youtubeEmbedSrc(video.id, { autoplay: false })}
             title={t("player_title", { name: item.business?.name ?? "" })}
@@ -290,7 +291,7 @@ function VideoPart({ item }) {
 
 /** @param {PartProps} props */
 function CategoryPart({ item }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const asked = /** @type {NonNullable<ApprovalItem["category"]>} */ (item.category);
   return (
     <>

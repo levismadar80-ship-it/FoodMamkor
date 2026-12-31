@@ -24,6 +24,7 @@ import { buttonLook } from "@/components/ui/button-look";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { useApprovals } from "./approvals/use-approvals";
+import { useApprovalWords } from "./approvals/words";
 import { titleOf } from "./approvals/use-approval-queue";
 import { QUEUES, queueCount } from "./queues";
 
@@ -44,7 +45,7 @@ const KINDS = [
 const WHATSAPP = QUEUES.find((q) => q.key === "whatsapp_failures");
 
 /** @param {{ href: string, Icon: typeof Warning, name: string, count: number }} props */
-function Row({ href, Icon, name, count }) {
+function KindRow({ href, Icon, name, count }) {
   return (
     <li>
       <Link href={href} className="flex items-center justify-between gap-3 min-h-touch text-sm py-2.5 hover:text-primary transition">
@@ -60,7 +61,7 @@ function Row({ href, Icon, name, count }) {
 
 /** @param {{ items: import("./approvals/decisions").ApprovalItem[] }} props */
 function StartCard({ items }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const [first] = items;
   return (
     <section data-testid="admin-home-pending" className={`bg-surface border rounded-lg p-5 ${first ? "border-warning-300" : "border-border"}`}>
@@ -90,6 +91,7 @@ function StartCard({ items }) {
 /** @param {{ stats: Record<string, unknown> }} props  the dashboard's counts */
 export default function ApprovalsStart({ stats }) {
   const t = useTranslations("admin");
+  const words = useApprovalWords();
   const { items, error, reload } = useApprovals();
   const failed = WHATSAPP ? queueCount(stats, WHATSAPP) : null;
   const rows = KINDS.map(([kind, Icon]) => ({ kind, Icon, count: items?.filter((i) => i.kind === kind).length ?? 0 })).filter((r) => r.count > 0);
@@ -101,12 +103,12 @@ export default function ApprovalsStart({ stats }) {
           said, never shown as nothing (MEH-2096). */}
       {(rows.length > 0 || failed !== 0) && (
         <Card as="section" padding="lg" data-testid="admin-home-queues">
-          <Heading level={2} size={4} className="mb-3">{t("approvals.start.by_kind")}</Heading>
+          <Heading level={2} size={4} className="mb-3">{words("start.by_kind")}</Heading>
           <ul className="divide-y divide-border">
             {rows.map(({ kind, Icon, count }) => (
-              <Row key={kind} href={`/admin/approvals?kind=${kind}`} Icon={Icon} name={t(`approvals.kinds.${kind}`)} count={count} />
+              <KindRow key={kind} href={`/admin/approvals?kind=${kind}`} Icon={Icon} name={words(`kinds.${kind}`)} count={count} />
             ))}
-            {failed ? <Row href="/admin/whatsapp-failures" Icon={ChatCircleSlash} name={t("layout.nav.whatsapp_failures")} count={failed} /> : null}
+            {failed ? <KindRow href="/admin/whatsapp-failures" Icon={ChatCircleSlash} name={t("layout.nav.whatsapp_failures")} count={failed} /> : null}
           </ul>
           {failed === null && (
             <p className={`text-sm text-muted ${rows.length > 0 ? "mt-3" : ""}`} data-testid="admin-home-queues-unknown">

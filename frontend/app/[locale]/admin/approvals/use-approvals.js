@@ -17,10 +17,10 @@ import { useAdminList } from "@/lib/use-admin-list";
 import { deleteOnItsWay } from "@/lib/use-undo-delete";
 
 /** @param {unknown} body */
-const read = (body) => ApprovalQueueSchema.parse(body);
+const readQueue = (body) => ApprovalQueueSchema.parse(body);
 
 export function useApprovals() {
-  const list = useAdminList("/admin/approvals", { view: "approvals", transform: read });
+  const list = useAdminList("/admin/approvals", { view: "approvals", transform: readQueue });
   const reload = useRef(list.reload);
   useEffect(() => { reload.current = list.reload; });
   // Leaving the screen sends the last decision at that moment: the list read

@@ -61,7 +61,6 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
-duplicate	2	בדקי
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -604,7 +603,6 @@ duplicate	8	קטגוריה
 duplicate	8	שמרו
 duplicate	9	פעולות
 duplicate	9	צרו קשר
-unused	about.consumer.contact.email_direct
 unused	admin.reports.remove_reason_prompt
 unused	auth.register.producer.preflight.duration
 unused	business_features.note_line

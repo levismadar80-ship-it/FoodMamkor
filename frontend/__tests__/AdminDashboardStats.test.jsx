@@ -55,11 +55,11 @@ describe("AdminHome — «מה מחכה לטיפול» (MEH-2359)", () => {
     state.items = [NAME, ...PRAISE];
     open();
     expect(await screen.findByRole("heading", { name: "3 דברים מחכים לך" })).toBeInTheDocument();
-    expect(screen.getByText("הכי דחוף: שינוי שם, חוות האגס")).toBeInTheDocument();
+    expect(screen.getByText("הכי דחוף: שינוי שם העסק, חוות האגס")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: T.start.button })).toHaveAttribute("href", "/admin/approvals");
     expect(rows()).toEqual([
-      ["/admin/approvals?kind=name", `${T.kinds.name}1`],
-      ["/admin/approvals?kind=praise", `${T.kinds.praise}2`],
+      ["/admin/approvals?kind=name", `${he.admin.layout.nav.name_change_requests}1`],
+      ["/admin/approvals?kind=praise", `${he.admin.layout.nav.testimonials}2`],
     ]);
   });
 

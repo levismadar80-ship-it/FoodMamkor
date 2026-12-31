@@ -12,7 +12,7 @@
  * History:  MEH-2359 (creation; Sapir 30/12/2026 «כן, לבנות ככה»).
  */
 import { useEffect, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 import { formatDate } from "@/lib/format-date";
@@ -21,8 +21,9 @@ import { useNow } from "@/lib/use-israel-today";
 import SlugConfirmDialog from "../producers/SlugConfirmDialog";
 import { NoteDialog, ReasonDialog } from "./DecisionDialogs";
 import ItemBody from "./ItemBody";
-import { approveNeeds, asksReason, pickedOf } from "./decisions";
+import { approveNeeds, asksReason, productsToPublish } from "./decisions";
 import { titleOf } from "./use-approval-queue";
+import { useApprovalWords } from "./words";
 
 /** @typedef {import("./decisions").ApprovalItem} ApprovalItem */
 /** @typedef {import("./decisions").Draft} Draft */
@@ -44,7 +45,7 @@ function labelKeys(item) {
 
 /** «מחכה יומיים». @param {{ since: string }} props */
 function Waiting({ since }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const hours = Math.floor((useNow().getTime() - Date.parse(since)) / HOUR_MS);
   if (hours < 1) return t("waiting_now");
   return hours < 24 ? t("waiting_hours", { count: hours }) : t("waiting_days", { count: Math.floor(hours / 24) });
@@ -52,7 +53,7 @@ function Waiting({ since }) {
 
 /** What was already decided about this business. @param {{ item: ApprovalItem }} props */
 function History({ item }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const locale = useLocale();
   const past = item.history;
   if (!past) return null;
@@ -77,7 +78,7 @@ const Key = ({ n }) => (
 /** @param {{ item: ApprovalItem, draft: Draft, setDraft: (part: Draft) => void, last: boolean, first: boolean,
  *   decide: ReturnType<typeof import("./use-approval-queue").useApprovalQueue>["decide"], skip: () => void, undo: () => void }} props */
 export default function ItemScreen({ item, draft, setDraft, last, first, decide, skip, undo }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const [asking, setAsking] = useState(/** @type {"reason" | "note" | "slug" | null} */ (null));
   const wrap = useRef(/** @type {HTMLDivElement | null} */ (null));
   const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -106,7 +107,7 @@ export default function ItemScreen({ item, draft, setDraft, last, first, decide,
     };
   }, []);
 
-  const saidYes = () => (item.kind === "report" ? t(`done.${labels.approve}`) : t(`done.${item.kind}`, { count: pickedOf(item, draft).length }));
+  const saidYes = () => (item.kind === "report" ? t(`done.${labels.approve}`) : t(`done.${item.kind}`, { count: productsToPublish(item, draft).length }));
 
   const act = {
     approve() {
