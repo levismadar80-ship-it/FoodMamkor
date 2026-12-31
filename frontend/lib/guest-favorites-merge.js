@@ -67,7 +67,7 @@ async function run(ids, session) {
         if (result === "moved") {
           // Un-hearted while its save was on the way: her DELETE may have
           // reached the server first, so it is sent again after the save.
-          if (!getIdsToMove().includes(id)) await deleteFavorite(id).catch(() => {});
+          if (!getIdsToMove().includes(id)) await deleteFavorite(id).catch(() => { /* the un-heart is sent again on her next sign-in merge; lib/api.js reports a 5xx */ });
           else moved += 1;
         } else {
           notMoved.push(id);

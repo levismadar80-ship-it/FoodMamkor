@@ -40,6 +40,7 @@ export function readFacetCounts(raw) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     return Object.fromEntries(Object.entries(parsed).filter(([, n]) => Number.isInteger(n) && n >= 0));
   } catch {
+    // garbled counts: no counts, the chips show without numbers
     return null;
   }
 }

@@ -26,6 +26,7 @@ export function isFridayMode() {
     const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0", 10);
     return (weekday === "Thu" && hour >= 18) || (weekday === "Fri" && hour < 14);
   } catch {
+    // a runtime without this time zone: weekday mode, the default
     return false;
   }
 }

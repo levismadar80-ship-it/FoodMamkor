@@ -20,6 +20,7 @@ export function hasCookieConsent() {
     // eslint-disable-next-line no-restricted-syntax -- cookie-consent answer; the banner it decides is a fixed overlay
     return CONSENT_VALUES.has(localStorage.getItem(COOKIE_CONSENT_KEY));
   } catch {
+    // cannot read the answer: ask again, the banner shows
     return false;
   }
 }
@@ -30,6 +31,7 @@ export function hasFullCookieConsent() {
     // eslint-disable-next-line no-restricted-syntax -- cookie-consent answer; the banner it decides is a fixed overlay
     return localStorage.getItem(COOKIE_CONSENT_KEY) === "all";
   } catch {
+    // cannot read the answer: only essential cookies
     return false;
   }
 }
@@ -46,7 +48,7 @@ export function openCookieSettings() {
 export function setCookieConsent(mode) {
   // A storage that throws still gets the event: the page-level gates fire for
   // this visit, and the banner simply comes back on the next load.
-  try { localStorage.setItem(COOKIE_CONSENT_KEY, mode); } catch {}
+  try { localStorage.setItem(COOKIE_CONSENT_KEY, mode); } catch { /* full quota: the event below still applies her answer to this visit */ }
   // MEH-2233: what lib/prehydration-flags-inline.js would set on the next
   // load, set now, so a remounted banner's pre-mount copy stays hidden.
   document.documentElement.setAttribute("data-cookie-answered", "");

@@ -24,6 +24,7 @@ export async function typeBusinessesOrNull(entry, options) {
     const query = joinTypeQuery(entry, await fetchLandingCategories(options));
     return query ? await fetchStripOrNull(query, options) : [];
   } catch {
+    // the strip is left out of the page; its read reported its own failure through serverFetch
     return null;
   }
 }

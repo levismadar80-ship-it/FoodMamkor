@@ -42,6 +42,7 @@ export function webLinkHost(raw) {
     const host = url.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
     return host.includes(".") ? host : null;
   } catch {
+    // not a URL: no site to prefill
     return null;
   }
 }

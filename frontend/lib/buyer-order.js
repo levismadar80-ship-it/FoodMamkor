@@ -54,6 +54,7 @@ export function hasSavedLogin() {
   try {
     return Boolean(localStorage.getItem("token"));
   } catch {
+    // cannot read: no saved login, so the order form asks her to sign in
     return false;
   }
 }

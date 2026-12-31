@@ -24,6 +24,7 @@ function readMomentState(key) {
     if (!s || typeof s !== "object" || typeof s.baseline !== "object" || !Array.isArray(s.done)) return null;
     return s;
   } catch {
+    // unreadable or hand-edited JSON: the moment starts counting again from now
     return null;
   }
 }

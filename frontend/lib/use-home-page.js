@@ -378,7 +378,7 @@ export function useHomePage({
           const parsed = CategoriesResponseSchema.safeParse(r.data);
           setCategories(parsed.success ? parsed.data : []);
         })
-        .catch(() => {});
+        .catch(() => { /* no category chips; lib/api.js reported a 5xx or a lost answer to Sentry */ });
     }
     // Apply any filters + chips already in the URL on first load (shared/
     // bookmarked URLs): initParams, read above with the filters.

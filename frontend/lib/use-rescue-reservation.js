@@ -167,6 +167,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
     try {
       mine = await fetchMyOrders();
     } catch {
+      // cannot read her orders: false, so the caller shows its generic error for the 409
       return false;
     }
     const row = mine.find((r) => r.id === orderId);

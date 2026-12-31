@@ -17,7 +17,7 @@ import { captureException } from "@/lib/sentry-capture";
  *           app/sitemap.js — the call-sites routed through serverFetch.
  * History:  MEH-977 (creation) — Vercel→Railway "fetch failed" resilience;
  *           MEH-4467: a read that fails for good is reported here, once, so
- *           the callers' `catch { return null; }` no longer hides it.
+ *           the callers falling back to null no longer hide it.
  */
 
 // MEH-977: Vercel→Railway server fetches intermittently throw

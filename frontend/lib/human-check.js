@@ -137,7 +137,7 @@ export function startHumanCheck(form) {
   document.body.appendChild(box);
   const token = loadTurnstile()
     .then((turnstile) => tokenFrom(turnstile, box, form, true))
-    .catch(() => null)
+    .catch(() => /* Turnstile did not load: no token; the server then refuses in Hebrew and the form shows it */ null)
     .finally(() => box.remove());
   started.set(form, { token, at: Date.now() });
 }
@@ -185,7 +185,7 @@ export async function humanCheck(form, host) {
       const leftMs = Math.max(QUIET_WAIT_MS - (Date.now() - sentAt), LAST_WAIT_MS);
       token = await loadTurnstile()
         .then((turnstile) => (box.isConnected ? tokenFrom(turnstile, box, form, false, leftMs) : null))
-        .catch(() => null);
+        .catch(() => /* Turnstile did not load: no token; the server then refuses in Hebrew and the form shows it */ null);
     }
     if (!box.isConnected) throw new Error("the form closed before the robot check ended");
     return token ? [{ headers: { [HEADER]: token } }] : [];

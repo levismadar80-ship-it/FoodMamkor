@@ -170,6 +170,7 @@ export function leftOpen() {
     // eslint-disable-next-line no-restricted-syntax -- read to pick a code path, never drawn
     return localStorage.getItem(LEFT_OPEN_BY) !== null;
   } catch {
+    // cannot read: nobody's page is known to be waiting
     return false;
   }
 }
@@ -211,6 +212,7 @@ export function lastSignOut() {
     // eslint-disable-next-line no-restricted-syntax -- compared in a listener, never drawn
     return localStorage.getItem(SIGNED_OUT_AT);
   } catch {
+    // cannot read: no sign-out to compare, so the other tabs show «sign in again»
     return null;
   }
 }

@@ -320,7 +320,7 @@ export function AuthProvider({ children }) {
       api
         .patch("/users/me", { city: localCity })
         .then((res) => setUser(res.data))
-        .catch(() => {});
+        .catch(() => { /* the city is saved again on the next sign-in; lib/api.js reports a 5xx to Sentry */ });
     };
     window.addEventListener(USER_CITY_CHANGED_EVENT, onCityChanged);
     return () => window.removeEventListener(USER_CITY_CHANGED_EVENT, onCityChanged);
@@ -473,7 +473,7 @@ export function AuthProvider({ children }) {
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
-    await api.post("/auth/logout").catch(() => {});
+    await api.post("/auth/logout").catch(() => { /* the account is already deleted; a failed logout only leaves a dead session cookie */ });
     window.location.replace(`${splitLocale(window.location.pathname).prefix}/account-deleted`);
   };
 
@@ -495,7 +495,7 @@ export function AuthProvider({ children }) {
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     forgetInThisTab();
     endOrderPushHere(user?.id); // MEH-4650: this browser stops getting the business's orders
-    api.post("/auth/logout").catch(() => {});
+    api.post("/auth/logout").catch(() => { /* this browser forgot the session already; a failed logout call leaves only a server row that expires */ });
   };
 
   // MEH-16 — profile update. Backend returns the full UserOut so we

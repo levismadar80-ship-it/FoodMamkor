@@ -42,7 +42,7 @@ export function reportSearchImpressions(term, items) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ search_term: q, producer_ids: ids }),
         keepalive: true,
-      }).catch(() => {});
+      }).catch(() => { /* a lost impression count is not worth a message or a retry; keepalive already tries past unload */ });
     } catch {
       // tracking is best-effort
     }

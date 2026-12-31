@@ -34,7 +34,7 @@ function send(words) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ q: words }),
       keepalive: true,
-    }).catch(() => {});
+    }).catch(() => { /* a lost search-miss count is not worth a message or a retry; keepalive already tries past unload */ });
   } catch {
     // counting is best-effort
   }

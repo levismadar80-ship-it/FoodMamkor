@@ -30,6 +30,7 @@ export async function fetchChipGate(revalidateSeconds) {
     // MEH-4400: counted over the rows the browser's schema keeps.
     return catalogChipGate(await res.json(), Number(res.headers.get("x-total-count")));
   } catch {
+    // serverFetch reported a failed read; a bad body leaves the chips to the browser's own read
     return null;
   }
 }

@@ -34,6 +34,7 @@ function readStoredList(key) {
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
+    // unreadable or garbled history: no contacts shown, the next contact starts it again
     return [];
   }
 }
