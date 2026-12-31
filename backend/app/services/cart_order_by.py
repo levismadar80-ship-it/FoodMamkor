@@ -126,7 +126,7 @@ def cart_order_by(
     slots = _nearest_day(db, producer, row, lines, now)
     if not slots:
         return None
-    lead_hours = int(row.lead_time_hours)
+    lead_hours = product_lead_days.site_lead_hours(producer, row)
     deadlines = site_deadlines(
         slots,
         order_cutoffs.place_cutoffs(db, [producer])[producer.id],
