@@ -4106,7 +4106,7 @@
         "friday_mode": "Friday market mode",
         "friday_tooltip": "Turns on automatically from Thursday 18:00 to Friday 14:00. Prioritises businesses selling at markets.",
         "friday_tooltip_label": "Friday market mode info",
-        "friday_hint": "Test Friday market mode (producers strip, hero heading, badge) outside its regular hours (Thu 18:00 to Fri 14:00). In this browser only.",
+        "friday_hint": "Shows Friday market mode (businesses strip, hero heading, badge) to every visitor, also outside its regular hours (Thu 18:00 to Fri 14:00). The site picks up the change within a few minutes.",
         "friday_active": "Friday market mode: override",
         "vacation": "Vacation mode",
         "vacation_tooltip": "Enable when you can't reply. Mehamakor's WhatsApp will send an automatic vacation reply instead of the regular after-hours message, until the date you set.",

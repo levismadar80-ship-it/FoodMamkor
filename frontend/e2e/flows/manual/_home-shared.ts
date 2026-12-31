@@ -545,6 +545,17 @@ export async function mockApi(
   return seen;
 }
 
+/**
+ * MEH-3455: Friday mode whatever the clock says. The admin's switch reaches a
+ * visitor as `window.__mehFridayOverride`, set by the home page's HTML when
+ * GET /friday-mode is on; a test sets it before any page script runs.
+ */
+export async function forceFridayMode(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    (window as unknown as { __mehFridayOverride?: boolean }).__mehFridayOverride = true;
+  });
+}
+
 export async function seedStorage(page: Page, key: string, value: string): Promise<void> {
   await page.addInitScript(
     ([k, v]) => {
@@ -571,7 +582,7 @@ export const consent = (page: Page) => seedStorage(page, "cookieConsent", "essen
  * visitor's server and browser ask the same backend. MEH-2979 pinned the same
  * noon in four places; each home spec file now pins it in a file-level
  * `beforeEach`. The strip's own tests force Friday mode with
- * `friday_mode_override`, which wins over the clock, and a test that pins its
+ * `forceFridayMode` (MEH-3455), which wins over the clock, and a test that pins its
  * own time runs after this and wins.
  */
 export const WEEKDAY_NOON = new Date("2026-07-15T09:00:00Z"); // Wed 12:00 IDT

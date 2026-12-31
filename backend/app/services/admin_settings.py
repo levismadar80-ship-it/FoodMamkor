@@ -34,11 +34,9 @@ DEFAULT_SETTINGS = {
     # ignores unknown keys, so the orphan rows are inert and no migration runs.
     # MEH-247 — admin-facing holiday + Friday override toggles. Both are
     # persisted server-side so admin A's toggle is visible to admin B on
-    # next /admin/settings load. Consumer-side reads happen via the
-    # public `GET /holiday-mode` endpoint in main.py (holiday) and
-    # `lib/friday-mode.js` on the frontend (Friday — currently localStorage
-    # + timezone rule; no public /friday-mode endpoint yet, so the admin
-    # toggle reaches only the admin's own browser — MEH-3455).
+    # next /admin/settings load. Visitors read them through the public
+    # `GET /holiday-mode` and `GET /friday-mode` (routers/holiday_mode.py);
+    # the home page's server shell reads the Friday one (MEH-3455).
     "holiday_override_enabled": "false",
     "holiday_override_key": "",
     "friday_mode_override": "false",

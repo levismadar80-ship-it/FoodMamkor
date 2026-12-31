@@ -4,7 +4,8 @@
  * Purpose:  Server shell for the homepage — fetches the first-paint producer
  *           feed + categories on the server so the first HTML byte already
  *           carries producer cards, then hands them to HomeClient.
- * Touches:  GET /producers (the feed, in season, Friday delivery) and GET
+ * Touches:  GET /producers (the feed, in season, Friday delivery), GET
+ *           /friday-mode (the admin's override, MEH-3455) and GET
  *           /categories via serverFetch (HOME_CACHE: ten minutes, and at once
  *           when a business saves, MEH-4825).
  *           MEH-3080: the feed reaches the browser cut to the page budget
@@ -30,6 +31,7 @@ import { buildAlternates, urlForLocalePath } from "@/lib/i18n-seo";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
 import { HOME_FILTER_GATE_SCRIPT } from "@/lib/home-filter-gate-inline";
+import { FRIDAY_OVERRIDE_SCRIPT } from "@/lib/friday-mode";
 import { getTranslations } from "next-intl/server";
 import { preloadHeroImage } from "@/lib/home-hero-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
@@ -143,7 +145,19 @@ async function fetchFirstPaint() {
       return null;
     }
   };
-  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes] = await Promise.all([
+  // MEH-3455: the admin's Friday-mode switch, for every visitor. Off when the
+  // read fails: the clock window still works without it.
+  const getFridayOverride = async () => {
+    try {
+      const res = await serverFetch(`${API_URL}/friday-mode`, HOME_CACHE);
+      if (!res.ok) return false;
+      const json = await res.json();
+      return json?.override === true;
+    } catch {
+      return false;
+    }
+  };
+  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes, fridayOverride] = await Promise.all([
     get("/producers"),
     get("/categories"),
     get("/producers?in_season=true"),
@@ -156,6 +170,7 @@ async function fetchFirstPaint() {
     fetchHolidayShelfSeed(),
     // MEH-4447: «מתכונים מהעונה», in the first HTML like the strip above it.
     get("/recipes/in-season"),
+    getFridayOverride(),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
@@ -181,6 +196,7 @@ async function fetchFirstPaint() {
     inSeason: slimCardList(inSeason),
     seasonalRecipes,
     friday: slimCardList(friday),
+    fridayOverride,
     stats,
     whatsOn,
     holidayShelf: holidayShelf ? { ...holidayShelf, rows: slimCardList(holidayShelf.rows) } : null,
@@ -197,6 +213,7 @@ export default async function HomePage({ params }) {
   const {
     producers, producersTotal, featured, catalogWhole, categoryIds,
     categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes,
+    fridayOverride,
   } = await fetchFirstPaint();
 
   return (
@@ -214,6 +231,9 @@ export default async function HomePage({ params }) {
       {/* MEH-3887: before the grid is parsed, flag a filtered URL so the
           default list is not drawn and then swapped (lib/home-filter-gate-inline.js). */}
       <script dangerouslySetInnerHTML={{ __html: HOME_FILTER_GATE_SCRIPT }} />
+      {/* MEH-3455: the admin turned Friday mode on for everyone; set before
+          the hero and the strip's slot are parsed (lib/friday-mode.js). */}
+      {fridayOverride && <script dangerouslySetInnerHTML={{ __html: FRIDAY_OVERRIDE_SCRIPT }} />}
       {/* MEH-4088: the home page's own message namespaces (lib/client-messages.js). */}
       <RouteMessagesProvider pick={routeMessages("/")}>
         <HomeClient

@@ -278,6 +278,7 @@
 | GET | `/experiences/{experience_id}/registrations` | signed in | 30 per 1 minute |
 | POST | `/experiences/{experience_id}/registrations` | anyone | 3 per 1 hour; 10 per 1 day; 10 per 1 hour |
 | GET | `/experiences/{experience_id}/seller` | anyone | 20 per 1 minute |
+| GET | `/friday-mode` | anyone | 60 per 1 minute |
 | GET | `/group-buys` | anyone | 120 per 1 minute |
 | POST | `/group-buys` | verified business owner | 10 per 1 hour |
 | GET | `/group-buys/counts` | anyone | 60 per 1 minute |
