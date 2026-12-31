@@ -21,6 +21,9 @@ const names = new Set(NAMES);
 /** The label without the mark a sentence or a button adds at its end. @param {string} text */
 export const bareName = (text) => text.trim().replace(/[.:?…]$/, "");
 
+/** @param {string} text */
+export const isUiName = (text) => names.has(bareName(text));
+
 /** @param {string} text @returns {{ text: string, name: boolean }[]} the text in pieces; `name` = show in bold, marks already off */
 export function splitUiNames(text) {
   return text
@@ -28,6 +31,6 @@ export function splitUiNames(text) {
     .filter(Boolean)
     .map((piece) => {
       const inside = QUOTED.test(piece) ? piece.slice(1, -1) : "";
-      return names.has(bareName(inside)) ? { text: inside, name: true } : { text: piece, name: false };
+      return isUiName(inside) ? { text: inside, name: true } : { text: piece, name: false };
     });
 }

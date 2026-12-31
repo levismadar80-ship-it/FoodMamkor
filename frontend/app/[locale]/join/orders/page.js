@@ -128,7 +128,7 @@ export default async function OrdersGuidePage({ params }) {
       return <Link href={href} className={LINK} data-testid={testId}>{chunks}</Link>;
     });
   /** @param {import("react").ReactNode} chunks */
-  const bold = (chunks) => <b className="font-semibold text-text">{chunks}</b>;
+  const bold = (chunks) => <b className="font-semibold text-text">{uiNames(chunks)}</b>;
   /** @param {string} key */
   const see = (key) => (
     <p className="text-sm leading-relaxed text-text/85">

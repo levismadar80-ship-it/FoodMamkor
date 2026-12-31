@@ -27,6 +27,7 @@ import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { uiNames } from "@/components/ui/UiNames";
 import { offersMatching } from "@/lib/offer-search";
 
 /**
@@ -81,7 +82,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
           <Card as="section" aria-labelledby="help-order-problem" className="mt-5">
             <Heading level={2} size={4} id="help-order-problem">{order[0].title}</Heading>
             <p className="mt-1 text-base">
-              {t.rich("order_problem.body", { link: (chunks) => <Link href="/my-orders">{chunks}</Link> })}
+              {uiNames(t.rich("order_problem.body", { link: (chunks) => <Link href="/my-orders">{chunks}</Link> }))}
             </p>
             <p className="mt-1 text-base">
               {t.rich("order_problem.guest", { link: (chunks) => <Link href="/contact" className="whitespace-nowrap">{chunks}</Link> })}
