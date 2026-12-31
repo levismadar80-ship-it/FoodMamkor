@@ -150,6 +150,19 @@ describe("RescueList filters", () => {
     expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
 
+  // MEH-4821 (31/12 sweep): the phone keeps «סינון» for one bag (the header
+  // slot), but with nothing to narrow its panel offered day and diet choices
+  // that never looked picked.
+  it("a phone, one bag: «סינון» opens a panel with no choices in it", async () => {
+    fetchOffers.mockResolvedValue([MANY[0]]);
+    show(<RescueList />);
+    fireEvent.click(await screen.findByTestId("header-filters-button"));
+    const panel = await screen.findByTestId("rescue-filters-sheet");
+    expect(within(panel).queryByTestId("rescue-filters-day")).toBeNull();
+    expect(within(panel).queryByTestId("rescue-filters-kosher")).toBeNull();
+    expect(within(panel).queryByTestId("rescue-filters-vegan")).toBeNull();
+  });
+
   it("many bags: the panel opens on tap and offers only what matches a bag", async () => {
     fetchOffers.mockResolvedValue(MANY);
     show(<RescueList />);

@@ -258,7 +258,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       )}
       {unified && panelOpen && (
         <RescueFilterSheet
-          counts={counts ?? {}}
+          counts={counts}
           active={withFilters ? sheetFilters : new Set()}
           resultCount={offers === null || failed ? null : shown?.length ?? 0}
           onChange={setSheetFilters}
