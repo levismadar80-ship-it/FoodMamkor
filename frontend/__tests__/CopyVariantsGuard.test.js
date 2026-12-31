@@ -35,6 +35,10 @@ const DIFFERENT_ROLES = [
   ["group_buys.dashboard.actions.toast_cancelled", "group_buys.detail.cancelled"],
   // A card's state tag, and the sentence under «הגענו ליעד» on the group's page (MEH-4467).
   ["group_buys.card.joins_closed", "group_buys.detail.funded_subtitle_closed"],
+  // A name alone (a signature, a contact), and the end of a sentence in the legal
+  // pages, where the lines beside it end in «.» too (MEH-4467).
+  ["about.signature.name", "accessibility.sections.contact.coordinator_value",
+    "privacy.sections.operator.operator_value", "terms.sections.operator.operator_value"],
 ];
 
 const entries = flat(he).filter(([, v]) => typeof v === "string");
