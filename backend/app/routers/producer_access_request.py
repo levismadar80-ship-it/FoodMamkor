@@ -48,7 +48,7 @@ def producer_access_request(
     if match is None:
         return AccessRequestOut(sent=False)
     # A signed-in user is named by her own address once it is verified; the
-    # typed one is only a claim, and the email says so to the owner.
+    # typed one is only a claim, and the email says so.
     email = str(body.email)
     if current_user is not None and current_user.email_verified:
         email = str(current_user.email)

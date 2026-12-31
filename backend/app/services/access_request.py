@@ -54,6 +54,9 @@ KEY_PREFIX = "access_request:"
 PER_BUSINESS_PER_DAY = 3
 # … and from the same person once in this many days.
 SAME_REQUESTER_DAYS = 7
+# The statuses in which the admin's edit page can hand a page over
+# (frontend/components/admin/AccountLinkPanel.jsx, MEH-4273).
+_HANDOVER_STATUSES = frozenset({"draft", "approved", "inactive"})
 
 
 def _load_requests(row: AdminSetting | None) -> dict[str, Any]:
@@ -125,21 +128,27 @@ def build_access_request_email(business: str, name: str, email: str) -> tuple[st
 def build_unowned_request_email(
     match: IdentityMatch, name: str, email: str
 ) -> tuple[str, str]:
-    """(subject, body) to the admin: someone signing up typed the phone of a
-    page that has no account (MEH-4590). The phone was only typed, so nothing
-    here proves who asked, and the email says so. A claim link is made only
-    for a draft; a live page is handed over by the owner invite."""
+    """(subject, body) to the admin: someone signing up matched a page that has
+    no account (MEH-4590). A match does not prove who asked, and the email says
+    so. The way to hand a page over is on its edit page only while it is a
+    draft, approved or hidden (AccountLinkPanel.jsx); for any other status the
+    email says to change the status first."""
     biz = _sanitize_wa_param(match.name or "") or "העסק"
-    step = (
-        "קישור לדרישת בעלות" if match.status == "draft" else "הזמנת בעלים מעמוד העריכה"
-    )
+    if match.status in _HANDOVER_STATUSES:
+        step = "במסך העריכה של החנות נמצא «הקישור לשיוך החשבון»."
+    else:
+        step = (
+            "בסטטוס הנוכחי של החנות אין «הקישור לשיוך החשבון», ולכן קודם משנים "
+            "את הסטטוס במסך העריכה."
+        )
     subject = f"מהמקור - ביקשו לקבל את החנות של {biz}"
     body = (
-        f"בטופס ההרשמה הוקלד הטלפון של {biz}, וביקשו לקבל את החנות שהכנו.\n"
-        f"הפרטים שהוקלדו, ולא אומתו: {_sanitize_wa_param(name)}, "
-        f"{_sanitize_wa_param(email)}.\n\n"
-        f"מה לשלוח: {step}, רק לטלפון או למייל שכבר שמורים אצלנו בעמוד העסק, "
-        f"ולא לכתובת שהוקלדה: {settings.frontend_url}/admin/producers"
+        f"בהרשמה נמצאה התאמה לחנות שהכנו עבור {biz}, וביקשו לקבל אותה.\n"
+        f"הבקשה נשלחה בשם {_sanitize_wa_param(name)}, "
+        f"{_sanitize_wa_param(email)}. זה עוד לא מוכיח שהעסק שלהם.\n\n"
+        f"{step} את הקישור שולחים רק לטלפון או למייל ששמורים אצלנו "
+        "לעסק הזה, ולא לכתובת שבבקשה: "
+        f"{settings.frontend_url}/admin/producers/{match.producer_id}/edit"
     )
     return subject, body
 
@@ -206,7 +215,10 @@ def request_access(
     requester = email_key(email)
     owner = match.owner_email
     to = owner or settings.admin_email
-    if not to or requester is None:
+    if not to:
+        logger.error("[MEH-4590] ADMIN_EMAIL is not set: a shop request was dropped")
+        return False
+    if requester is None:
         return False
     own = owner is not None and email_key(owner) == requester
     claim = _count_request(db, match.producer_id, requester)

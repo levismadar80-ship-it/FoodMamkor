@@ -93,7 +93,7 @@ def _unowned(db, monkeypatch, *, status="draft", admin="admin@example.com"):
 
 
 def test_a_page_with_no_owner_tells_the_admin(client, db, outbox, monkeypatch):
-    _unowned(db, monkeypatch)
+    biz = _unowned(db, monkeypatch)
     r = client.post(
         URL, json={"phone": PHONE, "name": "תמר כהן", "email": "tamar@example.com"}
     )
@@ -101,18 +101,23 @@ def test_a_page_with_no_owner_tells_the_admin(client, db, outbox, monkeypatch):
     (to, subject, body, _tc) = outbox[0]
     assert len(outbox) == 1 and to == "admin@example.com"
     assert "מאפיית הדגמה" in subject
-    assert "תמר כהן" in body and "tamar@example.com" in body and "ולא אומתו" in body
-    assert "קישור לדרישת בעלות" in body and "הזמנת בעלים" not in body
+    assert "תמר כהן" in body and "tamar@example.com" in body and "לא מוכיח" in body
+    assert f"/admin/producers/{biz.id}/edit" in body
+    assert "נמצא «הקישור לשיוך החשבון»" in body
     assert "/claim/" not in body  # no link that hands the page over
 
 
-def test_a_live_page_with_no_owner_asks_for_an_owner_invite(
-    client, db, outbox, monkeypatch
+@pytest.mark.parametrize(
+    ("status", "can_hand_over"),
+    [("approved", True), ("inactive", True), ("pending", False), ("rejected", False)],
+)
+def test_the_admin_is_told_what_the_edit_page_can_do(
+    client, db, outbox, monkeypatch, status, can_hand_over
 ):
-    _unowned(db, monkeypatch, status="approved")
+    """AccountLinkPanel shows no link for a pending or rejected page."""
+    _unowned(db, monkeypatch, status=status)
     assert _ask(client) is True
-    assert "הזמנת בעלים" in outbox[0][2]
-    assert "קישור לדרישת בעלות" not in outbox[0][2]
+    assert ("קודם משנים את הסטטוס" in outbox[0][2]) is not can_hand_over
 
 
 def test_the_admin_email_has_no_reply_address(client, db, monkeypatch):
@@ -126,10 +131,11 @@ def test_the_admin_email_has_no_reply_address(client, db, monkeypatch):
     assert calls[0]["kind"] == "admin_shop_request"
 
 
-def test_no_admin_address_says_not_sent(client, db, outbox, monkeypatch):
+def test_no_admin_address_says_not_sent(client, db, outbox, monkeypatch, caplog):
     _unowned(db, monkeypatch, admin="")
     assert _ask(client) is False
     assert outbox == []
+    assert "ADMIN_EMAIL is not set" in caplog.text
 
 
 def test_a_page_with_no_owner_has_the_same_limits(client, db, outbox, monkeypatch):
