@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
@@ -67,7 +67,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
           {t("title")}
         </Heading>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("category_request")} className="space-y-4">
           <RequiredNote />
           <Input
             size="sm"

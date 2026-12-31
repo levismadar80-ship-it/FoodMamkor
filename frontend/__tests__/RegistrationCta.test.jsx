@@ -12,7 +12,7 @@ import { registerApiErrorResolver } from "@/lib/errors";
 import RegistrationCta from "@/components/RegistrationCta";
 
 const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 // MEH-3112: the signed-in account the sign-up form prefills from (null = guest).

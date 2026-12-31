@@ -39,7 +39,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { tooLongRefusal } from "@/lib/errors";
 import { formatPrice, getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
@@ -192,7 +192,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   }
 
   return (
-    <form onSubmit={isPreview ? holdForm : submit} noValidate className="space-y-3" data-testid="registration-form">
+    <form onSubmit={isPreview ? holdForm : submit} onChange={() => isPreview || startHumanCheck("registration")} noValidate className="space-y-3" data-testid="registration-form">
       <RequiredNote />
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">

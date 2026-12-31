@@ -15,7 +15,7 @@ import { useTranslations, useLocale } from "next-intl";
 import revealOnMount from "@/lib/reveal-on-mount";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
-import { humanCheck } from "@/lib/human-check"; // MEH-4467
+import { humanCheck, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { brandNameFor } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
@@ -420,7 +420,7 @@ export default function Footer({ year }) {
               <p className="text-sm text-green-50 text-balance">{t("nav.footer.newsletter_benefit")}</p>
             </div>
             <div>
-              <form onSubmit={handleSubscribe}>
+              <form onSubmit={handleSubscribe} onChange={() => startHumanCheck("newsletter")}>
                 <FieldAction
                   id="footer-newsletter-email"
                   label={t("nav.footer.newsletter_label")}

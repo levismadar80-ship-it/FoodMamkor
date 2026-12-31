@@ -56,7 +56,7 @@ env:NEXT_PUBLIC_SENTRY_DSN	sentry	browser error reports
 env:NEXT_PUBLIC_SENTRY_ENV	sentry	environment tag on error reports
 env:NEXT_PUBLIC_SITE_URL	none	our own site address
 env:NEXT_PUBLIC_SUPPORT_PHONE	none	our support number shown on the site
-env:NEXT_PUBLIC_TURNSTILE_SITE_KEY	cloudflare	loads the robot check in the browser when a public form is sent
+env:NEXT_PUBLIC_TURNSTILE_SITE_KEY	cloudflare	loads the robot check in the browser when a person fills in or sends a public form
 env:NEXT_RUNTIME	none	runtime name
 env:NODE_ENV	none	environment name
 env:OTP_TEST_CODE	none	test-only login code

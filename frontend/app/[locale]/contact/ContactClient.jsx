@@ -11,7 +11,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
-import { humanCheck } from "@/lib/human-check"; // MEH-4467
+import { humanCheck, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { supportChatHref } from "@/lib/support-chat";
@@ -203,7 +203,7 @@ export default function ContactClient() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
+          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("contact")} data-chat-hide="" noValidate className="space-y-4">
             <RequiredNote />
             {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
                 boxed recipe; value/onChange/required pass through unchanged). */}

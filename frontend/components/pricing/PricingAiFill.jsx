@@ -24,7 +24,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import ActionRow from "@/components/ui/ActionRow";
@@ -189,7 +189,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           rows={followUp ? 2 : 5}
           maxLength={TEXT_MAX}
           value={text}
-          onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); }}
+          onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); startHumanCheck("pricing_fill"); }}
           disabled={photoReading}
           data-testid="pricing-ai-text"
         />

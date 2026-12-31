@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import useBackCloses from "@/lib/use-back-closes";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import { usePathname } from "@/i18n/navigation";
 import { SITE_PROMPT_IDS, siteChatPrompts, sitePromptKey } from "@/lib/site-chat-prompts";
@@ -443,7 +443,7 @@ export default function ChatWidget({ launcher = true } = {}) {
           </div>
 
           {/* Composer */}
-          <form onSubmit={handleSubmit} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
+          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("chat")} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
             <label htmlFor="chat-input" className="sr-only">{t("input_label")}</label>
             <input
               ref={inputRef} id="chat-input" type="text"

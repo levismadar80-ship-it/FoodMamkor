@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PLACES, suggestFromPlaces, togglePlace } from "@/lib/presence-flow";
 import { linkKind, suggestFromLink } from "@/lib/presence-prefill";
+import { startHumanCheck } from "@/lib/human-check";
 import { readSite } from "@/lib/presence-read";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -112,6 +113,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
 
   return (
     <form
+      onChange={() => startHumanCheck("signup_import")}
       className="mx-auto max-w-md space-y-5 text-start" data-testid="presence-opening" noValidate
       onSubmit={(e) => { e.preventDefault(); if (!busy) start(e.currentTarget); }}
     >

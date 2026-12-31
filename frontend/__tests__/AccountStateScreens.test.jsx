@@ -44,7 +44,7 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, PasskeyStepRequired: class extends Error {} }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
-vi.mock("@/lib/human-check", () => ({ humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck: vi.fn(async () => []) }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 const apps = vi.hoisted(() => ({ read: { data: [] } }));
 vi.mock("@/components/ConnectedAiAppsCard", () => ({ default: () => null, useConnectedApps: () => apps.read }));

@@ -18,7 +18,7 @@ let auth = { user: null, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/contact-tracking", () => ({ trackChannelClick: vi.fn() }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck: vi.fn(async () => []) }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original()),
   useParams: () => ({ id: "x1" }),
