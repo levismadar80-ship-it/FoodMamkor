@@ -164,7 +164,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
           ))}
         </p>
       ) : (
-        <span aria-hidden="true" className="block text-xs leading-5">{"\u00a0"}</span>
+        <span aria-hidden="true" data-blank-line="" className="block text-xs leading-5">{"\u00a0"}</span>
       )}
       {externalOrderLabel && (
         <p

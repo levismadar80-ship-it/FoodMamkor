@@ -465,7 +465,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </div>
             )}
-            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} aboveBadges={hasLead || earnedBadges > 0} />}
+            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} />}
           </BusinessCardPhoto>
           </ViewTransition>
         </Link>
@@ -511,7 +511,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         <div
           ref={badgeStripRef}
           // The large card's photo dots stand at the other end of this line.
-          className={`absolute flex items-center ${large ? "bottom-3 start-3 max-w-[calc(100%-6.5rem)]" : "bottom-2 start-2 max-w-[calc(100%-1rem)] max-[359px]:start-1 max-[359px]:max-w-[calc(100%-0.5rem)] sm:bottom-3 sm:start-3 sm:max-w-[calc(100%-1.25rem)]"}`}
+          className={`absolute flex items-center ${large ? "group-has-[[data-shows-product]]:invisible bottom-3 start-3 max-w-[calc(100%-6.5rem)]" : "bottom-2 start-2 max-w-[calc(100%-1rem)] max-[359px]:start-1 max-[359px]:max-w-[calc(100%-0.5rem)] sm:bottom-3 sm:start-3 sm:max-w-[calc(100%-1.25rem)]"}`}
           data-testid="card-badge-strip"
           // How many pills fit depends on the card's width, and the rest are
           // one «+N» away at every width: the phone↔desktop parity read
