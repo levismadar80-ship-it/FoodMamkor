@@ -145,7 +145,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
       action included), found X, fixed Y, left Z: <why or #PR>, not seen:
       <which, or none>`. A case that cannot repeat says `one of a kind, <why>`.
     - `Pattern:` the type of bug: a key from the third column of
-      `docs/bug-history.tsv`, or `new, <a few words>` (blocks from 6/1/2027).
+      `docs/bug-history.tsv`, or `new, <a few words>` (blocks since 31/12/2026).
 
     **The order for a fix (Sapir 24/12/2026):** a test that fails, the cause, the fix, the search for
     the same shape everywhere, then a guard so it cannot be written again.

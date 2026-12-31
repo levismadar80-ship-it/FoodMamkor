@@ -1496,8 +1496,8 @@ change the skeleton first, then build (Sapir 30/12/2026). A page that gets a new
 part and has none gets its file in the same PR.
 
 `scripts/checks/whole-screen-guard.sh` fails a PR that changes a screen file
-without that line, or a page's order without its skeleton (warns until
-04/01/2027).
+without that line, or a page's order without its skeleton (blocks since
+31/12/2026).
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
