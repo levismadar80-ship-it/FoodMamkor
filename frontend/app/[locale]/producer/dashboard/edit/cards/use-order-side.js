@@ -53,8 +53,8 @@ async function readOrders(saveUrl) {
 }
 
 /** The notice as DeliveryCard saves it: with site orders the orders page owns it, and left out means unchanged.
- * @param {ReturnType<typeof useOrderSide>} orders @param {number | null} days */
-export const leadPatch = (orders, days) => (orders?.locked || orders?.leadHours !== undefined ? {} : { order_lead_days: days });
+ * @template T @param {ReturnType<typeof useOrderSide>} orders @param {T} notice @returns {T | {}} */
+export const unlessOrdersOwn = (orders, notice) => (orders?.locked || orders?.leadHours !== undefined ? {} : notice);
 
 /**
  * @param {string} saveUrl where DeliveryCard saves: the owner's page or, for the admin, one business
