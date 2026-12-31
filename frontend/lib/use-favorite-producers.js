@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import {
   clearFavoritesStripHint,
   ensureFavoritesLoaded,
+  favoriteIdsAtLoad,
   getFavoriteProducers,
   hadFavoritesLastVisit,
   isFavoritesLoaded,
@@ -24,12 +25,16 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * MEH-2743 — `reserve`: true while the list is still loading for a browser
  * whose user had favorites last visit, so the strip's height is held and the
  * page below does not jump down when the cards arrive.
+ *
+ * `idsAtLoad`: see favoriteIdsAtLoad(). There from the first render on Back, so
+ * the row that leaves them out does not change after it is drawn.
  */
 export function useFavoriteProducers() {
   const { user, loading } = useAuth();
   const [items, setItems] = useState([]);
   const [hint, setHint] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [idsAtLoad, setIdsAtLoad] = useState(favoriteIdsAtLoad);
 
   useIsomorphicLayoutEffect(() => {
     setHint(hadFavoritesLastVisit());
@@ -41,6 +46,7 @@ export function useFavoriteProducers() {
   // (react-hooks/set-state-in-effect); the stored hint is cleared there.
   if (!user && (items.length > 0 || loaded)) {
     setItems([]);
+    setIdsAtLoad([]);
     setLoaded(false);
   }
   if (!user && !loading && hint) setHint(false);
@@ -55,6 +61,7 @@ export function useFavoriteProducers() {
     const read = () => {
       if (!alive) return;
       setLoaded(isFavoritesLoaded());
+      setIdsAtLoad(favoriteIdsAtLoad());
       const next = getFavoriteProducers();
       // Skip the re-render when the same cards are in the same order (every
       // heart tap anywhere notifies).
@@ -71,5 +78,5 @@ export function useFavoriteProducers() {
   }, [user, loading]);
 
   const reserve = hint && items.length === 0 && (loading || (Boolean(user) && !loaded));
-  return { items, reserve };
+  return { items, reserve, idsAtLoad };
 }

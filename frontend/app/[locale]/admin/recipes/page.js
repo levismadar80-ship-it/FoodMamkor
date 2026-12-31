@@ -94,10 +94,6 @@ export default function AdminRecipesPage() {
 
   const submitModal = async () => {
     if (!modalRecipe || !modalAction) return;
-    if (!feedback.trim()) {
-      showToast.error(t("recipes.validate_feedback"));
-      return;
-    }
     setBusy(true);
     try {
       const endpoint =
@@ -105,6 +101,7 @@ export default function AdminRecipesPage() {
       await api.post(`/admin/recipes/${modalRecipe.id}/${endpoint}`, {
         feedback: feedback.trim(),
         expected_status: modalRecipe.moderation_status,
+        seen_updated_at: modalRecipe.updated_at,
       });
       showToast.success(
         modalAction === "changes" ? t("recipes.changes_toast") : t("recipes.reject_toast"),

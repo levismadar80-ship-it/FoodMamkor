@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import {
   GetMySocialConsentProducersMeSocialConsentGetResponse as Read,
   SetMySocialConsentProducersMeSocialConsentPutResponse as Saved,
@@ -31,7 +32,10 @@ const ID = "social-consent-toggle";
 export default function SocialConsentToggle() {
   const t = useTranslations("social_consent");
   const tCard = useTranslations("dashboard.producer.contact_channels");
+  const tFailed = useTranslations("dashboard.producer.section_errors");
   const [on, setOn] = useState(/** @type {boolean | null} */ (null));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
@@ -41,11 +45,16 @@ export default function SocialConsentToggle() {
       .get("/producers/me/social-consent")
       .then((response) => live && setOn(Read.parse(response.data).on))
       // A failed read is not an «off»: show the error, hide the switch.
-      .catch(() => live && setError(tCard("save_error")));
+      .catch(() => live && setLoadFailed(true));
     return () => {
       live = false;
     };
-  }, [tCard]);
+  }, [attempt]);
+
+  const retry = () => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   const toggle = async () => {
     if (on === null || saving) return;
@@ -84,6 +93,7 @@ export default function SocialConsentToggle() {
           {t("helper")}
         </p>
       )}
+      {loadFailed && <ListLoadError inline message={tFailed("tools")} onRetry={retry} testId={`${ID}-load-error`} />}
       {error && <InlineMessage>{error}</InlineMessage>}
     </div>
   );

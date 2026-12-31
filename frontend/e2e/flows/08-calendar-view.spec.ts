@@ -99,10 +99,7 @@ test.describe("Calendar view on /events", () => {
     const dayCell = grid.locator("button[aria-pressed]").first();
     await expect(dayCell).toBeVisible();
     const box = await dayCell.boundingBox();
-    expect(box).not.toBeNull();
-    if (box) {
-      expect(box.height).toBeGreaterThanOrEqual(44);
-    }
+    expect(box?.height).toBeGreaterThanOrEqual(44);
   });
 });
 

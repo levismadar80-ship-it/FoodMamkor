@@ -110,6 +110,7 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
             db,
             kind="event_registration" if reg.event_id else "experience_registration",
             source_id=reg.id,
+            item_date=signup_day(reg, item),
         )
     # MEH-3314: the freed spot goes to the first one waiting (stamped here,
     # mailed after the commit). Flush first: the session does not autoflush,

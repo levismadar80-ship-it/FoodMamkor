@@ -96,34 +96,35 @@ export default function ProducerDashboardToolsPage() {
       router.push("/login");
       return;
     }
-    setLoadError(false);
-    api
-      .get("/producers/me/dashboard")
-      .then((r) => setData(r.data))
-      .catch(() => {
-        setData(null);
-        setLoadError(true);
-      });
-    api
-      .get("/producers/me")
-      .then((r) => setProfile(r.data))
-      .catch(() => setProfile(null));
+    // Drawn together: the tiles that depend on the profile used to push the
+    // others down when its answer came second (MEH-4467).
+    Promise.allSettled([api.get("/producers/me/dashboard"), api.get("/producers/me")]).then(([dashboard, me]) => {
+      setProfile(me.status === "fulfilled" ? me.value.data : null);
+      setData(dashboard.status === "fulfilled" ? dashboard.value.data : null);
+      setLoadError(dashboard.status === "rejected");
+    });
   }, [user, authLoading, router, attempt]);
 
   if (authLoading || !user || user.role !== "producer") return null;
+
+  const retry = () => {
+    setLoadError(false); // the skeleton is back while it asks again
+    setAttempt((n) => n + 1);
+  };
 
   // The error branch precedes the loading branch so a failure never falls
   // through and reads as "loading" (MEH-956 precedent, dashboard/page.js).
   if (loadError) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16">
+      <div className="max-w-5xl mx-auto px-4 py-12">
+        <PageTitle kind="tool" className="mb-6">{t("nav.tools")}</PageTitle>
         <Card padding="xl"
           data-testid="tools-load-error"
           className="text-center"
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.tools")}</p>
-          <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
+          <Button size="sm" onClick={retry}>
             {t("section_errors.retry_cta")}
           </Button>
         </Card>

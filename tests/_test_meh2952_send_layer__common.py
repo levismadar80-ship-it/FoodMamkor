@@ -1010,10 +1010,26 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test or producer.is_test",
     ),
-    ("services/billing_month.py", "_send_statement", "send_email_result"): (
+    ("services/billing_month.py", "send_statement", "send_email_result"): (
         1,
         OWN,
         "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_bills.py", "_email_bill", "send_email_result"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_closing.py", "_close_months", "enqueue_email"): (
+        1,
+        OWN,
+        "letter.test",
+    ),
+    # The last summary again, after it came back.
+    ("services/billing_closing.py", "_send_last", "send_email_result"): (
+        1,
+        OWN,
+        "letter.test",
     ),
     ("services/billing_report.py", "answer_report", "enqueue_email"): (
         1,
@@ -1103,6 +1119,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "producer_is_test or owner_is_test",
     ),
+    # MEH-4467: the one sender behind every change_notices email.
+    ("services/change_notices.py", "_queue_notice", "enqueue_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test or the reader's is_test (owner, staff member, review author)",
+    ),
+    ("services/staff_invite_expiry.py", "send_expired_invites", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
     # --- content_notifications ---
     ("services/content_notifications.py", "notify_recipe_approved", "send_email"): (
         1,
@@ -1138,6 +1165,16 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         OWN,
         "wrapper param ← producer.is_test",
+    ),
+    ("services/owner_notices.py", "mail_owner_after", "add_task(send_email)"): (
+        1,
+        OWN,
+        "producer.is_test (test_cause)",
+    ),
+    ("services/owner_notices.py", "owe_owner", "enqueue_email"): (
+        1,
+        OWN,
+        "producer.is_test or owner.is_test",
     ),
     ("services/content_notifications.py", "notify_name_approved", "send_email"): (
         1,
@@ -1205,6 +1242,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "notify_host_changes_requested",
         "_send_email",
     ): (1, OWN, "wrapper param ← host_test_cause(host)"),
+    ("services/experience_notifications.py", "notify_host_taken_down", "_send_email"): (
+        1,
+        OWN,
+        "wrapper param ← host_test_cause(host)",
+    ),
     ("services/experience_notifications.py", "notify_host_rejected", "_send_email"): (
         1,
         OWN,

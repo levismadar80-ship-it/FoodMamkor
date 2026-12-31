@@ -103,6 +103,11 @@ describe("PasskeySettings", () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
     expect(screen.getByTestId("passkey-codes")).toHaveTextContent("AAAAA-BBBBB");
     expect(localStorage.getItem("token")).toBe("new-token");
+    // The card comes back from here, with the codes still on it.
+    api.get.mockResolvedValue({ data: state([row(1)]) });
+    fireEvent.click(screen.getByTestId("passkey-load-error-retry"));
+    expect(await screen.findByTestId("passkey-settings")).toBeInTheDocument();
+    expect(screen.getByTestId("passkey-codes")).toHaveTextContent("AAAAA-BBBBB");
   });
 
   it("removing with a passkey asks the device; a typed code is sent instead of it", async () => {

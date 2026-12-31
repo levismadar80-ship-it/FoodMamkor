@@ -113,7 +113,7 @@ export default async function StoryPage({ params }) {
         </div>
         <header className="mb-8 sm:mb-10">
           <span className="block font-medium text-sm text-accent mb-2">{t("eyebrow")}</span>
-          <PageTitle kind="page" tone="primary" className="mb-3">
+          <PageTitle kind="page" className="mb-3">
             {t("title")}
           </PageTitle>
           <p className="text-lg leading-relaxed text-fg-muted">{t("preview")}</p>

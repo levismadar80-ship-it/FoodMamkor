@@ -54,6 +54,8 @@ async function open(page: Page, path: string, reducedMotion: "no-preference" | "
     }) as typeof document.startViewTransition;
   });
   await page.goto(path, { waitUntil: "load" });
+  // A tap before React runs the card is a plain link: a new page, no movement.
+  await hydrated(photoCards(page).filter({ visible: true }).first().getByTestId("producer-card-media"), "first card's photo");
 }
 
 const runs = (page: Page) => page.evaluate(() => (window as unknown as Probe).__runs);
@@ -96,8 +98,6 @@ test("the photo is painted while it moves", async ({ page }) => {
   await page.route(/\/_next\/image\?|res\.cloudinary\.com|img\.mehamakor\.co\.il/, (route) =>
     route.fulfill({ status: 200, contentType: "image/svg+xml", body: TWO_COLOURS }));
   await open(page, "/producers");
-  // A tap before React runs the card is a plain link: a new page, no movement.
-  await hydrated(photoCards(page).first().getByTestId("producer-card-media"), "first card's photo");
   await page.evaluate(() => { (window as unknown as Probe).__hold = true; });
   await photoCards(page).first().getByTestId("producer-card-media").click();
   await page.waitForFunction(() => (window as unknown as Probe).__held);

@@ -59,13 +59,9 @@ reason, that the group-buy half records for `DELETE /group-buys/{id}/commit`.
 Written down because a gap that turns out to be covered — or vacuous — is
 recorded, never quietly closed.
 
-THE EXISTENCE ORACLE IS RECORDED, NOT FIXED. `cancel_order` and
-`create_review` run their ownership check AFTER `_order_or_404`, so a
-stranger's id answers 403 while an unknown id answers 404 — the refusal tells
-you whether the order exists. Sapir's ruling (11/11): no behaviour change in
-a money path today. Each route therefore carries one `xfail(strict=True)`
-tied to MEH-2949. `strict` is the point: the day someone unifies the answers,
-the xfail fails as XPASS and closes its own card instead of rotting.
+NO EXISTENCE ORACLE. A buyer's order that is not the caller's answers exactly
+like a missing one, 404 and the same body (`buyers_order_or_404`, MEH-2949).
+The business routes still answer 403: an owner acts on her own shop's orders.
 """
 
 # ruff: noqa: F811 — fixtures reused from test_rescue.py are injected by name.
@@ -151,7 +147,7 @@ class TestCancelSomeoneElsesOrder:
     def test_a_stranger_cannot_cancel_and_nothing_moves(
         self, client, db, shop, rescue_on, monkeypatch
     ):
-        """403, the order untouched in every column, the stock unmoved, no mail.
+        """404, the order untouched in every column, the stock unmoved, no mail.
 
         The order is `reserved` and inside `cancel_until`, i.e. exactly the
         state in which the rightful buyer's cancel returns 200 — see the
@@ -175,7 +171,7 @@ class TestCancelSomeoneElsesOrder:
             headers=auth_header(_a_stranger(db)),
         )
 
-        assert resp.status_code == 403, resp.text
+        assert resp.status_code == 404, resp.text
         db.expire_all()
         after_order = _snapshot(db.get(RescueOrder, before_order["id"]), _ORDER_COLUMNS)
         after_offer = _snapshot(db.get(RescueOffer, offer.id), _OFFER_COLUMNS)
@@ -226,13 +222,6 @@ class TestCancelSomeoneElsesOrder:
         db.expire_all()
         assert db.get(RescueOrder, order.id).status == "reserved"
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="MEH-2949: the ownership check runs after _order_or_404, so a "
-        "stranger's id answers 403 and an unknown id answers 404 — the refusal "
-        "reveals whether the order exists. Sapir ruled no behaviour change in a "
-        "money path today. strict=True so unifying the answers closes the card.",
-    )
     def test_the_refusal_does_not_reveal_whether_the_order_exists(
         self, client, db, shop, rescue_on
     ):
@@ -256,7 +245,7 @@ class TestCancelSomeoneElsesOrder:
 
 
 # ---------------------------------------------------------------------------
-# POST /rescue/orders/{id}/no_show — row 14
+# POST /rescue/orders/{id}/no-show — row 14
 # ---------------------------------------------------------------------------
 
 
@@ -403,7 +392,7 @@ class TestReviewSomeoneElsesOrder:
     def test_a_stranger_cannot_review_and_no_row_is_written(
         self, client, db, shop, rescue_on
     ):
-        """403, and no review row exists afterwards.
+        """404, and no review row exists afterwards.
 
         The order is `handed`, which is the one state where a review is
         accepted — so without the ownership check this call would write a
@@ -422,7 +411,7 @@ class TestReviewSomeoneElsesOrder:
             headers=auth_header(_a_stranger(db)),
         )
 
-        assert resp.status_code == 403, resp.text
+        assert resp.status_code == 404, resp.text
         db.expire_all()
         written = db.query(RescueReview).filter(RescueReview.order_id == order.id).all()
         assert len(written) == 0, f"a stranger's review was stored: {written}"
@@ -461,11 +450,6 @@ class TestReviewSomeoneElsesOrder:
         db.expire_all()
         assert db.query(RescueReview).count() == 0
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="MEH-2949: same oracle as the cancel route — 403 for a stranger's "
-        "id, 404 for an unknown one. strict=True so a uniform 404 closes the card.",
-    )
     def test_the_refusal_does_not_reveal_whether_the_order_exists(
         self, client, db, shop, rescue_on
     ):

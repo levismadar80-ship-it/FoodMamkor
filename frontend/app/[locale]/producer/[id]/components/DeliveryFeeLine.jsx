@@ -13,6 +13,7 @@ import { Truck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
 import { formatPrice } from "@/lib/utils";
+import DotFacts from "@/components/ui/DotFacts";
 
 /** @param {{ producer: any, className?: string }} props */
 export default function DeliveryFeeLine({ producer: p, className = "" }) {
@@ -32,7 +33,7 @@ export default function DeliveryFeeLine({ producer: p, className = "" }) {
   return (
     <p className={`flex items-center gap-1 text-sm text-muted ${className}`} data-testid="delivery-fee-line">
       <Truck size={14} aria-hidden="true" className="shrink-0" />
-      <span>{parts.join(" · ")}</span>
+      <DotFacts as="span" className="min-w-0" facts={parts} />
     </p>
   );
 }

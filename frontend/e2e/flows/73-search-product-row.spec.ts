@@ -36,12 +36,10 @@ test.describe("Search results: product row", () => {
 
     // The row scrolls sideways inside itself; the page does not get wider.
     const widths = await page.evaluate(() => ({
-      inner: window.innerWidth,
+      screen: document.documentElement.clientWidth,
       scroll: document.documentElement.scrollWidth,
-      viewport: window.visualViewport ? Math.round(window.visualViewport.width) : window.innerWidth,
     }));
-    expect(widths.inner).toBe(widths.viewport);
-    expect(widths.scroll).toBeLessThanOrEqual(widths.inner + 1);
+    expect(widths.scroll).toBeLessThanOrEqual(widths.screen + 1);
 
     const first = bakery.first();
     await first.getByTestId("order-add").click();
@@ -51,5 +49,22 @@ test.describe("Search results: product row", () => {
     );
     expect(saved).toHaveLength(1);
     expect(Object.values(saved[0])).toEqual([1]);
+  });
+
+  test("«סינון» orders the products by price, both ways", async ({ page }) => {
+    await page.goto(`/producers?q=${encodeURIComponent(QUERY)}`);
+    const bakery = page.getByTestId("search-product-card").filter({ hasText: "מאפיית הזמנות דמו" });
+    await expect(bakery).toHaveCount(2);
+    const filters = page.locator(':is([data-testid="header-filters-button"],[data-testid="header-discovery-filters"]):visible');
+    // The demo bakery: a challah at 25 ₪ and cookies at 30 ₪.
+    for (const [order, first] of [["מחיר: מהגבוה לנמוך", "עוגיות"], ["מחיר: מהנמוך לגבוה", "חלת"]]) {
+      await expect(filters).toBeInViewport();
+      await filters.click();
+      await page.getByRole("dialog").getByRole("radio", { name: order }).click();
+      await page.getByTestId("filter-sheet-apply-footer").getByRole("button").first().click();
+      await expect(bakery.first()).toContainText(first);
+      // The row starts from its first card again, wherever it stood before.
+      await expect(page.getByTestId("search-product-card").first()).toBeInViewport();
+    }
   });
 });

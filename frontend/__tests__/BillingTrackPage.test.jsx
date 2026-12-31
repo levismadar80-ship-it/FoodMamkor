@@ -22,7 +22,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api", () => ({
   default: {
     // The monthly summaries have their own test (BillingStatements.test.jsx).
-    get: (url) => url.endsWith("/billing/receipts") ? Promise.resolve({ data: [] }) : url.endsWith("/statements") ? Promise.resolve({ data: server.summaries ?? [] }) : (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
+    get: (url) => url.includes("/statements/") ? server.detail : url.endsWith("/billing/receipts") ? Promise.resolve({ data: server.receipts ?? [] }) : url.endsWith("/statements") ? (server.hold ?? Promise.resolve({ data: server.summaries ?? [] })) : (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
     post: (url, body) => {
       server.posts.push([url, body]);
       return server.answer();
@@ -80,6 +80,9 @@ const tick = () => fireEvent.click(screen.getByRole("checkbox"));
 const save = () => fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.billing.save }));
 
 beforeEach(() => {
+  server.hold = null;
+  server.detail = null;
+  server.receipts = null;
   vi.unstubAllEnvs();
   server.posts = [];
   server.summaries = [];
@@ -90,6 +93,17 @@ const SUMMARY = {
   threshold_agorot: 100000, commission_agorot: 7500, subscription_fee_agorot: 0, adjustment_agorot: 0, total_agorot: 7500,
   report_until: "2027-04-15", can_report: false, open_reports: 0,
 };
+
+describe("one track on offer to a business that is not a launch joiner", () => {
+  // No subscription is sold yet, so one track is also what a later joiner gets.
+  it.each([["the notice", NOTICE], ["the stop", STOPPED]])("%s shows the full commission and no launch gift", async (_, account) => {
+    const content = await show({ ...account, offered: ["commission"] });
+    expect(content).not.toHaveTextContent("הצטרפתם בתקופת ההשקה");
+    expect(content).not.toHaveTextContent("עמלה מופחתת");
+    expect(screen.getByRole("radio")).not.toBeChecked();
+    expect(screen.queryByTestId("billing-approve-only")).toBeNull();
+  });
+});
 
 describe("the monthly summaries on the page", () => {
   it("show once charging began", async () => {
@@ -342,6 +356,29 @@ describe("the order of the page", () => {
     const summary = await screen.findByTestId("billing-summary");
     expect(before(screen.getByTestId("billing-running"), screen.getByTestId("billing-threshold"))).toBe(true);
     expect(before(summary, screen.getByTestId("billing-receipts"))).toBe(true);
+  });
+
+  it("nothing below the summaries shows before they arrive, so nothing jumps", async () => {
+    let arrive;
+    server.hold = new Promise((resolve) => { arrive = resolve; });
+    server.receipts = [{ id: "3f2504e0-4f89-41d3-9a0c-0305e82c3301", kind: "receipt", number: "1041", issued_on: "2027-02-10", amount_agorot: 4900, month: "2027-01", document_url: "https://receipts.example.com/1041" }];
+    await show({ ...RUNNING, receipt_details: null });
+    expect(await screen.findByTestId("billing-receipts-list")).not.toBeVisible();
+    expect(screen.getByTestId("billing-history-loading")).toBeVisible();
+    await act(async () => arrive({ data: [] }));
+    expect(screen.getByTestId("billing-receipts-list")).toBeVisible();
+    expect(screen.queryByTestId("billing-history-loading")).toBeNull();
+  });
+
+  it("waits for the bookings of a summary that opens by itself, or for their failure", async () => {
+    let fail;
+    server.detail = new Promise((_, reject) => { fail = reject; });
+    server.summaries = [{ ...SUMMARY, can_report: true }];
+    await show({ ...RUNNING, receipt_details: null });
+    expect(await screen.findByTestId("billing-summary")).not.toBeVisible();
+    await act(async () => fail(new Error("down")));
+    expect(screen.getByTestId("billing-bookings-error")).toBeVisible();
+    expect(screen.queryByTestId("billing-history-loading")).toBeNull();
   });
 
   it("missing receipt details are asked for before the sums", async () => {

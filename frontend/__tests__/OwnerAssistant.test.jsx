@@ -96,7 +96,7 @@ describe("where the button sits (seven names did not fit the row at 390)", () =>
     const button = screen.getByTestId("owner-assistant-open");
     expect(screen.getByTestId("header-slot")).toContainElement(button);
     expect(screen.getByTestId("row")).toBeEmptyDOMElement();
-    expect(button).toHaveAccessibleName(A.button);
+    expect(button).toHaveAccessibleName(he.chat.launcher_word);
     fireEvent.click(button);
     expect(screen.getByTestId("owner-assistant-input")).toBeInTheDocument();
     expect(button).toHaveAttribute("aria-expanded", "true");
@@ -107,7 +107,7 @@ describe("where the button sits (seven names did not fit the row at 390)", () =>
     renderWithHeader();
     const button = screen.getByTestId("owner-assistant-open");
     expect(screen.getByTestId("row")).toContainElement(button);
-    expect(button).toHaveTextContent(A.button);
+    expect(button).toHaveTextContent(he.chat.launcher_word);
     expect(screen.getByTestId("header-slot")).toBeEmptyDOMElement();
   });
 });
@@ -364,6 +364,8 @@ describe("OwnerAssistantNudge", () => {
     const nudge = screen.getByTestId("owner-assistant-nudge");
     expect(nudge.dataset.variant).toBe("link");
     expect(nudge.tagName).toBe("P");
+    // The icon stays beside the sentence: only the sentence and its link may wrap.
+    expect(nudge.className).not.toContain("flex-wrap");
     const button = within(nudge).getByRole("button", { name: A.nudge.cta });
     button.focus();
     expect(document.activeElement).toBe(button);

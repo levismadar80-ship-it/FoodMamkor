@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
 /**
- * MEH-3489 — the chat on a business page. launcher={false}: no launcher; the
+ * MEH-3489 — the chat on a business page. no floating button; the
  * page's button (BusinessChatPrompt → openBusinessChat) opens the panel for
  * that business, and the question carries producer_id.
  */
@@ -25,6 +25,7 @@ const { trackPrimaryCtaClick } = vi.hoisted(() => ({ trackPrimaryCtaClick: vi.fn
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick }));
 
 import ChatWidget from "@/components/ChatWidget";
+import { openSiteChat } from "@/lib/business-chat";
 import BusinessChatPrompt, { useBusinessChatEntry } from "@/app/[locale]/producer/[id]/components/BusinessChatPrompt";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import Pressable from "@/components/ui/Pressable";
@@ -50,11 +51,11 @@ function mockMatchMedia(matches) {
   }));
 }
 
-function renderPage(props = { launcher: false }) {
+function renderPage() {
   return render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
       <BusinessChatPrompt producer={PRODUCER} />
-      <ChatWidget {...props} />
+      <ChatWidget />
     </NextIntlClientProvider>,
   );
 }
@@ -86,7 +87,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     expect(Boolean(screen.queryByRole("dialog"))).toBe(desktop);
   });
 
-  it("shows no floating launcher and no panel until the page's button is tapped", () => {
+  it("shows no panel until the page's button is tapped", () => {
     renderPage();
     expect(screen.getByTestId("business-chat-prompt")).toHaveTextContent(B.page_title.replace("{name}", PRODUCER.name));
     // Sapir 20/11 «האם יבינו שזה עוזרת»: the card says in words it is an AI.
@@ -94,7 +95,6 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     expect(screen.getByRole("heading", { name: /AI/ })).toBeInTheDocument();
     expect(screen.getByTestId("business-chat-prompt").textContent.match(/עוזרת/g)).toHaveLength(1);
     expect(screen.getByTestId("business-chat-prompt").querySelectorAll("p")).toHaveLength(0);
-    expect(screen.queryByTestId("chat-launcher")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -102,7 +102,6 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     renderPage();
     fireEvent.click(screen.getByTestId("business-chat-open"));
     const dialog = screen.getByRole("dialog");
-    expect(screen.queryByTestId("chat-launcher")).not.toBeInTheDocument(); // the X lives in the panel
     expect(dialog).toHaveTextContent(B.page_title.replace("{name}", PRODUCER.name));
     expect(dialog).toHaveTextContent(B.opening.replace("{name}", PRODUCER.name));
     for (const q of [B.prompts.diet_vegan, B.prompts.delivery, B.prompts.hours]) {
@@ -126,17 +125,17 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     }, { timeout: 60000 });
   });
 
-  it("closing the panel leaves no launcher behind and returns focus to the page's button", () => {
+  // An iPhone gives a tapped button no focus (lib/opener.js).
+  it.each([["focused", true], ["tapped on an iPhone", false]])("closing the panel returns focus to the page's button (%s)", (_name, focused) => {
     renderPage();
     const trigger = screen.getByTestId("business-chat-open");
-    trigger.focus();
+    if (focused) trigger.focus();
     fireEvent.click(trigger);
     expect(screen.getByRole("dialog", { name: B.page_title.replace("{name}", PRODUCER.name) })).toBeInTheDocument();
     screen.getByLabelText(he.chat.input_label).focus(); // focus is inside the panel now
     expect(document.activeElement).not.toBe(trigger);
     fireEvent.click(screen.getByRole("button", { name: he.chat.panel_close_label }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("chat-launcher")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
 
@@ -144,7 +143,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     const withIntl = (ui) => <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{ui}</NextIntlClientProvider>;
     const { rerender } = render(withIntl(<BusinessChatPrompt producer={PRODUCER} />));
     fireEvent.click(screen.getByTestId("business-chat-open"));
-    rerender(withIntl(<><BusinessChatPrompt producer={PRODUCER} /><ChatWidget launcher={false} /></>));
+    rerender(withIntl(<><BusinessChatPrompt producer={PRODUCER} /><ChatWidget /></>));
     expect(screen.getByRole("dialog")).toHaveTextContent(B.opening.replace("{name}", PRODUCER.name));
   });
 });
@@ -158,7 +157,7 @@ describe("MEH-3505: the questions differ per business", () => {
       const assistant = useBusinessChatEntry(PRODUCER, null);
       return <Pressable onClick={() => assistant.open()} type="button">עוזרת העסק</Pressable>;
     }
-    render(withIntl(<><HeaderEntryFixture /><ChatWidget launcher={false} /></>));
+    render(withIntl(<><HeaderEntryFixture /><ChatWidget /></>));
     expect(screen.queryByRole("button", { name: B.prompts.hours })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "עוזרת העסק" }));
     const suggestions = within(screen.getByRole("dialog")).getByTestId("business-chat-suggestions");
@@ -171,7 +170,7 @@ describe("MEH-3505: the questions differ per business", () => {
 
   it("a page with nothing to answer from opens with no suggested questions, and typing still works", async () => {
     const bare = { id: PRODUCER.id, name: PRODUCER.name, status: "approved" };
-    render(withIntl(<><BusinessChatPrompt producer={bare} /><ChatWidget launcher={false} /></>));
+    render(withIntl(<><BusinessChatPrompt producer={bare} /><ChatWidget /></>));
     fireEvent.click(screen.getByTestId("business-chat-open"));
     // Only the panel's own controls remain: close + send, no suggested chip.
     const names = within(screen.getByRole("dialog")).getAllByRole("button").map((b) => b.getAttribute("aria-label") || b.textContent);
@@ -185,18 +184,18 @@ describe("MEH-3505: the questions differ per business", () => {
   });
 
   it("reopening the same business shows the page's current questions", () => {
-    const { rerender } = render(withIntl(<><BusinessChatPrompt producer={PRODUCER} /><ChatWidget launcher={false} /></>));
+    const { rerender } = render(withIntl(<><BusinessChatPrompt producer={PRODUCER} /><ChatWidget /></>));
     fireEvent.click(screen.getByTestId("business-chat-open"));
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: B.prompts.hours })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: he.chat.panel_close_label }));
-    rerender(withIntl(<><BusinessChatPrompt producer={{ ...PRODUCER, opening_hours: null }} /><ChatWidget launcher={false} /></>));
+    rerender(withIntl(<><BusinessChatPrompt producer={{ ...PRODUCER, opening_hours: null }} /><ChatWidget /></>));
     fireEvent.click(screen.getByTestId("business-chat-open"));
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: B.prompts.hours })).not.toBeInTheDocument();
   });
 
   it("the featured product is named in its question", () => {
     const cake = { id: "p2", name: "עוגת שמרים", ingredients: "קמח, חמאה" };
-    render(withIntl(<><BusinessChatPrompt producer={{ ...PRODUCER, products: [cake] }} signatureProduct={cake} /><ChatWidget launcher={false} /></>));
+    render(withIntl(<><BusinessChatPrompt producer={{ ...PRODUCER, products: [cake] }} signatureProduct={cake} /><ChatWidget /></>));
     fireEvent.click(screen.getByTestId("business-chat-open"));
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: B.prompts.signature.replace("{product}", "עוגת שמרים") })).toBeInTheDocument();
   });
@@ -306,10 +305,10 @@ describe("MEH-3505: the business's questions on the page itself", () => {
   });
 });
 
-it("the site chat (with a launcher) still sends no producer_id", async () => {
+it("the site chat still sends no producer_id", async () => {
   mockMatchMedia(true);
-  renderPage({});
-  fireEvent.click(screen.getByTestId("chat-launcher"));
+  renderPage();
+  act(() => openSiteChat("header"));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.is_free }));
   });
@@ -338,7 +337,7 @@ describe("MEH-3513: after an answer — follow-ups and «ask the business»", ()
     render(
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
         <BusinessChatPrompt producer={producer} />
-        <ChatWidget launcher={false} />
+        <ChatWidget />
       </NextIntlClientProvider>,
     );
     await act(async () => {
@@ -423,8 +422,8 @@ describe("MEH-3513: after an answer — follow-ups and «ask the business»", ()
 it("MEH-4467: a question carries the robot check's token beside its own timeout", async () => {
   humanCheck.mockResolvedValueOnce([TOKEN]);
   mockMatchMedia(true);
-  renderPage({});
-  fireEvent.click(screen.getByTestId("chat-launcher"));
+  renderPage();
+  act(() => openSiteChat("header"));
   fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.is_free }));
   await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   expect(post.mock.calls[0][2]).toEqual({ timeout: 60000, ...TOKEN });

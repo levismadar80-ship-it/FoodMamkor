@@ -13,6 +13,8 @@
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 /** @typedef {"single" | "many" | "by_arrangement"} WhenMode */
 
@@ -80,6 +82,7 @@ export default function ExperienceWhenField({ mode, onMode, usualDays, onUsualDa
           </p>
           <Input
             id="experience-usual-days"
+            {...serverTextLimit(SHARED.field_max.ExperienceCreate.recurring_schedule)}
             label={t("usual_days_label")}
             type="text"
             value={usualDays}

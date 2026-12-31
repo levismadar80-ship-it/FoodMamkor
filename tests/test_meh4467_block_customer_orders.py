@@ -27,6 +27,8 @@ from app.models.models import (
 )
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.models.billing import BillableEvent
+from app.services import billing_ledger
 from app.services import group_buy_capacity as capacity
 from app.services import product_order_repeat as rep
 from app.services import registration_emails
@@ -304,3 +306,19 @@ def test_lifting_a_block_cancels_nothing(client, db, customer, everything):
     db.expire_all()
     assert not customer.is_blocked
     assert db.query(RescueOrder).one().status == "reserved"
+
+
+def test_a_group_already_counted_comes_off_the_bill(client, db, customer):
+    """The group was counted unmarked, then its pickup was moved later: the
+    blocked customer will not get it, so the business does not pay for it."""
+    producer, _owner = _business(db)
+    gb = _join(db, customer, producer, status="funded", others=["o1@example.com"])
+    gb.pickup_ends_at = utc_now() + timedelta(days=3)
+    db.commit()
+    billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
+    db.commit()
+    hers = db.query(GroupBuyCommit.id).filter_by(user_id=customer.id).scalar()
+    _block(client, _admin(db), customer, cancel=True)
+    rows = db.query(BillableEvent.source_id, BillableEvent.status).all()
+    assert {s for i, s in rows if i == hers} == {"voided"}
+    assert {s for i, s in rows if i != hers} == {"counted"}

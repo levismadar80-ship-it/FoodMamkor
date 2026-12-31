@@ -355,6 +355,19 @@ describe("ProducerOAuthButtons — Apple event wiring (:110-124)", () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it("«Cancel» in Apple's own window is not a failure either (MEH-4467)", async () => {
+    const { onError } = mount();
+    await appleEvent("AppleIDSignInOnFailure", { error: "user_cancelled_authorize" });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("Apple's script never arrived: the button says so instead of doing nothing (MEH-4467)", () => {
+    delete window.AppleID;
+    const { onError } = mount();
+    fireEvent.click(screen.getByRole("button", { name: T("apple_continue") }));
+    expect(onError).toHaveBeenCalledWith(T("apple_error"));
+  });
+
   it("listeners are removed on unmount — a late event reaches nothing", async () => {
     const { unmount, onError } = mount();
     unmount();

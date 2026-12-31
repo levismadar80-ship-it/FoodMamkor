@@ -25,12 +25,10 @@ import traverseMod from "@babel/traverse";
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 
-// A full-bleed band or banner is not a row; it keeps its own h2. Each
+// A band, a banner or a dialog is not a row; it keeps its own h2. Each
 // exception names the file AND the expression inside the h2, so swapping the
 // band's h2 for a raw row h2 still fails.
 const BAND_EXCEPTIONS = [
-  // the green «היכרות» band: its eyebrow is the h2, on a dark ground
-  { file: "app/[locale]/home/HomeStaticBlocks.jsx", inner: 't("eyebrow")' },
   // a dialog title, not a row (the city picker HomeClient opens)
   { file: "components/LocationModal.jsx", inner: 't("title")' },
 ];
@@ -115,15 +113,15 @@ describe("MEH-3020 classifier self-test", () => {
     const old = `export default () => <h2 className="font-headline-display text-headline-display text-text">x</h2>;`;
     expect(findOffenders(old).rawH2.map((h) => h.line)).toEqual([1]);
   });
-  it("flags motion.h2 and a raw h2 placed where a band exception is", () => {
+  it("flags motion.h2 and a raw h2 placed where an exception is", () => {
     const src = `export default () => <><motion.h2 className="text-5xl">a</motion.h2><h2>{t("home.x")}</h2></>;`;
     const { rawH2 } = findOffenders(src);
     expect(rawH2.length).toBe(2);
-    expect(unexcused("app/[locale]/home/HomeStaticBlocks.jsx", rawH2).length).toBe(2);
+    expect(unexcused("components/LocationModal.jsx", rawH2).length).toBe(2);
   });
-  it("excuses only the named band h2", () => {
-    const src = `export default () => <h2 className="x">{t("eyebrow")}</h2>;`;
-    expect(unexcused("app/[locale]/home/HomeStaticBlocks.jsx", findOffenders(src).rawH2)).toEqual([]);
+  it("excuses only the named h2 (the dialog title)", () => {
+    const src = `export default () => <h2 className="x">{t("title")}</h2>;`;
+    expect(unexcused("components/LocationModal.jsx", findOffenders(src).rawH2)).toEqual([]);
     expect(unexcused("app/[locale]/home/HomeCategoryGrid.jsx", findOffenders(src).rawH2).length).toBe(1);
   });
   it("flags a size class smuggled into SectionHeading", () => {

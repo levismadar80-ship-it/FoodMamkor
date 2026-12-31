@@ -222,6 +222,7 @@ export default function AdminAiVisibilityPage() {
           {data.models.length === 0 ? (
             <p className="text-sm text-danger-700">{t("no_keys")}</p>
           ) : null}
+          {data.runs.length === 0 && <p className="text-sm">{t("empty")}</p>}
           <ul className="space-y-2">
             {data.runs.map((run) => (
               <li

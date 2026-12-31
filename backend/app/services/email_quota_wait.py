@@ -40,6 +40,7 @@ TRUE_FOR_MINUTES = frozenset(
         "group_buy_below_goal_business",
         "group_buy_pickup_changed",
         "group_buy_waitlist_place",
+        "page_back",
         "page_hidden",
         "pickup_updated",
         "prepay_refund",
@@ -48,6 +49,10 @@ TRUE_FOR_MINUTES = frozenset(
         "rescue_business",
         "rescue_cancelled",
         "rescue_reserved",
+        "review_visibility",
+        "staff_access",
+        "staff_news",
+        "testimonial_decided",
         "waitlist_offer",
     }
 )

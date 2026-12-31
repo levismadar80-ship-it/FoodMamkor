@@ -162,9 +162,33 @@ UPDATE billing_receipt_details SET
     payer_name = 'redacted',
     email = 'receipts-' || id::text || '@example.com';
 
+-- MEH-3180: where a deleted page's last summary is sent again.
+UPDATE billing_last_letters SET
+    email = 'last@example.com',
+    business = 'redacted';
+
 -- MEH-3180: the link opens the real document, with the registered name on it.
 UPDATE billing_receipts SET
     document_url = 'https://example.com/receipt';
+
+-- MEH-3180: the mail service's id opens the real email, with the address on it,
+-- and a bill's link would take a real payment from a restored copy.
+UPDATE billing_notices SET
+    resend_email_id = NULL;
+
+UPDATE billing_statements SET
+    resend_email_id = NULL;
+
+UPDATE billing_payment_requests SET
+    resend_email_id = NULL,
+    reminder_email_id = NULL,
+    provider_ref = NULL,
+    pay_url = NULL;
+
+-- The number of a real transfer or card payment, typed by hand.
+UPDATE billing_account_entries SET
+    source = 'payment-' || id::text
+WHERE kind = 'payment';
 
 UPDATE rescue_reviews SET
     photo_url = NULL;

@@ -17,6 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 import { brandNameFor } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
@@ -428,6 +429,7 @@ export default function Footer({ year }) {
                   loading={status === "loading"}
                   onDark
                   type="email"
+                  maxLength={SHARED.newsletter_email_max}
                   autoComplete="email"
                   required
                   value={email}
@@ -496,8 +498,7 @@ export default function Footer({ year }) {
                 header globe is moving into the account menu (Sapir 04/12), which a
                 guest never opens, so the footer is a guest's way to /en and back
                 (MEH-1698: no page may be a one-way door). The link names the
-                target language in its own script. First in the row: the end of the
-                row sits under the floating chat launcher on desktop. */}
+                target language in its own script. */}
             <li>
               <LanguageToggle
                 variant="text"

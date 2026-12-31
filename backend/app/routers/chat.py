@@ -54,7 +54,7 @@ from app.services import (
     product_order_menu,  # MEH-4000: the one takes_site_orders
     unanswered_topics,  # MEH-3506
 )
-from app.services.ai_client import build_client
+from app.services.ai_client import build_client, log_stopped
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
 from app.services.human_check import require_human  # MEH-4467
 from app.services.mcp_directory import all_categories
@@ -225,6 +225,8 @@ def _reply_text(response: Any) -> str:
     """The first text block. MEH-4717: when the token cap cut the answer,
     only its full sentences."""
     reply = next((b.text for b in response.content if b.type == "text"), "")
+    if getattr(response, "stop_reason", None) == "refusal":
+        log_stopped("chat", "refusal")
     if getattr(response, "stop_reason", None) == "max_tokens":
         reply = _whole_sentences(reply)
     return reply

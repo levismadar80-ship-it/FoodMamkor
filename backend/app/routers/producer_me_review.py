@@ -19,7 +19,7 @@ from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
 from app.constants import MAX_PRODUCER_RESUBMISSIONS
-from app.database import engine, get_db
+from app.database import engine, get_db, rollback_or_log
 from app.rate_limit import limiter
 from app.services.whatsapp import is_configured as whatsapp_is_configured
 from app.services.whatsapp import send_template
@@ -746,6 +746,7 @@ def submit_for_review(
         twins = twins_for(db, p_id)  # type: ignore[arg-type]
     except Exception:  # noqa: BLE001 — fire-and-forget, logged with context
         log.exception("[MEH-3865] draft-twin lookup failed for %s", p_id)
+        rollback_or_log(db, "draft twins")
         twins = []
     for twin in twins:
         background_tasks.add_task(

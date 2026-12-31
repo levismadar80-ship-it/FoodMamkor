@@ -158,10 +158,16 @@ for (const [path, buttons] of [["/producers", ["back-to-top"]], ["/map", ["map-k
     await page.goto(path);
     await hydrated(page.getByTestId("bottom-nav-cart"), "the bottom bar's cart");
     if (path === "/producers") {
-      // It appears on the way up.
+      // It appears on the way up. The page reads where it stands once a frame,
+      // so each move gets a frame of its own: Safari took both in one, which is
+      // a move down (nightly run 52655393831).
+      const move = (by: number) => page.evaluate((y) => new Promise<void>((done) => {
+        window.scrollBy(0, y);
+        requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      }), by);
       await expect.poll(async () => {
-        await page.evaluate(() => { window.scrollBy(0, 900); });
-        await page.evaluate(() => { window.scrollBy(0, -300); });
+        await move(900);
+        await move(-300);
         return page.getByTestId("back-to-top").isVisible();
       }).toBe(true);
     }
