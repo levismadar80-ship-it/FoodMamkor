@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { canvasBlob, downloadCanvas } from "@/lib/canvas-image";
+import { canvasFile, downloadCanvas } from "@/lib/canvas-image";
 import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
@@ -166,12 +166,11 @@ function usePostActions({ producer }) {
   const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) => {
     if (!canvas) return;
     const url = trackedLink(producer.slug || "", "share");
-    const blob = await canvasBlob(canvas);
-    const file = blob ? new File([blob], `${producer.slug || "post"}.jpg`, { type: "image/jpeg" }) : null;
+    const file = canvasFile(canvas, { filename: `${producer.slug || "post"}.jpg` });
     // Sapir 22/12/2026: the link goes inside the text, before the tag line. A
     // separate `url` is put last by apps that join the two, which left the tag
     // between «בקישור:» and the link. A file share shows no link card anyway.
-    const outcome = file ? await shareFile({ file, text: `${caption}\n${url}\n${tag}` }) : "unavailable";
+    const outcome = await shareFile({ file, text: `${caption}\n${url}\n${tag}` });
     if (outcome === "unavailable") download(canvas);
   }, [producer.slug, download]);
 
