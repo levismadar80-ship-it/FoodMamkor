@@ -4,7 +4,9 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 import AboutProcessClient from "@/app/[locale]/about/process/AboutProcessClient";
 
 vi.mock("next-intl", () => ({
-  useTranslations: (ns) => Object.assign((key) => `${ns}.${key}`, { rich: (key) => `${ns}.${key}` }),
+  useTranslations: (ns) => Object.assign((key) => `${ns}.${key}`, {
+    rich: (key, tags) => (tags?.contact ? <>{`${ns}.${key} `}{tags.contact("contact us")}</> : `${ns}.${key}`),
+  }),
 }));
 vi.mock("@/components/ClosingCtaBand", () => ({ default: () => null }));
 
@@ -40,5 +42,10 @@ describe("/about/process: what is checked, by category", () => {
     for (const group of ["groupA", "groupB"]) {
       expect(screen.getByText(`process.matrix.${group}_title`).innerHTML).not.toContain("<svg");
     }
+  });
+
+  it("«דברו איתנו» under the table opens the contact page", () => {
+    render(<AboutProcessClient />);
+    expect(screen.getByRole("link", { name: "contact us" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
   });
 });

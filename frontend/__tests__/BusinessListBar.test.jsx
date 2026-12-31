@@ -14,6 +14,7 @@ import CardPhotoSwipe from "@/components/CardPhotoSwipe";
 import ListCount from "@/components/ListCount";
 import { CARD_VIEW_KEY, setCardView, useIsLargeCard, useListMap } from "@/lib/card-view";
 import { runFlagsScript } from "./helpers/run-flags-script";
+import { stored } from "./helpers/stored";
 
 vi.mock("@/i18n/navigation", async () => ({
   Link: (await import("./helpers/plain-link")).PlainLink,
@@ -55,7 +56,7 @@ describe("the choice of view", () => {
     expect(root).toHaveAttribute("data-card-view", "large");
     fireEvent.click(option("two"));
     // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
-    expect(localStorage.getItem(CARD_VIEW_KEY)).toBeNull();
+    expect(stored(CARD_VIEW_KEY)).toBeNull();
     expect(root).not.toHaveAttribute("data-card-view");
   });
 

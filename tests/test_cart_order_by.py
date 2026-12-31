@@ -58,6 +58,16 @@ def test_notice_in_hours_counts_back_from_the_last_hour_of_the_day(db):
     assert time(10, 0) <= got.time() < time(12, 0)
 
 
+def test_a_page_that_says_two_weeks_is_counted_back_two_weeks(db):
+    """The stored notice stops at 168 hours. Counted back by that alone, the
+    email named a day a week after the site stopped taking the order."""
+    producer, products = _shop(db, lead_hours=168)
+    producer.order_lead_days = 14
+    db.commit()
+    got = _by(db, producer, products)
+    assert got is not None and got.date() == date(2027, 1, 10)
+
+
 def test_days_ahead_of_a_product_read_as_the_evening_before(db):
     producer, products = _shop(db, lead_days=2)
     assert _by(db, producer, products) == datetime(2027, 1, 8, 23, 59)

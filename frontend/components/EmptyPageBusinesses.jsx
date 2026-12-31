@@ -116,7 +116,7 @@ export default function EmptyPageBusinesses({
         placeholderCount={loading ? cols : 0}
         testIds={testIds("empty-page")}
       />
-      <div className={room ? "mt-7 flex justify-center" : "flex"}>
+      <div className={room ? "mt-7 flex justify-center" : "flex"} data-testid="empty-page-foot">
         <Link
           prefetch={false}
           {...intent(listHref)}
@@ -124,7 +124,7 @@ export default function EmptyPageBusinesses({
           data-testid="empty-page-all"
           // The rest of the row above it, so it stays in the middle (e2e/_lone-button-check.mjs).
           data-list-end={room ? "" : undefined}
-          className={buttonLook("primary", "md")}
+          className={`${buttonLook("primary", "md")} ${room ? "" : "w-full md:w-auto"}`}
         >
           {rest ? t("all_order") : t("all")}
         </Link>

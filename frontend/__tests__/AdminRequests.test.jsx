@@ -14,7 +14,7 @@ import { FreshSwr } from "./helpers/fresh-swr";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "a", role: "admin" }, loading: false }) }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a> }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink }));
 
 const T = he.admin.requests;
 const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;

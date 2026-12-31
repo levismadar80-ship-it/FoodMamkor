@@ -53,7 +53,7 @@ export default function AboutSection({ producer }) {
       </div>
       <div id={bodyId}>
         <p data-testid="about-text" className={`max-w-read text-text/85 leading-relaxed whitespace-pre-line ${closed ? clamp : ""}`} lang={hebrewLang(text)}>
-          {text}
+          <bdi>{text}</bdi>
         </p>
         <OwnerCard producer={producer} nested bioHidden={closed && longBio} />
       </div>

@@ -46,7 +46,7 @@ const show = (ui) =>
     </NextIntlClientProvider>,
   );
 /** What holds «לכל בתי העסק»: it decides where the button stands. */
-const allButtonRow = () => screen.getByTestId("empty-page-all").parentElement;
+const allButtonRow = () => screen.getByTestId("empty-page-foot");
 const names = () => within(screen.getByTestId("empty-page-strip")).getAllByTestId("empty-page-strip-card").map((c) => c.textContent);
 
 beforeEach(() => {

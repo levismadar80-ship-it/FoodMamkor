@@ -1,7 +1,7 @@
 // MEH-4421: the business-page block lists every own offer of one day — the bag
 // first, then the single items — and titles each item by its own name.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key, vars) => {
@@ -39,11 +39,11 @@ describe("RescueSection with single items", () => {
     render(<RescueSection producer={{ id: "p-1" }} />);
     const card = await screen.findByTestId("rescue-section-card");
     expect(screen.queryByTestId("rescue-section-typical")).toBeNull();
-    const words = screen.getByTestId("rescue-section-address").parentElement;
-    const arrow = card.querySelector("svg.text-primary");
-    expect(arrow).toBeTruthy();
-    expect(words.contains(arrow)).toBe(false);
-    expect(words.nextElementSibling).toBe(arrow);
+    // On a row of its own the arrow came first; beside the address it comes after it.
+    const address = screen.getByTestId("rescue-section-address");
+    const arrow = within(card).getByTestId("rescue-section-arrow");
+    expect(address).not.toContainElement(arrow);
+    expect(address.compareDocumentPosition(arrow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows the bag first, then each item named, with its reason", async () => {

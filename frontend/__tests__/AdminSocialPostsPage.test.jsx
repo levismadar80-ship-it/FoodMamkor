@@ -175,8 +175,8 @@ describe("admin social posts", () => {
   it("the actions stand on lines of their own, not glued to the status", async () => {
     apiMock.lists = { open: [post()] };
     renderPage();
-    const approve = await screen.findByRole("button", { name: he.admin.social_posts.actions.approve });
-    const actions = /** @type {HTMLElement} */ (approve.parentElement);
+    const actions = await screen.findByTestId("social-post-actions");
+    expect(within(actions).getByRole("button", { name: he.admin.social_posts.actions.approve })).toBeVisible();
     expect(actions.className).toContain("grid-cols-1");
     expect(within(actions).queryByText(he.admin.social_posts.status.queued)).toBeNull();
   });

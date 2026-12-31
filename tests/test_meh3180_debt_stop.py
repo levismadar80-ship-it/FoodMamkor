@@ -238,6 +238,21 @@ def test_a_reminder_never_leaves_with_the_bill_of_the_same_debt(db, owner, today
     assert remind(db, today, date(2027, 5, 3)) == 1
 
 
+def test_a_reminder_never_leaves_with_the_bill_of_a_later_month(db, owner, today):  # noqa: F811
+    """The old bill's reminder was held (an objection, an email that came back),
+    and the next month closes the morning it may leave: one sum that day."""
+    close_march(db, owner, today)
+    send_bill(db, owner)
+    book(db, owner, 1500, date(2027, 4, 25))
+    today(date(2027, 5, 3))
+    run()
+    today(date(2027, 5, 18))
+    run()
+    assert send_bill(db, owner).amount_agorot == 10000
+    assert billing_debt.reminders_due(db) == []
+    assert remind(db, today, date(2027, 5, 19)) == 1
+
+
 def test_a_new_month_does_not_give_the_old_debt_more_days(db, owing, today):
     """The next bill replaces the open one; the old debt keeps its reminder."""
     book(db, owing, 1500, date(2027, 4, 25))

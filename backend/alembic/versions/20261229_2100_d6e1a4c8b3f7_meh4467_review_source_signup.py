@@ -32,6 +32,7 @@ _TABLE = "producer_reviews"
 
 
 def upgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.drop_constraint(_NAME, _TABLE, type_="check")
     op.create_check_constraint(
         _NAME, _TABLE, "source IN ('click', 'invite_link', 'order', 'signup')"

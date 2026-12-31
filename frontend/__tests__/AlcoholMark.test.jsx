@@ -27,7 +27,7 @@ describe("the switch «משקה אלכוהולי»", () => {
     api.get.mockResolvedValue({ data: [] });
     wrap(<ProductsSection />);
     fireEvent.click(await screen.findByText(P.empty.cta));
-    fireEvent.change(document.getElementById("new-product-name"), { target: { value: name } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${F.name_label}`)), { target: { value: name } });
   };
 
   it("a plain product: hidden with the other details, and off once they open", async () => {

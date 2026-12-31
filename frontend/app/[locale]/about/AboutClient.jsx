@@ -481,7 +481,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           </div>
           <Link
             href="/map"
-            className={`${buttonLook("onDark", "lg")} mt-7 font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
+            className={`${buttonLook("onDark", "lg")} mt-7 w-full md:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
           >
             {t("cta.explore")}
             <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />

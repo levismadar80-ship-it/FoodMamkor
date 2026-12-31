@@ -149,7 +149,7 @@ describe("experiences list (MEH-2430 §1)", () => {
   // MEH-2840 (audit §4.1): «מבוטלת» showed only on approved rows, so a host
   // who cancelled and then edited (→ pending) saw «ממתינה» and no sign the
   // experience was off. The cancel is the host's decision; it shows in every
-  // status. The reactivate button stays approved-only, as before.
+  // status.
   it("a cancelled experience reads «מבוטלת» in every status, not only approved", async () => {
     api.get.mockResolvedValue({
       data: [
@@ -157,6 +157,7 @@ describe("experiences list (MEH-2430 §1)", () => {
         { id: "c2", title: "מבוטלת לתיקון", event_date: FUTURE, city: "חיפה", status: "changes_requested", is_active: false },
         { id: "c3", title: "מבוטלת מאושרת", event_date: FUTURE, city: "חיפה", status: "approved", is_active: false },
         { id: "c4", title: "פעילה ממתינה", event_date: FUTURE, city: "חיפה", status: "pending", is_active: true },
+        { id: "c5", title: "מבוטלת שנדחתה", event_date: FUTURE, city: "חיפה", status: "rejected", is_active: false },
       ],
     });
     renderIntl(<ExperiencesPage />);
@@ -168,9 +169,13 @@ describe("experiences list (MEH-2430 §1)", () => {
     }
     // Control: an active pending row has no «מבוטלת».
     expect(within(rowOf("פעילה ממתינה")).queryByText(P.manage_experiences.badge_inactive)).not.toBeInTheDocument();
-    // Reactivate is still offered only where it works: approved.
-    expect(menuOf("מבוטלת מאושרת")).toContain(P.manage_experiences.action_activate);
-    expect(menuOf("מבוטלת ממתינה")).not.toContain(P.manage_experiences.action_activate);
+    // MEH-4467: a workshop called off while its edit is in review can be switched
+    // back on. A refused one cannot, and an active one nobody joined has nothing to call off.
+    for (const title of ["מבוטלת ממתינה", "מבוטלת לתיקון", "מבוטלת מאושרת"]) {
+      expect(menuOf(title), title).toContain(P.manage_experiences.action_activate);
+    }
+    expect(menuOf("מבוטלת שנדחתה")).not.toContain(P.manage_experiences.action_activate);
+    expect(menuOf("פעילה ממתינה")).not.toContain(P.manage_experiences.action_cancel);
   });
 });
 

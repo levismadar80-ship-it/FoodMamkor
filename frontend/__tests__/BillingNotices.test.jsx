@@ -19,8 +19,8 @@ vi.mock("@/lib/api", () => ({
     post: (/** @type {any[]} */ ...args) => (server.posts.push(args), server.answer()),
   },
 }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 
 import BillingNotices from "../components/admin/BillingNotices";

@@ -169,7 +169,7 @@ function ApprovePost({ row, onApproved }) {
   return (
     <>
       <PostStory row={row} story={story} />
-      <ActionRow>
+      <ActionRow data-testid="social-post-actions">
         <Button
           type="button"
           variant="primary"

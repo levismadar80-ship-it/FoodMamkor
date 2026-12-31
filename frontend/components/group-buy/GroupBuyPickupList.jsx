@@ -46,7 +46,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
   const tStatus = useTranslations("rescue.dashboard.status");
   const tAsk = useTranslations("ask_first");
-  const tList = useTranslations("registration.list"); // one «הערה: …» for the three sign-ups
+  const tOrder = useTranslations("order_status"); // one «הערה: …» with the orders and the sign-ups
   const { ask, question } = useAskFirst();
   const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState(/** @type {any} */ (null));
@@ -166,7 +166,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                   {/* MEH-4467: what she wrote to the business, on a line of its own. */}
                   {p.note && (
                     <p className="w-full whitespace-pre-line text-sm text-text [overflow-wrap:anywhere]" data-testid="group-buy-pickup-note">
-                      {tList("note", { note: isolate(p.note) })}
+                      {tOrder("line_note", { note: isolate(p.note) })}
                     </p>
                   )}
                 </li>

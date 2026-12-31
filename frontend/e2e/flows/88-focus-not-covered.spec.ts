@@ -79,6 +79,10 @@ async function walk(page: Page, key: "Tab" | "Shift+Tab", presses: number): Prom
   return stops;
 }
 
+/** «name height» of every marked part of the page. */
+const partHeights = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll<HTMLElement>("main [data-testid], main section")].map((el) => `${el.dataset.testid ?? el.id} ${el.offsetHeight}`));
+
 const hiddenNames = (stops: Stop[]) => [...new Set(stops.filter((stop) => stop.hidden).map((stop) => stop.name))];
 
 for (const route of ROUTES) {
@@ -86,11 +90,14 @@ for (const route of ROUTES) {
     await page.goto(route);
     const last = page.getByRole("contentinfo").getByRole("link").filter({ visible: true }).last();
     await hydrated(last, "last footer link");
+    const before = await partHeights(page);
     await last.focus();
     const inPage = await walk(page, "Shift+Tab", PRESSES);
+    // Names what moved the page when a control fell off the screen.
+    const grew = (await partHeights(page)).filter((part) => !before.includes(part));
     // Without this a walk that never left the header would pass.
     expect(inPage.length, "controls visited in the page").toBeGreaterThan(10);
-    expect(hiddenNames(inPage), "focused controls hidden behind a sticky bar").toEqual([]);
+    expect(hiddenNames(inPage), `focused controls hidden behind a sticky bar (parts that changed height: ${grew.join(", ") || "none"})`).toEqual([]);
   });
 }
 
