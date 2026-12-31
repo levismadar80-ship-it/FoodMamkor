@@ -1,0 +1,35 @@
+commit 2d0803139a0b2dbc2b4048522df7ee55130a020c
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 31 08:40:34 2026 +0000
+
+    test: five checks failed or passed for reasons that are not the site
+    
+    - The limiter's window is a real minute. On a loaded machine 121 requests took
+      86 seconds, the count began again and the last request was not refused. Its
+      clock now stands still during a test; the new test fails without that.
+    - The workshop table read today's date at import and again at run, so it failed
+      when midnight in Israel passed between them.
+    - Two checks on malformed input accepted any answer; each now names one.
+    - A map with no marker was skipped, and a directory with no business passed.
+      Every target is seeded, so both are now failures.
+    
+    Refs MEH-4467
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NkoF2ZJLdTwKEGLd29D6D5
+    Builder-Model: claude-opus-5-6
+
+diff --git a/tests/test_change_after_people_joined.py b/tests/test_change_after_people_joined.py
+index 806df29837..d6bb5b5b6e 100644
+--- a/tests/test_change_after_people_joined.py
++++ b/tests/test_change_after_people_joined.py
+@@ -216,6 +216,9 @@ def _signed_up(make, path, on=None, **kw):
+         producer, owner = _business(db)
+         producer.phone = "0501234567"
+         item = make(db, producer if path == "events" else owner, **kw)
++        # From the same reading of the clock as the tables above: the file can be
++        # imported before midnight in Israel and run after it.
++        item.event_date = D1
+         reg = _signup(db, item, HER)
+         reg.party_size = 2
+         if on:
