@@ -33,7 +33,7 @@ import { hasDoodles, sceneFor } from "./story-print/scene";
 import {
   H, W, TAU, blob, slab, carve, cut, hill, hillLine, oneShape, nib, outline, paperSheet, print, printPlate, rngFor, scratch, shade,
 } from "./story-print/print-kit";
-import { LOGO_PETALS, MID, SIGN_Y, handleOnSign, nameLines, placeAndFood, posterWords, widthOf, writeLines } from "./story-print/words";
+import { LOGO_PETALS, MID, handleOnSign, nameLines, placeAndFood, posterWords, widthOf, writeLines } from "./story-print/words";
 
 /** @typedef {import("./story-print/print-kit").Ctx} Ctx */
 /** @typedef {import("./story-print/print-kit").Ink} Ink */

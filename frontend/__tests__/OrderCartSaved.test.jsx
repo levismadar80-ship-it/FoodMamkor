@@ -26,6 +26,7 @@ import { stashOrderAgain } from "@/lib/order-again";
 import { useOrderCart } from "@/lib/use-order-cart";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 import { showToast } from "@/lib/toast";
+import { stored } from "./helpers/stored";
 
 const SHOP = "1a000000-0000-4000-8000-000000000001";
 const OTHER = "1a000000-0000-4000-8000-000000000009";
@@ -393,7 +394,7 @@ describe("products that can no longer be ordered", () => {
     saveCart(SHOP, { [BREAD]: 1 }, at);
     noteUnavailable(SHOP, {});
     // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
-    expect(JSON.parse(localStorage.getItem(`meh_cart_${SHOP}`)).at).toBe(at);
+    expect(JSON.parse(stored(`meh_cart_${SHOP}`)).at).toBe(at);
   });
 
   it("the business stopped taking orders (menu 404): the header counts nothing", async () => {

@@ -116,7 +116,7 @@ export default function EmptyPageBusinesses({
         placeholderCount={loading ? cols : 0}
         testIds={testIds("empty-page")}
       />
-      <div className={room ? "mt-7 flex justify-center" : "flex"}>
+      <div className={room ? "mt-7 flex justify-center" : "flex"} data-testid="empty-page-foot">
         <Link
           prefetch={false}
           {...intent(listHref)}

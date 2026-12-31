@@ -15,6 +15,7 @@ import { renderHe } from "./helpers/render-with-he";
 import { SERVER_LISTS } from "../e2e/list-screens";
 import { ONE_IN_PLURAL } from "../e2e/one-in-plural";
 import { getHolidayPage } from "@/lib/holiday-pages";
+import { getNodeText } from "@testing-library/react";
 
 vi.mock("@/lib/env", () => ({ SITE_URL: "https://mehamakor.co.il", API_URL: "https://api.example.test" }));
 const serverFetch = vi.fn();
@@ -26,8 +27,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/israel-date", async (importOriginal) => ({ ...(await importOriginal()), israelToday: () => "2026-12-04" }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children }) => <a href={String(href)}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/",
 }));
@@ -88,7 +89,7 @@ async function linesWith(route, n, query = {}) {
   const { default: Page } = await page();
   try {
     const view = renderHe(await Page({ params: Promise.resolve({ locale: "he", ...params }), searchParams: Promise.resolve(query) }));
-    const lines = [...view.container.querySelectorAll("*:not(script)")].filter((el) => el.children.length === 0 && el.textContent.trim()).map((el) => el.textContent.trim());
+    const lines = view.queryAllByText(/\S/).map((el) => getNodeText(el).trim());
     view.unmount();
     return lines;
   } catch (error) {

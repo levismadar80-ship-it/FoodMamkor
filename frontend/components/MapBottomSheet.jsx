@@ -12,7 +12,6 @@ import { Link } from "@/i18n/navigation";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
 import Notice from "@/components/ui/Notice";
 import { useCityLabel } from "@/lib/place-names-context";
 

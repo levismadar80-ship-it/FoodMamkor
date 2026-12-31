@@ -155,7 +155,7 @@ function RescueOfferCard({ offer, day, t }) {
       title={title}
       titleTestId="rescue-section-typical"
       // Forward caret, as on the group-buy card: points left in Hebrew.
-      trailing={<CaretLeft size={20} aria-hidden="true" className="text-primary shrink-0 mt-1 ltr:rotate-180" />}
+      trailing={<CaretLeft data-testid="rescue-section-arrow" size={20} aria-hidden="true" className="text-primary shrink-0 mt-1 ltr:rotate-180" />}
       lines={
         (reason || address) && (
           <>

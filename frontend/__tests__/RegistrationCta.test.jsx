@@ -101,7 +101,8 @@ describe("MEH-4080 — «בלי הרשמה» on an event", () => {
     expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
     expect(screen.queryByTestId("registration-open")).toBeNull();
     expect(screen.queryByTestId("registration-question")).toBeNull();
-    expect(document.querySelector("a, button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("a «full» flag never turns it into «אין יותר מקומות»", () => {
@@ -115,7 +116,8 @@ describe("MEH-3180 — the server takes no sign-up now", () => {
   it.each([false, true])("one line, and no form, waitlist or bar (full: %s)", (isFull) => {
     cta({ method: "site_form", phone: "050-1234567", closed: true, isFull });
     expect(screen.getByTestId("registration-closed").textContent).toBe(C.closed);
-    expect(document.querySelector("a, button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

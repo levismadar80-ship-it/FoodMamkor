@@ -384,7 +384,7 @@ export default function BottomNav() {
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
           className="relative mx-auto flex h-[3.75rem] w-full max-w-screen-sm items-stretch gap-2">
           {/* The tabs are one group; the cart stands apart after them. */}
-          <FloatingShape ref={bar} data-bottom-nav-pill="" data-held={held === null ? undefined : ""}
+          <FloatingShape ref={bar} data-bottom-nav-pill="" data-testid="bottom-nav-pill" data-held={held === null ? undefined : ""}
             className="group/pill pointer-events-auto min-w-0 flex-1 touch-none select-none p-[5px]">
           <div data-bar-track="" className="relative flex h-full items-stretch justify-between">
           <BarFill key={`${slotCount}-${fill.run}`} fill={fill} width={slotWidth} held={held !== null} />
