@@ -64,6 +64,10 @@ ends 5/1; on 31/12 there was no fixed release. Check on 4/1; ask Sapir before ex
 | `feature/meh-4467-lint-growth-ahead` | 56b2c6754e | to write | Five commits: which limits waiting PRs will pass together. No review yet |
 | `feature/meh-4467-plain-text-without-bleach` | 70b62266be | to write | Waits for two commands on Sapir's PC (`uv remove bleach`, `uv lock --upgrade-package starlette`); then 8501 and 8502 |
 | `feature/meh-4467-shared-parts-joined` | ebce9e2550 | after 8465 | Joins 8171 and 8306 |
+| `feature/meh-4467-free-orders-line` | 340e1971 | to write | After group 3. Outreach wording (`messages.md`, `sheet.md`); recompute the hash in `skills-lock.json` with `.claude/scripts/backfill-skill-hashes.sh` |
+
+Two more threads are finishing: "Decide on sharing order status" and "Fix all site debts and
+inconsistencies". Sapir will bring their branch names separately.
 
 ## Open PRs in no group
 - Opened since: 8697 8698 8699 8700 8701 8702 8703 8704.
