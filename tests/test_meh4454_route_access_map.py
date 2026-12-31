@@ -31,7 +31,6 @@ from __future__ import annotations
 import importlib.util
 import os
 import re
-from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -215,13 +214,10 @@ def stated_limit_problems(reasons: dict[str, str], rows: list[dict]) -> list[str
 
 
 def render(rows: list[dict]) -> str:
-    counts = Counter(r["access"] for r in rows)
-    order = [label for _, label in LEVELS] + [PUBLIC]
+    # No totals line: two PRs that each add a route write the same new total, git
+    # sees no conflict, and the merge-queue batch is red (30/12, twice).
     lines = [
         BEGIN,
-        "",
-        f"{len(rows)} routes. "
-        + " · ".join(f"{label}: {counts[label]}" for label in order if counts[label]),
         "",
         "| method | path | who may call | rate limit |",
         "|---|---|---|---|",

@@ -31,7 +31,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <span data-href={href} {...props}>{children}</span>,
 }));
 const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 // The shrink needs a canvas; the file goes through as it is.
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));

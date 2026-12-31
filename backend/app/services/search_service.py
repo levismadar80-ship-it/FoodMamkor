@@ -55,7 +55,7 @@ from app.models import Producer
 from app.allergens import FILTER_ALLERGENS
 from app.services import llm_query_fallback, semantic_search
 from app.services.listing_extra_filters import PRICE_LIMITS
-from app.services.natural_search import search_condition
+from app.services.natural_search import parse_query, search_condition
 from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
@@ -354,6 +354,12 @@ def _spelling_fallback(
     return SearchResult(rows, total, corrected) if total else None
 
 
+def _must_hold(filters: SearchFilters) -> str | None:
+    """The part of the text a looser answer may not loosen: «עוגה בלי ביצים»
+    can become another cake, never one with eggs (MEH-4467)."""
+    return parse_query(filters.search_q or "").tag_words() or None
+
+
 def _llm_fallback(
     db: Session, filters: SearchFilters
 ) -> tuple[list[Producer], int] | None:
@@ -372,8 +378,8 @@ def _llm_fallback(
     order: dict[Any, int] = {pid: i for i, pid in enumerate(ids)}
     kwargs = filters.as_kwargs()
     # REUSES: _semantic_fallback above — the ids go back through the same query.
-    kwargs.update(search_q=None, ids=ids, limit=len(ids), offset=0)
-    rows, _ = build_producers_query(db, **kwargs)
+    kwargs.update(search_q=_must_hold(filters), ids=ids, limit=len(ids), offset=0)
+    rows, _ = build_producers_query(db, **kwargs, log_search=False)
     if not rows:
         return None
     rows.sort(key=lambda p: order.get(p.id, len(order)))
@@ -394,8 +400,10 @@ def _semantic_fallback(
         return None
     score = {pid: s for pid, s in ranked}
     kwargs = filters.as_kwargs()
-    kwargs.update(search_q=None, ids=list(score), limit=len(score), offset=0)
-    rows, _ = build_producers_query(db, **kwargs)
+    kwargs.update(
+        search_q=_must_hold(filters), ids=list(score), limit=len(score), offset=0
+    )
+    rows, _ = build_producers_query(db, **kwargs, log_search=False)
     if not rows:
         return None
     rows.sort(key=lambda p: score.get(p.id, 0.0), reverse=True)

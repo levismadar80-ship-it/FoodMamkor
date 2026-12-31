@@ -32,7 +32,7 @@ import Pressable from "@/components/ui/Pressable";
 import api from "@/lib/api";
 import { REPORT_CATEGORIES, reportCategoryKey } from "@/lib/report-categories";
 import { detailToMessage } from "@/lib/errors";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
@@ -111,7 +111,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           primary={{ label: t("success_close"), onClick: onClose }}
         />
       ) : (
-        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
           <Heading level={2} size={3} id="report-dialog-title">{t("form_heading")}</Heading>
           <fieldset className="space-y-2" aria-describedby={missing.of(FIRST_ID) ? "business-report-category-error" : undefined}>
             <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
