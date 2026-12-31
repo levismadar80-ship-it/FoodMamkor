@@ -1,4 +1,3 @@
-# guard-ok: moved out of models/models.py whole (file-size limit, MEH-4467); its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """
 Module:   models/users
 Purpose:  The `users` table: an account, its sign-in fields, role, and the
