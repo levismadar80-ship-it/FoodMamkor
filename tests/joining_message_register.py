@@ -213,6 +213,14 @@ ROUTES: dict[str, Says | Played | No | Gap] = {
     "POST /auth/owner-invite/accept": _ACCEPTED,
     "POST /auth/owner-invite/accept-existing": _ACCEPTED,
     "POST /producer-access-request": Says(("access_request",)),
+    # MEH-4590: a code to the shop's saved phone, a link to its saved email, or
+    # (outside the test shop) a mail to the admin.
+    "POST /producers/{producer_id}/ownership-request": Says(
+        ("producer_otp_v1", "owner_invite", "admin_shop_request")
+    ),
+    "POST /producers/{producer_id}/ownership-request/code": No(
+        "the page that opens her account opens at once"
+    ),
     # the admin
     "POST /admin/producers": No("no owner yet, so there is nobody to tell"),
     "PUT /admin/producers/{producer_id}": No("an edit; a status is refused here"),

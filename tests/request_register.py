@@ -81,6 +81,9 @@ REQUESTS: dict[str, Request] = {
         "POST /category-requests", "digest", Gap(OTHER_THREAD), Gap(OTHER_THREAD), "pending_category_requests"),
     "a new link to claim a page": Request(
         "POST /producer-claim/new-link-request", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, INBOX),
+    "a shop asked for by its owner": Request(
+        "POST /producers/{producer_id}/ownership-request", "email", "email", ANSWERED_BY_HAND,
+        Gap("one email to us is its only trace; the code and the link, now for the test shop, need no answer")),
     "page approval": Request(
         "POST /producers/me/submit-for-review", "email", "email", "email",
         No("find_overdue lists them by name; the thread «Check every step of business joining» owns it")),
@@ -147,6 +150,9 @@ NOTICES: dict[str, str | No] = {
     "auth_notifications.notify_admin_new_category_request": "new category",
     "auth_notifications.notify_admin_new_business_suggestion": "recommend a business",
     "auth_notifications.notify_admin_claim_link_requested": "a new link to claim a page",
+    "auth_notifications.notify_admin_shop_connected": No(
+        "tells that a shop was connected without us"
+    ),
     "auth_notifications.notify_admin_new_recipe": "recipe",
     "auth_notifications.notify_admin_producer_sensitive_edit": "licence number",
     "experience_notifications.notify_admin_new_submission": "workshop",
@@ -209,6 +215,7 @@ PROMISES: dict[str, str | No] = {
     "about.consumer.contact.success_toast": "contact form",
     "contact.success_message": "contact form",
     "help.empty_body": "contact form",
+    "modals.ownership_request.sent_body": "a shop asked for by its owner",
     "modals.report_info.toasts.success": "wrong details on a page",
     "reviews.report.dialog_intro": "report a review",
     "reviews.report.success_toast": "report a review",

@@ -18,6 +18,8 @@ admin_new_business	always
 admin_ops_alert	always
 admin_report	always
 admin_sensitive_edit	always
+admin_shop_connected	always
+admin_shop_request	always
 admin_stale_pages	always
 back_in_stock	always
 billing_bill	always
