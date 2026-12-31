@@ -4,6 +4,7 @@ import { hydrated } from "./_hydrated";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
 import { withRateLimitRetry } from "../login-retry";
+import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 
 /**
  * MEH-3857 — a city the visitor saved on the site (localStorage `user_city`)
@@ -190,7 +191,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
       delivery_areas?: Array<{ city?: string }>;
     }>);
     const producer = producers.find(
-      (p) => p.offers_delivery && !p.delivery_nationwide && (p.delivery_areas || []).some((a) => a?.city),
+      // Sapir 31/12: the checker is on the page only from seven towns.
+      (p) =>
+        !p.delivery_nationwide &&
+        isDeliveryCheckerOnPage({ offersDelivery: p.offers_delivery, nationwide: false, areas: p.delivery_areas }),
     );
     // eslint-disable-next-line playwright/no-skipped-test -- same data gate as 26-delivery-checker.spec.ts: the checker renders only for a business with explicit delivery areas; the unit suite (CoverageRequestCta.test.jsx) holds the behaviour without data
     test.skip(!producer, "no producer with explicit delivery_areas in this environment");

@@ -164,8 +164,8 @@ describe("plain towns in a day group read as one line", () => {
   };
 
   it("many plain + one detailed: one line of names, one row", () => {
+    // Four towns: no checker, so the list is open (Sapir 31/12).
     renderBlock(producer);
-    fireEvent.click(screen.getByTestId("delivery-list-toggle"));
     const lines = screen.getAllByTestId("area-plain-cities").map((el) => el.textContent);
     expect(lines).toEqual(["עמיקם, אביאל", "קיסריה"]);
     expect(screen.getByText("זכרון יעקב")).toBeInTheDocument();
@@ -251,10 +251,13 @@ describe("a day group whose rows do not share a cutoff", () => {
 describe("the town list beside the checker", () => {
   const town = (id, city, day, extra = {}) => ({ id, city, delivery_day: day, delivery_days: [day], ...extra });
   const towns = (n) =>
-    Array.from({ length: n }, (_, i) => town(`t${i}`, ["חיפה", "עכו", "נהריה", "כרמיאל"][i], i % 2 ? "שני" : "חמישי", { min_order: 100 + i }));
+    Array.from({ length: n }, (_, i) =>
+      town(`t${i}`, ["חיפה", "עכו", "נהריה", "טבריה", "צפת", "עפולה", "כרמיאל"][i], i % 2 ? "שני" : "חמישי", { min_order: 100 + i }),
+    );
 
+  // Seven towns: the checker is on the page (Sapir 31/12, CHECKER_FROM_TOWNS).
   it("many: closed behind one button naming the towns; open shows them; close hides them again", () => {
-    renderBlock({ offers_delivery: true, delivery_areas: towns(4) });
+    renderBlock({ offers_delivery: true, delivery_areas: towns(7) });
     const toggle = screen.getByTestId("delivery-list-toggle");
     expect(toggle.textContent).toBe("לכל אזורי המשלוח");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
