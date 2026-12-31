@@ -43,6 +43,19 @@ describe("SellerDetails", () => {
     expect(screen.getByTestId("order-sheet-seller-details")).not.toBeVisible();
   });
 
+  // MEH-4467: the address the owner typed for these details, with the city once.
+  it.each([
+    ["הרצל 5", "רחובות", "הרצל 5, רחובות"],
+    ["הרצל 5, רחובות", "רחובות", "הרצל 5, רחובות"],
+    ["דרך חיפה 5", "חיפה", "דרך חיפה 5, חיפה"],
+    ["הרצל 5", null, "הרצל 5"],
+    [null, "רחובות", "רחובות"],
+  ])("address %s in %s reads «%s»", (address, city, line) => {
+    wrap(<SellerDetails name="המאפייה של רותי" number={NUMBER} city={city} address={address} />);
+    fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
+    expect(screen.getByText(line)).toBeVisible();
+  });
+
   it("open: the full seller line and the law line; closing hides them again", () => {
     wrap(<SellerDetails name="המאפייה של רותי" number={NUMBER} city="רחובות" />);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
@@ -93,6 +106,15 @@ describe("the buyer's order page", () => {
     expect(visibleText(box)).not.toContain(NUMBER);
     fireEvent.click(screen.getByTestId("order-seller-toggle"));
     expect(screen.getByTestId("order-seller-details").textContent).toContain(`המוכר: המאפייהמס׳ עוסק ${NUMBER}`);
+  });
+
+  it.each([
+    ["הרצל 5", "הרצל 5, רחובות"],
+    [null, "רחובות"],
+  ])("with the address %s says «%s», like the order form", (address, line) => {
+    wrap(<OrderStatusView order={order({ seller_id_number: NUMBER, seller_city: "רחובות", seller_address: address })} onChange={() => {}} refOf={() => ({})} />);
+    fireEvent.click(screen.getByTestId("order-seller-toggle"));
+    expect(screen.getByTestId("order-seller-details").querySelector("li:last-child")?.textContent).toBe(line);
   });
 
   it("an order with no number on file shows no seller block", () => {

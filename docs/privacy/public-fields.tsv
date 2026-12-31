@@ -22,6 +22,7 @@ BuyerOrderOut.pickup_note	how to collect this order, as the business wrote it; t
 BuyerOrderOut.producer_name	the business's own public name, as on its page
 BuyerOrderOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+BuyerOrderOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
 CardProductOut.name	not a person: a product, size, option or category
 CategoryHit.name	not a person: a product, size, option or category
 CategoryOut.name	not a person: a product, size, option or category
@@ -157,12 +158,14 @@ OrderCreatedOut.pickup_note	how to collect this order, as the business wrote it;
 OrderCreatedOut.producer_name	the business's own public name, as on its page
 OrderCreatedOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 OrderCreatedOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+OrderCreatedOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
 OrderCreatedOut.status_token	the key to the order just sent, given once to the buyer who sent it
 OrderLineOptionOut.name	not a person: a product, size, option or category
 OrderLineOut.name	not a person: a product, size, option or category
 OrderLineOut.note	part of one order, to the holder of the order's token
 OrderLineOut.variant_name	not a person: a product, size, option or category
 OrderMenuOut.business_id_number	the seller's number, for the order sheet; with #8251 a buyer gets a fixed «reload the page» sentence here, and the number only from /seller
+OrderMenuOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); always null on the public menu, filled only in the owner's own preview
 OrderMenuPointOut.address	the pickup point's address as the business made it public, needed to choose one
 OrderMenuProductOut.name	not a person: a product, size, option or category
 OrderMenuProductOut.serve_hours	not personal: from which hour to which hour a dish is served
@@ -307,6 +310,7 @@ RescueTodayOut.location_id	not personal: the id of a pickup place
 ReviewOut.user_name	first name and the first letter of the family name, as the reviewer was told (MEH-3221)
 SeasonalRecipeOut.producer_name	the business's own public name, as on its page
 SellerDetailsOut.name	the seller's name the law asks to give before a purchase; sent only when the reader opens the seller's details
+SellerDetailsOut.address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); sent only when the reader opens the seller's details
 SellerDetailsOut.number	the seller's number the law asks to give before a purchase; sent only when the reader opens the seller's details
 SignupScanOut.address	read just now from the web page the caller named; nothing is stored
 SignupScanOut.facebook	read just now from the web page the caller named; nothing is stored

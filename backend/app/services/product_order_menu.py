@@ -208,6 +208,16 @@ def seller_id_number(db: Session, producer_id: Any) -> str | None:
     return str(row[0]) if row is not None and row[0] else None
 
 
+def seller_address(db: Session, producer_id: Any) -> str | None:
+    """The address the owner typed for «פרטי המוכר», None when she typed none."""
+    saved = (
+        db.query(ProducerOrderSettings.seller_address)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar()
+    )
+    return str(saved) if saved else None
+
+
 def menu_product_clause(
     alcohol_licensed: bool | ColumnElement[bool],
 ) -> ColumnElement[bool]:

@@ -260,6 +260,7 @@ erDiagram
         smallint shipping_transit_days "MEH-4293: nullable, 1..14, shown to the buyer"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
+        string seller_address "MEH-4467: nullable, <= 160, typed for the seller details only"
         smallint punch_card_needed "27/12/2026: 2..20 orders fill a card; NULL = never set"
         string punch_card_reward "27/12/2026: the gift, <= 80 chars"
         timestamp punch_card_started_at "27/12/2026: orders handed before it do not count"

@@ -7282,6 +7282,28 @@
             "title": "Seen By Business",
             "type": "boolean"
           },
+          "seller_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Address"
+          },
+          "seller_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller City"
+          },
           "seller_id_number": {
             "anyOf": [
               {
@@ -18371,6 +18393,28 @@
             "title": "Seen By Business",
             "type": "boolean"
           },
+          "seller_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Address"
+          },
+          "seller_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller City"
+          },
           "seller_id_number": {
             "anyOf": [
               {
@@ -19245,6 +19289,17 @@
               }
             ],
             "title": "Resting Until"
+          },
+          "seller_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Address"
           },
           "shipping": {
             "anyOf": [
@@ -31222,6 +31277,18 @@
             ],
             "title": "Seen"
           },
+          "seller_address": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Address"
+          },
           "shabbat_observant": {
             "title": "Shabbat Observant",
             "type": "boolean"
@@ -31377,6 +31444,17 @@
             "format": "uuid",
             "title": "Producer Id",
             "type": "string"
+          },
+          "seller_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Address"
           },
           "shabbat_observant": {
             "title": "Shabbat Observant",
@@ -42458,8 +42536,19 @@
         "type": "object"
       },
       "SellerDetailsOut": {
-        "description": "Who sells: name, dealer or ID number (None = not saved yet), city.",
+        "description": "Who sells: name, dealer or ID number (None = not saved yet), city, and the\naddress the owner typed for this list (None = the city alone).",
         "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
           "city": {
             "anyOf": [
               {

@@ -190,6 +190,8 @@ PUNCH_CARD_REWARD_MAX = 80
 
 # MEH-3216: the CHECK on business_id_number (the revision repeats it).
 BUSINESS_ID_PATTERN = "^[0-9]{9}$"
+# MEH-4467: `seller_address` below (revision c8d2f5a9e1b4 repeats it).
+SELLER_ADDRESS_MAX = 160
 
 
 class ProducerOrderSettings(Base):
@@ -330,6 +332,10 @@ class ProducerOrderSettings(Base):
     # it the business cannot switch ordering on (schemas/product_orders.py)
     # and takes_orders() answers no.
     business_id_number = Column(String(9), nullable=True)
+    # MEH-4467: the address the owner typed for «פרטי המוכר», and only that. Never
+    # filled from producers.address or a location: those were saved on the promise
+    # that the full address is not published. NULL = buyers see the city.
+    seller_address = Column(String(SELLER_ADDRESS_MAX), nullable=True)
     # MEH-4390: the business takes custom requests («בקשה להזמנה אישית») on
     # its page, at least `custom_lead_days` days ahead. Off by default.
     custom_requests = Column(

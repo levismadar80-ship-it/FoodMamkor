@@ -83,6 +83,7 @@ def default_order_settings(db: Session, producer_id: Any) -> dict[str, Any]:
         "horizon_days": PRODUCT_ORDER_HORIZON_MIN_DAYS,
         "alcohol_licensed": False,
         "business_id_number": None,
+        "seller_address": None,
         "custom_requests": False,
         "custom_lead_days": CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
     }

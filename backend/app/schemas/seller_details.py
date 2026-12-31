@@ -9,8 +9,10 @@ from pydantic import BaseModel
 
 
 class SellerDetailsOut(BaseModel):
-    """Who sells: name, dealer or ID number (None = not saved yet), city."""
+    """Who sells: name, dealer or ID number (None = not saved yet), city, and the
+    address the owner typed for this list (None = the city alone)."""
 
     name: str
     number: str | None
     city: str | None
+    address: str | None = None

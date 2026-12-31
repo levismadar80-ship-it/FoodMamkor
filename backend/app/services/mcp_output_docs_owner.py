@@ -240,6 +240,7 @@ _ZONE_TIME = (
 _ORDER_SETTINGS: Docs = {
     "enabled": "Customers can order on the site when the rest allows it.",
     "business_id_number": "Her business or ID number (9 digits), shown on the order form; null if none.",
+    "seller_address": "The address she typed for the seller's details; null = customers see only the city.",
     "auto_confirm": "Orders are approved by themselves, up to auto_confirm_slot_cap per slot.",
     "auto_confirm_slot_cap": "How many orders per slot are approved by themselves; null when auto_confirm is off.",
     "auto_confirm_repeats": "With auto_confirm off: the later weeks of a weekly order she approved once are approved by themselves.",
