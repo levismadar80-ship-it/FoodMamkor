@@ -34,7 +34,7 @@ export function versionOf(item) {
 }
 
 /** The products that go up. @param {ApprovalItem} item @param {Draft} draft */
-export const pickedOf = (item, draft) => draft.picked ?? (item.sheet ?? []).map((p) => p.id);
+export const productsToPublish = (item, draft) => draft.picked ?? (item.sheet ?? []).map((p) => p.id);
 
 /** @param {ApprovalItem} item @param {Draft} draft */
 export const supervisorOf = (item, draft) => draft.supervisor ?? item.stamp?.supervisor ?? "";
@@ -53,7 +53,7 @@ export function approveNeeds(item, draft) {
   if (item.new_business?.blocked) return "blocked";
   if (item.certificate && !draft.expiresOn) return "date";
   if (item.stamp && !supervisorOf(item, draft).trim()) return "supervisor";
-  if (item.sheet && pickedOf(item, draft).length === 0) return "picked";
+  if (item.sheet && productsToPublish(item, draft).length === 0) return "picked";
   return null;
 }
 
@@ -64,7 +64,7 @@ const orAlready = (request, statuses) =>
   });
 
 /** @param {ApprovalItem} item @param {Decision} decision */
-async function report(item, { action, text }) {
+async function reportDecision(item, { action, text }) {
   const about = /** @type {NonNullable<ApprovalItem["report"]>} */ (item.report);
   if (action === "approve" && about.take_down === "business") {
     await api.post(`/admin/producers/${item.business?.id}/toggle-status`, null, { params: { expected_status: "approved" } });
@@ -79,15 +79,14 @@ async function report(item, { action, text }) {
 
 /** @param {ApprovalItem} item @param {Decision} decision */
 async function business(item, { action, draft, presetKey, text }) {
-  const url = `/admin/producers/${item.id}`;
   if (action === "approve") {
-    await api.post(`${url}/approve`, null, {
+    await api.post(`/admin/producers/${item.id}/approve`, null, {
       params: { expected_status: "pending", ...(draft.slug ? { slug: draft.slug } : {}) },
     });
   } else if (action === "note") {
-    await api.post(`${url}/request-changes`, { feedback: text });
+    await api.post(`/admin/producers/${item.id}/request-changes`, { feedback: text });
   } else {
-    await api.post(`${url}/reject`, {
+    await api.post(`/admin/producers/${item.id}/reject`, {
       preset_key: presetKey ?? "other",
       expected_status: "pending",
       ...(presetKey ? {} : { reason: text }),
@@ -97,34 +96,32 @@ async function business(item, { action, draft, presetKey, text }) {
 
 /** @param {ApprovalItem} item @param {Decision} decision */
 async function content(item, { action, text }) {
-  const url = `/admin/${item.kind}s/${item.id}`;
   if (action === "approve") {
     const seen = item.content?.updated_at;
-    await api.post(`${url}/approve`, null, {
+    await api.post(`/admin/${item.kind}s/${item.id}/approve`, null, {
       params: { expected_status: "pending", ...(seen ? { seen_updated_at: seen } : {}) },
     });
   } else {
-    await api.post(`${url}/${action === "note" ? "request-changes" : "reject"}`, { feedback: text, expected_status: "pending" });
+    await api.post(`/admin/${item.kind}s/${item.id}/${action === "note" ? "request-changes" : "reject"}`, { feedback: text, expected_status: "pending" });
   }
 }
 
 /** @param {ApprovalItem} item @param {Decision} decision */
 async function sheet(item, { action, draft }) {
-  const url = `/admin/producers/${item.id}/product-drafts`;
   const products = item.sheet ?? [];
-  const up = action === "approve" ? pickedOf(item, draft) : [];
+  const up = action === "approve" ? productsToPublish(item, draft) : [];
   if (up.length > 0) {
     const seen = Object.fromEntries(products.filter((p) => up.includes(p.id)).map((p) => [p.id, p.seen]));
-    await api.post(`${url}/approve`, { product_ids: up, seen });
+    await api.post(`/admin/producers/${item.id}/product-drafts/approve`, { product_ids: up, seen });
   }
   for (const product of products.filter((p) => !up.includes(p.id))) {
-    await orAlready(api.delete(`${url}/${product.id}`), [404]);
+    await orAlready(api.delete(`/admin/producers/${item.id}/product-drafts/${product.id}`), [404]);
   }
 }
 
 /** @type {Record<ApprovalItem["kind"], (item: ApprovalItem, decision: Decision) => Promise<unknown>>} */
 const SEND = {
-  report,
+  report: reportDecision,
   business,
   sheet,
   recipe: content,

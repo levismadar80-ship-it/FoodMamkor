@@ -24,10 +24,11 @@ import { buttonLook } from "@/components/ui/button-look";
 import ItemScreen from "./ItemScreen";
 import { versionOf } from "./decisions";
 import { useApprovalQueue } from "./use-approval-queue";
+import { useApprovalWords } from "./words";
 
 /** @param {{ tally: { approved: number, rejected: number, returned: number }, done: number }} props */
 function TheEnd({ tally, done }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   useEffect(() => document.getElementById("approvals-end-title")?.focus({ preventScroll: true }), []);
   return (
     <div className="space-y-5" data-testid="approvals-end">
@@ -49,7 +50,7 @@ function TheEnd({ tally, done }) {
 
 /** @param {{ queue: ReturnType<typeof useApprovalQueue> }} props */
 function Walk({ queue }) {
-  const t = useTranslations("admin.approvals");
+  const t = useApprovalWords();
   const { current, left, done } = queue;
   // A list that could not be read is never «סיימת».
   if (!current && queue.error) return <AdminLoadError testId="approvals-load-error" onRetry={() => queue.reload()} />;

@@ -47,6 +47,7 @@ const ASKS = "asks first, in its own row or window";
 const TOGGLE = "the same button turns it back on";
 /** Removals looked at one by one on 26/12/2026 that need no undo. @type {Record<string, string>} */
 const JUDGED = {
+  "frontend/app/[locale]/admin/approvals/decisions.js": "sent only after its «ביטול» is gone (useUndoDelete in use-approval-queue.js)",
   "frontend/app/[locale]/admin/content/page.js": ASKS,
   "frontend/app/[locale]/admin/producers/use-admin-producers.js": ASKS,
   "frontend/app/[locale]/admin/reviews/page.jsx": ASKS,

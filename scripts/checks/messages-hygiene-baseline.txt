@@ -61,7 +61,6 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
-duplicate	2	בדקי
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -189,6 +188,9 @@ duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
+duplicate	2	כל האירועים
+duplicate	2	כל החוויות
+duplicate	2	כל המוצרים
 duplicate	2	כלים
 duplicate	2	כמה זה עולה?
 duplicate	2	כמה מוצרים יחד, כמו שהלקוחות מקבלים
@@ -302,6 +304,7 @@ duplicate	2	נרות וארומה
 duplicate	2	נשלח
 duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
+duplicate	2	נשלחו
 duplicate	2	סבונים טבעיים
 duplicate	2	סה״כ
 duplicate	2	סה״כ: {total} ₪

@@ -16,8 +16,8 @@ import { HeIntl } from "./helpers/render-with-he";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "a1", role: "admin" }, loading: false }) }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch: _p, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   usePathname: () => "/admin/approvals",
   useRouter: () => ({ push: vi.fn() }),
 }));
@@ -111,7 +111,7 @@ describe("one item at a time", () => {
   it("«ביטול» brings the item back and nothing is sent", async () => {
     await open([BUSINESS, CERT]);
     await press("approval-approve");
-    fireEvent.click(screen.getByRole("button", { name: T.undo }));
+    fireEvent.click(screen.getByRole("button", { name: he.common.undo }));
     await tick(UNDO_MS + 500);
     expect(title()).toBe("חוות האגס");
     expect(sent()).toEqual([]);
@@ -173,16 +173,16 @@ describe("what each answer sends", () => {
   it("her own words need 3 characters, and closing the dialog keeps them", async () => {
     await open([BUSINESS]);
     await press("approval-reject");
-    const words = () => screen.getByLabelText(T.other_reason, { exact: false });
+    const words = () => screen.getByLabelText(he.dashboard.producer.orders.actions.reason_other, { exact: false });
     fireEvent.change(words(), { target: { value: "לא" } });
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: T.reject }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: he.admin.name_change_requests.reject }));
     expect(screen.getByText(T.words_missing)).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: T.back }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: he.common.back }));
     await tick(500);
     await press("approval-reject");
     expect(words()).toHaveValue("לא");
     fireEvent.change(words(), { target: { value: "אין פה אוכל" } });
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: T.reject }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: he.admin.name_change_requests.reject }));
     await tick(UNDO_MS + 500);
     expect(api.post).toHaveBeenCalledWith(`/admin/producers/${ID(2)}/reject`, { preset_key: "other", expected_status: "pending", reason: "אין פה אוכל" });
   });
@@ -191,7 +191,7 @@ describe("what each answer sends", () => {
     await open([BUSINESS]);
     await press("approval-note");
     fireEvent.change(within(screen.getByRole("dialog")).getByRole("textbox"), { target: { value: "חסרה תמונה" } });
-    fireEvent.click(screen.getByRole("button", { name: T.send }));
+    fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.orders.actions.send }));
     listed([]);
     await tick(UNDO_MS + 500);
     expect(api.post).toHaveBeenCalledWith(`/admin/producers/${ID(2)}/request-changes`, { feedback: "חסרה תמונה" });
@@ -248,7 +248,7 @@ describe("the keyboard", () => {
     await key("Digit1", {}, document.body);
     await key("Digit1", { repeat: true });
     await press("approval-reject");
-    await key("Digit1", {}, screen.getByLabelText(T.other_reason, { exact: false }));
+    await key("Digit1", {}, screen.getByLabelText(he.dashboard.producer.orders.actions.reason_other, { exact: false }));
     expect(title()).toBe("חוות האגס");
   });
 

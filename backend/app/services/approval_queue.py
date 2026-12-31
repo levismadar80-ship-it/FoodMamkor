@@ -161,7 +161,7 @@ def _item(
     )
 
 
-def _producers(db: Session, ids: Iterable[Any]) -> dict[Any, Producer]:
+def _producers_by_id(db: Session, ids: Iterable[Any]) -> dict[Any, Producer]:
     wanted = {i for i in ids if i is not None}
     if not wanted:
         return {}
@@ -191,7 +191,7 @@ def _reports(db: Session) -> list[ApprovalItem]:
         .order_by(Report.created_at)
         .all()
     )
-    producers = _producers(db, (r.producer_id for r in rows))
+    producers = _producers_by_id(db, (r.producer_id for r in rows))
     targets: dict[Any, Any] = {}
     for model, column in (
         (ProducerRecipe, "recipe_id"),
@@ -284,7 +284,7 @@ def _new_businesses(db: Session) -> list[ApprovalItem]:
         return []
     missing = missing_items_for(db, rows)
     twins = duplicate_ids(db, rows)
-    named = _producers(db, (UUID(i) for ids in twins.values() for i in ids))
+    named = _producers_by_id(db, (UUID(i) for ids in twins.values() for i in ids))
     return [
         _item(
             "business",
@@ -317,7 +317,7 @@ def _new_businesses(db: Session) -> list[ApprovalItem]:
     ]
 
 
-def _names(db: Session) -> list[ApprovalItem]:
+def _name_items(db: Session) -> list[ApprovalItem]:
     from app.routers.producer_name_requests import _with_taken_by
     from app.services.cert_badges import attach_cert_badges
 
@@ -327,7 +327,7 @@ def _names(db: Session) -> list[ApprovalItem]:
         .filter(ProducerNameChangeRequest.status == "pending")
         .all(),
     )
-    producers = _producers(db, (r.producer_id for r in rows))
+    producers = _producers_by_id(db, (r.producer_id for r in rows))
     attach_cert_badges(list(producers.values()), db)
     out = []
     for r in rows:
@@ -429,7 +429,7 @@ def _sheets(db: Session) -> list[ApprovalItem]:
         .order_by(Product.name)
         .all()
     )
-    producers = _producers(db, (p.producer_id for p in rows))
+    producers = _producers_by_id(db, (p.producer_id for p in rows))
     by_business: dict[Any, list[Product]] = defaultdict(list)
     for p in rows:
         by_business[p.producer_id].append(p)
@@ -462,7 +462,7 @@ def _recipes(db: Session) -> list[ApprovalItem]:
         .filter(ProducerRecipe.moderation_status == "pending")
         .all()
     )
-    producers = _producers(db, (r.producer_id for r in rows))
+    producers = _producers_by_id(db, (r.producer_id for r in rows))
     return [
         _item(
             "recipe",
@@ -484,7 +484,7 @@ def _recipes(db: Session) -> list[ApprovalItem]:
     ]
 
 
-def _experiences(db: Session) -> list[ApprovalItem]:
+def _experience_items(db: Session) -> list[ApprovalItem]:
     rows = (
         db.query(Experience)
         .options(joinedload(Experience.host).joinedload(User.producer))
@@ -533,7 +533,7 @@ def _videos(db: Session) -> list[ApprovalItem]:
 
 def _praise(db: Session) -> list[ApprovalItem]:
     queue = testimonials.queue(db, "pending")
-    producers = _producers(db, (row["producer_id"] for row in queue))
+    producers = _producers_by_id(db, (row["producer_id"] for row in queue))
     out = []
     for row in queue:
         for shot in row["items"]:
@@ -551,14 +551,14 @@ def _praise(db: Session) -> list[ApprovalItem]:
     return out
 
 
-def _categories(db: Session) -> list[ApprovalItem]:
+def _category_items(db: Session) -> list[ApprovalItem]:
     rows = (
         db.query(CategoryRequest)
         .filter(CategoryRequest.status == "pending")
         .order_by(CategoryRequest.created_at)
         .all()
     )
-    producers = _producers(db, (r.producer_id for r in rows))
+    producers = _producers_by_id(db, (r.producer_id for r in rows))
     # Several businesses asking for one category are one decision.
     groups: dict[str, list[CategoryRequest]] = defaultdict(list)
     for r in rows:
@@ -585,15 +585,15 @@ def _categories(db: Session) -> list[ApprovalItem]:
 _BUILDERS: tuple[Callable[[Session], list[ApprovalItem]], ...] = (
     _reports,
     _new_businesses,
-    _names,
+    _name_items,
     _certificates,
     _stamps,
     _sheets,
     _recipes,
-    _experiences,
+    _experience_items,
     _videos,
     _praise,
-    _categories,
+    _category_items,
 )
 
 
@@ -623,7 +623,7 @@ def _attach_history(db: Session, items: list[ApprovalItem]) -> None:
     for item in items:
         if item.business is not None:
             ids[item.kind].add(item.business.id)
-    producers = _producers(db, (i for group in ids.values() for i in group))
+    producers = _producers_by_id(db, (i for group in ids.values() for i in group))
     asked = ("approved", "rejected")
     sources: dict[str, tuple[Any, Any, tuple[str, str]]] = {
         "report": (Report.producer_id, Report.status, ("resolved", "dismissed")),
