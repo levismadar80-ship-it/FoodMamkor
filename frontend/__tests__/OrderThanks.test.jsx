@@ -60,6 +60,14 @@ function view(over, onChange = () => {}) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("the private thank-you (MEH-4867)", () => {
+  it("another button's refusal is not said beside the thank-you (MEH-4467)", async () => {
+    post.mockRejectedValue({ response: { status: 409, data: { detail: "כבר אי אפשר לענות" } } });
+    render(view({ answer_options: ["received", "not_received"] }));
+    fireEvent.click(screen.getByTestId("order-answer-received"));
+    const reason = await screen.findByText("כבר אי אפשר לענות");
+    expect(screen.getByTestId("order-thanks")).not.toContainElement(reason);
+  });
+
   it("sends the token in the body, then says it was sent and holds the focus", async () => {
     post.mockResolvedValue({ data: order({ can_thank: false, thanked: true }) });
     const onChange = vi.fn();

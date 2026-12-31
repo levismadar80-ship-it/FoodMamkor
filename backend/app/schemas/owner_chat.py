@@ -24,6 +24,8 @@ from app.schemas.page_fill import PageDraft
 from app.schemas.site import ChatMessage
 
 SECTION_MAX = 80
+# The site keeps this many messages of the chat, to send them back.
+OWNER_CHAT_MAX_MESSAGES = 40
 
 # What the chat can open in place (each is an existing card, saved by its own
 # route): the menu upload, the photos card, and the send-for-review step.
@@ -31,7 +33,9 @@ OwnerAction = Literal["add_products", "upload_photos", "send_for_review"]
 
 
 class OwnerChatRequest(BaseModel):
-    messages: list[ChatMessage] = Field(min_length=1, max_length=40)
+    messages: list[ChatMessage] = Field(
+        min_length=1, max_length=OWNER_CHAT_MAX_MESSAGES
+    )
     # The dashboard path she is on; the server keeps it only when it is one of
     # app/owner_sections.py's screens.
     section: str | None = Field(default=None, max_length=SECTION_MAX)

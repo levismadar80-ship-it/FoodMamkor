@@ -21,6 +21,20 @@ const CODED = new Set([
   "methods", "timing",
 ]);
 
+/** An empty field or a bare id: no row, and nothing left unsaid. @param {unknown} value */
+const saysNothing = (value) => value === null || value === undefined || value === "" || (typeof value === "string" && ID.test(value));
+
+/**
+ * A single value as the row shows it, or null when it can't be shown.
+ * @param {unknown} value @param {string} key @param {boolean} named whether the field has a name to show
+ */
+function plainText(value, key, named) {
+  if (typeof value === "string" && !CODED.has(key)) return value.trim();
+  // A bare number says nothing without its field's name.
+  if (typeof value === "number" && named) return String(key.endsWith("_agorot") ? value / 100 : value);
+  return null;
+}
+
 /**
  * @param {unknown} args
  * @param {(key: string) => boolean} known
@@ -31,29 +45,24 @@ export function changeRows(args, known) {
   let more = false;
   /** @param {unknown} value @param {string} key */
   const read = (value, key) => {
-    if (value === null || value === undefined || value === "") return;
+    if (saysNothing(value)) return;
     // An emptied list or an empty day is saved as such: closed, or none left.
     if (typeof value === "object" && Object.keys(value).length === 0) {
       more = true;
       return;
     }
     if (key === "clear" && Array.isArray(value)) {
-      for (const field of value) {
-        if (known(String(field))) rows.push({ key: String(field), value: "", cleared: true });
-        else more = true;
-      }
+      const named = value.map(String).filter(known);
+      rows.push(...named.map((field) => ({ key: field, value: "", cleared: true })));
+      if (named.length < value.length) more = true;
     } else if (Array.isArray(value)) value.forEach((v) => read(v, key));
     else if (typeof value === "object") Object.entries(value).forEach(([k, v]) => read(v, k));
-    else if (typeof value === "string" && ID.test(value)) return;
-    else if (typeof value === "string" && !CODED.has(key)) {
-      rows.push({ key, value: value.trim(), cleared: false });
+    else {
+      const text = plainText(value, key, known(key));
+      if (text !== null) rows.push({ key, value: text, cleared: false });
       // An hour or a date alone does not say what it is of.
-      if (!known(key) && CLOCK.test(value)) more = true;
+      if (text === null || (!known(key) && CLOCK.test(String(value)))) more = true;
     }
-    // A bare number says nothing without its field's name.
-    else if (typeof value === "number" && known(key)) {
-      rows.push({ key, value: String(key.endsWith("_agorot") ? value / 100 : value), cleared: false });
-    } else more = true;
   };
   read(args, "");
   return { rows, more };

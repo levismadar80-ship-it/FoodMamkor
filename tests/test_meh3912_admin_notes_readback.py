@@ -4,7 +4,7 @@ Purpose:  The admin's «הערות פנימיות» (producers.admin_notes) roun
           through the admin edit form: what the PUT writes, the admin GET
           returns, so the form reopens with it and a second save keeps it.
 Touches:  The test DB via `db`; HTTP via `client`.
-Does NOT: test the sanitizer (schemas/producer.py `_sanitize_admin_notes`).
+Does NOT: test the HTML part of the sanitizer (services/sanitization.py).
 Related:  backend/app/schemas/producer_out.py (ProducerAdminOut.admin_notes);
           frontend/components/admin/ProducerForm.jsx (initial.admin_notes).
 History:  MEH-3912 (creation — the field had a write path and no read path,
@@ -13,6 +13,7 @@ History:  MEH-3912 (creation — the field had a write path and no read path,
 
 import uuid
 
+from app.schemas.producer import ADMIN_NOTES_MAX, ProducerAdminCreate, ProducerUpdate
 from app.schemas.schemas import ProducerDetailOut, ProducerListOut, ProducerOwnerOut
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -55,3 +56,11 @@ def test_saving_another_field_keeps_the_note(client, db):
 def test_admin_notes_is_absent_from_public_and_owner_schemas():
     for schema in (ProducerListOut, ProducerDetailOut, ProducerOwnerOut):
         assert "admin_notes" not in schema.model_fields, schema.__name__
+
+
+def test_a_long_note_is_kept_whole_on_a_new_business_as_on_an_edit():
+    """The create form kept 2,000 letters and said saved (MEH-4467)."""
+    long_note = "א" * ADMIN_NOTES_MAX
+    created = ProducerAdminCreate(name="מאפיית הבוקר", admin_notes=long_note)
+    assert created.admin_notes == long_note
+    assert ProducerUpdate(admin_notes=long_note).admin_notes == long_note

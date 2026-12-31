@@ -51,18 +51,29 @@ def owner_email(db: Session, producer_id: Any) -> str | None:
     return str(account.email) if account is not None and account.email else None
 
 
+def _can_be_written_to() -> tuple[Any, ...]:
+    return (
+        User.email.isnot(None),
+        User.email_verified.is_(True),
+        User.is_blocked.isnot(True),
+    )
+
+
 def verified_owner(db: Session, producer_id: Any) -> Any:
     """Typed Any: models.py is untyped, so its Column attributes would read as
     Column[...] instead of their values."""
-    return (
-        _linked(db, producer_id)
-        .filter(
-            User.email.isnot(None),
-            User.email_verified.is_(True),
-            User.is_blocked.isnot(True),
-        )
-        .first()
+    return _linked(db, producer_id).filter(*_can_be_written_to()).first()
+
+
+def verified_owners(db: Session) -> dict[Any, Any]:
+    """verified_owner() of every business that has one, in one read."""
+    rows = (
+        db.query(User)
+        .filter(User.producer_id.isnot(None), *_can_be_written_to())
+        .order_by(User.producer_id, User.created_at, User.id)
+        .distinct(User.producer_id)
     )
+    return {user.producer_id: user for user in rows}
 
 
 def link_still_hers(db: Session, producer_id: Any, owner_id: Any) -> bool:

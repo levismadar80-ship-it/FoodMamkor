@@ -22,11 +22,11 @@ from sqlalchemy.orm import Session, joinedload
 from app.market import MARKET
 from app.models import Event
 from app.services.address_line import address_line
-from app.services.listing_delivery_filters import _city_matches  # noqa: PLC2701
+from app.services.listing_delivery_filters import _city_matches  # noqa: PLC2701 — one rule for a city
 from app.services.mcp_directory import site_url
 from app.services.offer_supply import public_event_feed_query
-from app.services.product_order_copy import _no_links  # noqa: PLC2701
-from app.services.product_order_feed import _escape, _fold, _ics_time  # noqa: PLC2701
+from app.services.product_order_copy import _no_links  # noqa: PLC2701 — one rule for links
+from app.services.product_order_feed import _escape, _fold, _ics_time  # noqa: PLC2701 — one calendar format
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 MAX_EVENTS = 300

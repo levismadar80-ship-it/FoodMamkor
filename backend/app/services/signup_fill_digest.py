@@ -107,7 +107,7 @@ def report_to_sentry(rates: FillRates, field: str) -> None:
     # REUSES: backend/app/services/moderation_fail_open.py:68 — scoped capture_message.
     try:
         import sentry_sdk
-    except Exception:  # pragma: no cover — SDK absent (minimal install)
+    except ImportError:  # pragma: no cover — SDK absent (minimal install)
         return
     try:
         with sentry_sdk.new_scope() as scope:

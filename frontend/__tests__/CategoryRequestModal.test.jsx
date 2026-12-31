@@ -91,6 +91,16 @@ describe("CategoryRequestModal (MEH-141)", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("takes a name in Arabic, as the server does (MEH-4467)", async () => {
+    apiPostSpy.mockResolvedValue({ data: { id: "abc", status: "pending" } });
+    render(<CategoryRequestModal open={true} onClose={() => {}} />);
+    fireEvent.change(screen.getByPlaceholderText(/שם הקטגוריה/), { target: { value: "خبز" } });
+    await act(async () => {
+      fireEvent.submit(screen.getByRole("dialog").querySelector("form"));
+    });
+    expect(apiPostSpy).toHaveBeenCalledWith("/category-requests", expect.objectContaining({ requested_name: "خبز" }));
+  });
+
   it("shows error toast on API failure", async () => {
     apiPostSpy.mockRejectedValue(new Error("network"));
     render(<CategoryRequestModal open={true} onClose={() => {}} />);

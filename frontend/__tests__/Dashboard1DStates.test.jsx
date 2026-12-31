@@ -53,6 +53,9 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: (p) => <span {...p} />,
+  ArrowRight: (p) => <span {...p} />,
+  Check: (p) => <span {...p} />,
   ChatText: (p) => <span {...p} />,
   Eye: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,

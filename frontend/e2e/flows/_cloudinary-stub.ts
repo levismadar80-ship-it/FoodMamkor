@@ -87,6 +87,7 @@ import {
   stubHolidayHoursForFakeToken,
 } from "./_unstubbed-me-guard";
 import { startWithListBudget } from "./_list-budget";
+import { waitOutRefusals } from "./_list-read";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
 import { installMainThreadProbe, explainFailure } from "./_main-thread-probe";
 // MEH-4467: records the pages each spec opens (only when E2E_ROUTE_MAP is set).
@@ -179,10 +180,14 @@ const windowDoesNotFit = (problem: string) => Number(/^window-big-text (\d+)px/.
 // in the generic, so it still overrides the built-in one.
 export const test = base.extend<{
   loadGuard: LoadGuardMode;
+  refusedReads: "wait" | "raw";
   stateChecksMode: "off" | "warn" | "fail";
   stateChecks: void;
 }>({
   loadGuard: ["on", { option: true }],
+  // A test about the refusal itself says `test.use({ refusedReads: "raw" })`:
+  // its `get` then returns the first 429 or 503 as it is (_list-read.ts).
+  refusedReads: ["wait", { option: true }],
   // Default from STATE_CHECKS; an option so the self-test can run the fixture in `fail` mode.
   stateChecksMode: [((process.env.STATE_CHECKS as "off" | "warn" | "fail") || "warn"), { option: true }],
   // Sapir 15/12 (MEH-3080): layout checks in the states a test reaches (a dialog
@@ -226,7 +231,12 @@ export const test = base.extend<{
     },
     { auto: true },
   ],
-  page: async ({ page, baseURL, loadGuard, browserName }, use, testInfo) => {
+  request: async ({ request, refusedReads }, use) => {
+    if (refusedReads === "wait") waitOutRefusals(request);
+    await use(request);
+  },
+  page: async ({ page, baseURL, loadGuard, refusedReads, browserName }, use, testInfo) => {
+    if (refusedReads === "wait") waitOutRefusals(page.request);
     attachRouteRecorder(page.context(), testInfo.file, testInfo.project.use.baseURL);
     await startWithListBudget(page.context(), testInfo);
     // MEH-3809: installed before any navigation, so the first document's

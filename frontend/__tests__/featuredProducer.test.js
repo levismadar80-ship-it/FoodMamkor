@@ -86,6 +86,13 @@ describe("selectFeaturedProducer", () => {
       expect(selectFeaturedProducer(noPhoto, sunday).href).toBe("/a");
     });
 
+    it("passes over a business the grid's first screen already shows, for the next one", () => {
+      const many = Array.from({ length: 15 }, (_, i) => ({ ...rows[0], id: `p${String(i).padStart(2, "0")}`, slug: `p${i}` }));
+      const weeks = Array.from({ length: 15 }, (_, i) => new Date(sunday.getTime() + i * 7 * 86_400_000));
+      const picks = weeks.map((week) => selectFeaturedProducer(many, week).id);
+      expect([...new Set(picks)].sort()).toEqual(["p12", "p13", "p14"]);
+    });
+
     it("a recommended business still wins over the rotation", () => {
       const picked = { ...rows[0], id: "z", slug: "z", is_recommended: true, short_description: "Editors" };
       expect(selectFeaturedProducer([...rows, picked], sunday).href).toBe("/z");

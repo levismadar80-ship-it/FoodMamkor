@@ -29,7 +29,7 @@ const EDIT = "/producer/dashboard/edit";
 /** Same anchors ProfileCompletenessCard deep-links to. */
 const HREF = {
   gallery: `${EDIT}#profile-images`,
-  product_photos: `${EDIT}#profile-products`,
+  product_photos: `${EDIT}#product-photos`,
   owner_photo: `${EDIT}#owner-story`,
 };
 const KEYS = Object.keys(HREF);

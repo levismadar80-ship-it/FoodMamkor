@@ -99,6 +99,21 @@ tester.run("no-html-status-pill", rule("no-html-status-pill"), {
   ],
 });
 
+tester.run("no-html-notice-box", rule("no-html-notice-box"), {
+  valid: [
+    "<Notice tone='warning'>המיקום לא נמצא</Notice>",
+    "<InlineMessage variant='box' className='rounded-md px-3 py-2'>לא נשמר</InlineMessage>",
+    "<div className='rounded-lg bg-surface border border-border p-4'>כרטיס</div>",
+    "<div className='rounded-md p-3 hover:bg-green-50'>שורה</div>",
+    "<div className='h-24 bg-green-50 rounded-md'>מקום לתמונה</div>",
+  ],
+  invalid: [
+    bad("<div className='bg-green-50 text-primary border border-primary/30 rounded-md p-3 text-sm'>מילאנו</div>", "hand"),
+    bad("<p className='text-warning-800 bg-warning-50 rounded-md px-3 py-2'>שימו לב</p>", "hand"),
+    bad("<div className={`rounded-lg bg-primary/5 p-4 ${className}`}>הודעה</div>", "hand"),
+  ],
+});
+
 tester.run("no-side-stripe", rule("no-side-stripe"), {
   valid: [
     "<div className='border-s-2 border-border ps-4'>שדות</div>",
@@ -114,6 +129,26 @@ tester.run("no-side-stripe", rule("no-side-stripe"), {
     bad("<div className='rounded-md md:border-l-4 border-warning-400'>שורה</div>", "stripe"),
     bad("<Link className='border-s-[3px] border-accent'>א</Link>", "stripe"),
     bad("<div className={`p-3 border-s-2 ${tone}`}>שורה</div>", "stripe"),
+  ],
+});
+
+tester.run("no-label-pill", rule("no-label-pill"), {
+  valid: [
+    "<p className='text-xs font-semibold text-primary'>המוצר המוביל</p>",
+    "<Pressable className='rounded-full bg-primary/10 px-3 text-xs'>הכל</Pressable>",
+    "<Link className='rounded-full border border-border px-2 text-xs'>שוק</Link>",
+    "<li className='inline-flex gap-1 text-xs'>צמחוני</li>",
+    "<div className='rounded-full bg-primary/10 size-10' />",
+    // counted by no-html-status-pill
+    "<span className='rounded-full bg-green-50 text-primary px-2 text-xs'>פעיל</span>",
+    "<div><Link className='rounded-full bg-green-50 px-3 text-xs'>שוק</Link><p>טקסט</p></div>",
+  ],
+  invalid: [
+    bad("<p className='rounded-full bg-accent/10 px-2.5 text-xs'>המוצר המוביל</p>", "pill"),
+    bad("<span className='rounded-full bg-primary/10 px-1.5 text-compact'>היום</span>", "pill"),
+    bad("<div><Link className='rounded-full bg-green-50 px-3 text-xs'>שוק</Link><PageTitle>א</PageTitle></div>", "pill"),
+    bad("<div><Link className='rounded-full bg-surface-card px-3 text-xs'>סדנה</Link> <h2>א</h2></div>", "pill"),
+    bad("<li className='rounded-full border border-border px-2 text-xs'>צמחוני</li>", "line"),
   ],
 });
 
@@ -254,6 +289,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/ui/StepNumber.jsx", "design-system/no-html-step-number"],
     ["components/ui/Textarea.jsx", "design-system/no-html-textarea"],
     ["components/ui/StatePill.jsx", "design-system/no-html-status-pill"],
+    ["components/ui/Notice.jsx", "design-system/no-html-notice-box"],
     ["components/ui/DataTable.jsx", "design-system/no-html-table"],
   ])("the owner %s is exempt from %s", async (file, ruleId) => {
     expect(await rulesIn(file)).not.toContain(ruleId);

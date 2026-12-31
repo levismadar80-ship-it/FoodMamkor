@@ -56,9 +56,9 @@ import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
 const HOUR_CAP = Math.min(SHARED.order_max_cutoff_hours, SHARED.order_max_lead_hours);
 const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168].filter((h) => h <= HOUR_CAP);
 // MEH-4012: the server's default, for settings read before the field existed.
-const DEFAULT_HORIZON_DAYS = 14;
-// MEH-4389: how many days ahead a custom request must ask (the server's 1..30, default 3).
-const CUSTOM_DEFAULT_DAYS = 3;
+const DEFAULT_HORIZON_DAYS = SHARED.order_horizon_default_days;
+// MEH-4389: how many days ahead a custom request must ask (the server's default).
+const CUSTOM_DEFAULT_DAYS = SHARED.custom_request_default_lead_days;
 const CUSTOM_DAY_CHOICES = [1, 2, 3, 5, 7, 10, 14, 21, 30];
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
 // Keep in step with the problem keys toBody returns.

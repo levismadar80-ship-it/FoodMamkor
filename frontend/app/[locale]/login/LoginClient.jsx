@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
-import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
+import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import PasskeyRecoveryPanel from "@/components/PasskeyRecoveryPanel"; // MEH-3305
@@ -29,6 +29,7 @@ import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * Module:   LoginClient
@@ -386,11 +387,8 @@ function LoginPageBody() {
               {t("email_label")}
             </label>
             {/* dir=ltr wrapper → logical start/end resolve to left/right for the
-                LTR email value, so adornment + padding stay aligned. */}
+                LTR email value, so the padding stays aligned. */}
             <div dir="ltr" className="relative">
-              <span className="absolute start-3 top-1/2 -translate-y-1/2 text-primary pointer-events-none" aria-hidden="true">
-                <EnvelopeSimple size={18} weight="regular" />
-              </span>
               <input
                 id="login-email"
                 // MEH-1599: locators for the ?redirect= round-trip spec
@@ -409,7 +407,7 @@ function LoginPageBody() {
                 aria-invalid={emailInvalid || undefined}
                 // MEH-3191: point the field at its error so a screen reader reads it.
                 aria-describedby={emailInvalid ? "login-email-error" : undefined}
-                className={`w-full min-h-touch rounded-sm ps-11 pe-4 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`w-full min-h-touch rounded-sm ps-3 pe-4 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
                   emailInvalid
                     ? "border border-danger-400"
                     : emailValid
@@ -425,7 +423,7 @@ function LoginPageBody() {
             )}
             {/* MEH-3816: no green tick next to a refused login — it read as «the password is right». */}
             {emailValid && !error && (
-              <p className="text-xs text-primary text-start">{t("valid")}</p>
+              <p className="text-xs text-primary text-start"><MarkedText mark="done">{t("valid")}</MarkedText></p>
             )}
             </div>
           </div>
@@ -447,9 +445,6 @@ function LoginPageBody() {
               </Link>
             </div>
             <div dir="ltr" className="relative">
-              <span className="absolute start-3 top-1/2 -translate-y-1/2 text-primary pointer-events-none" aria-hidden="true">
-                <Lock size={18} weight="regular" />
-              </span>
               <input
                 id="login-password"
                 data-testid="login-password"
@@ -466,7 +461,7 @@ function LoginPageBody() {
                 // (MEH-2623). Regression of MEH-418.
                 aria-invalid={passwordInvalid || undefined}
                 aria-describedby={passwordInvalid ? "login-password-error" : undefined}
-                className={`w-full min-h-touch rounded-sm ps-11 pe-12 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`w-full min-h-touch rounded-sm ps-3 pe-12 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
                   passwordInvalid
                     ? "border border-danger-400"
                     : passwordValidLength
@@ -497,7 +492,7 @@ function LoginPageBody() {
               <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>
             )}
             {passwordValidLength && !error && (
-              <p className="text-xs text-primary text-start" data-testid="login-password-valid">{t("valid")}</p>
+              <p className="text-xs text-primary text-start" data-testid="login-password-valid"><MarkedText mark="done">{t("valid")}</MarkedText></p>
             )}
             </div>
           </div>
@@ -512,8 +507,8 @@ function LoginPageBody() {
             </InlineMessage>
           )}
 
-          {/* Submit — S9 green pill + reading-forward arrow (Refs MEH-1033).
-              Overrides the prior site-standard-rounded ("NOT green pill") constraint. */}
+          {/* Submit — S9 green pill (Refs MEH-1033). No arrow on it, and no icons
+              in the fields: Sapir 29/12/2026, like the other forms. */}
           <Button
             type="submit"
             size="lg"
@@ -527,10 +522,7 @@ function LoginPageBody() {
                 {t("submitting")}
               </span>
             ) : (
-              <span className="inline-flex items-center justify-center">
-                {t("submit")}
-                <ArrowRight size={18} weight="bold" aria-hidden="true" className="ms-1 rtl:rotate-180" />
-              </span>
+              t("submit")
             )}
           </Button>
         </form>
@@ -542,7 +534,7 @@ function LoginPageBody() {
           <Link
             href={registerHref}
             data-testid="login-register-link"
-            className="font-medium text-accent underline underline-offset-4 decoration-accent/50 hover:decoration-accent transition"
+            className="font-medium text-primary underline underline-offset-4 hover:text-primary-dark transition"
           >
             {t("register_cta")}
           </Link>

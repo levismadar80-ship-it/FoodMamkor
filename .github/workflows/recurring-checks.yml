@@ -324,6 +324,12 @@ jobs:
       # MEH-4467: numbers against last month and the big files that change most.
       - name: Code quality report
         run: python3 scripts/ops/quality_report.py > "$RUNNER_TEMP/quality.md" 2> "$RUNNER_TEMP/quality.err" || cat "$RUNNER_TEMP/quality.err"
+      # Sapir 30/12/2026: types of bug that were fixed again although a check
+      # holds them. Reads merged PRs, writes no file.
+      - name: Bugs that came back
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/pr/bug-history.py --returned > "$RUNNER_TEMP/returned.md" 2> "$RUNNER_TEMP/returned.err" || cat "$RUNNER_TEMP/returned.err"
       # MEH-4407: links from our pages to other sites (scripts/link-check.mjs
       # crawls only our own).
       - name: Links to other sites
@@ -337,6 +343,7 @@ jobs:
             const fs = require('fs');
             const read = (name) => { try { return fs.readFileSync(`${process.env.RUNNER_TEMP}/${name}`, 'utf8').trim(); } catch (e) { return ''; } };
             const quality = read('quality.md') || `הדוח לא נוצר: ${read('quality.err') || 'בלי הודעת שגיאה'}`;
+            const returned = read('returned.md') || `הרשימה לא נוצרה: ${read('returned.err').slice(-1000) || 'בלי הודעת שגיאה'}`;
             const month = new Date().toISOString().slice(0, 7);
             await upsert(`בדיקות חודשיות עם AI — ${month}`, [
               'תזכורת חודשית. ספיר מחליטה מה מריצים החודש, כל בדיקה בשיחה אחת בחשבון הבית (workflow rule 49).',
@@ -358,6 +365,10 @@ jobs:
               '```',
               (read('links.txt') || 'הבדיקה לא רצה').slice(0, 15000),
               '```',
+              '',
+              '## סוגי תקלות שחזרו למרות שיש להם בדיקה',
+              '',
+              returned,
               '',
               '## איכות הקוד',
               '',

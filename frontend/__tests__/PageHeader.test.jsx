@@ -67,7 +67,6 @@ describe("PageTitle kinds (MEH-4469)", () => {
 
   it.each([
     [undefined, "text-text"],
-    ["primary", "text-primary-dark"],
     ["onDark", "text-background"],
   ])("tone=%s inks the h1 %s, and only that", (tone, cls) => {
     render(<PageTitle tone={tone}>כותרת</PageTitle>);

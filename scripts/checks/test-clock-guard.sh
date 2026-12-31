@@ -23,7 +23,10 @@
 #
 # THE RULE
 #   `date.today()` (or `datetime.date.today()`) in tests/**/*.py, outside a
-#   comment. Prose mentions in docstrings are written with backticks in this
+#   comment. Since 29/12/2026 (MEH-4467) also the UTC day in its other
+#   spellings: `utc_now().date()`, `datetime.now(UTC).date()` and
+#   `<x>_at.date()`. The last one failed three billing tests in the first two
+#   hours of 1 January: the row's UTC day was still in December. Prose mentions in docstrings are written with backticks in this
 #   repo (`date.today()`, `< date.today()`): a backtick BEFORE the call on the
 #   same line marks it as prose. A backtick AFTER the call (a real call with a
 #   trailing backticked comment) does not — that line is still reported.
@@ -86,6 +89,7 @@ is_prose_line() {
   case "$text" in
     *'#'*'date.today()'*) return 0 ;;
     *'`'*'date.today()'*) return 0 ;;
+    *'#'*'.date()'* | *'`'*'.date()'*) return 0 ;;
   esac
   return 1
 }
@@ -105,11 +109,17 @@ z = 1
 w = date.today()
 # date.today() in a comment is prose
 v = datetime.date.today()
+u = utc_now().date()
+t = datetime.now(UTC).date()
+s = row.occurred_at.date().replace(day=1)
+r = row.occurred_at.astimezone(ISRAEL_TZ).date()
+q = datetime.now(ISRAEL_TZ).date()
 FIXTURE
   # Lines 3 (bare), 6 (real call, backtick AFTER it) and 11 (datetime.date.today()).
+  # Lines 12-14 are the UTC day; 15 and 16 are Israel's and stay silent.
   # Lines 5 (backtick BEFORE), 9 (guard-ok one line above) and 10 (comment) must
   # stay silent.
-  expected="3 6 11"
+  expected="3 6 11 12 13 14"
   got="$(bash "${BASH_SOURCE[0]}" "$tmp" | sed -n 's/^  WARNING .*:\([0-9]*\)$/\1/p' | tr '\n' ' ' | sed 's/ $//')"
   rm -rf "$tmp"
   if [ "$got" = "$expected" ]; then
@@ -141,8 +151,8 @@ while IFS=: read -r file line text; do
   [ -n "$file" ] || continue
   is_prose_line "$text" && continue
   suppressed "$file" "$line" && continue
-  report "$file" "$line" 'date.today() is the CI runner'"'"'s UTC date; the code compares against israel_today() (backend/app/utils/clock.py), which is already tomorrow from 21:00/22:00 UTC. Seed with israel_today() +/- timedelta(days=N), or israel_days_ago(N) from tests/conftest.py for a datetime.'
-done < <(grep -rnP '(?<![\w.])date\.today\(\)|\bdatetime\.date\.today\(\)' "$SCAN_DIR" \
+  report "$file" "$line" 'this is the UTC date; the code compares against israel_today() (backend/app/utils/clock.py), which is already tomorrow from 21:00/22:00 UTC. Seed with israel_today() +/- timedelta(days=N), or israel_days_ago(N) from tests/conftest.py for a datetime.'
+done < <(grep -rnP '(?<![\w.])date\.today\(\)|\bdatetime\.date\.today\(\)|\butc_now\(\)\.date\(\)|\bnow\((?!ISRAEL)[^()]*\)\.date\(\)|_at\.date\(\)' "$SCAN_DIR" \
            --include='*.py' --exclude-dir=__pycache__ 2>/dev/null)
 
 echo

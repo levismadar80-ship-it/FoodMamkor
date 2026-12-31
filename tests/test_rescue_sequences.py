@@ -64,6 +64,7 @@ def machine_for(client, db, shop, mails, bags):
             self.last_mail: dict[str, tuple[str, int]] = {}
             self.closed: dict = {}  # order id -> the status it closed in
             self.gone = 0  # bags that left with a deleted account
+            self.orders: list = []  # as they stand after the last step
             self.allergens = ["gluten"]
             self._set_allergens()
             mails.clear()
@@ -76,16 +77,20 @@ def machine_for(client, db, shop, mails, bags):
                 self.last_mail[to] = (what, self.step)
             mails.clear()
             db.expire_all()
+            of_this_bag = RescueOrder.offer_id == self.offer.id
+            self.orders = (
+                db.query(RescueOrder)
+                .filter(of_this_bag)
+                .order_by(RescueOrder.created_at, RescueOrder.id)
+                .all()
+            )
             for order in self._orders():
                 if order.status != "reserved":
                     self.closed.setdefault(order.id, order.status)
             self.step += 1
 
         def _orders(self, *statuses):
-            q = db.query(RescueOrder).filter(RescueOrder.offer_id == self.offer.id)
-            if statuses:
-                q = q.filter(RescueOrder.status.in_(statuses))
-            return q.order_by(RescueOrder.created_at, RescueOrder.id).all()
+            return [o for o in self.orders if not statuses or o.status in statuses]
 
         def _post(self, user, path, body=None):
             kwargs = {"json": body} if body is not None else {}

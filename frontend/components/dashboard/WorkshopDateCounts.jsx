@@ -94,26 +94,29 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
     latest.current = ex;
   }, [ex]);
 
+  const why = (/** @type {any} */ err) =>
+    (err === GONE ? t("date_gone") : detailToMessage(err?.response?.data?.detail)) || t("action_error");
+
   /**
    * @param {(row: any) => Record<string, any>} build the payload, from the row as stored now
    * @param {(saved: any) => any} [result] what the caller gets from the answer
    */
-  const put = (build, result = (saved) => saved) => {
+  const send = (build, result = (saved) => saved) => {
     const run = queue.current.then(async () => {
-      try {
-        const { data } = await api.put(`/experiences/${ex.id}`, withSeen(build(latest.current), latest.current));
-        latest.current = data;
-        onSaved(data);
-        return result(data);
-      } catch (/** @type {any} */ err) {
-        const why = err === GONE ? t("date_gone") : detailToMessage(err.response?.data?.detail);
-        showToast.error(why || t("action_error"));
-        throw err;
-      }
+      const { data } = await api.put(`/experiences/${ex.id}`, withSeen(build(latest.current), latest.current));
+      latest.current = data;
+      onSaved(data);
+      return result(data);
     });
     queue.current = run.catch(() => {});
     return run;
   };
+  /** @type {typeof send} */
+  const put = (...args) =>
+    send(...args).catch((err) => {
+      showToast.error(why(err));
+      throw err;
+    });
 
   // A date can leave the list while a save waits its turn: it passed, or she
   // removed it in the form. Its number has nowhere to go, so say so.
@@ -148,10 +151,16 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
 
   const removeOld = () => {
     setRemoved(stored);
+    let refused = /** @type {any} */ (null);
     undo.start({
-      send: () => put(() => ({ participants_count: 0 })),
+      key: `old-count:${ex.id}`,
+      send: () =>
+        send(() => ({ participants_count: 0 })).catch((err) => {
+          refused = err;
+          throw err;
+        }),
       restore: () => setRemoved(0),
-      failed: () => {}, // put() has shown why
+      failed: (toast) => showToast.error(why(refused), toast),
       message: t("old_count_removed"),
       label: tCommon("undo"),
     });

@@ -28,6 +28,7 @@
  *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
  *           MEH-4480: `dashboard-page-template`.
  *           27/12/2026 (MEH-4467): `no-side-stripe`.
+ *           30/12/2026 (MEH-4467): `no-label-pill`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -347,6 +348,31 @@ const dashboardPageTemplate = {
   },
 };
 
+// A message in a tinted box, drawn by hand. Sapir 30/12: two notices of the
+// joining form had their words in different colours, each written on its own.
+const BOX_GROUND = /(?:^|[\s"'`])bg-(?:(?:green|warning|danger|success)-(?:50|100)|(?:primary|accent|error)\/\d+)(?=[\s"'`])/;
+const noHtmlNoticeBox = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A tinted message box made by hand. Use ui/Notice (tone info or warning) for a fact about the screen, ui/InlineMessage variant=\"box\" for what failed or succeeded.",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = ["div", "p", "section", "aside"].includes(tagName(node) || "") && attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (BOX_GROUND.test(text) && /\brounded-(?:sm|md|lg)\b/.test(text) && /(?:^|[\s"'`])p[xy]?-\d/.test(text)) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+    };
+  },
+};
+
 // A state in a coloured pill, drawn by hand: a <span> that is a small round (or
 // md) label with a status colour, or with a colour picked from a list by status.
 // The colour list is recognised by name (STATUS_…, TONE_…, or a cls / colour /
@@ -405,6 +431,56 @@ const noSideStripe = {
   },
 };
 
+// A label in a bubble drawn by hand («המוצר המוביל», «שוק» above a title): each
+// one got a tint of its own, so the site had three looks for one thing. The one
+// look is ui/Badge, `soft` or `press` for a link (Sapir 30/12,
+// docs/DESIGN.md «Do's and Don'ts»).
+// Counted: a small round label with a light tint of a brand colour on a <span>,
+// <p>, <div> or <li>; and on any element, a link too, that stands right above a
+// title. Also the site's thin line around a small round label nobody can press: a line
+// says «press me», as on every chip and button here (Sapir 30/12; Carbon draws it
+// on clickable tags only). Left alone: what `no-html-status-pill` counts, a
+// filter or a button. Not seen: classes kept in a constant, and a pill drawn by
+// a component of its own above the title.
+const LABEL_TAGS = new Set(["span", "p", "div", "li"]);
+const BRAND_TINT = /(?:^|[\s"'`])bg-(?:(?:primary|accent|gold[\w-]*)\/\d+|green-(?:50|100))(?=[\s"'`]|$)/;
+const DRAWN_LINE = /(?:^|[\s"'`])border-border(?=[\s"'`]|$)/;
+const PILL_FILL = /(?:^|[\s"'`])bg-\S+/;
+const SMALL_TEXT = /\btext-(?:2?xs|compact)\b/;
+const TITLE_TAGS = new Set([...HEADINGS, "PageTitle", "SectionHeading", "Heading"]);
+
+/** The JSX element right after this one among its siblings, or null. */
+function nextElement(element) {
+  const siblings = element.parent?.children ?? [];
+  return siblings.slice(siblings.indexOf(element) + 1).find((n) => n.type === "JSXElement") ?? null;
+}
+
+const noLabelPill = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      pill: "A label in a hand-made bubble. Use ui/Badge variant=\"soft\" (public/LeadMark under a product's name) or, when it is a link, public/KindLine; a state that changes is ui/StatePill.",
+      line: "A line around a label nobody can press makes it look like a button. Drop the frame (an icon and a word), or use ui/Badge variant=\"soft\".",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (!/\brounded-full\b/.test(text) || !/\bpx-/.test(text) || !SMALL_TEXT.test(text)) return;
+        const next = nextElement(node.parent);
+        const aboveTitle = PILL_FILL.test(text) && next && TITLE_TAGS.has(tagName(next.openingElement));
+        const label = LABEL_TAGS.has(tagName(node)) && BRAND_TINT.test(text) && !(tagName(node) === "span" && PILL_COLOR.test(text));
+        if (aboveTitle || label) context.report({ node, messageId: "pill" });
+        else if (LABEL_TAGS.has(tagName(node)) && DRAWN_LINE.test(text) && !attr(node, "onClick")) context.report({ node, messageId: "line" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -427,7 +503,9 @@ const plugin = {
     "no-html-step-number": noHtmlStepNumber,
     "dashboard-page-template": dashboardPageTemplate,
     "no-html-status-pill": noHtmlStatusPill,
+    "no-html-notice-box": noHtmlNoticeBox,
     "no-side-stripe": noSideStripe,
+    "no-label-pill": noLabelPill,
   },
 };
 

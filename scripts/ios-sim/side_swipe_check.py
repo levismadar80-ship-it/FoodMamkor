@@ -47,7 +47,7 @@ return [...document.querySelectorAll('body *')].filter((el) => {
 PLACE_JS = """
 const el = document.querySelector(arguments[0]); if (!el) return null;
 el.scrollIntoView({ block: 'center', behavior: 'instant' });
-const r = el.getBoundingClientRect(), x0 = Math.max(r.left, 0), x1 = Math.min(r.right, innerWidth), y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
+const r = el.getBoundingClientRect(), x0 = Math.max(r.left, 0), x1 = Math.min(r.right, document.documentElement.clientWidth), y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
 const at = (x) => { const hit = document.elementFromPoint(x, y); return !!hit && el.contains(hit); };
 const a = x0 + (x1 - x0) * 0.2, b = x0 + (x1 - x0) * 0.8;
 return { a: Math.round(a), b: Math.round(b), y: Math.round(y), free: at(a) && at(b), rtl: getComputedStyle(el).direction === 'rtl' };

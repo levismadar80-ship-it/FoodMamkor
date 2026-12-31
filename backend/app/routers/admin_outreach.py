@@ -324,7 +324,8 @@ def thank_suggester(
     diagnosed from; it is deliberately not re-derived here, because retrying
     on a signal we do not have would send duplicates.
     """
-    lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
+    # Held until the stamp is written: two clicks at once sent two emails.
+    lead = db.get(OutreachLead, lead_id, with_for_update=True)
     if not lead:
         raise HTTPException(
             status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")

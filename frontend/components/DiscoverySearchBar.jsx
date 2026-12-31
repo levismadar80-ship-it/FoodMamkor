@@ -149,7 +149,8 @@ export default function DiscoverySearchBar({
 /**
  * The sentence, or the short word where the sentence has no room: never «חפשו מ…».
  * One line high. A sentence that does not fit wraps to a second line, which is
- * clipped, and uncovers the word that stands behind it. No width is written
+ * clipped, and uncovers the word that stands behind it (`grow`: a word shorter
+ * than it, «עוגה», covers it too). No width is written
  * here, so it holds in every language and text size.
  * @param {{ long: string, short: string }} props
  */
@@ -157,7 +158,7 @@ function WordsThatFit({ long, short }) {
   return (
     <span className="flex h-6 min-w-0 flex-1 flex-wrap overflow-clip text-start text-base leading-6 font-medium text-fg-muted">
       <span aria-hidden="true" data-short={short} className="w-0 whitespace-nowrap before:content-[attr(data-short)]" />
-      <span className="relative whitespace-nowrap bg-surface">{long}</span>
+      <span className="relative grow whitespace-nowrap bg-surface">{long}</span>
     </span>
   );
 }

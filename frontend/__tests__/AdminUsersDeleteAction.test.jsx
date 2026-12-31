@@ -95,6 +95,8 @@ vi.mock("@/components/admin/AdminRowMenu", () => ({
   ),
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: (props) => <span {...props} />,
+  ArrowRight: (props) => <span {...props} />,
   Heart: (props) => <span {...props} />,
   Lock: (props) => <span {...props} />,
 }));

@@ -1,12 +1,14 @@
 # Known Bug Patterns
 
-Cross-reference this file before touching any of these areas. When a bug is
-found and fixed, follow the **Bug Protocol** in `CLAUDE.md` — root cause,
-grep for siblings, add a regression rule, write a test, update docs.
+The recipe book: one bug a section, with its cause and the fix to copy. Do not
+read it whole. The way in is the skill `mehamakor-past-bugs`, whose list «Bugs
+with a written recipe» says which section goes with which part of the site.
 
-Historical record of bug patterns that have recurred on this codebase. If
-the same pattern shows up again, update the matching section here (don't
-just fix it silently).
+A bug gets a section here only when its fix is not obvious from the code and a
+test cannot explain it. Its type goes on the PR's `Pattern:` line, and
+`scripts/pr/bug-history.py` puts it in `docs/bug-history.tsv`. The same bug
+again: update its section. How a bug is fixed: `.claude/rules/code-change.md`
+rule 50 and the Bug Protocol in `.claude/rules/workflow.md`.
 
 ---
 

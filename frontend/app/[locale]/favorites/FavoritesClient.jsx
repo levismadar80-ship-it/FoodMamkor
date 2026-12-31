@@ -97,11 +97,17 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // at 200% text (bell ≈145px on a 166px card) it stops 8px before the
         // heart: card − start inset − heart − end inset − 8px gap = 100% − 58px
         // on a phone (8+34+8+8), 100% − 76px from sm (12+44+12+8). Below that
-        // width the label truncates; the accessible name keeps the full text.
-        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 gap-1 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
+        // width the bell gives way, then the label truncates; the accessible name
+        // keeps the full text.
+        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
       >
-        <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
-        <span className="text-xs font-medium min-w-0 truncate">{t("bell_label")}</span>
+        {/* With no room for both, the bell gives way and the word stays whole:
+            the word drops to a second line and the box shows its last one
+            (as the pin does in CardWords.jsx). «עדכונים» was cut at 200% text. */}
+        <span className="flex h-[max(1lh,18px)] min-w-0 flex-wrap content-end items-center justify-center gap-x-1 overflow-hidden text-xs font-medium">
+          <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
+          <span className="max-w-full truncate">{t("bell_label")}</span>
+        </span>
       </Pressable>
       {open && (
         // MEH-1359: out of flow. Mobile → fixed bottom-sheet above BottomNav

@@ -258,7 +258,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.structured_data.tip": {
-    sha: "f01d8716549f",
+    sha: "92ae2a102f8c",
     claims: [
       { says: "name and details are in structured data", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
       { says: "place", check: "vitest:__tests__/seo.test.js::includes geo from a locations[] row when Producer.lat/lng are both null" },
@@ -484,6 +484,19 @@ export const FEATURE_CLAIMS = {
     sha: "22e8b2d03c74",
     claims: [
       { says: "the WhatsApp button's prefilled message says she came through Mehamakor", check: "vitest:__tests__/PrimaryContactButton.test.jsx::whatsapp variant — green button with WhatsApp icon" },
+    ],
+  },
+  // The home page's link to the full list, once its own list is fully open.
+  "home.producers.all_businesses": {
+    sha: "7d72fee9358f",
+    claims: [
+      { says: "a filtered list gives no number, since the full page is not the filtered list", check: "vitest:__tests__/HomeFeedBudget.test.jsx::at the cap, filtered: no number, since /producers is not the filtered list" },
+    ],
+  },
+  "home.producers.all_businesses_count": {
+    sha: "d7c486be054e",
+    claims: [
+      { says: "the number is every business, and the link opens the full list", check: "vitest:__tests__/HomeFeedBudget.test.jsx::at the cap, unfiltered: the link names every business" },
     ],
   },
 };

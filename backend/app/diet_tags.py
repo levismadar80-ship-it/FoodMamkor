@@ -44,9 +44,3 @@ DIET_TAGS: tuple[DietTag, ...] = (
 # lifestyle tags only. suggested = proposed (AI or team), waiting for her.
 # unknown = ticked before this table existed (the backfill).
 TAG_SOURCES: tuple[str, ...] = ("owner", "team", "suggested", "unknown")
-
-_BY_COLUMN = {t.column: t for t in DIET_TAGS}
-
-
-def tag_for_column(column: str) -> DietTag | None:
-    return _BY_COLUMN.get(column)

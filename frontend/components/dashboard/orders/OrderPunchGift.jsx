@@ -21,6 +21,7 @@ import { Gift } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
 import { markPunchGift } from "@/lib/punch-card";
@@ -78,7 +79,7 @@ export default function OrderPunchGift({ order, onChanged }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
         {done ? (
           <>
-            <span className="text-sm font-medium text-primary" data-testid="punch-gift-given">{already ? t("already") : `✓ ${t("given")}`}</span>
+            <span className="text-sm font-medium text-primary" data-testid="punch-gift-given">{already ? t("already") : <MarkedText mark="done">{t("given")}</MarkedText>}</span>
             {canUndo && (
               <Button variant="text" size="sm" loading={busy} onClick={() => press(done, false)} data-testid="punch-gift-undo">
                 {tRescue("unmark_paid")}

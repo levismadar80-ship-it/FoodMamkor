@@ -8,29 +8,25 @@
  * ever 404s again, loses its sidebar link, or its tabs stop querying
  * the moderation_status filter.
  *
- * REUSES: 19-publish-approve-visible.spec.ts — SMOKE_ADMIN_* env gating
- * + desktop-project-only guard. Login happens IN the browser via the
- * same-origin /api proxy (mirrors lib/auth-context.js), so the
- * fingerprint + refresh cookies land in the browser jar exactly like a
- * real session. The MEH-327 binding note that lived here now lives in
+ * Signed in as the demo admin global-setup logs in once (admin.json). Until
+ * 29/12/2026 it waited for SMOKE_ADMIN_* variables that no E2E job passes, so
+ * it was skipped in every run. The MEH-327 binding note that lived here now lives in
  * e2e/auth-fixture.ts, because it governs flows/19 and 22 as well and its
  * absence from those two is what made a token-only reuse look correct.
  */
 import { test, expect } from "./_cloudinary-stub";
-import { fixtureExists, fixturePath } from "../auth-fixture";
+import { fixturePath } from "../auth-fixture";
+import { notProvisioned } from "./_every-page";
 
-const ADMIN_EMAIL = process.env.SMOKE_ADMIN_EMAIL;
-const ADMIN_PASSWORD = process.env.SMOKE_ADMIN_PASSWORD;
+const noAdmin = notProvisioned("admin");
 
 test.describe("Admin recipes moderation queue (MEH-997)", () => {
   // Loads the cookie jar as well as localStorage — see e2e/auth-fixture.ts for
   // why the cookie is not optional (_check_fingerprint, auth.py:211-230).
-  test.use({ storageState: fixturePath("smoke-admin") });
+  test.use({ storageState: fixturePath("admin") });
 
-  test.skip(
-    !ADMIN_EMAIL || !ADMIN_PASSWORD,
-    "SMOKE_ADMIN_EMAIL / SMOKE_ADMIN_PASSWORD not set — admin smoke skipped",
-  );
+  // eslint-disable-next-line playwright/no-skipped-test -- skips only where global-setup had no admin password to log in with (a fork)
+  test.skip(noAdmin !== null, noAdmin ?? "");
 
   test("admin can open /admin/recipes, see the queue and switch tabs", async ({
     page,
@@ -39,15 +35,6 @@ test.describe("Admin recipes moderation queue (MEH-997)", () => {
       testInfo.project.name !== "desktop",
       "Admin sidebar assertions are desktop-project-only (mirrors spec 19)",
     );
-
-    // MEH-1858: was a third separate login as the SAME SMOKE_ADMIN account.
-    // The storageState below carries both the token and the __Secure-Fgp cookie
-    // it is bound to, which is what the removed block was hand-rolling.
-    // MEH-999: vars set but fixture absent = provisioning breakage, fail loud.
-    expect(
-      fixtureExists("smoke-admin"),
-      "SMOKE_ADMIN_* are set but e2e/.auth/smoke-admin.json is missing — global-setup did not provision it",
-    ).toBeTruthy();
 
     // The sidebar reads the queue counts off /admin/dashboard; the nav
     // assertions below run only once that response has landed, so they
