@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import {
   UserCircle,
+  EnvelopeSimple,
   Lock,
   Camera,
   CheckCircle,
@@ -113,7 +114,7 @@ function SettingsPageBody() {
   // MEH-1355: the "business" tab was removed — its status/support surface is
   // now the canonical /producer/dashboard (per MEH-963). ?tab=business falls
   // back to profile.
-  const validTabs = ["profile", "security"];
+  const validTabs = ["profile", "emails", "security"];
   const initialTab = validTabs.includes(urlTab) ? urlTab : "profile";
   const [tab, setTab] = useState(initialTab);
 
@@ -167,6 +168,11 @@ function SettingsPageBody() {
             icon: (active) => <UserCircle size={16} weight={active ? "fill" : "regular"} />,
           },
           {
+            value: "emails",
+            label: tCommon("tab_emails"),
+            icon: (active) => <EnvelopeSimple size={16} weight={active ? "fill" : "regular"} />,
+          },
+          {
             value: "security",
             label: tCommon("tab_security"),
             icon: (active) => <Lock size={16} weight={active ? "fill" : "regular"} />,
@@ -177,9 +183,9 @@ function SettingsPageBody() {
       {tab === "profile" && (
         <div className="space-y-4">
           <ProfileTab />
-          <CartReminderSetting />
         </div>
       )}
+      {tab === "emails" && <CartReminderSetting />}
       {tab === "security" && <SecurityTab />}
     </div>
   );

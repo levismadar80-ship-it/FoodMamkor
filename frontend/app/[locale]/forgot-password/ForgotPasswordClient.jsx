@@ -12,7 +12,7 @@ import { useCarriedEmail } from "@/lib/carried-email";
 import { formErrorMessage } from "@/lib/errors";
 import { humanCheck, startHumanCheck } from "@/lib/human-check";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import EmailAddress from "@/components/ui/EmailAddress";
 import CollectionNotice from "@/components/CollectionNotice";
 import { CONTACT_EMAIL } from "@/lib/env.client";
@@ -111,18 +111,13 @@ export default function ForgotPasswordClient() {
       <form noValidate onSubmit={handleSubmit} onFocus={() => startHumanCheck("forgot_password")} onChange={() => startHumanCheck("forgot_password")} className="space-y-4 text-start">
         {/* MEH-1145 Wave E1: plain email field → ui/Input (placeholder-only,
               no label invented; recipe converges to the canon). */}
-        <Input
+        <EmailField
           id="forgot-email"
-          error={missing.of("forgot-email")}
           data-testid="forgot-email"
-          type="email"
-          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder={t("auth.passwordRecovery.forgot.email_placeholder")}
-          aria-label={t("auth.passwordRecovery.forgot.email_placeholder")}
-          required
-          dir="ltr"
+          aria-required="true"
+          error={missing.of("forgot-email")}
         />
         {/* MEH-1981: notice-at-collection — purpose of the one field this
               form takes. Copy approved verbatim 02/09 (rule 22). */}

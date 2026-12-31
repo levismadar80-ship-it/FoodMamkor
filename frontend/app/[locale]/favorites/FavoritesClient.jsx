@@ -166,6 +166,9 @@ function TypeEmpty({ text }) {
   );
 }
 
+/** Up to this many saved items the headings alone are enough to find one. */
+const FILTER_FROM = 8;
+
 export default function FavoritesClient() {
   const t = useTranslations("favorites");
   const tList = useTranslations("events.list");
@@ -378,13 +381,6 @@ export default function FavoritesClient() {
               REUSES: frontend/app/[locale]/admin/help/page.jsx:86 (t.rich).
               Block (not flex) so the sentence wraps around the icon at 375px —
               flex would make the two text runs unbreakable siblings. */}
-          <p className="text-xs text-fg-muted mb-4">
-            {t.rich("list_alerts_hint", {
-              icon: () => (
-                <Bell size={14} aria-hidden="true" className="inline align-text-bottom" />
-              ),
-            })}
-          </p>
           {/* MEH-1203: grid parity with /producers (ProducersClient.jsx:489) —
               2 cols mobile · 3 at lg · 4 at xl, same gap-3/md:gap-6. The old
               1/md:2/lg:3 grid rendered one near-full-width card per row. */}
@@ -482,7 +478,7 @@ export default function FavoritesClient() {
           -mt-1.5 puts the title at the height of the sibling pages. */}
       <div className="-mt-1.5 mb-6 flex min-h-touch items-center justify-between gap-3">
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {!loading && !loadError && <FavoritesShare count={visibleFavorites.length} />}
+        {!loading && !savedLoading && !loadError && visibleFavorites.length === 0 && <FavoritesShare count={0} />}
       </div>
 
       {authLoading || loading || savedLoading ? (
@@ -507,9 +503,10 @@ export default function FavoritesClient() {
         <>
           {/* MEH-2560: one chip per type, each with its count. MEH-3174: only
               types that hold something (shownFilters above). */}
+          {(counts.all > FILTER_FROM || filter !== "all") && (
           <ChipScrollRow
             variant="category"
-            className="mb-6"
+            className="-mx-4 mb-4 bg-background px-4 py-2 [@media(min-height:500px)]:sticky top-[var(--chrome-top,82px)] z-20"
             data-chip-gate="dropZeroChips"
             chips={shownFilters.map((key) => ({
               key,
@@ -529,6 +526,7 @@ export default function FavoritesClient() {
             activeKey={filter}
             onChipClick={setFilter}
           />
+          )}
           {filter === "all" ? (
             <div className="space-y-10">
               {/** @type {Array<[string, import("react").ReactNode]>} */ ([
@@ -540,9 +538,12 @@ export default function FavoritesClient() {
                 .filter(([, body]) => body)
                 .map(([key, body]) => (
                   <section key={key} aria-labelledby={`favorites-h-${key}`} data-testid={`favorites-section-${key}`}>
-                    <SectionHeading id={`favorites-h-${key}`} size="tool" className="mb-4">
-                      {t(`filter_${key}`)}
-                    </SectionHeading>
+                    <div className="mb-3 flex min-h-touch items-center justify-between gap-3">
+                      <SectionHeading id={`favorites-h-${key}`} size="tool">
+                        {t(`filter_${key}`)}
+                      </SectionHeading>
+                      {key === "businesses" && <FavoritesShare count={visibleFavorites.length} />}
+                    </div>
                     {body}
                   </section>
                 ))}
@@ -550,7 +551,15 @@ export default function FavoritesClient() {
               {renderPast(past)}
             </div>
           ) : filter === "businesses" ? (
-            visibleFavorites.length > 0 ? renderBusinesses() : renderBusinessesEmpty()
+            visibleFavorites.length > 0 ? (
+              <>
+                <div className="mb-3 flex min-h-touch items-center justify-between gap-3">
+                  <SectionHeading size="tool">{t("filter_businesses")}</SectionHeading>
+                  <FavoritesShare count={visibleFavorites.length} />
+                </div>
+                {renderBusinesses()}
+              </>
+            ) : renderBusinessesEmpty()
           ) : savedError ? (
             renderSavedError()
           ) : counts[filter] === 0 ? (

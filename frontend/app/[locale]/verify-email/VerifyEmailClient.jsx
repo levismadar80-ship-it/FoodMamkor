@@ -177,7 +177,7 @@ function VerifyEmailContent() {
         icon={LinkBreak}
         title={t("error.generic")}
         primary={{ label: t("error.retry"), onClick: retry, testid: "verify-email-retry" }}
-        secondary={{ href: "/", label: t("auth.verifyEmail.error_cta") }}
+        secondary={{ href: "/", label: t("auth.verifyEmail.error_cta"), quiet: true }}
       />
     );
   }
@@ -207,7 +207,7 @@ function VerifyError({ t, message, user, authLoading }) {
       // No button until we know who is reading, so it never changes under a
       // finger (MEH-2492, as on success).
       primary={authLoading ? undefined : action || back}
-      secondary={authLoading || !action ? undefined : back}
+      secondary={authLoading || !action ? undefined : { ...back, quiet: true }}
     >
       {signedOut && <p className="mt-2 text-fg-muted">{t("auth.verifyEmail.error_login_hint")}</p>}
       {canResend && resendSent && (

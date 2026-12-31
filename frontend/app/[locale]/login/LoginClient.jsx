@@ -24,6 +24,7 @@ import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import EmailField from "@/components/ui/EmailField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
@@ -386,56 +387,22 @@ function LoginPageBody() {
             query string, i.e. the password in the URL. */}
         {!passkeyTicket && (
         <form onSubmit={handleSubmit} noValidate method="post" data-no-native-submit className="grid gap-4">
-          <div className="grid gap-2 text-start">
-            <label htmlFor="login-email" className="text-sm font-semibold text-text">
-              {t("email_label")}
-            </label>
-            {/* dir=ltr wrapper → logical start/end resolve to left/right for the
-                LTR email value, so the padding stays aligned. */}
-            <div dir="ltr" className="relative">
-              <input
-                id="login-email"
-                // MEH-1599: locators for the ?redirect= round-trip spec
-                // (25-role-reachability), per docs/E2E-LOCATORS.md.
-                data-testid="login-email"
-                name="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onBlur={() => setEmailTouched(true)}
-                required
-                autoComplete="username"
-                // MEH-991 (LOGIN-04): S9 email field shows a format example.
-                // MEH-1617: value moved to auth.login.email_placeholder.
-                placeholder={t("email_placeholder")}
-                aria-invalid={emailInvalid || undefined}
-                // MEH-3191: point the field at its error so a screen reader reads it.
-                aria-describedby={emailInvalid ? "login-email-error" : undefined}
-                className={`w-full min-h-touch rounded-sm ps-3 pe-4 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
-                  emailInvalid
-                    ? "border border-danger-400"
-                    : emailValid
-                      ? "border border-primary"
-                      : "border border-control focus:border-primary"
-                }`}
-              />
-            </div>
-            {/* Keeps its height while empty, as the password line below. */}
-            <div className="-mb-3 min-h-5 md:min-h-4">
-            {emailInvalid && (
-              <InlineMessage id="login-email-error" size="xs" className="text-start">{t("email_invalid")}</InlineMessage>
-            )}
-            {/* MEH-3816: no green tick next to a refused login — it read as «the password is right». */}
-            {emailValid && !error && (
-              <p className="text-xs text-primary text-start"><MarkedText mark="done">{t("valid")}</MarkedText></p>
-            )}
-            </div>
-          </div>
+          <EmailField
+            id="login-email"
+            data-testid="login-email"
+            name="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setEmailTouched(true)}
+            autoComplete="username"
+            aria-required="true"
+            invalid={emailInvalid}
+          />
 
           <div className="grid gap-2 text-start">
             {/* label-row: field label at inline-start, forgot link at inline-end */}
             <div className="flex items-baseline justify-between gap-3">
-              <label htmlFor="login-password" className="text-sm font-semibold text-text">
+              <label htmlFor="login-password" className="text-sm font-medium text-text">
                 {t("password_label")}
               </label>
               {/* MEH-215 journey C: locator for the login → forgot-password

@@ -16,6 +16,7 @@ import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import PasswordInput from "@/components/PasswordInput";
+import EmailField from "@/components/ui/EmailField";
 import Input from "@/components/ui/Input";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH, validateEmail } from "@/lib/validators";
@@ -338,18 +339,6 @@ function RegisterPageBody() {
             heading and the form (it used to sit under the form, out of view).
             Same approved strings and the same /join door as before
             (MEH-2983). Header CTA stays removed (MEH-907). */}
-        {!fromClaim && (
-          <p className="mb-6 text-sm text-fg-muted text-start">
-            {t("auth.register.consumer.cta_producer")}{" "}
-            <Link
-              href="/join"
-              data-testid="register-producer-choice"
-              className="inline-flex items-center min-h-11 text-primary font-medium underline"
-            >
-              {t("auth.register.consumer.cta_producer_link")}
-            </Link>
-          </p>
-        )}
         {/* Brand mark + heading */}
         {/* MEH-909: decorative Leaf badge removed for register↔login parity (MEH-839). */}
         <div className="mb-6 text-start">
@@ -436,30 +425,22 @@ function RegisterPageBody() {
             dir={typedDir(form.name)}
             onChange={set("name")}
             onBlur={() => setNameTouched(true)}
-            required
+            aria-required="true"
             error={nameInvalid ? nameMessage : undefined}
           />
-          <Input
+          <EmailField
             id="register-email"
             data-testid="register-email"
-            type="email"
-            autoComplete="email"
-            label={t("auth.register.consumer.fields.email")}
             value={form.email}
             onChange={set("email")}
             onBlur={() => setEmailTouched(true)}
-            required
-            error={emailInvalid ? emailMessage : undefined}
-            className="text-end"
-            dir="ltr"
+            aria-required="true"
+            invalid={emailInvalid}
           />
           <EmailTypoHint fieldId="register-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
           <div>
             <label htmlFor="pw-password" className="block text-sm font-medium mb-1">
-              {t("auth.register.consumer.fields.password")}{" "}
-              <span className="text-error" aria-hidden="true">
-                *
-              </span>
+              {t("auth.register.consumer.fields.password")}
             </label>
             {/* MEH-306: PasswordInput owns input + eye toggle + live policy
                 checklist (length + breach). Form-level error div above
@@ -533,10 +514,18 @@ function RegisterPageBody() {
 
         <p className="text-center text-sm text-fg-muted mt-6">
           {t("auth.register.consumer.have_account")}{" "}
-          <Link href={loginHref} data-testid="register-login-link" className="tap-area text-primary underline">
+          <Link href={loginHref} data-testid="register-login-link" className="tap-area text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
             {t("auth.register.consumer.login_link")}
           </Link>
         </p>
+        {!fromClaim && (
+          <p className="mt-6 border-t border-border pt-4 text-center text-sm text-fg-muted">
+            {t("auth.register.consumer.cta_producer")}{" "}
+            <Link href="/join" data-testid="register-producer-choice" className="tap-area text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+              {t("auth.register.consumer.cta_producer_link")}
+            </Link>
+          </p>
+        )}
       </div>
       </div>
 

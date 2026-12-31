@@ -122,7 +122,7 @@ export default function GuestOrdersByPhone({ onVerified }) {
                 data-testid="my-orders-guest-phone"
               />
               {failed && <InlineMessage>{t("save_error")}</InlineMessage>}
-              <Button size="sm" onClick={save} busy={saving} data-testid="my-orders-guest-phone-save">
+              <Button size="sm" className="w-full sm:w-auto" onClick={save} busy={saving} data-testid="my-orders-guest-phone-save">
                 {t("save")}
               </Button>
             </div>
