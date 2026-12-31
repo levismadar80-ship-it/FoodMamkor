@@ -4,6 +4,7 @@
 
 import json
 
+import pytest
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -131,7 +132,10 @@ def test_rate_limited_route_answers_a_problem_with_limit_headers():
     assert c.get("/once").status_code == 200
     plain = c.get("/once")
     assert plain.status_code == 429
-    assert set(plain.json()) == {"error"}
+    # MEH-4467: `error` alone reached no form; every one of them reads `detail`.
+    assert plain.json()["error"].startswith("Rate limit exceeded")
+    assert plain.json()["detail"]["code"] == "rate_limited"
+    assert "retry-after" in plain.headers
     asked = c.get("/once", headers=ASK)
     assert asked.status_code == 429
     assert asked.headers["content-type"] == PROBLEM_JSON
@@ -139,3 +143,21 @@ def test_rate_limited_route_answers_a_problem_with_limit_headers():
     assert asked.json()["detail"].startswith("Rate limit exceeded")
     assert "retry-after" in asked.headers
     assert "x-ratelimit-limit" in asked.headers
+
+
+@pytest.mark.parametrize(
+    ("limit", "code"),
+    [
+        ("5/minute", "rate_limited"),
+        ("10/15 minutes", "rate_limited"),
+        ("5/hour", "rate_limited_hour"),
+        ("5/day", "rate_limited_day"),
+    ],
+)
+def test_the_wait_a_refusal_names_is_the_limits_own(limit, code):
+    """MEH-4467: «in a few minutes» is wrong on a form open five times a day."""
+    from limits import parse
+
+    from app.problem_details import _wait_detail
+
+    assert _wait_detail(parse(limit).get_expiry())["code"] == code

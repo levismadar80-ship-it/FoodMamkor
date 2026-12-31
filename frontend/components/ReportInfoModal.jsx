@@ -19,6 +19,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
@@ -66,7 +67,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
       forgetEmail();
       onClose();
     } catch (err) {
-      showToast.error(robotRefusal(err) || t("toasts.error"));
+      showToast.error(refusalText(err) || robotRefusal(err) || t("toasts.error"));
     } finally {
       setLoading(false);
     }

@@ -40,7 +40,7 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
-import { tooLongRefusal } from "@/lib/errors";
+import { detailToMessage, tooLongRefusal } from "@/lib/errors";
 import { formatPrice, getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { trackChannelClick } from "@/lib/contact-tracking";
@@ -166,7 +166,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       // A full waiting list takes nobody: the form has nothing left to do.
       // With dates, only the chosen date's list is full: keep the form.
       else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detail.message);
-      else setBanner(tooLong || robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
+      else setBanner(tooLong || robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detailToMessage(detail)) || t("generic"));
       if (detail?.code === "registration_not_enough") setCanWait(true);
       // MEH-3447: a date that passed or was removed since the page loaded.
       if (detail?.code === "registration_session_required") {

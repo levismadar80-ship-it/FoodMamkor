@@ -10,7 +10,8 @@ Does NOT: change the answer of a client that does not ask for it (the site,
           The Hebrew text stays: `detail` is the same sentence a person reads.
 Related:  backend/app/api_errors.py (`{code, message, params}` → `code` and
           `params` extension members) · middleware.py install_middlewares.
-History:  MEH-2109 (agent readiness, Sapir 10/12/2026).
+History:  MEH-2109 (agent readiness, Sapir 10/12/2026); MEH-4467 (the rate
+          limiter's 429 carries a `detail` like every other refusal).
 """
 
 from __future__ import annotations
@@ -31,11 +32,15 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from app.api_errors import api_error_detail
 from app.validation_messages import in_hebrew
 
 PROBLEM_JSON = "application/problem+json"
 # Headers of the original answer that describe its body, not the error.
 _BODY_HEADERS = ("content-length", "content-type")
+# The longest window, in seconds, that each sentence is still true for.
+_MINUTES_WINDOW = 20 * 60
+_HOUR_WINDOW = 60 * 60
 
 
 def wants_problem(request: Request) -> bool:
@@ -149,6 +154,33 @@ async def validation_error(request: Request, exc: Exception) -> Response:
     )
 
 
+def _wait_detail(window: int) -> dict[str, Any]:
+    """The wait depends on the limit: «a few minutes» is wrong for 5 a day."""
+    if window <= _MINUTES_WINDOW:
+        return api_error_detail(
+            "rate_limited", "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות."
+        )
+    if window <= _HOUR_WINDOW:
+        return api_error_detail(
+            "rate_limited_hour", "יותר מדי ניסיונות. נסו שוב בעוד שעה."
+        )
+    return api_error_detail("rate_limited_day", "יותר מדי ניסיונות. נסו שוב מחר.")
+
+
 def rate_limited(request: Request, exc: Exception) -> Response:
+    """slowapi answers `{"error": ...}` alone, and every form reads `detail`:
+    the person saw «something went wrong, try again» and tried again at once.
+    The coded `detail` goes next to it (Refs MEH-4467)."""
     assert isinstance(exc, RateLimitExceeded)
-    return as_problem(request, _rate_limit_exceeded_handler(request, exc))
+    response = _rate_limit_exceeded_handler(request, exc)
+    if wants_problem(request):
+        return as_problem(request, response)
+    assert exc.limit is not None  # slowapi sets it on every refusal
+    detail = _wait_detail(exc.limit.limit.get_expiry())
+    return JSONResponse(
+        json.loads(bytes(response.body)) | {"detail": detail},
+        status_code=response.status_code,
+        headers={
+            k: v for k, v in response.headers.items() if k.lower() not in _BODY_HEADERS
+        },
+    )
