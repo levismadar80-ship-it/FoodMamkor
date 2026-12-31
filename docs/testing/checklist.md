@@ -31,6 +31,7 @@ rule-5a reviewer answer them for every new or changed test.
 | 13 | Does it look at what was sent only after a screen that only the answer can bring? | reviewer |
 | 14 | Would it pass on a machine three times slower? No «within N ms»; a limit per minute is not counted against the real minute | `e2e-burn-in`; reviewer |
 | 17 | Does the first tap on a page wait until React runs the button (`hydrated()` in `e2e/flows/_hydrated.ts`)? Before that a tap does nothing, and no wait after it helps | `e2e-burn-in`; reviewer |
+| 18 | Does it find things as a person does: by role, label or words, a test id only for a part that has none, and does it press the button instead of sending the form? A sent form skips the required fields | `testing-library/no-node-access`, `no-container` (ESLint ratchet); reviewer |
 
 ## Is it worth keeping?
 
@@ -48,4 +49,6 @@ rule-5a reviewer answer them for every new or changed test.
 - Anthropic, [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices):
   a failing test first, evidence instead of «tests pass», a reviewer who did
   not write the code.
+- Testing Library, [Priority](https://github.com/testing-library/testing-library-docs/blob/main/docs/queries/about.mdx):
+  role first, a test id last, never a class or an element's place.
 - Playwright's best practices, as `eslint-plugin-playwright` checks them.
