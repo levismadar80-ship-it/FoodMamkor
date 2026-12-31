@@ -2246,6 +2246,14 @@ body:has([aria-modal="true"]:not(
   }
 }
 
+/* The home search and the assistant beside it stay to the very end of the page
+   (Sapir 31/12), as the header does elsewhere. A sticky bar leaves with the box
+   it is in, and that box ended above the footer, so it now reaches behind it
+   (a block and not padding, which a sticky bar does not count).
+   Less than the shortest footer (574px), so the page grows no longer. */
+[data-home-root] { margin-bottom: -28rem; }
+[data-home-root]::after { content: ""; display: block; height: 28rem; }
+
 /* Home search on a wide screen (Sapir 31/12): it opens at 48rem over the
    photo's edge and narrows to the header's centre column on the way up, done
    by the time it meets the header row, so it never slides under «מפה». Docked

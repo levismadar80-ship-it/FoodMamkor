@@ -84,7 +84,7 @@ test.describe("the buttons every visitor has", () => {
         for (const route of ["/", "/producers"]) {
           await page.goto(route);
           await hydrated(button(page, "search").at.first(), "the search");
-          for (const y of [0, 150, 1200]) {
+          for (const y of [0, 150, 1200, 1e6]) {
             await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
             await expect.poll(async () => {
               const missing: string[] = [];
@@ -92,6 +92,7 @@ test.describe("the buttons every visitor has", () => {
                 const { at } = button(page, id);
                 if (!(await at.count()) || !(await pressable(at))) missing.push(id);
               }
+              if (!(await pressable(page.getByRole("button", { name: ASSISTANT }).filter({ visible: true })))) missing.push("assistant");
               return missing;
             }, { message: `${route} @${width}, scrolled ${y}: buttons that are missing or covered` }).toEqual([]);
           }
