@@ -103,7 +103,7 @@ RULES=(
   # mawk 1.3.4 rejects an empty alternative branch, and mawk is the awk here, so
   # the parenthesised-group-plus-`?` form is the one both accept. Every
   # quantifier in this file is on an ASCII char or on a group, for that reason.
-  $'group-buy-term\tקבוצ(ת|ות)[[:space:]]+(ה)?רכש|(ה)?רכישה[[:space:]]+(ה)?קבוצתית|(ה)?קני(י)?ה[[:space:]]+(ה)?קבוצתית|(ה)?קניות[[:space:]]+(ה)?קבוצתיות\t-\t'
+  $'group-buy-term\tקבוצ(ת|ות)[[:space:]]+(ה)?רכש|(ה)?רכישה[[:space:]]+(ה)?קבוצתית|(ה)?רכישות[[:space:]]+(ה)?קבוצתיות|(ה)?קני(י)?ה[[:space:]]+(ה)?קבוצתית|(ה)?קניות[[:space:]]+(ה)?קבוצתיות\t-\t'
   # «מורשה»/«מורשים» in consumer copy — ADR-022 tier language is מאומת/מוצהר
   # only. Legal surfaces may use it, and «מורשה נגישות» is an unrelated
   # professional title (an external accessibility certifier), hence the

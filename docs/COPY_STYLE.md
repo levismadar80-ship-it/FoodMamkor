@@ -32,6 +32,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | «מאומת / מוצהר», never «מורשה» in consumer copy | BRAND.md §7, ADR-022 | `brand-lexicon-guard.sh` `licensed-term` |
 | Say what the site knows, never what the business will do | BRAND.md §7 «דיבור בשם בית העסק», ADR-031 | `frontend/__tests__/CopyHonestyLexicon.test.js` |
 | «וואטסאפ» in Hebrew text, Latin only inside a product name | BRAND.md §7 (MEH-2837), §3 below | Not enforced generally (point tests only) |
+| One name for each thing, and every other name it has | `scripts/checks/concepts.tsv`, a row for each | `scripts/checks/replaced_wording.py` lists every text that says it, in any name, when a text or the row changes; the row names the check that keeps the other names out |
 | One spelling per string: `…`, `״`, no stray trailing `.` | MEH-3462 | `frontend/__tests__/CopyVariantsGuard.test.js` |
 | No emoji in copy | BRAND.md §3 Emoji LOCK | `NoEmojiInMessages.test.js`, `NoEmojiInComponents.test.js` |
 | No long dash (—) in text a person reads | §8 below | `scripts/checks/long-dash-guard.sh` |
