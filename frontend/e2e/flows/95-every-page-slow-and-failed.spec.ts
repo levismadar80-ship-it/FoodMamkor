@@ -89,7 +89,10 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   "/group-buys": [[/^\/api\/group-buys(\/counts)?$/, FROM_SERVER]],
   "/cart": [[/^\/api\/producers$/, EXTRA]],
   "/events/[id]": [[/^\/api\/events(\/[^/]+)?$/, FROM_SERVER]],
-  "/experiences/[id]": [[/^\/api\/experiences\/[^/]+$/, FROM_SERVER]],
+  "/experiences/[id]": [
+    [/^\/api\/experiences\/[^/]+$/, FROM_SERVER],
+    [/^\/api\/experiences$/, EXTRA], // «more from this business» (lib/use-more-from-business.js)
+  ],
   "/group-buys/[id]": [[/^\/api\/(group-buys|producers)\/[^/]+$/, FROM_SERVER]],
   "/register/producer": [[/^\/api\/categories$/, "read for step 3, which says it with a retry (register-categories-failed)"]],
   "/register/organizer": [[/^\/api\/categories$/, "an organizer picks no category"]],
