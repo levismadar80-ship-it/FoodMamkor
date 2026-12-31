@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release staging to main in one command (MEH-4762, Sapir 21/12/2026).
 
-Two steps, each safe to run twice:
+Three steps, each safe to run twice:
 
   python scripts/release/release.py prepare [--minor] [--dry-run]
       Works out the next version from the newest v* tag, groups the PRs merged
@@ -10,6 +10,14 @@ Two steps, each safe to run twice:
       from GitHub's deployment records), and opens the staging -> main PR as a
       draft with all of it. An open release PR → prints it and stops.
       Nothing merges: main only on Sapir's «go merge» (RELEASE_CHECKLIST.md).
+
+  python scripts/release/release.py ready [--no-phones "<why>"]
+      Says whether staging, as it is now, may go out: a full browser run on this
+      very commit is green, and a whole order passed on a real iPhone and a real
+      Android since the last release (Sapir 30/12/2026). Reads only; exits 1
+      with what to start when one is missing. Run it before «go merge».
+      --no-phones is for BrowserStack having no minutes left (the free plan is
+      100 in all, a round takes about 6): the why goes in the release PR.
 
   python scripts/release/release.py finish <PR number>
       After she merged the release PR: tags the merge commit, publishes the
@@ -28,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -48,8 +57,8 @@ MARK = "<!-- release.py -->"
 ATTRIBUTION = re.compile(r"\A<!-- claude-projects-attribution: [^\n]*-->\s*(?:_Requested by [^\n]*_\s*)?")
 
 
-def sh(*args: str, check: bool = True) -> str:
-    r = subprocess.run(args, capture_output=True, encoding="utf-8")
+def sh(*args: str, check: bool = True, env: dict | None = None) -> str:
+    r = subprocess.run(args, capture_output=True, encoding="utf-8", env={**os.environ, **(env or {})})
     if check and r.returncode != 0:
         sys.exit(f"error: {' '.join(args[:3])}…: {r.stderr.strip()[:400]}")
     return r.stdout.strip()
@@ -152,6 +161,57 @@ def check_notes(pr: dict, sha: str) -> None:
         sys.exit("error: release notes do not match staging; run prepare --dry-run and review the PR body")
 
 
+FULL_RUN = "a full browser run (nightly or started by hand)"
+PHONES = "Whole order on two real phones"  # run-name in iphone-real-device.yml
+
+
+def full_run_problem(runs: list[dict], jobs: list[dict]) -> str | None:
+    """Why staging's commit has no green full run; None when it has one.
+
+    A push runs a part of the tests only, so it never counts. A job that is let
+    to fail leaves its run green, so the jobs are read too.
+    """
+    full = [r for r in runs if r["event"] in ("schedule", "workflow_dispatch")]
+    if not full:
+        return f"{FULL_RUN} was not started on this commit: gh workflow run e2e.yml --ref staging"
+    run = full[0]  # GitHub lists the newest first
+    if run["status"] != "completed":
+        return f"the full browser run is not over yet: {run['html_url']}"
+    red = [j["name"] for j in jobs if j["conclusion"] not in ("success", "skipped", "neutral")]
+    if run["conclusion"] != "success" or red:
+        return f"the full browser run is red ({', '.join(red[:5]) or run['conclusion']}): {run['html_url']}"
+    return None
+
+
+def phones_problem(runs: list[dict], since: str) -> str | None:
+    """Why no whole order on real phones counts for this release; None when one does."""
+    rounds = [r for r in runs if r["display_title"] == PHONES and r["created_at"] > since]
+    if not rounds:
+        return "no whole order on real phones since the last release: gh workflow run iphone-real-device.yml --ref staging -f what=order"
+    run = rounds[0]
+    if run["status"] != "completed":
+        return f"the order on real phones is not over yet: {run['html_url']}"
+    return None if run["conclusion"] == "success" else f"the order on real phones is red: {run['html_url']}"
+
+
+def ready(no_phones: str | None = None) -> None:
+    sh("git", "fetch", "-q", "origin", "staging", "--tags")
+    sha = sh("git", "rev-parse", "origin/staging")
+    since = sh("git", "log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", newest_tag(), env={"TZ": "UTC"})
+    actions = f"repos/{REPO}/actions"
+    full = [r for event in ("workflow_dispatch", "schedule")
+            for r in gh(f"{actions}/workflows/e2e.yml/runs?head_sha={sha}&event={event}&per_page=20")["workflow_runs"]]
+    full.sort(key=lambda r: r["created_at"], reverse=True)
+    jobs = gh(f"{actions}/runs/{full[0]['id']}/jobs?per_page=100")["jobs"] if full else []
+    phones = gh(f"{actions}/workflows/iphone-real-device.yml/runs?branch=staging&per_page=30")["workflow_runs"]
+    phones_say = None if no_phones else phones_problem(phones, since)
+    problems = [p for p in (full_run_problem(full, jobs), phones_say) if p]
+    if problems:
+        sys.exit(f"NOT READY, staging {sha[:10]}:\n" + "\n".join(f"- {p}" for p in problems))
+    on_phones = f"real phones were NOT checked: {no_phones}" if no_phones else "a whole order passed on real phones"
+    print(f"READY: staging {sha[:10]} has a green full browser run, and {on_phones}")
+
+
 def prepare(minor: bool, dry: bool) -> None:
     sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
     pictures_note()
@@ -179,6 +239,7 @@ def prepare(minor: bool, dry: bool) -> None:
 ## Release {version}
 
 Promotes staging (`{staging}`) to main. Previous release: {last}.
+Before «go merge»: `python scripts/release/release.py ready` says READY.
 Merging this PR is Sapir's step («go merge»); after it, run `python scripts/release/release.py finish <PR number>`.
 
 «מה חדש» entry for {version[1:]}: {wn}
@@ -276,10 +337,17 @@ def main() -> None:
     p = sub.add_parser("prepare")
     p.add_argument("--minor", action="store_true", help="bump X.Y+1.0 instead of the patch number")
     p.add_argument("--dry-run", action="store_true", help="print the PR, open nothing")
+    r = sub.add_parser("ready")
+    r.add_argument("--no-phones", metavar="WHY", help="only when BrowserStack has no minutes left")
     f = sub.add_parser("finish")
     f.add_argument("pr_number", type=int, help="number of the approved and merged main PR")
     a = ap.parse_args()
-    prepare(a.minor, a.dry_run) if a.cmd == "prepare" else finish(a.pr_number)
+    if a.cmd == "prepare":
+        prepare(a.minor, a.dry_run)
+    elif a.cmd == "ready":
+        ready(a.no_phones)
+    else:
+        finish(a.pr_number)
 
 
 if __name__ == "__main__":

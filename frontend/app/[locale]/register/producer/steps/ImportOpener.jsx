@@ -30,7 +30,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp, Globe, HandHeart, Storefront } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { Link } from "@/i18n/navigation";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
@@ -275,6 +275,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (screen === "link") {
     return (
       <form ref={screenRef} data-testid="import-link" className="space-y-4" noValidate
+        onChange={() => startHumanCheck("signup_import")}
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
         <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}

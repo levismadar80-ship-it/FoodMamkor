@@ -10,8 +10,8 @@ import IosViewportPin, {
   SETTLE_MS,
   computeViewportShift,
   isIosWebKit,
-  isTextEntry,
 } from "@/components/IosViewportPin";
+import { isTextEntry } from "@/lib/text-entry";
 
 const shiftVar = () => document.documentElement.style.getPropertyValue("--vv-shift");
 

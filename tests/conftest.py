@@ -233,6 +233,14 @@ def pytest_configure(config):
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config, items):
+    # Reading the test files must not start the app. Its jobs then run on their
+    # own thread, and coverage, which empties sys.modules of what was imported
+    # since it last looked, took away a test file another thread was importing:
+    # «KeyError» while collecting (30/12/2026).
+    if getattr(app.state, "followup_scheduler", None) and not os.environ.get("RUN_FUZZ"):
+        raise pytest.UsageError(
+            "a test file starts the app when it is only read: move its client into a fixture"
+        )
     # MEH-2779: CI splits the suite across parallel jobs (PYTEST_SHARD=i/n).
     # Unset locally, so this is a no-op outside CI. See tests/ci_shard.py.
     # trylast: split what `-m`/`-k` left, so each shard's count is what it RUNS.
@@ -300,6 +308,18 @@ def _reset_rate_limiter():
 
     limiter._storage.reset()
     yield
+
+
+@pytest.fixture(autouse=True)
+def _count_from_long_ago(monkeypatch):
+    """MEH-4467: views and clicks are counted from one real day on, and the
+    tests seed rows at dates of their own. test_meh4467_count_start.py sets
+    the day itself."""
+    from datetime import date
+
+    from app.services import count_start
+
+    monkeypatch.setattr(count_start, "COUNT_SINCE", date(2020, 1, 1))
 
 
 @pytest.fixture(autouse=True)

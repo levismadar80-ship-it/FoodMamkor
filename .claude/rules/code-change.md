@@ -133,8 +133,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
       hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
       it, revert the fix by hand, run the spec, and write `by hand: <what went red>`.
     - `Prevents:` the test, guard or default that stops this **kind** of bug,
-      not only this case. A fix that only limits the damage says `mitigation
-      only, <MEH-N or PR>` and links the real fix.
+      not only this case. In 3+ places: a shared part or site-wide check. Only damage limited: `mitigation only, <MEH-N or PR>`.
     - `Siblings:` what `python scripts/pr/variant-hunt.py '<regex>'` prints:
       every other place with the same wrong shape. The regex describes the
       wrong code, not the file you happened to be in, and the script first

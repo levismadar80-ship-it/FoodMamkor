@@ -60,7 +60,7 @@ const TYPE_DEFAULTS = {
 
 /** Room for the adornment in a compact field; an LTR input swaps sides as in `md`.
  * @param {boolean} isLtr */
-const compactPad = (isLtr) => (isLtr ? "text-end pe-7 [html[dir=ltr]_&]:text-start [html[dir=ltr]_&]:ps-7 [html[dir=ltr]_&]:pe-2" : "ps-7");
+const compactPad = (isLtr) => (isLtr ? "text-left rtl:text-right pe-7 [html[dir=ltr]_&]:ps-7 [html[dir=ltr]_&]:pe-2" : "ps-7");
 
 /**
  * Input — labelled text field primitive (MEH-602).
@@ -256,7 +256,8 @@ const Input = forwardRef(function Input({
         stateBorder(hasError, showSuccess),
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
         // An LTR amount stands beside its unit, not across the field from it.
-        unitId && isLtr ? `text-end [html[dir=ltr]_&]:text-start ${className}` : className,
+        // rtl-ok: a physical side, because the hint's own `end` is by its language (globals.css).
+        unitId && isLtr ? `text-left rtl:text-right ${className}` : className,
       ].join(" ")}
       {...typeDefaults}
       {...rest}

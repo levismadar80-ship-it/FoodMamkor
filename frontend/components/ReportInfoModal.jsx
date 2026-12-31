@@ -19,7 +19,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
@@ -89,7 +89,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
           {t("title")}
         </Heading>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
           <RequiredNote />
           <Textarea
             id="report-info-message"

@@ -144,11 +144,11 @@ export default function ProducerRecipesPage() {
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
                 <div className="flex-1 min-w-24">
                   <Heading level={2} size={4} className="break-words">
-                    {r.title}
+                    <bdi>{r.title}</bdi>
                   </Heading>
                   {r.description && (
                     <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">
-                      {r.description}
+                      <bdi>{r.description}</bdi>
                     </p>
                   )}
                 </div>
