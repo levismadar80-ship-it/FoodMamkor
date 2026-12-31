@@ -56,3 +56,13 @@ test("the summary counts what ran, what may not and what should have", () => {
   assert.match(text, /a\.spec\.ts › t \| no password/);
   assert.match(text, /frontend\/e2e\/rtl\.spec\.ts/);
 });
+
+test("a run that stopped after its failures: what it never came to is counted, not blamed", () => {
+  const unreached = { projectName: "desktop", results: [], annotations: [] };
+  const made = () => report(spec("a.spec.ts", "fails", ran("desktop", "failed")), spec("b.spec.ts", "after the stop", unreached), spec("c.spec.ts", "t", skipped("desktop", "no password")));
+  const stopped = neverRan({ ...made(), stats: { unexpected: 15 } });
+  assert.deepEqual([stopped.cut, stopped.never.map((t) => t.file)], [1, ["c.spec.ts"]]);
+  assert.match(toMarkdown({ ...stopped, ...judge(stopped.never, LIST, "local"), lost: [] }), /before 1 more tests/);
+  // In a run with no failure nothing stopped it, so a test with no result is still found.
+  assert.equal(neverRan({ ...made(), stats: { unexpected: 0 } }).never.length, 2);
+});

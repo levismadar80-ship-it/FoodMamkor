@@ -36,15 +36,20 @@ export function parseList(text) {
   });
 }
 
-/** Every test once, over all devices: how many there are, and those none of them ran. */
+/**
+ * Every test once, over all devices: how many there are, and those none of them
+ * ran. A run that stops after its 15th failure leaves tests it never came to,
+ * with no result at all (a skipped one has a result): those are only counted.
+ */
 export function neverRan(report) {
   const tests = new Map();
   const walk = (suite, path) => {
     for (const spec of suite.specs ?? []) {
       const file = basename(spec.file ?? suite.file ?? "");
       const title = [...path, spec.title].join(" › ");
-      const entry = tests.get(`${file} ${title}`) ?? { file, title, ran: false, reasons: new Set() };
+      const entry = tests.get(`${file} ${title}`) ?? { file, title, ran: false, met: false, reasons: new Set() };
       for (const t of spec.tests ?? []) {
+        if (t.results?.length) entry.met = true;
         if ((t.results ?? []).some((r) => r.status !== "skipped")) entry.ran = true;
         else entry.reasons.add((t.annotations ?? []).filter((a) => a.type === "skip" || a.type === "fixme").map((a) => a.description).find(Boolean) ?? "(no reason given)");
       }
@@ -54,7 +59,9 @@ export function neverRan(report) {
   };
   for (const s of report.suites ?? []) walk(s, []);
   const all = [...tests.values()];
-  return { total: all.length, never: all.filter((t) => !t.ran) };
+  const stopped = (report.stats?.unexpected ?? 0) > 0;
+  const cut = (t) => stopped && !t.met;
+  return { total: all.length, never: all.filter((t) => !t.ran && !cut(t)), cut: all.filter(cut).length };
 }
 
 /**
@@ -80,12 +87,13 @@ export function unloaded(files, list) {
 
 const cell = (text) => text.replaceAll("|", "\\|").replaceAll("`", "'");
 
-export function toMarkdown({ total, approved, offenders, lost }) {
+export function toMarkdown({ total, approved, offenders, lost, cut = 0 }) {
   const byWhy = new Map();
   for (const t of approved) byWhy.set(t.why, (byWhy.get(t.why) ?? 0) + 1);
   return [
-    `### ${total} browser tests: ${total - approved.length - offenders.length} ran, ${approved.length} did not and may not, ${offenders.length + lost.length} did not and should have`,
+    `### ${total} browser tests: ${total - cut - approved.length - offenders.length} ran, ${approved.length} did not and may not, ${offenders.length + lost.length} did not and should have`,
     "",
+    ...(cut ? [`The run stopped after its failures, before ${cut} more tests. Fix those failures first.`, ""] : []),
     ...(offenders.length ? ["| no device ran | the reason it gave |", "|---|---|", ...offenders.map((t) => `| ${cell(`${t.file} › ${t.title}`)} | ${cell([...t.reasons].join(" / "))} |`), ""] : []),
     ...(lost.length ? ["No config loads these files:", "", ...lost.map((f) => `- frontend/e2e/${f}`), ""] : []),
     ...(offenders.length + lost.length ? ["Make the test run. Only when it is right that it does not, add its reason to scripts/ci/e2e-may-not-run.tsv.", ""] : []),
@@ -100,13 +108,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(2);
   }
   const list = parseList(readFileSync(LIST, "utf8"));
-  const { total, never } = neverRan(JSON.parse(readFileSync(file, "utf8")));
+  const { total, never, cut } = neverRan(JSON.parse(readFileSync(file, "utf8")));
   if (!total) {
     console.error("e2e-never-ran: the report holds no test");
     process.exit(2);
   }
   const files = readdirSync(E2E, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".spec.ts")).map((e) => relative(E2E, join(e.parentPath, e.name)).replaceAll("\\", "/"));
-  const result = { total, ...judge(never, list, where), lost: unloaded(files, list) };
+  const result = { total, cut, ...judge(never, list, where), lost: unloaded(files, list) };
   process.stdout.write(toMarkdown(result));
   process.exitCode = result.offenders.length + result.lost.length ? 1 : 0;
 }
