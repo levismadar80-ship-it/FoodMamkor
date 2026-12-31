@@ -74,8 +74,8 @@ def home_pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool
     scopes it like a walk-in store. Python twin:
     product_order_menu.attach_home_pickup (test_meh4786_order_pickup_filter)."""
     # Imported here: both modules import this one (through producer_listing).
-    from app.services.producer_listing import site_orders_condition  # noqa: PLC0415
-    from app.services.product_order_menu import home_pickup_clause  # noqa: PLC0415
+    from app.services.producer_listing import site_orders_condition
+    from app.services.product_order_menu import home_pickup_clause
 
     collected = (
         select(ProducerOrderSettings.producer_id)

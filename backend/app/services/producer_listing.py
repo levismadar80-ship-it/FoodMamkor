@@ -518,8 +518,8 @@ def site_orders_condition() -> ColumnElement[bool]:
     if not product_orders_enabled():
         return false()
     # Imported here: product_order_menu → indexnow → this module at import time.
-    from app.services import capabilities  # noqa: PLC0415
-    from app.services import product_order_menu as menu  # noqa: PLC0415
+    from app.services import capabilities
+    from app.services import product_order_menu as menu
 
     takes = (
         select(ProducerOrderSettings.producer_id)
@@ -1222,7 +1222,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     sort_origin = _distance_sort_origin(sort, lat, lng, geo_search=geo_search)
 
     # MEH-4074 «למתי?» / «מתי?». Imported here: available_on reads this module.
-    from app.services.available_on import day_filters  # noqa: PLC0415
+    from app.services.available_on import day_filters
 
     days = day_filters(db, filters)
 

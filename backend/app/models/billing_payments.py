@@ -27,13 +27,13 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 from app.models.billing_accounts import (
     _bounces,  # noqa: PLC2701 — the same columns on every billing table
-    _created_at,  # noqa: PLC2701
-    _email_id,  # noqa: PLC2701
-    _producer_id,  # noqa: PLC2701
-    _producer_ref,  # noqa: PLC2701
-    _statement_id,  # noqa: PLC2701
-    _updated_at,  # noqa: PLC2701
-    _value_in,  # noqa: PLC2701
+    _created_at,
+    _email_id,
+    _producer_id,
+    _producer_ref,
+    _statement_id,
+    _updated_at,
+    _value_in,
 )
 
 # charge: a statement that closed. payment: money that arrived. credit: money

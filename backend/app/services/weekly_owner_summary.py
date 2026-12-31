@@ -472,7 +472,7 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
             if claimed:
                 try:
                     _unclaim(db, pid, now, cand.sent_at)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     db.rollback()
                     logger.warning(
                         "[WEEKLY-SUMMARY] producer_id=%s claim not undone",
