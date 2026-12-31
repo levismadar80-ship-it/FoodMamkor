@@ -9,13 +9,6 @@ import en from "../messages/en.json";
 const NAMES = /ChatGPT|Claude|Gemini|Perplexity/g;
 const HEADING = /(^|\.)(nav\.\w+|title|heading|label|q|\w+_(title|heading|q))$/;
 
-// Shown to owners; their new words wait for Sapir. This list only shrinks.
-const WAITING = [
-  "business_features.items.orders_from_ai.label",
-  "mcp_docs.sections.business.title",
-  "orders_guide.faq_mcp_q",
-];
-
 const headings = (value, path = "") =>
   typeof value === "string"
     ? HEADING.test(path) ? [[path, value]] : []
@@ -28,6 +21,6 @@ describe("a title does not list assistants by name", () => {
     expect(listed({ nav: { a: "הופעה ב-Gemini וב-Claude", b: "עוזרי AI כמו ChatGPT" } })).toEqual(["nav.a"]);
   });
   it.each([["he", he], ["en", en]])("%s", (_, messages) => {
-    expect(listed(messages).sort()).toEqual(WAITING);
+    expect(listed(messages)).toEqual([]);
   });
 });

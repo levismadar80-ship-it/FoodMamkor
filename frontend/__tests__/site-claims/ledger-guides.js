@@ -282,7 +282,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.customer_3_alt": { sha: "65777876548b", noClaim: "describes the picture beside it" },
-  "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
+  "orders_guide.faq_mcp_q": { sha: "c38c843f0106", noClaim: "a question; its answer carries the claims" },
   "orders_guide.faq_mcp_a": {
     sha: "7d485718519f",
     claims: [

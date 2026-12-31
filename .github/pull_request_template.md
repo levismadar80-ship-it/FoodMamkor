@@ -40,7 +40,8 @@ Touches money code (`is_money_file` in scripts/checks/pr-evidence-guard.sh)? Add
 
 Guardrail change:
 
-<!-- Changes a rule, a skill of ours, DESIGN / CONTEXT / BRAND / STANDING_RULES or a decision?
+<!-- Changes a rule, a skill of ours, DESIGN / CONTEXT / BRAND / STANDING_RULES or a decision, or edits a text of
+the site whose old words are still elsewhere (`python3 scripts/checks/replaced_wording.py origin/staging`)?
 "Replaces: <row ids in scripts/checks/retired-wording.tsv>" or "Replaces: nothing — <why>"
 (docs/decisions/README.md «When a decision changes»). A row id also needs "Outside: <what was
 searched in Drive and project memory, and what changed>". Otherwise delete both lines. -->

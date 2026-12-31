@@ -32,7 +32,8 @@ is done or how the site looks is done only when every place says it. In this ord
    the question «does any sentence contradict this decision?».
    A second copy of a rule becomes a link to its one home; it is not updated.
    The PR body says `Replaces: <row id>`, or `Replaces: nothing — <why>`
-   (`retired-wording-guard.sh`).
+   (`retired-wording-guard.sh`). An edited text of the site is looked up without
+   a row: `scripts/checks/replaced_wording.py` lists who still says its old words.
    Tried on 30/12/2026 on 35 known contradictions, not worth another try as is:
    nearest paragraph by words found 3 of 35 from the new rule and 39% from the
    old one; a small model that read everything found none; the shared-paragraph
