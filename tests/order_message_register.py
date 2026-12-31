@@ -79,7 +79,7 @@ MESSAGES: dict[str, Message] = {
     "received, account": Message(
         "received", "email", "buyer", "pending",
         {"why": "נשלחה", "money": PAY, "next": "נעדכן אתכם",
-         "until": Gap("אם לא תגיע תשובה עד", "the page says by when, the email does not"),
+         "until": "אם לא תגיע תשובה עד",
          "details": LINK},
     ),
     "received, no email on file": Message(
@@ -100,8 +100,8 @@ MESSAGES: dict[str, Message] = {
     ),
     "confirmed by email, paid ahead": Message(
         "confirmed", "email", "buyer", "confirmed",
-        {"why": "אישר", "money": Gap("לשלם מראש", "the email does not say it either"),
-         "next": Gap("לתשלום ולכל פרטי", "the same"), "until": "תאריך", "details": LINK},
+        {"why": "אישר", "money": "לשלם מראש",
+         "next": "לתשלום ולפרטי", "until": "תאריך", "details": LINK},
         prepay=True,
     ),
     "a change is proposed": Message(
@@ -157,7 +157,7 @@ MESSAGES: dict[str, Message] = {
     ),
     "closed by email: the buyer did not answer a change": Message(
         "closed_email", "email", "buyer", "expired",
-        {"why": Gap("לא התקבלה תשובה לשינוי", "the email says only «בוטלה»"), "money": "לא חויבתם",
+        {"why": "לא התקבלה תשובה לשינוי", "money": "לא חויבתם",
          "next": No("the order is over"), "until": No("the order is over"), "details": LINK},
         actor="system", came_from="change_proposed",
     ),

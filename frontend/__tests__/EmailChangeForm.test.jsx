@@ -47,6 +47,18 @@ describe("EmailChangeForm", () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it("keeps the page still after a tap, and scrolls only for the link from another page", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    scroll.mockClear();
+    const { unmount } = wrap();
+    fireEvent.click(screen.getByRole("button", { name: T.open }));
+    expect(scroll).not.toHaveBeenCalled();
+    unmount();
+    window.history.replaceState(null, "", "/settings#email-change");
+    wrap();
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it("sends the new address with the current password and says where the link went", async () => {
     updateProfile.mockResolvedValue({ email: "new@example.com" });
     window.history.replaceState(null, "", "/settings#email-change");

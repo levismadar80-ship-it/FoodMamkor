@@ -27,6 +27,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import ProducerItemClickDaily, Product
+from app.services.count_start import counted_day  # MEH-4467
 from app.utils.clock import israel_today, utc_now
 
 logger = logging.getLogger(__name__)
@@ -122,6 +123,7 @@ def item_interest(
             .filter(
                 ProducerItemClickDaily.producer_id == producer_id,
                 ProducerItemClickDaily.day >= since,
+                counted_day(ProducerItemClickDaily.day),
             )
             .group_by(ProducerItemClickDaily.kind, ProducerItemClickDaily.item)
             .all()

@@ -13,7 +13,7 @@
  * The card fills its box: the width is set by the row (ui/CardRail.jsx) or grid.
  *
  * No photo (or a photo that fails to load, MEH-1976): the MEH-2833 name plate
- * — the title in Frank Ruhl 900 on sand + one seed in the recipe's colour.
+ * — the title in bold on sand + one seed in the recipe's colour.
  * Times: only a value > 0 is shown. Icons: Phosphor only (ADR-013).
  * RTL-safe: logical utilities only.
  * MEH-4447: `byline` (optional) names the business, for the home page block.
@@ -91,7 +91,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
           then the business and the time, level across a row. */}
       <div className="pt-2" data-row-card-body="">
       <Heading level={3} size={3} className="line-clamp-2 group-hover:text-primary transition-colors" lang={hebrewLang(recipe.title)}>
-        {recipe.title}
+        <bdi>{recipe.title}</bdi>
       </Heading>
       <div>
       {/* MEH-4447: on the home page the card names its business. */}

@@ -120,7 +120,7 @@ describe("«שיתוף» — «הלינק שלי» first, with its share-gate (M
     await waitFor(() => expect(screen.queryByTestId("business-qr-card")).not.toBeNull());
     const qr = screen.getByTestId("business-qr-card");
     expect(link.compareDocumentPosition(qr) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText(/\/p\/arugot-noam/)).toBeInTheDocument();
+    expect(screen.getByTestId("vanity-copy")).toHaveAccessibleDescription(/\/p\/arugot-noam$/);
     expect(screen.queryByTestId("share-locked-hint")).toBeNull();
   });
 

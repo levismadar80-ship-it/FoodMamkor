@@ -148,6 +148,7 @@ export default async function CategoryLandingPage({ params }) {
   return (
     <LandingListingPage
       referrer="category-landing"
+      statedCategory={category.id}
       mapHref={`/map?category=${category.id}`}
       jsonLd={jsonLd}
       heading={heading}

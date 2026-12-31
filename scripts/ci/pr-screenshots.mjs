@@ -127,6 +127,14 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   server does not send before the merge (#8195,
 //                                   28/12: the numbers that bring a new filter into
 //                                   the panel). X- headers only: never a cookie.
+//   pretend POST <path> with <json>   a send to this path is answered this, inside the
+//                                   browser: the server never gets it. For the screen
+//                                   after a form was sent (#8582, 30/12: «the update is
+//                                   published»), which a real send would show only by
+//                                   writing to staging and alerting people. Every other
+//                                   write of that state is stopped. A path the page
+//                                   never sent to fails the state. Not for /auth/. The
+//                                   reader is told the answer was written in the PR.
 //   fail <path>                     the site gets no answer from this path, read or
 //                                   send, as with no connection: what a page says
 //                                   when it did not load, or when an order may not
@@ -147,7 +155,12 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //   crash frame                     the frame of the site (its header) fails, so
 //                                   app/global-error.js takes the page: no address,
 //                                   click or answer leads there (#7612).
-// A state that types sends no write to the server: only the screen is captured. The
+//   keyboard on <selector>          types into nothing, but puts the cursor there and
+//                                   opens a phone's keyboard, drawn as a grey block. For
+//                                   a window that must move above the keys (#8486): no
+//                                   browser here has a keyboard. Needs a phone's width,
+//                                   `at 390`.
+// A state that types, or pretends a send, sends no write to the server: only the screen is captured. The
 // price of an order goes out (unless a `pretend` answers it), though it is a POST: it
 // reads, and saves nothing.
 // A part that is none of these fails the state: a dropped `fill` would let the next
@@ -174,7 +187,7 @@ const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
-const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|fail\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+(?:POST\s+)?/|fail\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$)|keyboard\s+on\s)|\s*$)`;
 const isJson = (text) => { try { return Boolean(JSON.parse(text)); } catch { return false; } };
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
@@ -182,11 +195,13 @@ const STEPS = [
   [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
   [`^answer\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
   [`^pretend\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
+  [`^pretend\\s+POST\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") || !isJson(m[2]) ? { unread: m[0] } : { sent: m[1], json: m[2] })],
   [`^pretend\\s+(/\\S+)\\s+header\\s+(X-[A-Za-z0-9-]+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], header: m[2], json: m[3], always: true })],
   [`^fail\\s+(/\\S+)\\s+with\\s+([45]\\d\\d)\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") || !isJson(m[3]) ? { unread: m[0] } : { fail: m[1], status: Number(m[2]), json: m[3] })],
   [`^fail\\s+(/\\S+)${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { fail: m[1] })],
   [`^built\\s+with\\s+(NEXT_PUBLIC_[A-Z0-9_]+)=([\\w.-]+)${NEXT}`, (m) => ({ built: m[1], value: m[2] })],
   [`^crash\\s+frame${NEXT}`, () => ({ crash: true })],
+  [`^keyboard\\s+on\\s+(.+?)${NEXT}`, (m) => ({ keyboard: m[1] })],
   [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
   [`^click\\s+(.+?)${NEXT}`, (m) => ({ click: m[1] })],
 ].map(([source, step]) => [new RegExp(source), step]);
@@ -205,9 +220,11 @@ function stepText(s) {
   if (s.type) return `type "${s.value}" into ${s.type}`;
   if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
   if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer}${s.header ? ` header ${s.header}` : ""} with ${s.json}`;
+  if (s.sent) return `pretend POST ${s.sent} with ${s.json}`;
   if (s.fail) return `fail ${s.fail}${s.status ? ` with ${s.status} ${s.json}` : ""}`;
   if (s.built) return `built with ${s.built}=${s.value}`;
   if (s.crash) return "crash frame";
+  if (s.keyboard) return `keyboard on ${s.keyboard}`;
   if (s.show) return `show ${s.show}`;
   return s.unread || `click ${s.click}`;
 }
@@ -496,6 +513,23 @@ async function answerRequests(page, { answer, header, json, always }) {
   return () => page.unroute(asked);
 }
 
+// Answers a send to one path from the PR's line, and never passes it on. `asked` says
+// whether the page sent it, as in failRequests below.
+async function answerSends(page, { sent, json }) {
+  let seen;
+  const wanted = new Promise((resolve) => (seen = resolve));
+  const isIt = (url) => url.pathname === sent;
+  await page.route(isIt, (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    seen(true);
+    return route.fulfill({ status: 200, contentType: "application/json", body: json });
+  });
+  return {
+    asked: () => Promise.race([wanted, page.waitForTimeout(1000).then(() => false)]),
+    stop: () => page.unroute(isIt),
+  };
+}
+
 // Leaves one path without an answer, or refuses it with the one in the line. `asked` says whether the page wanted it: without
 // that, a misspelled path would pass a page that loaded for one that did not.
 async function failRequests(page, { fail, status, json }) {
@@ -558,18 +592,43 @@ async function frameCrashed(page) {
     .then(() => true, () => false);
 }
 
+// `keyboard on`: a phone's keyboard shrinks only the visual viewport, so that is what the
+// page is given (as in e2e/flows/103-window-above-keyboard.spec.ts), from before it opens.
+const KEYS_SHARE = 0.4; // of the screen's height: 336 of 844px on an iPhone
+async function keyboardReady(page) {
+  await page.addInitScript(() => {
+    const seen = Object.assign(new EventTarget(), { keys: 0, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 });
+    Object.defineProperties(seen, { height: { get: () => window.innerHeight - seen.keys }, width: { get: () => window.innerWidth } });
+    Object.defineProperty(window, "visualViewport", { value: seen });
+  });
+}
+async function openKeyboard(page, field) {
+  await field.focus({ timeout: 10000 });
+  await page.evaluate((share) => {
+    const keys = Math.round(window.innerHeight * share);
+    const block = document.createElement("div");
+    block.setAttribute("aria-hidden", "true");
+    block.style.cssText = `position:fixed;inset:auto 0 0 0;height:${keys}px;background:#c9ccd3;z-index:2147483647;pointer-events:none`;
+    document.body.append(block);
+    window.visualViewport.keys = keys;
+    window.visualViewport.dispatchEvent(new Event("resize"));
+  }, KEYS_SHARE);
+}
+
 async function runStep(page, step) {
-  if (step.always || step.fail || step.built || step.crash) return; // already in place before the page opened
+  if (step.always || step.sent || step.fail || step.built || step.crash) return; // already in place before the page opened
   if (step.answer) {
     await answerRequests(page, step);
     return;
   }
-  const target = page.locator(step.fill || step.type || step.drag || step.show || step.click).first();
+  const target = page.locator(step.fill || step.type || step.drag || step.show || step.keyboard || step.click).first();
   if (step.fill || step.type) {
     await target.fill(step.value, { timeout: 10000 });
   } else if (step.show) {
     await target.waitFor({ state: "visible", timeout: 10000 });
     await target.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  } else if (step.keyboard) {
+    await openKeyboard(page, target);
   } else if (step.drag) {
     await target.waitFor({ state: "visible", timeout: 10000 });
     await mapTilesDrawn(page); // a pin moves while its map is still settling
@@ -622,7 +681,7 @@ async function stillAndPhotosLoaded(page) {
     .catch(() => {});
 }
 
-// While a state types, nothing is saved: only reads go out, and the address
+// While a state types or pretends a send, nothing is saved: only reads go out, and the address
 // lookup and the price of an order, which ask their question with a POST.
 function noWrites(route) {
   const request = route.request();
@@ -633,26 +692,29 @@ function noWrites(route) {
 }
 
 async function shootState(shared, name, used, st, i) {
-  // What `built with` and `crash frame` put in a tab stays in it, so they get their own.
+  // What `built with`, `crash frame` and `keyboard on` put in a tab stays in it, so they get their own.
   const settings = st.steps.filter((s) => s.built);
   const crash = st.steps.some((s) => s.crash);
-  const own = settings.length > 0 || crash;
+  const keyboard = st.steps.some((s) => s.keyboard);
+  const own = settings.length > 0 || crash || keyboard;
   const page = own ? await shared.context().newPage() : shared;
   let status = null;
   let error = null;
   let held = null;
-  const types = st.steps.some((s) => s.fill || s.type);
+  // Its other writes are stopped, so nothing a state types or sends is saved.
+  const writes = st.steps.some((s) => s.fill || s.type || s.sent);
   // A form that was typed into is longer than the screen; an open sheet or card is not.
   const tall = st.steps.some((s) => s.fill) && !st.steps.some((s) => s.show || s.drag);
   userState = st.as?.error ? null : st.as;
   userStateSeen = false;
   const usual = page.viewportSize();
   const failed = [];
+  const sends = [];
   const undo = []; // a pretended answer must not reach the next shot in this tab
   try {
     if (st.at) await page.setViewportSize({ ...usual, width: st.at });
     const unread = st.steps.find((s) => s.unread);
-    if (types) await page.route("**/*", noWrites);
+    if (writes) await page.route("**/*", noWrites);
     if (st.hold) held = await holdRequests(page, st.hold);
     for (const step of st.steps.filter((s) => s.always)) undo.push(await answerRequests(page, step));
     for (const step of st.steps.filter((s) => s.fail)) {
@@ -660,12 +722,19 @@ async function shootState(shared, name, used, st, i) {
       failed.push({ path: step.fail, ...one });
       undo.push(one.stop);
     }
+    for (const step of st.steps.filter((s) => s.sent)) {
+      const one = await answerSends(page, step);
+      sends.push({ path: step.sent, ...one });
+      undo.push(one.stop);
+    }
     if (settings.length) await buildWith(page, settings);
     if (crash) await crashFrame(page);
+    if (keyboard) await keyboardReady(page);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     if (st.as?.error) throw new Error(st.as.error);
     if (unread) throw new Error(`cannot read this part of the Screenshot state line: ${unread.unread}`);
+    if (keyboard && (!st.at || st.at >= WIDTHS.desktop)) throw new Error("`keyboard on` needs a phone's width: start the steps with `at 390`");
     if (settings.length && !st.steps.some((s) => s.show)) throw new Error("`built with` needs a `show <selector>` of the part that setting brings up");
     if (held && !(await held.asked())) throw new Error(`no request to ${st.hold} was made`);
     // A held page never goes quiet: give its placeholder time to show instead.
@@ -683,6 +752,7 @@ async function shootState(shared, name, used, st, i) {
       await mapTilesDrawn(page);
     }
     for (const one of failed) if (!(await one.asked())) throw new Error(`the page never asked for ${one.path}, so nothing failed on this shot`);
+    for (const one of sends) if (!(await one.asked())) throw new Error(`the page never sent anything to ${one.path}, so the screen after it is not on this shot`);
     if (st.as && !userStateSeen) throw new Error(`the signed-in user was never read, so \`${st.as.label}\` is not on this shot (it needs a page the capture opens signed in)`);
   } catch (e) {
     error = e.message.split("\n")[0];
@@ -710,6 +780,7 @@ async function shootState(shared, name, used, st, i) {
     built: settings.length > 0,
     crash,
     failed: failed.length > 0,
+    sent: sends.length > 0,
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
@@ -718,14 +789,14 @@ async function shootState(shared, name, used, st, i) {
     file: path.basename(file),
     problems,
   });
-  if (types || undo.length || own) {
+  if (writes || undo.length || own) {
     // The next state shares this tab, or at least its localStorage: a saved draft must
     // not open it half filled, nor a pretended answer the page cached.
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
   }
   if (own) return page.close();
   if (st.at) await page.setViewportSize(usual);
-  if (types || undo.length) {
+  if (writes || undo.length) {
     await page.goto("about:blank").catch(() => {});
     await page.unroute("**/*", noWrites).catch(() => {});
   }

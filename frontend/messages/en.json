@@ -583,8 +583,10 @@
       }
     },
     "api": {
+      "writing_help_unavailable": "We couldn't suggest wording this time. You can write it yourself.",
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",
+      "invalid_instagram": "This Instagram username is not valid. Example: {example}",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
       "workshop_cancels_people": "{count, plural, one {Saving cancels the sign-up of one person for a removed date. They will get an email.} other {Saving cancels the sign-ups of # people for a removed date. They will get an email.}}",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
@@ -2177,6 +2179,7 @@
       "closed_hint": "Closed for a holiday or vacation? Better to set <hours>special hours</hours> or <vacation>take a break</vacation>, so your shop shows when you're closed.",
       "publish_cta": "Post the update",
       "published": "The update is posted",
+      "share_line": "You can also send it to your group.",
       "list_heading": "Live updates",
       "load_error": "We couldn't load your updates.",
       "loading": "Loading updates…",
@@ -2456,6 +2459,7 @@
         "unit_label": "Unit",
         "unit_placeholder": "e.g. box / kg / jar",
         "price_regular_label": "Regular price",
+        "price_regular_helper": "The price the product usually sells for.",
         "price_group_label": "Group price",
         "price_helper": "The group price must be lower than the regular price.",
         "min_label": "Minimum participants",
@@ -4988,10 +4992,10 @@
           ]
         },
         "videos": {
-          "q": "How do I approve a business's video?",
+          "q": "How do I remove a business's video?",
           "steps": [
-            "Each row shows the new video beside the one on the page now. A YouTube video plays here; Instagram and Facebook open in a new tab.",
-            "«Approve» puts it on the page at once. «Reject» needs a reason, which is emailed to the owner. The previous video stays on the page."
+            "In the morning email, open the link to the business's edit page, and there, under the photos, press «Remove the video». The edit page also opens from «Businesses». A video a business adds is on its page at once.",
+            "A video sent before 30.12.2026 and not approved yet is not on the page. It is under «Videos»: «Approve» puts it on the page, and «Reject» needs a reason, which is emailed to the business."
           ]
         }
       }
@@ -6490,7 +6494,7 @@
   },
   "share_page": {
     "h1": "Share Mehamakor",
-    "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover local food businesses.",
+    "intro": "Every share helps another reader discover local food businesses.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
     "copy_toast": "Link copied",
@@ -7318,7 +7322,7 @@
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
           "cloudinary": "<b>Cloudinary</b>: an image storage service. We use it to store and process images uploaded to the site.",
-          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. For us it stores profile photos, photos of business owners, photos attached to reviews and order requests, and screenshots of messages. It also stores copies of the other images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
+          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. For us it stores profile photos, photos of business owners, photos attached to reviews and order requests, and screenshots of messages. It also stores the other images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like filling in a form, uploading a photo, writing a question in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
           "google": "<b>Google</b>: Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b>: address search when no other provider is available, and the site's maps when our own background does not load. In that case your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, experience and event listings, reviews and replies to them, and the photos attached to reviews), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu, price list or catalogue a business uploads: to read its products and prices; (5) what is written, pasted or attached in the helper tools in the business dashboard and in the pricing calculator, and what those tools read in order to answer the business: its page details, reviews of it without the reviewer's name, and order details (what was ordered, when, the total and the delivery city) without the customer's name, phone, address or notes: to fill in forms, suggest wording and answer. If a customer's message was pasted or attached there, it is sent too. The same goes for what we paste or attach when we prepare a page for a business; (6) a review a business asks us to suggest a reply to; (7) a photo of a certificate a business uploads, such as a kashrut certificate, or of a kashrut stamp on a package: to read what is printed on it; (8) search words that found no results: to find related words. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
@@ -7577,13 +7581,13 @@
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
         "title": "Five varieties, one olive press",
-        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. This year the oil comes from five varieties.",
+        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. In the 2026 harvest the oil came from five varieties.",
         "cover_alt": "Crates full of olives beside the trees, Gindi Farm",
         "producer_name": "Gindi Farm",
         "body": {
-          "b0": "It is olive harvest season. At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
+          "b0": "At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
           "h1": "From the tree to the press",
-          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. This year there is oil from five varieties:",
+          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. In the 2026 harvest there was oil from five varieties:",
           "varieties": {
             "i0": "Arbequina",
             "i1": "Souri-Barnea",
@@ -8303,6 +8307,10 @@
           "share": "Go to sharing and QR"
         },
         "titles": {
+          "v1_5_55": {
+            "i0": "Duplicate a product",
+            "i1": "Marketing without struggling over the wording"
+          },
           "v1_5_54": {
             "i0": "A punch card for returning customers",
             "i1": "Discounts on your products",
@@ -8326,6 +8334,10 @@
           }
         },
         "releases": {
+          "v1_5_55": {
+            "i0": "Adding a product that is close to one you already have? In the existing product's menu choose “Duplicate”, change only what is different, and choose “Add product”.",
+            "i1": "For customers to order, they need to know what is new, what is special and until when they can order. No time to word it? Write just a few words, for example “Challah for Friday, order by Thursday”, and get a suggestion for a tidy text, only with the details you wrote. It works in updates to customers, in your business story and in answers to questions."
+          },
           "v1_5_54": {
             "i0": "Want customers to come back? Set up a punch card under “Tools”: after how many orders a customer gets a gift, and what it is. Customers see how many are left, and the order shows you who has earned the gift.",
             "i1": "Help customers buy more of the same product: 3 for ₪100, a percentage off for buying several, or an offer for a limited time. If you filled in what the product costs you, you see how much you will earn on each unit while you set the discount. In the product editor, choose “Add a discount”.",
@@ -9755,6 +9767,12 @@
           }
         }
       },
+      "writing_help": {
+        "cta": "Suggest wording",
+        "hint": "Write a few words and we'll suggest wording, with Anthropic's AI.",
+        "choose": "Choose one of the two to go on.",
+        "no_name": "Write a few words first."
+      },
       "owner_story": {
         "heading": "Behind the business",
         "intro": "A photo and a few personal words, shown on the \"Behind the business\" card in your shop. People buy from people.",
@@ -9966,6 +9984,7 @@
         "last_7d": "7 days",
         "last_30d": "30 days",
         "total": "All time",
+        "counted_since": "Views and clicks here are counted from {date}",
         "compare": {
           "up": "<num>+{percent, number}%</num> vs {span}",
           "down": "<num>−{percent, number}%</num> vs {span}",
@@ -10900,7 +10919,7 @@
         "input_label": "Video link",
         "replace_label": "Link to a different video",
         "hint": "From YouTube, Instagram or Facebook. Up to a minute and a half is best.",
-        "submit": "Send for approval",
+        "submit": "Save video",
         "remove": "Remove the video",
         "live_label": "In your shop now",
         "pending_label": "Waiting for approval",
@@ -10909,11 +10928,11 @@
         "rejected": "Your last video wasn't approved: {reason}",
         "broken": "The video is no longer available at its source (deleted or hidden), so it isn't shown in your shop. You can send a new link.",
         "rights": "Send only your own video that you're allowed to show. A video with children or customers in it needs their consent.",
-        "sent": "The link was sent for approval.",
+        "sent": "The video was added to your shop.",
         "removed": "The video was removed from your shop.",
         "save_error": "Saving failed. Try again.",
         "load_error": "We couldn't load your video details.",
-        "remove_confirm_live": "The video will come off the shop, and a new one will need approval again.",
+        "remove_confirm_live": "The video will come off your shop. You can add another one at any time.",
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
         "remove_cancel": "Cancel",
@@ -11527,6 +11546,9 @@
         "suggest_undo": "Restore the previous order",
         "suggest_failed": "We couldn't suggest groups this time. You can create groups above."
       },
+      "copied_from": "We copied the details from “{name}”. The new product is not in your shop yet. Update whatever is different, including ingredients and allergens, and press “Add product”.",
+      "copied_options": "The options and add-ons of “{name}” are copied with their prices, and you can change them in edit after adding.",
+      "copied_other_unit": "“{name}” is priced by another unit, so its options and add-ons are not copied. You can add them in edit after adding.",
       "duplicate_name_confirm": {
         "title": "A product with this name already exists. Continue?",
         "confirm": "Add anyway",
@@ -14396,6 +14418,7 @@
     "guide_title": "How to open or update a Google profile",
     "step_1": "Go to Google Business Profile, and open a profile for your business or verify one that already exists.",
     "step_2": "In the «Website» field, paste the link to your shop on Mehamakor.",
+    "step_order_link": "Taking orders on Mehamakor? Add the same link under «Food ordering» too, if the option appears.",
     "step_3": "Check that the name, phone and opening hours match your shop here.",
     "open_google": "Open Google Business Profile",
     "copy_link": "Copy the link to your shop",
@@ -14587,7 +14610,7 @@
         "delete_faq": "Delete a question and answer",
         "publish_update": "Post a new update on the shop page",
         "delete_update": "Delete an update from the shop page",
-        "set_page_video": "Send a video for Mehamakor to check before it is on the shop page",
+        "set_page_video": "Add a video to the shop page",
         "set_page_video_remove": "Remove the video from the shop page",
         "save_sections": "Update the product sections (names, order and hours)",
         "save_sections_remove": "Delete a product section (its products stay in the shop)",
@@ -15329,6 +15352,7 @@
     "duplicate_option": "Two add-ons have the same name. Change one of them.",
     "range_invalid": "The minimum is more than can be picked. Lower it or add add-ons.",
     "too_many_defaults": "More add-ons are pre-selected than the group allows.",
+    "paid_default": "A paid add-on can't be pre-selected.",
     "dish_legend": "Add-ons for this dish",
     "dish_hint": "Tick the groups shown when this dish is ordered. New groups are added below the product list.",
     "dish_none": "No add-on groups yet. Add them under «Set up dish add-ons», below the product list.",

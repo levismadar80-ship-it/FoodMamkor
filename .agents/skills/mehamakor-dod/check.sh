@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # check.sh — Mehamakor Definition-of-Done self-check (MEH-1052).
 #
-# One executable that encodes the manual DoD (CLAUDE.md → PR approval guide +
+# One executable that encodes the manual DoD (.claude/rules/workflow.md → PR approval guide +
 # .claude/rules/testing.md) so a /goal loop can self-verify with a single exit
 # code before declaring itself done.
 #

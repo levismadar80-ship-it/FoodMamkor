@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Purpose:  Fail when a colour is written by hand in an email, or when a colour
-#           of the emails, a static page or a manifest is not the design token.
+#           of the emails, a static page, a manifest or a design document is not
+#           the design token.
 #
 # 28/12/2026 (refs MEH-4467): the emails take their colours from one module, and
 # scripts/brand_colors.py writes the copies in files that cannot import it. The

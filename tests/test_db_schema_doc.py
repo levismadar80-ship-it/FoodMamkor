@@ -171,16 +171,15 @@ def _table(t: sa.Table, privacy: dict[str, str]) -> list[str]:
 def build() -> str:
     privacy = _privacy()
     tables = sorted(Base.metadata.tables.values(), key=lambda t: t.name)
-    ncols = sum(len(t.columns) for t in tables)
+    # No totals line: two PRs that each add one write the same new total, git
+    # sees no conflict, and the merge-queue batch is red (30/12/2026).
     lines = [
-        f"{len(tables)} tables, {ncols} columns.",
-        "",
-        "| table | columns | FKs out |",
-        "|---|---|---|",
+        "| table | FKs out |",
+        "|---|---|",
     ]
     for t in tables:
         targets = sorted({fk.column.table.name for fk in t.foreign_keys})
-        lines.append(f"| `{t.name}` | {len(t.columns)} | {', '.join(targets) or '—'} |")
+        lines.append(f"| `{t.name}` | {', '.join(targets) or '—'} |")
     lines.append("")
     for t in tables:
         lines += _table(t, privacy)

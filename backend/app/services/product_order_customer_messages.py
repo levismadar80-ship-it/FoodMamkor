@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
+from app.schemas.payment_link import prepay_link
 from app.services import product_order_copy
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
@@ -76,6 +77,7 @@ def _sample_order(producer_id: object = None) -> ProductOrder:
         pickup_code=SAMPLE_PICKUP_CODE,
         slot_start=start,
         slot_end=start + timedelta(hours=_SAMPLE_HOURS),
+        expires_at=start - timedelta(hours=_SAMPLE_HOURS),
         estimated_total_agorot=SAMPLE_TOTAL_AGOROT,
         delivery_fee_agorot=0,
         idempotency_key=str(SAMPLE_ORDER_ID),
@@ -128,6 +130,8 @@ def _first_choice_text(
 
 
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
+    from app.services.product_order_views import prepay_timing  # import cycle
+
     order = _sample_order(producer.id)
     place = _preview_place(db, producer)
     # MEH-4034: the same flattening the sender applies (product_order_facts.wa_param)
@@ -174,6 +178,9 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
             seller,
             facts.order_facts(order, place),
             _preview_cancel(db, order),
+            # The sample has no status, so pays_all_ahead cannot be asked.
+            pay_ahead=prepay_link(producer.payment_info) is not None
+            and prepay_timing(producer.payment_info) == "advance",
         )
     )
     after = next(i for i, row in enumerate(rows) if row["kind"] == "confirmed") + 1

@@ -140,18 +140,13 @@ def cancelled_channels() -> tuple[str, ...]:
 def _confirmed_buttons(ask: _Ask) -> bt.OrderButtonTemplate:
     # Imported here: product_order_views imports product_order_state, which
     # imports the outbox.
-    from app.services.product_order_views import order_prepay_link, prepay_timing
+    from app.services.product_order_views import pays_all_ahead, prepay_timing
 
-    # A deposit is part of the sum, and this text asks for all of it.
-    ahead = (
-        prepay_timing(ask.producer.payment_info) == "advance"
-        and (
-            prepay_link(ask.producer.payment_info)
-            if ask.sample
-            else order_prepay_link(ask.producer, ask.order)
-        )
-        is not None
-    )
+    info = ask.producer.payment_info
+    if ask.sample:  # the sample has no status, so pays_all_ahead cannot be asked
+        ahead = prepay_link(info) is not None and prepay_timing(info) == "advance"
+    else:
+        ahead = pays_all_ahead(ask.producer, ask.order)
     of = bt.ProductOrderConfirmedPrepayV2 if ahead else bt.ProductOrderConfirmedV2
     return _fill_buttons(of, ask, items=_items_line(ask.order))
 

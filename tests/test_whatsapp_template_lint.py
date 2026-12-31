@@ -281,3 +281,9 @@ def test_the_same_news_about_her_own_request_passes():
         "אופן קבלה: {{3}}\nמועד: {{4}}\nנעדכן אתכם כאן כשתהיה תשובה."
     )
     assert message_problems(text, "הבקשה נשלחה", "צוות מהמקור", ("לפרטי הבקשה",)) == []
+
+
+def test_a_message_that_only_says_there_is_news_is_refused():
+    text = "פרסומת · אצל {{1}} יש עדכון חדש:\n\n{{2}}\n\nלכל הפרטים באתר:"
+    assert any("says nothing" in p for p in message_problems(text))
+    assert message_problems(text.replace("יש עדכון חדש", "השבוע")) == []

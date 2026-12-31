@@ -89,6 +89,13 @@ def _options(group: ProductOptionGroup) -> list[dict[str, Any]]:
     return list(group.options or [])
 
 
+def _picked_in_advance(option: dict[str, Any]) -> bool:
+    """Only a free option (MEH-4467). A paid one ticked before that rule reads
+    as not ticked everywhere: the dish, the owner's form, an AI assistant."""
+    paid = option.get("price_agorot") or any((option.get("size_prices") or {}).values())
+    return bool(option.get("is_default")) and not paid
+
+
 def group_dict(group: ProductOptionGroup) -> dict[str, Any]:
     """A group as a dish shows it."""
     return {
@@ -103,7 +110,7 @@ def group_dict(group: ProductOptionGroup) -> dict[str, Any]:
                 "name": o["name"],
                 "price_agorot": int(o.get("price_agorot", 0)),
                 "in_stock": bool(o.get("in_stock", True)),
-                "is_default": bool(o.get("is_default", False)),
+                "is_default": _picked_in_advance(o),
                 "size_prices": dict(o.get("size_prices") or {}),
             }
             for o in _options(group)

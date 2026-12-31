@@ -39,6 +39,7 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
+from app.services.count_start import counted  # MEH-4467
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import (  # MEH-3999
     attach_home_pickup,
@@ -278,6 +279,7 @@ def dashboard(
         .filter(
             ProducerWhatsAppClick.producer_id == producer.id,
             ProducerWhatsAppClick.clicked_at >= week_ago,
+            counted(ProducerWhatsAppClick.clicked_at),
         )
         .scalar()
         or 0
@@ -419,15 +421,16 @@ def list_my_products(
 
 @router.post("/products", response_model=OwnerProductOut, status_code=201)  # MEH-4254
 @limiter.limit("60/hour")
-def create_my_product(
+def create_my_product(  # noqa: PLR0913 — all args are FastAPI-injected
     request: Request,
     data: ProductCreate,
     background_tasks: BackgroundTasks,
+    copy_of: UUID | None = None,  # «שכפול»: her product this one starts from
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
-    return create_owner_product(db, user, data, background_tasks)
+    return create_owner_product(db, user, data, background_tasks, copy_of)
 
 
 @router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254
