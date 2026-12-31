@@ -1,0 +1,12 @@
+# Tests that may stay unrun (MEH-4467), read by scripts/ci/e2e-never-ran.mjs and pytest_never_ran.py.
+# A test that no device ran, for a reason not here, turns the run red.
+# where<TAB>spec file or *<TAB>how its reason starts<TAB>why that is right, and where it does run
+#   any | local (its own server: a PR, the merge queue) | staging (nightly, a push) | file (a spec no config loads, path under frontend/e2e) | pytest (a server test)
+any	*	in CI: nightly, one seventh of the pages a night	the slow page sweeps take turns: each page once a week, at night
+any	67-reading-progress.spec.ts	this engine draws the line	for a browser without the feature; every browser we test has it, so the test above it runs
+file	screenshots.spec.ts	takes pictures	a tool run by hand, it checks nothing
+file	mobile-audit/mobile-audit.spec.ts	takes measurements	a tool run by hand, it checks nothing
+staging	*	needs the PR run's local backend	it places orders and needs a business that takes them; every PR run and the merge queue run it on their own server
+staging	26-delivery-checker.spec.ts	no plain-nationwide producer in this environment	staging has no such business; every PR run has one
+staging	45-card-grid-equal-height.spec.ts	only 	staging can have too few products in season; every PR run has enough
+pytest	test_fuzz_schemathesis.py	MEH-780: RUN_FUZZ is not set	random requests to every address of the API: once a week, recurring-checks.yml «Random requests to the API»

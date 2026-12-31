@@ -8,7 +8,7 @@
 #           assertions). It only checks the file is somewhere a runner looks.
 # Related:  frontend/vitest.config.js (`include`), frontend/playwright.config.ts
 #           (`testDir: "./e2e"`), tests/CLAUDE.md (pytest lives at repo root).
-# History:  MEH-3714 (creation).
+# History:  MEH-3714 (creation); MEH-4467 (rule 3).
 #
 # WHY THIS EXISTS
 #   frontend/lib/utils.test.mjs and frontend/lib/producer-completeness.test.mjs
@@ -23,6 +23,10 @@
 #      folder a Playwright config collects (flows, visual, golden, mobile-audit).
 #   2. Under backend/, no test_*.py: pytest runs the repo-root
 #      tests/ only (tests/CLAUDE.md).
+#   3. Under scripts/, a *.test.mjs or test_*.py is named by a workflow or by a
+#      script in scripts/checks: no glob collects those, so each one runs only
+#      where its name is written. On 31/12/2026 five files in scripts/qa, 66
+#      tests, were named nowhere and no CI run had ever started them.
 #
 # ESCAPE HATCH
 #   A path listed in ALLOW below, with the reason next to it. Keep it empty
@@ -39,11 +43,14 @@ cd "$REPO_ROOT" || exit 1
 
 # Pre-existing specs no CI config collects (playwright.config.ts testMatch is
 # e2e/flows + e2e/visual; golden has its own). Run by hand; listed so a NEW
-# one still fails. Found by the MEH-3714 reviewer.
+# one still fails. Found by the MEH-3714 reviewer. rtl.spec.ts
+# left the list on 31/12: it moved to flows/ and runs (MEH-4467).
 ALLOW=(
-  frontend/e2e/rtl.spec.ts
   frontend/e2e/screenshots.spec.ts
 )
+
+# Every line that can start a scripts/ test, without comment lines.
+RUNNERS="$(git grep -hvE '^[[:space:]]*#' -- '.github/workflows/*.yml' 'scripts/checks/*.sh' ':!scripts/checks/test-location-guard.sh')"
 
 # Prints a reason when PATH breaks a rule, nothing when it is fine.
 classify() {
@@ -66,6 +73,11 @@ classify() {
         return 0 ;;
     esac
     echo "outside frontend/__tests__/ and frontend/e2e/ — no runner collects it"
+    return 0
+  fi
+  # A script's own test: the files that run it are read as text, comments left out.
+  if [[ "$p" == scripts/* && "$p" != scripts/checks/lib/* ]] && [[ "$(basename "$p")" =~ (\.test\.mjs|^test_.*\.py)$ ]] && [ "$p" != scripts/test_related.py ]; then
+    grep -qF -- "$(basename "$p")" <<<"$RUNNERS" || echo "no workflow and no scripts/checks/*.sh runs it — add it where its tool's other tests run"
     return 0
   fi
   # alembic/versions is excluded: a revision id can end in "_test.py".
@@ -93,6 +105,11 @@ if [ "${1:-}" = "--self-test" ]; then
   expect ok  frontend/__tests__/utils-phone-price.test.js   # real file (MEH-1909 anchor)
   expect ok  frontend/e2e/flows/05-map-navigation.spec.ts   # real file
   expect ok  frontend/lib/utils.js
+  expect bad scripts/qa/nobody-runs-me.test.mjs     # rule 3
+  expect bad scripts/ci/test_nobody_runs_me.py
+  expect ok  scripts/ci/test_stale_pr_runs.py       # real file, stale-pr-runs.yml
+  expect ok  scripts/qa/gallery-site.test.mjs       # real file, visual-review-selftest.sh
+  expect ok  scripts/test_related.py                # a tool, not a test
   expect ok  tests/test_api.py
   expect ok  backend/alembic/versions/20261111_1800_c05dbc247ca1_meh2952_mcp_reader_is_test.py
   [ "$fails" -eq 0 ] && echo "test-location-guard self-test OK" && exit 0
@@ -111,7 +128,7 @@ while IFS= read -r p; do
   [ -n "$why" ] || continue
   echo "  VIOLATION $p — $why"
   violations=$((violations + 1))
-done < <(git ls-files frontend backend)
+done < <(git ls-files frontend backend scripts)
 
 if [ "$scanned" -eq 0 ]; then
   echo "test-location-guard: git ls-files returned nothing — result void"; exit 1

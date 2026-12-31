@@ -985,6 +985,9 @@ jobs:
         run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          # As in the main job: a test that comes from its own address keeps it
+          # (_own-visitor.ts); ten repeats from one address meet the hourly limits.
+          TRUSTED_PROXY: "1"
           BACKEND_LOG: /tmp/backend.log
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
@@ -1413,6 +1416,7 @@ jobs:
           echo "ran $ran tests, $flaky passed only on the second try"
           if [ "$flaky" -gt 0 ]; then echo "::warning::$flaky example pages passed only on the second try"; fi
           if [ "$ran" -eq 0 ]; then echo "::error::no example page was opened"; code=1; fi
+          node ../scripts/ci/e2e-never-ran.mjs playwright-report/results.json local || code=1
           mkdir -p examples-report
           mv playwright-report test-results examples-report/ 2>/dev/null || true
           exit "$code"
@@ -1448,6 +1452,16 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # The tools that photograph and measure pages have tests of their own that
+      # open Chromium. Until 31/12 (MEH-4467) nothing ran them. sweep-coverage
+      # needs no browser and runs on every PR (visual-review-selftest.sh).
+      - name: The page-checking tools still work
+        if: ${{ !cancelled() && steps.example_pages.outcome != 'skipped' }}
+        timeout-minutes: 8
+        run: |
+          node --test scripts/qa/discovery-states.test.mjs scripts/qa/discovery-sweep.test.mjs \
+            scripts/qa/responsive-checks.test.mjs scripts/qa/screens.test.mjs
 
       # A skipped test reads as a pass. This job gives every one of these specs
       # what it asks for, so none may skip, and the two journeys must be there.
@@ -1621,6 +1635,8 @@ jobs:
       !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') &&
       needs.e2e.result != 'skipped' &&
       needs.e2e.result != 'cancelled'
+    outputs:
+      never_ran: ${{ steps.never-ran.outputs.never_ran }}
     # MEH-4765: the one job that writes to the PR (the QA report comment).
     permissions:
       contents: read
@@ -1715,6 +1731,40 @@ jobs:
           if [ "$STATS_FLAKY" -gt 0 ]; then
             echo "::warning::$STATS_FLAKY flaky test(s) passed only on retry — each needs a Linear card today (testing.md, MEH-2972). Names: the 'N flaky' block in each shard's log."
           fi
+
+      # MEH-4467 (Sapir 31/12/2026) — a test that no device ran, for a reason that
+      # is not on scripts/ci/e2e-may-not-run.tsv, turns the run red. 12 tests had
+      # been skipped in every run since they were written, and «N skipped» in a
+      # green run said nothing. The gate reads this step's `never_ran`.
+      - name: Every test ran on some device, or its reason is on the list
+        id: never-ran
+        if: ${{ !cancelled() && steps.coverage-floor.outcome == 'success' }}
+        working-directory: frontend
+        env:
+          WHERE: ${{ github.event_name == 'pull_request' && 'local' || 'staging' }}
+        run: |
+          node --test ../scripts/ci/__tests__/e2e-never-ran.test.mjs
+          if node ../scripts/ci/e2e-never-ran.mjs playwright-report/results.json "$WHERE" > never-ran.md; then
+            echo "never_ran=none" >> "$GITHUB_OUTPUT"
+          else
+            echo "never_ran=found" >> "$GITHUB_OUTPUT"
+            echo "::error::Tests that no device ran, or the check itself broke: see the table in this step and on the summary page."
+          fi
+          cat never-ran.md
+          cat never-ran.md >> "$GITHUB_STEP_SUMMARY"
+          grep -q "never_ran=none" "$GITHUB_OUTPUT"
+
+      # MEH-4467 — one row per shared error on the run's summary page: 74% of the
+      # failed tests of 20–31/12 sat in runs where a few causes failed many tests.
+      # Prints only; the floor step above and the gate decide red or green.
+      - name: Group the failures by cause
+        if: >-
+          !cancelled() && steps.coverage-floor.outputs.unexpected != ''
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          node --test ../scripts/ci/__tests__/e2e-failure-causes.test.mjs
+          node ../scripts/ci/e2e-failure-causes.mjs playwright-report/results.json >> "$GITHUB_STEP_SUMMARY"
 
       # MEH-4374 — off pull requests a flaky test opens a Linear card (or adds
       # a comment to its open one), due in 14 days, so the warning above never
@@ -2529,7 +2579,8 @@ jobs:
     # the staging tip. PRs are untouched. If the paths filter itself failed the
     # gate still runs, so its R_FILTER guard can go red.
     # MEH-3153: e2e-webkit-core is a leg — see its header.
-    needs: [filter, e2e, e2e-webkit-core]
+    # MEH-4467: e2e-report is read for one thing, a test that no device ran.
+    needs: [filter, e2e, e2e-webkit-core, e2e-report]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -2541,6 +2592,11 @@ jobs:
           # run it (the same three triggers as its own `if:`).
           R_WEBKIT_CORE: ${{ needs.e2e-webkit-core.result }}
           WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
+          # MEH-4467: `none` once the report looked at every test and each one ran
+          # on some device, or its reason is listed. After a green suite anything
+          # else blocks, a report that broke before it looked included.
+          R_E2E_REPORT: ${{ needs.e2e-report.result }}
+          NEVER_RAN: ${{ needs.e2e-report.outputs.never_ran }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
           # MEH-2956: the backend output only starts the suite on a PR (push
           # runs test Railway staging and ignore it, MEH-2973), so it only
@@ -2607,6 +2663,13 @@ jobs:
             check_ran "Playwright E2E (WebKit core — blocking)" "$R_WEBKIT_CORE"
           else
             check "Playwright E2E (WebKit core — blocking)" "$R_WEBKIT_CORE"
+          fi
+
+          if [ "$NEVER_RAN" = "found" ] || { [ "$R_E2E" = "success" ] && [ "$NEVER_RAN" != "none" ]; }; then
+            echo "  FAIL E2E report (merged shards): $R_E2E_REPORT, tests that ran on no device: ${NEVER_RAN:-not checked} (the table is in that job)"
+            fail=1
+          else
+            echo "  OK  E2E report (merged shards): every test ran on some device, or may not"
           fi
 
           if [ "$fail" -ne 0 ]; then
