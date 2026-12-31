@@ -310,7 +310,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     load();
     const interval = setInterval(load, 30000);
     return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one read and one 30 s poll per group buy; load is a new function each render
   }, [id]);
 
   // MEH-2453: once per business, not on the 30-second refresh above — a

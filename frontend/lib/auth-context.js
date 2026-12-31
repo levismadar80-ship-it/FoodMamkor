@@ -345,7 +345,7 @@ export function AuthProvider({ children }) {
         action: { label: tHeart("see_list"), href: "/favorites" },
       });
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the id so a profile edit does not move them again; t and tHeart are read when the answer comes
   }, [userId]);
 
   const afterLogin = async (me) => {

@@ -55,7 +55,7 @@ const ENTRY_RE = new RegExp(
 const HE_DAY_LETTERS = String.fromCharCode(0x5d0, 0x5d1, 0x5d2, 0x5d3, 0x5d4, 0x5d5, 0x5e9);
 // Geresh U+05F3, plus the typographic ’ U+2019 phone keyboards substitute for '.
 // Both sit inside a regex character class below — never add "]" or "\\" here.
-const HE_GERESH = String.fromCharCode(0x5f3, 0x2019); // eslint-disable-line no-magic-numbers
+const HE_GERESH = String.fromCharCode(0x5f3, 0x2019); // eslint-disable-line no-magic-numbers -- the two code points are the data, as HE_DAY_LETTERS above
 const HE_DAY_INDEX = Object.fromEntries([...HE_DAY_LETTERS].map((letter, i) => [letter, i]));
 const HE_DAY = `([${HE_DAY_LETTERS}])['${HE_GERESH}]?`;
 const HE_RANGE = String.raw`\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}`;

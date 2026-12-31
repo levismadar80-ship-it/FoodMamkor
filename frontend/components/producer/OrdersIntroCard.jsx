@@ -76,7 +76,7 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
     };
     // Read once: a `settings` that arrives later is the parent's first-paint
     // answer, already used by the initial state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, a later settings prop is the first-paint answer already used
   }, []);
   if (show === null) return null;
   if (!show) return <>{fallback}</>;

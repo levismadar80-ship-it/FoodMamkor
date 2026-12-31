@@ -156,7 +156,7 @@ function LoginPageBody() {
     if (q.get("reset") === "1") {
       showToast.success(t("reset_success"));
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- stable on purpose, a second identity would toast twice
 
   // MEH-1489 chunk C: an already-authenticated visitor never needs the login
   // form — bounce to the clamped ?redirect= target (falls back to "/" via the
@@ -167,7 +167,7 @@ function LoginPageBody() {
   useEffect(() => {
     // The target needs ?redirect=, so wait until the URL is read.
     if (query && !authLoading && user) router.replace(landingFor(user));
-  }, [query, authLoading, user, router]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, authLoading, user, router]); // eslint-disable-line react-hooks/exhaustive-deps -- landingFor is a new function each render; the redirect waits for query, auth and user only
 
   // MEH-2623: the submit button is never disabled for invalid input — a grey
   // button gives no reason, and Chrome hides autofilled values from JS until a

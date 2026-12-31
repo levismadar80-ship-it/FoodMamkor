@@ -239,7 +239,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
             {imageUrl && (
               /* raw img: an owner-uploaded preview that may be the local
                  /placeholder-image.png fallback; authenticated chrome, 64px. */
-              /* eslint-disable-next-line @next/next/no-img-element */
+              /* eslint-disable-next-line @next/next/no-img-element -- an owner's update photo preview Cloudinary already sized; next/image would resize it a second time */
               <img
                 src={optimizeCloudinary(imageUrl, { width: 320 })}
                 alt=""
@@ -356,7 +356,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
             {posts.map((post) => (
               <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
                 {post.image_url && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
+                  /* eslint-disable-next-line @next/next/no-img-element -- a 48 px thumbnail Cloudinary already sized; next/image would resize it a second time */
                   <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
                 )}
                 <div className="min-w-0 flex-1 basis-32">

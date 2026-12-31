@@ -86,7 +86,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
     );
     return () => stop.abort();
     // `key` stands for `images`: a new array with the same photos is not a new gallery.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- key stands for images, a new array with the same photos
   }, [seen, key, rank]);
 
   const pair = result && result.key === key ? `${images[0]}>${images[result.suggest]}` : null;
@@ -107,7 +107,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
       aria-labelledby="cover-suggestion-title"
       className="mt-4 flex gap-3 rounded-md border border-border bg-surface p-3"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a suggestion thumbnail Cloudinary already sized; next/image would resize it a second time */}
       <img
         src={optimizeCloudinary(images[result.suggest], { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
         alt={tPhoto("photo_n", { number: result.suggest + 1 })}

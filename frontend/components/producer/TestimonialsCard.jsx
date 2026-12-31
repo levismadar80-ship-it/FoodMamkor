@@ -42,7 +42,7 @@ function PraiseShot({ item, onDelete, busy }) {
   return (
     <li className="w-28 shrink-0" data-testid="testimonial-item" data-status={item.status}>
       {/* raw img: an uploaded preview that may be the local placeholder fallback (as AdminLogoField). */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- an owner's screenshot preview Cloudinary already sized; next/image would resize it a second time */}
       <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
       <p className={`text-xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
       <Button variant="text" size="sm" type="button" busy={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
