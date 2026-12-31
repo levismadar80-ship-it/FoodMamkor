@@ -237,7 +237,9 @@ def pytest_collection_modifyitems(config, items):
     # own thread, and coverage, which empties sys.modules of what was imported
     # since it last looked, took away a test file another thread was importing:
     # «KeyError» while collecting (30/12/2026).
-    if getattr(app.state, "followup_scheduler", None) and not os.environ.get("RUN_FUZZ"):
+    if getattr(app.state, "followup_scheduler", None) and not os.environ.get(
+        "RUN_FUZZ"
+    ):
         raise pytest.UsageError(
             "a test file starts the app when it is only read: move its client into a fixture"
         )
@@ -284,8 +286,8 @@ def _bootstrap_schema():
 
 @pytest.fixture(autouse=True)
 def _review_requests_at_any_hour(monkeypatch):
-    """MEH-4069: the review request leaves only between 9:00 and 20:00. The suite
-    runs at night too, so the hours are open here; the tests of the hours
+    """MEH-4069: the review request leaves only between 9:00 and 20:00, and not
+    on Shabbat. The suite runs then too, so it is open here; the tests of the hours
     themselves (test_meh4069_review_request_stop.py) set the real ones back."""
     from datetime import time
 
@@ -294,6 +296,7 @@ def _review_requests_at_any_hour(monkeypatch):
     monkeypatch.setattr(
         product_order_outbox, "REVIEW_REQUEST_HOURS", (time.min, time.max)
     )
+    monkeypatch.setattr(product_order_outbox, "REVIEW_REQUEST_RESTS", False)
 
 
 @pytest.fixture(autouse=True)

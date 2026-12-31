@@ -140,6 +140,9 @@ REVIEW_REQUEST_AFTER = timedelta(hours=24)
 # MEH-4069 (Sapir 31/12): only in these hours on the Israel clock. A business
 # that marks an order at 23:50 is not a reason for an email at 23:50.
 REVIEW_REQUEST_HOURS = (time(9), time(20))
+# From any business, like the cart reminder: nobody waits for this email
+# (Sapir 31/12/2026).
+REVIEW_REQUEST_RESTS = True
 
 # Sapir 15/12: the day-before reminder of a pickup order carries the
 # «אני מגיע/ה לאסוף» button (product_order_tomorrow_v3, submitted to Meta
@@ -180,8 +183,10 @@ def _owe(
 
 
 def _in_review_hours(at: datetime) -> datetime:
-    """`at`, or the next morning when that is at night."""
-    due = as_utc(at).astimezone(ISRAEL_TZ)
+    """`at`, or the next morning when that is at night, on Shabbat or on a
+    festival."""
+    rest_end = rest_end_if_inside(at) if REVIEW_REQUEST_RESTS else None
+    due = as_utc(rest_end or at).astimezone(ISRAEL_TZ)
     opens, closes = REVIEW_REQUEST_HOURS
     if opens <= due.time() < closes:
         return due.astimezone(timezone.utc)
@@ -943,7 +948,7 @@ def held_for_rest(db: Session, row: Any, producer: Producer, now: datetime) -> b
 
 def _held_for_the_morning(row: ProductOrderNotification, now: datetime) -> bool:
     """MEH-4069: the end of Shabbat, a retry or a day's wait can all bring the
-    review request to a late hour, so the hours are asked again here."""
+    review request to a late hour or a day of rest, so both are asked again."""
     if row.kind != "review_request":
         return False
     at = _in_review_hours(now)

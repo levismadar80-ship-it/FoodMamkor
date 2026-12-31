@@ -171,6 +171,7 @@ def _counted(db):
 def real_hours(monkeypatch):
     """conftest opens the hours for the rest of the suite."""
     monkeypatch.setattr(outbox, "REVIEW_REQUEST_HOURS", (time(9), time(20)))
+    monkeypatch.setattr(outbox, "REVIEW_REQUEST_RESTS", True)
 
 
 def _il(month, day, hour, minute=0):
@@ -188,6 +189,12 @@ def _il(month, day, hour, minute=0):
         (_il(1, 10, 3), _il(1, 11, 9)),
         # The night the clock moves forward (26/3/2027): still nine on the wall.
         (_il(3, 25, 2), _il(3, 26, 9)),
+        # Friday is open until 14:00; from there to the end of Shabbat, Sunday.
+        (_il(1, 14, 13, 59), _il(1, 15, 13, 59)),
+        (_il(1, 14, 14), _il(1, 17, 9)),
+        (_il(1, 15, 12), _il(1, 17, 9)),
+        # Pesach, Thursday 22/4/2027.
+        (_il(4, 21, 11), _il(4, 23, 9)),
     ],
 )
 def test_it_goes_out_in_the_daytime(real_hours, handed, due):
@@ -232,10 +239,13 @@ def test_one_that_comes_up_at_night_waits_for_the_morning(db, monkeypatch, real_
     assert outcome_of(db, row)[0] == "sent"
 
 
-def test_after_shabbat_it_waits_for_sunday_morning(db, monkeypatch, real_hours):
-    """The rest ends at 21:00 on Saturday, 16/1/2027."""
+@pytest.mark.parametrize("observant", [True, False])
+def test_after_shabbat_it_waits_for_sunday_morning(
+    db, monkeypatch, real_hours, observant
+):
+    """The rest ends at 21:00 on Saturday, 16/1/2027, for every business."""
     wire = Wire(monkeypatch)
-    row = _owed_at(db, _il(1, 16, 10), shabbat_observant=True)
+    row = _owed_at(db, _il(1, 16, 10), shabbat_observant=observant)
     outbox.dispatch_due(db, now=_il(1, 16, 10, 1))
     outbox.dispatch_due(db, now=_il(1, 16, 21, 1))
     assert outcome_of(db, row) == ("pending", None, 0)
