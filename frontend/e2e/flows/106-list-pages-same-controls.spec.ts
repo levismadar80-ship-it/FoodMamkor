@@ -39,6 +39,7 @@ const addressOf = (page: string) => {
 };
 
 test.beforeEach(async ({ page }, info) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gates on the Playwright project, which the product cannot move
   test.skip(info.project.name === "desktop", "the phone's places are read here; 76 reads the desktop row");
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
 });
@@ -50,11 +51,10 @@ for (const listPage of LIST_PAGES.filter(({ page }) => !(page in NOT_OPENED))) {
     await page.goto(address!);
     for (const control of LIST_CONTROLS) {
       const why = listPage.without?.[control];
-      const most = expect.soft(page.locator(AT[control]).nth(1), `${control}: there twice`);
       // A control that comes with the rows is read by its own page's test; here, never two.
       // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own table, never on what the page shows
       if (listPage.sometimes?.[control]) {
-        await most.toBeHidden();
+        await expect.soft(page.locator(AT[control]).nth(1), `${control}: there twice`).toBeHidden();
         continue;
       }
       await expect
