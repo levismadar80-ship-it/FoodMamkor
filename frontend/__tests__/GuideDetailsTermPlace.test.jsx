@@ -31,8 +31,10 @@ describe("GuideBlocks — a closed section with a term", () => {
     const control = term.href ? screen.getByTestId("term-link") : screen.getByRole("button", { hidden: true });
     expect(place).toContainElement(control);
     // The summary holds the heading's words and nothing else.
-    const summary = screen.getByText("כותרת");
+    const summary = screen.getByTestId("guide-details-summary");
     expect(summary.tagName).toBe("SUMMARY");
+    // The site's own caret, not the browser's triangle.
+    expect(summary.innerHTML).toContain("<svg");
     expect(summary).not.toContainElement(place);
     expect(summary).toHaveTextContent(/^כותרת$/);
   });

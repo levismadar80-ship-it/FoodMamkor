@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act, screen } from "@testing-library/react";
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 import Button from "@/components/ui/Button";
+import Textarea from "@/components/ui/Textarea";
 import FocusedFieldInView from "@/components/FocusedFieldInView";
 
 /**
@@ -9,13 +10,18 @@ import FocusedFieldInView from "@/components/FocusedFieldInView";
  * Safari leaves it there, and that the scroll shows it: e2e/flows/88.
  */
 const HEADER = 60;
+const BOX = <textarea key="e" data-testid="target" aria-label="a" />;
 let scrolled;
+let pageResized;
+let watching;
 
 beforeEach(() => {
   document.documentElement.style.setProperty("--chrome-top", `${HEADER}px`);
   vi.stubGlobal("requestAnimationFrame", (run) => { run(); return 0; });
+  vi.stubGlobal("ResizeObserver", class { constructor(run) { pageResized = run; } observe() { watching = true; } disconnect() { watching = false; } });
   document.elementFromPoint = vi.fn(() => null); // jsdom has no layout
   scrolled = vi.fn();
+  watching = false;
   Element.prototype.scrollIntoView = scrolled;
 });
 afterEach(() => {
@@ -46,11 +52,42 @@ describe("FocusedFieldInView", () => {
   it("moves a tall text box whose first lines are under a second bar", () => {
     render(<nav data-testid="tabs" data-top-bar="always">x</nav>);
     document.elementFromPoint.mockReturnValue(screen.getByTestId("tabs"));
-    focusAt(HEADER + 10, <textarea data-testid="target" aria-label="a" />);
+    focusAt(HEADER + 10, BOX);
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
   });
 
+  it("moves a tall text box cut at the foot of the screen, above the bar there", () => {
+    document.documentElement.style.scrollPaddingBottom = "80px";
+    focusAt(window.innerHeight - 80 - 40, BOX);
+    document.documentElement.style.scrollPaddingBottom = "";
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  // jsdom's window is 768 px high.
+  it("moves a text box whose foot is below the screen", () => {
+    focusAt(window.innerHeight - 30, <Textarea data-testid="target" aria-label="a" />);
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  it("moves a text box whose foot is under the bottom bar", () => {
+    document.documentElement.style.scrollPaddingBottom = "80px";
+    focusAt(window.innerHeight - 100, <Textarea data-testid="target" aria-label="a" />);
+    document.documentElement.style.scrollPaddingBottom = "";
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  it.each([["while it is held down", [], 0], ["once the finger is up", ["pointerup"], 1], ["once the page took the finger to scroll", ["pointercancel"], 1]])("a press on that box: %s", (_name, then, times) => {
+    render(<><FocusedFieldInView /><Textarea data-testid="target" aria-label="a" /></>);
+    const box = screen.getByTestId("target");
+    box.getBoundingClientRect = () => ({ top: window.innerHeight - 30, bottom: window.innerHeight + 14, height: 44 });
+    for (const type of ["pointerdown", ...then]) box.dispatchEvent(new Event(type, { bubbles: true }));
+    act(() => box.focus());
+    expect(scrolled).toHaveBeenCalledTimes(times);
+    box.dispatchEvent(new Event("pointerup", { bubbles: true }));
+  });
+
   it.each([
+    ["a text box that ends at the foot of the screen", window.innerHeight - 44, BOX],
     ["a field already clear of the header", HEADER, <input key="a" data-testid="target" aria-label="a" />],
     ["a button, which Safari places by itself", -12, <Button key="b" data-testid="target">a</Button>],
     ["a field in a dialog", -12, <div key="c" role="dialog"><input data-testid="target" aria-label="a" /></div>],
@@ -69,6 +106,48 @@ describe("FocusedFieldInView", () => {
     document.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     window.removeEventListener("error", failed);
     expect(failed).not.toHaveBeenCalled();
+  });
+
+  // Safari has no scroll anchoring: a part that grows above pushes the focus away.
+  describe("when the page grows above the control in focus", () => {
+    function growAround({ keyboard = true, scrolledAway = false, now = window.innerHeight + 100, markup = <Button data-testid="target">a</Button> }) {
+      render(<><FocusedFieldInView />{markup}</>);
+      const el = screen.getByTestId("target");
+      let top = 300;
+      el.getBoundingClientRect = () => ({ top, bottom: top + 44, height: 44 });
+      const matches = el.matches.bind(el);
+      el.matches = (selector) => (selector === ":focus-visible" ? keyboard : matches(selector));
+      act(() => el.focus());
+      if (scrolledAway) { top = -500; document.dispatchEvent(new Event("scroll")); }
+      top = now;
+      pageResized();
+    }
+
+    // Watching it all the time made Safari report "ResizeObserver loop" on the home page.
+    it("watches the page's height only while it keeps a control", () => {
+      render(<FocusedFieldInView />);
+      expect(watching).toBe(false);
+    });
+
+    it.each([[true, {}], [false, { keyboard: false }], [false, { scrolledAway: true }]])("watching is %s for %o", (expected, how) => {
+      growAround(how);
+      expect(watching).toBe(expected);
+    });
+
+    it("brings the control back", () => {
+      growAround({});
+      expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+    });
+
+    it.each([
+      ["a control still on screen", { now: 400 }],
+      ["a control reached by mouse or finger", { keyboard: false }],
+      ["a control the visitor scrolled away from", { scrolledAway: true }],
+      ["a control in a window", { markup: <div role="dialog"><Button data-testid="target">a</Button></div> }],
+    ])("does not move the page for %s", (_name, how) => {
+      growAround(how);
+      expect(scrolled).not.toHaveBeenCalled();
+    });
   });
 
   describe("in a row that scrolls sideways", () => {

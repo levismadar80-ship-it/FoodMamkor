@@ -81,7 +81,7 @@ describe("ProductPhotoGrid", () => {
   });
 
   it("the leading product has its label and description; the others do not", () => {
-    show({ lead: product("a", { description: "תיאור ארוך" }), eyebrow: "המוצר המוביל", products: [product("b", { description: "תיאור אחר" })] });
+    show({ lead: product("a", { description: "תיאור ארוך" }), marked: true, products: [product("b", { description: "תיאור אחר" })] });
     expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("המוצר המוביל");
     expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("תיאור ארוך");
     expect(screen.getByTestId("product-row")).not.toHaveTextContent("תיאור אחר");
@@ -112,7 +112,7 @@ describe("ProductPhotoGrid", () => {
   });
 
   it("the leading product keeps its one label", () => {
-    show({ lead: product("a"), eyebrow: "המוצר המוביל", products: [product("b")], mostOrdered: new Set(["a"]) });
+    show({ lead: product("a"), marked: true, products: [product("b")], mostOrdered: new Set(["a"]) });
     expect(screen.queryByTestId("product-most-ordered")).not.toBeInTheDocument();
   });
 

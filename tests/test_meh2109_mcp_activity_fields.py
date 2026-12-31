@@ -12,7 +12,7 @@ import pytest
 from app.models import Product
 from app.models.events import Registration
 from app.schemas.producer import ProducerUpdate
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 
 from tests.test_meh2109_mcp_activities import (
     SITE,
@@ -245,7 +245,7 @@ def test_full_or_unusable_signup_gives_no_contact(client, db):
 
 def test_course_gives_its_meetings(client, db):
     host = _host(db, _business(db, "בית ספר לאפייה", "baking-school"), "c@example.com")
-    first = utc_now().date() + timedelta(days=10)
+    first = israel_today() + timedelta(days=10)
     second = first + timedelta(days=7)
     _experience(
         db,

@@ -13,10 +13,11 @@ vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
 vi.mock("@/lib/use-search-examples", () => ({ useSearchExamples: () => [] }));
 vi.mock("@/lib/place-names-context", () => ({ useCityLabel: () => (city) => city }));
 vi.mock("@/components/HeroSearch", () => ({
-  default: ({ onSearch }) => <button type="button" onClick={() => onSearch?.("לחם מחמצת")}>חיפוש</button>,
+  default: ({ onSearch }) => <Button onClick={() => onSearch?.("לחם מחמצת")}>חיפוש</Button>,
 }));
 
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
+import Button from "@/components/ui/Button";
 
 const sendSearch = () => fireEvent.click(screen.getByText("חיפוש"));
 afterEach(() => { push.mockClear(); window.history.replaceState(null, "", "/"); });

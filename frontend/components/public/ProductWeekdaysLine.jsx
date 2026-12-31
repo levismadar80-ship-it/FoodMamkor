@@ -15,13 +15,12 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { availabilityLine } from "@/lib/product-weekdays";
 import useQuantityText from "@/lib/use-quantity-text";
+import DotFacts from "@/components/ui/DotFacts";
 
 /** @param {{ product: any, className?: string }} props */
 export default function ProductWeekdaysLine({ product, className = "text-xs text-fg-muted mt-0.5" }) {
   const t = useTranslations("product_weekdays");
   const locale = useLocale();
   const { ruleLine } = useQuantityText();
-  const line = [ruleLine(product), availabilityLine(product, t, locale)].filter(Boolean).join(" · ");
-  if (!line) return null;
-  return <p className={className} data-testid="product-weekdays-line">{line}</p>;
+  return <DotFacts className={className} data-testid="product-weekdays-line" facts={[ruleLine(product), availabilityLine(product, t, locale)]} />;
 }

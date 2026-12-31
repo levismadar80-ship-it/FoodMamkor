@@ -120,7 +120,7 @@ describe("OrderSheet with pickup points", () => {
     // Same hour at the other point: still not picked for her.
     expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(2);
     expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]")).toBeNull();
-    expect(screen.getByTestId("order-sheet-send-hint").textContent).toBe("בחרו מועד כדי לשלוח את הבקשה.");
+    expect(screen.getByTestId("order-sheet-send-hint").textContent).toBe("בחרו שעה כדי לשלוח את הבקשה.");
   });
 
   it("sends the picked point with the order", async () => {

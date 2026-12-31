@@ -17,6 +17,7 @@
  */
 
 import { Eye } from "@phosphor-icons/react";
+import Notice from "./Notice";
 
 /**
  * @param {{ className?: string, children?: import("react").ReactNode, [key: string]: any }} props
@@ -24,13 +25,8 @@ import { Eye } from "@phosphor-icons/react";
 export default function PreviewBanner({ className = "", children, ...rest }) {
   return (
     // rest first: role stays "status" whatever the caller passes
-    <p
-      {...rest}
-      role="status"
-      className={`flex items-start gap-2 bg-green-50 border border-primary/30 rounded-md px-4 py-3 text-sm text-text text-start ${className}`.trim()}
-    >
-      <Eye size={18} aria-hidden="true" className="shrink-0 mt-0.5 text-primary" />
-      <span>{children}</span>
-    </p>
+    <Notice as="p" icon={Eye} {...rest} role="status" className={className}>
+      {children}
+    </Notice>
   );
 }

@@ -62,6 +62,7 @@ describe("how many rows", () => {
     show(MANY);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("משלוח, שעות והגעה");
     expect(screen.getAllByRole("heading", { level: 3 }).slice(0, 2).map((h) => h.textContent)).toEqual(["משלוח", "איסוף עצמי"]);
+    expect(within(screen.getByTestId("info-location")).getByRole("heading", { level: 3 })).toHaveTextContent(/^מיקום$/);
     expect(screen.getByTestId("info-delivery")).toHaveTextContent("לשני יישובים");
     expect(screen.getByTestId("info-pickup")).toHaveTextContent("חינם · עתלית");
     expect(screen.getByTestId("info-hours")).toHaveTextContent("היום פתוח למבקרים 7:00–14:00");

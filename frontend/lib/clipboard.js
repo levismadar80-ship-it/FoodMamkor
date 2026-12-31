@@ -17,6 +17,7 @@
  *           ShareSiteActions) · MEH-1428 (missing rejection paths) ·
  *           MEH-3064 (shared-components research item 7, one helper).
  */
+import { currentOpener, returnFocus } from "@/lib/opener";
 
 /**
  * @param {string} value
@@ -40,7 +41,7 @@ function legacyCopy(text) {
   if (typeof document === "undefined" || !document.body) return false;
   // Give focus back afterwards: select() moves it to the textarea, and a
   // keyboard user inside a dialog would otherwise land on <body>.
-  const previous = /** @type {HTMLElement | null} */ (document.activeElement);
+  const previous = currentOpener();
   const ta = document.createElement("textarea");
   ta.value = text;
   // Off-screen and read-only: no flash and no keyboard on a phone.
@@ -57,7 +58,7 @@ function legacyCopy(text) {
     return false;
   } finally {
     document.body.removeChild(ta);
-    previous?.focus?.();
+    returnFocus(previous);
   }
 }
 

@@ -114,8 +114,9 @@ def worth_sending(n: WeeklyNumbers) -> bool:
 
 
 INSIGHTS_PATH = "/producer/dashboard/insights"
-# Products without a photo (25/12/2026, MEH-4823): the products editor.
-PRODUCTS_PATH = "/producer/dashboard/edit#profile-products"
+# Products without a photo (25/12/2026, MEH-4823): the list of them in
+# the products editor (components/dashboard/ProductPhotosPanel.jsx).
+PRODUCTS_PATH = "/producer/dashboard/edit#product-photos"
 UNSUBSCRIBE_PATH = "/unsubscribe/weekly"
 # MEH-3212: the RFC 8058 one-click target named in the List-Unsubscribe
 # header (routers/producer_me_weekly_summary.py). Reached through the

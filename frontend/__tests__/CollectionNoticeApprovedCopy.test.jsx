@@ -18,7 +18,7 @@
  * which the verbatim assertion rejects — so a green here has one cause.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -78,6 +78,7 @@ vi.mock("next/link", () => ({
 }));
 
 import ChatWidget from "@/components/ChatWidget";
+import { openSiteChat } from "@/lib/business-chat";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import ExperienceForm from "@/components/ExperienceForm";
 import EventForm from "@/components/EventForm";
@@ -206,7 +207,7 @@ describe("MEH-1981 — each of the five surfaces renders its line verbatim", () 
   it("ChatWidget names Anthropic on the line itself, under the composer", () => {
     mockMatchMedia(true);
     renderHe(<ChatWidget />);
-    fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_open_label }));
+    act(() => openSiteChat("header"));
     expectNotice("chat-collection-notice", APPROVED.chat);
   });
 

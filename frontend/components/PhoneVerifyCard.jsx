@@ -2,13 +2,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChatCircleText } from "@phosphor-icons/react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import Link from "@/components/ui/Link";
 import { localMobile } from "@/lib/phone";
@@ -30,9 +31,8 @@ import { localMobile } from "@/lib/phone";
 // MEH-4370: shared with app/[locale]/claim/ClaimPhoneCode.jsx.
 export const RESEND_COOLDOWN_SECONDS = 60;
 export const OTP_LENGTH = CODE_DIGITS;
-// MEH-2481: mirrors the server's token TTL (producer_me.py send_phone_otp,
-// `timedelta(minutes=10)`). After that the stored code is dead anyway.
-const OTP_TTL_MS = 10 * 60 * 1000;
+// MEH-2481: how long the server keeps the code; after that it is dead anyway.
+const OTP_TTL_MS = SHARED.phone_code_minutes * 60 * 1000;
 const SENT_AT_KEY = "mehamakor.otp_sent_at";
 // MEH-3302: the user flow keeps its own clock — a code sent to a business
 // number must not open the code box on the user's own card.
@@ -187,7 +187,7 @@ function CardHeading({ variant, title, description, bare, codeSent }) {
     <>
       {!bare && (
         <p className={`font-semibold text-text flex items-center gap-1.5 ${reverify ? "mb-3" : "mb-1"}`}>
-          <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
+          <WhatsappLogo size={18} className="text-primary" aria-hidden="true" />
           {userFlow ? title : ownTitle}
         </p>
       )}

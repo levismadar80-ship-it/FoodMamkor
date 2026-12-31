@@ -25,11 +25,14 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { groupBuyGoalReached } from "@/lib/group-buy-progress";
 import { showToast } from "@/lib/toast";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // The server's own ceilings (GroupBuySettingsUpdate), for a group with no cap.
 const PEOPLE_MAX = SHARED.field_range.GroupBuySettingsUpdate.outside_participants.max;
 const UNITS_MAX = SHARED.field_range.GroupBuySettingsUpdate.outside_units.max;
+
+/** The page says what these fields count once, above its cards; they are described by it. */
+export const OUTSIDE_HINT_ID = "group-buy-outside-hint";
 
 /** @param {number | null | undefined} cap @param {number | null | undefined} taken */
 const freePlaces = (cap, taken) => Math.max(0, Number(cap) - (taken ?? 0));
@@ -100,7 +103,6 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
     }
   };
 
-  const hint = `outside-hint-${gb.id}`;
   const row = "flex-wrap justify-between sm:justify-start";
   const rowLabel = "font-medium max-sm:flex-1 max-sm:basis-24";
   return (
@@ -112,7 +114,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
         max={gb.max_participants == null ? PEOPLE_MAX : freePlaces(gb.max_participants, gb.commits_count)}
         cap={gb.max_participants ?? undefined}
         onSave={(n) => save("outside_participants", n)}
-        describedBy={hint}
+        describedBy={OUTSIDE_HINT_ID}
         className={row}
         labelClassName={rowLabel}
         data-testid="group-buy-outside-people"
@@ -131,7 +133,6 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
           data-testid="group-buy-outside-units"
         />
       )}
-      <p id={hint} className="text-xs text-fg-muted">{t("outside.hint")}</p>
       {asking && <GoalDialog kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
     </div>
   );

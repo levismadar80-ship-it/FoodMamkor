@@ -44,8 +44,11 @@ const OTHER_MEANING = {
 // They still may not carry a written digit, and he and en use the same values.
 const FROM_THE_NOTICE = [
   "admin.billing.notice.",
+  "admin.billing.ready_",
   "dashboard.producer.attention.billing",
   "dashboard.producer.billing.",
+  // What taking a refund off a bill does, on the admin screen: it names no price.
+  "admin.billing.statements.accept_refund.",
   // The answer to a report on the monthly summary: it names no price.
   "error.api.billing_report_closed",
 ];

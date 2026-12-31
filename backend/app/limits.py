@@ -104,6 +104,8 @@ MAX_FAQS = 10
 # saved text, the forms only stop new typing (MEH-4014). 750 = Google Business
 # Profile's description cap. length-cap-sync-guard.sh keeps them ≤ the ceilings.
 BUSINESS_DESCRIPTION_MAX = 750
+# The largest page GET /producers returns, and its default.
+PRODUCERS_PAGE_MAX = 100
 # 80 = what the business card shows before it cuts with «…» (ProducerCard reads
 # the same number), so the owner never writes a line the card hides. Live
 # taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
@@ -278,6 +280,8 @@ OWNED_TABLE_EXEMPT = {
     "billing_statements": "written by the daily run: one row per business and finished month (uq_billing_statements_month, MEH-3180)",
     "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); an admin's lowering takes at least one agora off a total that never goes under 0; the business's route is 60/hour (MEH-3180)",
     "billing_receipts": "written only from the receipts provider's answer: one row per issued document (uq_billing_receipts_document); no route writes it (MEH-3180)",
+    "billing_account_entries": "one charge per closed month, one credit per correction and one reversal per payment (uq_billing_account_entries_source); payments only from the admin or the payment company; no route of the business writes it (MEH-3180)",
+    "billing_payment_requests": "system-written: one open bill per business (uq_billing_payment_requests_one_open), another only when the sum it owes moves (MEH-3180)",
     "billing_state_changes": "system-written: one row per change of business_billing.state (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",

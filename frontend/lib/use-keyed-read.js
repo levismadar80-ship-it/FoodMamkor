@@ -12,6 +12,7 @@
  *           a re-read after a write, where the shared SWR cache of
  *           `useUserApi` (lib/use-api.js) does not fit. Prefer `useUserApi`
  *           for a read other screens share.
+ * Also:     useOnRead tells a parent that a read has answered.
  * Returns:  { data, error, loading, setData }
  *           data    — the last successful answer; kept while a new key loads
  *                     and after a failure (the caller decides what to show).
@@ -68,4 +69,17 @@ export function useKeyedRead(key, read) {
 
   const answered = key !== null && result.key === key;
   return { data: result.data, error: answered ? result.error : null, loading: !answered, setData };
+}
+
+/**
+ * Tell the parent once a read has answered (or failed), so that it can show
+ * several reads together instead of letting each one push the next down.
+ * @param {boolean} loading
+ * @param {(() => void) | undefined} onRead
+ */
+export function useOnRead(loading, onRead) {
+  const tell = useEffectEvent(() => onRead?.());
+  useEffect(() => {
+    if (!loading) tell();
+  }, [loading]);
 }

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { axeChecks, buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, looseBetweenCardsChecks, noticeStackChecks, repeatedCardChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -41,6 +42,13 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
   test("a page wider than the screen is flagged as horizontal overflow", async ({ page }) => {
     await load(page, doc(`${CLEAN}<div style="width:3000px;height:10px;background:#2e6853"></div>`));
     const r = await screenChecks(page, "overflow");
+    expect(r.problems.join("\n")).toContain("Horizontal overflow");
+  });
+
+  test("a page a little too wide is flagged too: a phone zooms out to fit it", async ({ page }) => {
+    const width = page.viewportSize()?.width ?? 0;
+    await load(page, doc(`${CLEAN}<div style="width:${width + 200}px;height:10px;background:#2e6853"></div>`));
+    const r = await screenChecks(page, "a little overflow");
     expect(r.problems.join("\n")).toContain("Horizontal overflow");
   });
 
@@ -112,6 +120,26 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     await load(page, doc(`${CLEAN}<p>אפשר לקרוא עוד על כך <a href="#x">כאן</a> ובעמוד העזרה של האתר.</p>`));
     const r = await screenChecks(page, "inline");
     expect(r.problems).toEqual([]);
+  });
+
+  // MEH-4467: on /map axe's contrast rule crashed and the scan came back clean.
+  test("faint text on a page with a map is found, and a rule of axe that crashes is an error", async ({ page }) => {
+    const withPicture = (cls: string) =>
+      doc(`${CLEAN}<div style="position:relative;height:60px;background:#fff"><img class="${cls}" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="position:absolute;width:300px;height:60px;mix-blend-mode:plus-lighter"><p style="position:relative;z-index:1;background:#fff">words over the map</p></div><p style="background:#fff;color:#bbb">planted faint text</p>`);
+    await load(page, withPicture("leaflet-tile"));
+    expect((await axeChecks(page)).map((v) => v.id)).toContain("color-contrast");
+    await load(page, withPicture("other-picture"));
+    await expect(axeChecks(page)).rejects.toThrow("axe did not finish");
+  });
+
+  // MEH-4467: a clause of /terms is a <div> with words of its own.
+  test("a <div> holding a sentence is running text, a <div> of controls is not", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const link = `<a href="#x">כאן</a>`;
+    await load(page, doc(`${CLEAN}<div>אפשר לקרוא עוד על כך ${link} ובעמוד העזרה של האתר.</div>`));
+    expect((await screenChecks(page, "clause")).problems).toEqual([]);
+    await load(page, doc(`${CLEAN}<div>${link}</div>`));
+    expect((await screenChecks(page, "row")).problems.join("\n")).toContain("Tap target < 44px");
   });
 
   test("a hit area widened by ::before counts at its widened size", async ({ page }) => {
@@ -665,6 +693,37 @@ test.describe("repeatedFactChecks self-test (MEH-4467)", () => {
   });
 });
 
+/** Sapir 29/12, the empty cart: «אתה רואה כאן כפילויות?». */
+test.describe("repeatedCardChecks self-test (MEH-4467)", () => {
+  const card = (n: number, line = "", town = `עיר ${n}`) =>
+    `<div data-card-action-surface=""><a href="https://x.test/b${n}"><p>עסק ${n}</p><p data-card-place="">${town}</p>${line && `<p>${line}</p>`}</a></div>`;
+  const row = (title: string, cards: string[]) => `<section><h2>${title}</h2><div>${cards.join("")}</div></section>`;
+  const three = [1, 2, 3];
+  for (const [what, body, found] of [
+    ["the same businesses in two rows", row("צפית לאחרונה", three.map((n) => card(n))) + row("עוד", three.map((n) => card(n))), 3],
+    ["one business in two rows", row("צפית לאחרונה", [1, 2, 3].map((n) => card(n))) + row("עוד", [3, 4, 5].map((n) => card(n))), 1],
+    ["different businesses", row("צפית לאחרונה", three.map((n) => card(n))) + row("עוד", [4, 5, 6].map((n) => card(n))), 0],
+    ["one business on its own in a second row", row("צפית לאחרונה", three.map((n) => card(n))) + row("הכירו", [card(3)]), 1],
+    ["a shelf beside the page's own list", `<section><h2>הכול</h2><div data-card-grid="">${three.map((n) => card(n)).join("")}</div></section>` + row("עוד", three.map((n) => card(n))), 0],
+    ["a short line on every card", row("עוד", three.map((n) => card(n, "חנות"))), 1],
+    ["a line on two of three cards", row("עוד", [card(1, "חנות"), card(2, "חנות"), card(3)]), 0],
+    ["two cards are not a row", row("עוד", [card(1, "חנות"), card(2, "חנות")]), 0],
+    ["the same town", row("עוד", three.map((n) => card(n, "", "חיפה"))), 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      const r = await repeatedCardChecks(page);
+      expect(r.metrics.cards, "no card was read").toBeGreaterThan(0);
+      expect(r.out.map((f) => f.detail)).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(CLEAN + row("עוד", three.map((n) => card(n, "חנות")))));
+    expect((await screenChecks(page, "cards")).problems.join("\n")).toContain("Same line on every card");
+  });
+});
+
 /** Sapir 27/12: «למה עכשיו בעונה צמוד». */
 test.describe("headingSpaceChecks self-test", () => {
   const BAND = '<div style="background:#2e6853;height:120px"></div>';
@@ -726,5 +785,84 @@ test.describe("loneButtonPlaceChecks self-test", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await load(page, doc(card(main())));
     expect((await screenChecks(page, "lone-place")).problems.join("\n")).toContain(WIDE);
+  });
+});
+
+/** Sapir 29/12: «למה יש את הרווח הזה». */
+test.describe("emptyStripChecks self-test", () => {
+  const band = (colour = "#2e6853") => `<div style="background:${colour};color:#fff;height:120px">פס</div>`;
+  const space = (px: number, inside = "") => `<div style="height:${px}px">${inside}</div>`;
+  for (const [what, body, found] of [
+    ["48px of the page's colour between two green bands", `${band()}${space(48)}${band()}`, 1],
+    ["the same strip with a 1px marker in it", `${band()}<div aria-hidden="true" style="height:1px"></div>${space(47)}${band()}`, 1],
+    ["the bands touch", `${band()}${band()}`, 0],
+    ["a heading stands between them", `${band()}${space(80, "<h2>מפה</h2>")}${band()}`, 0],
+    ["two bands of different colours", `${band()}${space(48)}${band("#1c1a17")}`, 0],
+    ["one band and the page's end", `${band()}${space(48)}`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await emptyStripChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${band()}${space(48)}${band()}`));
+    expect((await screenChecks(page, "strip")).problems.join("\n")).toContain("Empty strip between two bands of one colour");
+  });
+});
+
+/** Sapir 30/12, the order page: «החלק הזה נראה לא קשור». */
+test.describe("looseBetweenCardsChecks self-test", () => {
+  const card = (text: string) => `<div style="background:#ffffff;border:1px solid #999999;border-radius:12px;min-height:80px;padding:16px">${text}</div>`;
+  const LOOSE = "<div><p>פרטי המוכר</p></div>";
+  for (const [what, body, found] of [
+    ["a line between two cards", `<div>${card("בית העסק")}${LOOSE}${card("עזרה")}</div>`, 1],
+    ["two loose parts in a row are two findings", `<div>${card("בית העסק")}${LOOSE}<button>לבטל</button>${card("עזרה")}</div>`, 2],
+    ["the same line inside the card", `<div>${card(`בית העסק${LOOSE}`)}${card("עזרה")}</div>`, 0],
+    ["a section with its own heading", `<div>${card("בית העסק")}<div><h2>עזרה</h2><p>כתבו לנו</p></div>${card("עזרה")}</div>`, 0],
+    ["an opening line above the first card", `<div>${LOOSE}${card("בית העסק")}${card("עזרה")}</div>`, 0],
+    ["a line after the last card", `<div>${card("בית העסק")}${card("עזרה")}${LOOSE}</div>`, 0],
+    ["a caption close under its photo", `<div>${card("תמונה")}<p style="margin:6px 0 40px">בתמונה: משק</p>${card("שאלות")}</div>`, 0],
+    ["a closed fold, too low to be a card", `<div>${card("מדריך")}<details style="border:1px solid #999999;border-radius:12px"><summary>דוגמה</summary>ריבה</details>${card("מחשבון")}</div>`, 0],
+    ["a band with its own ground", `<div>${card("קבוצה")}<div style="background:#ede4d0"><p>כמה זה עולה?</p></div>${card("שאלות")}</div>`, 0],
+    ["three columns side by side", `<div style="display:flex">${card("א")}<div>ועוד</div>${card("ב")}</div>`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await looseBetweenCardsChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<div>${card("בית העסק")}${LOOSE}${card("עזרה")}</div>`));
+    expect((await screenChecks(page, "loose")).problems.join("\n")).toContain("Loose between two cards");
+  });
+});
+
+test.describe("noticeStackChecks self-test", () => {
+  const box = (words: string, style = "", inside = "") =>
+    `<div style="background:#e8f2de;border:1px solid #9fc3b4;padding:12px;margin:0 0 16px;${style}">${words}${inside}</div>`;
+  const ACCOUNT = box("אתם מחוברים עם dana@example.com");
+  const FILLED = box("מילאנו עבורכם את פרטי העסק", "color:#2e6853");
+  for (const [what, body, found] of [
+    ["two notices 16px apart", `${ACCOUNT}${FILLED}`, 1],
+    ["one notice", ACCOUNT, 0],
+    ["two notices with a step title between them", `${ACCOUNT}<h2>פרטי העסק</h2>${FILLED}`, 0],
+    ["two notices far apart", `${ACCOUNT}<div style="height:1px;margin-top:60px"></div>${FILLED}`, 0],
+    ["a green one and a yellow one say different things", `${ACCOUNT}${box("העמוד מחכה לאישור", "background:#fdf3d8")}`, 0],
+    ["a list of three alike", `${ACCOUNT}${ACCOUNT}${ACCOUNT}`, 0],
+    ["white cards", `${box("כרטיס", "background:#ffffff")}${box("כרטיס", "background:#ffffff")}`, 0],
+    ["a box with a field in it", `${ACCOUNT}${box("עיר", "", '<input aria-label="עיר">')}`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await noticeStackChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${ACCOUNT}${FILLED}`));
+    expect((await screenChecks(page, "notices")).problems.join("\n")).toContain("Two message boxes one under the other");
   });
 });

@@ -14,6 +14,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -239,8 +240,8 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       {noResults ? (
         <p className="text-xs text-fg-muted mt-1">
           {t("no_results_prefix")}{" "}
-          <Pressable type="button" onClick={onRequestCategory} className="text-primary underline">
-            {t("no_results_cta")}
+          <Pressable type="button" onClick={onRequestCategory} className="text-primary font-semibold hover:underline">
+            <MarkedText mark="next">{t("no_results_cta")}</MarkedText>
           </Pressable>
         </p>
       ) : (

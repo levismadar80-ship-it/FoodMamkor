@@ -84,13 +84,18 @@ export function infoRowsOf(producer, today) {
   });
 }
 
-/** A row's own title. @param {InfoRowKey} key @param {Translate} t root translator */
-export function infoRowTitle(key, t) {
+/**
+ * A row's own title. `single`: the only row, so its title is the section's.
+ * Among others the place is «מיקום»: the section's title above it already says
+ * «הגעה» (MEH-4467, said twice on the live page 30/12/2026).
+ * @param {InfoRowKey} key @param {Translate} t root translator @param {boolean} [single]
+ */
+export function infoRowTitle(key, t, single = true) {
   if (key === "delivery") return t("producer.detail.tabs.delivery");
   if (key === "pickup") return t("group_buys.delivery.pickup");
   if (key === "stores") return t("partner_stores.page_heading");
   if (key === "hours") return t("producer.detail.hours.heading");
-  return t("producer.detail.sections.location");
+  return t(single ? "producer.detail.sections.location" : "map.mini.default_label");
 }
 
 /**

@@ -33,6 +33,7 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import { showErrorToast } from "@/lib/errors";
+import { currentOpener } from "@/lib/opener";
 
 /**
  * @typedef {{ title: string, body?: string, confirm: string, danger?: boolean,
@@ -90,7 +91,7 @@ export function useAskFirst() {
   const [asked, setAsked] = useState(/** @type {{ q: Question, place: Element | null } | null} */ (null));
   return {
     /** @param {Question} q */
-    ask: (q) => setAsked({ q, place: document.activeElement?.closest("section, main") ?? null }),
+    ask: (q) => setAsked({ q, place: currentOpener()?.closest("section, main") ?? null }),
     question: asked ? <AskFirstDialog asked={asked.q} place={asked.place} onClose={() => setAsked(null)} /> : null,
   };
 }

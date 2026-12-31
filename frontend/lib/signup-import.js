@@ -21,6 +21,7 @@
 import { useMemo } from "react";
 import { hash } from "@/lib/brand-seeds";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
 
 export const PENDING_KEY = "mehamakor.signup_import";
@@ -29,8 +30,8 @@ const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_ROWS = SHARED.menu_rows_max;
 // backend ProducerRegister.website max_length: a longer link (tracking
 // parameters) would refuse the whole signup over a field no step shows.
-const MAX_WEBSITE = SHARED.field_max.ProducerRegister.website;
-const MAX_NAME = SHARED.field_max.ProducerRegister.producer_name;
+const MAX_WEBSITE = FORM_SHARED.field_max.ProducerRegister.website;
+const MAX_NAME = FORM_SHARED.field_max.ProducerRegister.producer_name;
 
 /** @param {any} v  stored by an older or tampered page: only booleans and a count pass */
 const readInfoFrom = (v) =>

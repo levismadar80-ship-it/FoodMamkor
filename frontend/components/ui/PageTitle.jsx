@@ -39,18 +39,17 @@ const ROLE_CLASS = {
 // today; the field allows 200.
 export const LONG_NAME = 32;
 
-// The title's ink. Two landing families print the title in the brand green;
-// a title on the dark hub band is cream. Nothing else picks a colour.
+// The title's ink: dark on every page (Sapir 29/12/2026; the join, help and
+// guide pages were green), cream on the dark hub band. Nothing else picks one.
 const TONE_CLASS = {
   default: "text-text",
-  primary: "text-primary-dark",
   onDark: "text-background",
   // Dark on the phone's white card, cream from md, where it lies on the photo.
   onPhoto: "text-text md:text-background",
 };
 
 /**
- * @param {{ kind?: "tool" | "page" | "card" | "hero", tone?: "default" | "primary" | "onDark" | "onPhoto", className?: string, children: import("react").ReactNode, "data-testid"?: string } & Omit<import("react").HTMLAttributes<HTMLHeadingElement>, "className" | "children">} props
+ * @param {{ kind?: "tool" | "page" | "card" | "hero", tone?: "default" | "onDark" | "onPhoto", className?: string, children: import("react").ReactNode, "data-testid"?: string } & Omit<import("react").HTMLAttributes<HTMLHeadingElement>, "className" | "children">} props
  */
 export default function PageTitle({ kind = "page", tone = "default", className = "", children, ...rest }) {
   // A title can carry what someone typed (a search, a business name): one long

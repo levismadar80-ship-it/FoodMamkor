@@ -28,6 +28,7 @@ import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import KindLine from "@/components/public/KindLine";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 /**
@@ -148,10 +149,7 @@ export default function RescueOfferPage({ offerId }) {
       <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
-            <p className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
-              <ShoppingBagOpen size={12} weight="bold" aria-hidden="true" />
-              {eyebrow}
-            </p>
+            <KindLine Icon={ShoppingBagOpen} href="/rescue" data-testid="rescue-offer-kind">{eyebrow}</KindLine>
             {/* No cover → share sits on this row instead of the photo's corner. */}
             {!coverUrl && (
               <div className="ms-auto" data-testid="rescue-offer-share-inline">

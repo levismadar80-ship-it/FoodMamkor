@@ -3,6 +3,17 @@
 Sources and precedents, moved out of the rule so that it stays short. The rule
 itself is in [code-change.md](../../.claude/rules/code-change.md).
 
+## Rule 50, Sapir's words
+
+23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר», then «כן ותאמץ
+את מה שגוגל עושה». 24/12/2026, on the order for a fix: «לאמץ את השילוב של
+מיקרוסופט וגיטהאב ואת גוגל». 30/12/2026, on the `Pattern:` line, the monthly
+list of types that came back and the wider post-mortem: «מאשרת הכל».
+
+`Pattern:` is asked for and the skill mehamakor-past-bugs is not: in the trial
+of 27/12 a reviewer with the skill and one without it found the same 8 of 15
+old bugs (docs/audits/past-bugs-2026-12-27.md).
+
 ## Rule 50, «The order for a fix»
 
 Sources, read through search excerpts on 24/12: Microsoft

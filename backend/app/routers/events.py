@@ -50,6 +50,7 @@ from app.services.producer_listing import (  # MEH-2952
 )
 from app.utils.clock import israel_today
 from app.services.event_feed import build_events_calendar
+from app.services.registration_waitlist import paid_stopped  # MEH-3180
 from app.services.event_views import _serialize, _serialize_many
 from app.services.event_writes import (
     _check_owner_text,
@@ -207,7 +208,9 @@ def get_event(
         is_owner = viewer is not None and viewer.producer_id == event.producer_id
         if not (is_admin or is_owner):
             raise HTTPException(status_code=404, detail="האירוע לא נמצא")
-    return _serialize(event)
+    out = _serialize(event)
+    out.signup_closed = paid_stopped(db, event)  # MEH-3180
+    return out
 
 
 @router.post("/events", response_model=EventCreatedOut, status_code=201)

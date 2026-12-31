@@ -9,6 +9,8 @@ import { render, screen, within } from "@testing-library/react";
 // MEH-4314: the brand row reads the business name; no signed-in user here.
 vi.mock("@/lib/use-api", () => ({ useUserApi: () => ({ data: undefined }) }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
+// The print button is a client part (29/12/2026), so it reads next-intl itself.
+vi.mock("next-intl", () => ({ useTranslations: (scope) => (key) => `${scope}.${key}` }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getTranslations: async (scope) => (key) => `${scope}.${key}`,
