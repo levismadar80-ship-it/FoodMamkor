@@ -341,6 +341,7 @@ PRESSES = (
     "frontend/__tests__/AdminSettingsShowsOnce.test.jsx",
     "frontend/__tests__/GooglePlaceLink.test.jsx",
     "frontend/__tests__/SupportContactSheet.test.jsx",
+    "frontend/__tests__/ChecklistSettings.test.jsx",
 )
 # The assistant's facts name buttons in the middle of a sentence.
 NAMES_BUTTONS = "backend/app/routers/chat.py"
@@ -376,9 +377,19 @@ def quoted_names(text, names):
     )
 
 
+def try_again(text):
+    """«X. נסו שוב.»: plural, a full stop before and after; a button has none."""
+    text = text.replace("נסי שוב", "נסו שוב")
+    return re.sub(r"(?<=[^\s.,])[.,] נסו שוב$", ". נסו שוב.", text)
+
+
 def new_text(key, text, swaps):
     if key.startswith(LEGAL + SKIP):
         return text
+    return try_again(one_wording(key, text, swaps))
+
+
+def one_wording(key, text, swaps):
     if key in KEYS:
         old, new = KEYS[key]
         return new if text == old else text
@@ -407,7 +418,7 @@ def walk(node, key, swaps, changes):
 
 
 def swap_presses(root):
-    short = {**TEXTS, **dict(KEYS.values())}
+    short = {**TEXTS, **dict(KEYS.values()), "נסי שוב": "נסו שוב"}
     names = "|".join(sorted(map(re.escape, short), key=len, reverse=True))
     pressed = re.compile(rf"(?<=[\"'`/(|«^>])({names})(?=[\"'`$/|)»:<])")
     for start in PRESSES:

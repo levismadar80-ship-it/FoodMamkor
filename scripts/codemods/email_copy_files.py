@@ -29,10 +29,20 @@ from pathlib import Path
 WORD = re.compile(r"[א-ת][א-ת\"'׳״-]*")
 MIN_WORDS = 3
 ALIAS = "texts"
-# A module whose wording already has a home under another name.
-HOMES = {"auth_emails": "auth_email_copy"}
+# auth_email_copy.py has a twin in every language, name for name; these letters
+# go to owners and to the admin, in Hebrew only.
+HOMES = {"auth_emails": "auth_hebrew_only_copy"}
 SKIPPED_CALLS = {"HTTPException", "debug", "info", "warning", "error", "exception"}
 SENDERS = {"send_email", "enqueue_email", "send_email_result", "_mail"}
+# A test reads these functions' own source, so their wording stays inside:
+# the consent texts are pinned by hash (test_meh4210), and every value put into
+# the approval email's HTML must be escaped (test_meh2151). Moved, both tests
+# would stay green whatever the text says.
+KEPT = {
+    "_send_newsletter_confirm",
+    "_send_newsletter_welcome",
+    "_producer_approved_html",
+}
 PREFIXES = ("notify_", "send_", "build_", "queue_", "render_", "compose_")
 
 
@@ -53,43 +63,48 @@ def is_text(node):
     )
 
 
+def role(node, old):
+    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+        return node.targets[0].id
+    if isinstance(node, ast.AnnAssign | ast.AugAssign) and isinstance(
+        node.target, ast.Name
+    ):
+        return node.target.id
+    if isinstance(node, ast.keyword) and node.arg:
+        return node.arg
+    return old
+
+
+def not_wording(node):
+    if isinstance(node, ast.Call):
+        called = getattr(node.func, "attr", getattr(node.func, "id", ""))
+        return called in SKIPPED_CALLS
+    return isinstance(node, ast.Raise | ast.Compare | ast.Assert)
+
+
 def found_in(tree):
     """[(literal, function name, role)] of the wordings built in functions."""
     out = []
 
-    def role(node, old):
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            return node.targets[0].id
-        if isinstance(node, ast.AnnAssign | ast.AugAssign) and isinstance(
-            node.target, ast.Name
-        ):
-            return node.target.id
-        if isinstance(node, ast.keyword) and node.arg:
-            return node.arg
-        return old
+    def walk_function(node, function):
+        if function in KEPT:
+            return
+        body = node.body[1:] if ast.get_docstring(node, False) else node.body
+        for child in body:
+            walk(child, function, "")
 
     def walk(node, function, name):
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            function, name = function or node.name, ""
-            body = node.body[1:] if ast.get_docstring(node, False) else node.body
-            for child in body:
-                walk(child, function, name)
-            return
-        if isinstance(node, ast.Raise | ast.Compare | ast.Assert):
-            return
-        if isinstance(node, ast.Call):
-            called = getattr(node.func, "attr", getattr(node.func, "id", ""))
-            if called in SKIPPED_CALLS:
-                return
+            return walk_function(node, function or node.name)
+        if not_wording(node):
+            return None
         name = role(node, name)
-        if function and is_text(node):
-            if words_of(node) >= MIN_WORDS:
-                out.append((node, function, name))
-                return
-            if isinstance(node, ast.Constant):
-                return
+        if function and is_text(node) and words_of(node) >= MIN_WORDS:
+            out.append((node, function, name))
+            return None
         for child in ast.iter_child_nodes(node):
             walk(child, function, name)
+        return None
 
     walk(tree, "", "")
     return out

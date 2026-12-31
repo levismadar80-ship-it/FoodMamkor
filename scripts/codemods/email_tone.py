@@ -35,6 +35,7 @@ RULES = [
     (re.compile(r"בברכה,\\n(?=צוות מהמקור)"), ""),
     (re.compile(r'(?<=greeting_html\(")היי(?=,)'), "שלום"),
     (re.compile(r"""(?<=f')היי(?=,\\n\\nהעסק)"""), "שלום"),
+    (re.compile(r"יש ללחוץ על (?=הקישור|הכפתור)"), "לחצו על "),
     (re.compile(r"%d/%m/%Y"), "%d.%m.%Y"),
     (re.compile(r"%d/%m(?![/%])"), "%d.%m"),
     (re.compile(r'(?<=,\n        )"מהמקור - "\n        \+ (?=\()'), ""),
@@ -87,6 +88,23 @@ EXACT = {
 }
 
 
+# On top of the rules, which read these files too.
+ALSO = {
+    "tests/test_meh4189_cloudinary_usage_alert.py": [
+        ('"22/12" in body', '"22.12" in body'),
+    ],
+    "tests/test_meh3587_email_layout.py": [
+        ('"לדף של מאפיית רוח השדה"', '"לעמוד של מאפיית רוח השדה"'),
+    ],
+    # The leak scan covers the copy file too.
+    "tests/test_meh2134_approval_email_community.py": [
+        (
+            '    "backend/app/services/admin_producer_emails.py",\n    "tests/',
+            '    "backend/app/services/admin_producer_emails.py",\n'
+            '    "backend/app/services/admin_producer_emails_copy.py",\n    "tests/',
+        ),
+    ],
+}
 DOCS = {
     "docs/COPY_STYLE.md": [
         ("«השמירה לא הצליחה. נסו שוב.»", "«לא הצלחנו לשמור. נסו שוב.»"),
@@ -125,6 +143,7 @@ def main():
     check = "--check" in sys.argv
     if not check:
         swap_exact(EXACT)
+        swap_exact(ALSO)
         swap_exact(DOCS)
     changed = []
     for folder in CODE[:2] if check else CODE:
