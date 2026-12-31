@@ -508,7 +508,7 @@ class TestExploits:
             json={"name": p.name} | forged,
             headers=auth_header(admin),
         )
-        assert r.status_code in (200, 422), r.text
+        assert r.status_code == 200, r.text
         assert _snapshot(db, p) == clean
         from app.schemas.schemas import ProducerAdminUpdate
 
