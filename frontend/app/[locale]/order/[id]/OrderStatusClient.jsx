@@ -60,6 +60,7 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import { takeOrderSent } from "@/lib/order-sent-mark";
 import { playSaveBloom } from "@/lib/save-bloom";
 import useOrderLive from "@/lib/use-order-live";
+import { useNow } from "@/lib/use-israel-today";
 import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
@@ -358,7 +359,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   const tSeller = useTranslations("directory.seller");
   const locale = useLocale();
   const router = useRouter();
-  const view = statusView(order);
+  const view = statusView(order, useNow());
   const canReview = order.status === "handed" && Boolean(order.review_url);
   const reviewButton = canReview ? (
     <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
