@@ -62,6 +62,8 @@ const HE_RANGE = String.raw`\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}`;
 const HE_ENTRY_RE = new RegExp(
   String.raw`^${HE_DAY}(?:\s*[-–]\s*${HE_DAY})?\s+(${HE_RANGE}(?:\s+${HE_RANGE})*)$`,
 );
+// A day or a span with no hours: «ג׳, ה׳» before «ו׳ 07:00-13:00».
+const HE_DAYS_ONLY_RE = new RegExp(String.raw`^${HE_DAY}(?:\s*[-–]\s*${HE_DAY})?$`);
 const HE_RANGE_RE = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/g;
 const HEBREW_LETTER_RE = /[\u05D0-\u05EA]/;
 const MAX_HOUR = 24;
@@ -110,14 +112,27 @@ function parseHebrewEntry(entry, allowOvernight) {
  * wrote «א'-ה' 9:00-17:00, ו' בתיאום» must not have Friday silently shown as
  * closed. One unreadable group → null → the whole string renders as typed
  * (OpeningHours' MEH-2604 raw fallback).
+ *
+ * Days listed before one set of hours share it («ג', ה', ו' 07:00-13:00»), as in
+ * OpenStreetMap's «Tu,Th,Fr 07:00-13:00». Days left with no hours after them → null.
  */
 function parseHebrewHours(entries, allowOvernight) {
   const map = {};
+  let waiting = [];
   for (const entry of entries) {
-    const parsed = parseHebrewEntry(entry, allowOvernight);
-    if (!parsed) return null;
-    for (const i of parsed.indices) map[i] = parsed.ranges.map((r) => ({ ...r }));
+    if (HE_DAYS_ONLY_RE.test(entry)) {
+      waiting.push(entry);
+      continue;
+    }
+    const own = parseHebrewEntry(entry, allowOvernight);
+    if (!own) return null;
+    const hours = entry.match(HE_ENTRY_RE)[3];
+    const group = [...waiting.map((days) => parseHebrewEntry(`${days} ${hours}`, allowOvernight)), own];
+    if (group.includes(null)) return null; // a reversed span
+    for (const { indices, ranges } of group) for (const i of indices) map[i] = ranges.map((r) => ({ ...r }));
+    waiting = [];
   }
+  if (waiting.length > 0) return null;
   return Object.keys(map).length > 0 ? map : null;
 }
 

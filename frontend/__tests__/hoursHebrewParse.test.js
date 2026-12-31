@@ -27,6 +27,16 @@ describe("parseHours — Hebrew day letters (MEH-2803)", () => {
     });
   });
 
+  it("days listed before one set of hours share it", () => {
+    const open = r("07:00", "13:00");
+    expect(parseHours("ג', ה', ו' 07:00-13:00")).toEqual({ 2: open, 4: open, 5: open });
+    expect(parseHours("א'-ב', ד' 07:00-13:00, ו' 08:00-12:00")).toEqual({ 0: open, 1: open, 3: open, 5: r("08:00", "12:00") });
+  });
+
+  it.each(["ג', ה'", "ג' 07:00-13:00, ה'", "ג', ה' בתיאום", "ה'-ג', ו' 07:00-13:00"])("«%s» stays as typed", (raw) => {
+    expect(parseHours(raw)).toBeNull();
+  });
+
   it.each([
     ["geresh ׳", "א׳-ה׳ 09:00-17:00"],
     ["apostrophe '", "א'-ה' 09:00-17:00"],

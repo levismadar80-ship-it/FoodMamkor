@@ -81,8 +81,8 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
                 "city": city,
                 "lat": lat,
                 "lng": lng,
-                "pickup_days": ["thursday"],
-                "order_cutoff_day": "wednesday",
+                "pickup_days": ["חמישי"],
+                "order_cutoff_day": "רביעי",
                 "order_cutoff_time": "20:00",
                 "pickup_note": "איסוף ביום חמישי בין 16:00 ל-19:00.",
             }
