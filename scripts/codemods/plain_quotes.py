@@ -18,6 +18,7 @@ Safe to run again after every merge:
 from __future__ import annotations
 
 import ast
+import hashlib
 import io
 import json
 import re
@@ -162,6 +163,42 @@ def tracked(*globs: str) -> list[str]:
     return [f for f in run.stdout.split("\0") if f and f not in SKIP_FILES and f not in KEEP_TESTS]
 
 
+HE = "frontend/messages/he.json"
+CLAIMS = ROOT / "frontend/__tests__/site-claims"
+
+
+def sha12(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def move_pins() -> None:
+    """The site-claims ledger pins each text by a sha: move a pin when only its
+    marks changed. Any other change still fails SiteClaimsEnforced.test.js."""
+    now = {".".join(p): t for p, t in leaves(json.loads((ROOT / HE).read_text(encoding="utf-8")))}
+    moved: dict[tuple[str, str], str] = {}
+    # The pin was taken on this branch or on staging: read the text from both.
+    for ref in ("HEAD", "origin/staging"):
+        run = subprocess.run(["git", "show", f"{ref}:{HE}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        if run.returncode:
+            continue
+        for path, old in leaves(json.loads(run.stdout)):
+            key = ".".join(path)
+            if key in now and old != now[key] and re.sub("[«»]", '"', old) == now[key]:
+                moved[(key, sha12(old))] = sha12(now[key])
+    count = 0
+    for file in [CLAIMS / "unbacked.txt", *sorted(CLAIMS.glob("ledger*.js"))]:
+        text = new = file.read_text(encoding="utf-8")
+        for (key, old), sha in moved.items():
+            if file.suffix == ".txt":
+                new = new.replace(f"\n{key} {old}\n", f"\n{key} {sha}\n")
+            elif f'"{key}"' in new:
+                new = re.sub(rf'("{re.escape(key)}": \{{\s*sha: "){old}"', rf'\g<1>{sha}"', new)
+        if new != text:
+            count += sum(a != b for a, b in zip(text.split("\n"), new.split("\n"), strict=True))
+            file.write_text(new, encoding="utf-8")
+    print(f"moved {count} text pins")
+
+
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     left: list[str] = []
@@ -191,6 +228,7 @@ def main(argv: list[str]) -> int:
         ruff = subprocess.run(["ruff", "format", "-q", *backend], cwd=ROOT, check=False)
         if ruff.returncode:
             return 2
+        move_pins()
     if check and left:
         print("\n".join(left))
         print(f"{len(left)} texts with «». Run: python3 scripts/codemods/plain_quotes.py")

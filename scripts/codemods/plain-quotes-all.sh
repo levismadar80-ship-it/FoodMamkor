@@ -12,7 +12,6 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 export PATH="$PWD/backend/.venv/bin:$PATH"
 python3 scripts/codemods/plain_quotes.py
-python3 scripts/codemods/plain_quotes_shas.py
 python scripts/shared_constants.py
 (cd frontend && WRITE_CHAT_KNOWLEDGE=1 npx vitest run __tests__/ChatFaqSync.test.js __tests__/ChatKnowledgeSync.test.js)
 bash scripts/checks/openapi-codegen-drift-guard.sh --write
