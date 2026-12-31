@@ -93,6 +93,7 @@ from app.services.auth_notifications import (
 from app.services.claim_phone_code import (  # MEH-4370
     CODES_PER_DAY,
     PHONE_CODE_DAILY_CAP,
+    PHONE_CODE_WRONG,
     codes_sent_today,
     issue_claim_code,
     phone_hint,
@@ -354,9 +355,6 @@ def preview_claim(
 
 
 # MEH-4370: codes + the he.json words (error.api.<code>, MEH-1943).
-_PHONE_CODE_WRONG = api_error_detail(
-    "claim_phone_code_wrong", "קוד שגוי או שפג תוקפו. נסו שוב."
-)
 _PHONE_CODE_NEEDED = api_error_detail(
     "claim_phone_code_needed", "הזינו את הקוד שקיבלתם בוואטסאפ."
 )
@@ -388,7 +386,7 @@ def _require_phone_code(
     if not code:
         raise HTTPException(status_code=422, detail=_PHONE_CODE_NEEDED)
     if not spend_claim_code(db, producer, code):
-        raise HTTPException(status_code=422, detail=_PHONE_CODE_WRONG)
+        raise HTTPException(status_code=422, detail=PHONE_CODE_WRONG)
     producer.phone_verified = True  # type: ignore[assignment]
     keep_proved_phone(db, user, canonical_il_msisdn(str(producer.phone)))
 

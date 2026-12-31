@@ -71,6 +71,10 @@ BUYER_ROUTES: dict[tuple[str, str], str] = {
         "POST",
         "/producers/{producer_id}/ownership-request",
     ): "a request to the admin; only a business with no owner",  # MEH-4590
+    (
+        "POST",
+        "/producers/{producer_id}/ownership-request/code",
+    ): "proves the saved phone; only a business with no owner",
     ("POST", "/producers/{producer_id}/view"): "analytics beacon",
     ("POST", "/producers/{producer_id}/whatsapp-click"): "analytics beacon",
     ("POST", "/producers/{producer_id}/contact-click"): "analytics beacon",

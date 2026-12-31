@@ -187,7 +187,9 @@ def detail_payload(
     ]
     result.posts = public_posts(db, producer.id)  # MEH-4569
     result.faqs = faqs_of(db, producer.id)  # MEH-3506
-    result.can_request_ownership = can_request_ownership(db, producer)  # MEH-4590
+    result.can_request_ownership = can_request_ownership(  # MEH-4590
+        db, producer, viewer
+    )
     if kashrut_gated(producer):  # MEH-2572: both were set after the schema's gate
         hide_kashrut_claims(result)
     return result

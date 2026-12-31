@@ -87,3 +87,4 @@ window	components/dashboard/ProductSaleField	look	2	unchecked
 window	components/dashboard/orders/OrderEditDialog	look	2	unchecked					
 window	components/dashboard/orders/OrderLate	look	2	unchecked					
 window	components/OwnershipRequestModal	look	2	unchecked					
+window	components/OwnershipCodeStep	look	2	unchecked					

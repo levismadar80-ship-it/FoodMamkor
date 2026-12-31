@@ -43,6 +43,10 @@ REVISION = "b8cb5480552f"
 INCLUDE_TEST_ALLOWED: frozenset[str] = frozenset(
     {
         "backend/app/services/product_order_menu.py",
+        # MEH-4590 (Sapir's card, 31/12/2026: «רק בניסיון, על חנות בדיקה»): asking
+        # for a test shop, for a signed-in admin only (the same is_test_run).
+        # tests/test_meh4590_ownership_handover.py holds both sides.
+        "backend/app/services/access_request.py",
     }
 )
 

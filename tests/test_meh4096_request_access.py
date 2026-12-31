@@ -375,7 +375,7 @@ def test_page_request_tells_the_admin_whom_to_contact(client, db, outbox, monkey
     db.commit()
     assert _offers_link(client, biz) is True
     r = _ask_from_page(client, biz)
-    assert r.json() == {"sent": True}  # never the saved phone or email
+    assert r.json() == {"sent": True, "next": None}  # never the saved phone or email
     [(to, _subject, body, _tc)] = outbox
     assert to == "admin@example.com"
     assert body.startswith("בחנות של מאפיית הדגמה ביקשו לנהל אותה.")
@@ -392,7 +392,7 @@ def test_an_owned_page_offers_nothing_and_mails_no_one(client, db, outbox, monke
     owner.producer_id = biz.id
     db.commit()
     assert _offers_link(client, biz) is False
-    assert _ask_from_page(client, biz).json() == {"sent": False}
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
     assert outbox == []
 
 
@@ -400,7 +400,7 @@ def test_no_saved_contact_offers_nothing(client, db, outbox, monkeypatch):
     """The window promises to write to the saved phone or email."""
     biz = _live(db, monkeypatch, contact=False)
     assert _offers_link(client, biz) is False
-    assert _ask_from_page(client, biz).json() == {"sent": False}
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
     assert outbox == []
 
 
@@ -413,7 +413,10 @@ def test_a_page_that_is_not_public_is_refused(client, db, outbox, monkeypatch, c
         setattr(biz, field, value)
     db.commit()
     admin = make_user(db, email="boss@example.com", role="admin")
-    assert _offers_link(client, biz, auth_header(admin)) is False
+    # The trial of the automatic way runs on a test shop, for an admin.
+    assert _offers_link(client, biz, auth_header(admin)) is (
+        change == {"is_test": True}
+    )
     assert _ask_from_page(client, biz).status_code == 404
     assert outbox == []
 
@@ -423,7 +426,7 @@ def test_the_page_and_the_sign_up_share_one_daily_cap(client, db, outbox, monkey
     match = signup_match(db, PHONE, None)
     for i in range(access_request.PER_BUSINESS_PER_DAY):
         access_request.request_access(db, match, name="פלונית", email=f"a{i}@x.co")
-    assert _ask_from_page(client, biz).json() == {"sent": False}
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
     assert len(outbox) == access_request.PER_BUSINESS_PER_DAY
 
 

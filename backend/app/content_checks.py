@@ -664,6 +664,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/{producer_id}/ownership-request": (
         d("admin_review", "name", "an access request reaches only the admin"),
     ),
+    "POST /producers/{producer_id}/ownership-request/code": (
+        d("not_content", "name", PERSON_NAME),
+    ),
     "POST /auth/logout-all-devices": (
         d(
             "not_content",
