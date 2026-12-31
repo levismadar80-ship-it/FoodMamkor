@@ -166,6 +166,19 @@ def test_replacing_destroys_the_old_image(client, db, monkeypatch):
     assert destroyed[0][1].get("db") is not None
 
 
+def test_a_first_image_destroys_nothing(client, db, monkeypatch):
+    import app.cloudinary_utils as cu
+
+    destroyed = []
+    monkeypatch.setattr(
+        cu, "destroy_image", lambda url, **kw: destroyed.append(url) or True
+    )
+    p = _product(db, make_producer(db))
+    resp = client.post(_url(p.id), files=_jpg(), headers=auth_header(_admin(db)))
+    assert resp.status_code == 200, resp.text
+    assert destroyed == []
+
+
 def test_the_upload_leaves_one_admin_audit_row_on_the_product(client, db):
     admin = _admin(db)
     p = _product(db, make_producer(db))

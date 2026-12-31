@@ -20,7 +20,7 @@ import resend.http_client_requests as resend_http
 from app.config import settings
 from app.services import newsletter_sync
 from app.services.email import send_email
-from app.services.resend_client import RESEND_TIMEOUT_SECONDS
+from app.services.resend_client import RESEND_TIMEOUT_SECONDS, configure_resend
 
 
 class _Resp:
@@ -88,3 +88,15 @@ def test_stub_resend_module_without_client_names_still_sends(monkeypatch):
 
     assert len(sent) == 1, "the stub's send was never called"
     assert stub.api_key == "re_test_key"
+
+
+def test_a_client_someone_else_installed_is_left_alone(wire, monkeypatch):
+    """Only the SDK's own stock client is replaced, never a subclass."""
+
+    class OwnClient(resend.RequestsClient):
+        pass
+
+    own = OwnClient(timeout=30)
+    monkeypatch.setattr(resend, "default_http_client", own)
+    configure_resend("re_test_key")
+    assert resend.default_http_client is own

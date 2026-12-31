@@ -185,3 +185,19 @@ class TestTheInvariantItselfIsUnchanged:
         # able to turn this into a 400 without a test going red.
         detail = _seed_then_collide(client, db, existing=[{"label": "סניף א"}])
         assert detail["code"] == SAME_CITY_NEEDS_LABEL_CODE
+
+    def test_a_location_does_not_collide_with_itself(self, client, db):
+        """Saving the only, unlabelled branch again must not ask for a label."""
+        user, _ = _producer_user(db)
+        created = client.post(
+            "/producers/me/locations",
+            json=_base_location(),
+            headers=auth_header(user),
+        )
+        assert created.status_code == 201, created.text
+        saved = client.put(
+            f"/producers/me/locations/{created.json()['id']}",
+            json=_base_location(),
+            headers=auth_header(user),
+        )
+        assert saved.status_code == 200, saved.text
