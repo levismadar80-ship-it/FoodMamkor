@@ -150,7 +150,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             <SeedMark size={76} />
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/events" className="text-primary hover:underline">
+          <Link href="/events" className="tap-area text-primary hover:underline">
             {t("back_to_all")}
           </Link>
         </div>

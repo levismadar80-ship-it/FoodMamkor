@@ -106,7 +106,7 @@ export default function RescueOfferPage({ offerId }) {
     return (
       <Shell t={t}>
         <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-offer-load-error" />
-        <Link href="/rescue" className="mt-2 inline-block text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
+        <Link href="/rescue" className="mt-2 inline-flex min-h-touch items-center text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
       </Shell>
     );
   }

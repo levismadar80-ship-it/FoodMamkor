@@ -59,6 +59,21 @@ describe("small controls get a 44px hit area", () => {
   });
 });
 
+// MEH-4467 (31/12): a link alone on its line, 17-20 px tall. The source does not
+// say whether a link stands alone or inside a sentence, so these are named; the
+// size on a phone is measured by e2e/_screen-checks.mjs.
+describe("a text link alone on its line has a 44px hit area", () => {
+  it.each([
+    ["app/[locale]/home/HomeOrderAgain.jsx", /const LINK = "([^"]+)"/],
+    ["app/[locale]/events/[id]/EventDetailClient.jsx", /<Link href="\/events" className="([^"]+)"/],
+    ["app/[locale]/experiences/[id]/ExperienceDetailClient.jsx", /<Link href="\/experiences" className="([^"]+)"/],
+    ["app/[locale]/rescue/[offerId]/RescueOfferAction.jsx", /<Link href="\/rescue" className="([^"]+)">\{t/],
+    ["app/[locale]/rescue/[offerId]/RescueOfferPage.jsx", /<Link href="\/rescue" className="([^"]+)"/],
+  ])("%s", (file, link) => {
+    expect(read(file).match(link)[1]).toMatch(/(^|\s)(tap-area|min-h-touch)(\s|$)/);
+  });
+});
+
 // MEH-4467 (31/12): «מה הסימונים אומרים?» in the product editor was 140×20 px on
 // a phone, and nine more text buttons were as small, each in a state no page
 // sweep opened. Reads only a className written as plain text.

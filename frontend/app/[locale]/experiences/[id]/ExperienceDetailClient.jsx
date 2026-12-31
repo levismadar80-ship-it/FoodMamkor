@@ -195,7 +195,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <SeedMark size={76} />
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/experiences" className="text-primary hover:underline">
+          <Link href="/experiences" className="tap-area text-primary hover:underline">
             {t("back_to_all")}
           </Link>
         </div>
