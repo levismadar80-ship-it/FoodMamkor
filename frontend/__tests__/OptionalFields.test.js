@@ -22,7 +22,6 @@ const EXEMPT = {
   'app/[locale]/recommend/RecommendClient.jsx t("field_phone_label")': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx t("field_website_label")': "one of three is needed, and the group says so",
   'components/ExperienceForm.jsx t("is_recurring")': "no visible label",
-  'components/dashboard/orders/OrderDialogs.jsx t("decline_title")': "a choice already made",
   'components/dashboard/orders/ShippingSettings.jsx t("shipping_transit")': "a choice already made («לא להציג»)",
 };
 

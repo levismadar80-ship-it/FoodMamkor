@@ -10229,6 +10229,7 @@
           "propose_same_slot": "Keep the slot",
           "slots_failed": "We couldn't load the times",
           "propose_total": "New amount for the products, without delivery (optional)",
+          "propose_total_only": "New amount for the products, without delivery",
           "propose_note": "What changed, in your words",
           "propose_needs_change": "Choose another slot or a new amount",
           "pickup_code": "The code on the customer's order page (optional)",

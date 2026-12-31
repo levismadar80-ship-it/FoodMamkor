@@ -90,14 +90,18 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
       <form onSubmit={send} noValidate>
         <Heading level={3} size={4} id={titleId}>{title}</Heading>
         <p className="mt-2 text-sm text-text">{body}</p>
-        {field}
-        <Textarea
-          className="mt-4 resize-none"
-          label={textLabel}
-          value={text}
-          maxLength={maxLength}
-          onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => setText(e.target.value)}
-        />
+        {field && <div className="mt-4">{field}</div>}
+        {/* The gap sits on a box round the field: a margin in its className
+            lands on the control and parts it from its own label. */}
+        <div className="mt-4">
+          <Textarea
+            className="resize-none"
+            label={textLabel}
+            value={text}
+            maxLength={maxLength}
+            onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => setText(e.target.value)}
+          />
+        </div>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <ActionRow className="mt-5">
           <Button type="submit" loading={sending}>{confirm}</Button>
@@ -191,7 +195,6 @@ function StatementCard({ statement, onDone }) {
           maxLength={SHARED.field_max.AdminBillingLowerIn.reason}
           field={
             <Input
-              className="mt-4"
               type="number"
               inputMode="decimal"
               min={1 / AGOROT_PER_SHEKEL}
@@ -265,14 +268,15 @@ export default function BillingStatementsAdmin({ months }) {
       {!data && !error && <SkeletonRows count={1} rowClassName="" />}
       {!data && failed}
       <SectionHeading size="tool" className="mb-3 mt-8">{t("title")}</SectionHeading>
-      <Select
-        className="mb-3"
-        label={t("month")}
-        value={month}
-        onChange={(/** @type {import("react").ChangeEvent<HTMLSelectElement>} */ e) => setMonth(e.target.value)}
-      >
-        {months.map((label) => <option key={label} value={label}>{monthName(label, locale)}</option>)}
-      </Select>
+      <div className="mb-3">
+        <Select
+          label={t("month")}
+          value={month}
+          onChange={(/** @type {import("react").ChangeEvent<HTMLSelectElement>} */ e) => setMonth(e.target.value)}
+        >
+          {months.map((label) => <option key={label} value={label}>{monthName(label, locale)}</option>)}
+        </Select>
+      </div>
       {data && failed}
       {!error && data?.month === month && <Statements statements={data.statements} onDone={again} />}
       {!error && data?.month !== month && (

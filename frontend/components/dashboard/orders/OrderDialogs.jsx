@@ -154,8 +154,9 @@ export function DeclineDialog({ order, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+      {/* The title above is the question; a label would say it twice. */}
       <Select
-        label={t("decline_title")}
+        aria-labelledby="order-decline-dialog"
         value={reason}
         onChange={(/** @type {any} */ e) => {
           setText({ reason: e.target.value, other });
@@ -227,9 +228,14 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   // MEH-4467: its delivery has no fee of its own, so the price is all she pays.
   const customPrice = order.fulfilment === "delivery" ? "price_total_delivery" : "price_total";
   const sameKind = (slots ?? []).filter((item) => item.fulfilment === order.fulfilment);
+  // MEH-4821: no other time is open, so a new sum is all there is to propose:
+  // no list that holds only «no change», and the sum is not «optional».
+  const sumOnly = custom || (slots !== null && sameKind.length === 0);
+  const proposeTotal = sumOnly ? "propose_total_only" : "propose_total";
+  const totalLabel = custom ? customPrice : proposeTotal;
   const submit = () => {
     const agorot = agorotFromInput(total);
-    if (custom && !(agorot > 0)) return setLocal(t("price_needed"));
+    if (sumOnly && !(agorot > 0)) return setLocal(t("price_needed"));
     if (!slot && agorot === null) return setLocal(t("propose_needs_change"));
     // MEH-4467: a sum that cannot be read is said, never sent as «no new sum».
     if (Number.isNaN(agorot)) return setLocal(tPayments("amount_invalid"));
@@ -242,11 +248,11 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
       <RequiredNote />
       {!custom && (slots === null
         ? <ListLoadError inline message={t("slots_failed")} onRetry={readSlots} testId="order-propose-slots-error" />
-        : <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
+        : sameKind.length > 0 && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
       {dayOrder && (
         <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-propose-handover-time" />
       )}
-      <Input label={t(custom ? customPrice : "propose_total")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={custom}
+      <Input label={t(totalLabel)} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={sumOnly}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
       <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>

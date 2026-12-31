@@ -122,18 +122,20 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
           <BookingName row={row} />, {formatDate(row.counted_at, locale, "dateTime")}, {formatAgorot(row.value_agorot)}
         </p>
         <p className="mt-2 text-sm text-text">{t("report_body")}</p>
-        <Textarea
-          className="mt-4 resize-none"
-          label={t("reason")}
-          helperText={t("reason_hint")}
-          error={missing ? t("reason_missing") : undefined}
-          value={reason}
-          maxLength={SHARED.field_max.BillingReportIn.reason}
-          onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => {
-            setReason(e.target.value);
-            setMissing(false);
-          }}
-        />
+        <div className="mt-4">
+          <Textarea
+            className="resize-none"
+            label={t("reason")}
+            helperText={t("reason_hint")}
+            error={missing ? t("reason_missing") : undefined}
+            value={reason}
+            maxLength={SHARED.field_max.BillingReportIn.reason}
+            onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => {
+              setReason(e.target.value);
+              setMissing(false);
+            }}
+          />
+        </div>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <ActionRow className="mt-5">
           <Button type="submit" loading={sending}>{t("report_send")}</Button>
