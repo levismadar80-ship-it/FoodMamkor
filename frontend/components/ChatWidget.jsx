@@ -202,6 +202,7 @@ export default function ChatWidget({ launcher = true } = {}) {
 
   const handleOpen = () => {
     trackEvent("assistant_opened", { from: "corner", about: "site" });
+    if (document.activeElement instanceof HTMLElement) returnFocusRef.current = document.activeElement;
     setOpen(true);
   };
 

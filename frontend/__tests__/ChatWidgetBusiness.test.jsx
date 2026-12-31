@@ -317,6 +317,20 @@ it("the site chat (with a launcher) still sends no producer_id", async () => {
   expect(post.mock.calls[0][1]).not.toHaveProperty("producer_id");
 });
 
+// MEH-4821: only the page's own buttons were noted; Escape after the corner
+// button left the focus on <body>, at the top of the page.
+it("Escape returns focus to the corner button that opened the chat", () => {
+  mockMatchMedia(true);
+  renderPage({});
+  const launcher = screen.getByTestId("chat-launcher");
+  launcher.focus();
+  fireEvent.click(launcher);
+  screen.getByLabelText(he.chat.input_label).focus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByTestId("chat-launcher")).toHaveFocus();
+});
+
 describe("where the page's button is not shown", () => {
   const withIntl = (ui) => <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{ui}</NextIntlClientProvider>;
 
