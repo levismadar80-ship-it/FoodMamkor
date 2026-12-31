@@ -54,7 +54,8 @@ function ProducerMiniCard({ producer }) {
         </span>
       </div>
       <div className="px-2 py-1.5">
-        <p className="text-xs font-semibold text-text truncate own-direction">{producer.name}</p>
+        {/* Whole, on as many lines as it needs: a finger has no hover to read the rest. */}
+        <p className="text-xs font-semibold text-text [overflow-wrap:anywhere] own-direction">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
         <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
