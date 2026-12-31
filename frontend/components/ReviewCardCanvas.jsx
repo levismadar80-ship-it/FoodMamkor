@@ -52,6 +52,7 @@ import {
   wrapText,
 } from "@/components/StoryCardCanvas";
 import useCopied from "@/lib/use-copied";
+import { saveCanvasImage } from "@/lib/canvas-image";
 import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
 import ActionRow from "@/components/ui/ActionRow";
@@ -360,12 +361,10 @@ export default function ReviewCardCanvas({ producer }) {
       .catch(() => setRendered(false));
   }, [producerName, review, t]);
 
+  // MEH-4821: on a phone the share sheet (Photos, Instagram), else a download.
   const download = () => {
     if (!canvasRef.current) return;
-    const link = document.createElement("a");
-    link.download = `${producer?.slug || producerId}-review-card.jpg`;
-    link.href = canvasRef.current.toDataURL("image/jpeg", JPEG_QUALITY);
-    link.click();
+    saveCanvasImage(canvasRef.current, { filename: `${producer?.slug || producerId}-review-card.jpg`, quality: JPEG_QUALITY });
   };
 
   const copyCaption = useCallback(() => {

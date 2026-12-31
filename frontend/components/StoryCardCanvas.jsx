@@ -54,15 +54,17 @@ import rubikLatinUrl from "@/app/fonts/rubik-latin.woff2";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import useCopied from "@/lib/use-copied";
+import { saveCanvasImage } from "@/lib/canvas-image";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import CaptionPreview from "@/components/producer/CaptionPreview";
 import ListLoadError from "@/components/ui/ListLoadError";
-import { downloadPicture, sharePicture } from "@/lib/share-picture";
+import { sharePicture } from "@/lib/share-picture";
 
 const W = 1080;
 const H = 1920;
+const STORY_JPEG_QUALITY = 0.92;
 // Bare host for the caption (SITE_URL is the full https:// origin).
 const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 
@@ -441,7 +443,11 @@ export default function StoryCardCanvas({ producer, mode = "admin", draw = drawC
   }, [onClose]);
 
   const fileName = `${producer.slug || producer.id}-story-card`;
-  const download = () => downloadPicture(canvasRef.current, fileName);
+  // MEH-4821: on a phone the share sheet (Photos, Instagram), else a download.
+  const download = () => {
+    if (!canvasRef.current) return;
+    saveCanvasImage(canvasRef.current, { filename: `${fileName}.jpg`, quality: STORY_JPEG_QUALITY });
+  };
 
   const uploadToCloudinary = async () => {
     if (!canvasRef.current) return;

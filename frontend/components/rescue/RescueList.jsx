@@ -156,8 +156,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const pickedTypes = new Set([...filters].filter((key) => BAG_TYPE_KEYS.includes(key)));
   const sheetFilters = new Set([...filters].filter((key) => !pickedTypes.has(key)));
   const setSheetFilters = (/** @type {Set<string>} */ next) => setFilters(new Set([...pickedTypes, ...next]));
-  // From lg the sort is on the row, so a panel with no day, hour or diet to offer
-  // would be empty, and there is no «סינון».
+  // A panel with no day, hour or diet to offer, and no sort (from lg it is on the
+  // row), would be empty, and there is no «סינון».
   const isDesktop = useMediaQuery("(min-width: 1024px)") === true;
   // The panel counts what it holds: from lg not the sort.
   const selectedCount = sheetFilters.size + Number(!isDesktop && order !== "time");
@@ -166,13 +166,14 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     route: "/rescue",
     ...searchPanelFor(offers === null || offers.length > 0),
     enabled: !limit,
-    filters: !isDesktop || offers === null || failed || held.days.length + held.hours.length + held.diets.length > 0,
+    filters: offers === null || failed || (!isDesktop && sortable) || held.days.length + held.hours.length + held.diets.length > 0,
     filterLabel: tSheet("title"),
     scopeLabel: cityLabel(committedCity),
     locationLabel: cityLabel(committedCity) || null,
     onLocation: () => setLocationOpen(true),
-    // «סינון» stays also for 0 or 1 bag: the header reserves this slot on
-    // /rescue, so a button that came and went with the list would jump.
+    // 0 or 1 bag on a phone: no button, but its place stays, so the header does
+    // not move when the list arrives.
+    keepFilterSlot: !isDesktop,
     count: selectedCount,
   });
 
@@ -248,7 +249,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       )}
       {unified && panelOpen && (
         <RescueFilterSheet
-          counts={counts ?? {}}
+          counts={counts}
           active={withFilters ? sheetFilters : new Set()}
           resultCount={offers === null || failed ? null : shown?.length ?? 0}
           onChange={setSheetFilters}
