@@ -6,8 +6,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
-import he from "@/messages/he.json";
-import en from "@/messages/en.json";
 import { errorMessage, refusalText } from "@/lib/errors";
 
 const ROOT = join(__dirname, "..");
@@ -51,11 +49,5 @@ describe("too many tries", () => {
     const t = Object.assign((key) => `said ${key}`, { has: () => true });
     const err = { response: { status: 429, data: { detail: { code: "rate_limited_day", message: "מחר", params: {} } } } };
     expect(errorMessage(err, t)).toBe("said api.rate_limited_day");
-  });
-
-  it("the form and the shared error text say the same words", () => {
-    for (const messages of [he, en]) {
-      expect(messages.error.api.rate_limited).toBe(messages.error.mapper.rate_limited);
-    }
   });
 });

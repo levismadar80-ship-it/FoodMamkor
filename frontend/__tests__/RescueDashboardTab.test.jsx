@@ -871,7 +871,7 @@ describe("MEH-2730 each message sits next to what caused it", () => {
   // (error.mapper.*), never whatever text the server or a proxy sent.
   for (const [label, err, key] of [
     ["an expired session (401)", { response: { status: 401, data: { detail: "Not authenticated" } } }, "error.mapper.unauthorized"],
-    ["too many attempts (429)", { response: { status: 429, data: { detail: "Rate limit exceeded: 5 per 1 minute" } } }, "error.mapper.rate_limited"],
+    ["too many attempts (429)", { response: { status: 429, data: { detail: "Rate limit exceeded: 5 per 1 minute" } } }, "error.api.rate_limited"],
     ["no response at all (network)", { message: "Network Error" }, "error.mapper.network"],
     ["a plain thrown Error (no response)", new Error("x"), "error.mapper.network"],
   ]) {

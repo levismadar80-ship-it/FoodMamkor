@@ -356,7 +356,7 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
 
   if (kind === "auth") return t("mapper.unauthorized");
   // A coded 429 names the real wait: minutes, an hour or a day.
-  if (kind === "rate_limit") return (detail?.code && detailToMessage(detail, resolveCode)) || t("mapper.rate_limited");
+  if (kind === "rate_limit") return (detail?.code && detailToMessage(detail, resolveCode)) || t("api.rate_limited");
   if (kind === "server") {
     return answerSentence(err, t, resolveCode);
   }
