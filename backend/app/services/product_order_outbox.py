@@ -66,6 +66,7 @@ from app.services.email_quota_wait import hold_order_email
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import (
+    held_for_night,
     business_news,
     change_reminder_at,
     still_relevant,
@@ -1191,7 +1192,7 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
     if not still_relevant(row, order, now):
         _finish(row, "not_relevant", now)
         return
-    if held_for_rest(db, row, producer, now):
+    if held_for_rest(db, row, producer, now) or held_for_night(row, now):
         return
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)

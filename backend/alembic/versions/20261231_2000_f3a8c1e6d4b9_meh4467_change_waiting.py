@@ -11,9 +11,10 @@ Expand-only (ADR-007): a wider CHECK that every existing row still meets; no
 row is changed. During the deploy overlap the older dispatcher does not know
 the kind and closes such a row as `failed`.
 
-Downgrade puts the narrower CHECK back as NOT VALID, then validates it when no
-row of the new kind is stored. Where one is, it stays as a record and only new
-ones are refused.
+Downgrade closes the reminders that still wait, then puts the narrower CHECK
+back as NOT VALID and validates it when no row of the new kind is stored. NOT
+VALID still checks every UPDATE, so a waiting row the dispatcher could not
+close would come up first on every round and hold back the messages after it.
 
 # DO NOT edit KINDS here without PRODUCT_ORDER_NOTICE_KINDS in
 #        app/models/product_orders.py: tests/test_meh3296_order_notifications.py
@@ -71,6 +72,13 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.get_bind().execute(
+        sa.text(
+            f"UPDATE {TABLE} SET outcome = 'skipped', last_error = 'rolled_back' "
+            "WHERE kind = :kind AND outcome = 'pending'"
+        ),
+        {"kind": ADDED},
+    )
     op.drop_constraint(NAME, TABLE, type_="check")
     op.create_check_constraint(
         NAME,

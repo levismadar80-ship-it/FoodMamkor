@@ -10,14 +10,20 @@ Related:  backend/app/services/product_order_whatsapp_buttons.py,
 History:  MEH-4467 (creation)
 """
 
+import importlib.util
 import inspect
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import text
 
 from app.config import settings
+from app.database import engine
 from app.models.catalog import ProducerLocation
 from app.models.product_orders import (
     ProductOrderEvent,
@@ -26,6 +32,7 @@ from app.models.product_orders import (
 )
 from app.services import order_destination_outbox as copies
 from app.services import product_order_customer_messages as preview
+from app.services import product_order_news as news
 from app.services import product_order_outbox as outbox
 from app.services import product_order_whatsapp_buttons as buttons
 from app.services import whatsapp
@@ -41,6 +48,10 @@ from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of, 
 from tests.test_meh4424_order_destinations import STAFF_PHONE, add_destination
 from tests.test_meh4424_order_destinations import owe_now as owe_copy
 
+MIGRATION = (
+    Path(__file__).parent.parent
+    / "backend/alembic/versions/20261231_2000_f3a8c1e6d4b9_meh4467_change_waiting.py"
+)
 ADVANCE = {"link": "https://www.bitpay.co.il/app/me/abc", "timing": "advance"}
 
 
@@ -82,7 +93,14 @@ def _order(db, kind):
     return order
 
 
+def _any_hour(monkeypatch):
+    """The reminder of a change waits for the day; these tests run at night too."""
+    monkeypatch.setattr(news, "_DAY_STARTS", time.min)
+    monkeypatch.setattr(news, "_DAY_ENDS", time.max)
+
+
 def _sent(db, monkeypatch, order, kind):
+    _any_hour(monkeypatch)
     wire = Wire(monkeypatch)
     owe_now(db, order, kind, "whatsapp")
     outbox.dispatch_due(db)
@@ -462,9 +480,14 @@ def _reminder(db, order):
 def test_a_proposed_change_owes_one_reminder_once_buttons_are_on(db, monkeypatch, live):
     monkeypatch.setattr(buttons, "ORDER_BUTTONS_LIVE", live)
     order = _order(db, "change_proposed")
+    before = utc_now()
     outbox.on_status(db, order, "change_proposed", "business", None)
     db.commit()
-    assert (_reminder(db, order) is not None) is live
+    row = _reminder(db, order)
+    assert (row is not None) is live
+    if live:  # hours later, not together with the first message
+        due = change_reminder_at(before)
+        assert due <= row.send_after <= change_reminder_at(utc_now())
 
 
 def test_the_reminder_names_the_time_and_opens_the_order(db, monkeypatch):
@@ -488,6 +511,7 @@ def test_the_reminder_names_the_time_and_opens_the_order(db, monkeypatch):
 def test_the_reminder_goes_only_while_there_is_something_to_answer(
     db, monkeypatch, status, left, reached
 ):
+    _any_hour(monkeypatch)
     wire = Wire(monkeypatch)
     order = due_order(db, _shop(db), status, expires_at=utc_now() + left)
     owe_now(db, order, "change_waiting", "whatsapp")
@@ -511,7 +535,56 @@ def test_no_reminder_wakes_a_buyer_at_night(proposed, reminded):
     assert change_reminder_at(at) == due
 
 
+def test_a_reminder_that_comes_due_at_night_waits_for_the_morning(db, monkeypatch):
+    """After a retry, or the end of Shabbat at a business that rests."""
+    wire = Wire(monkeypatch)
+    night = datetime(2030, 1, 7, 22, tzinfo=ISRAEL_TZ)
+    order = due_order(
+        db, _shop(db), "change_proposed", expires_at=night + timedelta(hours=20)
+    )
+    row = owe_now(db, order, "change_waiting", "whatsapp")
+    row.send_after = night
+    db.commit()
+    outbox.dispatch_due(db, night)
+    assert wire.wa == []
+    morning = datetime(2030, 1, 8, 8, tzinfo=ISRAEL_TZ)
+    assert (_reminder(db, order).send_after, row.attempts) == (morning, 0)
+    outbox.dispatch_due(db, morning)
+    assert len(wire.wa) == 1
+
+
+def test_turning_the_buttons_off_stops_a_reminder_that_waits(db, monkeypatch):
+    _any_hour(monkeypatch)
+    wire = Wire(monkeypatch)
+    order = _order(db, "change_proposed")
+    row = owe_now(db, order, "change_waiting", "whatsapp")
+    monkeypatch.setattr(buttons, "ORDER_BUTTONS_LIVE", False)
+    outbox.dispatch_due(db)
+    assert wire.wa == [] and outcome_of(db, row)[:2] == ("skipped", "not_relevant")
+
+
+def test_going_back_a_version_closes_the_reminders_that_wait(db):
+    """A row the older version cannot save would hold back every message after it."""
+    order = _order(db, "change_proposed")
+    row = owe_now(db, order, "change_waiting", "whatsapp")
+    spec = importlib.util.spec_from_file_location("change_waiting", MIGRATION)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    row_id = row.id
+    db.commit()  # no lock left on the table the migration alters
+    with engine.connect() as conn, conn.begin() as both:
+        with Operations.context(MigrationContext.configure(conn)):
+            migration.downgrade()
+        kept = conn.execute(
+            text("SELECT outcome FROM product_order_notifications WHERE id = :id"),
+            {"id": row_id},
+        ).scalar_one()
+        both.rollback()
+    assert kept == "skipped"
+
+
 def test_a_reminder_meta_refuses_becomes_the_email_about_the_change(db, monkeypatch):
+    _any_hour(monkeypatch)
     buyer = make_user(db, email="waiting@example.com")
     buyer.email_verified = True
     order = due_order(

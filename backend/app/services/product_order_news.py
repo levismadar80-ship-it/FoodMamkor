@@ -53,7 +53,6 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "confirmed": ("confirmed", "ready", "handed"),
     "change_proposed": ("change_proposed",),
     "change_email": ("change_proposed",),
-    "change_waiting": ("change_proposed",),
     # MEH-4467: cancelled again before it went out — that news goes instead.
     "change_accepted": ("confirmed", "ready", "handed"),
     # MEH-4113: handed over (or closed) before it went out — not news.
@@ -71,7 +70,7 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email", "late_email")
 # MEH-4467: once the time to answer is over, the sweeper's «closed» is the news.
-_ANSWER_BOUND = ("change_proposed", "change_email", "change_waiting")
+_ANSWER_BOUND = ("change_proposed", "change_email")
 # A reminder with less time than this to answer it is not sent.
 CHANGE_LAST_CALL = timedelta(minutes=30)
 CHANGE_REMINDER_AFTER_HOURS = 4  # as long as the business gets before its own
@@ -81,11 +80,40 @@ _DAY_STARTS, _DAY_ENDS = time(8), time(21)
 def change_reminder_at(proposed: datetime) -> datetime:
     """When a buyer who has not answered a change is reminded: a few active
     hours later, and in the morning when that falls at night."""
-    at = active_deadline(proposed, CHANGE_REMINDER_AFTER_HOURS).astimezone(ISRAEL_TZ)
+    return _by_day(active_deadline(proposed, CHANGE_REMINDER_AFTER_HOURS))
+
+
+def _by_day(moment: datetime) -> datetime:
+    """The same moment, or the next morning when it falls at night."""
+    at = moment.astimezone(ISRAEL_TZ)
     if _DAY_STARTS <= at.time() < _DAY_ENDS:
         return at.astimezone(UTC)
     day = at.date() + timedelta(days=int(at.time() >= _DAY_ENDS))
     return datetime.combine(day, _DAY_STARTS, ISRAEL_TZ).astimezone(UTC)
+
+
+def held_for_night(row: ProductOrderNotification, now: datetime) -> bool:
+    """A retry, or the end of a rest day, can bring the reminder of a change
+    into the night. True when `row` was moved to the morning."""
+    if row.kind != "change_waiting" or _by_day(now) == now:
+        return False
+    row.send_after = _by_day(now)  # type: ignore[assignment]
+    return True
+
+
+def _change_reminder_due(order: ProductOrder, now: datetime) -> bool:
+    """She has not answered, there is time left to, and the switch is still
+    on: turning it off stops the reminders that already wait."""
+    # cycle: that module reads the order's facts, which read this one
+    from app.services.product_order_whatsapp_buttons import change_reminder_on
+
+    return (
+        change_reminder_on()
+        and str(order.status) == "change_proposed"
+        and (
+            order.expires_at is None or bool(order.expires_at > now + CHANGE_LAST_CALL)
+        )
+    )
 
 
 def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
@@ -135,14 +163,14 @@ def still_relevant(
         if row.kind == "buyer_cant_come":
             # MEH-4467: she tapped «אני מגיע/ה» since; the latest tap wins
             in_state = in_state and order.arrival_cant_at is not None
-        until, by = None, now
+        until = None
         if row.kind in _SLOT_BOUND:
             until = order.handover_end or order.slot_end
         elif row.kind in _ANSWER_BOUND:
             until = order.expires_at
-            if row.kind == "change_waiting":
-                by = now + CHANGE_LAST_CALL
-        return in_state and (until is None or bool(until > by))
+        return in_state and (until is None or bool(until > now))
+    if row.kind == "change_waiting":
+        return _change_reminder_due(order, now)
     if row.kind in ("day_before", "day_of"):
         return _reminder_still_due(str(row.kind), order, now)
     return True
