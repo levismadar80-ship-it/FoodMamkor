@@ -56,6 +56,7 @@ const JUDGED = {
   "frontend/app/[locale]/favorites/FavoritesShare.jsx": ASKS,
   "frontend/app/[locale]/favorites/GuestFavorites.jsx": "drops a business that left the site; nobody pressed a remove button here",
   "frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": ASKS,
+  "frontend/app/[locale]/map/components/VisitRoute.jsx": TOGGLE,
   "frontend/app/[locale]/map/state/useRouteRefresh.js": "drops a stop whose place closed, and says so",
   "frontend/app/[locale]/producer/dashboard/edit/cards/FaqCard.jsx": ASKS,
   "frontend/app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx": ASKS,

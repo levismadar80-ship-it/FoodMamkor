@@ -16,7 +16,7 @@ window	app/[locale]/admin/users/page	look	2	unchecked
 window	app/[locale]/cart/CartClearDialog	look	2	unchecked					
 window	app/[locale]/favorites/FavoritesShare	look	2	unchecked					
 window	app/[locale]/group-buys/[id]/GroupBuyDetailClient	look	2	unchecked					
-window	app/[locale]/map/components/VisitRoute	look	2	unchecked					
+window	app/[locale]/map/components/VisitRouteDialog	look	2	unchecked					
 window	app/[locale]/order/[id]/OrderStatusClient	look	2	unchecked					
 window	app/[locale]/producer/dashboard/group-buys/page	look	2	unchecked					
 window	components/AccountSheet	look	2	unchecked					
