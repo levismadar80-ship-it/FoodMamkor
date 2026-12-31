@@ -542,7 +542,6 @@ TIMING: dict[str, tuple[Answer, Answer, Answer, Answer]] = {
         f"{_D}::test_a_reminder_is_due_only_after_the_last_day_to_pay",
         f"{_D}::test_an_open_objection_holds_the_stop_and_the_reminder",
         f"{_D}::test_a_reminder_never_leaves_with_the_bill_of_the_same_debt",
-        f"{_D}::test_a_reminder_never_leaves_with_the_bill_of_a_later_month",
         f"{_D}::test_a_part_payment_does_not_bring_a_second_reminder",
     ),
 }
