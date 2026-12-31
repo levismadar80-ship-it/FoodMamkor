@@ -34,6 +34,9 @@ import { serializeJsonLd } from "@/lib/seo";
  *   referrer: string,
  *   statedCategory?: number,
  *   mapHref?: string,
+ *   title?: import("react").ReactNode,
+ *   cityButton?: import("react").ComponentProps<typeof LandingCityButton> | null,
+ *   ratingEnabled?: boolean | null,
  *   chipGroups: { heading: string, testId: string, links: { key: string, href: string, label: string }[] }[],
  * }} props
  */

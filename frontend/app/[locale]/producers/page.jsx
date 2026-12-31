@@ -35,7 +35,8 @@ export const instant = false;
 
 const PER_PAGE = LISTING_PAGE_SIZE;
 
-// MEH-1876: the second of two stacked cache layers. This number is NOT
+// MEH-1876: the second of two stacked cache layers. Its number
+// (CATALOG_REVALIDATE_SECONDS, lib/rating-sort-source.js) is NOT
 // independent — it composes with the backend's `_PUBLIC_CATALOG_CACHE`
 // (backend/app/routers/producers.py:88) as
 //     revalidate + s-maxage + stale-while-revalidate = worst-case staleness
