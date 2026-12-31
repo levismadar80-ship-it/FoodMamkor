@@ -1,6 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /**
  * A tapped business card's photo moves into the photo of the business page
@@ -56,6 +56,12 @@ async function open(page: Page, path: string, reducedMotion: "no-preference" | "
   await page.goto(path, { waitUntil: "load" });
 }
 
+/** Taps a card once React runs it: before that it is a plain link, a new page with no movement. */
+async function tap(end: Locator) {
+  await hydrated(end, "the card's tapped part");
+  await end.click();
+}
+
 const runs = (page: Page) => page.evaluate(() => (window as unknown as Probe).__runs);
 
 /** Cards whose photo is a photo, not the category icon that stands in for one. */
@@ -79,7 +85,7 @@ for (const [way, target] of [
   test(`a tap on the card's ${way} moves its photo into the page`, async ({ page }) => {
     await open(page, "/producers");
     const card = photoCards(page).first();
-    await card.locator(target).first().click();
+    await tap(card.locator(target).first());
     await expect(page.locator('[data-business-photo="gallery"]').filter({ visible: true })).toHaveCount(1);
     await expect.poll(async () => (await runs(page)).at(-1)?.photo).toEqual(PAIR);
     expect(await runs(page), "one movement per tap").toHaveLength(1);
@@ -96,10 +102,8 @@ test("the photo is painted while it moves", async ({ page }) => {
   await page.route(/\/_next\/image\?|res\.cloudinary\.com|img\.mehamakor\.co\.il/, (route) =>
     route.fulfill({ status: 200, contentType: "image/svg+xml", body: TWO_COLOURS }));
   await open(page, "/producers");
-  // A tap before React runs the card is a plain link: a new page, no movement.
-  await hydrated(photoCards(page).first().getByTestId("producer-card-media"), "first card's photo");
   await page.evaluate(() => { (window as unknown as Probe).__hold = true; });
-  await photoCards(page).first().getByTestId("producer-card-media").click();
+  await tap(photoCards(page).first().getByTestId("producer-card-media"));
   await page.waitForFunction(() => (window as unknown as Probe).__held);
   // Same held moment with and without the overlay: equal pictures mean the
   // browser painted nothing, and the reader sees a hole where the photo was.
@@ -128,7 +132,7 @@ test("the photo is painted while it moves", async ({ page }) => {
 
 test("Back returns to the list at once, with no movement", async ({ page }) => {
   await open(page, "/producers");
-  await photoCards(page).first().getByTestId("producer-card-media").click();
+  await tap(photoCards(page).first().getByTestId("producer-card-media"));
   await expect.poll(async () => (await runs(page)).at(-1)?.photo).toEqual(PAIR);
   await page.goBack();
   await expect(photoCards(page).first()).toBeVisible();
@@ -137,7 +141,7 @@ test("Back returns to the list at once, with no movement", async ({ page }) => {
 
 test("the way back by a link moves nothing either", async ({ page }) => {
   await open(page, "/");
-  await photoCards(page).filter({ visible: true }).first().getByTestId("producer-card-media").click();
+  await tap(photoCards(page).filter({ visible: true }).first().getByTestId("producer-card-media"));
   await expect.poll(async () => (await runs(page)).at(-1)?.photo).toEqual(PAIR);
   await page.locator('header a[href="/"]').filter({ visible: true }).first().click();
   await expect(photoCards(page).filter({ visible: true }).first()).toBeVisible();
@@ -148,7 +152,7 @@ test("the way back by a link moves nothing either", async ({ page }) => {
 
 test("reduced motion: the page opens with no movement", async ({ page }) => {
   await open(page, "/producers", "reduce");
-  await photoCards(page).first().getByTestId("producer-card-media").click();
+  await tap(photoCards(page).first().getByTestId("producer-card-media"));
   await expect(page.locator('[data-business-photo="gallery"]').filter({ visible: true })).toHaveCount(1);
   expect(await runs(page)).toEqual([]);
 });

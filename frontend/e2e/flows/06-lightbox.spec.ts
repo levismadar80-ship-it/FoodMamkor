@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
 import { pickProducer, detailPath, openDetail, watchPageErrors, REQUIREMENTS } from "./_producer-fixture";
 
 /**
@@ -42,6 +43,8 @@ test.describe("Lightbox", () => {
         `${producer.images?.length ?? 0} image(s). The gallery stopped rendering them.`,
     ).toBeVisible({ timeout: 20_000 });
 
+    // Before React runs the button a tap does nothing, and no dialog ever opens.
+    await hydrated(imageBtn, "the gallery image button");
     await imageBtn.click();
 
     // Lightbox dialog should be visible

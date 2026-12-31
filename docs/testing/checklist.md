@@ -30,6 +30,7 @@ rule-5a reviewer answer them for every new or changed test.
 | 12 | Does it wait for the result, and never for a number of milliseconds? | `e2e-playwright-lint-ratchet.mjs`, `prose-rules-guard.sh` |
 | 13 | Does it look at what was sent only after a screen that only the answer can bring? | reviewer |
 | 14 | Would it pass on a machine three times slower? No «within N ms»; a limit per minute is not counted against the real minute | `e2e-burn-in`; reviewer |
+| 17 | Does the first tap on a page wait until React runs the button (`hydrated()` in `e2e/flows/_hydrated.ts`)? Before that a tap does nothing, and no wait after it helps | `e2e-burn-in`; reviewer |
 
 ## Is it worth keeping?
 
