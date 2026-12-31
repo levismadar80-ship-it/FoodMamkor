@@ -273,7 +273,8 @@ def test_a_malformed_seen_is_refused_not_a_crash(client, shop, junk):
     assert resp.status_code in (409, 422), resp.text
     body = {"items": [{"label": "תמונות ברורות"}], "seen": {"items": junk}}
     resp = client.put("/admin/checklist-items", json=body, headers=admin)
-    assert resp.status_code in (200, 409, 422), resp.text
+    # An object where the list belongs is read as «nothing sent», so it saves.
+    assert resp.status_code == (200 if isinstance(junk, dict) else 409), resp.text
 
 
 def test_a_malformed_delivery_zone_in_seen_is_not_a_crash(client, shop):
@@ -282,7 +283,7 @@ def test_a_malformed_delivery_zone_in_seen_is_not_a_crash(client, shop):
     junk = [{"name": "צפון", "cities": ["עכו", 5, None]}]
     body = {"delivery_zones": zones, "seen": {"delivery_zones": junk}}
     resp = client.put("/producers/me", json=body, headers=owner)
-    assert resp.status_code in (200, 409, 422), resp.text
+    assert resp.status_code == 409, resp.text
 
 
 # ---------- the admin's screens ----------

@@ -19,6 +19,8 @@ Audit + per-endpoint rationale: MEH-1979 comment of 2026-08-09, as corrected
 by this file (see the class docstring below).
 """
 
+import time
+
 import pytest
 
 # A fixed id, deliberately NOT `uuid.uuid4()`. Every path built from it below
@@ -123,6 +125,14 @@ class TestLimiterEngagesOnEveryMountedEndpoint:
     def test_engages(self, client, path, budget):
         codes = _statuses(client, path, budget + 1)
         assert codes[budget] == 429, f"{path} never refused a request at budget+1"
+
+
+def test_a_minute_that_ends_during_the_requests_changes_nothing(client, monkeypatch):
+    """A loaded machine: the 61st request comes after the real minute is over."""
+    _statuses(client, "/categories", 60)
+    late = time.time() + 61
+    monkeypatch.setattr(time, "time", lambda: late)
+    assert client.get("/categories").status_code == 429
 
 
 class TestWhatsAppWebhookIsLimited:

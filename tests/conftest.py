@@ -283,6 +283,22 @@ def _bootstrap_schema():
 
 
 @pytest.fixture(autouse=True)
+def _rate_limit_window_stands_still(monkeypatch):
+    """MEH-4467: «61 requests, the last is refused» must finish inside the real
+    minute the limiter counts, and on a loaded machine 121 requests took 86
+    seconds, so the count started again and nothing was refused. The limiter's
+    own clock stops for the length of a test. A test about the end of a window
+    clears it (`limiter._storage.reset()`) or puts the real clock back."""
+    import time
+    from types import SimpleNamespace
+
+    from limits.storage import memory
+
+    now = time.time()
+    monkeypatch.setattr(memory, "time", SimpleNamespace(time=lambda: now))
+
+
+@pytest.fixture(autouse=True)
 def _reset_rate_limiter():
     """Reset slowapi in-memory counters before each test.
 

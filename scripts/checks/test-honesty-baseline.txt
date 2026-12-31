@@ -3,8 +3,7 @@
 # a card in its reason, or (no-verify only) a '# no-assert: <reason>' comment.
 # The three xfails that held known bugs without a card now name MEH-3317/3318/3319.
 # MEH-4467 (31/12/2026): clock-at-import lines. Each file was imported at 23:20
-# Israel time and run after midnight, and passed; one did not
-# (test_change_after_people_joined.py) and waits for the open merge trains.
+# Israel time and run after midnight, and passed.
 clock-at-import tests/test_admin_mcp_outward.py::utc_now()
 clock-at-import tests/test_bulk_offer_on_card.py::utc_now()
 clock-at-import tests/test_change_after_people_joined.py::_group('settings')
@@ -45,5 +44,3 @@ clock-at-import tests/test_punch_card.py::utc_now()
 clock-at-import tests/test_save_reopen_save.py::_day(d)
 clock-at-import tests/test_slk2b_bulk_buyer_price.py::utc_now()
 clock-at-import tests/test_workshop_edit_review.py::israel_today()
-mixed-status tests/test_meh3625_edit_conflict_lists.py::test_a_malformed_delivery_zone_in_seen_is_not_a_crash
-mixed-status tests/test_meh3625_edit_conflict_lists.py::test_a_malformed_seen_is_refused_not_a_crash

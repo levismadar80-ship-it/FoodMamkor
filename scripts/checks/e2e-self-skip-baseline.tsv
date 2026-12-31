@@ -11,10 +11,6 @@ frontend/e2e/flows/10-producer-oauth-409.spec.ts	playwright/no-skipped-test	1
 frontend/e2e/flows/12-axe-a11y.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/12-axe-a11y.spec.ts	playwright/no-skipped-test	2
 frontend/e2e/flows/14-language-toggle.spec.ts	playwright/no-skipped-test	3
-frontend/e2e/flows/15-map-markers.spec.ts	playwright/no-conditional-in-test	1
-frontend/e2e/flows/15-map-markers.spec.ts	playwright/no-skipped-test	1
-frontend/e2e/flows/16-producers-browse.spec.ts	playwright/no-conditional-expect	2
-frontend/e2e/flows/16-producers-browse.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/19-publish-approve-visible.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/19-publish-approve-visible.spec.ts	playwright/no-skipped-test	2
 frontend/e2e/flows/20-admin-recipes-queue.spec.ts	playwright/no-conditional-expect	2
