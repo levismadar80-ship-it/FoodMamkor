@@ -216,6 +216,8 @@ PROMISES: dict[str, str | No] = {
     "contact.success_message": "contact form",
     "help.empty_body": "contact form",
     "modals.ownership_request.sent_body": "a shop asked for by its owner",
+    "auth.register.producer.identity_check.body_unowned_request": "a shop asked for by its owner",
+    "auth.register.producer.identity_check.request_shop_sent": "a shop asked for by its owner",
     "modals.report_info.toasts.success": "wrong details on a page",
     "reviews.report.dialog_intro": "report a review",
     "reviews.report.success_toast": "report a review",
