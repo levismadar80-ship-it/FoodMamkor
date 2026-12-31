@@ -7,6 +7,7 @@ Does NOT:  Hold the business row itself (models.py) or home-kitchen
 Split out of models/models.py (MEH-3269); the code is moved verbatim and
 every name is still importable from app.models.models.
 """
+# growth-ok: Mapped[...] = mapped_column(...) wraps to more lines; no new part (MEH-4467)
 
 import uuid
 from typing import Any

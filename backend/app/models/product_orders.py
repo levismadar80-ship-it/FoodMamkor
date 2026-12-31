@@ -24,6 +24,7 @@ History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3262 (stage 2a:
 Lives in its own module, not in models.py, because models.py is on the
 file-size baseline and does not grow (code-execution.md §16).
 """
+# growth-ok: Mapped[...] = mapped_column(...) wraps to more lines; no new part (MEH-4467)
 
 import uuid
 from typing import Literal, get_args
