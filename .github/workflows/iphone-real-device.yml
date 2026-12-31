@@ -223,8 +223,12 @@ jobs:
             CAPS="{\"browserName\":\"chrome\",\"acceptInsecureCerts\":true,\"bstack:options\":{$(options "Samsung Galaxy S25" 15.0)}}" \
             node scripts/phones/order_round.mjs > android.log 2>&1 & android=$!
           code=0; wait $iphone || code=1; wait $android || code=1
-          echo "— iPhone"; cat iphone.log; echo "— Android"; cat android.log
           exit $code
+
+      # Its own step: a walk that ran out of time never reached a print at its end.
+      - name: Print what each phone found
+        if: always()
+        run: for phone in iphone android; do echo "— $phone"; cat "$phone.log" || true; done
 
       # A cloud session can read a job's log and not its artifacts.
       - name: Print the pictures, small
