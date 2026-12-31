@@ -169,6 +169,18 @@ export default async function sitemap() {
   return buildSitemap();
 }
 
+/**
+ * On the live site a refresh that ran out of time is thrown away, so the last
+ * full sitemap keeps being served instead of a cut one for an hour. A build has
+ * no earlier one to keep, and must not fail over a slow API.
+ * @param {AbortSignal} deadline
+ */
+function keepLastFullOneWhenLate(deadline) {
+  if (deadline.aborted && process.env.NEXT_PHASE !== "phase-production-build") {
+    throw new Error("sitemap: the reads ran out of time; the last full one stays");
+  }
+}
+
 async function buildSitemap() {
   "use cache";
   cacheLife("hours");
@@ -484,12 +496,7 @@ async function buildSitemap() {
 
   const holidayUrls = await holidaySitemapPages(readInTime);
 
-  // On the live site a refresh that ran out of time is thrown away, so the last
-  // full sitemap keeps being served instead of a cut one for an hour. A build has
-  // no earlier one to keep, and must not fail over a slow API.
-  if (deadline.aborted && process.env.NEXT_PHASE !== "phase-production-build") {
-    throw new Error("sitemap: the reads ran out of time; the last full one stays");
-  }
+  keepLastFullOneWhenLate(deadline);
 
   return [
     ...staticPages,
