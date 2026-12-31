@@ -2249,10 +2249,13 @@ body:has([aria-modal="true"]:not(
 /* The home search and the assistant beside it stay to the very end of the page
    (Sapir 31/12), as the header does elsewhere. A sticky bar leaves with the box
    it is in, and that box ended above the footer, so it now reaches behind it
-   (a block and not padding, which a sticky bar does not count).
-   Less than the shortest footer (574px), so the page grows no longer. */
-[data-home-root] { margin-bottom: -28rem; }
-[data-home-root]::after { content: ""; display: block; height: 28rem; }
+   (a block and not padding, which a sticky bar does not count). It is hidden,
+   or the browser counts the empty block as content that jumps while the page
+   above it streams in. Less than the shortest footer (574px), so the page grows
+   no longer; in px, so with text at 200% the bar still leaves a small screen
+   instead of standing on the footer's fields. */
+[data-home-root] { margin-bottom: -448px; }
+[data-home-root]::after { content: ""; display: block; height: 448px; visibility: hidden; }
 
 /* Home search on a wide screen (Sapir 31/12): it opens at 48rem over the
    photo's edge and narrows to the header's centre column on the way up, done

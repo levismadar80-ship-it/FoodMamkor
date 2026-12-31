@@ -7,17 +7,24 @@
  *           English, and «כל הקטגוריות» was smaller than the categories beside
  *           it. She asked whether the rest of the site has such faults, and for
  *           a check that keeps them out.
- * Not a fault: a label the code allows two lines (`line-clamp-2`), a link
- *           inside a sentence, a card's or a row's title (its words start at
- *           the side, a button's stand in the middle), and a row where two or more items differ (a design).
+ * Not a fault: a label the code allows two lines (`line-clamp-2`,
+ *           `data-two-lines`), a link inside a sentence, a card's or a row's
+ *           title (its words start at the side, a button's stand in the
+ *           middle), a tile's words under its icon, a heading over its list,
+ *           and a row where two or more items differ (a design).
  * Used by:  94 (every page, three widths), 90 (in English), 96 (what a press opens).
- * Contract: self-contained, it runs in the page through page.evaluate.
+ * Contract: labelFaults is self-contained, it runs in the page.
+ * Privacy:  the log is public and the nightly run opens admin pages, so words
+ *           are printed only when they are the site's own (messages/*.json).
  */
+import type { Page } from "@playwright/test";
+import en from "../../messages/en.json";
+import he from "../../messages/he.json";
 
 /** In the page: `read` says how many labels were measured, so an empty page is not a pass. */
-export function labelFaults(scope: string | null): { read: number; faults: string[] } {
+function labelFaults(scope: string | null): { read: number; faults: { words: string; what: string }[] } {
   const SHORT = 26;
-  const faults = new Set<string>();
+  const faults: { words: string; what: string }[] = [];
   let read = 0;
   const roots = scope === null ? [document.body] : [...document.querySelectorAll<HTMLElement>(scope)];
   const seen = (el: Element) => {
@@ -42,9 +49,9 @@ export function labelFaults(scope: string | null): { read: number; faults: strin
     const boxed = parseFloat(look.borderTopWidth) > 0 || look.backgroundColor !== "rgba(0, 0, 0, 0)";
     if (!boxed && !el.closest("header, nav, [role=menu]")) continue;
     const middle = look.textAlign === "center" || (look.display.includes("flex") && look.justifyContent === "center");
-    if (look.display === "inline" || (!middle && !el.closest("header, nav, [role=menu]"))) continue;
+    if (look.display === "inline" || look.flexDirection === "column" || (!middle && !el.closest("header"))) continue;
     const parts = texts(el);
-    if (parts.some((t) => Number(getComputedStyle(t.parentElement!).webkitLineClamp) > 1)) continue;
+    if (parts.some((t) => t.parentElement!.closest("[data-two-lines]") || Number(getComputedStyle(t.parentElement!).webkitLineClamp) > 1)) continue;
     read += 1;
     const lines = parts.flatMap((t) => {
       const range = document.createRange();
@@ -53,7 +60,7 @@ export function labelFaults(scope: string | null): { read: number; faults: strin
     });
     // Two lines: one starts below the middle of the other. A small word beside a big one does not.
     const first = Math.min(...lines.map((l) => (l.top + l.bottom) / 2));
-    if (lines.some((l) => l.top >= first)) faults.add(`two lines «${words}» in ${where(el)}`);
+    if (lines.some((l) => l.top >= first)) faults.push({ words, what: `in two lines, in ${where(el)}` });
   }
 
   for (const row of all("ul, ol, nav, div")) {
@@ -70,7 +77,18 @@ export function labelFaults(scope: string | null): { read: number; faults: strin
     const odd = styles.findIndex((s) => s !== usual);
     // The chosen one of a row is bolder on purpose.
     const chosen = items[odd].matches("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]") || items[odd].querySelector("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]");
-    if (!chosen) faults.add(`«${parts[odd][0].data.trim()}» is ${styles[odd]}, its neighbours are ${usual}, in ${where(row)}`);
+    const heading = items[odd].matches("h1, h2, h3, h4") || items[odd].querySelector("h1, h2, h3, h4");
+    if (!chosen && !heading) faults.push({ words: parts[odd][0].data.trim(), what: `is ${styles[odd]}, its neighbours are ${usual}, in ${where(row)}` });
   }
-  return { read, faults: [...faults] };
+  return { read, faults };
+}
+
+const wordsIn = (value: unknown): string[] => (typeof value === "string" ? [value] : Object.values(value as object).flatMap(wordsIn));
+let ours: Set<string> | null = null;
+
+/** The faults of a page, or of what is inside `scope`. */
+export async function readLabels(page: Page, scope: string | null = null): Promise<{ read: number; faults: string[] }> {
+  const { read, faults } = await page.evaluate(labelFaults, scope);
+  ours ??= new Set([he, en].flatMap(wordsIn));
+  return { read, faults: [...new Set(faults.map(({ words, what }) => `«${ours!.has(words) ? words : `${words.length} letters`}» ${what}`))] };
 }

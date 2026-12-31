@@ -169,7 +169,7 @@ export function SearchPillContent({ label, shortLabel = "", labelClassName = "",
   if (quiet) return <>
     <MagnifyingGlass size={20} className={`shrink-0 ${FLOATING_ICON} ${ICON_ALONE}`} aria-hidden="true" />
     <span className={`min-w-0 text-start leading-tight ${WORDS_IF_ROOM}`}>
-      <span className={`block ${twoLines ? "" : "truncate "}text-sm font-medium`}>{label}</span>
+      <span data-two-lines={twoLines ? "" : undefined} className={`block ${twoLines ? "" : "truncate "}text-sm font-medium`}>{label}</span>
       {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
     </span>
   </>;

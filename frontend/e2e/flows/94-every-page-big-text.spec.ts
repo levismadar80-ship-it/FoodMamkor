@@ -13,7 +13,8 @@ import {
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
-import { labelFaults } from "./_label-faults";
+import { readLabels } from "./_label-faults";
+import { brokenWords, namesOf, withLongNames, wideFaults, WIDE } from "./_filled-page";
 import { readList } from "./_list-read";
 
 /**
@@ -30,8 +31,9 @@ import { readList } from "./_list-read";
  * new event, seven admin pages.
  *
  * Before the text grows, the same loaded page is read at three widths for a
- * short button label in two lines and an odd one in a row (_label-faults.ts,
- * 31/12/2026): no page is opened for it.
+ * short button label in two lines and an odd one in a row (_label-faults.ts),
+ * and for a lost value, very long names and a very wide screen
+ * (_filled-page.ts, 31/12/2026): no page is opened for it.
  *
  * Limits: each page as it opens, so a dialog, a closed row or a second tab is
  * not measured here (96 presses what opens them, and `_state-checks.ts`
@@ -80,18 +82,29 @@ async function open(page: Page, entry: ScanEntry): Promise<void> {
   await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible();
   await expectLoaded(page, reads, target);
   await expectAsked(page, target, entry.lands);
+  expect(await brokenWords(page), `${target} shows words, not a value the code lost`).toEqual([]);
 }
 
-async function expectLabelsWhole(page: Page, entry: ScanEntry): Promise<void> {
+/** The loaded page on a very wide screen, at three usual widths, and with the longest names a business may have. */
+async function expectWhole(page: Page, entry: ScanEntry, names: () => Promise<string[]>): Promise<void> {
+  await page.setViewportSize(WIDE);
+  await expect.poll(() => wideFaults(page), { message: `${entry.route} on a ${WIDE.width}px screen` }).toEqual([]);
   for (const width of LABEL_WIDTHS) {
     await page.setViewportSize({ width, height: HEIGHT });
-    await expect.poll(async () => (await page.evaluate(labelFaults, null)).faults, { message: `labels of ${entry.route} at ${width}px` }).toEqual([]);
+    await expect.poll(async () => (await readLabels(page)).faults, { message: `labels of ${entry.route} at ${width}px` }).toEqual([]);
   }
+  // Read until it holds: a card counts again how many badges fit once its size changed.
+  await withLongNames(page, await names(), () => expect(async () => {
+    const r = await readTextScale(page);
+    expect([...r.offscreen, ...r.unreachable, ...r.squeezed, ...r.cut, ...r.overlapping], `${entry.route} with the longest names`).toEqual([]);
+    expect(r.overflowX, `${entry.route} with the longest names scrolls sideways: ${r.wide.join()}`).toBeLessThanOrEqual(0);
+  }).toPass({ timeout: 5_000 }));
 }
 
 async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
+  const names = namesOf(page);
   await open(page, entry);
-  await expectLabelsWhole(page, entry);
+  await expectWhole(page, entry, names);
   let last: TextScaleReading | null = null;
   await expect(async () => {
     // Written again on every attempt: a re-render of <html> can drop it (spec 44, MEH-3436).
@@ -181,9 +194,33 @@ test.describe("control: the reader sees what does not fit", () => {
       ["chosen", row("font-weight:700", "הכול", 'aria-current="page"'), 0],
     ] as const) {
       await page.setContent(html(body));
-      const { read, faults } = await page.evaluate(labelFaults, null);
+      const { read, faults } = await readLabels(page);
       expect(read, `control: ${what} was read`).toBeGreaterThan(2);
       expect(faults, what).toHaveLength(found);
+    }
+  });
+
+  test("a lost value, a page stuck to one side, and a long name that does not fit are found; the same page in order is not", async ({ page }) => {
+    const card = (style: string) => `<h1 style="margin:0">${"דף ".repeat(9)}</h1><p data-testid="card" style="width:150px;margin:0;${style}">מאפייה</p>`;
+    await page.setContent(html(`<p>סך הכול NaN ש״ח, undefined</p>`));
+    expect(await brokenWords(page)).toEqual(["NaN", "undefined"]);
+    await page.setContent(html("<p>null-safe.example, 12 ש״ח</p>"));
+    expect(await brokenWords(page)).toEqual([]);
+
+    await page.setViewportSize(WIDE);
+    for (const [margin, found] of [["0", 1], ["0 auto", 0]] as const) {
+      await page.setContent(html(`<div style="width:900px;margin:${margin}"><h1>דף</h1><p>מילים</p><button style="width:100%">שליחה</button></div>`));
+      expect(await wideFaults(page), margin).toHaveLength(found);
+    }
+
+    await page.setViewportSize({ width: WIDTH, height: HEIGHT });
+    for (const [style, fits] of [["overflow:hidden;white-space:nowrap", false], ["overflow-wrap:anywhere", true]] as const) {
+      await page.setContent(html(card(style)));
+      let cut = 0;
+      const places = await withLongNames(page, ["מאפייה"], async () => void (cut += (await readTextScale(page)).cut.length));
+      expect(places, "control: the name was swapped").toBe(1);
+      expect(cut === 0, style).toBe(fits);
+      await expect(page.getByTestId("card"), "the name is put back").toHaveText("מאפייה");
     }
   });
 

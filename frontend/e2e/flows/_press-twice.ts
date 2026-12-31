@@ -1,6 +1,6 @@
 import { expect, type Page, type Route } from "@playwright/test";
 import { expectLoaded, openReads } from "./_every-page";
-import { labelFaults } from "./_label-faults";
+import { readLabels } from "./_label-faults";
 import { openMenuCovered } from "./_state-checks";
 import { readTextScale, scaleText } from "./_text-scale";
 
@@ -326,7 +326,7 @@ class Presser {
   private async look(opener: string): Promise<void> {
     const read = async () => [
       ...(await this.page.evaluate(openMenuCovered)),
-      ...(await this.page.evaluate(labelFaults, "[role=dialog], dialog[open], [role=menu], [role=listbox]")).faults,
+      ...(await readLabels(this.page, "[role=dialog], dialog[open], [role=menu], [role=listbox]")).faults,
     ];
     try {
       const first = await read();

@@ -18,7 +18,8 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { pagesOf, type ScanEntry } from "../axe-routes";
 import { GUEST_PAGES, NOT_TONIGHT, expectLoaded, keepRefreshedSession, notProvisioned, openReads, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { againstItsLanguage } from "./_text-direction";
-import { labelFaults } from "./_label-faults";
+import { readLabels } from "./_label-faults";
+import { brokenWords } from "./_filled-page";
 
 for (const [route, marker] of [
   ["/en/producers", '[data-testid="producer-card"]'],
@@ -74,8 +75,9 @@ async function expectDrawnByLanguage(page: Page, entry: ScanEntry): Promise<void
   await expectLoaded(page, reads, target);
   await expect(page.locator("html"), `${target} is in English`).toHaveAttribute("lang", "en");
   expect(await againstItsLanguage(page), `text laid out against its own language on ${target}`).toEqual([]);
+  expect(await brokenWords(page), `${target} shows words, not a value the code lost`).toEqual([]);
   // English words are longer than the Hebrew the row was drawn for.
-  await expect.poll(async () => (await page.evaluate(labelFaults, null)).faults, { message: `labels of ${target}` }).toEqual([]);
+  await expect.poll(async () => (await readLabels(page)).faults, { message: `labels of ${target}` }).toEqual([]);
 }
 
 const turn = pageTurns();
