@@ -8,7 +8,6 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFulfillmentMode, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
-import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
@@ -50,6 +49,7 @@ import {
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+import { optionalChunk } from "@/lib/optional-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
@@ -99,6 +99,11 @@ import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-pre
 import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
+// Drawn only when nothing was found, so a list with results does not carry it.
+const FilterEmptyState = dynamic(
+  optionalChunk(() => import("@/components/ProducersFilterEmptyState").then((file) => ({ default: file.FilterEmptyState })), "FilterEmptyState"),
+  { loading: () => <SkeletonProducerGrid followsView count={8} /> },
+);
 const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
 const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
@@ -1472,5 +1477,3 @@ export default function ProducersClient({
     </>
   );
 }
-
-export { FilterEmptyState };

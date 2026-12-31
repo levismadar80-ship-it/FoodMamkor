@@ -41,6 +41,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 # What only a form or an opened window reads: no public list loads it.
 OUT_FORMS = ROOT / "frontend/lib/server-form-constants.json"
 FORM_KEYS = (
+    "alcohol_words",
     "default_producer_descriptions",
     "delivery_errors",
     "field_max",

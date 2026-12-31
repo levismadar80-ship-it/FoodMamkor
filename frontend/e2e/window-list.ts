@@ -68,7 +68,7 @@ const VISITOR: WindowEntry[] = [
   { file: "components/LoginPromptModal.jsx", role: "guest", at: "/[slug]", open: ["#producer-updates-button"], is: "היכנסו" },
   { file: "components/PersonalMatchSheet.jsx", role: "guest", at: "/producers", open: ["#personal-match-chip"], is: "#personal-match-sheet" },
   { file: "components/HostAddCta.jsx", role: "guest", at: "/events", open: ["#events-add-cta"], is: "#host-gate" },
-  { file: "app/[locale]/map/components/VisitRoute.jsx", role: "guest", at: "/map", open: ["משק הבקר של הראל", "#map-route-tile", "#map-route-pill"], is: "#map-route-dialog" },
+  { file: "app/[locale]/map/components/VisitRouteDialog.jsx", role: "guest", at: "/map", open: ["משק הבקר של הראל", "#map-route-tile", "#map-route-pill"], is: "#map-route-dialog" },
   { file: "app/[locale]/cart/CartClearDialog.jsx", role: "guest", at: "/order-journey-demo", open: ["#order-add", "/cart", "#cart-clear"], is: "#cart-clear-dialog" },
   { file: "app/[locale]/favorites/FavoritesShare.jsx", role: "consumer", at: "/favorites", open: ["#favorites-share-open"], is: "#favorites-share-panel" },
   { file: "components/BadgeRow.jsx", role: "guest", at: "/[slug]", open: ["בית עסק מאומת"], is: "#badge-tooltip-verified" },

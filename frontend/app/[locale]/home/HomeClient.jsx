@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalLazy";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
