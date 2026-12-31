@@ -39,12 +39,12 @@ A test for (a): `patches/test_slow_patterns.py.txt`, as `tests/test_slow_pattern
    Files over 1,200 lines, the most changed first.
 4. Seven pairs of similar site code: three edit cards that need one saving hook, a file-upload
    button written in about 20 places, an in-row confirm in the settings.
-5. A business's own rescue routes answer 403, not 404, for a stranger's order id (a random id,
-   nothing else shows). One rule for every order kind, with one contract test.
-6. Circular imports between server `schemas` and `services`.
-7. Missing file headers, only where one says something the code does not.
+5. Circular imports between server `schemas` and `services`.
+6. Missing file headers, only where one says something the code does not.
 
 ## Decided: no change
+- A business's own rescue routes answer 403, not 404, for a stranger's order id: MEH-3315 asked for
+  403, the id is random and nothing else shows.
 - The second database connection of jobs that send mail: measured, there is room.
 - Fixed waits in site code: all 115 were read on 28/12. Those that hid an order problem were fixed;
   the rest are real delays.
