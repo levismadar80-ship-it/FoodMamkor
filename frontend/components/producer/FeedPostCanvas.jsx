@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { canvasBlob } from "@/lib/canvas-image";
+import { canvasBlob, downloadCanvas } from "@/lib/canvas-image";
 import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
@@ -160,10 +160,7 @@ function contentFor({ moment, products, pickedId, holidayName, from, t }) {
 function usePostActions({ producer }) {
   const download = useCallback((/** @type {HTMLCanvasElement|null} */ canvas) => {
     if (!canvas) return;
-    const a = document.createElement("a");
-    a.download = `${producer.slug || producer.id}-post.jpg`;
-    a.href = canvas.toDataURL("image/jpeg", 0.9);
-    a.click();
+    downloadCanvas(canvas, { filename: `${producer.slug || producer.id}-post.jpg` });
   }, [producer.slug, producer.id]);
 
   const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) => {
