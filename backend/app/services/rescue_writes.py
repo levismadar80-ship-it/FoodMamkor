@@ -742,7 +742,7 @@ def add_review(
         contents_text=body.contents_text,
         photo_url=None if public.photo else body.photo_url,
         comment=None if public.comment else body.comment,
-        owner_sees=body.owner_sees or None,
+        owner_sees=body.owner_sees,
     )
     db.add(review)
     try:

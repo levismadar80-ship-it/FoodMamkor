@@ -48,7 +48,7 @@ def test_sums_the_stars_and_the_known_tags(client, db, shop, rescue_on):
 def test_a_rating_promised_to_stay_with_us_is_not_counted(client, db, shop, rescue_on):
     buyer, order = _handed_order(client, db, shop, "told-before@example.com")
     assert _rate(client, buyer, order, rating=1).status_code == 201
-    assert db.query(RescueReview).one().owner_sees is None
+    assert db.query(RescueReview).one().owner_sees is False
     assert _get(client, shop["owner"]).json()["count"] == 0
 
 
