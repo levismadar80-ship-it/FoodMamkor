@@ -8,7 +8,7 @@ Does NOT: decide what to answer — routers/auth.py `register` and
           routers/auth_register_producer.py `register_producer` return
           their own RegisterAck. Does not send the duplicate-attempt email:
           the rival signup already mailed the address it registered.
-Related:  backend/app/models/models.py `User.email` (unique=True), the
+Related:  backend/app/models/users.py `User.email` (unique=True), the
           constraint that a lost race hits.
 History:  MEH-4104 (creation). MEH-4227 (MEH-3883 audit): commit_new_oauth_user,
           the same race at the three OAuth first-login sites. Refs MEH-4259:
