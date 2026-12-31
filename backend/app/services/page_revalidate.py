@@ -30,7 +30,7 @@ import threading
 from typing import Any
 
 import httpx
-from sqlalchemy import event
+from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -106,6 +106,13 @@ def touches_public(session: Session) -> bool:
         if getattr(obj, "__tablename__", None) in PUBLIC_TABLES:
             return True
     for obj in session.dirty:
+        # MEH-4590: an owner who came or left puts «לניהול החנות» off or on the
+        # page. Only that column: a sign-in also writes to `users`.
+        if (
+            getattr(obj, "__tablename__", None) == "users"
+            and inspect(obj).attrs.producer_id.history.has_changes()
+        ):
+            return True
         if getattr(obj, "__tablename__", None) in PUBLIC_TABLES and session.is_modified(
             obj
         ):

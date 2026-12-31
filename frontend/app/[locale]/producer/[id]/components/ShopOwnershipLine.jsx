@@ -25,7 +25,7 @@ export default function ShopOwnershipLine({ producerId }) {
   const t = useTranslations("modals.ownership_request");
   const [open, setOpen] = useState(false);
   const show = () => {
-    trackEvent("ownership_request_opened", { producer_id: producerId });
+    trackEvent("ownership_request_opened");
     setOpen(true);
   };
   return (
