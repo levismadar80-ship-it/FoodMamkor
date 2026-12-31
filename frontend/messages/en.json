@@ -13725,7 +13725,7 @@
     "chips_same_category": "{category} in other regions",
     "chips_same_region": "More in {region_in}",
     "back_to_hub": "All businesses",
-    "region_names": {"north": "The North", "haifa": "Haifa and the Krayot", "carmel_coast": "Carmel Coast", "sharon": "The Sharon", "hefer_valley": "Hefer Valley", "gush_dan": "Gush Dan", "shfela": "The Shfela", "jerusalem": "Jerusalem area", "south": "The South"},
+    "region_names": {"north": "North", "haifa": "Haifa and the Krayot", "carmel_coast": "Carmel Coast", "sharon": "The Sharon", "hefer_valley": "Hefer Valley", "gush_dan": "Gush Dan", "shfela": "The Shfela", "jerusalem": "Jerusalem area", "south": "South"},
     "regions": {
       "north": "the North",
       "haifa": "Haifa & the Krayot",

@@ -28,7 +28,6 @@ const STAYS = {
   "app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx HIGHLIGHT_MS": "the site's own number; the note only mentions the server",
   "app/[locale]/producer/dashboard/edit/cards/FaqFromSite.jsx READ_TIMEOUT_MS": "the site's own wait, longer or shorter than the server's on purpose",
   "app/[locale]/producer/dashboard/group-buys/page.js NOTE_MIN_LETTERS": "compared by GroupBuyNoteLetterContract.test.js",
-  "app/[locale]/producers/page.jsx CATALOG_REVALIDATE_SECONDS": "the site's own number; the note only mentions the server",
   "app/[locale]/staff-invite/StaffInviteClient.jsx UNREADABLE": "the site's own number; the note only mentions the server",
   "components/OwnerPasskeyCard.jsx TICKET_MS": "the site's own wait, longer or shorter than the server's on purpose",
   "components/ReviewCardCanvas.jsx MAX_PAGES": "the site's own number; the note only mentions the server",

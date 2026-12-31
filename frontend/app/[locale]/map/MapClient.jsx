@@ -526,7 +526,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   );
 
   // The /producers sort (DiscoverySort), beside the count in both shells.
-  const renderSort = (testId) => hasOrder(sortedProducers.length, [feed.loading, geoSortPending]) && (
+  const renderSort = (testId) => (
     <DiscoverySort testId={testId} value={effectiveSort}
       onChange={handleSortChange} distanceValue="nearest"
       ratingEnabled={ratingSortEnabled} pending={geoSortPending}
@@ -1001,6 +1001,8 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
     [listSource, listed.sort, listed.origin],
   );
 
+  const sortable = hasOrder(sortedProducers.length, [feed.loading, geoSortPending]);
+
   const cardList = (
     <MapCardList
       // A new answer is a new list: its rows do not slide (useProducersFeed).
@@ -1095,7 +1097,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              {renderSort("map-sort-select")}
+              {sortable && renderSort("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin
@@ -1203,7 +1205,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
             empty "0" state before the first /producers response lands. */}
         <MapBottomSheet
           listHref={switchListHref}
-          sort={renderSort("map-sort-select-sheet")}
+          sort={sortable && renderSort("map-sort-select-sheet")}
           snap={hints.sheetSnap}
           onSnapChange={hints.setSheetSnap}
           // MEH-2639: in the city-zero state the row below the count is the

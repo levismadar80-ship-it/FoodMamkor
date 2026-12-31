@@ -89,11 +89,12 @@ import useIsraelToday from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
 import DiscoverySort from "@/components/DiscoverySort";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
+import Card from "@/components/ui/Card";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { ArrangementHeading, WhenPill, useWhenLabel } from "@/components/WhenFilter";
 import { byDateMatch, startsArrangement } from "@/lib/date-match";
-import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, DISCOVERY_PINNED } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_SELECTED, DISCOVERY_PINNED } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -1421,13 +1422,13 @@ export default function ProducersClient({
               {/* Sapir 31/12: the quiz is a tool, not a category, so it left the chip row for a
                   place of its own after the first whole rows of cards: four cards, or six where a row holds three. */}
               {matchOn && !match.profile && (i === 3 || i === 5) && (
-                <div className={`${i === 3 ? "flex lg:max-xl:hidden" : "hidden lg:max-xl:flex"} col-span-full my-1 items-center gap-3 rounded-2xl border border-border bg-surface p-4`} data-testid="personal-match-offer">
+                <Card className={`${i === 3 ? "flex lg:max-xl:hidden" : "hidden lg:max-xl:flex"} col-span-full my-1 items-center gap-3`} data-testid="personal-match-offer">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-text">{t("personal_match.title")}</p>
                     <p className="mt-0.5 text-sm text-fg-muted">{t("personal_match.offer")}</p>
                   </div>
                   <Button variant="outlined" size="sm" onClick={() => match.setOpen(true)} aria-haspopup="dialog">{t("personal_match.entry")}</Button>
-                </div>
+                </Card>
               )}
               </Fragment>
             ))}

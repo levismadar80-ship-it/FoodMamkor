@@ -42,6 +42,7 @@ const { default: DishChoiceBlock } = await import("@/components/public/DishChoic
 const { PlaceChoice } = await import("@/components/public/OrderSheetChoices");
 const { SlotChoice } = await import("@/components/public/OrderSheetSlots");
 const { default: RegistrationCta } = await import("@/components/RegistrationCta");
+const { default: LandingListingPage } = await import("@/components/landing/LandingListingPage");
 const { default: RescueList } = await import("@/components/rescue/RescueList");
 const { default: OrdersBoard } = await import("@/components/dashboard/orders/OrdersBoard");
 const { default: ProducerSections } = await import("@/app/[locale]/producer/[id]/components/ProducerSections");
@@ -78,6 +79,15 @@ const dish = (props) => show(<DishChoiceBlock product={{ id: "p1", name: "כרי
  * files     the source files this row checks.
  */
 const LISTS = {
+  "a category's page": {
+    files: ["components/landing/LandingSort.jsx"],
+    draw: (n) => show(<LandingListingPage jsonLd={null} heading="לחם" countLine={`${n} בתי עסק`} hubLabel="בתי עסק" backLabel="כל בתי העסק"
+      referrer="test" chipGroups={[]} cityButton={{ filterQuery: "category=1" }}
+      items={some(n, (i) => ({ id: uuid(i), name: `מאפיית בדיקה ${i}`, slug: `b${i}` }))} />),
+    items: () => all("h3"),
+    empty: id("landing-count-line"),
+    controls: { [id("landing-sort")]: 2 },
+  },
   "workshop dates": {
     files: ["components/RegistrationCta.jsx", "components/RegistrationSessionSelect.jsx"],
     draw: (n) => workshop({ sessions: some(n, (i) => ({ date: inDays(i + 1).slice(0, 10), time: "10:00", spots_left: 5 })) }),

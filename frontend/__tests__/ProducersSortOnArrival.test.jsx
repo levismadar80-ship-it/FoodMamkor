@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
-vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
+vi.mock("next/link", () => ({ default: ({ children }) => <span>{children}</span> }));
 // Enumerated, not a Proxy: a Proxy's getter runs during ProducersClient's
 // import and dereferences the JSX runtime before vitest has initialised it.
 vi.mock("@phosphor-icons/react", () => ({
@@ -91,17 +91,7 @@ vi.mock("@/components/CategoryIcons", () => {
 });
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="card" /> }));
-vi.mock("@/components/ChipScrollRow", () => ({
-  default: ({ chips = [], onChipClick }) => (
-    <div data-testid="chip-row">
-      {/* MEH-4360: only in the row that holds the city chip, not the quiz chip's row. */}
-      {chips.some((c) => c.key === "city") && <button data-testid="chip-city" onClick={() => onChipClick("city")}>city</button>}
-      {chips.map((c) => (
-        <button key={c.key} onClick={() => onChipClick(c.key)}>{c.label}</button>
-      ))}
-    </div>
-  ),
-}));
+vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/components/LocationModal", () => ({
   default: ({ open }) => (open ? <div data-testid="location-modal" /> : null),
 }));
@@ -160,14 +150,12 @@ describe("arrival on a kept list", () => {
   it("keeps the new page's category in the address", async () => {
     window.history.replaceState(null, "", "/producers?category=1");
     const ui = (mode) => <Activity mode={mode}><ProducersClient {...PROPS} /></Activity>;
-    const v = render(ui("visible"));
-    await act(async () => {});
-    v.rerender(ui("hidden"));
-    await act(async () => {});
+    const view = render(ui("visible"));
+    await act(async () => { await Promise.all(apiGet.mock.results.map((r) => r.value)); });
+    view.rerender(ui("hidden"));
     sortOnArrival("/producers", "newest");
     window.history.replaceState(null, "", "/producers?category=4");
-    v.rerender(ui("visible"));
-    await act(async () => {});
+    view.rerender(ui("visible"));
     await waitFor(() => expect(window.location.search).toBe("?category=4&sort=newest"));
     const last = apiGet.mock.calls.filter(([url]) => url === "/producers").at(-1)[1].params;
     expect(last).toMatchObject({ sort: "newest" });
