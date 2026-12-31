@@ -66,17 +66,23 @@ export type Taps = { gapMs: number; lastSentAt: number };
  * ended). `gapMs` is reported for the record.
  */
 export async function rapidTaps(page: Page, target: Locator): Promise<Taps> {
-  await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
-  await layoutSettled(target);
-  const b = await target.boundingBox();
-  expect(b, "the send button has no box to tap").not.toBeNull();
-  const x = b!.x + b!.width / 2;
-  const y = b!.y + b!.height / 2;
-  const onTarget = await target.evaluate((el, [px, py]) => {
-    const hit = document.elementFromPoint(px, py);
-    return !!hit && (hit === el || el.contains(hit));
-  }, [x, y] as const);
-  expect(onTarget, `control: the tap point (${Math.round(x)}, ${Math.round(y)}) is on the send button`).toBe(true);
+  let x = 0;
+  let y = 0;
+  // Aimed again when the page moved the button after it was measured: a section
+  // above that grew late put the home page's newsletter button lower.
+  await expect(async () => {
+    await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await layoutSettled(target);
+    const b = await target.boundingBox();
+    expect(b, "the send button has no box to tap").not.toBeNull();
+    x = b!.x + b!.width / 2;
+    y = b!.y + b!.height / 2;
+    const onTarget = await target.evaluate((el, [px, py]) => {
+      const hit = document.elementFromPoint(px, py);
+      return !!hit && (hit === el || el.contains(hit));
+    }, [x, y] as const);
+    expect(onTarget, `control: the tap point (${Math.round(x)}, ${Math.round(y)}) is on the send button`).toBe(true);
+  }).toPass({ timeout: 10_000 });
   await page.evaluate(() => {
     const w = window as unknown as { __downs: number[]; __rec?: () => void };
     w.__downs = [];

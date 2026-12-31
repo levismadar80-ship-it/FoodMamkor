@@ -44,6 +44,7 @@ import NearMePill from "./components/NearMePill";
 import { useFirstVisitHints } from "./state/useFirstVisitHints";
 import { sortProducers, useMapFilters } from "./state/useMapFilters";
 import { useMapSync } from "./state/useMapSync";
+import { useOriginAfterPaint } from "./state/useOriginAfterPaint";
 import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
 import DiscoverySort from "@/components/DiscoverySort";
@@ -997,9 +998,10 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // distance to the city centroid" is what sortProducers already produces.
   const listSource = cityZero ? feed.catalogSnapshot : filters.visibleProducers;
 
+  const listed = useOriginAfterPaint(effectiveSort, userLoc);
   const sortedProducers = useMemo(
-    () => byDateMatch(sortProducers(listSource, effectiveSort, userLoc)),
-    [listSource, effectiveSort, userLoc],
+    () => byDateMatch(sortProducers(listSource, listed.sort, listed.origin)),
+    [listSource, listed.sort, listed.origin],
   );
 
   const cardList = (
