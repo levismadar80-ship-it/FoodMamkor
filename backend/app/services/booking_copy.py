@@ -313,12 +313,6 @@ SIGNUP_VALID_SUBJECT = "ההרשמה שלכם ל«{title}» בתוקף"
 SIGNUPS_MOVED_AWAY = "ההרשמות ל«{title}» אצל {host} כבר לא נעשות דרך מהמקור."
 SIGNUP_VALID = "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים."
 
-# The site took the page down; the business was not asked and may go on.
-PAGE_DOWN_SUBJECT = "הדף של «{title}» ירד מהאתר"
-PAGE_DOWN = "הדף של «{title}» ({host}) כבר לא באתר של מהמקור."
-PAGE_DOWN_STANDS = "בית העסק עדיין רואה את ההרשמה שלכם."
-PAGE_DOWN_CHECK = "לפני שיוצאים, כדאי לוודא איתם שהכול מתקיים כרגיל."
-
 WAITLIST_CLOSED_SUBJECT = "רשימת ההמתנה ל«{title}» נסגרה"
 WAITLIST_CLOSED = (
     "ההרשמה ל«{title}» כבר לא נעשית דרך מהמקור, ולכן לא נוכל לעדכן אתכם אם יתפנה מקום. "

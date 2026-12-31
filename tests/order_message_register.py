@@ -428,6 +428,8 @@ OUTSIDE: dict[str, str] = {
     "blocked_customer_orders": "one email about everything the block cancelled",
     "booking_cancellations": "events and workshops; tells a business that left "
     "the site which orders stay open",
+    "change_notices": "her access to a business's orders was given, changed or "
+    "taken; no order moves",
     "owner_tomorrow_email": "the business's list for tomorrow",
     "product_order_arrival": "the answer to a tap",
     "product_order_auto_answer": "a buyer who writes to our number, not to her business",

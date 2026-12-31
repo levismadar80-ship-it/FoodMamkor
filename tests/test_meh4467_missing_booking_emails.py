@@ -60,43 +60,45 @@ def _reject(client, db, ex):
 
 
 def test_a_workshop_the_site_took_down(client, db, workshop, resend, out):
+    """Her sign-up is cancelled with it, the one who waits too (Sapir 31/12/2026)."""
     _reject(client, db, workshop)
-    [hers] = _texts(out, "signup_page_down")
-    assert "הדף של «סדנת בישול טבעוני» (מאפיית הגליל) כבר לא באתר" in hers
-    assert "בית העסק עדיין רואה את ההרשמה שלכם." in hers
-    assert "כדאי לוודא איתם שהכול מתקיים כרגיל." in hers
-    assert "ביטול ההרשמה: http" in hers
-    [waits] = _texts(out, "waitlist_closed")
-    assert "לא נוכל לעדכן אתכם אם יתפנה מקום" in waits
+    assert len(_texts(out, "registration_dropped")) == 2
+    assert not _texts(out, "waitlist_closed")
     db.expire_all()
-    assert {s for (s,) in db.query(Registration.status)} == {"registered", "waitlisted"}
-
-
-def test_a_workshop_nobody_saw_yet(client, db, workshop, resend, out):
-    workshop.status = "pending"
-    db.commit()
-    _reject(client, db, workshop)
-    assert not _texts(out, "signup_page_down", "waitlist_closed")
+    assert {s for (s,) in db.query(Registration.status)} == {"cancelled"}
 
 
 def test_a_workshop_that_was(client, db, workshop, resend, out):
     workshop.event_date -= timedelta(days=30)
     db.commit()
     _reject(client, db, workshop)
-    assert not _texts(out, "signup_page_down", "waitlist_closed")
+    assert not _texts(out, "registration_dropped", "waitlist_closed")
 
 
-def test_the_page_came_back_before_the_email_left(client, db, workshop, resend, out):
-    resend["answers"] = [DOWN] * 4
-    _reject(client, db, workshop)
-    waiting = {r.kind for r in db.query(EmailOutbox).filter_by(outcome="pending")}
-    assert {"signup_page_down", "waitlist_closed"} <= waiting
-    out.clear()
-    workshop.status = "approved"
+def _signups_go_to(client, event, owner, method):
+    phone = {"contact_phone": "0527654321"} if method == "phone" else {}
+    r = client.put(
+        f"/events/{event.id}",
+        json={"registration_method": method, **phone},
+        headers=auth_header(owner),
+    )
+    assert r.status_code == 200, r.text
+
+
+def test_the_sign_ups_came_back_before_the_email_left(client, db, resend, out):
+    event, owner = _site_event(db)
+    event.producer.phone = "0527654321"
+    _signup(db, event, WAITS).status = "waitlisted"
     db.commit()
-    dropped = {kind for kind, _ in _later(db)}
-    assert {"signup_page_down", "waitlist_closed"} <= dropped
-    assert not _texts(out, "signup_page_down", "waitlist_closed")
+    resend["answers"] = [DOWN] * 4
+    _signups_go_to(client, event, owner, "phone")
+    waiting = {r.kind for r in db.query(EmailOutbox).filter_by(outcome="pending")}
+    assert "waitlist_closed" in waiting
+    resend["answers"] = []
+    out.clear()
+    _signups_go_to(client, event, owner, "site_form")
+    assert "waitlist_closed" in {kind for kind, _ in _later(db)}
+    assert not _texts(out, "waitlist_closed")
 
 
 def test_sign_ups_left_the_site(client, db, resend, out):
@@ -105,12 +107,7 @@ def test_sign_ups_left_the_site(client, db, resend, out):
     _signup(db, event, HER)
     _signup(db, event, WAITS).status = "waitlisted"
     db.commit()
-    r = client.put(
-        f"/events/{event.id}",
-        json={"registration_method": "phone", "contact_phone": "0527654321"},
-        headers=auth_header(owner),
-    )
-    assert r.status_code == 200, r.text
+    _signups_go_to(client, event, owner, "phone")
     [waits] = _texts(out, "waitlist_closed")
     assert "לשאלות אפשר לפנות ישירות למאפיית הגליל." in waits
 
@@ -160,7 +157,13 @@ def test_she_cancels_her_bag(client, db, rescue_on, shop, resend, out, qty, said
     assert "prepay_refund" not in _kinds(out)
 
 
-def test_an_account_with_a_bag_is_deleted(db, rescue_on, shop, resend, out):
+def test_an_account_with_a_bag_is_deleted(
+    db, rescue_on, shop, resend, out, monkeypatch
+):
+    # The deletion also takes her address off the mailing list, at Resend.
+    monkeypatch.setattr(
+        "app.services.newsletter_sync.sync_unsubscribe", lambda *_: None
+    )
     buyer, _ = _reserve(db, shop)
     _delete(db, buyer)
     assert len(_texts(out, "rescue_released")) == 1

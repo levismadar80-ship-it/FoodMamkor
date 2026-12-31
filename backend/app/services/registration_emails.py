@@ -445,30 +445,6 @@ def send_registrant_cancelled(
     )
 
 
-def send_registrant_page_down(
-    to: str, m: RegistrantEmail, test_cause: bool = False
-) -> None:
-    """MEH-4467: the site took a workshop's page down. The sign-up is the
-    business's, and only it knows if the workshop goes on."""
-    words = booking_words(m.locale)
-    title, host = _one_line(m.title), _one_line(m.host_name)
-    _send_lines(
-        to,
-        words.PAGE_DOWN_SUBJECT.format(title=title),
-        [
-            words.PAGE_DOWN.format(title=title, host=host),
-            words.PAGE_DOWN_STANDS,
-            words.PAGE_DOWN_CHECK,
-        ],
-        m.locale,
-        kind="signup_page_down",
-        test_cause=test_cause,
-        button=(words.PAGE_OF.partition(":")[0].format(name=host), m.host_url),
-        cancel_url=m.cancel_url,
-        about=m.about,
-    )
-
-
 def send_waitlist_closed(to: str, m: RegistrantEmail, test_cause: bool = False) -> None:
     """MEH-4467: she was promised an email when a place frees, and sign-ups
     left the site, so none will come."""

@@ -32,8 +32,10 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer, ProducerReview, User
 from app.sentry import one_row
+from app.services.booking_still_true import cause_ref
 from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_facts import one_line
@@ -82,9 +84,18 @@ def _business_page(producer: Any) -> str:
 
 
 def _queue_notice(  # noqa: PLR0913 — one email, field by field
-    db: Session, to: str, subject: str, text: str, *, test_cause: bool, kind: str
+    db: Session,
+    to: str,
+    subject: str,
+    text: str,
+    *,
+    test_cause: bool,
+    kind: str,
+    about: str | None = None,
 ) -> None:
-    enqueue_email(db, kind, to, subject, letter(text), test_cause=test_cause)
+    enqueue_email(
+        db, kind, to, subject, letter(text), test_cause=test_cause, about=about
+    )
 
 
 def _quiet(notice: Callable[..., None]) -> Callable[..., None]:
@@ -106,6 +117,7 @@ def _mail_owner(  # noqa: PLR0913 — one email, field by field
     subject: str,
     text: str,
     kind: str,
+    about: str | None = None,
 ) -> None:
     owner = verified_owner(db, producer.id)
     if owner is None:
@@ -117,11 +129,27 @@ def _mail_owner(  # noqa: PLR0913 — one email, field by field
         text,
         test_cause=bool(producer.is_test or owner.is_test),
         kind=kind,
+        about=about,
     )
+
+
+def _hidden_still_waits(db: Session, about: str) -> bool:
+    """«Hidden» did not leave yet, and will be dropped (joining_still_true.py):
+    «back» alone, about a pause she never heard of, only worries. The lock waits
+    for one that is leaving right now, which then is no longer pending."""
+    waiting = db.query(EmailOutbox).filter(
+        EmailOutbox.kind == "page_hidden",
+        EmailOutbox.outcome == "pending",
+        EmailOutbox.about == about,
+    )
+    return waiting.with_for_update().first() is not None
 
 
 @_quiet
 def page_back(db: Session, producer: Any) -> None:
+    about = cause_ref("producer", producer.id)
+    if _hidden_still_waits(db, about):
+        return
     page = "העמוד" if is_host_page(producer) else "החנות"
     name = one_line(producer.name)
     _mail_owner(
@@ -131,6 +159,7 @@ def page_back(db: Session, producer: Any) -> None:
         f"{page} של {name} שוב באתר, ולקוחות יכולים להיכנס.\n\n"
         f"לצפייה: {site_link(_business_page(producer))}",
         PAGE_BACK,
+        about=about,  # asked again before it leaves: joining_still_true.py
     )
 
 

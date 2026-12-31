@@ -148,8 +148,12 @@ class TestIncludeTestAllowlist:
             if lines:
                 offenders[rel] = lines
         stale = INCLUDE_TEST_ALLOWED - offenders.keys()
-        assert not stale, f"INCLUDE_TEST_ALLOWED allows files that no longer need it: {stale}"
-        offenders = {f: v for f, v in offenders.items() if f not in INCLUDE_TEST_ALLOWED}
+        assert not stale, (
+            f"INCLUDE_TEST_ALLOWED allows files that no longer need it: {stale}"
+        )
+        offenders = {
+            f: v for f, v in offenders.items() if f not in INCLUDE_TEST_ALLOWED
+        }
         assert offenders == {}, (
             "is_business(include_test=...) keeps seeded test rows on a public "
             f"surface. Allowed only in {sorted(INCLUDE_TEST_ALLOWED)} "
@@ -207,6 +211,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
         "re-checks is_business(), so a test row sends nothing; not a public read",
+    ),
+    "backend/app/services/producer_posts.py": (
+        1,
+        "MEH-4467: whether an update that waited for its hour alerts followers; "
+        "fire_alerts re-checks is_business(), so a test row sends nothing; not "
+        "a public read",
     ),
     "backend/app/services/approval_queue.py": (
         2,
@@ -611,7 +621,9 @@ class TestNoWriterBeforeChunk4:
             for rel in WRITERS_ALLOWED
             if not is_test_writes((REPO / rel).read_text("utf-8"))
         ]
-        assert not stale, f"WRITERS_ALLOWED allows files that no longer write it: {stale}"
+        assert not stale, (
+            f"WRITERS_ALLOWED allows files that no longer write it: {stale}"
+        )
         assert offenders == {}, (
             "is_test is written outside tests before chunk 4 (MEH-2952: writers "
             f"are the seed script and the admin toggle, chunk 4). {offenders}"

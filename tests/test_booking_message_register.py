@@ -144,7 +144,7 @@ def test_everybody_who_hears_reads_a_message_that_is_on_the_list(monkeypatch):
         "blocked_orders_customer",
         "blocked_orders_business",
         "producer_rejected",
-        "experience_rejected",
+        "experience_taken_down",
     }
 
 

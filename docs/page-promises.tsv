@@ -45,6 +45,8 @@ ProducerUpdate	payment_info	held	tests/test_meh4467_order_prepay_terms.py::test_
 ProducerUpdate	custom_questions	by-person	frontend/components/WhatsAppQuestionChips.jsx	sent with the customer's WhatsApp message; the business answers there
 ProductUpdate	name,description,image_url,ingredients,storage_info,packaging_stamp_url,packaging_supervisor,allergens,may_contain,gluten_detail,nuts_detail,no_allergens,is_gluten_free,is_lactose_free,is_low_carb,is_no_added_sugar,is_vegan,is_vegetarian	text	-	what the product is made of
 ProductUpdate	price_range	text	-	an old free-text price; the amount charged is price_min/price_max
+ProductUpdate	contains_alcohol	same	ProductOrderingIn.contains_alcohol	
+ProductUpdate	alcohol_strong	text	-	which of the two warnings the law asks for is shown under the product
 ProductUpdate	cost_labour_agorot,cost_materials_agorot,seen	internal	-	the business's own cost sheet, and the form
 ProductUpdate	price_min,price_max	held	tests/_test_meh3263_order_route__p01.py::test_a_price_range_is_stored_at_its_high_end_as_an_estimate	
 ProductUpdate	price_unit	held	tests/test_meh3962_weighed_lines.py::test_the_prep_list_carries_the_unit	the business weighs by the unit the customer read
@@ -116,7 +118,6 @@ BillingTrackIn	*	outside	-	the business's own tools
 AdminKashrutGrantIn	*	outside	-	the team's own work
 KashrutApproveIn	*	outside	-	the team's own work
 AdminOrdersOnBehalfIn	*	outside	-	the team's own work
-HolidayCampaignIn	*	outside	-	the team's own work
 ExperienceModerationAction	*	outside	-	the team's own work
 ProducerRecipeModerationAction	*	outside	-	the team's own work
 RequestChangesIn	*	outside	-	the team's own work
@@ -148,7 +149,7 @@ OrderWindowIn	location_id	held	tests/test_meh4180_slot_places.py::test_a_point_w
 OrderWindowIn	zone_name	held	tests/test_order_cutoffs.py::test_a_zone_with_its_own_hours_closes_at_its_cutoff	
 PunchCardIn	active,needed	held	tests/test_punch_card.py::test_one_stamp_a_day_from_the_day_it_was_switched_on	
 PunchCardIn	reward	held	tests/test_punch_card.py::test_a_full_card_keeps_the_gift_it_was_promised	the business sees a gift is owed on the order itself (OrderPunchGift.jsx)
-ExperienceUpdate	title,description,category,city,address,image_url,lat,lng,location_type,duration_minutes,requirements	text	-	what the workshop is and where
+ExperienceUpdate	title,description,category,city,address,image_url,lat,lng,location_type,duration_minutes,requirements,included,allergens	text	-	what the workshop is and where
 ExperienceUpdate	seen,cancels_people	internal	-	the form
 ExperienceUpdate	is_active	held	tests/test_meh3227_delist_cascade.py::test_cancelling_an_experience_cancels_its_signups	
 ExperienceUpdate	sessions	held	tests/test_meh3441_session_signups.py::test_a_date_not_on_the_list_is_closed	
@@ -206,6 +207,10 @@ ProductCreate	*	same	ProductUpdate ProductOrderingIn
 ProductDescribeIn	*	same	ProductUpdate ProductOrderingIn	
 MenuProductIn	*	same	ProductUpdate ProductOrderingIn	
 ProductsOrderingBulkIn	*	same	ProductOrderingIn	
+BulkPriceIn	percent	same	ProductUpdate.price_min	
+BulkPriceSaveIn	percent	same	ProductUpdate.price_min	
+HolidayEmailIn	*	outside	-	an email of the site's team, not a business's page
+HolidaySeasonIn	*	outside	-	an email of the site's team, not a business's page
 AdminProductPriceIn	*	same	ProductUpdate ProductOrderingIn	
 ProducerLocationCreate	*	same	ProducerLocationUpdate	
 AvailabilityStateUpdate	*	same	ProducerUpdate	

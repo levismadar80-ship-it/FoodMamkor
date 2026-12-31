@@ -88,10 +88,7 @@ EVENTS: dict[str, dict[str, Move | None]] = {
     "the admin switches the page off or on": {
         **dict.fromkeys(STATES, REFUSED),
         "approved": Move("inactive", owner=HIDDEN),
-        "inactive": Move(
-            "approved",
-            gap=Gap("owner", "she was told that it was hidden, not that it is back"),
-        ),
+        "inactive": Move("approved", owner=("page_back",)),
     },
     "the admin deletes the business": dict.fromkeys(STATES, Move("gone", owner=HIDDEN)),
     "the admin detaches the owner": {
@@ -186,9 +183,9 @@ ROUTES: dict[str, Says | Played | No | Gap] = {
     "POST /producers/me/request-review": Played("the owner says the changes are done"),
     "POST /producers/me/verify-phone": Says(("producer_otp_v1",)),
     "POST /producers/me/verify-phone/confirm": OWN_EDIT,
-    "POST /producers/me/kashrut-request": Gap(
-        "admin", "a kashrut certificate waits on a screen and nobody is told"
-    ),
+    # The digest's line «עוד מחכים לתשובה» (JOB_STEPS: waiting_lines).
+    "POST /producers/me/kashrut-request": Says(("admin_digest",)),
+    "POST /producers/me/answer": Says(("admin_digest",)),
     "PUT /producers/me/kashrut-none": OWN_EDIT,
     # claiming a page that was prepared
     "POST /admin/producers/{producer_id}/claim-link": LINK_BY_HAND,
@@ -233,24 +230,16 @@ ROUTES: dict[str, Says | Played | No | Gap] = {
     ),
     "POST /admin/producers/{draft_id}/merge-owner": Says(("page_merged",)),
     "POST /admin/producers/{keep_id}/merge-owned": Says(("page_merged",)),
-    "POST /admin/producers/{producer_id}/grant-verified": No("a badge on the page"),
-    "POST /admin/producers/{producer_id}/revoke-verified": Gap(
-        "owner", "the «מאומת» badge comes off her page and she is not told"
-    ),
+    "POST /admin/producers/{producer_id}/grant-verified": Says(("verified_given",)),
+    "POST /admin/producers/{producer_id}/revoke-verified": Says(("verified_removed",)),
     "POST /admin/producers/{producer_id}/story-card": No("a picture for a post"),
     # staff
     "POST /producers/me/staff": Says(("staff_invite",)),
-    "PATCH /producers/me/staff/{staff_id}": Gap(
-        "staff", "what she may do changes and she is not told"
-    ),
-    "DELETE /producers/me/staff/{staff_id}": Gap(
-        "staff", "she loses the access and is not told"
-    ),
+    "PATCH /producers/me/staff/{staff_id}": Says(("staff_access",)),
+    "DELETE /producers/me/staff/{staff_id}": Says(("staff_access",)),
     "POST /staff-invites/preview": No("reads only"),
-    "POST /staff-invites/accept": Gap("owner", "her invite was accepted, no message"),
-    "DELETE /users/me/staff-membership": Gap(
-        "owner", "a staff member left, no message"
-    ),
+    "POST /staff-invites/accept": Says(("staff_news",)),
+    "DELETE /users/me/staff-membership": Says(("staff_news",)),
 }
 
 # A business in EVENTS whose route lives with the accounts, not the businesses.
@@ -299,6 +288,7 @@ JOB_STEPS: dict[str, str | No | Gap] = {
     "send_stale_digest": No("the same pages, to the admin"),
     "check_signup_fill": No("sign-ups to events"),
     # the lines of the morning digest (admin_digest.send_morning_digest)
+    "waiting_lines": "every queue of admin_waiting.py that has something in it",
     "overdue_lines": "a business that waits over two business days",
     "reminder_lines": Gap(
         "admin",
@@ -323,5 +313,6 @@ WORDS = {
     "producer_rejected": ("לא אישרנו", "אפשר לתקן", "/producer/dashboard"),
     "producer_approved": ("אושר", "לעדכון החנות", "/producer/dashboard"),
     "page_hidden": ("הוסתרה", "אפשר לכתוב לנו", "/contact"),
+    "page_back": ("שוב באתר", "לקוחות יכולים להיכנס", "לצפייה: "),
     "owner_detach": ("כבר לא מחובר", "אפשר להשיב", "למייל הזה"),
 }

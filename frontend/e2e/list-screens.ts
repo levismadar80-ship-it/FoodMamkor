@@ -200,4 +200,5 @@ export const NO_LIST: string[] = [
   "/producer/dashboard/offer", "/producer/dashboard/punch-card", "/producer/dashboard/qr-card", "/producer/dashboard/share",
   "/producer/dashboard/whats-new", "/producer/dashboard/rescue/counter-card",
   "/admin/copy", "/admin/help", "/admin/producers/new",
+  "/admin/approvals", // one item on the screen at a time
 ];

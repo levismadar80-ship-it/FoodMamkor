@@ -368,9 +368,8 @@ WORKSHOP = _signups(["interest_date_opened"]) | {
     "the site rejects the workshop": Row(
         SITE,
         {
-            "business": ["experience_rejected"],
-            "registered": ["signup_page_down"],
-            "waitlisted": ["waitlist_closed"],
+            "business": ["experience_taken_down"],
+            **_TOLD_OFF,
         },
         _GONE,
     ),

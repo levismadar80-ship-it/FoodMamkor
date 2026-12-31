@@ -68,8 +68,7 @@ CHANGES = frozenset(
         "group_buy_pickup_changed",
         "registration_moved",
         "registration_updated",
-        # The page went down, or the waiting list will never move.
-        "signup_page_down",
+        # The waiting list will never move.
         "waitlist_closed",
     }
 )

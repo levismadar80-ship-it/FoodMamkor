@@ -227,6 +227,8 @@ def _product(w: "World") -> dict[str, Any]:
         "available_until": _day(60),
         "min_order_qty": 2,
         "order_qty_step": 2,
+        "contains_alcohol": True,
+        "alcohol_strong": True,
     }
 
 

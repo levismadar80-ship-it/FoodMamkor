@@ -13,8 +13,8 @@ History:  MEH-4467 (creation)
 
 An email is dropped only when a later decision replaced it, and that decision
 has an email of its own. Two moves have none: a page brought back from a pause
-(the owner hears neither «hidden» nor «back», and it is on the site), and an
-owner who answered a request for changes before its email came.
+before «hidden» left (the owner hears neither «hidden» nor «back», and it is on
+the site: change_notices.page_back), and an owner who answered a request for changes before its email came.
 """
 
 from collections.abc import Callable
@@ -80,6 +80,7 @@ CHECKS: dict[str, Check] = {
     "producer_approved": _about_page(lambda page, row: str(page.status) == "approved"),
     "producer_changes_requested": _about_page(_changes_asked),
     "producer_rejected": _about_page(_still_refused),
+    "page_back": _about_page(lambda page, row: str(page.status) == "approved"),
     "page_hidden": _about_page(
         lambda page, row: str(page.status) != "approved", when_deleted=True
     ),

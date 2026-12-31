@@ -154,21 +154,17 @@ def _waitlist_offer(db: Session, row: Any, now: datetime) -> bool:
     return places is None or places >= int(reg.party_size or 1)
 
 
-def _still_closed(status: str) -> Check:
-    """The page did not come back, or the sign-ups, since the email was written."""
+def _waitlist_closed(db: Session, row: Any, now: datetime) -> bool:
+    """The sign-ups did not come back since the email was written."""
+    if not row.about:
+        return True
+    # Lazy, as above.
+    from app.services.registration_waitlist import takes_signups
 
-    def check(db: Session, row: Any, now: datetime) -> bool:
-        if not row.about:
-            return True
-        # Lazy, as above.
-        from app.services.registration_waitlist import takes_signups
-
-        reg = _cause(db, row, "registration", Registration)
-        if reg is None or str(reg.status) != status:
-            return False
-        return not takes_signups(db, reg.event or reg.experience)
-
-    return check
+    reg = _cause(db, row, "registration", Registration)
+    if reg is None or str(reg.status) != "waitlisted":
+        return False
+    return not takes_signups(db, reg.event or reg.experience)
 
 
 def _date_opened(db: Session, row: Any, now: datetime) -> bool:
@@ -302,8 +298,7 @@ CHECKS: dict[str, Check] = {
     "registration_reminder": _signup("registered", facts=True),
     "registration_moved": _signup("registered", facts=True),
     "registration_updated": _signup("registered", facts=True),
-    "signup_page_down": _still_closed("registered"),
-    "waitlist_closed": _still_closed("waitlisted"),
+    "waitlist_closed": _waitlist_closed,
     "owner_new_registration": _signup("registered"),
     "owner_new_interest": _signup("interested"),
     "waitlist_offer": _waitlist_offer,

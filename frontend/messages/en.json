@@ -4523,7 +4523,6 @@
         "registration_cancelled": "A guest cancelled a sign-up, to the business",
         "registration_moved": "Event time or place changed",
         "registration_dropped": "Event or workshop cancelled, to registrants",
-        "signup_page_down": "Workshop page taken down, to registrants",
         "waitlist_closed": "Event or workshop waitlist closed, to those waiting",
         "signup_cancel_confirmed": "Sign-up cancellation confirmed, to the guest",
         "registration_updated": "Event sign-up update",

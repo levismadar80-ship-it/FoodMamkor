@@ -90,9 +90,8 @@ MESSAGES: dict[str, dict[str, Answer]] = {
     "signup_business_left": {
         "why": "כבר לא מופיע במהמקור", "money": REFUND, "next": "פנו אליהם", "until": DATE,
         "details": "/events"},
-    "signup_page_down": {
-        "why": "כבר לא באתר", "money": No("nobody knows yet if it is off"), "next": "כדאי לוודא איתם",
-        "until": "לפני שיוצאים", "details": HOME},
+    "signup_taken_down": {
+        "why": "כבר לא מופיעה במהמקור", "money": REFUND, "next": "פנו אליהם", "until": DATE, "details": "/events"},
     "signup_waitlist_closed": {
         "why": "כבר לא נעשית דרך מהמקור", "money": No("she had no place"), "next": "אפשר לשאול ישירות",
         "until": OVER, "details": HOME},
@@ -308,9 +307,6 @@ ROUTES: dict[str, Played | str | No | Gap] = {
     ),
     "POST /rescue/orders/{order_id}/paid": Played(("bag: the business marks it paid",)),
     "POST /rescue/orders/{order_id}/no-show": Played(
-        ("bag: the business marks that she did not come",)
-    ),
-    "POST /rescue/orders/{order_id}/no_show": Played(
         ("bag: the business marks that she did not come",)
     ),
     "POST /rescue/orders/{order_id}/cancel": Played(

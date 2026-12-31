@@ -324,10 +324,6 @@ SIGNUP_VALID = (
     "Your sign-up still stands, and the business sees it in its sign-up list."
 )
 
-PAGE_DOWN_SUBJECT = "The page of “{title}” is no longer on the site"
-PAGE_DOWN = "The page of “{title}” ({host}) is no longer on Mehamakor."
-PAGE_DOWN_STANDS = "The business still has your sign-up."
-PAGE_DOWN_CHECK = "Before you set out, check with them that it is going ahead."
 
 WAITLIST_CLOSED_SUBJECT = "The waiting list for “{title}” is closed"
 WAITLIST_CLOSED = (

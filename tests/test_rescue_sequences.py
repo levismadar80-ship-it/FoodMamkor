@@ -177,7 +177,9 @@ def machine_for(client, db, shop, mails, bags):
             self.allergens = ["milk"] if self.allergens == ["gluten"] else ["gluten"]
             self._set_allergens()
             told = {to for to, what in mails if what == "pickup_updated"}
-            assert mails.down or over or holding <= told, f"never heard: {holding - told}"
+            assert mails.down or over or holding <= told, (
+                f"never heard: {holding - told}"
+            )
             self._after()
 
         @precondition(lambda self: self.step > 5)
@@ -237,6 +239,12 @@ def machine_for(client, db, shop, mails, bags):
                 holds.setdefault(order.user.email, set()).add(order.status)
             for email, statuses in holds.items():
                 what, _ = self.last_mail.get(email, (None, None))
+                # An email that waited is dropped once it is no longer true: she
+                # has the bag in her hands, or the pickup is over.
+                over = db.get(RescueOffer, self.offer.id).pickup_end <= utc_now()
+                moot = {"handed", "reserved"} if over else {"handed"}
+                if what is None and statuses <= moot:
+                    continue
                 assert what is not None, f"{email} heard nothing"
                 if statuses == {"cancelled"} and what in SAYS:
                     assert SAYS[what] == "cancelled", (
@@ -280,7 +288,9 @@ def test_every_step_of_the_sequences_works(client, db, rescue_on, shop, mails):
         then(walk.reserve, who=who, qty=1)
     then(walk.change_the_allergens)
     first, second, third = walk._orders("reserved")
+    then(walk.the_mail_goes_down)
     then(walk._cancel, first)
+    then(walk.the_mail_comes_back)
     then(walk._mark, second, "handed")
     then(walk._mark, third, "no-show")
     then(walk._delete_account, second)

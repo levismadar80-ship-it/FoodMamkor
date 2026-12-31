@@ -55,7 +55,9 @@ NO_CHECK = {
         order_repeat_skipped_buyer order_repeat_stopped_business
         order_repeat_stopped_buyer rescue_released signup_cancel_confirmed
         group_buy_left group_buy_waitlist_closed
-        group_buy_final_price_business""",
+        group_buy_final_price_business category_request_answered post_removed
+        reply_removed staff_news staff_invite_expired order_copies_stopped
+        billing_report_answer""",
     "says what changed in a pickup, half an hour late at most": "pickup_updated",
     "a secret or an account notice; never waits in the queue": """
         verify_email password_reset password_changed passkey_changed email_changed
@@ -67,7 +69,8 @@ NO_CHECK = {
         weekly_summary
         onboarding_2 onboarding_3 onboarding_4 onboarding_5 review_new
         review_request cart_reminder newsletter_welcome campaign order_sample
-        name_change_approved name_change_rejected""",
+        name_change_approved name_change_rejected registration_review_request
+        workshop_below_minimum""",
     "an order's message: product_order_news.still_relevant": """
         order_new_order order_copy order_business_reminder order_buyer_cancelled
         order_buyer_cant_come order_change_accepted order_buyer_thanks
@@ -83,7 +86,15 @@ NO_CHECK = {
         owner_document_expiry recipe_approved recipe_changes recipe_rejected
         experience_approved experience_changes experience_rejected
         kashrut_approved kashrut_rejected video_approved video_rejected
-        slot_freed back_in_stock""",
+        slot_freed back_in_stock experience_taken_down kashrut_removed
+        certificate_approved certificate_rejected certificate_removed
+        stamp_approved stamp_rejected supervisor_approved supervisor_rejected
+        supervisor_removed testimonial_decided verified_given verified_removed
+        video_removed review_visibility staff_access""",
+    "not decided yet, and billing is off: decide before it is switched on": """
+        billing_bill billing_bill_reminder billing_last_month billing_month
+        billing_notice billing_notice_reminder billing_stopped billing_track
+        billing_unmarked_orders""",
 }
 
 
@@ -206,7 +217,8 @@ def test_the_cause_was_deleted(db, resend, out, kind):  # noqa: F811
         about = f"{what}:00000000-0000-4000-8000-000000000000"
         email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף", about=about)
     db.commit()
-    dropped = _later(db)
+    _later(db)
+    dropped = _later(db, minutes=6)  # a check that raised is asked once more
     if kind == "page_hidden":  # «your page was removed» is true of a deleted one
         assert not dropped and len(out) == 6
         return
@@ -262,7 +274,11 @@ def test_the_event_moved_before_her_confirmation_left(client, db, resend, out, e
     # Her confirmation follows with what is true now; the old fact never does.
     [text] = [text for kind, text in out if kind == "visitor_confirmation"]
     new = str(next(iter(edit.values())))
-    new = f"{israel_today() + timedelta(days=20):%d.%m.%Y}" if "event_date" in edit else new
+    new = (
+        f"{israel_today() + timedelta(days=20):%d.%m.%Y}"
+        if "event_date" in edit
+        else new
+    )
     assert f"{new}\n" in text or f"{new}, " in text
     assert "הרצל 12" not in text or "location" not in edit
 
@@ -296,7 +312,10 @@ def test_both_parts_of_the_email_are_put_right(client, db, resend, out):  # noqa
     db.expire_all()
     row = db.query(EmailOutbox).filter_by(kind="visitor_confirmation").one()
     assert email_still_true.still_true(db, row, utc_now())
-    for part, place in ((row.body, 'בית "הברוש" 9'), (row.html, "בית &quot;הברוש&quot; 9")):
+    for part, place in (
+        (row.body, 'בית "הברוש" 9'),
+        (row.html, "בית &quot;הברוש&quot; 9"),
+    ):
         assert place in part and "הרצל 12" not in part
 
 

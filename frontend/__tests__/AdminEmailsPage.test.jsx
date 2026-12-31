@@ -88,6 +88,7 @@ describe("admin sent emails", () => {
     const line = (kind) =>
       within(table.getByRole("row", { name: new RegExp(M.stops.kinds[kind]) }))
         .getAllByRole("cell")
+        .slice(1) // the first names the kind
         .map((cell) => cell.textContent);
     expect(line("review_request")).toEqual(["12", M.stops.not_counted, "0"]);
     expect(line("cart_reminder")).toEqual(["7", "2", "1"]);

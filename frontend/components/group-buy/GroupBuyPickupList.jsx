@@ -147,12 +147,6 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                       {t("unit_price", { price: formatPrice(Number(p.unit_price)) })}
                     </span>
                   )}
-                  {/* MEH-4467: what she wrote to the business, on a line of its own. */}
-                  {p.note && (
-                    <p className="order-last w-full whitespace-pre-line text-sm text-text [overflow-wrap:anywhere]" data-testid="group-buy-pickup-note">
-                      {tList("note", { note: isolate(p.note) })}
-                    </p>
-                  )}
                   <span className="ms-auto flex gap-2">
                     {p.handed_at && <span className="text-sm text-primary">{tStatus("handed")}</span>}
                     {p.no_show_at && <span className="text-sm text-danger-700">{tStatus("no_show")}</span>}
@@ -169,6 +163,12 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                       </>
                     )}
                   </span>
+                  {/* MEH-4467: what she wrote to the business, on a line of its own. */}
+                  {p.note && (
+                    <p className="w-full whitespace-pre-line text-sm text-text [overflow-wrap:anywhere]" data-testid="group-buy-pickup-note">
+                      {tList("note", { note: isolate(p.note) })}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

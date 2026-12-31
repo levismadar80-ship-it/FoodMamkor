@@ -271,6 +271,7 @@ OWNED_TABLE_EXEMPT = {
     "favorite_alerts": "one row per favorite",
     "category_requests": "rate-limited public form, admin-moderated",
     "reports": "rate-limited public form, admin-moderated",
+    "contact_messages": "written by a form to the site's team, never by the business as its own content: producer_id only says which page a request is about (services/request_inbox.py), and every such form is rate-limited",
     "delivery_waitlist": "one row per email per business, rate-limited public form",
     "phone_otp_tokens": "rate-limited OTP send (MEH-4370: the claim code is also capped at 5 per draft a day, services/claim_phone_code.py); deleted one day after expiry by the daily retention purge (MEH-3171)",
     "alert_log": "system-written fan-out log, capped per send by MEH-1338",

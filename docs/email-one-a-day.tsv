@@ -154,7 +154,6 @@ review_reply	always
 review_request	waits
 review_visibility	always
 signup_cancel_confirmed	always
-signup_page_down	always
 slot_freed	always
 staff_access	always
 staff_invite	always

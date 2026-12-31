@@ -3,6 +3,7 @@
 # Held by tests/test_proof_kept_on_account.py. Before a new flow asks for a code: does the account already hold the proof (user_phone_verify.account_phone_verified)?
 services/verify_session.py::reset_link_proves_address	email, by the link in the password reset email	email_verified; the waiting verification link ends	tests/test_forgot_password.py::test_the_emailed_link_also_verifies_the_address
 routers/auth.py::_use_verify_token	email, by the verification link	email_verified	tests/test_verify_email.py::test_valid_token_verifies_email
+services/email_change.py::confirm_move	email, by the link sent to the new address	the new address, with email_verified	tests/test_meh4467_email_change_confirm.py::test_it_proves_the_address_of_an_account_never_verified
 routers/auth.py::apple_auth	email, by Apple's signed answer	email_verified, on a new account and on each sign-in	none: Apple proves it again on every sign-in and she types nothing
 routers/auth.py::google_auth	email, by Google's signed answer	email_verified, on a new account and on each sign-in	none: Google proves it again on every sign-in and she types nothing
 routers/auth_register_producer.py::_create_oauth_user	email, by the provider's signed answer when a business signs up	email_verified	none: the provider proves it again on every sign-in and she types nothing

@@ -66,7 +66,7 @@ REQUESTS: dict[str, Request] = {
         "POST /producers/me/name-change-requests", NEXT_MORNING, "email", "email", "pending_name_change_requests"),
     "praise screenshot": Request(
         "POST /producers/me/testimonials", NEXT_MORNING, Gap(OTHER_THREAD), Gap(OTHER_THREAD), "pending_testimonials"),
-    "video": Request("PUT /producers/me/video", "digest", "email", "email", "pending_videos"),
+    "video": Request("PUT /producers/me/video", NEXT_MORNING, "email", "email", "pending_videos"),
     "recipe": Request("POST /producers/me/recipes", "digest", "email", "email", "recipes_awaiting_review"),
     "workshop": Request("POST /experiences", "digest", "email", "email", "experiences_awaiting_review"),
     "products from a connected store": Request(
@@ -121,6 +121,16 @@ WAITS_FOR_OTHERS: dict[str, str] = {
     "producer_staff.status": "the invited person",
     "group_buys.status": "buyers: the group is open",
     "billing_adjustments.status": "us, on /admin/billing; the billing thread owns it",
+    "billing_payment_requests.status": "the business: a bill to pay; seen on /admin/billing",
+    **dict.fromkeys(
+        (
+            "users.pending_email",
+            "users.pending_email_token",
+            "users.pending_email_expires",
+            "users.pending_email_version",
+        ),
+        "the account's owner: the link in the email to her new address",
+    ),
     "producers.video_pending_provider": "part of the video queue",
     "producers.video_pending_at": "part of the video queue",
     "producers.email_pending_nudge_sent_at": "a stamp of a reminder to the owner",
@@ -141,7 +151,6 @@ NOTICES: dict[str, str | No] = {
     "auth_notifications.notify_admin_producer_sensitive_edit": "licence number",
     "experience_notifications.notify_admin_new_submission": "workshop",
     "experience_notifications.notify_admin_edit_waiting": "workshop",
-    "producer_video.send_video": "video",
     "marketing.submit_contact": "contact form",
     "marketing._send_contact_email": "contact form",
     "report_info.report_producer_info": "wrong details on a page",
@@ -150,6 +159,14 @@ NOTICES: dict[str, str | No] = {
     "billing_report.report_booking": "a booking on the bill that did not happen",
     "packaging_stamp_auto.auto_review_stamp": No(
         "tells that a stamp was approved without us"
+    ),
+    "producer_name_requests._publish_name": No(
+        "tells of a new name that is up already"
+    ),
+    "producer_video._defer_digest_line": No("tells of a video that is up already"),
+    "admin_digest.defer_count_in": No("counts products of a sheet that are up already"),
+    "admin_digest.defer_shop_answer": No(
+        "an owner's answer to our question; she waits for nothing"
     ),
     "content_publish._auto_digest_line": No("tells what was published without us"),
     "approved_edit_moderation.notify_admin_content_edit": No(

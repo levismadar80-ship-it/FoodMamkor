@@ -43,7 +43,18 @@ _SIGN_UP = {
     "note": "frontend/components/RegistrationsList.jsx::r.note",
 }
 _OWN_ORDERS = "/producers/me/product-orders"
+_MORNING_EMAIL = "backend/app/services/admin_digest.py"
 SEEN_AT: dict[str, dict[str, str]] = {
+    "POST /producers/me/name-change-requests": {
+        "reason": "frontend/app/[locale]/admin/name-change-requests/page.js::r.reason"
+    },
+    "POST /producers/me/answer": {"text": f"{_MORNING_EMAIL}::def defer_shop_answer"},
+    "POST /auth/me/delete": {
+        "reason": f"{_MORNING_EMAIL}::def defer_reason_for_leaving"
+    },
+    "POST /search/miss": {
+        "q": "frontend/components/admin/AdminSearchMisses.jsx::search_misses"
+    },
     "POST /producers/me/order-destinations": {
         "label": f"{_ORDERS}/OrderDestinationsCard.jsx::dest.label"
     },
@@ -130,6 +141,8 @@ OWN_WORDS: dict[str, str] = {
     "whether the order arrived; the page has the business's WhatsApp",
     "POST /product-orders/quote": "none: reads the price while she fills the "
     "order itself",
+    "POST /search/miss": "none: what she typed in the search box; nobody "
+    "fills in a form",
     "POST /producers/{producer_id}/item-click": _CLICK,
     "POST /producers/{producer_id}/view": _CLICK,
     "POST /producers/{producer_id}/contact-click": _CLICK,

@@ -103,8 +103,8 @@ def signup_business_left():
     signups.send_registrant_delisted(HER, _registrant(may_have_paid=True))
 
 
-def signup_page_down():
-    signups.send_registrant_page_down(HER, _registrant())
+def signup_taken_down():
+    signups.send_registrant_taken_down(HER, _registrant(may_have_paid=True))
 
 
 def signup_waitlist_closed():
@@ -400,4 +400,6 @@ def delivers_to_her_town():
 
 
 def business_left_the_site():
-    bookings.send_owner_delisted(SHOP, NAME, deleted=False, cancelled_any=True)
+    bookings.send_owner_delisted(
+        SHOP, NAME, producer_id=ID, deleted=False, cancelled_any=True
+    )

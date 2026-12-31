@@ -207,8 +207,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_cancelled": True,
     "registration_moved": False,
     "registration_dropped": True,
-    # The page or the sign-ups may be back by the time it is sent again.
-    "signup_page_down": False,
+    # The sign-ups may be back by the time it is sent again.
     "waitlist_closed": False,
     "signup_cancel_confirmed": True,
     "registration_updated": False,
