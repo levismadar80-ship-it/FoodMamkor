@@ -81,6 +81,7 @@ const VISITOR: WindowEntry[] = [
   ofForm("components/public/OrderSheet.jsx", "#order-sheet"),
   ofForm("components/public/CustomRequestSheet.jsx", "#custom-request-sheet"),
   ofForm("components/ReportInfoModal.jsx", "עדכון פרטים"),
+  ofForm("components/OwnershipRequestModal.jsx", "לניהול החנות"),
   ofForm("components/BusinessReportDialog.jsx", "דיווח"),
   ofForm("components/ReportButton.jsx", "דיווח"),
   ofForm("components/ReviewReportMenu.jsx", "דיווח"),
