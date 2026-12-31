@@ -7,32 +7,34 @@
  *           delivery day (MEH-3475) would otherwise set the same select 20 times.
  * Does NOT: save anything. It hands (cities, day) to DeliveryCard, which marks
  *           the card dirty; the card's own «שמירה» writes the rows.
- * Related:  DeliveryCard.jsx (per-city day select, same DELIVERY_DAYS list).
+ *           Show itself when there is one delivery day: nothing to pick.
+ * Related:  CityDayField.jsx (one city's day, the same options).
  * History:  MEH-3475 (creation) · MEH-4467 (no day is picked at first: it began
  *           on «בתיאום מראש», so one tap on apply cleared the ticked cities' days)
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
-import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
+import { useCityLabel } from "@/lib/place-names-context";
+import { dayChoices } from "@/lib/order-delivery-terms";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
+import { DayOptions } from "./CityDayField";
 
 /** Below this many cities a per-row select is quicker than a bulk step. */
 const MIN_CITIES_FOR_BULK = 2;
 /** The select before a day is picked. Not "", which is «בתיאום מראש». */
 const NOT_PICKED = "none";
 
-/** @param {{ cities: string[], onApply: (picked: string[], day: string) => void }} props */
-export default function DeliveryBulkDay({ cities, onApply }) {
+/** @param {{ cities: string[], hourDays?: string[], disabled?: boolean, onApply: (picked: string[], day: string) => void }} props
+ *   hourDays: the days of the shared delivery hours; empty = any day. */
+export default function DeliveryBulkDay({ cities, hourDays = [], disabled = false, onApply }) {
   const t = useTranslations("dashboard.producer.delivery");
   const cityLabel = useCityLabel();
-  const namesLocale = useNamesLocale();
   const tPick = useTranslations("dashboard.producer.orders.products");
   const [picked, setPicked] = useState(/** @type {string[]} */ ([]));
   const [day, setDay] = useState(NOT_PICKED);
-  if (cities.length < MIN_CITIES_FOR_BULK) return null;
+  if (cities.length < MIN_CITIES_FOR_BULK || hourDays.length === 1) return null;
   // A city removed from the list above must not stay ticked.
   const live = picked.filter((c) => cities.includes(c));
 
@@ -68,23 +70,19 @@ export default function DeliveryBulkDay({ cities, onApply }) {
         <Select inline size="md"
           className="max-w-full text-sm"
           value={day}
+          disabled={disabled}
           onChange={(e) => setDay(e.target.value)}
           aria-label={t("bulk_label")}
           data-testid="delivery-bulk-day-select"
         >
           <option value={NOT_PICKED} disabled>{tPick("bulk_lead_pick")}</option>
-          <option value="">{t("day_arranged")}</option>
-          {DELIVERY_DAYS.map((d) => (
-            <option key={d} value={d}>
-              {deliveryDayText(d, namesLocale)}
-            </option>
-          ))}
+          <DayOptions days={dayChoices(hourDays, [])} fromHours={hourDays.length > 0} />
         </Select>
         <Button
           size="sm"
           variant="outlined"
           onClick={apply}
-          disabled={live.length === 0 || day === NOT_PICKED}
+          disabled={disabled || live.length === 0 || day === NOT_PICKED}
           data-testid="delivery-bulk-apply"
         >
           {t("bulk_apply")}

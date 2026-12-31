@@ -60,10 +60,15 @@ describe("deliverySlotsForCity", () => {
     expect(cityDays([{ city: "קריית גת", zone_name: null, delivery_days: ["ראשון"] }], "קרית גת").days).toEqual(new Set([0]));
   });
 
-  it("asks the city first only when some area has a zone or days", () => {
-    expect(deliveryVariesByCity(AREAS)).toBe(true);
-    expect(deliveryVariesByCity([{ city: "עפולה", zone_name: null, delivery_days: [] }])).toBe(false);
-    expect(deliveryVariesByCity(null)).toBe(false);
+  it("asks the city first only when the city changes what can be picked", () => {
+    const one = (more) => [{ city: "עפולה", zone_name: null, delivery_days: [], ...more }];
+    expect(deliveryVariesByCity(AREAS, SLOTS)).toBe(true);
+    expect(deliveryVariesByCity(one(), SLOTS)).toBe(false);
+    expect(deliveryVariesByCity(null, SLOTS)).toBe(false);
+    expect(deliveryVariesByCity(one({ delivery_days: ["ראשון"] }), SLOTS)).toBe(true);
+    // MEH-4821: the page names the days of the shared hours for every city.
+    expect(deliveryVariesByCity(one({ delivery_days: ["ראשון", "שישי"] }), SLOTS)).toBe(false);
+    expect(deliveryVariesByCity(one({ order_cutoff_day: "חמישי", order_cutoff_time: "12:00" }), SLOTS)).toBe(true);
   });
 });
 

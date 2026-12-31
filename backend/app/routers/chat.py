@@ -49,7 +49,6 @@ from app.services import (
     chat_intent_router,
     chat_public_tools,
     chat_site_knowledge,
-    order_places,  # MEH-4198: the pickup days the page shows
     producer_faqs,  # MEH-3506
     product_order_menu,  # MEH-4000: the one takes_site_orders
     unanswered_topics,  # MEH-3506
@@ -58,6 +57,7 @@ from app.services.ai_client import build_client, log_stopped
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
 from app.services.human_check import require_human  # MEH-4467
 from app.services.mcp_directory import all_categories
+from app.services.product_lead_days import site_order_page
 from app.services.top_categories import top_category_names
 from app.site_pages import pages_prompt_section
 from app.utils.clock import israel_today
@@ -479,7 +479,7 @@ def _business_context(
             questions[0],
             takes_site_orders=takes,
             # MEH-4198: the page's pickup days, from the order hours.
-            point_days=order_places.point_days(db, producer.id) if takes else None,
+            **(site_order_page(db, producer.id) if takes else {}),
             faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).

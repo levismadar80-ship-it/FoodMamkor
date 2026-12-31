@@ -111,6 +111,7 @@ export const BUSINESS_FEATURES = [
   { id: "delivery_areas", group: "contact", status: "live", codeRef: [
     "frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx",
     "frontend/app/[locale]/producer/dashboard/edit/OrderCutoffPicker.jsx",
+    "frontend/app/[locale]/producer/dashboard/edit/cards/CityDayField.jsx",
     "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx",
     "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx",
     "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryDefaultTerms.jsx",

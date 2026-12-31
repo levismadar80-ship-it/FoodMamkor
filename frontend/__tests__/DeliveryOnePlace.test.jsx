@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { NextIntlClientProvider } from "next-intl";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import he from "@/messages/he.json";
@@ -240,6 +240,10 @@ describe("delivery days beside the order hours", () => {
     expect(daysWithNoHours(form, deliveryHourDays([]))).toEqual([]);
     expect(daysWithNoHours(form, deliveryHourDays([row(2), row(3)]))).toEqual(["שני"]);
   });
+  it("a city kept on several days: each one with no hours is named", () => {
+    const form = { cities: ["חיפה"], days: { "חיפה": "שני" }, storedDays: { "חיפה": ["שני", "רביעי"] }, zones: [] };
+    expect(daysWithNoHours(form, deliveryHourDays([row(1)]))).toEqual(["רביעי"]);
+  });
 });
 
 describe("onePrice", () => {
@@ -254,5 +258,120 @@ describe("onePrice", () => {
   });
   it("free is a price like any other", () => {
     expect(onePrice(parcel(0), parcel(0), page(0), page(0))).toBe(true);
+  });
+});
+
+describe("one place for the days and the notice (MEH-4821)", () => {
+  const CITIES = { ...NATIONWIDE, delivery_nationwide: false, delivery_areas: [{ city: "חיפה" }, { city: "עכו", delivery_day: "חמישי", delivery_days: ["חמישי"] }] };
+  const pagePut = () => api.put.mock.calls.filter(([url]) => url === "/producers/me").map(([, body]) => body).at(-1);
+  const options = (city) => [...screen.getByTestId(`delivery-day-select-${city}`).options].map((o) => o.value);
+
+  it("orders off: the days and the notice are edited here", async () => {
+    stored = { ...SETTINGS, enabled: false };
+    show(CITIES);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: D.order_lead_label })).toBeEnabled());
+    expect(screen.getByTestId("delivery-day-select-חיפה")).toBeEnabled();
+    expect(screen.queryByTestId("delivery-days-from-orders")).toBeNull();
+    expect(options("חיפה")).toHaveLength(8);
+  });
+
+  it("parcel only, orders off: the notice is still edited here", async () => {
+    stored = { ...SETTINGS, enabled: false, shipping_enabled: true, shipping_fee_agorot: 3500 };
+    show(CITIES);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: D.order_lead_label })).toBeEnabled());
+  });
+
+  it("while the orders are being read, nothing they may own can be changed", () => {
+    show(CITIES);
+    expect(screen.getByRole("combobox", { name: D.order_lead_label })).toBeDisabled();
+    expect(screen.getByTestId("delivery-day-select-חיפה")).toBeDisabled();
+    expect(screen.getByTestId("delivery-bulk-day-select")).toBeDisabled();
+  });
+
+  it.each([["cities", CITIES], ["nationwide", NATIONWIDE]])("a zone's days are locked during that read too (%s)", (_, profile) => {
+    show({ ...profile, delivery_zones: [{ name: "הגליל", cities: ["עכו"], delivery_days: ["שני"] }] });
+    expect(screen.getByTestId("delivery-zone-0-day-שני")).toBeDisabled();
+  });
+
+  it("one delivery day, and a city kept on two: it stays a choice, both days shown", async () => {
+    windows = [row(1)];
+    show({ ...CITIES, delivery_areas: [{ city: "חיפה", delivery_day: "שני", delivery_days: ["שני", "רביעי"] }, { city: "עכו" }] });
+    await screen.findByTestId("delivery-day-only-עכו");
+    expect(options("חיפה")).toEqual(["", "שני", "רביעי"]);
+    expect(screen.getByTestId("delivery-days-no-hours")).toHaveTextContent("רביעי");
+  });
+
+  it("a failed read keeps them locked, and a save leaves the notice alone", async () => {
+    api.get.mockRejectedValue(new Error("network"));
+    show({ ...CITIES, order_lead_days: 3 });
+    await screen.findByTestId("delivery-orders-load-error");
+    expect(screen.getByRole("combobox", { name: D.order_lead_label })).toBeDisabled();
+    fireEvent.click(screen.getByTestId("delivery-sells-at-markets"));
+    save();
+    await waitFor(() => expect(pagePut()).toBeDefined());
+    expect(pagePut()).not.toHaveProperty("order_lead_days");
+  });
+
+  it("orders on: the notice is read, with the way to change it, and is not saved from here", async () => {
+    stored = { ...SETTINGS, lead_time_hours: 48 };
+    show({ ...CITIES, order_lead_days: 2 });
+    const lead = await screen.findByTestId("delivery-order-lead-set");
+    expect(within(lead).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/orders#order-settings");
+    expect(screen.queryByRole("combobox", { name: D.order_lead_label })).toBeNull();
+    fireEvent.click(screen.getByTestId("delivery-sells-at-markets"));
+    save();
+    await waitFor(() => expect(pagePut()).toBeDefined());
+    expect(pagePut()).not.toHaveProperty("order_lead_days");
+  });
+
+  it("14 days on the page beside the week's ceiling of site orders stay 14", async () => {
+    stored = { ...SETTINGS, lead_time_hours: 168 };
+    show({ ...CITIES, order_lead_days: 14 });
+    expect(await screen.findByTestId("delivery-order-lead-set")).toHaveTextContent("14");
+  });
+
+  it("orders on with no delivery hours yet: the days are still picked here", async () => {
+    show(CITIES);
+    await screen.findByTestId("delivery-order-lead-set");
+    expect(options("חיפה")).toHaveLength(8);
+    expect(screen.queryByTestId("delivery-days-from-orders")).toBeNull();
+  });
+
+  it("one delivery day: written, nothing to pick; a stored other day stays a choice and is named", async () => {
+    windows = [row(1)];
+    show(CITIES);
+    expect(await screen.findByTestId("delivery-day-only-חיפה")).toHaveTextContent("שני");
+    expect(screen.queryByTestId("delivery-day-select-חיפה")).toBeNull();
+    expect(options("עכו")).toEqual(["", "שני", "חמישי"]);
+    expect(screen.getByTestId("delivery-days-no-hours")).toBeInTheDocument();
+  });
+
+  it("several days: a city picks among them, and a narrower city survives a save", async () => {
+    windows = [row(1), row(4)];
+    show(CITIES);
+    await screen.findByTestId("delivery-days-from-orders");
+    expect(options("חיפה")).toEqual(["", "שני", "חמישי"]);
+    expect(screen.getByTestId("delivery-day-select-חיפה").options[0]).toHaveTextContent(D.day_all_delivery);
+    fireEvent.change(screen.getByTestId("delivery-day-select-חיפה"), { target: { value: "שני" } });
+    save();
+    await waitFor(() => expect(pagePut()).toBeDefined());
+    expect(pagePut().delivery_areas.map((a) => a.delivery_days)).toEqual([["שני"], ["חמישי"]]);
+  });
+
+  it("a zone with no hours of its own picks among the shared days too", async () => {
+    windows = [row(1), row(4)];
+    show({ ...CITIES, delivery_zones: [{ name: "הגליל", cities: ["עכו"], delivery_days: [] }] });
+    expect(await screen.findByTestId("delivery-zone-0-day-שני")).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-zone-0-day-רביעי")).toBeNull();
+    expect(screen.getByText(D.zone_days_all_hint)).toBeInTheDocument();
+  });
+
+  it("the admin's card still edits the notice: that page has no field for it", async () => {
+    api.get.mockImplementation(async () => ({ data: {
+      enabled: true, has_business_id_number: true, priced_products: 0, unpriced_products: 0, open_products: 0, windows: [row(1), row(4)],
+    } }));
+    show(CITIES, { saveUrl: "/admin/producers/x" });
+    await screen.findByTestId("delivery-days-from-orders");
+    expect(screen.getByRole("combobox", { name: D.order_lead_label })).toBeEnabled();
   });
 });

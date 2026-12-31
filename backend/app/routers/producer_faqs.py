@@ -42,11 +42,11 @@ from app.services import (
     chat_business_context,
     faq_page_check,
     faq_site_import,
-    order_places,
     product_order_menu,
     unanswered_topics,
 )
 from app.services.edit_conflict import FAQ_LINKED, merge_row_edit  # MEH-3625
+from app.services.product_lead_days import site_order_page
 from app.services.producer_faqs import (
     confirm_faq,
     faqs_of,
@@ -225,7 +225,7 @@ def check_my_faqs(
             producer,
             "",
             takes_site_orders=takes,
-            point_days=order_places.point_days(db, producer.id) if takes else None,
+            **(site_order_page(db, producer.id) if takes else {}),
         ),
         producer,
     )

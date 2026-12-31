@@ -16,11 +16,12 @@ History:  MEH-1487, MEH-1836, MEH-2046, MEH-2602 (the filters); MEH-4467
 
 from typing import Any
 
-from sqlalchemy import ColumnElement, String, Text, and_, cast, func, or_
+from sqlalchemy import ColumnElement, String, Text, and_, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY
 
 from app.data.cities import canonical_city, city_variants
 from app.models import DeliveryArea, Producer, ProducerLocation
+from app.models.product_orders import ProducerOrderWindow
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.store_condition import home_pickup_condition
 
@@ -213,6 +214,29 @@ def _normalize_delivery_days(days: Any, day: str | None = None) -> list[str]:
     return seen[:_MAX_DELIVERY_DAYS]
 
 
+def _day_from_order_hours(days: list[str]) -> ColumnElement[bool]:
+    """MEH-4821: a delivery_areas row that names no day, of a business whose
+    shared delivery hours are open on one of `days`. The business page shows
+    the row on those days (producer_detail._delivery_days_from_order_hours). A
+    zone with hours of its own is not served at the shared ones. The caller
+    adds that the business takes site orders."""
+    hours = ProducerOrderWindow
+    of_row = and_(
+        hours.producer_id == DeliveryArea.producer_id, hours.fulfilment == "delivery"
+    )
+    weekdays = [DELIVERY_DAYS.index(d) for d in days if d in DELIVERY_DAYS]
+    return and_(
+        DeliveryArea.delivery_day.is_(None),
+        func.coalesce(func.cardinality(DeliveryArea.delivery_days), 0) == 0,
+        select(hours.id)
+        .where(of_row, hours.zone_name.is_(None), hours.weekday.in_(weekdays))
+        .exists(),
+        ~select(hours.id)
+        .where(of_row, hours.zone_name == DeliveryArea.zone_name)
+        .exists(),
+    )
+
+
 def _delivery_day_condition(
     days: list[str], city: str | None = None
 ) -> ColumnElement[bool]:
@@ -234,18 +258,21 @@ def _delivery_day_condition(
     nationwide and day-less rows remain excluded. That is deliberate (the
     ticket's "literal semantics" decision) — a business that never named a day
     has made no day promise, whatever the caller selected.
+
+    MEH-4821: with site orders on, the delivery hours are that promise, so a
+    day-less row matches on the days of the shared hours.
     """
+    # Imported here: producer_listing imports this module at import time.
+    from app.services.producer_listing import site_orders_condition  # noqa: PLC0415
+
     # REUSES: the category block below — Category.id.in_ inside an EXISTS.
     # MEH-3484: a city delivered on several days matches on any of them;
     # delivery_day (the first day) keeps matching rows saved before the column.
-    conds: list[ColumnElement[bool]] = [
-        or_(
-            DeliveryArea.delivery_day.in_(days),
-            DeliveryArea.delivery_days.overlap(cast(days, ARRAY(String(10)))),
-        )
-    ]
-    if city:
-        conds.append(_city_matches(DeliveryArea.city, city))
+    stated = or_(
+        DeliveryArea.delivery_day.in_(days),
+        DeliveryArea.delivery_days.overlap(cast(days, ARRAY(String(10)))),
+    )
+    in_city = [_city_matches(DeliveryArea.city, city)] if city else []
     # MEH-2242: `offers_delivery` is conjoined here exactly as MEH-1848 did on
     # _delivery_city_condition (:305). A day row is delivery SCOPE, not a
     # delivery promise — a business that switched delivery off while its
@@ -255,5 +282,13 @@ def _delivery_day_condition(
     # already hiding them. `.is_(True)` for the same NULL reason as :302-304.
     return and_(
         Producer.offers_delivery.is_(True),
-        Producer.delivery_areas.any(and_(*conds)),
+        or_(
+            Producer.delivery_areas.any(and_(stated, *in_city)),
+            and_(
+                Producer.delivery_areas.any(
+                    and_(_day_from_order_hours(days), *in_city)
+                ),
+                site_orders_condition(),
+            ),
+        ),
     )

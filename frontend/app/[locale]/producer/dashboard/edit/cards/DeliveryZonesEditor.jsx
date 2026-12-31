@@ -28,6 +28,7 @@ import OrderCutoffPicker from "../OrderCutoffPicker";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import { ZoneHourDays } from "./OrderHoursDays";
+import { dayChoices, onlyDeliveryDay } from "@/lib/order-delivery-terms";
 import Checkbox from "@/components/ui/Checkbox";
 import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import SHARED from "@/lib/server-constants.json";
@@ -150,11 +151,13 @@ function withCities(zones, i, picked) {
 
 /**
  * @param {{ zones: ZoneForm[], cities: string[], nationwide?: boolean,
- *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, hoursHref?: string, headingAs?: "h3" | "h4" }} props
+ *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, sharedDays?: string[], hoursHref?: string, daysLocked?: boolean, headingAs?: "h3" | "h4" }} props
  *   hourDays: the days of each zone that has order hours of its own.
+ *   sharedDays: the days of the shared delivery hours, for every other zone.
+ *   daysLocked: who owns the days is not known yet, so none can be ticked.
  *   headingAs: one level under the heading of the card it sits in.
  */
-export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, hoursHref, headingAs = "h4" }) {
+export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, sharedDays = [], hoursHref, daysLocked = false, headingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
   const cityLabel = useCityLabel();
   const namesLocale = useNamesLocale();
@@ -167,6 +170,13 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   // A city belongs to one zone: once it went to another, the old zone is not offered back.
   const goneName = removed.gone && !removed.gone.cities.some((c) => zones.some((z) => z.cities.includes(c))) ? removed.gone.name.trim() : null;
   const update = (i, patch) => onChange(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
+
+  /** The days a zone cannot pick here: its own order hours', or the business's
+   * one delivery day. @param {ZoneForm} z @returns {string[] | null} */
+  const setDays = (z) => {
+    const only = onlyDeliveryDay(sharedDays, z.days);
+    return hourDays[z.savedName || z.name] ?? (only ? [only] : null);
+  };
 
   const add = () =>
     onChange([
@@ -222,19 +232,20 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 testid={`delivery-zone-${i}-city`}
               />
             )}
-            {hourDays[z.savedName || z.name] ? (
-              <ZoneHourDays days={hourDays[z.savedName || z.name]} testid={`delivery-zone-${i}-hour-days`} href={hoursHref} />
+            {setDays(z) ? (
+              <ZoneHourDays days={setDays(z)} testid={`delivery-zone-${i}-hour-days`} href={hoursHref} />
             ) : (
             <div>
               <CheckGroup
                 legend={t("zone_days_label")}
-                items={DELIVERY_DAYS}
+                items={dayChoices(sharedDays, z.days)}
                 nameOf={(/** @type {string} */ d) => deliveryDayText(d, namesLocale)}
                 checked={z.days}
+                disabled={daysLocked}
                 onToggle={(d) => toggleDay(i, d)}
                 testid={`delivery-zone-${i}-day`}
               />
-              {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{t("zone_days_hint")}</p>}
+              {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{t(sharedDays.length > 0 ? "zone_days_all_hint" : "zone_days_hint")}</p>}
             </div>
             )}
             <ZoneMoney t={t} zone={z} index={i} onChange={(patch) => update(i, patch)} />
@@ -306,9 +317,9 @@ function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
 }
 
 /**
- * @param {{ legend: string, items: string[], nameOf: (item: string) => string, checked: string[], onToggle: (v: string) => void, testid: string }} props
+ * @param {{ legend: string, items: string[], nameOf: (item: string) => string, checked: string[], disabled?: boolean, onToggle: (v: string) => void, testid: string }} props
  */
-function CheckGroup({ legend, items, nameOf, checked, onToggle, testid }) {
+function CheckGroup({ legend, items, nameOf, checked, disabled = false, onToggle, testid }) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-xs text-muted mb-1">{legend}</legend>
@@ -318,6 +329,7 @@ function CheckGroup({ legend, items, nameOf, checked, onToggle, testid }) {
             <Checkbox
               className="inline-flex items-center gap-1.5 text-sm"
               checked={checked.includes(item)}
+              disabled={disabled}
               onChange={() => onToggle(item)}
               data-testid={`${testid}-${item}`}
             >

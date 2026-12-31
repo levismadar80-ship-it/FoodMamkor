@@ -312,7 +312,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const delivery = fulfilment === "delivery";
   const shipping = fulfilment === "shipping"; // MEH-4293: a parcel, the first dispatch day
   const byCity = delivery && !manual;
-  const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
+  const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas, openSlots) && !form.city.trim();
   const reachSlots = byCity ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city, now) : openSlots;
   const remaining = reachSlots.filter((open) =>
     !rejectedSlots.has(JSON.stringify([fulfilment, open.start, places.length ? open.location_id : ""])));

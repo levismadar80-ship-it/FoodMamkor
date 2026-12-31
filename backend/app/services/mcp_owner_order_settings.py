@@ -45,6 +45,7 @@ from app.services import order_places, product_lead_days, product_restock
 from app.services.capabilities import orders_stopped
 from app.services.delivery_zones import zone_names
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.product_order_menu import takes_site_orders
 from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import _READ, _require
 from app.services.mcp_owner_page_writes import (
@@ -275,8 +276,14 @@ def _add_consequences(
 ) -> None:
     """What the change does beyond the settings themselves."""
     if "lead_time_hours" in after:
-        stated = ctx.session.producer.order_lead_days
-        shown = product_lead_days.page_days_after(stated, after["lead_time_hours"])
+        page = ctx.session.producer
+        hours = after["lead_time_hours"]
+        stated = page.order_lead_days
+        shown = product_lead_days.page_days_after(stated, hours)
+        # MEH-4821: a page that states no days shows the site orders' notice.
+        if stated is None and takes_site_orders(ctx.db, page):
+            stated = product_lead_days.site_order_days(ctx.db, page.id)
+            shown = product_lead_days.whole_days(hours)
         if shown != stated:  # MEH-4145: she approves the page's change too
             preview["page_change"] = {
                 "order_days_ahead": {"before": stated, "after": shown}
