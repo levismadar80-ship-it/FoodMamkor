@@ -28,7 +28,7 @@ export type FormEntry = {
   send: string;
   /** A value for a field whose id, label or name holds the key, where the general one does not fit. */
   values?: Record<string, string>;
-  /** What is chosen by pressing (a chip, a date) once the fields are filled. */
+  /** What is chosen by pressing (a chip, a date) once the fields are filled. `#its-test-id last` is the last choice of that group: hours leave the list as the day goes by. */
   choose?: string[];
   /** The part every page shares (the footer), outside `main`. */
   chrome?: true;
@@ -97,7 +97,7 @@ const VISITOR: FormEntry[] = [
   { file: "app/[locale]/register/producer/steps/AccountStep.jsx", role: "guest", at: "/register/producer", send: "הבא", notSeen: "the next step opens", noWrite: "the last step sends it all" },
   { file: "components/DeliveryWaitlistForm.jsx", role: "guest", at: "/[slug]", open: ["#info-delivery-toggle", "delivery-checker-city=אילת", "#delivery-waitlist-cta"], send: "#delivery-waitlist-submit", notSeen: SENT },
   { file: "components/public/CustomRequestSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["#custom-request-open"], send: "#custom-request-send", notSeen: SENT, values: { "טלפון": "0500000091" }, choose: ["#order-sheet-send-code", "order-sheet-code=246810"] },
-  { file: "components/public/OrderSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["?#order-add", "#order-bar-open"], send: "#order-sheet-send", notSeen: SENT, values: { "טלפון": "0500000092" }, choose: ["10:00–11:00", "#order-sheet-send-code", "order-sheet-code=246810"], locked: "the sheet says what is missing" },
+  { file: "components/public/OrderSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["?#order-add", "#order-bar-open"], send: "#order-sheet-send", notSeen: SENT, values: { "טלפון": "0500000092" }, choose: ["#order-sheet-slot last", "#order-sheet-send-code", "order-sheet-code=246810"], locked: "the sheet says what is missing" },
   { file: "components/AccountDeleteCard.jsx", role: "consumer", at: "/settings", open: ["אבטחה", "מחיקת החשבון"], send: "מחיקת החשבון", values: { "danger-email": "demo-consumer@example.com" }, locked: "the field above it asks for the account's address first", unsaved: "it deletes the account" },
   { file: "components/join/PresenceOpening.jsx", role: "guest", at: "/join/check", open: ["#presence-place-site"], send: "#presence-start", choose: ["#presence-owner"], noWrite: "the questions open next, also when the site cannot be read", notSeen: "the questions open next" },
   { file: "components/group-buy/GroupBuyMemberPanel.jsx", role: "consumer", at: "/group-buys/[id]", send: "#group-buy-qty-save", turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", values: { "כמות": "6" } },
