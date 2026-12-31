@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -137,7 +138,7 @@ describe("products card: 0 / 1 / many × folded / open", () => {
   it("«אזל כרגע» on sends in_stock false", async () => {
     api.put.mockResolvedValue({ data: { id: P1, is_orderable: false, in_stock: false, price_unit: "unit", contains_alcohol: false } });
     render(wrap(<OrderProductsCard initial={[product()]} />));
-    await act(async () => fireEvent.click(screen.getByTestId(`sold-out-${P1}`)));
+    await act(async () => press(screen.getByTestId(`sold-out-${P1}`)));
     expect(api.put.mock.calls[0][1].in_stock).toBe(false);
     expect(screen.getByTestId(`sold-out-${P1}`).getAttribute("aria-checked")).toBe("true");
   });

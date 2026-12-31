@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Toaster from "@/components/Toaster";
@@ -45,7 +46,7 @@ async function open(name) {
   await tick(50);
 }
 function remove() {
-  fireEvent.click(screen.getByRole("button", { name: `אפשרויות עבור: שני` }));
+  press(screen.getByRole("button", { name: `אפשרויות עבור: שני` }));
   fireEvent.click(screen.getByRole("menuitem", { name: OWNER.manage_experiences.action_delete }));
 }
 

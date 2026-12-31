@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, fireEvent, act } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -551,7 +552,7 @@ describe("toggletip", () => {
     const { button, tip } = openTip();
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(tip.hidden).toBe(true);
-    fireEvent.click(button);
+    press(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(tip.hidden).toBe(false);
     expect(tip.textContent).toBe(BF.items.map_precision.tip);
@@ -560,15 +561,15 @@ describe("toggletip", () => {
 
   it("closes on a second tap, on Esc, and on a tap outside", () => {
     const { button, tip } = openTip();
-    fireEvent.click(button);
-    fireEvent.click(button);
+    press(button);
+    press(button);
     expect(tip.hidden).toBe(true);
 
-    fireEvent.click(button);
+    press(button);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(tip.hidden).toBe(true);
 
-    fireEvent.click(button);
+    press(button);
     fireEvent.pointerDown(screen.getByTestId("join-features-count"));
     expect(tip.hidden).toBe(true);
     expect(button.getAttribute("aria-expanded")).toBe("false");
@@ -581,13 +582,13 @@ describe("toggletip", () => {
     expect(region.hidden).toBe(false);
     expect(region.textContent).toBe("");
     expect(button.getAttribute("aria-controls")).toBe(region.id);
-    fireEvent.click(button);
+    press(button);
     expect(region.textContent).toBe(BF.items.map_precision.tip);
   });
 
   it("keyboard focus moving elsewhere closes it (no two tips open at once)", () => {
     const { button, tip } = openTip();
-    fireEvent.click(button);
+    press(button);
     expect(tip.hidden).toBe(false);
     fireEvent.focusIn(screen.getByTestId("join-features-count"));
     expect(tip.hidden).toBe(true);
@@ -602,7 +603,7 @@ describe("toggletip", () => {
 
   it("a tap inside the tip does not close it", () => {
     const { button, tip } = openTip();
-    fireEvent.click(button);
+    press(button);
     fireEvent.pointerDown(tip);
     expect(tip.hidden).toBe(false);
   });

@@ -115,7 +115,7 @@ describe("rescue bags", () => {
     const [rows, setRows] = useState([rowOf(first)]);
     return (
       <>
-        <button data-testid="elsewhere" onClick={() => setRows([rowOf({ ...S, qty: 9 })])} />
+        <button data-testid="elsewhere" aria-label="elsewhere" onClick={() => setRows([rowOf({ ...S, qty: 9 })])} />
         <RescueRoutineEditor rows={rows} points={[uuidFor("l1")]} origin={first ? [uuidFor("l1")] : []} single
           onRows={(next) => next.length && setRows(next)}
           onReread={async () => setRows([rowOf(reread && api.put.mock.calls.length ? { ...reread, ...withoutSeen(api.put.mock.calls[0][1]) } : S)])} />

@@ -29,7 +29,7 @@ vi.mock("@/components/AlertPrefsPanel", async () => {
     return (
     <div data-testid="alert-prefs-panel" data-producer={producerId}>
       {producerName}
-      <Pressable data-testid="panel-close" onClick={onClose} />
+      <Pressable data-testid="panel-close" aria-label="panel-close" onClick={onClose} />
     </div>
     );
   } };
@@ -41,8 +41,8 @@ vi.mock("@/components/ProducerUpdatesButton", async () => {
     seen.props.push(props);
     return (
       <>
-        <Pressable data-testid="producer-updates-button" onClick={() => props.onOpenAlerts?.()} />
-        <Pressable data-testid="stub-write" onClick={() => props.onChanged?.()} />
+        <Pressable data-testid="producer-updates-button" aria-label="producer-updates-button" onClick={() => props.onOpenAlerts?.()} />
+        <Pressable data-testid="stub-write" aria-label="stub-write" onClick={() => props.onChanged?.()} />
       </>
     );
   } };

@@ -166,6 +166,7 @@ describe("unsaved sections hold «שמרו שינויים» (MEH-3915)", () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     const a = document.createElement("a");
     a.href = "/he/admin/producers";
+    a.textContent = "כל בתי העסק";
     a.addEventListener("click", (e) => e.preventDefault());
     document.body.appendChild(a);
     fireEvent.click(a);

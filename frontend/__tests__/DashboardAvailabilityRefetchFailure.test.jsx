@@ -21,7 +21,8 @@
  *   - case 3 guards the happy path: a successful write is NOT rolled back.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 const mockPush = vi.fn();
@@ -156,7 +157,7 @@ describe("Dashboard availability — failed write never leaves the rejected stat
     await screen.findByRole("button", { name: /availability\.resume/ });
     expect(status()).toHaveTextContent(PAUSED);
 
-    fireEvent.click(resumeButton());
+    press(resumeButton());
 
     // The optimistic write DID happen — otherwise a rollback proves nothing.
     expect(status()).toHaveTextContent(OPEN);
@@ -182,7 +183,7 @@ describe("Dashboard availability — failed write never leaves the rejected stat
 
     render(<ProducerDashboardPage />);
     await screen.findByRole("button", { name: /availability\.resume/ });
-    fireEvent.click(resumeButton());
+    press(resumeButton());
     expect(status()).toHaveTextContent(OPEN);
 
     await waitFor(() => {
@@ -198,7 +199,7 @@ describe("Dashboard availability — failed write never leaves the rejected stat
 
     render(<ProducerDashboardPage />);
     await screen.findByRole("button", { name: /availability\.resume/ });
-    fireEvent.click(resumeButton());
+    press(resumeButton());
 
     await waitFor(() => expect(availabilityPosts()).toHaveLength(1));
     // Give any (wrong) rollback a tick to land before asserting it did not.

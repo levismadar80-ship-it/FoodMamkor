@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -88,7 +89,7 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
 
     // MEH-1116: cards start collapsed inside the accordion — expand the
     // questions card first (role queries skip hidden panels).
-    fireEvent.click(screen.getByTestId("accordion-questions"));
+    press(screen.getByTestId("accordion-questions"));
 
     // Edit a custom question → its derived dirty flag lifts to the page.
     fireEvent.change(screen.getByPlaceholderText(Q.placeholder_1), {
@@ -117,27 +118,29 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
     window.HTMLElement.prototype.scrollIntoView = scrollSpy;
     window.requestAnimationFrame = (cb) => cb();
 
-    // MEH-1408: mount into the profile group so the bio jump-target is in the
-    // active group and jumpToCard scrolls synchronously (a cross-group jump
-    // defers the scroll to the post-router.push re-render, which the stubbed
-    // router doesn't trigger). Both cards stay mounted regardless, so the
-    // questions edit still lifts its dirty flag from the hidden contact group.
-    params.group = "profile";
-    render(
+    // She edits the questions in the contact group, then moves to the profile
+    // group: its cards stay mounted, so the questions stay dirty. The jump is
+    // to a card of the open group (MEH-1408: a jump to another group scrolls
+    // only after router.push re-renders, which the stubbed router never does).
+    const page = () => (
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
         <EditPage />
-      </NextIntlClientProvider>,
+      </NextIntlClientProvider>
     );
+    params.group = "contact";
+    const { rerender } = render(page());
     const Q = he.dashboard.producer.custom_questions;
     const D = he.dashboard.producer.description_card;
     expect(await screen.findByTestId("accordion-questions")).toBeInTheDocument();
 
     // Dirty two cards (they stay mounted when collapsed, so both flags persist).
-    fireEvent.click(screen.getByTestId("accordion-questions"));
+    press(screen.getByTestId("accordion-questions"));
     fireEvent.change(screen.getByPlaceholderText(Q.placeholder_1), {
       target: { value: "מה כשר אצלכם?" },
     });
-    fireEvent.click(screen.getByTestId("accordion-bio"));
+    params.group = "profile";
+    rerender(page());
+    press(screen.getByTestId("accordion-bio"));
     fireEvent.change(await screen.findByPlaceholderText(D.desc_placeholder), {
       target: { value: "תיאור חדש לעסק" },
     });

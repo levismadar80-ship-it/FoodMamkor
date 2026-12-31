@@ -48,7 +48,7 @@ vi.mock("@/app/[locale]/producer/dashboard/edit/cards/OffersCard", () => ({
   OffersCard: ({ profile, reportDirty }) => (
     <div data-testid="offers-card-stub">
       {profile.name}
-      <button type="button" data-testid="stub-make-dirty" onClick={() => reportDirty?.("offer", true)} />
+      <button type="button" data-testid="stub-make-dirty" aria-label="stub-make-dirty" onClick={() => reportDirty?.("offer", true)} />
     </div>
   ),
 }));

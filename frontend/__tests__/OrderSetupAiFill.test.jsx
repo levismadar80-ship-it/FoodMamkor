@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -99,9 +100,9 @@ async function renderPage() {
 
 async function fillFrom(draft) {
   apiMock.state.fill = { form: "order_setup", draft };
-  fireEvent.click(screen.getByTestId("form-fill-order_setup-toggle"));
+  press(screen.getByTestId("form-fill-order_setup-toggle"));
   fireEvent.change(screen.getByTestId("form-fill-order_setup-text"), { target: { value: TEXT } });
-  fireEvent.click(screen.getByTestId("form-fill-order_setup-read"));
+  press(screen.getByTestId("form-fill-order_setup-read"));
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/producers/me/ai-fill/order_setup", { text: TEXT }));
 }
 
@@ -142,7 +143,7 @@ describe("the «?» on the seven order-setup fields (MEH-3752)", () => {
     apiMock.post.mockClear();
     for (const key of KEYS) {
       const button = screen.getByTestId(`order-help-${key}`);
-      fireEvent.click(button);
+      press(button);
       expect(button).toHaveAttribute("aria-expanded", "true");
       expect(document.getElementById(button.getAttribute("aria-controls"))).toHaveTextContent(O.help[key]);
     }
@@ -205,13 +206,13 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
       if (url === "/producers/me/order-settings") return Promise.resolve({ data: settings(body) });
       return Promise.resolve({ data: { windows: body.windows } });
     });
-    fireEvent.click(screen.getByTestId("order-products-save"));
+    press(screen.getByTestId("order-products-save"));
     await waitFor(() =>
       expect(apiMock.put).toHaveBeenCalledWith(`/producers/me/products/${P2}/ordering`, expect.objectContaining({ is_orderable: true })),
     );
-    fireEvent.click(screen.getByTestId("order-windows-save"));
+    press(screen.getByTestId("order-windows-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/producers/me/order-windows", { windows: [FRI], seen: { windows: [] } }));
-    fireEvent.click(screen.getByTestId("orders-settings-save"));
+    press(screen.getByTestId("orders-settings-save"));
     await waitFor(() =>
       expect(apiMock.put).toHaveBeenCalledWith(
         "/producers/me/order-settings",
@@ -228,7 +229,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
     await fillFrom({ ...EMPTY, windows: many });
     await waitFor(() => expect(rows()).toHaveLength(3));
     apiMock.put.mockResolvedValue({ data: { windows: many } });
-    fireEvent.click(screen.getByTestId("order-windows-save"));
+    press(screen.getByTestId("order-windows-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/producers/me/order-windows", { windows: many, seen: { windows: [SAVED_WINDOW] } }));
   });
 
@@ -250,7 +251,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
     await fillFrom({ ...EMPTY, product_ids: [P2] });
     await waitFor(() => expect(card.open).toBe(true));
     apiMock.put.mockImplementation((url, body) => Promise.resolve({ data: { ...product({ id: url.split("/")[4] }), ...body } }));
-    fireEvent.click(screen.getByTestId("order-products-save"));
+    press(screen.getByTestId("order-products-save"));
     await waitFor(() => expect(screen.queryByTestId("order-products-save")).not.toBeInTheDocument());
     expect(card.open).toBe(true);
     card.open = false;
@@ -271,7 +272,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
     expect(document.getElementById("orders-approval-all")).not.toBeChecked();
     expect(screen.getByTestId("orders-business-id")).toHaveValue("512345678");
     apiMock.put.mockResolvedValue({ data: settings({ auto_confirm_slot_cap: 20, business_id_number: "512345678" }) });
-    fireEvent.click(screen.getByTestId("orders-settings-save"));
+    press(screen.getByTestId("orders-settings-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
     const [url, body] = apiMock.put.mock.calls[0];
     expect(url).toBe("/producers/me/order-settings");
@@ -284,7 +285,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
     await fillFrom({ ...EMPTY, product_ids: [P1] });
     const toggle = await screen.findByTestId(`orderable-${P1}`);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
-    fireEvent.click(toggle);
+    press(toggle);
     expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(screen.queryByTestId("order-products-save")).not.toBeInTheDocument();
     expect(apiMock.put).not.toHaveBeenCalled();

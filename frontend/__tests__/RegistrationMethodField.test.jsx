@@ -13,6 +13,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -161,7 +162,7 @@ describe("EventForm × «איך נרשמים?»", () => {
     api.get.mockResolvedValue({ data: { phone: "" } });
     wrap(<EventForm />);
     fillRequired();
-    fireEvent.click(radio("external_url"));
+    press(radio("external_url"));
     submit();
     expect(screen.getByText(R.external_needs_url)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
@@ -185,7 +186,7 @@ describe("EventForm × «איך נרשמים?»", () => {
       />,
     );
     expect(radio("external_url")).toBeChecked();
-    fireEvent.click(radio("site_form"));
+    press(radio("site_form"));
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.save));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const payload = api.put.mock.calls[0][1];
@@ -217,7 +218,7 @@ describe("MEH-4080 — «בלי הרשמה»", () => {
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.change(document.getElementById("city"), { target: { value: "חדרה" } });
     fireEvent.change(document.getElementById("max_participants"), { target: { value: "40" } });
-    fireEvent.click(radio("none"));
+    press(radio("none"));
     // No sign-up → no places: the cap field goes, and its value is not sent.
     expect(document.getElementById("max_participants")).toBeNull();
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));

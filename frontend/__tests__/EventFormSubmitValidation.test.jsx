@@ -14,6 +14,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -120,7 +121,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     fireEvent.change(document.getElementById("title"), { target: { value: "יום פתוח" } });
     pickDate(document.getElementById("event_date"), "2026-09-01");
     // MEH-2766: the URL box appears only once «קישור הרשמה חיצוני» is picked.
-    fireEvent.click(document.getElementById("registration_method_external_url"));
+    press(document.getElementById("registration_method_external_url"));
     fireEvent.change(document.getElementById("registration_url"), { target: { value: "abc" } });
     fireEvent.click(screen.getByText(T.submit));
 
@@ -149,7 +150,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     fireEvent.change(document.getElementById("title"), { target: { value: "יום פתוח" } });
     pickDate(document.getElementById("event_date"), "2026-09-01");
     // MEH-2766: the URL box appears only once «קישור הרשמה חיצוני» is picked.
-    fireEvent.click(document.getElementById("registration_method_external_url"));
+    press(document.getElementById("registration_method_external_url"));
     fireEvent.change(document.getElementById("registration_url"), {
       target: { value: "https://example.com/signup" },
     });

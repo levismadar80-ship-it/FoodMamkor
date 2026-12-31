@@ -2,6 +2,7 @@ import "@testing-library/jest-dom";
 import { beforeEach, vi } from "vitest";
 import { _resetExistenceLookup } from "../lib/existence-lookup";
 import "./helpers/waitfor-last-check";
+import { installPressByName } from "./helpers/press-by-name";
 import { installStallReport } from "./helpers/stall-report";
 import { installWindowWords } from "./helpers/window-words";
 
@@ -10,6 +11,9 @@ installStallReport();
 
 // A window left open with too much explaining text fails its test (window-words.js).
 installWindowWords();
+
+// A press on a control that is hidden or has no name fails its test (press-by-name.js).
+installPressByName();
 
 // MEH-4605: the middleware's existence-lookup cache and timeout breaker live
 // at module level; many tests mock fetch differently for the same slug.

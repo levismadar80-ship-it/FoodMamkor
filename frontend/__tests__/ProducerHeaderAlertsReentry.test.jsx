@@ -56,7 +56,7 @@ vi.mock("@phosphor-icons/react", async (importOriginal) => ({
 vi.mock("@/components/AlertPrefsPanel", () => ({
   default: ({ onClose }) => (
     <div data-testid="alert-prefs-panel">
-      <button data-testid="panel-close" onClick={onClose} />
+      <button data-testid="panel-close" aria-label="panel-close" onClick={onClose} />
     </div>
   ),
 }));
@@ -290,7 +290,7 @@ describe("the phone's Back (MEH-4467)", () => {
       return (
         <>
           {/* The heart is on the photo, a sibling of the header (Sapir 28/12). */}
-          <button data-testid="fav" onClick={() => setOpen(true)} />
+          <button data-testid="fav" aria-label="fav" onClick={() => setOpen(true)} />
           <ProducerHeader producer={producer} primaryCategory={null} hasImages alertsOpen={open}
             onCloseAlerts={() => setOpen(false)} />
         </>

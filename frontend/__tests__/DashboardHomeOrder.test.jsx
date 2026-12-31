@@ -14,6 +14,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -260,7 +261,7 @@ describe("a page that stopped: one card says what to do (MEH-4467)", () => {
     Object.assign(st, { status: "inactive", profile: { ...COMPLETE, dismissed_hints: hidden } });
     api.put.mockClear();
     await show();
-    fireEvent.click(within(screen.getByTestId("customer-questions-card")).getByTestId("dismissed-hints-restore"));
+    press(within(screen.getByTestId("customer-questions-card")).getByTestId("dismissed-hints-restore"));
     await waitFor(() => expect(api.put.mock.calls.map(([, body]) => body.key)).toEqual(hidden));
   });
 

@@ -36,7 +36,7 @@ vi.mock("@/lib/auth-context", () => ({
 
 vi.mock("@/components/GoogleAuthButton", () => ({
   default: ({ onError }) => (
-    <button type="button" data-testid="google-button" onClick={() => onError("ההתחברות עם Google נכשלה")} />
+    <button type="button" data-testid="google-button" aria-label="google-button" onClick={() => onError("ההתחברות עם Google נכשלה")} />
   ),
 }));
 

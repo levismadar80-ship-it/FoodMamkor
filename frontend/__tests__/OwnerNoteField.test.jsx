@@ -14,6 +14,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -96,7 +97,7 @@ describe("OwnerNoteField on the order card", () => {
 
   it("open with no note: an empty labelled field, capped at 500", () => {
     card();
-    fireEvent.click(screen.getByTestId("owner-note-add"));
+    press(screen.getByTestId("owner-note-add"));
     const input = screen.getByLabelText(T.order_label);
     expect(input.value).toBe("");
     expect(input.getAttribute("maxlength")).toBe("500");
@@ -107,14 +108,14 @@ describe("OwnerNoteField on the order card", () => {
 
   it("open with a note: the field holds it", () => {
     card({ owner_note: NOTE });
-    fireEvent.click(screen.getByTestId("owner-note-edit"));
+    press(screen.getByTestId("owner-note-edit"));
     expect(screen.getByLabelText(T.order_label).value).toBe(NOTE);
   });
 
   it("save PUTs the trimmed note and the card shows the saved note", async () => {
     api.put.mockResolvedValueOnce({ data: order({ owner_note: NOTE }) });
     const onChanged = card();
-    fireEvent.click(screen.getByTestId("owner-note-add"));
+    press(screen.getByTestId("owner-note-add"));
     fireEvent.change(screen.getByLabelText(T.order_label), { target: { value: `  ${NOTE}  ` } });
     fireEvent.click(screen.getByTestId("owner-note-save"));
     await waitFor(() => expect(screen.queryByTestId("owner-note-open")).toBeNull());
@@ -126,7 +127,7 @@ describe("OwnerNoteField on the order card", () => {
   it("an emptied field clears the note (null, not an empty string)", async () => {
     api.put.mockResolvedValueOnce({ data: order({ owner_note: null }) });
     card({ owner_note: NOTE });
-    fireEvent.click(screen.getByTestId("owner-note-edit"));
+    press(screen.getByTestId("owner-note-edit"));
     fireEvent.change(screen.getByLabelText(T.order_label), { target: { value: "   " } });
     fireEvent.click(screen.getByTestId("owner-note-save"));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/owner-note`, { note: null }));
@@ -134,11 +135,11 @@ describe("OwnerNoteField on the order card", () => {
 
   it("cancel restores the saved note and sends nothing", () => {
     card({ owner_note: NOTE });
-    fireEvent.click(screen.getByTestId("owner-note-edit"));
+    press(screen.getByTestId("owner-note-edit"));
     fireEvent.change(screen.getByLabelText(T.order_label), { target: { value: "טיוטה" } });
     fireEvent.click(screen.getByTestId("owner-note-cancel"));
     expect(screen.getByTestId("owner-note-text").textContent).toContain(NOTE);
-    fireEvent.click(screen.getByTestId("owner-note-edit"));
+    press(screen.getByTestId("owner-note-edit"));
     expect(screen.getByLabelText(T.order_label).value).toBe(NOTE);
     expect(api.put).not.toHaveBeenCalled();
   });
@@ -146,7 +147,7 @@ describe("OwnerNoteField on the order card", () => {
   it("a refused save keeps the field open with the draft", async () => {
     api.put.mockRejectedValueOnce({ response: { status: 404, data: { detail: "ההזמנה לא נמצאה" } } });
     card();
-    fireEvent.click(screen.getByTestId("owner-note-add"));
+    press(screen.getByTestId("owner-note-add"));
     fireEvent.change(screen.getByLabelText(T.order_label), { target: { value: NOTE } });
     fireEvent.click(screen.getByTestId("owner-note-save"));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
@@ -183,7 +184,7 @@ describe("OwnerNoteField on a customer row", () => {
     api.get.mockResolvedValueOnce({ data: { customers: [customer("972500000002")] } });
     api.put.mockResolvedValueOnce({ data: { phone: "972500000002", note: NOTE } });
     wrap(<OrderCustomersCard />);
-    fireEvent.click(await screen.findByTestId("owner-note-add"));
+    press(await screen.findByTestId("owner-note-add"));
     fireEvent.change(screen.getByLabelText(T.customer_label), { target: { value: NOTE } });
     fireEvent.click(screen.getByTestId("owner-note-save"));
     expect((await screen.findByTestId("owner-note-text")).textContent).toContain(NOTE);

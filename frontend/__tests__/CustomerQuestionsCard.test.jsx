@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createElement } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import he from "../messages/he.json";
 
 // MEH-4463 (15/12): a live business with a complete page never sees the setup
@@ -91,12 +92,12 @@ describe("CustomerQuestionsCard", () => {
     const hints = ["checklist:hours", "question:payment"];
     const keys = () => put.mock.calls.map(([, body]) => body.key);
     const { unmount } = render(<CustomerQuestionsCard producer={producer(["storage"], ["storage"], hints)} besideChecklist />);
-    fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
+    press(screen.getByTestId("dismissed-hints-restore"));
     await waitFor(() => expect(keys()).toEqual(["question:payment"]));
     unmount();
     put.mockClear();
     render(<CustomerQuestionsCard producer={producer(["storage"], ["storage"], hints)} />);
-    fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
+    press(screen.getByTestId("dismissed-hints-restore"));
     await waitFor(() => expect(keys()).toEqual(hints));
   });
 
@@ -105,7 +106,7 @@ describe("CustomerQuestionsCard", () => {
       data: { dismissed_hints: ["question:payment"], customer_questions_missing: [], customer_questions_asked: [] },
     });
     render(<CustomerQuestionsCard producer={producer(["payment"])} />);
-    fireEvent.click(screen.getByRole("button", { name: /^אפשרויות עבור: / }));
+    press(screen.getByRole("button", { name: /^אפשרויות עבור: / }));
     fireEvent.click(screen.getByRole("menuitem", { name: Q.not_relevant }));
     expect(await screen.findByTestId("customer-question-hidden")).toBeInTheDocument();
     expect(screen.getByTestId("dismissed-hints-restore")).toHaveTextContent(Q.restore);

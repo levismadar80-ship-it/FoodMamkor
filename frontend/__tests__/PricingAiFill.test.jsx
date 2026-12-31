@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import PricingCalculator from "@/components/PricingCalculator";
@@ -45,7 +46,7 @@ function renderCalc() {
 async function fill(draft) {
   apiMock.next = draft;
   fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: TEXT } });
-  fireEvent.click(screen.getByTestId("pricing-ai-read"));
+  press(screen.getByTestId("pricing-ai-read"));
 }
 
 describe("applyDraft", () => {
@@ -92,7 +93,7 @@ describe("PricingAiFill on the calculator", () => {
   it("under 3 characters the button says so and sends nothing", () => {
     renderCalc();
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "אב" } });
-    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    press(screen.getByTestId("pricing-ai-read"));
     expect(screen.getByText(he.forms.missing.text.replace("{min}", "3"))).toBeInTheDocument();
     expect(apiMock.post).not.toHaveBeenCalled();
   });
@@ -174,7 +175,7 @@ describe("PricingAiFill on the calculator", () => {
     const answer = "בקינוחים לאירועים מקובל רווח של 30 עד 50 אחוז.";
     apiMock.next = { ...NONE, answer };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "כמה רווח מקובל?" } });
-    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    press(screen.getByTestId("pricing-ai-read"));
     expect(await screen.findByTestId("pricing-ai-answer")).toHaveTextContent(answer);
     expect(apiMock.post).toHaveBeenLastCalledWith("/pricing/ai-fill", {
       text: "כמה רווח מקובל?",
@@ -208,7 +209,7 @@ describe("PricingAiFill on the calculator", () => {
     await screen.findByTestId("pricing-ai-outcome");
     apiMock.next = { ...NONE, delivery: 100 };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח בעצם 100" } });
-    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    press(screen.getByTestId("pricing-ai-read"));
     await waitFor(() => expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.delivery.label })).toHaveValue("100"));
     expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.ingredients.label })).toHaveValue("115.5");
   });
@@ -219,7 +220,7 @@ describe("PricingAiFill on the calculator", () => {
     await screen.findByTestId("pricing-ai-outcome");
     apiMock.next = { ...NONE, profit_pct: 20, answer: "כן, זה בטווח המקובל." };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "האם רווח של 20 אחוז מקובל?" } });
-    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    press(screen.getByTestId("pricing-ai-read"));
     await screen.findByTestId("pricing-ai-answer");
     expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.profitPct.label })).toHaveValue(PRICING_EXAMPLE.profitPct);
   });
@@ -231,7 +232,7 @@ describe("PricingAiFill on the calculator", () => {
     // «המשלוח 100 ולא 80»: the model also returns 80, here as packaging's old value
     apiMock.next = { ...NONE, delivery: 100, packaging: 1.5 };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח 100 ולא 80" } });
-    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    press(screen.getByTestId("pricing-ai-read"));
     await waitFor(() => expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.delivery.label })).toHaveValue("100"));
     expect(await screen.findByTestId("pricing-ai-outcome")).toHaveTextContent(/מילאנו (פרט אחד|1)/);
   });

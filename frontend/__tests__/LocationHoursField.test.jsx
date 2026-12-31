@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 
 import { isolate } from "@/lib/bidi";
 import { parseHours } from "@/lib/hours";
@@ -269,7 +270,7 @@ describe("LocationsEditor + LocationHoursField (MEH-2805 AC 3 + AC 4)", () => {
 
   it("a picked week is sent in the canonical format", async () => {
     await openEditForm({ ...ROW, opening_hours: "" });
-    fireEvent.click(screen.getByTestId("location-hours-open-0"));
+    press(screen.getByTestId("location-hours-open-0"));
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalledTimes(1));
     expect(apiMock.put.mock.calls[0][1].opening_hours).toBe("Sun 09:00-17:00");

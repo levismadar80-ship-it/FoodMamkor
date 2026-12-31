@@ -95,7 +95,7 @@ describe("useAccountPrefill", () => {
       return (
         <>
           <input data-testid="rname" value={form.name} readOnly />
-          <button data-testid="reset" onClick={() => { setForm({ name: "", email: "" }); refill(); }} />
+          <button data-testid="reset" aria-label="reset" onClick={() => { setForm({ name: "", email: "" }); refill(); }} />
         </>
       );
     }

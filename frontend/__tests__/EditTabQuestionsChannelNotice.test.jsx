@@ -24,6 +24,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -96,7 +97,7 @@ function pickChannel(container, method) {
   );
   expect(radio, `the ${method} radio must exist and be reachable`).not.toBeNull();
   expect(radio.disabled, `the ${method} radio must not be disabled in this fixture`).toBe(false);
-  fireEvent.click(radio);
+  press(radio);
 }
 
 beforeEach(() => {

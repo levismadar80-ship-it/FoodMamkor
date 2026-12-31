@@ -31,7 +31,7 @@ rule-5a reviewer answer them for every new or changed test.
 | 13 | Does it look at what was sent only after a screen that only the answer can bring? | reviewer |
 | 14 | Would it pass on a machine three times slower? No «within N ms»; a limit per minute is not counted against the real minute | `e2e-burn-in`; reviewer |
 | 17 | Does the first tap on a page wait until React runs the button (`hydrated()` in `e2e/flows/_hydrated.ts`)? Before that a tap does nothing, and no wait after it helps | `e2e-burn-in`; reviewer |
-| 18 | Does it find things as a person does: by role, label or words, a test id only for a part that has none, and does it press the button instead of sending the form? A sent form skips the required fields | `testing-library/no-node-access`, `no-container` (ESLint ratchet); reviewer |
+| 18 | Does it find things as a person does: by role, label or words, a test id only for a part that has none, and does it press the button instead of sending the form? A sent form skips the required fields. In a new screen test, press and type with `@testing-library/user-event`, which fires what a real press and real typing fire | `helpers/press-by-name.js` (a press on a control that is hidden or has no name fails the test); `testing-library/no-node-access`, `no-container` (ESLint ratchet); reviewer |
 
 ## Is it worth keeping?
 

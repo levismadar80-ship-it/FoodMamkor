@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import he from "../messages/he.json";
 
 const { translator } = vi.hoisted(() => ({ translator: { make: null } }));
@@ -77,7 +78,7 @@ describe("/join/compare", () => {
     await renderPage();
     const row = screen.getByTestId(`join-compare-${side}-table`);
     expect(row).not.toHaveAttribute("open");
-    fireEvent.click(within(row).getByText(copy.full_table));
+    press(within(row).getByText(copy.full_table));
     expect(row).toHaveAttribute("open");
   });
 

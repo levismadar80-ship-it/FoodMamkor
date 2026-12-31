@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -232,10 +233,10 @@ describe("the buyer's status page", () => {
     expect(screen.getByTestId("order-repeat").textContent).toContain(
       "הזמנה קבועה: כל יום שישי בשעה 09:00. ההזמנה הבאה תישלח לבית העסק אחרי האיסוף או המשלוח של השבוע.",
     );
-    fireEvent.click(screen.getByTestId("order-repeat-stop"));
+    press(screen.getByTestId("order-repeat-stop"));
     expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByText(he.order_repeat.stop_confirm)).toBeTruthy();
-    fireEvent.click(screen.getByTestId("order-repeat-stop-confirm"));
+    press(screen.getByTestId("order-repeat-stop-confirm"));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/repeat/stop", { token: TOKEN }, { _noAuth: true });
     expect(onChange.mock.calls[0][0].repeat).toBe("stopped");
@@ -244,15 +245,15 @@ describe("the buyer's status page", () => {
   it("a refused stop shows the Hebrew reason and stays on the question", async () => {
     vi.mocked(api.post).mockRejectedValue({ response: { status: 409, data: { detail: "ההזמנה הזאת לא חוזרת כל שבוע" } } });
     show(order({ repeat: "active" }));
-    fireEvent.click(screen.getByTestId("order-repeat-stop"));
-    fireEvent.click(screen.getByTestId("order-repeat-stop-confirm"));
+    press(screen.getByTestId("order-repeat-stop"));
+    press(screen.getByTestId("order-repeat-stop-confirm"));
     expect(await screen.findByText("ההזמנה הזאת לא חוזרת כל שבוע")).toBeTruthy();
     expect(screen.getByTestId("order-repeat-stop-confirm")).toBeTruthy();
   });
 
   it("«חזרה» closes the question without posting", () => {
     show(order({ repeat: "active" }));
-    fireEvent.click(screen.getByTestId("order-repeat-stop"));
+    press(screen.getByTestId("order-repeat-stop"));
     fireEvent.click(screen.getByText(he.order_status.back));
     expect(screen.getByTestId("order-repeat-stop")).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
@@ -282,8 +283,8 @@ describe("the business's order card", () => {
     expect(screen.getByTestId("order-repeat-control").textContent).toContain("חוזרת כל יום שישי בשעה 09:00.");
     // The order's own status badge is unchanged.
     expect(screen.getByTestId("order-status").textContent).toBe(he.dashboard.producer.orders.status.pending);
-    fireEvent.click(screen.getByTestId("order-repeat-stop"));
-    fireEvent.click(screen.getByTestId("order-repeat-stop-confirm"));
+    press(screen.getByTestId("order-repeat-stop"));
+    press(screen.getByTestId("order-repeat-stop-confirm"));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(api.post).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/repeat/stop`, {});
   });

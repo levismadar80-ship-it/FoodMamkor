@@ -5,6 +5,7 @@
 import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import api from "@/lib/api";
 import { readSite } from "@/lib/presence-read";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
@@ -156,7 +157,7 @@ it("asking the owner for access sends its own token", async () => {
 it("the pricing text sends the token", async () => {
   render(<PricingAiFill t={(k) => k} onDraft={vi.fn()} now={{}} />);
   fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "עוגה ב-100 שקל" } });
-  fireEvent.click(screen.getByTestId("pricing-ai-read"));
+  press(screen.getByTestId("pricing-ai-read"));
   await waitFor(() => expect(api.post).toHaveBeenCalledWith("/pricing/ai-fill", expect.any(Object), TOKEN));
   expect(humanCheck).toHaveBeenCalledWith("pricing_fill", expect.any(HTMLElement));
 });

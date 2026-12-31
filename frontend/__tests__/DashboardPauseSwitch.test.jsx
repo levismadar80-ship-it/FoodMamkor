@@ -15,7 +15,8 @@
  * Scaffolding mirrors __tests__/DashboardVacationDateReveal.test.jsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 const mockPush = vi.fn();
@@ -113,7 +114,7 @@ describe("Dashboard availability status + pause button (MEH-4467)", () => {
     expect(status()).toHaveTextContent("availability.options.accepting_orders");
     expect(dateField()).not.toBeInTheDocument();
 
-    fireEvent.click(actionButton());
+    press(actionButton());
 
     expect(dateField()).toBeInTheDocument();
     expect(screen.queryByTestId("availability-pause-switch")).toBeNull();
@@ -123,8 +124,8 @@ describe("Dashboard availability status + pause button (MEH-4467)", () => {
   it("revealed but never saved → «ביטול» hides the date and still posts nothing", async () => {
     render(<ProducerDashboardPage />);
     await screen.findByTestId("availability-status");
-    fireEvent.click(actionButton());
-    fireEvent.click(screen.getByTestId("availability-pause-cancel"));
+    press(actionButton());
+    press(screen.getByTestId("availability-pause-cancel"));
 
     expect(dateField()).not.toBeInTheDocument();
     expect(actionButton()).toHaveTextContent("availability.pause");
@@ -140,7 +141,7 @@ describe("Dashboard availability status + pause button (MEH-4467)", () => {
     expect(actionButton()).toHaveTextContent("availability.resume");
     expect(screen.queryByTestId("availability-pause-cancel")).toBeNull();
 
-    fireEvent.click(actionButton());
+    press(actionButton());
 
     expect(availabilityPost()).toHaveLength(1);
     expect(availabilityPost()[0][1]).toEqual({ state: "accepting_orders" });
@@ -151,17 +152,17 @@ describe("Dashboard availability status + pause button (MEH-4467)", () => {
     postSpy.mockImplementationOnce(() => new Promise((_, reject) => { refuse = reject; }));
     render(<ProducerDashboardPage />);
     await screen.findByTestId("availability-status");
-    fireEvent.click(actionButton());
-    fireEvent.click(screen.getByTestId("availability-no-return-date"));
+    press(actionButton());
+    press(screen.getByTestId("availability-no-return-date"));
     const save = () => screen.getByRole("button", { name: "availability.vacation_confirm", hidden: true });
 
-    fireEvent.click(save());
-    fireEvent.click(save());
+    press(save());
+    press(save());
     expect(availabilityPost()).toHaveLength(1);
 
     refuse(new Error("offline"));
     await waitFor(() => expect(status()).toHaveTextContent("availability.options.accepting_orders"));
-    fireEvent.click(save());
+    press(save());
     expect(availabilityPost()).toHaveLength(2);
   });
 
@@ -172,7 +173,7 @@ describe("Dashboard availability status + pause button (MEH-4467)", () => {
       render(<ProducerDashboardPage />);
       await screen.findByTestId("availability-status");
       expect(status()).toHaveTextContent("availability.options.accepting_orders");
-      fireEvent.click(actionButton());
+      press(actionButton());
       expect(dateField()).toBeInTheDocument();
       expect(availabilityPost()).toHaveLength(0);
     },

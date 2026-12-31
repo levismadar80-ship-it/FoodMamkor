@@ -129,7 +129,7 @@ describe("useDraftImport on the edit page", () => {
       <div>
         {notice}
         <pre data-testid="prefill">{JSON.stringify(prefill)}</pre>
-        <button type="button" data-testid="applied" onClick={onApplied} />
+        <button type="button" data-testid="applied" aria-label="applied" onClick={onApplied} />
       </div>
     );
   }

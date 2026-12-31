@@ -3,6 +3,7 @@
 // for a business with 2+ points (a business with 0-1 sees nothing new).
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -87,7 +88,7 @@ describe("OrderWindowsCard: hours per pickup point (MEH-4187)", () => {
 
   it("many points, opened: own rows start as a copy of the shared pickup hours, with no kind select", () => {
     show([pickup, { ...pickup, weekday: 3 }], [north, south]);
-    fireEvent.click(within(pointBox(1)).getByRole("checkbox"));
+    press(within(pointBox(1)).getByRole("checkbox"));
     const own = within(pointBox(1)).getAllByTestId("order-window-row");
     expect(own).toHaveLength(2);
     expect(within(own[0]).queryByLabelText("איסוף או משלוח")).toBeNull();
@@ -96,9 +97,9 @@ describe("OrderWindowsCard: hours per pickup point (MEH-4187)", () => {
 
   it("unchecking removes that point's own rows and leaves the shared week", () => {
     show([pickup], [north, south]);
-    fireEvent.click(within(pointBox(0)).getByRole("checkbox"));
+    press(within(pointBox(0)).getByRole("checkbox"));
     expect(within(pointBox(0)).getAllByTestId("order-window-row")).toHaveLength(1);
-    fireEvent.click(within(pointBox(0)).getByRole("checkbox"));
+    press(within(pointBox(0)).getByRole("checkbox"));
     expect(within(pointBox(0)).queryAllByTestId("order-window-row")).toHaveLength(0);
     expect(screen.getAllByTestId("order-window-row")).toHaveLength(1);
   });
@@ -106,7 +107,7 @@ describe("OrderWindowsCard: hours per pickup point (MEH-4187)", () => {
   it("saving sends the point's own rows with its id, and the shared row without one", async () => {
     saveWindows.mockResolvedValueOnce([]);
     show([pickup], [north, south]);
-    fireEvent.click(within(pointBox(0)).getByRole("checkbox"));
+    press(within(pointBox(0)).getByRole("checkbox"));
     fireEvent.click(screen.getByTestId("order-windows-save"));
     await waitFor(() => expect(saveWindows).toHaveBeenCalledTimes(1));
     const sent = saveWindows.mock.calls[0][0];
@@ -150,7 +151,7 @@ describe("OrderWindowsCard: review cases (MEH-4187)", () => {
     week.push({ ...pickup, start_time: "13:00", end_time: "15:00" });
     const points = ["a", "b", "c"].map((id) => ({ id, label: id, city: null }));
     render(el(week, points));
-    for (const i of [0, 1]) fireEvent.click(within(pointBox(i)).getByRole("checkbox"));
+    for (const i of [0, 1]) press(within(pointBox(i)).getByRole("checkbox"));
     expect(screen.getAllByTestId("order-window-row")).toHaveLength(24);
     expect(within(pointBox(2)).getByRole("checkbox")).toBeDisabled();
   });

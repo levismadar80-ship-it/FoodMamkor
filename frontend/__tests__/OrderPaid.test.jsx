@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -75,7 +76,7 @@ describe("the order card", () => {
     expect(screen.getByTestId("order-unpaid-badge").textContent).toBe(T.unpaid);
     expect(screen.getByTestId("order-paid-mark").textContent).toContain(T.mark);
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
-    fireEvent.click(screen.getByTestId("order-paid-remind"));
+    press(screen.getByTestId("order-paid-remind"));
     const href = decodeURIComponent(open.mock.calls[0][0]);
     open.mockRestore();
     expect(href).toContain("https://wa.me/972501234567?text=");
@@ -86,7 +87,7 @@ describe("the order card", () => {
   it("a logged deposit: the reminder asks for what is left (MEH-4467)", () => {
     wrap(<ul><OrderCard order={owed({ estimated_total_agorot: 32000, paid_agorot: 10000 })} onChanged={vi.fn()} /></ul>);
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
-    fireEvent.click(screen.getByTestId("order-paid-remind"));
+    press(screen.getByTestId("order-paid-remind"));
     const text = decodeURIComponent(open.mock.calls[0][0]);
     open.mockRestore();
     expect(text).toContain("על סך 220\u00A0₪");
@@ -103,7 +104,7 @@ describe("the order card", () => {
     const o = owed();
     api.post.mockResolvedValue({ data: { ...o, paid_at: PAID_AT, owed: false } });
     wrap(<ul><OrderCard order={o} onChanged={onChanged} /></ul>);
-    fireEvent.click(screen.getByTestId("order-paid-mark"));
+    press(screen.getByTestId("order-paid-mark"));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(api.post).toHaveBeenCalledWith(`/producers/me/product-orders/${o.id}/paid`, { paid: true });
     expect(onChanged.mock.calls[0][0].paid_at).toBe(PAID_AT);
@@ -116,7 +117,7 @@ describe("the order card", () => {
     expect(screen.getByTestId("order-paid").textContent).toBe(`✓ ${T.paid}`);
     expect(screen.queryByTestId("order-unpaid-badge")).toBeNull();
     expect(screen.queryByTestId("order-paid-remind")).toBeNull();
-    fireEvent.click(screen.getByTestId("order-paid-undo"));
+    press(screen.getByTestId("order-paid-undo"));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(`/producers/me/product-orders/${o.id}/paid`, { paid: false }));
   });
 
@@ -135,7 +136,7 @@ describe("the order card", () => {
   it("a weighed order with no final total: the reminder names no sum", () => {
     wrap(<ul><OrderCard order={owed({ has_estimate: true, final_total_agorot: null })} onChanged={vi.fn()} /></ul>);
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
-    fireEvent.click(screen.getByTestId("order-paid-remind"));
+    press(screen.getByTestId("order-paid-remind"));
     const text = decodeURIComponent(open.mock.calls[0][0]);
     open.mockRestore();
     expect(text).toContain("שלום דנה לוי");
@@ -147,7 +148,7 @@ describe("the order card", () => {
   const LINK = "https://www.bitpay.co.il/app/me/ABC";
   const reminder = () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
-    fireEvent.click(screen.getByTestId("order-paid-remind"));
+    press(screen.getByTestId("order-paid-remind"));
     const text = decodeURIComponent(open.mock.calls[0][0]);
     open.mockRestore();
     return text;
@@ -193,7 +194,7 @@ describe("the order card", () => {
       },
     });
     wrap(<ul><OrderCard order={owed()} onChanged={vi.fn()} /></ul>);
-    fireEvent.click(screen.getByTestId("order-paid-mark"));
+    press(screen.getByTestId("order-paid-mark"));
     expect(await screen.findByText("אפשר לסמן «שולם» רק בהזמנה שאישרתם")).toBeTruthy();
   });
 });

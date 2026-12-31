@@ -62,7 +62,7 @@ vi.mock("@phosphor-icons/react", () => ({
 const oauthMe = vi.hoisted(() => ({ current: /** @type {any} */ (null) }));
 const oauthStub = vi.hoisted(() => (/** @type {string} */ id) => {
   const Stub = (/** @type {any} */ { onSuccess }) =>
-    createElement("button", { type: "button", "data-testid": id, onClick: () => onSuccess("credential", oauthMe.current) });
+    createElement("button", { type: "button", "data-testid": id, "aria-label": id, onClick: () => onSuccess("credential", oauthMe.current) });
   return Stub;
 });
 vi.mock("@/components/GoogleAuthButton", () => ({ default: oauthStub("google-stub") }));

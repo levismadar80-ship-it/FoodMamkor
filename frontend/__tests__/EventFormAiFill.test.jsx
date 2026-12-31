@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -203,7 +204,7 @@ describe("«יש לכם מודעה על האירוע?» (MEH-3751)", () => {
   it("moves a picked saved point to «כתובת אחרת» when the post brings an address", async () => {
     apiMock.state.locations = [{ id: "L1", label: "הדוכן", address: "רחוב הגפן 1", city: "חיפה", lat: 32.8, lng: 35 }];
     renderForm();
-    fireEvent.click(await screen.findByTestId("event-saved-location-L1"));
+    press(await screen.findByTestId("event-saved-location-L1"));
     await fillFrom({ ...EMPTY, location: "כיכר המושבה" });
     await waitFor(() => expect(field("location").value).toBe("כיכר המושבה"));
     expect(screen.getByTestId("event-saved-location-other")).toBeChecked();

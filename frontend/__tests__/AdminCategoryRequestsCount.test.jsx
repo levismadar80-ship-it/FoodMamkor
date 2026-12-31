@@ -2,6 +2,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import { buttonLook } from "@/components/ui/button-look";
@@ -62,7 +63,7 @@ describe("category requests badge", () => {
     await waitFor(() => expect(within(fold()).getByText("עסק a")).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: actions.approve })).not.toBeInTheDocument();
 
-    fireEvent.click(within(fold()).getAllByRole("button", { name: actions.reset })[1]);
+    press(within(fold()).getAllByRole("button", { name: actions.reset })[1]);
     await screen.findByRole("button", { name: actions.approve });
     expect(screen.getAllByText("עסק b")).toHaveLength(1);
     expect(within(fold()).queryByText("עסק b")).not.toBeInTheDocument();

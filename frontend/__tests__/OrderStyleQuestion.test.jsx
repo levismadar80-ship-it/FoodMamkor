@@ -10,6 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -110,7 +111,7 @@ describe("MEH-4011 — the question on the page", () => {
     reads({ categories: [{ slug: "bakery" }] });
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
-    fireEvent.click(answer("hours"));
+    press(answer("hours"));
     expect(pressed()).toEqual(["hours"]);
     expect(screen.queryByTestId("order-style-suggested")).toBeNull();
     expect(leadSelect().value).toBe("2");
@@ -151,10 +152,10 @@ describe("MEH-4011 — the question on the page", () => {
     reads({ windows: [WINDOW, { ...WINDOW, weekday: 4 }, { ...WINDOW, weekday: 3 }], settings: { ...SETTINGS, enabled: true } });
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
-    fireEvent.click(answer("delivery"));
+    press(answer("delivery"));
     expect(pressed()).toEqual(["delivery"]);
     expect(kinds()).toEqual(["delivery", "delivery", "delivery"]);
-    fireEvent.click(answer("hours"));
+    press(answer("hours"));
     expect(kinds()).toEqual(["pickup", "pickup", "pickup"]);
     expect(leadSelect().value).toBe("2");
     expect(screen.getByTestId("orders-slot-cap").value).toBe("3");
@@ -165,10 +166,10 @@ describe("MEH-4011 — the question on the page", () => {
     reads({ windows: [WINDOW], settings: { ...SETTINGS, enabled: true } });
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
-    fireEvent.click(answer("coordinated"));
+    press(answer("coordinated"));
     fireEvent.change(leadSelect(), { target: { value: "72" } });
     expect(leadSelect().value).toBe("72");
-    fireEvent.click(answer("coordinated"));
+    press(answer("coordinated"));
     expect(leadSelect().value).toBe("48");
   });
 
@@ -176,9 +177,9 @@ describe("MEH-4011 — the question on the page", () => {
     reads();
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
-    fireEvent.click(answer("delivery"));
+    press(answer("delivery"));
     // MEH-4467: «הוספת שעות» lives inside each day row; Sunday's is the first.
-    fireEvent.click(screen.getAllByText(he.dashboard.producer.orders.windows.add)[0]);
+    press(screen.getAllByText(he.dashboard.producer.orders.windows.add)[0]);
     expect(kinds()).toEqual(["delivery"]);
   });
 });

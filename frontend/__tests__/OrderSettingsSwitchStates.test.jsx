@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -50,7 +51,7 @@ describe("order settings switches say what they mean (MEH-4467)", () => {
     const line = screen.getByTestId(`${id}-state`);
     expect(line).toHaveTextContent(S[off]);
     expect(sw.getAttribute("aria-describedby")).toBe(line.id);
-    fireEvent.click(sw);
+    press(sw);
     const want = heFmt(S[on], vars ?? {});
     expect(screen.getByTestId(`${id}-state`)).toHaveTextContent(want);
   });

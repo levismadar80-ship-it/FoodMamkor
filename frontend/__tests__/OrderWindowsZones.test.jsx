@@ -4,6 +4,7 @@
 // and the «איך מזמינים אצלכם?» answer no longer flips a mixed week.
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -43,7 +44,7 @@ describe("OrderWindowsCard: hours per delivery zone (MEH-4233)", () => {
 
   it("many zones, opened: own rows copy the shared delivery hours, no kind select; the other zone stays closed", () => {
     render(el([pickup, delivery, { ...delivery, weekday: 4 }], ["צפון", "מרכז"]));
-    fireEvent.click(within(zoneBox(1)).getByRole("checkbox"));
+    press(within(zoneBox(1)).getByRole("checkbox"));
     const own = within(zoneBox(1)).getAllByTestId("order-window-row");
     expect(own).toHaveLength(2);
     expect(within(own[0]).queryByLabelText(W.kind)).toBeNull();
@@ -53,7 +54,7 @@ describe("OrderWindowsCard: hours per delivery zone (MEH-4233)", () => {
   it("saving sends the zone's rows as delivery with its name, the shared rows without one", async () => {
     saveWindows.mockResolvedValueOnce([]);
     render(el([pickup, delivery], ["צפון"]));
-    fireEvent.click(within(zoneBox(0)).getByRole("checkbox"));
+    press(within(zoneBox(0)).getByRole("checkbox"));
     fireEvent.click(screen.getByTestId("order-windows-save"));
     await waitFor(() => expect(saveWindows).toHaveBeenCalledTimes(1));
     const sent = saveWindows.mock.calls[0][0];

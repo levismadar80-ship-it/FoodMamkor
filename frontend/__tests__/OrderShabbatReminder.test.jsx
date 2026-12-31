@@ -3,7 +3,8 @@
  * offered it, the first date, and what the calendar file holds.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -150,9 +151,9 @@ describe("the block on the order page", () => {
   it("a day picked: its first date, then a file with the business page and never the order's secret", () => {
     window.location.hash = "#t=SECRET-TOKEN";
     show();
-    fireEvent.click(screen.getByText("שלישי"));
+    press(screen.getByText("שלישי"));
     expect(screen.getByTestId("shabbat-reminder-first").textContent).toBe("התזכורת הראשונה: יום שלישי 24.11, בשעה 09:00. אחר כך כל שבוע.");
-    const ics = savedFile(() => fireEvent.click(screen.getByTestId("shabbat-reminder-add")));
+    const ics = savedFile(() => press(screen.getByTestId("shabbat-reminder-add")));
     window.location.hash = "";
     expect(ics).toContain("SUMMARY:להזמין לשבת: המאפייה של רותי");
     expect(ics).toMatch(/URL:https?:\/\/[^/]+\/ruti-bakery\r\n/);
@@ -165,8 +166,8 @@ describe("the block on the order page", () => {
   it("a page with an old Hebrew address: a legal address in the file", () => {
     business.current = { ...BUSINESS, slug: "מאפיית-רותי" };
     show();
-    fireEvent.click(screen.getByText("ראשון"));
-    const ics = savedFile(() => fireEvent.click(screen.getByTestId("shabbat-reminder-add"))).replace(/\r\n /g, "");
+    press(screen.getByText("ראשון"));
+    const ics = savedFile(() => press(screen.getByTestId("shabbat-reminder-add"))).replace(/\r\n /g, "");
     const url = /^URL:(.*)$/m.exec(ics)[1].trim();
     expect(url).toMatch(/^[\x21-\x7e]+$/);
     expect(decodeURI(url)).toMatch(/\/מאפיית-רותי$/);
@@ -175,9 +176,9 @@ describe("the block on the order page", () => {
 
   it("another day after the file: the «נפתח או ירד» line goes until the next tap", () => {
     show();
-    fireEvent.click(screen.getByText("שלישי"));
-    savedFile(() => fireEvent.click(screen.getByTestId("shabbat-reminder-add")));
-    fireEvent.click(screen.getByText("ראשון"));
+    press(screen.getByText("שלישי"));
+    savedFile(() => press(screen.getByTestId("shabbat-reminder-add")));
+    press(screen.getByText("ראשון"));
     expect(screen.getByTestId("shabbat-reminder-saved").textContent).toBe("");
   });
 

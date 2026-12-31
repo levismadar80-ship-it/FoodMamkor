@@ -13,6 +13,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, waitFor, fireEvent } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -61,7 +62,7 @@ function renderIntl(ui) {
 const rowOf = (title) => screen.getByText(title).closest("li");
 // MEH-4467: cancel / reactivate / delete sit in the row's ⋮; read its items, then close it.
 const menuOf = (title) => {
-  fireEvent.click(within(rowOf(title)).getByRole("button", { name: `אפשרויות עבור: ${title}` }));
+  press(within(rowOf(title)).getByRole("button", { name: `אפשרויות עבור: ${title}` }));
   const names = screen.getAllByRole("menuitem").map((el) => el.textContent);
   fireEvent.keyDown(window, { key: "Escape" });
   return names;

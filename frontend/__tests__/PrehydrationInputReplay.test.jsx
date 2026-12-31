@@ -54,7 +54,7 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
         },
       }),
       h("input", { id: "free", type: "text", defaultValue: "" }),
-      h("button", { id: "reset", type: "button", onClick: () => setEmail("") }),
+      h("button", { id: "reset", "aria-label": "reset", type: "button", onClick: () => setEmail("") }),
       h("input", { id: "city", type: "text", value: city, onChange: (event) => setCity(event.target.value) }),
       h("textarea", { id: "msg", value: msg, onChange: (event) => setMsg(event.target.value) }),
       h("input", { id: "agree", type: "checkbox", checked: agree, onChange: (event) => setAgree(event.target.checked) }),
@@ -313,7 +313,7 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
           },
         },
         h("input", { id: "q", ref, type: "search", value: q, onChange: (event) => setQ(event.target.value) }),
-        h("button", { id: "clear", type: "button", onClick: () => setQ("") }),
+        h("button", { id: "clear", "aria-label": "clear", type: "button", onClick: () => setQ("") }),
       );
     }
     const container = document.createElement("div");

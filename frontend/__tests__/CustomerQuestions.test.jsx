@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -36,7 +37,7 @@ import useDismissedHints from "@/hooks/useDismissedHints";
 // «לא רלוונטי» lives in each row's ⋮ menu (Sapir 08/12: not a line under every row).
 const menus = () => screen.getAllByRole("button", { name: /^אפשרויות עבור: / });
 const notRelevant = (i = 0) => {
-  fireEvent.click(menus()[i]);
+  press(menus()[i]);
   fireEvent.click(screen.getByRole("menuitem", { name: Q.not_relevant }));
 };
 
@@ -88,13 +89,13 @@ describe("CustomerQuestions", () => {
     // Another row opens on tap, and the first closes: still one of each.
     const toggle = screen.getByRole("button", { name: Q.items.storage.q });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(toggle);
+    press(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(Q.items.storage.hint)).toBeTruthy();
     expect(screen.queryByText(Q.items.allergens.hint)).toBeNull();
     expect(screen.getAllByRole("button", { name: Q.ask_assistant })).toHaveLength(1);
     // Closing the open one leaves none expanded.
-    fireEvent.click(toggle);
+    press(toggle);
     expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
   });
 
@@ -128,11 +129,11 @@ describe("CustomerQuestions", () => {
     openAssistant.mockReset();
     render(<Card producer={producer(["kosher", "payment"])} />);
     expect(screen.getAllByRole("button", { name: Q.ask_assistant })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: Q.ask_assistant }));
+    press(screen.getByRole("button", { name: Q.ask_assistant }));
     expect(openAssistant).toHaveBeenCalledWith("q_kosher");
     // Open the second row: its button asks about that question.
-    fireEvent.click(screen.getByRole("button", { name: PAY }));
-    fireEvent.click(screen.getByRole("button", { name: Q.ask_assistant }));
+    press(screen.getByRole("button", { name: PAY }));
+    press(screen.getByRole("button", { name: Q.ask_assistant }));
     expect(openAssistant).toHaveBeenLastCalledWith("q_payment");
     expect(he.owner_assistant.prompts.q_payment).toBeTruthy();
   });
@@ -204,7 +205,7 @@ describe("CustomerQuestions", () => {
     expect(screen.queryByText(Q.items.prices.q)).toBeNull();
 
     put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["prices", "payment"] } });
-    fireEvent.click(screen.getByRole("button", { name: he.common.undo }));
+    press(screen.getByRole("button", { name: he.common.undo }));
     expect(await screen.findByText(Q.items.prices.q)).toBeTruthy();
     expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: false });
   });
@@ -216,7 +217,7 @@ describe("CustomerQuestions", () => {
     expect(screen.queryByTestId("customer-question-reasons")).toBeNull();
     notRelevant(0);
     const row = await screen.findByTestId("customer-question-reasons");
-    fireEvent.click(screen.getByRole("button", { name: Q.reasons.dont_have }));
+    press(screen.getByRole("button", { name: Q.reasons.dont_have }));
     expect(track).toHaveBeenCalledWith("customer_question_not_relevant", { question: "kosher", reason: "dont_have" });
     expect(row.isConnected).toBe(false);
     expect(screen.getByText(Q.hidden)).toBeTruthy();

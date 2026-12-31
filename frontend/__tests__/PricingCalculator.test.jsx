@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -330,7 +331,7 @@ describe("PricingCalculator", () => {
 
   it("עוסק מורשה adds VAT to the price on screen", () => {
     renderCalc();
-    fireEvent.click(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" }));
+    press(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" }));
     expect(screen.getByTestId("pricing-result").textContent).toBe("41.30\u00A0₪");
     expect(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" })).toBeTruthy();
   });

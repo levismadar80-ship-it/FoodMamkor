@@ -40,7 +40,7 @@ describe("a tap before the page is ready", () => {
   });
   beforeEach(() => {
     vi.useFakeTimers();
-    document.body.innerHTML = '<button id="a" data-replay-tap><img id="img"></button><button id="b" data-replay-tap></button><button id="c"></button>';
+    document.body.innerHTML = '<button id="a" data-replay-tap><img id="img" alt="a"></button><button id="b" data-replay-tap>b</button><button id="c">c</button>';
     [photo, second, plain] = ["a", "b", "c"].map((id) => document.getElementById(id));
   });
   afterEach(() => {

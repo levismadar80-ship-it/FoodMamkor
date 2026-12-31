@@ -88,7 +88,7 @@ vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false }));
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false }));
 vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ onChipClick }) => (
-    <button type="button" data-testid="chip-harvest" onClick={() => onChipClick("harvest")} />
+    <button type="button" data-testid="chip-harvest" aria-label="chip-harvest" onClick={() => onChipClick("harvest")} />
   ),
 }));
 

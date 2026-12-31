@@ -24,6 +24,7 @@ vi.mock("@/components/GoogleAuthButton", () => ({
     <button
       type="button"
       data-testid="google-button"
+      aria-label="google-button"
       onClick={() => {
         authUser = CONSUMER;
         onSuccess?.("fresh-google-credential");

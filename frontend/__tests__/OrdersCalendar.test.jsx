@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { press } from "./helpers/press-by-name";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -179,7 +180,7 @@ describe("orders by date", () => {
     wrap(<OrdersViewSwitch orders={[mine]} onChanged={onChanged} />);
     fireEvent.click(screen.getByRole("radio", { name: T.mode_date }));
     fireEvent.click(await screen.findByTestId("calendar-order-row"));
-    fireEvent.click(screen.getByTestId("order-paid-mark"));
+    press(screen.getByTestId("order-paid-mark"));
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ id: mine.id, owed: false })));
     expect(await screen.findByTestId("calendar-stat-to-collect")).toHaveTextContent("0");
   });

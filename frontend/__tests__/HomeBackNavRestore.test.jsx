@@ -115,6 +115,8 @@ describe("useHomePage back-navigation restore (MEH-2714)", () => {
     const button = document.createElement("button");
     const link = document.createElement("a");
     link.setAttribute("href", "/meshek-barak");
+    button.textContent = "מסננים";
+    link.textContent = "משק ברק";
     link.addEventListener("click", (e) => e.preventDefault());
     document.body.append(button, link);
     setScrollY(900);

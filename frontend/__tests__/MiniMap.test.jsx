@@ -150,6 +150,7 @@ vi.mock("react-leaflet", async () => {
           <button
             type="button"
             data-testid="marker-dragend"
+            aria-label="marker-dragend"
             onClick={(e) => {
               e.stopPropagation();
               eventHandlers.dragend({

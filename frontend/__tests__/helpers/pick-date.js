@@ -3,6 +3,7 @@
 // from `data-value` (dateValue), not `.value`.
 import { fireEvent, within, screen } from "@testing-library/react";
 import { vi } from "vitest";
+import { press } from "./press-by-name";
 import { loadCalendar } from "@/components/ui/DateField";
 import { dateTimeFormat } from "@/lib/intl-cache";
 
@@ -32,12 +33,12 @@ export const dateValue = (field) => field.getAttribute("data-value") || "";
  */
 function openOn(field, iso) {
   const farYear = iso && !dateValue(field) && Math.abs(Number(iso.slice(0, 4)) - new Date().getFullYear()) > 1;
-  if (!farYear) return fireEvent.click(field);
+  if (!farYear) return press(field);
   const fake = vi.isFakeTimers();
   const before = Date.now();
   vi.setSystemTime(new Date(`${iso}T12:00:00`));
   try {
-    fireEvent.click(field);
+    press(field);
   } finally {
     if (fake) vi.setSystemTime(before);
     else vi.useRealTimers();
