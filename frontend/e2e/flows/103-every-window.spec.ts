@@ -43,6 +43,10 @@ const FAULTS: Record<string, [Parts, RegExp]> = {
 };
 
 test.describe("the check itself", () => {
+  // These pages are written here with a fault in each, and each test expects its
+  // fault. The end-of-test check would fail them for it; it stays on for the site's windows.
+  test.use({ stateChecksMode: "off" });
+
   const wrongIn = async (shown: WindowOnPage) => {
     await shown.open();
     return [...(await shown.faults()), ...(await shown.close("button"))];
