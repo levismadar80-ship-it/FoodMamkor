@@ -292,10 +292,15 @@ def calibrate(driver):
 
 def probe(driver, origin, out):
     driver.get(origin + "/")
+    time.sleep(8)
     for snap in (True, False):
-        a = driver.execute_script(GROW_JS, snap)
-        time.sleep(1)
-        print("PROBE grow snap" if snap else "PROBE grow plain", a, driver.execute_script("const v = window.__grow.scrollLeft; window.__grow.remove(); return v"))
+        try:
+            a = driver.execute_script(GROW_JS, snap)
+            print("PROBE grow snap" if snap else "PROBE grow plain", a, end=" ")
+            time.sleep(1)
+            print(driver.execute_script("return window.__grow ? window.__grow.scrollLeft : 'gone'"))
+        except Exception as exc:  # noqa: BLE001
+            print("PROBE grow failed", str(exc)[:200])
     time.sleep(3)
     driver.execute_script("localStorage.setItem('meh_card_view','large');localStorage.setItem('cookieConsent','essential')")
     for name, which, css in RUNS:
@@ -309,12 +314,15 @@ def probe(driver, origin, out):
             time.sleep(1.5)
             if name == "control":
                 calibrate(driver)
+            thumb(driver, out, name + '-0')
             print("PROBE", name, "box", json.dumps(box), json.dumps(driver.execute_script(STATE_JS)))
             y = int(box["y"] + box["h"] / 2)
             lo, hi = int(box["x"] + box["w"] * 0.2), int(box["x"] + box["w"] * 0.8)
             for n, (a, b) in enumerate([(lo, hi), (lo, hi), (hi, lo), (hi, lo)]):
                 finger(driver, a, b, y)
                 time.sleep(1.5)
+                if name in ("control", "base0", "base1"):
+                    thumb(driver, out, f"{name}-{n + 1}", "scale=200:-2")
                 print("PROBE", name, n, "right" if b > a else "left", json.dumps(driver.execute_script(STATE_JS)))
         except Exception as exc:  # noqa: BLE001
             print("PROBE", name, "failed", str(exc)[:300])
