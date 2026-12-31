@@ -42,6 +42,7 @@ vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{c
 // Enumerated, not a Proxy: a Proxy's getter runs during ProducersClient's
 // import and dereferences the JSX runtime before vitest has initialised it.
 vi.mock("@phosphor-icons/react", () => ({
+  Bell: () => null, // MEH-4821: "tell me when" (RestockControl.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,

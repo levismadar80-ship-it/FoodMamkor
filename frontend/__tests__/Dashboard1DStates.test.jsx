@@ -53,6 +53,7 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ShareNetwork: () => null, // MEH-4821: the share button
   ArrowLeft: (p) => <span {...p} />,
   ArrowRight: (p) => <span {...p} />,
   Check: (p) => <span {...p} />,
