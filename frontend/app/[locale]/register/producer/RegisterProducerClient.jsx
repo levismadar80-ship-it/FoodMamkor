@@ -10,7 +10,7 @@ import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
 import { trackEvent } from "@/lib/analytics";
-import { humanCheck } from "@/lib/human-check";
+import { humanCheck, startHumanCheck } from "@/lib/human-check";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import { Link } from "@/i18n/navigation";
 import { submitRefusal } from "./submit-refusal";
@@ -69,6 +69,17 @@ import { useHistoryStep } from "@/lib/use-history-step";
 // MEH-297: set once the signup opener was answered in this tab.
 
 // MEH-3294: wizard constants and pure helpers live in ./registerProducerShared.
+
+/**
+ * Start the robot check on the steps that can end with the send; the tick
+ * renews one gone old. @param {boolean} isUpgrade @param {number} step @param {boolean} agreed
+ */
+function useEarlyRobotCheck(isUpgrade, step, agreed) {
+  const nearSend = !isUpgrade && (step === STEP.CATEGORY || step === STEP.STORY);
+  useEffect(() => {
+    if (nearSend) startHumanCheck("business_signup");
+  }, [nearSend, agreed]);
+}
 
 function RegisterProducerPageFallback() {
   const t = useTranslations();
@@ -210,6 +221,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // ("הועברתם לשדה") would be a false statement there.
   const [submitBounced, setSubmitBounced] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  useEarlyRobotCheck(isUpgrade, step, agreedToTerms);
   // MEH-759 Chunk C (ADR-022 gate 2): the binding licensing declaration and
   // the conditional grower declaration are separate affirmative acts from the
   // ToS/privacy consent above (ADR-014 voice: first-person legal vs plural
