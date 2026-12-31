@@ -379,6 +379,17 @@ def variants(driver, base):
                 side.open_page(driver, base + "/producers")
 
 
+FIX_JS = """
+const st = document.createElement('style'); st.textContent = '[data-testid=producer-card]:active > [data-row-card-body] { opacity: .95 }'; document.head.append(st);
+let cards = 0, jumped = 0;
+for (const el of document.querySelectorAll('[data-testid="card-photo-swipe"]')) {
+  el.closest('[data-testid="producer-card"]').classList.remove('active:opacity-95'); cards += 1;
+  if (el.scrollLeft !== 0) { const p = el.parentNode, n = el.nextSibling; el.remove(); p.insertBefore(el, n); jumped += 1; }
+}
+return [cards, jumped];
+"""
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--base")
@@ -388,7 +399,15 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     server, driver = swipe_check.start_safari(args.udid)
     try:
-        variants(driver, args.base)
+        import side_swipe_check as side
+        plain = side.open_page
+
+        def fixed(d, url):
+            """The page as this branch draws it: no fade on the large card, a new strip where one jumped."""
+            plain(d, url)
+            print("PROBE fixed", url, d.execute_script(FIX_JS), flush=True)
+        side.open_page = fixed
+        print("PROBE verdict with the fix", side.report(side.check(driver, args.base, {})), flush=True)
     finally:
         driver.quit()
         server.terminate()
