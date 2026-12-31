@@ -17,6 +17,7 @@ History:  08/12/2026 (MEH-2109) owner tools; 23/12/2026 (MEH-4467) moved out
 from __future__ import annotations
 
 from app.market import MARKET
+from app.models.rescue import RESCUE_CONTENT_TAGS
 from app.services.mcp_output_docs import (
     _WRITE_ENVELOPE,
     OUTPUT_DOCS,
@@ -630,7 +631,15 @@ OUTPUT_DOCS.update(
             "bag_ratings.count": "How many ratings.",
             "bag_ratings.average": "Their average, 1 to 5; missing when there are none.",
             "bag_ratings.counts": "How many ratings gave each number of stars.",
+            **{
+                f"bag_ratings.counts.{n}": f"Ratings of {n} out of 5."
+                for n in range(1, 6)
+            },
             "bag_ratings.contents": "How many buyers ticked each kind of food as in the bag.",
+            **{
+                f"bag_ratings.contents.{tag}": f"Buyers who ticked «{tag}»."
+                for tag in RESCUE_CONTENT_TAGS
+            },
             "dashboard_url": "Where she manages her rescue bags herself.",
         },
         "create_rescue_bag": {

@@ -687,7 +687,7 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 > All five strings: **v1 — pending lawyer (Brief Q1/Q3)**; a lawyer revision is a
 > follow-up edit, launch is not blocked on it. en ⏳ pending Sapir review. Section
 > heading `terms.sections.verified.title` = `5. אימות ושכבות הצגה` (was `5. עסקים מאומתים`).
-> Operator block (`terms.sections.operator`, טופז שנפ / MEH-736) is byte-identical — untouched.
+> Operator block (`terms.sections.operator`, today ספיר שנפ, MEH-4467; טופז שנפ until 30/12/2026 / MEH-736) is byte-identical — untouched.
 
 | Key | he | Status |
 |---|---|---|

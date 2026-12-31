@@ -10,9 +10,10 @@ rating given under that text may be counted for the business.
 
 `contents_text` is what she wrote, in her own words, was in the bag.
 
-Expand-only (ADR-007): two nullable columns with no default, no foreign key and
-no index. No row is changed: NULL means the buyer was not told, and that rating
-is never shown to the business.
+Expand-only (ADR-007): two columns, no foreign key and no index. `owner_sees` is
+NOT NULL with a constant default, which PostgreSQL stores once without rewriting
+the table. False means the buyer was not told, as in every rating written until
+now, and that rating is never shown to the business.
 """
 
 from typing import Sequence, Union
@@ -29,7 +30,13 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
     op.add_column(
-        "rescue_reviews", sa.Column("owner_sees", sa.Boolean(), nullable=True)
+        "rescue_reviews",
+        sa.Column(
+            "owner_sees",
+            sa.Boolean(),
+            nullable=False,
+            server_default=sa.text("false"),
+        ),
     )
     op.add_column(
         "rescue_reviews", sa.Column("contents_text", sa.String(120), nullable=True)

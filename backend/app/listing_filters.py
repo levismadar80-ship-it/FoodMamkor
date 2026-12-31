@@ -89,5 +89,6 @@ LISTING_FILTERS: dict[str, dict[str, tuple[str, ...]]] = {
         "bag_type": RESCUE_BAG_TYPES,
         "sort": RESCUE_SORTS,
         "search": (),
+        "business": (),
     },
 }

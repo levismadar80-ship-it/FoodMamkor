@@ -360,8 +360,10 @@ class RescueReview(UpdatedAt, Base):
     photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-4467: the form told her that the business sees this rating without
-    # her name. NULL = she was told it «stays with us»; never show it.
-    owner_sees: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # her name. False = she was told it «stays with us»; never show it.
+    owner_sees: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
     # MEH-4467: what was in the bag, in her words. For the business only.
     contents_text: Mapped[str | None] = mapped_column(String(120), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
