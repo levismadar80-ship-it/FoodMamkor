@@ -187,9 +187,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "and the admin's new-link notice; not a public read",
     ),
     "backend/app/routers/producer_name_requests.py": (
-        1,
+        2,
         "MEH-4467: whether the mail to the owner about the new name links the "
-        "page; not a public read",
+        "page; MEH-1872: a page not approved yet waits for the admin with its "
+        "new name; neither is a public read",
     ),
     "backend/app/routers/producer_owner_invite.py": (
         1,

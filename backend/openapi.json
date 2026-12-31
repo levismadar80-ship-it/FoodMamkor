@@ -15852,6 +15852,36 @@
         "title": "NameMatch",
         "type": "object"
       },
+      "NameTakenByOut": {
+        "description": "A business whose name is the requested one, or close to it.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "same": {
+            "title": "Same",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "same"
+        ],
+        "title": "NameTakenByOut",
+        "type": "object"
+      },
       "NewsletterConfirmIn": {
         "properties": {
           "token": {
@@ -29053,6 +29083,13 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "taken_by": {
+            "items": {
+              "$ref": "#/components/schemas/NameTakenByOut"
+            },
+            "title": "Taken By",
+            "type": "array"
           }
         },
         "required": [
@@ -44785,7 +44822,7 @@
     },
     "/admin/name-change-requests": {
       "get": {
-        "description": "The admin queue. Old and new name travel together on every row.",
+        "description": "The admin queue. Old and new name travel together on every row, with the\nbusinesses that already have the new one.",
         "operationId": "list_name_change_requests_admin_name_change_requests_get",
         "parameters": [
           {
@@ -44838,7 +44875,7 @@
     },
     "/admin/name-change-requests/{request_id}": {
       "patch": {
-        "description": "Approve (the name moves) or reject (it does not). The only writer of\n`producers.name` outside the admin producer form.",
+        "description": "Approve (the name moves) or reject (it does not). With `_publish_name`,\nthe only writers of `producers.name` outside the admin producer form.",
         "operationId": "review_name_change_request_admin_name_change_requests__request_id__patch",
         "parameters": [
           {
@@ -60677,7 +60714,7 @@
         ]
       },
       "post": {
-        "description": "File a name-change request. The public name does not move here.",
+        "description": "Change the business name. `status` in the answer says which: `approved`\nmeans the new name is on the site now, `pending` means it waits for an\nadmin and the public name did not move.",
         "operationId": "request_name_change_producers_me_name_change_requests_post",
         "requestBody": {
           "content": {

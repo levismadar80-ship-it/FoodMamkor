@@ -722,7 +722,7 @@ erDiagram
         uuid id PK
         uuid producer_id FK "CASCADE, indexed"
         string current_name "the name as it stood when filed — stored, not read back at review time, because producers.name can move under the admin between filing and review"
-        string requested_name "MEH-1872: the public producers.name does NOT move until an admin approves. This table is the whole reason a rename is re-moderated rather than a setattr (the hole MEH-1851 closed)"
+        string requested_name "MEH-1872: the public producers.name does NOT move until the AI (no checked document) or an admin approves. This table is the whole reason a rename is re-moderated rather than a setattr (the hole MEH-1851 closed)"
         text reason "nullable, owner's explanation"
         string status "pending|approved|rejected, indexed; app enforces at most one PENDING per producer"
         text admin_notes "nullable, sanitized"
