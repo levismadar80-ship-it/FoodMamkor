@@ -951,7 +951,7 @@ export default function ProductsSection({
           <RequiredNote />
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
-            <Pressable type="button" disabled={saving} onClick={() => closeAdd()} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">
+            <Pressable type="button" busy={saving} onClick={() => closeAdd()} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </Pressable>
           </div>
