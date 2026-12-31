@@ -190,6 +190,9 @@ test.describe("control: the reader sees what does not fit", () => {
       ["narrow", row("width:60px", "כל הקטגוריות"), 1],
       ["wide", row("width:160px", "כל הקטגוריות"), 0],
       ["on purpose", row("width:60px", '<span style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">כל הקטגוריות</span>'), 0],
+      ["on purpose, with a scrap in the second line", row("width:170px;flex:none;font-family:Arial;text-align:start", '<span data-two-lines>What would you like to do?</span>'), 1],
+      ["the same in two even lines", row("width:170px;flex:none;font-family:Arial;text-align:start", '<span data-two-lines style="display:block;text-wrap:balance">What would you like to do?</span>'), 0],
+      ["a hyphen left at the end of a line", row("width:80px;text-align:start", "מופיע ב-Claude"), 1],
       ["smaller", row("font-size:12px", "הכול"), 1],
       ["chosen", row("font-weight:700", "הכול", 'aria-current="page"'), 0],
     ] as const) {

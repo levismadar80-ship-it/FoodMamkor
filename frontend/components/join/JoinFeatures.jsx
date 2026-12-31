@@ -243,7 +243,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
         >
           <Icon size={20} aria-hidden="true" />
         </span>
-        <span className="font-semibold leading-tight">{copy.title}</span>
+        <span className="text-balance font-semibold leading-tight">{copy.title}</span>
       </Pressable>
       {/* Phone only: media + caption + "more" line. Desktop keeps the list compact. */}
       <div className="flex flex-1 flex-col min-[700px]:hidden">

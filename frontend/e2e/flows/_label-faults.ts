@@ -12,6 +12,9 @@
  *           title (its words start at the side, a button's stand in the
  *           middle), a tile's words under its icon, a heading over its list,
  *           and a row where two or more items differ (a design).
+ * Always a fault: two lines that broke badly, by design or not: a last line
+ *           under a third of the first («do?»), or a line that ends in a
+ *           hyphen («וב-» above «Claude»). Sapir 31/12: is it pretty?
  * Used by:  94 (every page, three widths), 90 (in English), 96 (what a press opens).
  * Contract: labelFaults is self-contained, it runs in the page.
  * Privacy:  the log is public and the nightly run opens admin pages, so words
@@ -40,6 +43,23 @@ function labelFaults(scope: string | null): { read: number; faults: { words: str
       if (node.data.trim() && node.parentElement && seen(node.parentElement)) out.push(node);
     return out;
   };
+  /** One text drawn in two lines or more, with a scrap for a last line or a hyphen left at a line's end. */
+  const brokenBadly = (text: Text) => {
+    const lines: { top: number; left: number; right: number; words: string }[] = [];
+    const range = document.createRange();
+    for (let i = 0; i < text.data.length; i += 1) {
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const r = range.getBoundingClientRect();
+      if (r.width === 0) continue;
+      const last = lines.at(-1);
+      if (!last || r.top > last.top + r.height / 2) lines.push({ top: r.top, left: r.left, right: r.right, words: text.data[i] });
+      else Object.assign(last, { left: Math.min(last.left, r.left), right: Math.max(last.right, r.right), words: last.words + text.data[i] });
+    }
+    if (lines.length < 2) return false;
+    const widths = lines.map((l) => l.right - l.left);
+    return widths.at(-1)! < Math.max(...widths) / 3 || lines.slice(0, -1).some((l) => /[-־]\s*$/.test(l.words));
+  };
   const where = (el: Element) => el.closest("[data-testid]")?.getAttribute("data-testid")?.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "#") ?? el.tagName.toLowerCase();
 
   for (const el of all("a, button, [role=button], [role=tab], [role=menuitem]")) {
@@ -49,10 +69,15 @@ function labelFaults(scope: string | null): { read: number; faults: { words: str
     const boxed = parseFloat(look.borderTopWidth) > 0 || look.backgroundColor !== "rgba(0, 0, 0, 0)";
     if (!boxed && !el.closest("header, nav, [role=menu]")) continue;
     const middle = look.textAlign === "center" || (look.display.includes("flex") && look.justifyContent === "center");
-    if (look.display === "inline" || look.flexDirection === "column" || (!middle && !el.closest("header"))) continue;
+    if (look.display === "inline") continue;
     const parts = texts(el);
-    if (parts.some((t) => t.parentElement!.closest("[data-two-lines]") || Number(getComputedStyle(t.parentElement!).webkitLineClamp) > 1)) continue;
     read += 1;
+    if (parts.length === 1 && brokenBadly(parts[0])) {
+      faults.push({ words, what: `breaks badly into two lines, in ${where(el)}` });
+      continue;
+    }
+    if (look.flexDirection === "column" || (!middle && !el.closest("header"))) continue;
+    if (parts.some((t) => t.parentElement!.closest("[data-two-lines]") || Number(getComputedStyle(t.parentElement!).webkitLineClamp) > 1)) continue;
     const lines = parts.flatMap((t) => {
       const range = document.createRange();
       range.selectNodeContents(t);
