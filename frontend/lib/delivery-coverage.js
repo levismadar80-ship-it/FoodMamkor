@@ -37,7 +37,7 @@ export function isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded =
  * Can this producer's public page ever show CoverageRequestCta? The checker
  * must render (gates 1–3, fed the same producer fields DeliveryBlock passes at
  * ProducerSections.jsx:676-681), and the CTA needs a WhatsApp phone
- * (CoverageRequestCta.jsx:40-43). The opt-out flag is deliberately NOT part of
+ * (CoverageRequestCta.jsx:40-43). The owner's flag is deliberately NOT part of
  * this: it is what the owner's switch controls.
  */
 export function coverageCtaReachable(producer) {

@@ -353,7 +353,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "instagram",
         "website",
         "whatsapp_group",
-        # MEH-1676: the owner's opt-out for the public coverage CTA.
+        # MEH-1676: the owner's switch for the public coverage CTA.
         "coverage_cta_enabled",
         "primary_contact_method",
         "contact_email",

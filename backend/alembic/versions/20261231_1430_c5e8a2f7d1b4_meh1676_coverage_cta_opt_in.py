@@ -16,7 +16,7 @@ Downgrade puts the old default back for new rows only. It does not turn the
 button back on: the rows no longer say who had turned it off before.
 """
 
-# squawk-ok: updates-rows — one yes/no switch that owners can turn on themselves in the edit page; way back: the daily backup holds the previous value of each row
+# squawk-ok: updates-rows — one yes/no switch that owners can turn on themselves in the edit page; way back: the daily backup, kept 28 days, holds the previous value of each row; on 31/12 every one of the 35 live businesses was on
 # sapir-ok: https://claude.ai/code/project/chan_0168LQqCDdu8SQkNVtsD2SoF?thread=cmsg_0168LQqCDdu8SQkNVtsD2SoFGB8wx2rZbJfwfaRAimR3Qz#cmsg_0168LQqCDdu8SQkNVtsD2SoFKAXFGLvAvShEXnFa6D9dD9
 
 from typing import Sequence, Union

@@ -833,7 +833,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     def _validate_whatsapp_group(cls, v: str | None) -> str | None:
         return _whatsapp_group_validator(v)
 
-    # MEH-1676: the owner's opt-out for the public «לא מגיעים אליך?» CTA
+    # MEH-1676: the owner's switch for the public «לשאול בוואטסאפ» CTA, off by default
     # (column since MEH-1677). Optional so an absent key leaves it alone; an
     # explicit null is refused because the column is NOT NULL.
     coverage_cta_enabled: bool | None = None
