@@ -185,6 +185,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "admin_business_resubmitted": True,
     "admin_sensitive_edit": True,
     "admin_claim_link_request": True,
+    "admin_shop_request": True,
     "admin_ops_alert": False,
     "admin_stale_pages": False,
     "admin_digest": False,
