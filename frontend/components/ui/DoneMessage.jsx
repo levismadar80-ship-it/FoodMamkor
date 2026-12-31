@@ -26,7 +26,7 @@
  *     primary={{ href: "/", label: t("home") }} />
  * );
  */
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import Button, { buttonLook } from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
@@ -72,8 +72,9 @@ export default function DoneMessage({ heading = "section", title, body, bodyTest
   const arrived = useRef(false);
   const titleId = useId();
   // The pressed button is gone: a screen reader starts here. Once: a page kept
-  // alive runs its effects again on Back, and must keep its place then.
-  useEffect(() => {
+  // alive runs its effects again on Back, and must keep its place then. Before the paint: the form above
+  // it is gone, and a passive effect showed the footer for one frame (MEH-4467).
+  useLayoutEffect(() => {
     const el = top.current;
     if (!el || arrived.current) return;
     arrived.current = true;

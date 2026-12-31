@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { Activity } from "react";
+import { Activity, useLayoutEffect } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DoneMessage from "@/components/ui/DoneMessage";
 
@@ -63,6 +63,19 @@ describe("DoneMessage (MEH-4467)", () => {
     render(<DoneMessage heading="page" title="נשלח" />);
     expect(toTop).toHaveBeenCalledWith(0, 0);
     expect(scroll).not.toHaveBeenCalled();
+  });
+
+  // A parent's layout effect runs after its children's and still before the
+  // paint; a passive effect would come later, one painted frame of footer.
+  it("is at the top before the browser paints", () => {
+    const toTop = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const before = [];
+    function Page() {
+      useLayoutEffect(() => { before.push(toTop.mock.calls.length); }, []);
+      return <DoneMessage heading="page" title="נשלח" />;
+    }
+    render(<Page />);
+    expect(before).toEqual([1]);
   });
 
   it.each([["page", 1], ["step", 2], ["section", 2], ["panel", 3]])("heading=%s is an h%i", (heading, level) => {
