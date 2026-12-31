@@ -3,13 +3,12 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import HubFaq from "@/components/HubFaq";
 import { HUB_FAQ } from "@/lib/hub-faq";
 import GroupBuysClient from "./GroupBuysClient";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 import { getHubCount, hubRobots } from "@/lib/listing-supply";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { emptyPageBusinesses } from "@/lib/empty-page-businesses-ssr";
 import { serverFirstJson } from "@/lib/server-first-json";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -32,15 +31,12 @@ export async function generateMetadata({ params }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: t("title"),
     description: t("description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
-      type: "website",
-      url: urlForLocalePath("/group-buys", locale),
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)], // MEH-2590: not inherited from the layout
-    },
+      path: "/group-buys",
+      locale,
+    }),
     alternates: buildAlternates("/group-buys", locale),
   };
 }

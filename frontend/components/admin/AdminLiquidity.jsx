@@ -44,8 +44,8 @@ function Pair({ now, prev, words }) {
   const t = useTranslations("admin.analytics");
   return (
     <span>
-      <span className="max-md:hidden">{now}</span>
-      <span className="font-semibold text-sm text-text md:hidden">{words}</span>{" "}
+      <span className="max-lg:hidden">{now}</span>
+      <span className="font-semibold text-sm text-text lg:hidden">{words}</span>{" "}
       <span className="block text-xs font-normal text-fg-muted">{t("liquidity_prev", { count: prev })}</span>
     </span>
   );
@@ -66,13 +66,13 @@ function LiquidityTable({ rows }) {
     <DataTable
       compact
       framed={false}
-      className="max-md:[&_tbody_tr]:px-0"
+      className="max-lg:[&_tbody_tr]:px-0"
       columns={cols.map((col) => t(col))}
     >
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} data-testid="liquidity-row">
-              <td className="px-3 py-2 max-md:font-semibold" data-cell="primary"><bdi>{r.name}</bdi></td>
+              <td className="px-3 py-2 max-lg:font-semibold" data-cell="primary"><bdi>{r.name}</bdi></td>
               <td className="px-3 py-2 text-fg-muted" data-label={t(cols[1])} data-line="first" data-empty={r.city ? undefined : ""}>{r.city || "—"}</td>
               <td className="px-3 py-2 font-semibold" data-label={t(cols[2])} data-line="half">
                 <Pair now={r.contacts} prev={r.contacts_prev} words={t("admin.analytics.liquidity_contacts", { count: r.contacts })} />
@@ -82,8 +82,8 @@ function LiquidityTable({ rows }) {
               </td>
               {/* A phone says it only when there is no owner account. */}
               <td className="px-3 py-2" data-label={t(cols[4])} data-line="first" data-empty={r.has_owner ? "" : undefined}>
-                <span className="max-md:hidden">{t(r.has_owner ? "admin.analytics.liquidity_owner_yes" : "admin.analytics.liquidity_owner_no")}</span>
-                {!r.has_owner && <span className="md:hidden">{t("admin.analytics.liquidity_no_owner")}</span>}
+                <span className="max-lg:hidden">{t(r.has_owner ? "admin.analytics.liquidity_owner_yes" : "admin.analytics.liquidity_owner_no")}</span>
+                {!r.has_owner && <span className="lg:hidden">{t("admin.analytics.liquidity_no_owner")}</span>}
               </td>
             </tr>
           ))}

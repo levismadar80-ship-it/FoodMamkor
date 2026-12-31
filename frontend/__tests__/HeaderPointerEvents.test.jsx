@@ -47,6 +47,10 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: (props) => <span {...props} />,
+  ArrowRight: (props) => <span {...props} />,
+  Check: (props) => <span {...props} />,
+  HeartStraight: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315) — a
   // vi.mock() factory replaces the whole module, so an unlisted export throws.

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from "./_cloudinary-stub";
+import { readAllBusinesses, readList } from "./_list-read";
 
 /**
  * Spec:     card-grid-equal-height (MEH-2802)
@@ -36,10 +37,9 @@ const SEASONAL_MIN = 3;
 type Box = { x: number; y: number; width: number; height: number };
 
 async function apiCount(page: Page, path: string): Promise<number> {
-  const res = await page.request.get(path);
-  if (!res.ok()) return 0;
-  const body = await res.json().catch(() => null);
-  return Array.isArray(body) ? body.length : 0;
+  const res = await readList(page.request, path);
+  expect(res.ok(), `GET ${path} answered ${res.status()}`).toBe(true);
+  return ((await res.json()) as unknown[]).length;
 }
 
 async function boxes(loc: Locator): Promise<Box[]> {
@@ -81,7 +81,9 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
   // card, not this one's business.
 
   test("«עכשיו בעונה» row: equal card heights", async ({ page }) => {
-    const n = await apiCount(page, "/api/producers?in_season=true");
+    // Counted on the whole list, so a filter that finds nothing fails here and is not taken for a quiet month.
+    const n = (await readAllBusinesses<{ in_season?: boolean }>(page.request)).filter((p) => p.in_season).length;
+    expect(await apiCount(page, "/api/producers?in_season=true"), "the filter finds the businesses marked in season").toBe(n);
     test.skip(n < SEASONAL_MIN, `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`);
 
     await page.goto("/");
@@ -151,7 +153,7 @@ test.describe("Business cards — every card of a list is one size", () => {
             heights: cards.map((c) => c.getBoundingClientRect().height),
             towns: inCard('[data-testid="card-context"]', "bottom"),
             details: inCard('[data-testid="card-logistics"]', "top"),
-            sideways: document.documentElement.scrollWidth - window.innerWidth,
+            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           };
         },
         [LONG_NAME, SHORT_NAME],

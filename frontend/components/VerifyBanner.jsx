@@ -10,6 +10,7 @@ import { useResendVerification } from "@/lib/use-resend-verification";
 import Pressable from "@/components/ui/Pressable";
 import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-1071: per-session dismiss key. sessionStorage (not localStorage) so the
 // nudge returns in a fresh browser session but stays gone for the current one.
@@ -87,7 +88,7 @@ export default function VerifyBanner() {
             {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
           </Pressable>
         ) : (
-          <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>
+          <span className="text-green-700 text-xs font-medium"><MarkedText mark="done">{t("auth.verify.sent")}</MarkedText></span>
         )}
       </div>
       {/* Dismiss — end side (RTL: visual left), 44px tap target. */}

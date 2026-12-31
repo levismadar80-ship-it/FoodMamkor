@@ -8,8 +8,10 @@ import { useCityLabel } from "@/lib/place-names-context";
 import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 import { errorMessage } from "@/lib/errors";
 import { useCitiesPaste } from "@/components/cities-paste";
+import { afterPress, pressInProgress } from "@/lib/press-in-progress";
 import { useCombobox } from "@/lib/use-combobox";
 import Pressable from "@/components/ui/Pressable";
 
@@ -70,20 +72,6 @@ import Pressable from "@/components/ui/Pressable";
  *   added (no list to match it against): the text clears, as MEH-1254 shows.
  */
 
-// MEH-4541: is a press in progress (pointerdown seen, its click not yet)?
-// On touch the order is pointerdown, pointerup, mousedown + blur, click, so
-// pointerup does not end it. Module scope: one pair of listeners for all.
-let pressActive = false;
-if (typeof document !== "undefined") {
-  document.addEventListener("pointerdown", () => { pressActive = true; }, true);
-  for (const ev of ["click", "pointercancel"]) {
-    document.addEventListener(ev, () => { pressActive = false; }, true);
-  }
-}
-// A press whose click never comes (a drag, a press on a disabled button,
-// which gets no click event) still adds the city after this long.
-const PRESS_CLICK_WAIT_MS = 1500;
-
 const sameCity = (c, q) => c.trim().normalize() === q.normalize();
 
 export default function CitiesAutocomplete({
@@ -111,33 +99,45 @@ export default function CitiesAutocomplete({
   useLayoutEffect(() => {
     latest.current = { value, query, suggestions, onChange };
   });
-  const pressTimerRef = useRef(null);
+  const cancelCommit = useRef(() => {});
+  const asked = useRef(0); // the last request; its answer counts only while she is still in the field
   const { pasteResult, onPaste, clearPasteResult } = useCitiesPaste({ value, onChange });
 
+  // Stops the wait before a request and the answer of one already sent:
+  // clearTimeout alone let a slow answer reopen the list after Escape or a
+  // pick (MEH-4467).
+  const dropPending = useCallback(() => {
+    clearTimeout(debounceRef.current);
+    asked.current += 1;
+  }, []);
+
   const fetchSuggestions = useCallback((q) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    dropPending();
+    const ask = asked.current;
     debounceRef.current = setTimeout(async () => {
       try {
         const r = await api.get("/cities", { params: { q: q || undefined } });
+        if (ask !== asked.current) return;
         const results = (r.data || []).filter((c) => !value.includes(c));
         setReadError("");
         setSuggestions(results);
         setOpen(results.length > 0);
         setActiveIdx(-1);
       } catch (err) {
+        if (ask !== asked.current) return;
         setReadError(errorMessage(err, tError));
         setSuggestions([]);
         setOpen(false);
       }
     }, 200);
-  }, [value, tError]);
+  }, [value, tError, dropPending]);
 
   useEffect(() => {
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      clearTimeout(pressTimerRef.current);
+      dropPending();
+      cancelCommit.current();
     };
-  }, []);
+  }, [dropPending]);
 
   // MEH-4541: add a typed city that matches before a click elsewhere runs
   // (see the header). Returns whether it added one.
@@ -146,7 +146,8 @@ export default function CitiesAutocomplete({
     const q = q0.trim();
     const city = q ? sug.find((c) => sameCity(c, q)) : null;
     if (!city) return false;
-    clearTimeout(pressTimerRef.current);
+    cancelCommit.current();
+    dropPending();
     flushSync(() => {
       if (!v.includes(city)) change([...v, city]);
       setQuery("");
@@ -155,7 +156,7 @@ export default function CitiesAutocomplete({
       setActiveIdx(-1);
     });
     return true;
-  }, []);
+  }, [dropPending]);
 
   useEffect(() => {
     const onClickCapture = (e) => {
@@ -177,7 +178,7 @@ export default function CitiesAutocomplete({
   const addCity = (city, { refocus = true } = {}) => {
     // MEH-1254: cancel any in-flight debounce — a late fetch would reopen
     // the dropdown after the field was already committed/cleared.
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    dropPending();
     if (!value.includes(city)) onChange([...value, city]);
     setQuery("");
     setSuggestions([]);
@@ -222,9 +223,11 @@ export default function CitiesAutocomplete({
   // now, and add the exact match (or the only result). Anything else opens
   // the list as a normal fetch would. A newer keystroke wins over this answer.
   const resolveNow = async (q) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    dropPending();
+    const ask = asked.current;
     try {
       const r = await api.get("/cities", { params: { q } });
+      if (ask !== asked.current) return;
       if (latest.current.query.trim() !== q) return;
       setReadError("");
       const cur = latest.current.value;
@@ -244,7 +247,7 @@ export default function CitiesAutocomplete({
         setActiveIdx(-1);
       }
     } catch (err) {
-      setReadError(errorMessage(err, tError));
+      if (ask === asked.current && latest.current.query.trim() === q) setReadError(errorMessage(err, tError));
     }
   };
 
@@ -277,6 +280,7 @@ export default function CitiesAutocomplete({
     } else if (e.key === "Backspace" && !query && value.length > 0) {
       removeCity(value[value.length - 1]);
     } else if (e.key === "Escape") {
+      dropPending(); // an answer on its way must not open the list again
       setOpen(false);
       setActiveIdx(-1);
     }
@@ -289,14 +293,14 @@ export default function CitiesAutocomplete({
   // handler sees the city and the button has not moved. Dropdown options preventDefault on
   // mousedown, so picking one never triggers this path.
   const handleBlur = () => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    dropPending(); // a late answer must not open the list again
     const q = query.trim();
     const exact = exactMatch(q);
-    if (exact && pressActive) {
+    if (exact && pressInProgress()) {
       // MEH-4541: a press caused this blur — its click adds the city
       // (commitTyped). If no click comes, add it after a wait.
-      clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = setTimeout(commitTyped, PRESS_CLICK_WAIT_MS);
+      cancelCommit.current();
+      cancelCommit.current = afterPress(commitTyped);
     } else if (exact) {
       addCity(exact, { refocus: false });
     } else if (q && !readError) {
@@ -304,7 +308,7 @@ export default function CitiesAutocomplete({
       setQuery("");
       setSuggestions([]);
     }
-    setTimeout(() => setOpen(false), 150);
+    setOpen(false); // a press on an option keeps the focus here, so this never beats it
   };
 
   return (
@@ -323,13 +327,14 @@ export default function CitiesAutocomplete({
                 onClick={() => (done ? removeRegion(region) : addRegion(region))}
                 // MEH-4778: 44px on a phone, 32px from md (was 22px; DESIGN.md
                 // «Interactive sizing minimums», which also sets the 14px text).
-                className={`inline-flex items-center min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
+                className={`inline-flex items-center whitespace-pre min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
                   done
                     ? "bg-green-50 border-primary/40 text-text hover:bg-danger-50 hover:border-danger-300"
                     : "bg-surface border-border text-text hover:bg-background"
                 }`}
               >
-                {done ? `${cityLabel(region.name)} · ✓ ${t("region_added")}` : cityLabel(region.name)}
+                {cityLabel(region.name)}
+                {done && <>{" · "}<MarkedText mark="done">{t("region_added")}</MarkedText></>}
               </Pressable>
             );
           })}
@@ -369,7 +374,7 @@ export default function CitiesAutocomplete({
           onPaste={(e) => {
             // MEH-3867: a list paste closes the suggestions, and cancels a
             // pending fetch that would reopen them over the result line.
-            if (debounceRef.current) clearTimeout(debounceRef.current);
+            dropPending();
             setOpen(false);
             onPaste(e);
           }}

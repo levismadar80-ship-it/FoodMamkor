@@ -161,7 +161,7 @@ async function openAt(page: Page, anchor: string): Promise<void> {
   await layoutSettled(card(page, anchor));
 }
 /** Exact alternation — a bare `name: "שמירה"` is a substring match blind to the other labels (chunk 11d). */
-const saveBtn = (page: Page, anchor: string) => body(page, anchor).getByRole("button", { name: /^(שמירה|בשמירה…|נשמר ✓)$/ });
+const saveBtn = (page: Page, anchor: string) => body(page, anchor).getByRole("button", { name: /^(שמירה|בשמירה…|נשמר)$/ });
 
 // ── MT:MEH-1258 — the licence card ─────────────────────────────────────────
 
@@ -191,7 +191,7 @@ test.describe("licence card", () => {
     await expect(field(page)).toHaveValue("1234567");
     // The card header says the licence is on file (MEH-2430 — it used to
     // preview a masked "•••4567" fragment); the number itself never shows there.
-    await expect(card(page, "license")).toContainText("רישיון ✓");
+    await expect(card(page, "license")).toContainText("רישיון");
     await expect(card(page, "license")).not.toContainText("4567");
   });
 

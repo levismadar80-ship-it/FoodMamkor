@@ -1,23 +1,22 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import he from "../messages/he.json";
 
 /**
- * MEH-2793 — the floating chat button must not print.
+ * MEH-2793 — the chat must not print.
  *
- * It printed on the A6 QR card (MEH-2785) and, since MEH-2649, on the A5
+ * The button it had then printed on the A6 QR card (MEH-2785) and, since MEH-2649, on the A5
  * rescue counter card: `globals.css` hides only `header, footer, nav,
  * .no-print`, and ChatWidgetLazy's route gate covers /map, /producer/[id],
  * /favorites and /admin — no print route among them.
  *
  * DISCRIMINATION. Each case fails against the pre-fix component:
- *   - remove `print:hidden` from the launcher  → case 1 reds
- *   - remove it from the panel                 → case 2 reds
+ *   - remove `print:hidden` from the panel     → case 1 reds
  *   - "fix" it by adding a `.vv-pin { display:none }` print rule instead
- *     → case 3 reds, because that class is shared with four other components
+ *     → case 2 reds, because that class is shared with four other components
  * Verified by running each mutation before this file was committed.
  */
 vi.mock("@/i18n/navigation", () => ({
@@ -31,6 +30,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import ChatWidget from "@/components/ChatWidget";
+import { openSiteChat } from "@/lib/business-chat";
 
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -58,43 +58,26 @@ function renderWidget() {
 
 beforeEach(() => {
   mockMatchMedia(true); // desktop
-  localStorage.setItem("chatWasOpened", "true"); // icon-only launcher
 });
 
 afterEach(() => {
   cleanup();
-  localStorage.removeItem("chatWasOpened");
   vi.clearAllMocks();
 });
 
 describe("MEH-2793 — the chat widget is hidden in print", () => {
-  it("the launcher carries print:hidden", () => {
+  it("the open panel carries print:hidden", () => {
     renderWidget();
-    const launcher = screen.getByTestId("chat-launcher");
-    expect(launcher.className).toContain("print:hidden");
-  });
-
-  it("the open panel carries print:hidden too", () => {
-    renderWidget();
-    fireEvent.click(screen.getByTestId("chat-launcher"));
+    act(() => openSiteChat("header"));
     const panel = screen.getByRole("dialog");
     expect(panel.className).toContain("print:hidden");
-  });
-
-  it("is still visible on screen — the class is print-scoped, not a removal", () => {
-    renderWidget();
-    const launcher = screen.getByTestId("chat-launcher");
-    // `hidden` on its own would remove it from the screen as well; only the
-    // print-variant form is acceptable here.
-    expect(launcher.className).not.toMatch(/(^|\s)hidden(\s|$)/);
-    expect(launcher).toBeTruthy();
   });
 
   it("does NOT hide the shared .vv-pin class in print", () => {
     // vv-pin is the iOS viewport pin, shared with BackToTop, AccountSheet,
     // InstallPrompt and BottomNav. Hiding it wholesale would take four
     // unrelated components off the page in print — a wrong fix that would
-    // still make the first two cases pass if they only checked "nothing
+    // still make the first case pass if they only checked "nothing
     // renders in print".
     // Rules only: a comment further down may name the class.
     const css = read("app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");

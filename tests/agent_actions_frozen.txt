@@ -68,7 +68,6 @@ POST /rescue/orders
 POST /rescue/orders/{order_id}/cancel
 POST /rescue/orders/{order_id}/handed
 POST /rescue/orders/{order_id}/no-show
-POST /rescue/orders/{order_id}/no_show
 POST /rescue/orders/{order_id}/paid
 POST /upload/image
 POST /upload/owner-photo

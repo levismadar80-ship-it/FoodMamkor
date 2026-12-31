@@ -39,7 +39,7 @@ export default function HomepageMiniMapSkeleton({ sectionRef = null } = {}) {
       data-testid="home-minimap"
     >
       <div className="max-w-[78rem] mx-auto">
-        <header className="mb-3 text-center">
+        <header className="mb-3">
           <SectionHeading>
             {t("dot_caption")}
           </SectionHeading>

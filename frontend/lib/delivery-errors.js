@@ -13,10 +13,10 @@
  * Unknown codes return null so `detailToMessage` falls back to `message`.
  * No Hebrew in this file on purpose: that is what the ticket removes.
  */
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // The codes are the server's (services/delivery_validation.py *_DETAIL), read
-// from the generated server-constants.json; each has its copy under
+// from the generated server-form-constants.json; each has its copy under
 // errors.<code> (__tests__/DeliveryErrorCodes.test.jsx checks both locales).
 export const DELIVERY_ERROR_CODES = new Set(Object.keys(SHARED.delivery_errors));
 

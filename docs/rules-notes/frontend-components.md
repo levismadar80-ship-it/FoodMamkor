@@ -65,3 +65,11 @@ on it:
 ## Gotchas
 
 - «**One i18n mechanism** (MEH-3139): `next-intl` onl…»: MEH-3139
+
+## Gotchas
+
+- One i18n mechanism: the old `lib/language-context.js` (`useLanguage()`) and
+  `lib/i18n-key-map.js` are deleted; `OneI18nMechanismGuard.test.js` fails if
+  either comes back (moved here 30/12/2026).
+- Central components: `.claude/central-components.json` is the review-frequency
+  tier list; the rules file names it once, under Gotchas.

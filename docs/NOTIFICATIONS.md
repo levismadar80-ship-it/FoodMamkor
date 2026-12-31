@@ -52,7 +52,9 @@
 | `services/auth_notifications.py` | `notify_producer_changes_requested` | וואטסאפ | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_registered` | וואטסאפ | בעלת העסק |
 | `services/auto_reply_watchdog.py` | `run_watchdog` | וואטסאפ | בלי שורת עסק |
-| `services/billing_month.py` | `_send_statement` | מייל | בעלת העסק |
+| `services/billing_bills.py` | `_email_bill` | מייל | בעלת העסק |
+| `services/billing_closing.py` | `_send_last` | מייל | בעלת העסק |
+| `services/billing_month.py` | `send_statement` | מייל | בעלת העסק |
 | `services/billing_notice.py` | `_send_letter` | מייל | בעלת העסק |
 | `services/billing_start_signal.py` | `send_billing_start_signal` | מייל | בלי שורת עסק |
 | `services/booking_cancellations.py` | `send_owner_delisted` | מייל | בעלת העסק |
@@ -85,6 +87,7 @@
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_rejected` | מייל | בעלת העסק |
+| `services/experience_notifications.py` | `notify_host_taken_down` | מייל | בעלת העסק |
 | `services/group_buy_goal_flap.py` | `send_below_goal_emails` | מייל | לקוחה |
 | `services/group_buy_no_show.py` | `send_group_buy_no_show_email` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `_tell_participant` | מייל | לקוחה |
@@ -99,6 +102,7 @@
 | `services/order_destination_verify.py` | `match_inbound` | וואטסאפ | בית עסק / מנהלת |
 | `services/order_destination_verify.py` | `start` | מייל | בית עסק / מנהלת |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |
+| `services/owner_notices.py` | `mail_owner_after` | מייל | בעלת העסק |
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |

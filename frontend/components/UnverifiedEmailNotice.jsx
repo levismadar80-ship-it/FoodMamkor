@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import Pressable from "@/components/ui/Pressable";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * @param {{ className?: string, live?: boolean, focusOnMount?: boolean, text?: string }} props
@@ -65,7 +66,7 @@ export default function UnverifiedEmailNotice({ className = "", live = true, foc
             {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
           </Pressable>
         ) : (
-          <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>
+          <span className="text-green-700 text-xs font-medium"><MarkedText mark="done">{t("auth.verify.sent")}</MarkedText></span>
         )}
       </div>
     </div>

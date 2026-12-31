@@ -57,6 +57,13 @@ def validate_listing_sort(
         )
 
 
+def check_price_limit(price_up_to: int | None) -> None:
+    """A price ceiling is one of the site's own limits, on the businesses and on the
+    product cards of a search alike."""
+    if price_up_to is not None and price_up_to not in PRICE_LIMITS:
+        raise HTTPException(status_code=422, detail=NOT_IN_LIST)
+
+
 def validate_listing_filters(
     *,
     cities: list[str] | None,
@@ -77,8 +84,7 @@ def validate_listing_filters(
                 status_code=422,
                 detail=api_error_detail("allergen_code_unknown", "קוד אלרגן לא מוכר"),
             )
-    if price_up_to is not None and price_up_to not in PRICE_LIMITS:
-        raise HTTPException(status_code=422, detail=NOT_IN_LIST)
+    check_price_limit(price_up_to)
     # MEH-2790: the region list is bounded. The largest region in
     # frontend/data/regions.js is ~18 cities, so 40 is generous headroom while
     # still bounding a hostile caller — the same number and the same reasoning

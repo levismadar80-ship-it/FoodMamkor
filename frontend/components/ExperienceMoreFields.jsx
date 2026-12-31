@@ -20,6 +20,8 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const PANEL_ID = "experience-more-fields";
 
@@ -58,6 +60,7 @@ export default function ExperienceMoreFields({ requirements, onRequirements, min
         <div className="space-y-5 pt-2">
           <Textarea
             id="experience-requirements"
+            {...serverTextLimit(SHARED.experience_requirements_max)}
             label={t("field_requirements")}
             value={requirements}
             onChange={onRequirements}

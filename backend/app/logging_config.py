@@ -6,6 +6,7 @@ import os
 import sys
 
 import structlog
+from asgi_correlation_id import correlation_id
 from fastapi import Request
 from fastapi.responses import Response
 
@@ -36,14 +37,9 @@ def _redact_sensitive(
 def _add_correlation_id(
     logger: Any, method: str, event_dict: MutableMapping[str, Any]
 ) -> MutableMapping[str, Any]:
-    try:
-        from asgi_correlation_id import correlation_id
-
-        rid = correlation_id.get()
-        if rid:
-            event_dict["request_id"] = rid
-    except Exception:
-        pass
+    rid = correlation_id.get()
+    if rid:
+        event_dict["request_id"] = rid
     return event_dict
 
 

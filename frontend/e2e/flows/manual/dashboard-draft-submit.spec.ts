@@ -261,7 +261,7 @@ test.describe("Email confirmation from the draft", () => {
     await expect(page.getByText("אמתו את כתובת המייל שלכם, כך נשמור על החשבון")).toHaveCount(0);
 
     await row.getByRole("button", { name: "שלחו לי שוב את מייל האישור" }).click();
-    await expect(row.getByTestId("completeness-email-sent")).toHaveText("✓ נשלח");
+    await expect(row.getByTestId("completeness-email-sent")).toHaveText("נשלח");
     expect(resends).toEqual(["POST"]);
   });
 });

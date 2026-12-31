@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
+import { borrowProducerId } from "../_borrow-producer";
 
 /**
  * MEH-4698 — the quantity price outside the group-buy page, in a real browser.
@@ -75,12 +76,9 @@ async function openBusinessPage(page: Page, groupBuys: unknown[]) {
   await page.route(PRODUCER_DETAIL_RE, (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(FIXTURE) }),
   );
-  const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
-  const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
   // Any live business id clears the middleware's existence check; the page
   // itself renders the fixture.
-  const borrowedId = Array.isArray(list) ? list[0]?.id : undefined;
-  expect(borrowedId, "the backend must list a business to borrow an id from").toBeTruthy();
+  const borrowedId = await borrowProducerId(page.request);
   await page.goto(`/producer/${borrowedId}?preview=1`);
 }
 

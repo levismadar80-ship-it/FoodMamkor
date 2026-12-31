@@ -15,11 +15,13 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { CaretDown } from "@phosphor-icons/react";
 import { formatPrice } from "@/lib/utils";
 import Button from "@/components/ui/Button";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import OpenCaret from "@/components/ui/OpenCaret";
 import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -113,11 +115,13 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
         size="sm"
         onClick={toggle}
         aria-expanded={open}
+        trailingIcon={<OpenCaret open={open} />}
         // The text lines up with the card's other lines, as «הגדרות הצטרפות» under it does.
         className="!px-0"
         data-testid="group-buy-pickups-toggle"
       >
         {t("title")}
+        <CaretDown aria-hidden="true" size={16} className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </Button>
       {open && (
         <div className="mt-2 space-y-2">

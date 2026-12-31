@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 /**
  * MEH-2564 — the /join step numbers stay (ordered process) but read as a small
@@ -92,7 +92,9 @@ describe("MEH-2799 · /join v2 structure", () => {
     // The label comes from the page: the browser has no events messages on /join.
     expect(hero.getByRole("link", { name: "login" })).toHaveAttribute("data-testid", "join-owner-login");
     const link = hero.getByTestId("join-hero-import-cta");
-    expect(link.querySelector("span").classList.contains("underline")).toBe(true);
+    // Sapir 29/12/2026: a link with an arrow carries no line under its words.
+    expect(link.querySelector("svg")).not.toBeNull();
+    expect(link.querySelector(".underline")).toBeNull();
     expect(link.classList.contains("gap-1")).toBe(true);
     expect(link.classList.contains("underline")).toBe(false);
   });
@@ -168,12 +170,12 @@ describe("MEH-2799 · /join v2 structure", () => {
   });
 
   // MEH-4024: the signup video left «איך זה עובד»; one page video remains.
-  it("the page video is click-to-play: native controls, preload none, never autoplay", async () => {
+  it("the page video waits for a tap, with no browser bar over the picture", async () => {
     const { container } = render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     const videos = container.querySelectorAll("video");
     expect(videos).toHaveLength(1);
     for (const video of videos) {
-      expect(video.hasAttribute("controls")).toBe(true);
+      expect(video.hasAttribute("controls")).toBe(false);
       expect(video.getAttribute("preload")).toBe("none");
       expect(video.hasAttribute("autoplay")).toBe(false);
       expect(video.getAttribute("src")).toBe(PRODUCT_SHOTS["clip-video-shop"].src);
@@ -182,6 +184,11 @@ describe("MEH-2799 · /join v2 structure", () => {
     // MEH-4467: the label stands above the picture, not on it.
     expect(screen.getByTestId("join-sample-label").parentElement.querySelector("video")).toBeTruthy();
     expect(videos[0].parentElement.contains(screen.getByTestId("join-sample-label"))).toBe(false);
+    const play = vi.spyOn(videos[0], "play").mockResolvedValue();
+    fireEvent.click(screen.getByTestId("join-video-play"));
+    expect(play).toHaveBeenCalledOnce();
+    expect(videos[0]).toHaveAttribute("controls");
+    expect(screen.queryByTestId("join-video-play")).not.toBeInTheDocument();
   });
 
   // MEH-4619: the video shows a sample business, so the link under it opens
