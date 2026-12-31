@@ -48,7 +48,7 @@ const SECTION_IDS = [
 
 // MEH-4437: paragraph keys of the numbered sections 10–12 and 14 (12–14 before MEH-4815; Sapir approved 08/12/2026).
 const PARAGRAPHS = {
-  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"],
+  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"],
   reviews: ["p1", "p2", "p3"],
   ai_orders: ["p1", "p2", "p3", "p4"],
   conduct: ["p1", "p2", "p3", "p4", "p5"],
@@ -104,7 +104,7 @@ function renderBody(id, t) {
         <>
           <p className="mb-3">{t("sections.report.intro")}</p>
           <ul className="list-disc ps-6 space-y-2">
-            <li>{t("sections.report.item_button")}</li>
+            <li>{t("sections.report.item_page")}</li>
             <li>
               {t.rich("sections.report.item_email", {
                 email: () => <MailLink email={CONTACT_EMAIL} />,
