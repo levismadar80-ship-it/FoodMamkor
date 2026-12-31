@@ -188,7 +188,7 @@ export const NO_LIST: string[] = [
   "/about/for-businesses/guides/self-check", "/about/for-businesses/guides/whatsapp-replies",
   "/join", "/join/pricing", "/join/orders", "/join/group-buys", "/join/tools", "/join/compare", "/join/check", "/join/rescue",
   "/join/for/[type]", "/join/check/s/[score]", "/accessibility", "/terms", "/terms/business", "/privacy", "/mcp",
-  "/forgot-password", "/reset-password", "/verify-email", "/register/producer", "/register/organizer", "/account-deleted",
+  "/forgot-password", "/reset-password", "/verify-email", "/register/producer", "/register/producer?way=form", "/register/organizer", "/account-deleted",
   "/business-gone", "/claim", "/claim/[token]", "/c/[token]", "/owner-invite", "/owner-invite/[token]", "/staff-invite",
   "/staff-invite/[token]", "/delivery-waitlist/host-confirm", "/delivery-waitlist/unsubscribe", "/freshness/confirm",
   "/holiday-hours/confirm", "/newsletter/confirm", "/newsletter/unsubscribe", "/oauth/authorize", "/order-destinations/verify",

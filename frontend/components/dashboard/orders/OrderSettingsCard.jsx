@@ -86,7 +86,7 @@ export function businessIdFromInput(typed) {
  * (backend twin: schemas/product_orders.py mistyped_business_id).
  * @param {string} digits nine digits
  */
-export function businessIdAddsUp(digits) {
+function businessIdAddsUp(digits) {
   const total = [...digits].reduce((sum, d, i) => {
     const n = Number(d) * (1 + (i % 2));
     return sum + Math.floor(n / 10) + (n % 10);

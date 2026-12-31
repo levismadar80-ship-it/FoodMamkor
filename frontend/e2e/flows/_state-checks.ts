@@ -86,7 +86,7 @@ export function openMenuCovered(): string[] {
     let box: Element = menu;
     while (box.parentElement && !["absolute", "fixed"].includes(getComputedStyle(box).position)) box = box.parentElement;
     if (!["absolute", "fixed"].includes(getComputedStyle(box).position)) continue;
-    for (let x = Math.max(r.left, 0) + 12; x < Math.min(r.right, window.innerWidth) - 12; x += 16)
+    for (let x = Math.max(r.left, 0) + 12; x < Math.min(r.right, document.documentElement.clientWidth) - 12; x += 16)
       for (let y = Math.max(r.top, 0) + 8; y < Math.min(r.bottom, window.innerHeight) - 8; y += 8) {
         const hit = document.elementFromPoint(x, y);
         if (!hit || box.contains(hit) || hit.contains(box)) continue;

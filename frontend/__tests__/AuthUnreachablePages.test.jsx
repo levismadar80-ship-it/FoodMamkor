@@ -23,7 +23,8 @@ const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/",
-  useSearchParams: () => new URLSearchParams("client_id=c&response_type=code"),
+  // `way=form`: past the list of ways to sign up (openerStart.js); the other pages do not read it.
+  useSearchParams: () => new URLSearchParams("client_id=c&response_type=code&way=form"),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href: _href, children, prefetch: _prefetch, ...rest }) => <span {...rest}>{children}</span>,

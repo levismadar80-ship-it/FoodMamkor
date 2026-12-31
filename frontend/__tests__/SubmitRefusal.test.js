@@ -19,7 +19,7 @@ describe("submitRefusal", () => {
   it("a sign-up stopped by the limit says to wait, not that the connection failed", () => {
     expect(refused(429, { error: "Rate limit exceeded" })).toEqual({
       atPassword: false,
-      text: messages.error.mapper.rate_limited,
+      text: messages.error.api.rate_limited,
     });
   });
 

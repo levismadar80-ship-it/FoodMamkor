@@ -37,7 +37,7 @@ function outOfReach(root: Element): string[] {
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
     const name = (el.ariaLabel || el.innerText || el.id || el.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
-    if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) {
+    if (r.left < -1 || r.right > document.documentElement.clientWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) {
       if (r.height < innerHeight) missed.push(`cut by the screen: «${name}»`);
       continue;
     }

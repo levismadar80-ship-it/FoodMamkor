@@ -8,12 +8,14 @@ import en from "../messages/en.json";
 
 // The «Before» half of a guide: a text shown as what not to write.
 const BAD_EXAMPLES = ["guides.business_story.body.s4.i0"];
+// The law's own words, which nobody may edit (components/public/AlcoholWarning.jsx, reg. 2).
+const BY_LAW = ["producer.detail.sections.products.alcohol_warning.strong"];
 
 const strings = (node, path = "") =>
   typeof node === "string" ? [[path, node]] : Object.entries(node).flatMap(([k, v]) => strings(v, path ? `${path}.${k}` : k));
 
 describe("no exclamation marks in the site's texts", () => {
   it.each([["he", he], ["en", en]])("%s", (_name, messages) => {
-    expect(strings(messages).filter(([key, text]) => text.includes("!") && !BAD_EXAMPLES.includes(key))).toEqual([]);
+    expect(strings(messages).filter(([key, text]) => text.includes("!") && ![...BAD_EXAMPLES, ...BY_LAW].includes(key))).toEqual([]);
   });
 });

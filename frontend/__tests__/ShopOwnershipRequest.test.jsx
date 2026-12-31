@@ -143,6 +143,14 @@ describe("when the server can check by itself", () => {
     expect(screen.getByRole("button", { name: "המשך לפתיחת חשבון" })).toBeEnabled();
   });
 
+  it("too many tries: says so, and not «try again later»", async () => {
+    post.mockRejectedValue({ response: { status: 429, data: { detail: "יותר מדי ניסיונות. נסו שוב בעוד שעה." } } });
+    openWindow();
+    fill();
+    send();
+    expect(await screen.findByRole("alert")).toHaveTextContent("יותר מדי ניסיונות. נסו שוב בעוד שעה.");
+  });
+
   it("a short code is not sent", async () => {
     await reachCode();
     typeCode("12");

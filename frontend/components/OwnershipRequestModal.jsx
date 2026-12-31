@@ -28,6 +28,7 @@ import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
 import api from "@/lib/api";
 import { OwnershipRequestResponseSchema } from "@/lib/api-responses";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import SHARED from "@/lib/server-form-constants.json";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
@@ -80,7 +81,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
       setSent(answer.next ?? "request");
     } catch (err) {
       setFailure(
-        robotRefusal(err) ||
+        refusalText(err) || robotRefusal(err) ||
           t.rich("failed", { contact: (words) => <Link href="/contact" className="whitespace-nowrap">{words}</Link> }),
       );
     } finally {
