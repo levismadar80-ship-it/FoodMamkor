@@ -35,10 +35,7 @@ test.beforeEach(async ({ page }) => {
 
 type Stop = { name: string; hidden: boolean; inMain: boolean };
 
-/**
- * Press a key once and read where the focus landed: null outside the page's own content.
- * Read once the control stands still: a focus may open the sheet it is in or pan the map.
- */
+/** Press a key once and read where the focus landed: null outside the page's own content. */
 async function step(page: Page, key: "Tab" | "Shift+Tab"): Promise<Stop | null> {
   await page.keyboard.press(key);
   return page.evaluate(async () => {
@@ -50,12 +47,6 @@ async function step(page: Page, key: "Tab" | "Shift+Tab"): Promise<Stop | null> 
       return false;
     };
     const el = document.activeElement;
-    const top = () => el?.getBoundingClientRect().top;
-    for (let still = 0, frames = 0, last = top(); still < 3 && frames < 90; frames += 1) {
-      await new Promise(requestAnimationFrame);
-      still = top() === last ? still + 1 : 0;
-      last = top();
-    }
     // The header's own controls are not under anything.
     if (!el || el === document.body || pinned(el)) return null;
     const box = el.getBoundingClientRect();
