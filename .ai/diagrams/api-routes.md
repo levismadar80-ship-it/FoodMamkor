@@ -158,6 +158,7 @@ graph TD
     SignUp --> RegProducer[POST /auth/register/producer<br/>🌐 multi-step form<br/>🌐 rate-limited 10/hour (MEH-1635)<br/>routers/auth_register_producer.py (MEH-3293)<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: non-upgrade RegisterAck, upgrade Token<br/>creates Producer+User on new-email branch only]
     SignUp --> IdentityCheck[POST /producer-identity-check<br/>🌐 MEH-3884 phone / own account email vs every business, any status, owned or not<br/>returns one masked owner email, never reads an email from the body;<br/>register + submit-for-review also email the admin per suspected pair]
     IdentityCheck --> AccessRequest[POST /producer-access-request<br/>🌐 MEH-4096 «בקשת גישה»: the same match, found again from the phone;<br/>emails its owner (or the admin when it has no account, MEH-4590); grants nothing]
+    ShopPage[/business page, live, no owner/] --> OwnershipRequest[POST /producers/:id/ownership-request<br/>🌐 MEH-4590 «לניהול החנות» at the end of «אודות»;<br/>emails the admin with the saved contact; grants nothing]
     SignUp --> OAuthG[POST /auth/google<br/>🌐 id_token + terms_accepted?]
     SignUp --> OAuthGC[POST /auth/google/code<br/>🌐 code → id_token, MEH-3690]
     SignUp --> OAuthA[POST /auth/apple<br/>🌐 identity_token + terms_accepted?<br/>App Store requirement]

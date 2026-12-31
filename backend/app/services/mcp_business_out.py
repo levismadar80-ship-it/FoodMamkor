@@ -378,6 +378,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "status": "Only approved businesses are ever served.",
     "kind": "Internal row kind; only real businesses are served.",
     "noindex": "Search-engine setting.",
+    "can_request_ownership": "MEH-4590: offers the business's own people to ask for the shop, on its page only; nothing for a customer.",
     "sells_at_markets": "Signup flag for businesses that sell only at market stands (MEH-4423); the page shows their stands.",
     "plan": "Internal billing plan.",
     "bulk_offer": "MEH-4698: set on GET /producers cards only (None on the business page); an agent reads quantity prices from the group buys themselves.",

@@ -592,6 +592,14 @@ class ProducerDetailOut(ProducerListOut):
     # `Producer.noindex` (models.py), so every builder fills it; the column
     # itself never leaves the API (tests/test_meh2952_is_test_guards.py).
     noindex: bool = False
+    # MEH-4590 (Sapir 31/12: «העסק שלכם? לניהול החנות» at the end of «אודות»):
+    # a live business that no account owns and that has a saved phone or email,
+    # so its page offers to ask for it.
+    # Public on purpose, and only here: never on a list, so the ownerless pages
+    # cannot be read in one call. False by default: a builder that does not set
+    # it (the draft preview) shows no link. The rule is
+    # services/access_request.py can_request_ownership.
+    can_request_ownership: bool = False
     products: list[ProductOut] = []
     # MEH-3055: ordered groups; a NULL column reads as no groups.
     product_groups: list[ProductGroupOut] = []
@@ -766,8 +774,8 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # Derived, never stored — hydrated per response by services/admin_producer_reads.py
     # `attach_has_owner` in ONE batched query (no N+1). It drives the drafts
     # list: «מחכה לבעלים» vs «נקלט, בהשלמה», and whether the row offers the
-    # claim-link copy. Admin-only: which pages have an account behind them is
-    # nobody's business but the admin's — not on ProducerDetailOut/ListOut.
+    # claim-link copy. Admin-only. The public page learns one narrow thing
+    # instead, `ProducerDetailOut.can_request_ownership` (MEH-4590).
     # None, not False, by default: a route that forgot to hydrate must fail
     # CLOSED — the UI renders neither chip nor action for a non-boolean —
     # instead of reporting a claimed draft as ownerless.

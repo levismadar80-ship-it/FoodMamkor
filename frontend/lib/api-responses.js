@@ -78,6 +78,7 @@ import {
   PreviewClaimProducerClaimPreviewPostResponse,
   ProducerNameCheckProducerNameCheckGetResponse,
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
+  OwnershipRequestProducersProducerIdOwnershipRequestPostResponse,
   ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
@@ -200,6 +201,8 @@ export const NameCheckResponseSchema = ProducerNameCheckProducerNameCheckGetResp
 export const IdentityCheckResponseSchema = ProducerIdentityCheckProducerIdentityCheckPostResponse;
 // MEH-4096: «בקשת גישה» answers only whether the request went out.
 export const AccessRequestResponseSchema = ProducerAccessRequestProducerAccessRequestPostResponse;
+// MEH-4590: «לניהול החנות» on the page itself. Same answer, same meaning.
+export const OwnershipRequestResponseSchema = OwnershipRequestProducersProducerIdOwnershipRequestPostResponse;
 
 // --- sign-in --------------------------------------------------------------
 // MEH-3690: our own Google button reads the ID token the code was swapped for.

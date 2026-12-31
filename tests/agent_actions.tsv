@@ -282,6 +282,7 @@ POST /producers/search-impressions	-	no: a count the browser sends on a visit; a
 POST /producers/{producer_id}/contact-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
 POST /producers/{producer_id}/delivery-waitlist	customer	todo: tell me when they deliver to my city
 POST /producers/{producer_id}/item-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
+POST /producers/{producer_id}/ownership-request	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 POST /producers/{producer_id}/report	-	no: a report to the site's moderators is a person's own judgment; an agent filing it invites false reports
 POST /producers/{producer_id}/reviews	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
 POST /producers/{producer_id}/view	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)

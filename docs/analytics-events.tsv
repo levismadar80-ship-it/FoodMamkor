@@ -40,6 +40,7 @@ order_weekly_shown	the order form showed «order this again every week», once p
 order_weekly_ticked	a buyer ticked «order this again every week» (each tick; a tick is not yet a sent order)
 order_date_filter	the order-date filter was used on the business list
 own_page_requested	a business owner asked for a sample page of their own business (the /join funnel)
+ownership_request_opened	«לניהול החנות» was pressed at the end of «אודות» on a business page that no account owns; opening the window, not a sent request (never the business) (MEH-4590)
 owner_assistant_ask	a business owner asked the dashboard assistant a question
 owner_assistant_card	the dashboard assistant answered with something to apply (fields, products, photos or an action)
 owner_assistant_change	the dashboard assistant prepared a change to the business that waits for the owner to confirm (with the tool)

@@ -26,6 +26,7 @@ from app.services.producer_queries import business_not_found
 from app.models import Producer, User
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
+from app.services.access_request import can_request_ownership  # MEH-4590
 from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
 from app.services.kashrut_claim_words import hide_kashrut_claims, kashrut_gated
@@ -186,6 +187,7 @@ def detail_payload(
     ]
     result.posts = public_posts(db, producer.id)  # MEH-4569
     result.faqs = faqs_of(db, producer.id)  # MEH-3506
+    result.can_request_ownership = can_request_ownership(db, producer)  # MEH-4590
     if kashrut_gated(producer):  # MEH-2572: both were set after the schema's gate
         hide_kashrut_claims(result)
     return result

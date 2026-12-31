@@ -6069,6 +6069,17 @@
         "error": "Error submitting the request. Please try again"
       }
     },
+    "ownership_request": {
+      "line": "Is this your business? <link>Manage the shop</link>",
+      "title": "Manage the shop",
+      "intro": "To make sure the business is yours, we will contact the business phone or email we have on file.",
+      "name_label": "Name",
+      "email_label": "Email",
+      "submit": "Send request",
+      "failed": "The request was not sent. Try again later, or <contact>write to us</contact>.",
+      "sent_title": "We got your request.",
+      "sent_body": "We will get back to you through the business phone or email we have on file."
+    },
     "report_info": {
       "title": "Update details",
       "placeholder": "What's inaccurate? Hours, phone, address. Every detail helps",
@@ -6222,6 +6233,7 @@
       "business_name": "Enter a name of at least two characters",
       "category": "Enter a category name of at least three letters",
       "report": "Tell us what isn’t accurate",
+      "person_name": "Write the name, letters only",
       "reason": "Choose a reason",
       "details": "Tell us in a few words what the problem is",
       "text": "Write a little more, at least {min} characters"
