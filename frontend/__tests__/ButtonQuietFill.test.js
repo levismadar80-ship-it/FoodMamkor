@@ -60,7 +60,7 @@ describe("the quiet button's fill", () => {
   });
 
   it("a phone that follows the device takes the night values too", () => {
-    const pick = (selector) => css.match(new RegExp(`${selector.replace(/[[\]]/g, "\\$&")} \\{\\s*((?:--quiet-on-[^;]+;\\s*){1})`))[1].replace(/\s+/g, " ");
+    const pick = (selector) => css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{\\s*((?:--quiet-on-[^;]+;\\s*){1})`))[1].replace(/\s+/g, " ");
     expect(pick(':root[data-theme="system"]')).toBe(pick(':root[data-theme="dark"]'));
   });
 

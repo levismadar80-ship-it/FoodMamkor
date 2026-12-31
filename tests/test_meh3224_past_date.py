@@ -22,6 +22,9 @@ from test_experiences import _make_experience, _make_host, _payload as _ex_paylo
 from app.api_errors import detail_text
 
 
+pytestmark = pytest.mark.usefixtures("noon_in_israel")
+
+
 def _yesterday() -> str:
     return (israel_today() - timedelta(days=1)).isoformat()
 
