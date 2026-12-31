@@ -86,7 +86,7 @@
       "dismiss": "Dismiss verification notice",
       "resend": "Resend the verification email",
       "sending": "Sending again…",
-      "sent": "Sent!",
+      "sent": "Sent",
       "rate_limited": "Rate limited. Try again in an hour",
       "publish_gate": "Please verify your email address first to publish."
     },
@@ -2329,7 +2329,7 @@
     },
     "card": {
       "until_label": "Until",
-      "funded_banner": "Price unlocked!",
+      "funded_banner": "Group price is on",
       "by_producer": "by {name}",
       "unit_prefix": "/ {unit}",
       "min_hint": "{min, plural, one {Group price when 1 participant commits} other {Group price when # participants commit}}",
@@ -2339,7 +2339,7 @@
       "joins_closed": "Joining is closed",
       "expired": "Expired",
       "cta_funded_details": "Group details",
-      "cta_join": "I want to join!",
+      "cta_join": "I want to join",
       "pickup_when": "Pickup: {when}"
     },
     "detail": {
@@ -2347,8 +2347,8 @@
       "loading": "Loading…",
       "not_found_title": "Group buy not found",
       "back_to_list": "Back to group buys",
-      "funded_title": "Price unlocked!",
-      "funded_subtitle": "The group reached its goal! To arrange your order, contact {name}",
+      "funded_title": "The group reached its goal",
+      "funded_subtitle": "To arrange your order, contact {name}",
       "cancelled": "This group buy was cancelled.",
       "owner_page": "Go to {name}'s page",
       "fulfilled": "Group buy completed",
@@ -2369,7 +2369,7 @@
       "how_no_commit": "Didn't reach the goal by the deadline? Nobody is committed",
       "quantity_label": "Quantity",
       "submitting": "Joining…",
-      "submit_join": "I want to join!",
+      "submit_join": "I want to join",
       "submit_login": "Sign in to join",
       "login_prompt_title": "Join a group buy",
       "login_prompt_message": "To join a group buy, sign in to your account.",
@@ -4160,7 +4160,9 @@
         "saving": "Saving…",
         "submit": "Save settings",
         "nothing_to_save_title": "No changes to save",
-        "unsaved_count": "{count, plural, one {# unsaved change} other {# unsaved changes}}"
+        "unsaved_count": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+        "on": "On",
+        "off": "Off"
       },
       "checklist": {
         "title": "Pre-approval checklist",
@@ -5734,7 +5736,7 @@
       "status_pending": "Your workshop or experience is waiting for review by the Mehamakor team",
       "status_changes_requested": "Changes are required before we can publish",
       "status_rejected": "This workshop or experience was not approved for publication",
-      "just_submitted": "Workshop or experience submitted for review! You'll get an email when it's published",
+      "just_submitted": "Workshop or experience submitted for review. You'll get an email when it's published",
       "just_published": "Workshop or experience published and live on the site now",
       "team_notes": "Notes from the Mehamakor team:",
       "reason": "Reason:",
@@ -5746,14 +5748,14 @@
       "cancel_with_host": "Contact the business.",
       "cancel_law": "Under the Consumer Protection Law you can cancel within 14 days of signing up or of the confirmation email, whichever is later, if at least seven days (two for some workshops) are left before the workshop, not counting Shabbat and holidays. The cancellation fee is up to 5% of the price or ₪100, whichever is lower. For the refund, contact the business.",
       "cancel_terms_link": "All the terms, including for seniors, people with disabilities and new immigrants",
-      "whatsapp_message": "Hi! I'd like to register for \"{title}\"",
+      "whatsapp_message": "Hi, I'd like to register for \"{title}\"",
       "host_label": "Host:",
       "free": "Free entry",
       "spots_left_few": "{n, plural, one {Last spot left} other {# spots left}}",
       "min_to_open": "{n, plural, one {Goes ahead with at least # sign-up} other {Goes ahead with at least # sign-ups}}",
       "min_reached": "This workshop is going ahead",
       "waitlist_cta": "Join the waitlist on WhatsApp",
-      "waitlist_message": "Hi! I'd like to join the waitlist for \"{title}\"",
+      "waitlist_message": "Hi, I'd like to join the waitlist for \"{title}\"",
       "breadcrumb_experiences": "Experiences",
       "duration_minutes": "{count, plural, one {# min} other {# min}}",
       "duration_minutes_mcp": "{count} min",
@@ -6023,7 +6025,7 @@
         "message_placeholder": "Tell us what you'd like to talk about…",
         "submit": "Send message",
         "submit_loading": "Sending…",
-        "success_toast": "Thanks! We'll get back to you within 3 business days"
+        "success_toast": "Thanks, we'll get back to you within 3 business days"
       }
     }
   },
@@ -6058,7 +6060,7 @@
       "submit_loading": "Sending…",
       "close": "Close",
       "toasts": {
-        "success": "Thanks! Request received. In the meantime, pick the closest category.",
+        "success": "Thanks, we got your request. In the meantime, pick the closest category.",
         "error": "Error submitting the request. Please try again"
       }
     },
@@ -6070,7 +6072,7 @@
       "submit_loading": "Sending…",
       "close": "Close",
       "toasts": {
-        "success": "Thanks! We'll check within 3 business days",
+        "success": "Thanks, we'll check within 3 business days",
         "error": "Error sending. Please try again"
       }
     },
@@ -6530,7 +6532,7 @@
   "delivery_waitlist_host_confirm": {
     "meta_title": "Pickup point confirmation",
     "loading": "Confirming…",
-    "success_title": "Thanks! Your email address was passed to {producer}",
+    "success_title": "Thanks, your email address was passed to {producer}",
     "error_title": "This link is no longer active",
     "cta_home": "Back to home",
     "expired_resent_body": "We've emailed you a new one.",
@@ -6835,7 +6837,7 @@
   },
   "whatsapp": {
     "button": {
-      "default_message": "Hi, I saw \"{productTitle}\" on Mehamakor and would love to hear more!",
+      "default_message": "Hi, I saw \"{productTitle}\" on Mehamakor and would love to hear more.",
       "opening": "Opening…"
     },
     "question_chips": {
@@ -6899,7 +6901,7 @@
       "kicker": "A new local business on Mehamakor",
       "upload_error": "We couldn't save the image. Try again.",
       "default_country": "Israel",
-      "caption_prefix": "A new business on Mehamakor!",
+      "caption_prefix": "A new business on Mehamakor",
       "caption_link": "All the details: {url}",
       "title": "Instagram card ready",
       "close": "Close story panel",
@@ -6908,7 +6910,7 @@
       "uploading": "Uploading…",
       "save_cloudinary": "Save to Cloudinary",
       "copy_caption": "Copy caption",
-      "copied": "Copied!",
+      "copied": "Copied",
       "owner": {
         "section_title": "Share kit",
         "section_subtitle": "Ready-made posts for Instagram and WhatsApp status. Download, upload, done.",
@@ -7775,10 +7777,10 @@
       "report": {
         "title": "5. Reporting violations",
         "intro": "Encountered a product, workshop, event or business that does not comply with the law or these terms? You can report it in one of the following ways:",
-        "item_button": "Click the \"Report\" button on the page of the business, product, workshop or event.",
         "item_email": "Email directly to <email>contact@mehamakor.co.il</email>.",
         "item_form": "Use the <contactlink>contact form</contactlink>.",
-        "outro": "We will review every report within <b>3 business days</b>. The platform reserves the right to remove content, suspend accounts, and refer matters to authorities in case of a violation."
+        "outro": "We will review every report within <b>3 business days</b>. The platform reserves the right to remove content, suspend accounts, and refer matters to authorities in case of a violation.",
+        "item_page": "Click the \"Report\" button on the page of the business, workshop, event, group buy or recipe."
       },
       "ip": {
         "title": "6. Intellectual property",
@@ -7811,7 +7813,9 @@
         "p6": "10.6. A registration for an event, a workshop or an experience can be cancelled with the link in the confirmation email. If you paid, the refund is between you and the business. Under the Consumer Protection Law, a person who registered on the site may cancel within 14 days of registering or of receiving the written confirmation, whichever is later, if at least seven days that are not rest days remain before the activity for leisure services, or two such days for another service. A person with a disability, a senior citizen and a new immigrant may cancel within four months, on the conditions set by law. On such a cancellation the business may keep a cancellation fee of up to 5% of the price or 100 NIS, whichever is lower. If the activity did not take place or was not as advertised, there is no cancellation fee. A business may set more generous cancellation terms.",
         "p7": "10.7. When a business cancels something that was already paid for, the refund is its responsibility.",
         "p8": "10.8. Once you have received the order, fresh food and food made specially for you cannot be returned. A packaged product that does not spoil is covered by the cancellation rules of the Consumer Protection Law, with the business. A product that arrived damaged or not as ordered: the business is responsible for putting it right or refunding it, with no cancellation fee.",
-        "p9": "10.9. A surprise bag is reserved on the site and paid for to the business. You can cancel free of charge until the time shown on the bag's page, and if it was paid in advance, the refund is between you and the business. After that time a bag of fresh or perishable food cannot be cancelled, because it was kept for you for that day. A bag of packaged goods that do not spoil is subject to the cancellation rules of the Consumer Protection Law. A person who did not come to collect twice within 30 days cannot reserve bags for a while."
+        "p9": "10.9. A surprise bag is reserved on the site and paid for to the business. You can cancel free of charge until the time shown on the bag's page, and if it was paid in advance, the refund is between you and the business. After that time a bag of fresh or perishable food cannot be cancelled, because it was kept for you for that day. A bag of packaged goods that do not spoil is subject to the cancellation rules of the Consumer Protection Law. A person who did not come to collect twice within 30 days cannot reserve bags for a while.",
+        "p10": "10.10. A person marked twice within 90 days as not having come to collect an order, or whose order could not be delivered at the address, cannot order on the site from the same phone number for a while. If this is a mistake, write to us at the address in section 15.",
+        "p11": "10.11. A person who did not come to collect from a group buy twice within 30 days cannot join new groups for a while. If this is a mistake, write to us at the address in section 15."
       },
       "reviews": {
         "title": "11. Reviews",
@@ -8865,7 +8869,7 @@
       "vanity_link": {
         "label": "Your business's shop",
         "hint": "Put the link in your bio, on Google and on WhatsApp.",
-        "copied": "Copied!",
+        "copied": "Copied",
         "copy_cta": "Copy link",
         "wa_text_template": "My shop on Mehamakor: {url}",
         "why_title": "Why share the link?",
@@ -10554,7 +10558,8 @@
           "price_total": "Price",
           "price_total_delivery": "Price, delivery included",
           "price_note": "What the price includes",
-          "price_needed": "Enter a price"
+          "price_needed": "Enter a price",
+          "propose_total_only": "New amount for the products, without delivery"
         },
         "products": {
           "title": "Products",
@@ -10969,9 +10974,9 @@
           "unpaid": "Not paid",
           "remind": "Send reminder",
           "filter": "Not paid ({count})",
-          "reminder_text": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can send it the way we agreed. Thank you!",
-          "reminder_text_no_total": "Hi {name}, thank you for your order. The payment for it has not reached us yet. You can send it the way we agreed. Thank you!",
-          "reminder_text_link": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can pay here:\n{link}\nThank you!"
+          "reminder_text": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can send it the way we agreed. Thank you.",
+          "reminder_text_no_total": "Hi {name}, thank you for your order. The payment for it has not reached us yet. You can send it the way we agreed. Thank you.",
+          "reminder_text_link": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can pay here:\n{link}\nThank you."
         },
         "payments": {
           "add": "Add a payment",
@@ -11364,7 +11369,7 @@
       "loading": "Loading…",
       "empty_title": "No one has saved you yet, and that's okay",
       "empty_description": "Copy the link to your shop and share it with customers.",
-      "share_toast": "Link copied!",
+      "share_toast": "Link copied",
       "share_error": "Couldn't copy the link. Please try again.",
       "followers_label": "Saved you to favorites",
       "share_hint": "Share your shop to reach more customers."
@@ -12895,7 +12900,7 @@
       "problem": "Something wrong? <contact>Write to us</contact> and we'll sort it.",
       "submit": "Submit",
       "failed": "We couldn't send your review. Try again.",
-      "thanks": "Thank you! Your review is saved."
+      "thanks": "Thank you, your review is saved."
     },
     "login_prompt_title": "Reserve a bag",
     "login_prompt_message": "To reserve a bag, sign in to your account.",
@@ -13413,7 +13418,7 @@
     "facebook": "Message on Facebook",
     "external_order": "Order on the business's site",
     "external_order_form": "Order on the business's form",
-    "wa_greeting": "Hi {name}! I found you on Mehamakor",
+    "wa_greeting": "Hi {name}, I found you on Mehamakor",
     "reservation": "Book a table"
   },
   "registration": {
@@ -13470,8 +13475,8 @@
       "phone": "Call to sign up",
       "external": "Sign up",
       "question": "Ask the host",
-      "whatsapp_message": "Hi! I'd like to sign up for \"{title}\"",
-      "question_message": "Hi! I have a question about \"{title}\"",
+      "whatsapp_message": "Hi, I'd like to sign up for \"{title}\"",
+      "question_message": "Hi, I have a question about \"{title}\"",
       "waitlist_join": "Join the waitlist",
       "waitlist_heading": "Waitlist",
       "interest": "I want to join",
@@ -14355,7 +14360,7 @@
     "answer_too_many_q": "What if more people join than I can supply?",
     "answer_too_many_a": "Set a maximum of participants or a maximum quantity. When it runs out, people who want in join a waiting list.",
     "customer_1": "Sees the group in your shop and in the group buys list",
-    "customer_2": "Picks a quantity and taps «I want to join!»",
+    "customer_2": "Picks a quantity and taps «I want to join»",
     "customer_2_body": "A free account on the site is needed. Until the group reaches its goal, they pay nothing.",
     "customer_3": "When the group reaches its goal, they get an email and contact you to arrange the order",
     "customer_3_body": "On the group's page they have a 4-digit pickup code.",
@@ -14405,7 +14410,7 @@
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
-    "done_title": "Thanks! We marked your shop as checked today",
+    "done_title": "Thanks, we marked your shop as checked today",
     "dead_title": "This link is no longer active",
     "dead_body": "You can update your shop from your dashboard."
   },

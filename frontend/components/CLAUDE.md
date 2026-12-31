@@ -71,7 +71,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap, the owner's «סגנון מטבח» | `ui/ToggleChips.jsx` | — |
 | A button whose look is all the caller's (a row, a card, a chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label, the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
-| Person's photo or initial, the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
+| Person's photo or initial, the signed-in person, an owner's / host's on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` (`ui/AvatarPhoto.jsx`) | `AvatarGuard` |
 | A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`), never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
 | Top of a dashboard page: back link → title + one action → description → links | `ui/PageHeader.jsx` | `PageTitleRatchet` |
 | The site's one search: a full-screen sheet on a phone, a panel from md, opened from the header | `HeaderSearchSheet.jsx` (holds `HeroSearch.jsx`) | `HomeHeroSearchZone` |

@@ -243,7 +243,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
       )}
-      <Button onClick={form.submit} disabled={form.submitting || form.uploading} variant="primary" size="sm">
+      <Button onClick={form.submit} disabled={form.submitting || form.uploading} variant="primary" size="sm" className="w-full sm:w-auto">
         <span aria-live="polite" aria-atomic="true">
           {form.submitting ? t("submitting") : t("submit_cta")}
         </span>

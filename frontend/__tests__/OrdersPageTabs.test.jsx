@@ -119,7 +119,8 @@ describe("MEH-4375 — the orders page tabs", () => {
 
   it.each([
     ["no order yet: the list without the sort and the search", [], []],
-    ["one order: with both", [ORDER], ["orders-mode", "orders-search"]],
+    ["one order: the sort, and nothing to search yet", [ORDER], ["orders-mode"]],
+    ["five orders: with both", [1, 2, 3, 4, 5].map((n) => ({ ...ORDER, id: `${ORDER.id.slice(0, -1)}${n}` })), ["orders-mode", "orders-search"]],
   ])("MEH-4467: %s", async (_name, orders, extras) => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-08T07:00:00Z") });
     reads({ groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T10:00:00", deadline: "2026-12-07T20:00:00" }], orders });

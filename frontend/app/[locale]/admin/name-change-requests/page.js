@@ -244,7 +244,7 @@ export default function AdminNameChangeRequestsPage() {
           <ActionRow className="mt-4">
             <Button
               type="button"
-              variant="primary"
+              variant="danger"
               size="sm"
               busy={actionLoading === rejecting.id}
               className="min-h-touch md:min-h-8"

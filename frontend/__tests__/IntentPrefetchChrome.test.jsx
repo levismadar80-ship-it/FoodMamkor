@@ -28,7 +28,7 @@ vi.mock("next/link", () => ({ default: anchor }));
 // eslint-disable-next-line @next/next/no-img-element
 vi.mock("next/image", () => ({ default: ({ alt }) => <img alt={alt ?? ""} /> }));
 vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (key) => key }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, logout: vi.fn() }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, logout: vi.fn() }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) } }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
 vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));

@@ -124,7 +124,7 @@ export default function EmptyPageBusinesses({
           data-testid="empty-page-all"
           // The rest of the row above it, so it stays in the middle (e2e/_lone-button-check.mjs).
           data-list-end={room ? "" : undefined}
-          className={`${buttonLook("primary", "md")} ${room ? "" : "w-full md:w-auto"}`}
+          className={`${buttonLook("primary", "md")}${room ? "" : " w-full sm:w-auto"}`}
         >
           {rest ? t("all_order") : t("all")}
         </Link>

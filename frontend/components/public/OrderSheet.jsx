@@ -62,7 +62,7 @@ import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import OrderSheetGift, { GiftPayer } from "@/components/public/OrderSheetGift"; // MEH-4876
 import OrderPairs from "@/components/public/OrderPairs";
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
-import { OrderByLine, OrderMinimum, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
+import { BelowMinimum, belowMinimum, OrderByLine, OrderMinimum, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
@@ -446,9 +446,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     if (!form.note.startsWith(opener)) set({ note: `${opener}${form.note}`.slice(0, NOTE_MAX) });
     setNoteAsk((n) => n + 1);
   };
-  // Where the sum goes: the sum, or why there is none.
+  const below = belowMinimum(quoteError?.code, picks, menu);
+  // Where the sum goes: the sum, or why there is none (below the minimum: by the button).
   const totals = quoteError && !cityRefused
-    ? <QuoteError text={quoteError.text} onRetry={retryQuote} />
+    ? !below && <QuoteError text={quoteError.text} onRetry={retryQuote} />
     : <OrderTotals quote={quote} delivery={delivery || shipping} manual={manual} />;
   return (
     <Dialog mobileSheet onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
@@ -468,7 +469,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
-      <OrderMinimum picks={picks} menu={menu} manual={manual} />
+      {!below && <OrderMinimum picks={picks} menu={menu} manual={manual} />}
       <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: timesLeft({ cityFirst, place, open: openSlots, reach: remaining }), slot, shipping, manual, now })} />
       {!manual && <OrderSheetAllergy producer={producer} />}
       {manual && <FreeLines lines={free} />}
@@ -589,6 +590,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!practice && !noTimes && confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={afterSendText(confirmationKey, producer, t)} />
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{afterSendText(confirmationKey, producer, t)}</p>)}
+        <BelowMinimum below={below} />
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
           {!noTimes && <Button type="submit" disabled={inert || resting || busy || !slot || !quote || wrongAmount} data-testid="order-sheet-send" className="flex-[999_1_10rem]">

@@ -54,6 +54,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { PIN_CLEARANCE, mapCover } from "@/lib/map-focus-pan";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { hasOrder } from "@/lib/producers-sort";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -1098,7 +1099,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              {renderSort("map-sort-select")}
+              {hasOrder(sortedProducers.length, [feed.loading, geoSortPending]) && renderSort("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin

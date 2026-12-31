@@ -185,7 +185,11 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       toggleCategory: vi.fn(),
       viewportCategoryCounts: {},
       visibleCategoryChips: [],
-      visibleProducers: [],
+      // MEH-4821: two, since one business has no order and no sort control
+      visibleProducers: [
+        { id: "p1", name: "א", lat: 32.8, lng: 35.0, categories: [] },
+        { id: "p2", name: "ב", lat: 31.7, lng: 35.2, categories: [] },
+      ],
       ...filterState,
     }),
   };

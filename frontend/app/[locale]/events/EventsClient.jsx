@@ -97,6 +97,13 @@ const categoriesFor = (tab, values) => {
 // MEH-3626: useLayoutEffect in the browser, useEffect on the server (no warning).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+const offersKinds = (shown, chips) => shown && chips.some((c) => c.key !== "all");
+
+// MEH-4821: one event in all needs no calendar. With a filter on, the button
+// stays: more events are one tap away. In the calendar it is the way back.
+const offersOtherView = ({ view, settled, filtersActive, count }) =>
+  view === "calendar" || !settled || filtersActive || count > 1;
+
 /** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null }, initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null, faq?: { events: import("react").ReactNode, experiences: import("react").ReactNode } | null }} props
  * faq: each tab's questions, built on the server by the (whats-on) layout. */
 export default function EventsPage({ initialTab = "events", initialRows = undefined, initialBusinesses = null, faq = null }) {
@@ -487,12 +494,14 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   const otherView = view === "list" ? "calendar" : "list";
   const OtherViewIcon = view === "list" ? CalendarBlank : Rows;
-  const discoveryToolbar = !datasetEmpty && (
+  const showKinds = offersKinds(showChipRow, gatedCategoryChips);
+  const showOtherView = offersOtherView({ view, settled, filtersActive, count: events.length });
+  const discoveryToolbar = !datasetEmpty && [showKinds, showOtherView].includes(true) && (
     <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-7xl md:px-4" slots={{
       chipRow: "flex items-center gap-2 max-md:min-h-[52px] max-md:px-4",
     }}
       chipRow={<>
-        {showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && <div className="min-w-0 flex-1" data-testid="events-chips-category">
+        {showKinds && <div className="min-w-0 flex-1" data-testid="events-chips-category">
           <ChipScrollRow
             variant="category"
             ariaLabel={tWhen("field_category")}
@@ -501,11 +510,11 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             onChipClick={onChipClick}
           />
         </div>}
-        <Pressable onClick={() => setView(otherView)} data-testid="events-view-other"
+        {showOtherView && <Pressable onClick={() => setView(otherView)} data-testid="events-view-other"
           className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0`}>
           <OtherViewIcon size={18} className="text-primary" aria-hidden="true" />
           {t(`view_${otherView}`)}
-        </Pressable>
+        </Pressable>}
       </>} />
   );
 

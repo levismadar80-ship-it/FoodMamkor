@@ -137,7 +137,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       <Button
         onClick={handleSave}
         disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
+        variant="primary" size="sm" className="mt-4 w-full sm:w-auto"
       >
         {saving ? t("saving") : t("save_cta")}
       </Button>

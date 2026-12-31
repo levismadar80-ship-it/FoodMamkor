@@ -57,7 +57,7 @@ const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
  * Holds every write for good and lists it; answers a repeated read from the
  * first good answer (the 120-a-minute limit). Only the session's own refresh
  * goes through: a page whose token ran out would be pressed signed out.
- * `given` answers a read (by its path) without asking the server.
+ * `given` answers a read (by its path, whatever its query) without asking the server.
  */
 async function holdEveryWrite(page: Page, given: Record<string, string>): Promise<string[]> {
   const sent: string[] = [];
@@ -86,7 +86,7 @@ async function holdEveryWrite(page: Page, given: Record<string, string>): Promis
       return; // never answered: the moment that matters is while the first one is out
     }
     const key = url.pathname + url.search;
-    let answer = reads.get(key) ?? null;
+    let answer = reads.get(key) ?? (url.pathname in given ? reads.get(url.pathname) : null) ?? null;
     if (!answer) {
       answer = await route
         .fetch()

@@ -201,7 +201,7 @@ function CategoriesEditor() {
           type="submit"
           busy={isBusy("category-create")}
           variant="primary" size="sm"
-          className="self-start"
+          className="w-full sm:w-auto sm:self-start"
         >
           {t("content.categories.add")}
         </Button>

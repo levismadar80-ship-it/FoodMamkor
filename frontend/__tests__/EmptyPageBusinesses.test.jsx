@@ -110,6 +110,8 @@ describe("the row and the button", () => {
     expect(screen.queryByTestId("empty-page-strip")).toBeNull();
     // Under the text it follows, not alone in the middle of the page.
     expect(allButtonRow()).not.toHaveClass("justify-center");
+    // The page's one main button is as wide as its text on a phone (docs/DESIGN.md «A button alone»).
+    expect(screen.getByTestId("empty-page-all")).toHaveClass("w-full", "sm:w-auto");
   });
 
   it("three: all of them, with the heading and the note, and nothing repeated on each card (29/12)", async () => {

@@ -195,7 +195,12 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #   v16 ("2026-12v16") — MEH-4467 (Sapir 30/12): §11.1 also names the review link a
 #      business sends, which the site has accepted all along. No re-consent;
 #      stamped on the next acceptance only.
-TERMS_VERSION: str = "2026-12v16"
+#   v17 ("2026-12v17") — MEH-4821 (Sapir approved the wording 31/12): §10.10-10.11, the
+#      pause on ordering and on joining group buys after two no-shows
+#      (product_order_no_show.py, group_buy_no_show.py); §5 names the pages
+#      that carry a report button. No re-consent; stamped on the next
+#      acceptance only.
+TERMS_VERSION: str = "2026-12v17"
 
 # Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;

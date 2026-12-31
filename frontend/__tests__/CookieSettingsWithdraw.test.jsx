@@ -53,6 +53,14 @@ describe("cookie settings re-open the banner", () => {
     expect(screen.getByTestId("cookie-banner")).toBeTruthy();
   });
 
+  it("on the 404 page the bar waits for the button, also for a first visit", () => {
+    render(<CookieBanner onRequestOnly />);
+    expect(screen.queryByTestId("cookie-banner")).toBeNull();
+    act(() => openCookieSettings());
+    fireEvent.click(screen.getByTestId("cookie-essential-only"));
+    expect(screen.queryByTestId("cookie-banner")).toBeNull();
+  });
+
   it("focus goes to the re-opened bar, and back to the link once she answers", async () => {
     localStorage.setItem("cookieConsent", "essential");
     render(<><button type="button" onClick={openCookieSettings}>הגדרות עוגיות</button><CookieBanner /></>);

@@ -30,7 +30,7 @@ import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useAnsweredSearch } from "@/lib/use-answered-search";
 import { useListReturn } from "@/lib/use-list-return";
-import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams } from "@/lib/producers-sort";
+import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams, hasOrder } from "@/lib/producers-sort";
 import {
   buildChipParams,
   visibleAxisChips,      // MEH-2767: the one chip gate (was MEH-1934 + MEH-2131)
@@ -1044,6 +1044,10 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
   const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
+  // MEH-4821: only beside the count (from lg). In the «סינון» sheet the choices
+  // under a tap must not move when a filter leaves one business.
+  const shownCount = hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal;
+  const sortable = hasOrder(shownCount, [!showGrid, geoSortPending]);
   const renderSort = (testId, inSheet = false) => (
     <DiscoverySort testId={testId} inSheet={inSheet} besideProducts={Boolean(productSortChoice)} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
@@ -1294,7 +1298,7 @@ export default function ProducersClient({
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
-            resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
+            resultCount={listFailed ? null : shownCount}
             optionCounts={optionCounts}
             optionCountsSettled={optionCountsSettled}
             leading={headerConnected && <><div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>{productSortChoice}</>}
@@ -1366,7 +1370,7 @@ export default function ProducersClient({
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
             <div className={headerConnected ? "contents max-lg:hidden" : "contents"}>
-              {!showFilterEmpty && renderSort("producers-sort")}
+              {!showFilterEmpty && sortable && renderSort("producers-sort")}
             </div>
           </div>
           </BusinessListBar>
