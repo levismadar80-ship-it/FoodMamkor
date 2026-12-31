@@ -37,7 +37,7 @@ for (const entry of WINDOWS) {
   test.describe(entry.role, () => {
     test.use({ storageState: async ({ baseURL, extraHTTPHeaders }, use) => use(await signedIn(entry, baseURL!, extraHTTPHeaders ?? {})) });
 
-    test(nameOf(entry), async ({ page }, info) => {
+    test(`${nameOf(entry)}`, async ({ page }, info) => {
       const phone = info.project.use.isMobile === true;
       // eslint-disable-next-line playwright/no-skipped-test -- the list says on which of the two screens the window exists
       test.skip(entry.only !== undefined && (entry.only === "phone") !== phone, `only on a ${entry.only}`);
