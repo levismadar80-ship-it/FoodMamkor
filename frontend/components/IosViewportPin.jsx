@@ -3,6 +3,8 @@
 
 import { useEffect } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { isTextEntry } from "@/lib/text-entry";
+import { KEYBOARD_MIN_PX } from "@/lib/use-visual-viewport-box";
 
 /**
  * iOS drift pin (Linear 2652; the full id trips the MEH-449 build-output scan): re-seat fixed-bottom layers that iOS 26 Safari leaves drifted.
@@ -55,10 +57,6 @@ import { trackEvent } from "@/lib/analytics";
  * cannot change anything there.
  */
 
-const NON_TEXT_INPUT_TYPES = new Set([
-  "button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit",
-]);
-
 export function isIosWebKit(nav) {
   if (!nav) return false;
   const ua = nav.userAgent || "";
@@ -67,19 +65,7 @@ export function isIosWebKit(nav) {
   return nav.platform === "MacIntel" && (nav.maxTouchPoints || 0) > 1;
 }
 
-export function isTextEntry(el) {
-  if (!el || !el.tagName) return false;
-  if (el.isContentEditable) return true;
-  const tag = el.tagName.toLowerCase();
-  if (tag === "textarea" || tag === "select") return true;
-  if (tag !== "input") return false;
-  return !NON_TEXT_INPUT_TYPES.has((el.type || "text").toLowerCase());
-}
-
 const MAX_SHIFT_RATIO = 0.6;
-
-// The on-screen keyboard is never shorter than this.
-const KEYBOARD_MIN_PX = 120;
 
 export function computeViewportShift({
   innerHeight,
