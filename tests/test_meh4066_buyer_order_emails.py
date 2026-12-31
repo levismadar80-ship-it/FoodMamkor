@@ -15,6 +15,7 @@ import re
 
 from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
+from app.config import settings
 from app.services.email_layout import text_to_html
 from app.services.product_order_actions import DELISTED_ORDER_NOTE
 from app.services.product_order_customer_messages import customer_messages
@@ -224,6 +225,23 @@ def test_the_declined_email_says_the_business_cannot_fill_it_and_why(db, monkeyp
     assert "לא חויבתם." in body
     assert "\nבית העסק כתב: נגמר המלאי\n" in body
     assert "\nלפרטי ההזמנה: http" in body
+
+
+@pytest.mark.parametrize(
+    ("status", "start", "offered"),
+    [
+        ("declined", None, True),
+        ("expired", None, True),
+        ("expired", "change_proposed", False),  # she was the one asked to answer
+        ("cancelled", None, False),
+    ],
+)
+def test_other_businesses_are_offered_when_this_one_did_not_take_the_order(
+    db, monkeypatch, status, start, offered
+):
+    _name, (_, _s, body, _) = _closed_mail(db, monkeypatch, status, start=start)
+    line = f"\nלבתי עסק אחרים: {settings.frontend_url}/he/producers"
+    assert (line in body) is offered
 
 
 def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):

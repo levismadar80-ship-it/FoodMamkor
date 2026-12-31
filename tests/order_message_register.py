@@ -145,7 +145,7 @@ MESSAGES: dict[str, Message] = {
     },
     "closed by email: declined": Message(
         "closed_email", "email", "buyer", "declined",
-        {"why": "לא יכול למלא", "money": "לא חויבתם", "next": No("the order is over"),
+        {"why": "לא יכול למלא", "money": "לא חויבתם", "next": "לבתי עסק אחרים",
          "until": No("the order is over"), "details": LINK},
         actor="business", came_from="pending",
     ),

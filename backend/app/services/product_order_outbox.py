@@ -43,6 +43,7 @@ from types import ModuleType
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models.engagement import ProducerReview
 from app.models.utc_datetime import as_utc
 from app.models.models import Producer, User
@@ -775,7 +776,8 @@ def _closed_email(
         return "no_address"
     name = wa_param(str(producer.name))
     words = buyer_words(order)
-    subject, opening = words.CLOSED_EMAIL[_closed_variant(db, order)]
+    variant = _closed_variant(db, order)
+    subject, opening = words.CLOSED_EMAIL[variant]
     lines = [opening.format(business_name=name, day=_day(order.slot_start, words))]
     if order.confirmed_at is not None:
         lines = [lines[0].removesuffix(words.NOT_CHARGED)]
@@ -791,6 +793,10 @@ def _closed_email(
     if note:
         lines.append(words.CLOSED_NOTE_LINE.format(note=note))
     lines.append(words.CLOSED_LINK_LINE.format(link=link))
+    if variant in ("declined", "expired"):
+        # This business did not take the order, so the way on is another one.
+        others = f"{settings.frontend_url}/{buyer_locale(order)}/producers"
+        lines.append(words.CLOSED_OTHERS_LINE.format(link=others))
     text = (subject.format(business_name=name), "\n".join(lines))
     return _buyer_mail(order, address, text, test, "order_closed")
 

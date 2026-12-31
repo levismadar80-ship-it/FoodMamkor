@@ -188,6 +188,7 @@ CLOSED_EMAIL = {
 }
 CLOSED_NOTE_LINE = "The business wrote: {note}"
 CLOSED_LINK_LINE = "Order details: {link}"
+CLOSED_OTHERS_LINE = "Other businesses: {link}"
 _REFUND_LINE = (
     "If you already paid, the money went straight to {name}. "
     "Contact them about a refund."
