@@ -186,6 +186,7 @@ describe("RegisterIdentityCheck — request access (MEH-4096)", () => {
     expect(screen.getByTestId("register-identity-check-request-sent")).toHaveTextContent(
       `${ROOT}.producer.identity_check.request_shop_sent`
     );
+    expect(screen.queryByTestId("register-identity-check-body")).toBeNull(); // «you can ask» is over
     expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
   });
 

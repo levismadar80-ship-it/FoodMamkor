@@ -161,17 +161,20 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
       className="mt-2 focus-ring rounded-md border border-border bg-surface-card p-3 text-sm text-text text-start"
     >
       <p className="font-medium">{t("producer.identity_check.title")}</p>
-      <p className="mt-1" data-testid="register-identity-check-body">
-        {owned ? (
-          t.rich("producer.identity_check.body_owned", {
-            email: match.owner_email,
-            // An address is LTR inside a Hebrew sentence.
-            addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
-          })
-        ) : (
-          t(canRequest ? "producer.identity_check.body_unowned_request" : "producer.identity_check.body_unowned")
-        )}
-      </p>
+      {/* Once the shop was asked for, «you can ask for it» is no longer true. */}
+      {(owned || access.status !== "sent") && (
+        <p className="mt-1" data-testid="register-identity-check-body">
+          {owned ? (
+            t.rich("producer.identity_check.body_owned", {
+              email: match.owner_email,
+              // An address is LTR inside a Hebrew sentence.
+              addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+            })
+          ) : (
+            t(canRequest ? "producer.identity_check.body_unowned_request" : "producer.identity_check.body_unowned")
+          )}
+        </p>
+      )}
       {owned && <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>}
       {canRequest && access.status === "sent" && (
         <p
@@ -202,13 +205,13 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
           {t(owned ? "producer.identity_check.request_access" : "producer.identity_check.request_shop")}
         </Button>
       )}
-      <p className="mt-2 flex flex-wrap gap-x-4">
+      <p className="mt-1 flex flex-wrap gap-x-4">
         {owned && (
-          <Link href="/login" data-testid="register-identity-check-login" className="inline-block py-1 underline focus-ring">
+          <Link href="/login" data-testid="register-identity-check-login" className="inline-flex min-h-11 items-center underline focus-ring md:min-h-8">
             {t("consumer.login_link")}
           </Link>
         )}
-        <Link href="/contact" data-testid="register-identity-check-contact" className="inline-block py-1 underline focus-ring">
+        <Link href="/contact" data-testid="register-identity-check-contact" className="inline-flex min-h-11 items-center underline focus-ring md:min-h-8">
           {t("producer.name_check.contact_cta")}
         </Link>
       </p>
