@@ -168,6 +168,19 @@ const NO_FREE = [];
 const keepOpen = () => {};
 
 /**
+ * MEH-4467 (Baymard): no account is needed. Said once it is known that she is not
+ * signed in, never before. The owner's preview and practice order show what a
+ * visitor gets, so it is there too; her own order for a customer has no such line.
+ * @param {{ manual: boolean, preview: boolean, auth: { user?: unknown, loading?: boolean } | null }} props
+ */
+function GuestLine({ manual, preview, auth }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const guest = auth?.loading === false && !auth.user;
+  if (manual || !(preview || guest)) return null;
+  return <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>;
+}
+
+/**
  * @param {{
  *   producer: any,
  *   menu: import("@/lib/order-cart").OrderMenu,
@@ -494,7 +507,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && !gift && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} {...serverTextLimit(SHARED.max_city_name)} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            <Input label={t("city")} required value={form.city} {...serverTextLimit(SHARED.max_city_name)} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} autoCorrect="off" spellCheck={false} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
             <OrderAddressFields address={form.address} details={form.details} autoComplete={fills.address} testId="order-sheet-address" parcel={shipping} describedBy={shipping ? undefined : "order-delivery-city-only"}
@@ -555,6 +568,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
+        <GuestLine manual={manual} preview={inert || practice} auth={auth} />
         <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
