@@ -177,7 +177,7 @@ def _shown_badges(db: Session, producer: Producer) -> list[str]:
     """Every badge the business's documents earn it today, kashrut and other."""
     until = producer.kashrut_expires_at
     valid = until is None or as_utc(until) >= as_utc(utc_now())
-    kashrut = [str(c) for c in producer.kashrut_badges or []] if valid else []  # type: ignore[union-attr]  # `or []` covers a NULL array; mypy sees Column[list[str]] and not the list it holds
+    kashrut = [str(c) for c in producer.kashrut_badges or []] if valid else []
     return kashrut + shown_certificates(db, producer.id)
 
 
@@ -436,9 +436,7 @@ def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
         )
 
     others = [
-        code
-        for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
-        if code != RABBINATE_CODE
+        code for code in (producer.kashrut_badges or []) if code != RABBINATE_CODE
     ]
     if (
         req.badge_code == RABBINATE_CODE

@@ -12,7 +12,6 @@ from sqlalchemy import (
     Boolean,
     CHAR,
     CheckConstraint,
-    Column,
     Date,
     DateTime,
     ForeignKey,
@@ -424,7 +423,7 @@ class RescueTypicalItems(Base):
     # annotation on a generic ARRAY column (`var-annotated`). The six unannotated
     # ones above are grandfathered in backend/mypy-baseline.txt; a NEW one is
     # annotated rather than added to the baseline.
-    allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    allergens: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         UtcDateTime, default=utc_now, nullable=False
     )

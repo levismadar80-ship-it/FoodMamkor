@@ -573,7 +573,7 @@ def google_auth(
             # marked verified and signed in.
             if user.google_id != google_id:
                 raise email_taken_error(user, "google")
-            user.email_verified = True  # type: ignore[assignment]
+            user.email_verified = True
             db.commit()
 
     _record_oauth_terms(db, user, data.terms_accepted)
@@ -805,7 +805,7 @@ def apple_auth(
             # MEH-3104: same as Google — the provider id must be THIS one.
             if user.apple_id != apple_id:
                 raise email_taken_error(user, "apple")
-            user.email_verified = True  # type: ignore[assignment]
+            user.email_verified = True
             db.commit()
 
     _record_oauth_terms(db, user, data.terms_accepted)
@@ -1065,7 +1065,7 @@ def _use_verify_token(
             now,
         )
         raise HTTPException(status_code=410, detail=email_change.DEAD_LINK_DETAIL)
-    user.email_verified = True  # type: ignore[assignment]
+    user.email_verified = True
     user.email_verify_token = None
     user.email_verify_expires = None
     if user.producer_id:

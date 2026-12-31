@@ -39,7 +39,7 @@ import re
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, and_, func, not_, or_, true
+from sqlalchemy import ColumnElement, and_, any_, func, literal, not_, or_, true
 
 from app.models import Category, Producer, Product
 
@@ -117,8 +117,10 @@ def not_declared(code: str) -> ColumnElement[bool]:
     """The owner did not declare «מכיל» or «עלול להכיל» `code` on the product.
     `= ANY(NULL)` is NULL, hence the explicit IS NULL branches."""
     return and_(
-        or_(Product.allergens.is_(None), ~Product.allergens.any(code)),
-        or_(Product.may_contain.is_(None), ~Product.may_contain.any(code)),
+        or_(Product.allergens.is_(None), ~(literal(code) == any_(Product.allergens))),
+        or_(
+            Product.may_contain.is_(None), ~(literal(code) == any_(Product.may_contain))
+        ),
     )
 
 

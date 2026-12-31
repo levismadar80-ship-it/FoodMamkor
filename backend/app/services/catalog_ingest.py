@@ -34,7 +34,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -215,7 +215,7 @@ def _price_ok(old: Any, new: Decimal) -> bool:
 
 
 def _edit_locks(product: Product) -> set[str]:
-    return set(cast(list[str] | None, product.owner_edited_fields) or [])
+    return set(product.owner_edited_fields or [])
 
 
 def _set(product: Product, f: str, value: Any) -> bool:
@@ -251,7 +251,7 @@ def _follow_again_when_agreed(product: Product, wanted: bool) -> None:
     not cut the product off the sheet for good."""
     locks = _edit_locks(product)
     if "in_stock" in locks and bool(product.in_stock) == wanted:
-        product.owner_edited_fields = sorted(locks - {"in_stock"}) or None  # type: ignore[assignment]
+        product.owner_edited_fields = sorted(locks - {"in_stock"}) or None
 
 
 def _price_pair_locked(product: Product) -> bool:
@@ -403,7 +403,7 @@ def _mark_gone(
             if last_ok_at is None or seen is None or seen < last_ok_at:
                 continue
             locks.discard("in_stock")
-            product.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]
+            product.owner_edited_fields = sorted(locks) or None
         product.in_stock = False
         # Forget the hash, so the same item coming back restores stock.
         product.source_hash = None

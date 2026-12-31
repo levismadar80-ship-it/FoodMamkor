@@ -125,7 +125,7 @@ def _sold_through_others(producer: Producer) -> bool:
     # MEH-3977: sold only through other stores (no place, no delivery) — the
     # store names are its location signal; it has no coordinates to give.
     # MEH-4423 (T9): or at a market stand — a market_stand row with a town.
-    if any((name or "").strip() for name in (producer.partner_stores or [])):  # type: ignore[union-attr]
+    if any((name or "").strip() for name in (producer.partner_stores or [])):
         return True
     return any(
         loc.kind == "market_stand" and (loc.city or "").strip()
@@ -215,7 +215,7 @@ def declares_receiving(producer: Producer, *, experiences: int | None = None) ->
         loc.kind in ("pickup", "market_stand")
         and ((loc.city or "").strip() or (loc.address or "").strip())
         for loc in producer.locations or []
-    ) or any((name or "").strip() for name in (producer.partner_stores or [])):  # type: ignore[union-attr]
+    ) or any((name or "").strip() for name in (producer.partner_stores or [])):
         return True
     if producer.has_physical_location is not False and (
         producer.by_arrangement or _states_store_hours(producer)

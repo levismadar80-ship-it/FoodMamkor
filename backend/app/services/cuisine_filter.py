@@ -79,4 +79,4 @@ def clear_styles_off_category(
         .first()
     )
     if kept is None:
-        producer.cuisine_styles = []  # type: ignore[assignment]
+        producer.cuisine_styles = []

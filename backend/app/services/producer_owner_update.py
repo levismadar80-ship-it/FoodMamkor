@@ -694,7 +694,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
 
         destroy_removed_images(
             old_images,
-            producer.images or [],  # type: ignore[arg-type]
+            producer.images or [],
             context="producer_me.update_my_producer images",
             db=db,  # MEH-3247
         )

@@ -728,7 +728,7 @@ def record_item_click_beacon(
         return
     if not is_business_row(producer):  # MEH-4900: as the page itself, a 404
         raise business_not_found()
-    images: list[str] | None = producer.images  # type: ignore[assignment]
+    images: list[str] | None = producer.images
     record_item_click(db, producer_id, images, data.kind, data.item)
 
 

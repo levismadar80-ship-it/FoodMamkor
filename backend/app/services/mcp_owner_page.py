@@ -23,7 +23,7 @@ special_hours is stored keyed by date, and is returned as a list of
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Callable, cast
+from typing import Any, Callable
 from uuid import UUID
 
 from app.models import Product
@@ -192,9 +192,7 @@ def _product_view(product: Product) -> dict[str, Any]:
         "sold_until": _season_day(product.available_until),
         "min_order_qty": product.min_order_qty,
         "order_qty_step": product.order_qty_step,
-        "goes_with": [
-            str(i) for i in cast(list[UUID] | None, product.pairs_with) or []
-        ],
+        "goes_with": [str(i) for i in product.pairs_with or []],
         "gluten_detail": product.gluten_detail,
         "nuts_detail": product.nuts_detail,
         "vegan": bool(product.is_vegan),

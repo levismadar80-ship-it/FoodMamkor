@@ -124,9 +124,9 @@ def _merge_owned_images(keep: Producer, other: Producer) -> None:
     theirs: list[str] = list(other.images or [])
     combined = ours + [u for u in theirs if u not in ours]
     kept = combined[:MAX_GALLERY_IMAGES]
-    keep.images = kept  # type: ignore[assignment]
+    keep.images = kept
     # What did not fit stays on the other row and is destroyed with it.
-    other.images = [u for u in theirs if u not in kept]  # type: ignore[assignment]
+    other.images = [u for u in theirs if u not in kept]
 
 
 def copy_owned_fields(
@@ -165,7 +165,7 @@ def copy_owned_fields(
     # The phone filled from the other page keeps the other page's verification:
     # it is the same number, checked there (Fable review, MEH-3885).
     if not before_phone and not _blank(keep.phone):
-        keep.phone_verified = bool(other.phone_verified)  # type: ignore[assignment]
+        keep.phone_verified = bool(other.phone_verified)
     _merge_owned_images(keep, other)
     keep.categories = list(
         {c.id: c for c in [*keep.categories, *other.categories]}.values()

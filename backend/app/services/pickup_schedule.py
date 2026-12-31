@@ -22,7 +22,7 @@ from app.schemas import order_cutoff
 def settle(loc: ProducerLocation) -> None:
     """Run after the patch is applied and before the commit."""
     if loc.kind == "branch":
-        loc.pickup_days = []  # type: ignore[assignment]
+        loc.pickup_days = []
         loc.order_cutoff_day = None
         loc.order_cutoff_time = None
         return

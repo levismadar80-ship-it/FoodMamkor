@@ -58,7 +58,7 @@ class User(PendingEmail, SiteLanguage, UpdatedAt, Base):
     apple_id: Mapped[str | None] = mapped_column(
         String(200), unique=True, nullable=True
     )
-    is_blocked = false_flag()
+    is_blocked: Mapped[bool] = false_flag()
     # MEH-2952 (MEH-2892 §C.3): a test identity for the post-release smoke.
     # Same rules as Producer.is_test: NOT NULL + server default false
     # (revision b8cb5480552f), written only by the seed script and an admin
@@ -76,7 +76,7 @@ class User(PendingEmail, SiteLanguage, UpdatedAt, Base):
     )
     # MEH-143: one account / multiple roles. True once the user has ever
     # registered a producer, even if role is later changed by admin.
-    is_producer = false_flag()
+    is_producer: Mapped[bool] = false_flag()
     # MEH-138: profile photo. Populated from Google OAuth picture on first
     # login, or via manual upload through POST /upload/avatar.
     avatar_url: Mapped[str | None] = mapped_column(String, nullable=True)
@@ -142,7 +142,7 @@ class User(PendingEmail, SiteLanguage, UpdatedAt, Base):
         DateTime(timezone=True), nullable=True, default=None
     )
     # MEH-192: email verification. Token is cleared on successful verify.
-    email_verified = false_flag()
+    email_verified: Mapped[bool] = false_flag()
     # MEH-3301 (D14): WhatsApp alerts go only to a phone the user verified
     # with a code (user_phone_otp_tokens). `phone_verified_at` is when THIS
     # `phone` was verified — a phone change clears it. `whatsapp_consent_at`

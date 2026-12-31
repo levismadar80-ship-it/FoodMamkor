@@ -923,7 +923,7 @@ def _drop_stored(urls: list[str], db: Session, producer_id: uuid.UUID) -> None:
 
     db.rollback()
     row = db.query(Producer).filter(Producer.id == producer_id).first()
-    held = set(row.images or []) | {row.logo_url} if row else set()
+    held: set[str | None] = {*(row.images or []), row.logo_url} if row else set()
     for url in urls:
         if url in held:
             continue

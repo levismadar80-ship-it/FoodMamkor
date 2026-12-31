@@ -352,12 +352,12 @@ class Producer(ProducerNotificationColumns, Base):
     )
     # MEH-3180: when an owner took this page. Read it only by billing_track.joined_on().
     owner_joined_on: Mapped[date | None] = mapped_column(Date, nullable=True)
-    images: Column[list[str]] = Column(ARRAY(Text), default=[])
+    images: Mapped[list[str] | None] = mapped_column(ARRAY(Text), default=[])
     # MEH-766 ch6: is_verified DROPPED (revision d4e7a92c81b5) — verification
     # is verification_tier/verified_at only (ADR-022). Do not re-add.
     # MEH-18: manual "מומלץ" (recommended) badge toggled by admins. Separate
     # from the "verified" trust badge — recommended ≈ editorial pick.
-    is_recommended = false_flag()
+    is_recommended: Mapped[bool] = false_flag()
     # MEH-1494 chunk A: the editor's pick gets a DATE and a REASON (TripAdvisor
     # Travelers' Choice = 12-month window; MICHELIN re-inspects every 12-18
     # months and withdraws stars). Both nullable, NO backfill — rows already
@@ -503,7 +503,7 @@ class Producer(ProducerNotificationColumns, Base):
     price_range: Mapped[str | None] = mapped_column(
         String(100), nullable=True
     )  # "מ-₪20" / "מ-₪65/ק״ג"
-    grass_fed = false_flag()
+    grass_fed: Mapped[bool] = false_flag()
     # «עסק של מילואימניקים»: the owner declares that one of the owners serves
     # in the IDF reserves. Self-declared (no document is collected or stored),
     # drives a badge only, never ranking (ADR-027/030). NOT NULL + server
@@ -511,7 +511,7 @@ class Producer(ProducerNotificationColumns, Base):
     reservist_owned: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    organic_certified = false_flag()
+    organic_certified: Mapped[bool] = false_flag()
     # MEH-1508 chunk 1 (schema only): business-level dietary scope — distinguishes
     # "one tagged product" (product-level flags, on Product in models/catalog.py) from "the whole catalog".
     # VARCHAR + app-level validation (no PG enum), like availability_state.
@@ -535,8 +535,8 @@ class Producer(ProducerNotificationColumns, Base):
     )  # unknown | shared | dedicated
     # MEH-293/MEH-479: dietary flags moved to products.is_X (canonical) and
     # ProducerListOut.has_X_products (aggregated, computed at attach time).
-    has_delivery = false_flag()
-    pickup_points = false_flag()
+    has_delivery: Mapped[bool] = false_flag()
+    pickup_points: Mapped[bool] = false_flag()
     # values: "כשר" / "לא כשר" / "כשר למהדרין"
     kosher: Mapped[str | None] = mapped_column(String(50), nullable=True)
     # MEH-530: manufacturer license number (Ministry of Health). Nullable at the
@@ -760,7 +760,7 @@ class Producer(ProducerNotificationColumns, Base):
     # Only meaningful when delivery_nationwide=true; CHECK constraint
     # delivery_excluded_requires_nationwide keeps it empty otherwise
     # (ShipperHQ include/exclude zone model).
-    delivery_excluded_cities: Column[list[str]] = Column(
+    delivery_excluded_cities: Mapped[list[str]] = mapped_column(
         ARRAY(Text),
         nullable=False,
         default=[],
@@ -769,7 +769,7 @@ class Producer(ProducerNotificationColumns, Base):
     # MEH-3977: names of other stores that sell this business's products
     # («נמכר גם דרך: פארמרים, הענתיות»). Empty = none. Up to 10 (CHECK
     # producer_partner_stores_cap); satisfies producer_location_mode alone.
-    partner_stores: Column[list[str]] = Column(
+    partner_stores: Mapped[list[str]] = mapped_column(
         ARRAY(Text),
         nullable=False,
         default=[],
@@ -822,9 +822,9 @@ class Producer(ProducerNotificationColumns, Base):
     search_embedding = deferred(Column(JSON, nullable=True))
     search_embedding_hash = deferred(Column(String(64), nullable=True))
     # MEH-51: trust ladder + kashrut badges
-    phone_verified = false_flag()
-    ambassador = false_flag()
-    kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
+    phone_verified: Mapped[bool] = false_flag()
+    ambassador: Mapped[bool] = false_flag()
+    kashrut_badges: Mapped[list[str] | None] = mapped_column(ARRAY(Text), default=[])
     kashrut_verified_at: Mapped[datetime | None] = mapped_column(
         UtcDateTime, nullable=True
     )
@@ -847,7 +847,7 @@ class Producer(ProducerNotificationColumns, Base):
     # MEH-4368: «סגנון מטבח» — up to MAX_CUISINE_STYLES codes from the closed
     # list in app/cuisine_styles.py (no CHECK on values; cap CHECK below +
     # revision d5b9e3f7a2c4). Empty = not said. Filtered by ?cuisine=.
-    cuisine_styles: Column[list[str]] = Column(
+    cuisine_styles: Mapped[list[str]] = mapped_column(
         ARRAY(Text),
         nullable=False,
         default=[],
@@ -857,14 +857,16 @@ class Producer(ProducerNotificationColumns, Base):
     # "question:kosher" or "checklist:hours" (allowed keys:
     # services/dismissed_hints.py). A dismissed tip is left out of the
     # dashboard card and the monthly email. Capped by a DB CHECK.
-    dismissed_hints: Column[list[str]] = Column(
+    dismissed_hints: Mapped[list[str]] = mapped_column(
         ARRAY(Text),
         nullable=False,
         default=[],
         server_default=text("'{}'::text[]"),
     )
     # MEH-210 Phase 2 — producer-defined WhatsApp question chips (overrides category defaults).
-    custom_questions: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    custom_questions: Mapped[list[str] | None] = mapped_column(
+        ARRAY(Text), nullable=True
+    )
     # MEH-283 — admin reject reason surfaced on /auth/me as producer_rejection_reason.
     # Accessed in auth.py::get_me; missing column was raising AttributeError for any
     # user with a producer_id since MEH-206 (ORM never declared it, _migrate_columns

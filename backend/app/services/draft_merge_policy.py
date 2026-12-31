@@ -366,8 +366,8 @@ def _merge_images(draft: Producer, target: Producer) -> None:
     admins: list[str] = list(draft.images or [])
     combined = theirs + [u for u in admins if u not in theirs]
     keep = combined[:MAX_GALLERY_IMAGES]
-    draft.images = keep  # type: ignore[assignment]
-    target.images = [u for u in combined if u not in keep]  # type: ignore[assignment]
+    draft.images = keep
+    target.images = [u for u in combined if u not in keep]
 
 
 def _copy_group(draft: Producer, target: Producer, names: tuple[str, ...]) -> None:
@@ -419,7 +419,7 @@ def copy_fields(
         _copy_group(draft, target, VIDEO_COLUMNS)
     # Verified by code only if the number the page now shows is hers, verified.
     if not _blank(target.phone):
-        draft.phone_verified = bool(  # type: ignore[assignment]
+        draft.phone_verified = bool(
             target.phone_verified
             and phone_key(draft.phone) is not None
             and phone_key(draft.phone) == phone_key(target.phone)

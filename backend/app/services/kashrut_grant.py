@@ -20,7 +20,6 @@ History:  MEH-2518 (printed expiry, earlier date wins — written in the router)
 from __future__ import annotations
 
 from datetime import date, datetime, time, timezone
-from typing import cast
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -72,7 +71,7 @@ def needs_rabbinate(
     certificate badge (organic, olive oil) is not about kashrut."""
     if badge_code == RABBINATE_CODE or badge_code not in VALID_BADGE_CODES:
         return False
-    badges = cast("list[str] | None", producer.kashrut_badges) or []
+    badges = producer.kashrut_badges or []
     if RABBINATE_CODE not in badges:
         return True
     if RABBINATE_CODE in printed:
@@ -93,7 +92,7 @@ def apply_badge(
     current_expiry = producer.kashrut_expires_at
     live = _is_live(producer, now)
     dates = {code: certificate_expiry(day) for code, day in printed.items()}
-    listed = list(cast("list[str] | None", producer.kashrut_badges) or [])
+    listed = list(producer.kashrut_badges or [])
     # MEH-4467: a badge whose own certificate ended does not come back because
     # another one was renewed. With no printed date the business's date decides.
     badges = [
@@ -104,7 +103,7 @@ def apply_badge(
     others = [code for code in badges if code != badge_code]
     if badge_code not in badges:
         badges.append(badge_code)
-    producer.kashrut_badges = badges  # type: ignore[assignment]
+    producer.kashrut_badges = badges
 
     # MEH-2518: the expiry is the date printed on the certificate, never
     # approval + 365 days (which also stacked a year per extra badge). There is
@@ -128,11 +127,11 @@ def remove_badge(producer: Producer, badge_code: str, printed: dict[str, date]) 
 
     «rabanut» takes with it any badge that has no approved row behind it: it
     cannot be revoked by itself, and it may not stand without the rabbinate."""
-    listed = cast("list[str] | None", producer.kashrut_badges) or []
+    listed = producer.kashrut_badges or []
     badges = (
         [] if badge_code == RABBINATE_CODE else [c for c in listed if c != badge_code]
     )
-    producer.kashrut_badges = badges  # type: ignore[assignment]
+    producer.kashrut_badges = badges
     if not badges:
         producer.kashrut_verified_at = None
         producer.kashrut_expires_at = None

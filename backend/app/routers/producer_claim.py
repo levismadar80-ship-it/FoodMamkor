@@ -383,13 +383,13 @@ def _require_phone_code(
     if not via_preview:
         return
     if _holds_business_phone(user, producer):
-        producer.phone_verified = True  # type: ignore[assignment]  # phone_verified is a Column() bool on producers; True is its value
+        producer.phone_verified = True
         return
     if not code:
         raise HTTPException(status_code=422, detail=_PHONE_CODE_NEEDED)
     if not spend_claim_code(db, producer, code):
         raise HTTPException(status_code=422, detail=_PHONE_CODE_WRONG)
-    producer.phone_verified = True  # type: ignore[assignment]
+    producer.phone_verified = True
     keep_proved_phone(db, user, canonical_il_msisdn(str(producer.phone)))
 
 
@@ -644,7 +644,7 @@ def claim_producer(
     billing_track.owner_linked(producer)  # MEH-3180
     user.producer_id = producer.id
     user.role = "producer"
-    user.is_producer = True  # type: ignore[assignment]
+    user.is_producer = True
     # MEH-3526: an owner is no longer someone else's order staff.
     end_staff_membership(db, user.id, str(user.email))
     user.terms_accepted_at = now

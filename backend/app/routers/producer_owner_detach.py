@@ -133,7 +133,7 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # MEH-4476: «בלי תעודת כשרות» was her word; nobody stands behind it now.
     producer.kashrut_none_declared_at = None
     owner.role = "consumer"
-    owner.is_producer = False  # type: ignore[assignment]
+    owner.is_producer = False
     # Only a business owner signs in with a passkey alone (owner_passkey), and
     # a consumer has no screen to remove one from.
     admin_passkey.forget_all(db, owner)

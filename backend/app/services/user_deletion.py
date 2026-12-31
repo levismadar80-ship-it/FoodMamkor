@@ -308,7 +308,7 @@ def delete_user_and_data(
 def _business_image_urls(db: Session, producer: Producer) -> list[str]:
     """The business's own images: page, logo, owner, praise screenshots, consent,
     products."""
-    urls: list[str] = [url for url in producer.images or [] if url]  # type: ignore[union-attr]
+    urls: list[str] = [url for url in producer.images or [] if url]
     if producer.logo_url:  # MEH-3611
         urls.append(producer.logo_url)
     # MEH-4839: the owner's photo and the screenshot of the owner's consent.

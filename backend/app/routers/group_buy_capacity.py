@@ -392,7 +392,7 @@ def _set_allergens_and_place(
     sent = data.model_fields_set
     new_list = False
     if "allergens" in sent and (gb.allergens or None) != (data.allergens or None):
-        gb.allergens = data.allergens  # type: ignore[assignment]
+        gb.allergens = data.allergens
         new_list = True
     where = _move_branch(db, gb, data) if "pickup_location_id" in sent else {}
     emails = participant_emails(db, gb) if new_list or where else []

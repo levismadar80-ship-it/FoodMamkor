@@ -27,7 +27,6 @@ from typing import Any
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    Column,
     DateTime,
     ForeignKey,
     String,
@@ -86,9 +85,9 @@ class UtcDateTime(TypeDecorator[datetime]):
         return as_utc(value)
 
 
-def false_flag() -> Column[bool]:
+def false_flag() -> MappedColumn[bool]:
     """A NOT NULL boolean that starts False, in Python and in the DB (MEH-4443 C2)."""
-    return Column(Boolean, nullable=False, default=False, server_default="false")
+    return mapped_column(Boolean, nullable=False, default=False, server_default="false")
 
 
 def cascade_fk(target: str) -> MappedColumn[uuid.UUID]:

@@ -9,7 +9,7 @@ Split out of producer_me.py (MEH-3266); the code is moved verbatim.
 """
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, cast
+from typing import Any
 from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy import func
@@ -346,9 +346,7 @@ def producer_analytics(
         "busy_times": busy_times(db, pid),  # MEH-4621
         # AI-visibility test: None for every business that was not tested.
         "ai_visibility": latest_summary(db, pid),
-        "item_interest": item_interest(
-            db, pid, cast(list[str] | None, producer.images)
-        ),  # MEH-4623
+        "item_interest": item_interest(db, pid, producer.images),  # MEH-4623
         "follower_count": int(follower_count),
         "new_followers_this_week": int(new_followers_this_week),
         "average_rating": round(average_rating, 2),

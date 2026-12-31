@@ -11,7 +11,6 @@ import uuid
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    Column,
     Date,
     ForeignKey,
     Integer,
@@ -111,7 +110,7 @@ class HomeProduct(UpdatedAt, Base):
         Text, nullable=True
     )  # "ליד הסופר, כניסה מהחנייה"
     # up to 4 photos (Cloudinary URLs)
-    images: Column[list[str]] = Column(ARRAY(Text), default=[])
+    images: Mapped[list[str] | None] = mapped_column(ARRAY(Text), default=[])
     # AI moderation (see docs/MODERATION.md)
     moderation_status: Mapped[str | None] = mapped_column(
         String(20), default="APPROVED"

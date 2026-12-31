@@ -46,5 +46,5 @@ def reset_verification_if_phone_changed(
     db.query(Producer).filter(Producer.id == producer.id).update(
         {Producer.phone_verified: False}, synchronize_session=False
     )
-    producer.phone_verified = False  # type: ignore[assignment]
+    producer.phone_verified = False
     return True

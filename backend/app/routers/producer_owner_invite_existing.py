@@ -260,7 +260,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     locked.producer_id = p_id
     # MEH-3526: an owner is no longer someone else's order staff.
     end_staff_membership(db, locked.id, str(locked.email))
-    locked.is_producer = True  # type: ignore[assignment]
+    locked.is_producer = True
     # Every session issued before this moment is a consumer session; the
     # bump retires them, and the one below is the only producer session.
     locked.token_version = (locked.token_version or 0) + 1

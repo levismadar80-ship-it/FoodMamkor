@@ -191,7 +191,7 @@ def send_phone_otp(
     # MEH-4467 (Sapir 30/12/2026): she already proved this number on her own
     # account, with an order's code say. No second code: the tap is enough.
     if account_phone_verified(user, canonical_il_msisdn(str(producer.phone))):
-        producer.phone_verified = True  # type: ignore[assignment]  # phone_verified is a Column() bool on producers; True is its value
+        producer.phone_verified = True
         db.commit()
         return {"detail": "הטלפון אומת בהצלחה", "verified": True}
     # MEH-4467: the claim page's daily cap, per business. 3 per 10 minutes
@@ -314,7 +314,7 @@ def confirm_phone_otp(
     # and the commit. There is no such call now, so the test instruments the
     # request session's `commit` instead. If you add anything here that a rival
     # confirm can reach, re-read that test's docstring first.
-    producer.phone_verified = True  # type: ignore[assignment]
+    producer.phone_verified = True
     # MEH-4467: she holds this number, so her own orders ask no second code.
     keep_proved_phone(db, user, canonical_il_msisdn(str(producer.phone)))
     db.commit()

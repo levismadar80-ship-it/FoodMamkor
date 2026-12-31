@@ -834,7 +834,7 @@ def save_typical_items(
     # owner for what a valid declaration is (app/allergens.py).
     if row:
         row.items = cleaned
-        row.allergens = body.allergens  # type: ignore[assignment]
+        row.allergens = body.allergens
     else:
         row = RescueTypicalItems(
             producer_id=producer_id,

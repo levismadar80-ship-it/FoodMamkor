@@ -108,7 +108,7 @@ def _add_missing(
 def _copy(area: DeliveryArea, name: str, zone: dict[str, Any]) -> None:
     days = list(zone.get("delivery_days") or [])
     area.zone_name = name
-    area.delivery_days = days  # type: ignore[assignment]
+    area.delivery_days = days
     area.delivery_day = days[0] if days else None
     area.min_order = zone.get("min_order")
     area.delivery_fee = zone.get("delivery_fee")

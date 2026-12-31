@@ -186,7 +186,7 @@ def toggle_user_block(
             ),
         )
     assert_can_toggle_block(user, target)  # Refs MEH-4467
-    target.is_blocked = not bool(target.is_blocked)  # type: ignore[assignment]
+    target.is_blocked = not bool(target.is_blocked)
     admin_audit.note(user, after={"is_blocked": bool(target.is_blocked)})
     # MEH-2871 (Sapir 18/11): blocking the only owner of a live business takes
     # the business off the site, the way an admin pause does — otherwise it

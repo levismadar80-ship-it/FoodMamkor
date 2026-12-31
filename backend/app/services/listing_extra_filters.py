@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, case, ColumnElement, func, or_
+from sqlalchemy import and_, any_, case, ColumnElement, func, literal, or_
 
 from app.models import (
     DeliveryArea,
@@ -115,7 +115,7 @@ def accessible_condition() -> ColumnElement[bool]:
             func.cardinality(ProducerLocation.place_features) > 0,
         )
     )
-    accessible = ProducerLocation.place_features.any("accessible_entrance")
+    accessible = literal("accessible_entrance") == any_(ProducerLocation.place_features)
     return or_(
         Producer.locations.any(
             and_(exact, ProducerLocation.is_primary.is_(True), accessible)

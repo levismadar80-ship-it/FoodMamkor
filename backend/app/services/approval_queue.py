@@ -292,7 +292,7 @@ def _new_businesses(db: Session) -> list[ApprovalItem]:
             p,
             "business",
             waiting_since=p.resubmitted_at or p.submitted_for_review_at or p.created_at,
-            images=[str(u) for u in cast("list[str] | None", p.images) or []],
+            images=[str(u) for u in p.images or []],
             # «אחר» is the text field itself, not a reason to tap.
             reasons=[
                 ApprovalReason(key=k, label=v)

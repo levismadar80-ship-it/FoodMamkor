@@ -65,7 +65,7 @@ def copy_the_rest(
         if column not in sent:
             setattr(product, column, getattr(source, column))
     if "pairs_with" not in sent:
-        product.pairs_with = own_pairs(db, source, source.pairs_with)  # type: ignore[assignment, arg-type]
+        product.pairs_with = own_pairs(db, source, source.pairs_with)
     db.flush()  # the options need its id
     if same_unit:
         _copy_options(db, source, product, with_limits=bool(rule))

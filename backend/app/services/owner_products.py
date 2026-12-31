@@ -15,11 +15,11 @@ History:  MEH-3569 (moved verbatim from routers/producer_me.py, no behaviour
           change); MEH-4425 (records owner edits of a synced product).
 """
 
-from typing import Any, cast
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import or_
+from sqlalchemy import any_, literal, or_
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -55,8 +55,8 @@ def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
     }
     if not changed:
         return
-    before = set(cast(list[str] | None, product.owner_edited_fields) or [])
-    product.owner_edited_fields = sorted(before | changed)  # type: ignore[assignment]
+    before = set(product.owner_edited_fields or [])
+    product.owner_edited_fields = sorted(before | changed)
 
 
 # ADR-044 §7: the owner deleted a product that a source keeps sending. The row
@@ -82,8 +82,8 @@ def synced_from_live_source(db: Session, product: Product) -> bool:
 def remove_synced_product(product: Product) -> None:
     """The owner's delete of a synced product: hide it, keep the row."""
     product.is_draft = True
-    before = set(cast(list[str] | None, product.owner_edited_fields) or [])
-    product.owner_edited_fields = sorted(before | {OWNER_REMOVED})  # type: ignore[assignment]
+    before = set(product.owner_edited_fields or [])
+    product.owner_edited_fields = sorted(before | {OWNER_REMOVED})
 
 
 def not_owner_removed() -> ColumnElement[bool]:
@@ -91,7 +91,7 @@ def not_owner_removed() -> ColumnElement[bool]:
     synced product its owner deleted."""
     return or_(
         Product.owner_edited_fields.is_(None),
-        ~Product.owner_edited_fields.any(OWNER_REMOVED),
+        ~(literal(OWNER_REMOVED) == any_(Product.owner_edited_fields)),
     )
 
 
@@ -160,7 +160,7 @@ def own_pairs(
             Product.is_draft.is_(False),
         )
     }
-    stored = set(cast(list[UUID] | None, product.pairs_with) or [])
+    stored = set(product.pairs_with or [])
     if any(i not in own and i not in stored for i in wanted):
         raise HTTPException(
             status_code=422,
@@ -229,9 +229,9 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
     # MEH-3439: the schema only sees the body; a PUT carrying one of the two
     # lists can still overlap the other one stored on the row. «מכיל» wins.
     if "allergens" in payload or "may_contain" in payload:
-        product.may_contain = drop_contained(  # type: ignore[assignment]
-            cast(list[str] | None, product.allergens),
-            cast(list[str] | None, product.may_contain),
+        product.may_contain = drop_contained(
+            product.allergens,
+            product.may_contain,
         )
     # MEH-3442: against the stored row too — a PUT that unticks «גלוטן»
     # without sending gluten_detail must still drop the detail.
@@ -241,8 +241,8 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
             column,
             detail_if_declared(
                 code,
-                cast(list[str] | None, product.allergens),
-                cast(list[str] | None, product.may_contain),
+                product.allergens,
+                product.may_contain,
                 getattr(product, column),
             ),
         )

@@ -119,7 +119,7 @@ def confirm_move(db: Session, user: User) -> str:
         raise HTTPException(status_code=410, detail=FIXED_DETAIL)
     old_email = str(user.email)
     user.email = new_email
-    user.email_verified = True  # type: ignore[assignment]  # email_verified is a Column() bool; the new address was just confirmed
+    user.email_verified = True
     # The «our emails do not reach you» banner counts failures since this moment:
     # the older ones are about the old address (email_failure_digest.py).
     user.email_changed_at = utc_now()

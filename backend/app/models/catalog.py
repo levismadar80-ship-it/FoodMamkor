@@ -16,7 +16,6 @@ from sqlalchemy import (
     and_,
     Boolean,
     CheckConstraint,
-    Column,
     Date,
     DateTime,
     Float,
@@ -124,11 +123,11 @@ class Product(CreatedAt, UpdatedAt, Base):
     # producers.product_groups (no FK; cleared by routers/product_organize.py).
     position: Mapped[int | None] = mapped_column(Integer, nullable=True)
     group_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
-    allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    allergens: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
     # MEH-3439: «עלול להכיל» — cross-contact codes, same closed list. NULL =
     # not filled, never "no cross-contact". A code in `allergens` is never
     # stored here too (ProductCreate/Update drop it: «מכיל» wins).
-    may_contain: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    may_contain: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
     # MEH-3444: «אחסון ותוקף» — owner-declared free text (e.g. «בקירור, עד 10
     # ימים מיום הקנייה»). NULL = not filled, the sheet shows nothing.
     storage_info: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -261,7 +260,7 @@ class Product(CreatedAt, UpdatedAt, Base):
     # offered in the order sheet beside this one. Ids, not a foreign key: a
     # deleted or hidden product is simply not on the menu that is read against
     # (services/product_order_menu_view.py). NULL = none.
-    pairs_with: Column[list[uuid.UUID]] = Column(
+    pairs_with: Mapped[list[uuid.UUID] | None] = mapped_column(
         ARRAY(UUID(as_uuid=True)), nullable=True
     )
     # MEH-4293 stage 0: the product can travel by post or courier to anywhere
@@ -357,7 +356,9 @@ class Product(CreatedAt, UpdatedAt, Base):
     publish_hold: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # Fields the owner edited on the site after a sync; a sync never overwrites
     # them (ADR-044 §4). Names of Product columns, e.g. {'price_min','name'}.
-    owner_edited_fields: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    owner_edited_fields: Mapped[list[str] | None] = mapped_column(
+        ARRAY(Text), nullable=True
+    )
     # Last time the source still listed this item; missing → out of stock.
     source_seen_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -856,7 +857,9 @@ class DeliveryArea(CreatedAt, UpdatedAt, Base):
     # services/delivery_zones.py — the one writer — so every reader of
     # min_order / delivery_fee / delivery_day stays unchanged.
     zone_name: Mapped[str | None] = mapped_column(String(40))
-    delivery_days: Column[list[str]] = Column(ARRAY(String(10)), nullable=True)
+    delivery_days: Mapped[list[str] | None] = mapped_column(
+        ARRAY(String(10)), nullable=True
+    )
     free_delivery_above: Mapped[int | None] = mapped_column(Integer)
     # MEH-3511 (b4e6a8c0d2f3): the zone's delivery time in business days and
     # its own order cutoff, copied by services/delivery_zones.py like the
@@ -926,7 +929,9 @@ class ProducerLocation(Base):
     # MEH-3512 (a3d5f7b9c1e2): the pickup weekdays as a field, not inside the
     # label. NULL/[] = «בתיאום» (renders as before). Cutoff NULL = the
     # business-wide order_window applies.
-    pickup_days: Column[list[str]] = Column(ARRAY(String(10)), nullable=True)
+    pickup_days: Mapped[list[str] | None] = mapped_column(
+        ARRAY(String(10)), nullable=True
+    )
     order_cutoff_day: Mapped[str | None] = mapped_column(String(10), nullable=True)
     order_cutoff_time: Mapped[str | None] = mapped_column(String(5), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -937,7 +942,9 @@ class ProducerLocation(Base):
     # MEH-4478: what a visitor finds here (seating, takeaway, accessibility…),
     # declared by the business. Closed list app.constants.PLACE_FEATURES,
     # enforced by the schema. NULL / [] = nothing declared.
-    place_features: Column[list[str]] = Column(ARRAY(String(30)), nullable=True)
+    place_features: Mapped[list[str] | None] = mapped_column(
+        ARRAY(String(30)), nullable=True
+    )
     # MEH-3703: the weekly surprise-bag routine at this point — weekdays,
     # window, qty, price, paused, skipped dates. Its shape is
     # schemas/rescue_schedule.py RescueScheduleStored; services/rescue_schedule.py publishes

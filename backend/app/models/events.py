@@ -11,7 +11,6 @@ import uuid
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    Column,
     Date,
     Float,
     ForeignKey,
@@ -252,7 +251,7 @@ class Experience(Base):
     included: Mapped[str | None] = mapped_column(Text, nullable=True)
     # MEH-4467: allergen codes in the food, as on a group buy (MEH-3610).
     # NULL = not declared; [] never persists.
-    allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    allergens: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
 
     # MEH-2763: how a visitor signs up — the host picks it per experience (one
     # of REGISTRATION_METHODS). registration_url is used by "external_url" only.
@@ -497,7 +496,7 @@ class GroupBuy(UpdatedAt, Base):
     pickup_ends_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     # MEH-3610: the allergens the business declares, as a rescue bag does
     # (MEH-2752). NULL = not declared; [] never persists. Alembic-only.
-    allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    allergens: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
     # MEH-3610: the branch people pick up from. SET NULL: a deleted branch
     # leaves the free-text pickup note, never a dead reference.
     pickup_location_id: Mapped[uuid.UUID | None] = mapped_column(

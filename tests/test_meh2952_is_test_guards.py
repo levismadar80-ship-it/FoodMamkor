@@ -443,7 +443,8 @@ WRITERS_ALLOWED: frozenset[str] = frozenset(
 )
 
 #: Where the column is DECLARED, which is not a write.
-_DECLARATIONS = {"backend/app/models/models.py"}
+#: User moved to users.py with its `is_test` column (MEH-4467).
+_DECLARATIONS = {"backend/app/models/models.py", "backend/app/models/users.py"}
 
 #: `is_test` as an assignment target in a SET clause (before any WHERE), or
 #: as a column of an INSERT. A read (`WHERE NOT is_test`, a SELECT) is not.
@@ -588,7 +589,7 @@ class TestNoWriterBeforeChunk4:
         assert frontend_writes(session) == []
         # anchored to real files: the model declares, the listing reads
         models = (BACKEND / "app/models/models.py").read_text("utf-8")
-        assert "is_test = Column(" in models
+        assert "is_test: Mapped[bool] = mapped_column(" in models
         assert is_test_writes(models, declares_column=True) == []
         assert is_test_writes(models) != []  # the declaration IS seen
         listing = (BACKEND / "app/services/producer_listing.py").read_text("utf-8")
@@ -674,6 +675,16 @@ class TestNoWriterBeforeChunk4:
 _ALIAS_KWS = {"alias", "serialization_alias", "validation_alias"}
 
 
+def _is_orm_column(annotation: ast.expr) -> bool:
+    """`is_test: Mapped[bool]` declares the database column (models), never a
+    field a response sends: a schema is not annotated Mapped (MEH-4467)."""
+    return (
+        isinstance(annotation, ast.Subscript)
+        and isinstance(annotation.value, ast.Name)
+        and annotation.value.id == "Mapped"
+    )
+
+
 def schema_fields_named_is_test(source: str) -> list[int]:
     """Ways a model could serialize a key named is_test: an annotated field,
     a method (`@computed_field def is_test`), or a Field/alias keyword whose
@@ -686,6 +697,7 @@ def schema_fields_named_is_test(source: str) -> list[int]:
                     isinstance(stmt, ast.AnnAssign)
                     and isinstance(stmt.target, ast.Name)
                     and stmt.target.id == "is_test"
+                    and not _is_orm_column(stmt.annotation)
                 ) or (
                     isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef))
                     and stmt.name == "is_test"
@@ -716,6 +728,12 @@ class TestNeverInAResponse:
             "class A(BaseModel):\n    x: bool = Field(serialization_alias='is_test')"
         )
         assert schema_fields_named_is_test(aliased) == [2]
+        # the ORM column is not a response field; a schema field still is
+        orm = "class P(Base):\n    is_test: Mapped[bool] = mapped_column(Boolean)"
+        assert schema_fields_named_is_test(orm) == []
+        assert schema_fields_named_is_test(
+            "class A(BaseModel):\n    is_test: bool = False"
+        ) == [2]
         real = (BACKEND / "app/schemas/producer_out.py").read_text("utf-8")
         assert "class ProducerDetailOut(" in real
         assert schema_fields_named_is_test(real) == []

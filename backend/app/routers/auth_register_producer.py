@@ -355,7 +355,7 @@ def _upgrade_rows(
     # Link producer to existing user, upgrade role + flag.
     user.producer_id = producer.id
     user.role = "producer"
-    user.is_producer = True  # type: ignore[assignment]
+    user.is_producer = True
     # MEH-3526: an owner is no longer someone else's order staff.
     # MEH-4138: pending invites to the address end too, but only for a
     # proven address; an unverified one ends them at verify_email.

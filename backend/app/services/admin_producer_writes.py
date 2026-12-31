@@ -539,7 +539,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
 
         destroy_removed_images(
             old_images,
-            producer.images or [],  # type: ignore[arg-type]
+            producer.images or [],
             context="admin.admin_update_producer images",
             db=db,  # MEH-3247
         )
