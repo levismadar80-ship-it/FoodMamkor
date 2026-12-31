@@ -17,6 +17,9 @@ vi.mock("@/lib/api", () => ({
 
 vi.mock("@phosphor-icons/react", () => ({
   EnvelopeSimple: (props) => <span data-testid="icon-envelope" {...props} />,
+  ArrowLeft: () => null,
+  ArrowRight: () => null,
+  Check: () => null,
 }));
 
 const GATE_TEXT = "auth.verify.publish_gate";

@@ -37,6 +37,8 @@ import { openInfoRow } from "../_info-rows";
  *           10/12: anchoring off, unrounded tops, a scroll check, and a 200
  *           Google rating, after run 48408439405 (parts above the fine print
  *           moved the page after the paint; anchoring hid them).
+ *           31/12/2026: the fonts are in before the read, and a failure names
+ *           the parts that changed (run 52932556768, 51px, cause not named).
  */
 
 const FINE_PRINT = '[data-testid="producer-fine-print"]';
@@ -101,10 +103,14 @@ test("the business page's late parts fill reserved boxes: the fine print and the
       scrollY: window.scrollY,
       // The band below the fine print: present from the first frame or never.
       band: document.querySelectorAll('[data-testid="other-businesses"]').length,
+      // The height of every part above, so a failure names the part that grew.
+      parts: [...document.querySelectorAll("main section, main nav, main p, main [data-testid]")].map(
+        (el) => `${el.getAttribute("data-testid") ?? el.id ?? ""} «${(el.textContent ?? "").slice(0, 40)}» ${Math.round(el.getBoundingClientRect().height)}px`,
+      ),
     }), FINE_PRINT);
   // The gate opens in `finally`, so a failure before `before` never leaves
   // the route handler parked.
-  let before: { finePrint: number; footer: number; scrollY: number; band: number };
+  let before: Awaited<ReturnType<typeof tops>>;
   try {
     const path = detailPath(producer);
     const res = await page.goto(path, { waitUntil: "commit" });
@@ -122,6 +128,11 @@ test("the business page's late parts fill reserved boxes: the fine print and the
     // nothing; and what holds its place must be the placeholder.
     await expect(page.locator('[data-testid="minimap-placeholder"]'), "no placeholder holds the map's place").toBeAttached();
     await expect(page.locator(".leaflet-container"), "the map arrived before `before` was read").toHaveCount(0);
+    // The site's fonts swap in when they arrive (`display: swap`, app/fonts.js),
+    // and a text of another width can take a line more or less: measured on
+    // staging 31/12/2026 with the fonts held, 26px on one business page of 28.
+    // That is the font's own trade, not a late part, so it is over before the read.
+    await page.evaluate(() => document.fonts.ready);
     before = await tops();
   } finally {
     releaseMap();
@@ -136,9 +147,11 @@ test("the business page's late parts fill reserved boxes: the fine print and the
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const after = await tops();
 
+  const grew = after.parts.filter((part) => !before.parts.includes(part)).join("\n");
+
   expect(after.scrollY, "the scroll position moved: scroll anchoring is not off, the run measures nothing").toBe(before.scrollY);
-  expect(after.finePrint, `something that arrived after the paint moved the fine print ${after.finePrint - before.finePrint}px`).toBe(before.finePrint);
+  expect(after.finePrint, `something that arrived after the paint moved the fine print ${after.finePrint - before.finePrint}px. Parts whose height or text changed:\n${grew}`).toBe(before.finePrint);
   expect(after.band, "the «other businesses» band arrived after the paint").toBe(before.band);
-  expect(after.footer, `something that arrived after the paint moved the footer ${after.footer - before.footer}px`).toBe(before.footer);
+  expect(after.footer, `something that arrived after the paint moved the footer ${after.footer - before.footer}px. Parts whose height or text changed:\n${grew}`).toBe(before.footer);
   await settle();
 });

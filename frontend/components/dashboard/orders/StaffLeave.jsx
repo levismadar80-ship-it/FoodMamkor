@@ -39,7 +39,7 @@ export default function StaffLeave({ name }) {
   // while she is still on the dashboard, which flashes its «no access» state.
   async function done() {
     router.replace("/");
-    await refreshUser();
+    await refreshUser({ roleChanged: true });
   }
 
   async function leave() {

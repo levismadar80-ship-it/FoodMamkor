@@ -36,22 +36,22 @@ beforeEach(() => {
 
 describe("the assistant on a phone (MEH-4821)", () => {
   it("the button beside the search opens the site assistant", () => {
-    render(intl(<><AssistantButton /><ChatWidget launcher={false} /></>));
+    render(intl(<><AssistantButton /><ChatWidget /></>));
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_open_label }));
+    fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_word }));
     expect(screen.getByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
     expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "header", about: "site" });
   });
 
   it("on a business page the same button opens it about that business", () => {
-    render(intl(<><AssistantButton askBusiness={(from) => openBusinessChat(BUSINESS, from)} /><ChatWidget launcher={false} /></>));
-    fireEvent.click(screen.getByRole("button", { name: he.chat.business.find_ask }));
+    render(intl(<><AssistantButton askBusiness={(from) => openBusinessChat(BUSINESS, from)} /><ChatWidget /></>));
+    fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_word, description: he.chat.business.find_ask }));
     expect(screen.getByRole("dialog", { name: businessTitle })).toBeInTheDocument();
     expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "header", about: "business" });
   });
 
   it("the site button after a business chat starts a site conversation, not the business's", () => {
-    render(intl(<><AssistantButton /><ChatWidget launcher={false} /></>));
+    render(intl(<><AssistantButton /><ChatWidget /></>));
     fireEvent.click(screen.getByTestId("header-assistant")); // mounts and closes once, so the listener is live
     fireEvent.click(screen.getByRole("button", { name: he.chat.panel_close_label }));
     openBusinessChatInAct();
@@ -64,7 +64,7 @@ describe("the assistant on a phone (MEH-4821)", () => {
   it("a tap before the lazy panel has loaded still opens it", () => {
     const { rerender } = render(intl(<AssistantButton />));
     fireEvent.click(screen.getByTestId("header-assistant"));
-    rerender(intl(<><AssistantButton /><ChatWidget launcher={false} /></>));
+    rerender(intl(<><AssistantButton /><ChatWidget /></>));
     expect(screen.getByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
   });
 
@@ -72,7 +72,7 @@ describe("the assistant on a phone (MEH-4821)", () => {
     const { rerender } = render(intl(<AssistantButton />));
     const button = screen.getByTestId("header-assistant");
     fireEvent.click(button);
-    rerender(intl(<><AssistantButton /><ChatWidget launcher={false} /></>));
+    rerender(intl(<><AssistantButton /><ChatWidget /></>));
     screen.getByLabelText(he.chat.input_label).focus();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -98,17 +98,17 @@ describe("the assistant on a phone (MEH-4821)", () => {
     "the words of a search that found nothing are asked as the panel opens, and not counted: %s",
     async (_name, before) => {
       api.post.mockReset().mockResolvedValue({ data: { reply: "תשובה" } });
-      if (before) render(intl(<ChatWidget launcher={false} />));
+      if (before) render(intl(<ChatWidget />));
       if (before === "open") act(() => openSiteChat("header"));
       act(() => openSiteChat("no_results", " איך עובדת קבוצת רכישה "));
-      if (!before) render(intl(<ChatWidget launcher={false} />));
+      if (!before) render(intl(<ChatWidget />));
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
       expect(api.post.mock.calls[0][1].messages.at(-1)).toEqual({ role: "user", content: "איך עובדת קבוצת רכישה" });
       expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "no_results", about: "site" });
     },
   );
 
-  const sheet = (props) => render(intl(<><AccountSheet open onClose={props.onClose ?? (() => {})} user={{ name: "דנה כהן", role: "user" }} logout={() => {}} {...props} /><ChatWidget launcher={false} /></>));
+  const sheet = (props) => render(intl(<><AccountSheet open onClose={props.onClose ?? (() => {})} user={{ name: "דנה כהן", role: "user" }} logout={() => {}} {...props} /><ChatWidget /></>));
 
   it("the account menu has the row, and it closes the menu", async () => {
     const onClose = vi.fn();

@@ -504,7 +504,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     expect(screen.getByText(`${K}.success.body`)).toBeInTheDocument();
     expect(screen.queryByText(`${K}.success.inbox_title`)).not.toBeInTheDocument();
     expect(localStorage.getItem("token")).toBe("tok-123");
-    expect(refreshUser).toHaveBeenCalled();
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
     // MEH-4467: a signed-in person is not asked to prove she is not a robot.
     expect(humanCheck).not.toHaveBeenCalled();
   });
@@ -597,7 +597,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     // Full-width on mobile (the stack is `flex-col`, capped at sm+).
     expect(cta.className).toContain("w-full");
     // MEH-2827 PR 8: share is the generic outlined button, not WhatsApp-green.
-    expect(share.className).toContain("border-action-primary");
+    expect(share.className).toContain("quiet-fill");
     expect(share.className).not.toContain("bg-action-primary");
     expect(share.className).toContain("w-full");
     // MEH-2827 PR 8: the phone's share sheet, not a wa.me link.
@@ -649,6 +649,14 @@ describe("RegisterProducerClient — MEH-2183 locked copy placement", () => {
     expect(screen.getByTestId("register-frame-account")).toBeInTheDocument();
     expect(screen.queryByTestId("register-account-duration-hint")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-account-reassurance")).not.toBeInTheDocument();
+  });
+
+  it("ACCOUNT lets the owner see the password typed, as the customer sign-up does", async () => {
+    await renderWizard();
+    const password = screen.getByTestId("register-account-password");
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "forms.password.toggle_show" }));
+    expect(password).toHaveAttribute("type", "text");
   });
 
   // MEH-3656: the free-forever line left DETAILS with the other helper lines

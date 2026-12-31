@@ -44,6 +44,7 @@ from app.services.content_notifications import (
     notify_video_approved,
     notify_video_rejected,
 )
+from app.services.owner_notices import mail_owner_after, video_removed
 from app.services.producer_listing import is_live_owner_row
 from app.services.producer_video import ParsedVideo, parse_video_url, video_dict
 from app.utils.clock import utc_now
@@ -306,13 +307,18 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
 def admin_remove_video(
     request: Request,
     producer_id: UUID,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
     p = get_producer_or_404(db, producer_id, lock=True)
+    # A link that only waited for review never showed, so nothing came down.
+    was_live = owner_video_view(p).live is not None
     _set_live(p, None)
     _clear_pending(p)
     p.video_rejection_reason = None  # type: ignore[assignment]
     db.commit()
     log.info("[VIDEO] admin removed video for %s by %s", p.id, user.id)
+    if was_live:
+        mail_owner_after(db, background_tasks, p, video_removed(str(p.name)))
     return owner_video_view(p)

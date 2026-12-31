@@ -16,6 +16,7 @@ import { routing } from "@/i18n/routing";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import BrandLoader from "@/components/BrandLoader";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-2492: registration never logs the owner in (MEH-328 anti-enumeration),
 // and the link is often opened in another browser or the mail app.
@@ -116,11 +117,7 @@ function VerifyEmailContent() {
       claimTaken.current = true;
       claimLanding = takeClaimLanding(claimParam.current);
     }
-    if (!token) {
-      setVerifyState("error");
-      setErrorMsg(t("auth.verifyEmail.errors.invalid_link"));
-      return;
-    }
+    if (!token) return; // answered in the render below: nothing to ask
     api
       .post("/auth/verify-email", { token })
       .then(async (res) => {
@@ -140,6 +137,11 @@ function VerifyEmailContent() {
         );
       });
   }, [token, t, attempt]);
+
+  // Known before any request, so said at once and not after a loader.
+  if (!token) {
+    return <VerifyError t={t} message={t("auth.verifyEmail.errors.invalid_link")} user={user} authLoading={authLoading} />;
+  }
 
   // MEH-2567: both answers use the shared StatusPage layout (line icon,
   // no card); the red filled X and the amber envelope are gone. Copy unchanged.
@@ -201,7 +203,7 @@ function VerifyError({ t, message, user, authLoading }) {
     >
       {signedOut && <p className="mt-2 text-fg-muted">{t("auth.verifyEmail.error_login_hint")}</p>}
       {canResend && resendSent && (
-        <p role="status" className="mt-2 text-fg-muted">{t("auth.verify.sent")}</p>
+        <p role="status" className="mt-2 text-fg-muted"><MarkedText mark="done">{t("auth.verify.sent")}</MarkedText></p>
       )}
       {canResend && resendError && (
         <InlineMessage size="inherit" className="mt-2">{resendError}</InlineMessage>

@@ -69,7 +69,7 @@ function NoticeState({ account, onSaved }) {
   const until = /** @type {string} */ (account.choose_until);
   const startsOn = addDays(until, 1);
   const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale), percent: account.prices.subscriber_booking_percent };
-  const joiner = account.offered.length === 1;
+  const joiner = account.reduced_rate;
   // Charged already: this notice is the end of a launch joiner's reduced rate.
   const reducedEnds = account.state !== "notice";
   const lead = reducedEnds ? "notice_lead_reduced_ends" : "notice_lead";
@@ -116,7 +116,7 @@ function StoppedState({ account, onSaved }) {
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
   const since = /** @type {string} */ (account.stopped_since);
-  const joiner = account.offered.length === 1;
+  const joiner = account.reduced_rate;
   return (
     <>
       <p className="mb-3 text-text" data-testid="billing-stopped">
@@ -157,12 +157,17 @@ function TrackCard({ account, track, startsOn }) {
 /** @param {{ account: BillingAccount, onSaved: (account: BillingAccount) => void }} props */
 function AccountState({ account, onSaved }) {
   const t = useTranslations("dashboard.producer.billing");
+  const tDash = useTranslations("dashboard.producer");
   const charged = account.state !== "launch";
   // The form is gone once a late approval is saved, so its message lives here.
   const [reopened, setReopened] = useState(false);
   // Missing details are asked for near the top; known ones are looked up last,
   // after the sums. Set once per visit, so saving does not move the form.
   const [detailsLast] = useState(Boolean(account.receipt_details));
+  // Either list may turn out to be empty, and its loading rows would then close
+  // above what already shows: both arrive, then they and all below them show.
+  const [arrived, setArrived] = useState({ statements: false, receipts: false });
+  const waiting = charged && !(arrived.statements && arrived.receipts);
   const details = account.receipts_open && <BillingReceiptDetails account={account} onSaved={onSaved} />;
   let body = (
     <p className="text-text" data-testid="billing-free">
@@ -196,13 +201,16 @@ function AccountState({ account, onSaved }) {
       )}
       {body}
       {!detailsLast && details}
-      {/* Nothing was ever charged at «launch», so there is no summary or receipt to read. */}
-      {charged && <BillingStatements />}
-      {charged && <BillingReceipts />}
-      {detailsLast && details}
-      <p className="mt-6 text-sm">
-        <Link href="/join/pricing" className="inline-flex min-h-touch items-center">{t("all_prices")}</Link>
-      </p>
+      {waiting && <div className="mt-8" data-route-loader=""><SkeletonRows lines={2} label={tDash("loading_data")} testId="billing-history-loading" /></div>}
+      <div hidden={waiting}>
+        {/* Nothing was ever charged at «launch», so there is no summary or receipt to read. */}
+        {charged && <BillingStatements onRead={() => setArrived((now) => ({ ...now, statements: true }))} />}
+        {charged && <BillingReceipts onRead={() => setArrived((now) => ({ ...now, receipts: true }))} />}
+        {detailsLast && details}
+        <p className="mt-6 text-sm">
+          <Link href="/join/pricing" className="inline-flex min-h-touch items-center">{t("all_prices")}</Link>
+        </p>
+      </div>
     </div>
   );
 }

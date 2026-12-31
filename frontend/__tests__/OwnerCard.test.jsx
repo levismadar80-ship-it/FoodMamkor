@@ -14,12 +14,13 @@ vi.mock("@/components/ImageWithFallback", () => ({
 import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 
 describe("OwnerCard (MEH-1334 chunk 3)", () => {
-  it("compact variant: name + city + single-letter initials avatar", () => {
+  it("compact variant: name + single-letter initials avatar", () => {
     render(<OwnerCard producer={{ contact_name: "נועה קרן", city: "קצרין" }} />);
     expect(screen.getByTestId("owner-card")).toBeInTheDocument();
     expect(screen.getByText("מאחורי העסק")).toBeInTheDocument();
     expect(screen.getByText("נועה קרן")).toBeInTheDocument();
-    expect(screen.getByText("קצרין")).toBeInTheDocument();
+    // The top of the page already says the town (MEH-4467).
+    expect(screen.queryByText("קצרין")).toBeNull();
     // single letter — never two (revision-2 #12)
     expect(screen.getByTestId("owner-initial").textContent).toBe("נ");
     expect(screen.queryByTestId("owner-photo")).not.toBeInTheDocument();
@@ -102,7 +103,7 @@ describe("OwnerCard (MEH-1334 chunk 3)", () => {
 // avatar. The standalone card (organizer page, business without description)
 // is unchanged.
 describe("OwnerCard nested (MEH-2592)", () => {
-  it("nested: h3 heading, no white card, avatar + name + city + bio", () => {
+  it("nested: h3 heading, no white card, avatar + name + bio, no town", () => {
     render(
       <OwnerCard
         nested
@@ -116,6 +117,8 @@ describe("OwnerCard nested (MEH-2592)", () => {
     expect(card.className).not.toContain("bg-surface");
     expect(screen.getByTestId("owner-initial").className).toContain("bg-green-50");
     expect(screen.getByText("גדלתי בין העיזים.")).toBeInTheDocument();
+    // The top of the page already says the town (MEH-4467).
+    expect(screen.queryByText("קצרין")).toBeNull();
   });
 
   it("standalone keeps its h2 + white card", () => {

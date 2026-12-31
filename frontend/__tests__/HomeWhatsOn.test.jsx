@@ -799,6 +799,21 @@ describe("HomeWhatsOn — rows the server already read are in the first render (
     expect(screen.queryByText("אירוע 1")).toBeNull();
   });
 
+  // Run 52979390826, flows/88 on Safari: a kind of thing the page's copy did not
+  // have yet came in above a reader at the footer, and pushed the link in focus 464px down.
+  it.each([
+    ["below the strip: what is drawn stays", -1, false],
+    ["at the strip: the new row comes in", 300, true],
+  ])("an answer with a new row, the reader %s", async (_name, bottom, added) => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = { [EVENTS]: [event(1, "2026-08-20")], [GROUP_BUYS]: [groupBuy(3, "2026-08-25T12:00:00")] };
+    render(<HomeWhatsOn initialSeed={{ event: [event(1, "2026-08-20")], experience: [], groupBuy: [], rescue: [] }} />);
+    vi.spyOn(screen.getByTestId("home-whats-on"), "getBoundingClientRect").mockReturnValue(/** @type {any} */ ({ bottom }));
+    await act(async () => observers[0].fire(true));
+    expect(get).toHaveBeenCalledTimes(4);
+    expect(screen.queryAllByText("רכישה 3")).toHaveLength(added ? 1 : 0);
+  });
+
   // Train 3 (04/12): shown red on the old `return next`, which took the whole
   // section off the screen (flows/65 load guard, CLS 0.565 on a phone).
   it("a refresh where every list is empty keeps the strip that is drawn", async () => {

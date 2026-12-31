@@ -297,6 +297,17 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
+def _no_send_before_this_test():
+    """MEH-4467: what email.py keeps about the thread's last send (the quota
+    was used up) belongs to one test. Left over, the next test with a stand-in
+    provider saw its email held for the quota instead of retried."""
+    from app.services import email
+
+    vars(email._last_send).clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _count_from_long_ago(monkeypatch):
     """MEH-4467: views and clicks are counted from one real day on, and the
     tests seed rows at dates of their own. test_meh4467_count_start.py sets

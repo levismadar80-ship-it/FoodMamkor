@@ -51,6 +51,7 @@ from app.services.booking_cancellations import (  # MEH-3227
     cancel_item_signups,
     is_test_item,
 )
+from app.services.registration_waitlist import paid_stopped  # MEH-3180
 from app.services.experience_moderation import validate_experience
 from app.services.registrations import (
     lock_item,
@@ -249,6 +250,7 @@ def get_experience(
             raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
 
     payload = _serialize_detail(ex)
+    payload["signup_closed"] = paid_stopped(db, ex)  # MEH-3180
 
     # MEH-4316: the owner's preview of a workshop whose business is not approved
     # yet needs the phone behind the sign-up button. No id or slug: that page 404s.

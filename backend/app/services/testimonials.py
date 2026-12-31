@@ -103,10 +103,14 @@ def set_status(
     db: Session, producer: Producer, testimonial_id: str, status: str
 ) -> dict[str, Any]:
     db.refresh(producer, with_for_update=True)
+    # Here, not at the top: the schemas import this module, and the notices need them.
+    from app.services.change_notices import testimonial_decided  # noqa: PLC0415
+
     items = entries(producer)
     for e in items:
         if e.get("id") == testimonial_id:
-            e["status"] = status
+            before, e["status"] = str(e.get("status")), status
+            testimonial_decided(db, producer, before, status)
             _save(db, producer, items)
             return e
     raise _not_found()

@@ -33,23 +33,6 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 (רצה על PR, לא חוסמת לבד) · **אחרי מיזוג** · **ניטור מתוזמן** · **תחזוקה** ·
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
-## באיזה שלב נכנסת בדיקה חדשה
-
-בשלב המוקדם ביותר שבו היא יכולה לתפוס את התקלה, לפי הזמן שלה ומה שהיא צריכה:
-
-| מה הבדיקה צריכה | לאן היא נכנסת |
-|---|---|
-| עד דקה, רק קבצים (כלל, קוד מיותר) | `scripts/checks/`: רצה גם לפני ששולחים וגם ב-PR |
-| כמה דקות, על קוד או מסך אחד | pytest או vitest, על כל PR |
-| דפדפן, מסלול שבלעדיו האתר לא עובד (הזמנה, כניסה, תשלום) | Playwright, לפני הכניסה ל-staging |
-| דפדפן, ארוכה או על כל העמודים | ריצת הלילה |
-| תלויה בזמן או בשירות חיצוני, לא בשינוי שלנו | שבועית או חודשית |
-| מכשיר אמיתי | לפני גרסה |
-
-1. קודם מחפשים בקטלוג: אם בדיקה קיימת יכולה לתפוס את התקלה, מרחיבים אותה.
-2. תקלה שנמצאה בשלב מאוחר מקבלת בדיקה בשלב מוקדם יותר, אם אפשר.
-3. בדיקה חדשה נראתה נכשלת לפני שסומכים עליה (MEH-1619), ומקבלת שורה כאן או ב-[recurring-checks.md](./ops/recurring-checks.md).
-
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
 ### שער מיזוג
 
@@ -289,8 +272,9 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`secret-scan-guard.sh`](../scripts/checks/secret-scan-guard.sh) | Fail when a change ADDS a line that has the exact format of a live credential from a known provider (private key, cloud or API token, a database URL with a real password). | Repo guards |
 | [`secrets-scan-guard.sh`](../scripts/checks/secrets-scan-guard.sh) | Refuse a diff that types a password, a token or a login into a file as a plain string, or adds a key with a well-known prefix. | Repo guards |
 | [`select-unit-tests-selftest.sh`](../scripts/checks/select-unit-tests-selftest.sh) | Run the unit tests of scripts/ci/select-unit-tests.mjs, which picks the vitest and pytest files a PR runs, so a wrong pick cannot pass in silence (MEH-4467). | Repo guards |
-| [`server-constants-guard.sh`](../scripts/checks/server-constants-guard.sh) | Fail when frontend/lib/server-constants.json was edited by hand instead of generated from the backend (MEH-2109). | Repo guards |
+| [`server-constants-guard.sh`](../scripts/checks/server-constants-guard.sh) | Fail when frontend/lib/server-constants.json or server-form-constants.json was edited by hand instead of generated from the backend (MEH-2109). | Repo guards |
 | [`shown-failing-guard.sh`](../scripts/checks/shown-failing-guard.sh) | Warn, never block, when a commit which adds a test file does not say in its message how the test was shown failing (MEH-1930). | Repo guards |
+| [`silenced-places-ratchet.sh`](../scripts/checks/silenced-places-ratchet.sh) | Places in the site's code that silence a check or an error with no reason written may only become fewer: `type: ignore`, `noqa`, `eslint-disable`, `@ts-ignore`, a broad `except` that neither logs nor re-raises, an empty `catch`, a skipped unit test. | Repo guards |
 | [`skill-links-guard.sh`](../scripts/checks/skill-links-guard.sh) | Prove scripts/check-skill-links.mjs tells a broken checkout from a good one, and that this repo's own links are good. | Repo guards |
 | [`skills-layout-guard.sh`](../scripts/checks/skills-layout-guard.sh) | Fail when a skill is not hash-locked in skills-lock.json, not mounted at its one canonical path (MEH-1055), or its description is too long for the skill listing (24/12/2026). | Repo guards |
 | [`skills-line-guard.sh`](../scripts/checks/skills-line-guard.sh) | A pull-request body with no `Skills:` line — workflow rule 43 (match the task to skills before starting, MEH-3176). | Repo guards |

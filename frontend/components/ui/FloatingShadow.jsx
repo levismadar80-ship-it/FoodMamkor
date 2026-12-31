@@ -24,7 +24,9 @@ import { forwardRef } from "react";
  * logo beside the shapes has no fill, and answers the same way. */
 export const FLOATING_PRESS = "max-md:motion-safe:transition-transform max-md:motion-safe:duration-200 max-md:motion-safe:ease-quart " +
   "max-md:motion-safe:active:scale-x-[1.032] max-md:motion-safe:active:scale-y-[1.04] " +
-  "max-md:motion-safe:has-[:active]:scale-x-[1.032] max-md:motion-safe:has-[:active]:scale-y-[1.04]";
+  "max-md:motion-safe:has-[:active]:scale-x-[1.032] max-md:motion-safe:has-[:active]:scale-y-[1.04] " +
+  // The bottom bar answers the finger itself, so iOS has no :active there.
+  "max-md:motion-safe:data-[held]:scale-x-[1.032] max-md:motion-safe:data-[held]:scale-y-[1.04]";
 
 /** The icon under the finger dims. Its button is a `group`. */
 export const FLOATING_ICON = "transition-opacity duration-[120ms] max-md:group-active:opacity-60";

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StrictMode } from "react";
 import { render, screen, within, fireEvent, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
+import { fingerPlace } from "@/lib/bar-finger";
 import { offerListMap } from "@/lib/card-view";
 
 const pathnameRef = { current: "/" };
@@ -91,6 +92,9 @@ vi.mock("@/components/AccountSheet", () => ({
 // MEH-4821: the cart is a link of its own after the tabs (its cases are in
 // BottomNavCart.test.jsx); these cases are about the tabs.
 const tabLinks = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href") !== "/cart");
+
+const bar = () => screen.getByTestId("bottom-nav");
+const fill = () => bar().querySelector("[data-bottom-nav-indicator]");
 
 describe("BottomNav", () => {
   beforeEach(() => {
@@ -328,11 +332,11 @@ describe("BottomNav", () => {
     const home = screen.getByRole("link", { name: /גלו/ });
     const icon = map.querySelector("[data-bottom-nav-route-icon]");
     const outline = icon.querySelector("[data-nav-outline]");
-    const fill = icon.querySelector("[data-nav-fill]");
+    const filled = icon.querySelector("[data-nav-fill]");
     expect(outline).toHaveClass("opacity-0", "motion-safe:transition-opacity");
-    expect(fill).toHaveClass("opacity-100", "motion-safe:transition-opacity");
+    expect(filled).toHaveClass("opacity-100", "motion-safe:transition-opacity");
     const nav = screen.getByTestId("bottom-nav");
-    const indicator = nav.querySelector("[data-bottom-nav-indicator]");
+    const indicator = fill();
     expect(nav.querySelectorAll("[data-bottom-nav-indicator]")).toHaveLength(1);
     expect(indicator.style.insetInlineStart).toBe("");
     expect(indicator).toHaveAttribute("data-selected-index", "1");
@@ -340,12 +344,12 @@ describe("BottomNav", () => {
     pathnameRef.current = "/";
     rerender(<BottomNav />);
     expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
-    expect(nav.querySelector("[data-bottom-nav-indicator]")).toBe(indicator);
+    expect(fill()).toBe(indicator);
     expect(indicator).toHaveAttribute("data-selected-index", "0");
     expect(icon.querySelector("[data-nav-outline]")).toBe(outline);
-    expect(icon.querySelector("[data-nav-fill]")).toBe(fill);
+    expect(icon.querySelector("[data-nav-fill]")).toBe(filled);
     expect(outline).toHaveClass("opacity-100");
-    expect(fill).toHaveClass("opacity-0");
+    expect(filled).toHaveClass("opacity-0");
     expect(map).not.toHaveAttribute("aria-current");
     expect(home).toHaveAttribute("aria-current", "page");
   });
@@ -353,7 +357,7 @@ describe("BottomNav", () => {
   it("targets the account affordance without changing the route selection", () => {
     tabRef.joined = true;
     render(<BottomNav />);
-    const indicator = screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]");
+    const indicator = fill();
     fireEvent.click(screen.getByRole("button"));
     expect(indicator).toHaveAttribute("data-selected-index", "3");
     expect(screen.getByRole("link", { name: /גלו/ })).toHaveAttribute("aria-current", "page");
@@ -362,8 +366,6 @@ describe("BottomNav", () => {
   });
 
   describe("the mark answers the tap, not the page's load (Sapir 29/12)", () => {
-    const bar = () => screen.getByTestId("bottom-nav");
-    const fill = () => bar().querySelector("[data-bottom-nav-indicator]");
     const tab = (name) => within(bar()).getByRole("link", { name });
     const cartFill = () => bar().querySelector("[data-nav-cart-fill]");
 
@@ -417,7 +419,7 @@ describe("BottomNav", () => {
   it("does not point at a route when none is current", () => {
     pathnameRef.current = "/producers";
     render(<BottomNav />);
-    expect(screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]")).toBeNull();
+    expect(fill()).toBeNull();
   });
 
   it("shows the user's initial on the account tab when logged in", () => {
@@ -453,6 +455,96 @@ describe("BottomNav", () => {
     userRef.current = null;
     render(<BottomNav />);
     expect(screen.getByText("חשבון")).toBeInTheDocument();
+  });
+});
+
+// Sapir 29/12: as Framework7's bar, in both directions. The movement itself: spec 74.
+describe("the mark under a finger", () => {
+  // Three tabs of 100px, from x=20.
+  const track = { left: 20, right: 320, count: 3 };
+
+  it.each([
+    [true, 270, 0, 0],
+    [true, 70, 2, 200],
+    [true, 200, 1, 70],
+    [false, 70, 0, 0],
+    [false, 270, 2, 200],
+    [false, 200, 1, 130],
+  ])("counts from the start edge (rtl %s, finger at %i)", (rtl, x, slot, offset) => {
+    expect(fingerPlace({ ...track, rtl, x })).toEqual({ slot, offset });
+  });
+
+  it.each([true, false])("stays inside the bar when the finger leaves it (rtl %s)", (rtl) => {
+    expect(fingerPlace({ ...track, rtl, x: -500 })).toEqual(rtl ? { slot: 2, offset: 200 } : { slot: 0, offset: 0 });
+    expect(fingerPlace({ ...track, rtl, x: 900 })).toEqual(rtl ? { slot: 0, offset: 0 } : { slot: 2, offset: 200 });
+  });
+
+  const touch = (target, type, clientX, pointerId = 1, clientY = 30) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY });
+    Object.defineProperties(event, { pointerType: { value: "touch" }, pointerId: { value: pointerId } });
+    act(() => { target.dispatchEvent(event); });
+  };
+  const setup = async () => {
+    pathnameRef.current = "/";
+    render(<BottomNav />);
+    // The finger's code comes after the page.
+    await act(() => vi.dynamicImportSettled());
+    const pill = bar().querySelector("[data-bottom-nav-pill]");
+    pill.querySelector("[data-bar-track]").getBoundingClientRect = () => ({ left: 20, right: 320, top: 0, bottom: 50 });
+    return { pill, slot: () => fill().dataset.selectedIndex };
+  };
+
+  it("follows the finger and opens the tab it is lifted from, not the one it landed on", async () => {
+    const { pill, slot } = await setup();
+    touch(pill, "pointerdown", 70);
+    expect(pill).toHaveAttribute("data-held");
+    touch(document, "pointermove", 170);
+    expect(slot()).toBe("1");
+    expect(pill.style.getPropertyValue("--finger")).toBe("100px");
+    // A second finger does not take the mark.
+    touch(document, "pointermove", 270, 2);
+    expect(slot()).toBe("1");
+    touch(document, "pointerup", 170);
+    expect(slot()).toBe("1");
+    expect(pill).not.toHaveAttribute("data-held");
+    expect(pill.style.getPropertyValue("--finger")).toBe("");
+  });
+
+  it("lets go when the finger leaves the bar, takes hold again when it returns, and opens nothing off the bar", async () => {
+    const { pill, slot } = await setup();
+    touch(pill, "pointerdown", 270);
+    touch(document, "pointermove", 270, 1, -150);
+    expect(slot()).toBe("0");
+    expect(pill).not.toHaveAttribute("data-held");
+    touch(document, "pointermove", 270, 1, 20);
+    expect(slot()).toBe("2");
+    touch(document, "pointermove", 270, 1, -150);
+    touch(document, "pointerup", 270, 1, -150);
+    expect(slot()).toBe("0");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a drag that comes back to the open tab opens nothing; a tap on it is still a tap", async () => {
+    const { pill } = await setup();
+    const opened = vi.fn();
+    screen.getByRole("link", { current: "page" }).addEventListener("click", opened);
+    touch(pill, "pointerdown", 70);
+    touch(document, "pointermove", 170);
+    touch(document, "pointermove", 70);
+    touch(document, "pointerup", 70);
+    expect(opened).not.toHaveBeenCalled();
+    touch(pill, "pointerdown", 70);
+    touch(document, "pointerup", 70);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns to the open tab when the touch is cancelled, and opens nothing", async () => {
+    const { pill, slot } = await setup();
+    touch(pill, "pointerdown", 270);
+    expect(slot()).toBe("2");
+    touch(document, "pointercancel", 270);
+    expect(slot()).toBe("0");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

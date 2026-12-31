@@ -128,10 +128,9 @@ def test_a_failed_record_is_reported_with_its_task(db, monkeypatch):
 def test_an_experience_signup_is_one_booking(db):
     # Kills `quantity=1 → 2` in record_experience_registration.
     producer = make_producer(db)
-    reg = SimpleNamespace(id=uuid4())
-    billing_ledger.record_experience_registration(
-        db, reg, SimpleNamespace(price_per_person=120), producer.id
-    )
+    reg = SimpleNamespace(id=uuid4(), session_date=None)
+    workshop = SimpleNamespace(price_per_person=120, event_date=None)
+    billing_ledger.record_experience_registration(db, reg, workshop, producer.id)
     db.commit()
     assert db.query(BillableEvent).one().quantity == 1
 
@@ -195,7 +194,7 @@ def test_void_touches_only_the_row_of_that_kind_and_source(db):
     target = _ledger_row(db, producer, EVENT, source)
     other_kind = _ledger_row(db, producer, EXPERIENCE, source)
     other_source = _ledger_row(db, producer, EVENT, uuid4())
-    billing_ledger.void(db, kind=EVENT, source_id=source)
+    billing_ledger.void(db, kind=EVENT, source_id=source, item_date=None)
     db.commit()
     assert _status(db, target) == "voided"
     assert _status(db, other_kind) == "counted"
@@ -209,7 +208,7 @@ def test_voiding_a_voided_row_keeps_its_first_void_date(db):
     source = uuid4()
     old = datetime(2026, 1, 1, tzinfo=timezone.utc)
     done = _ledger_row(db, producer, EVENT, source, status="voided", voided_at=old)
-    billing_ledger.void(db, kind=EVENT, source_id=source)
+    billing_ledger.void(db, kind=EVENT, source_id=source, item_date=None)
     db.commit()
     db.expire_all()
     assert db.get(BillableEvent, done.id).voided_at == old
@@ -219,7 +218,7 @@ def test_a_failed_void_is_reported_with_the_error_and_its_task(db, monkeypatch):
     # Kills `capture(exc → None)`, task mutated or dropped.
     seen = _capture(monkeypatch)
     monkeypatch.setattr(billing_ledger, "_now", _boom)
-    billing_ledger.void(db, kind=EVENT, source_id=uuid4())
+    billing_ledger.void(db, kind=EVENT, source_id=uuid4(), item_date=None)
     assert seen == [("RuntimeError", "billing_ledger.void")]
 
 

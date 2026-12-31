@@ -26,6 +26,7 @@ part	ui/DoneMessage	look	2	unchecked
 part	ui/EmailAddress	look	2	unchecked					
 part	ui/EmptyState	look	2	unchecked					
 part	ui/ExternalLink	look	2	unchecked					
+part	ui/DotFacts	look	2	unchecked					
 part	ui/FactLine	look	2	unchecked					
 part	ui/FieldAction	look	2	unchecked					
 part	ui/FoldCard	look	2	unchecked					
@@ -79,5 +80,8 @@ part	ui/WeekdayChips	look	2	unchecked
 part	ui/autofill-scope	look	2	unchecked					
 part	ui/field	look	2	unchecked					
 part	ui/window-chunk	look	2	unchecked					
+part	ui/RemovedRow	look	2	unchecked					
 part	ui/ShareCodeButton	look	2	unchecked					
 part	ui/CopyLine	look	2	unchecked					
+part	ui/Notice	look	2	unchecked					
+part	ui/MarkedText	look	2	unchecked					

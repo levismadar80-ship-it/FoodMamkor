@@ -76,14 +76,21 @@ function stillComing(data, code) {
  * first frame (rule 44; the load guard measured CLS 0.14 when it did).
  * @param {string} query
  * @param {boolean} [asTyped]
+ * @param {{ sort?: import("@/lib/product-price-order").ProductSort, upTo?: number | null }} [byPrice]
+ *   asked of the server, which sorts every match and not the few cards here
  */
-export function useSearchProducts(query, asTyped = false) {
+export function useSearchProducts(query, asTyped = false, { sort = "default", upTo = null } = {}) {
   const q = (query || "").trim();
-  const { data, error } = useApi(q ? "/search/products" : null, {
-    params: asTyped ? { q, as_typed: true } : { q },
+  const { data: answer, error } = useApi(q ? "/search/products" : null, {
+    params: { q, ...(asTyped && { as_typed: true }), ...(sort !== "default" && { sort }), ...(upTo !== null && { price_up_to: upTo }) },
     transform: parseCards,
     view: "cards",
   });
+  // Another order of the same search keeps the cards on screen until it
+  // arrives; another search never shows the last one's.
+  const [last, setLast] = useState(/** @type {{ q: string, cards: Array<any> } | null} */ (null));
+  if (answer && (last?.cards !== answer || last.q !== q)) setLast({ q, cards: answer });
+  const data = answer ?? (last?.q === q ? last.cards : undefined);
   const code = useCardCode(Boolean(q));
   const pending = Boolean(q) && !error && stillComing(data, code);
   return { cards: data ?? [], Card: code?.Card, pending };
@@ -110,6 +117,8 @@ export default function SearchProductRow({ query = "", asTyped = false, found })
       {/* `relative`: the buttons' sr-only text is absolutely positioned; without a
           positioned scroller it escapes the clip and a 390 phone lays the page out at 784. */}
       <ul
+        // Another order is a new list, seen from its first card: the browser otherwise stays on the card it showed.
+        key={cards.map((card) => card.id).join()}
         className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 scroll-px-4 md:mx-0 md:px-0 md:scroll-px-0"
         data-testid="search-product-list"
       >

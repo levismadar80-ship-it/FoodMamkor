@@ -36,6 +36,8 @@ import { startHumanCheck } from "@/lib/human-check";
 import { typedDir } from "@/lib/typed-dir";
 import { splitLocale } from "@/i18n/languages";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 /**
  * Module:   RegisterClient
@@ -430,6 +432,7 @@ function RegisterPageBody() {
             id="register-name"
             data-testid="register-name"
             autoComplete="name"
+            {...serverTextLimit(SHARED.person_name_max)}
             label={t("auth.register.consumer.fields.name")}
             value={form.name}
             dir={typedDir(form.name)}

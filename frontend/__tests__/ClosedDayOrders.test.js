@@ -88,9 +88,21 @@ describe("warnClosedDayOrders", () => {
     expect(text).not.toContain("לקוח 4");
   });
 
-  it("the orders read fails: no toast and no throw", async () => {
-    loadAcceptedOrders.mockRejectedValue(new Error("404"));
+  it.each([401, 403, 404])("no orders to read here (%i): no toast and no throw", async (status) => {
+    loadAcceptedOrders.mockRejectedValue({ response: { status } });
     expect(await warnClosedDayOrders({ dates: ["2026-12-10"] }, { t, locale: "he" })).toBe(0);
     expect(showToast.info).not.toHaveBeenCalled();
+  });
+
+  // MEH-4467: silence here used to read as "no orders on those days".
+  it.each([
+    ["the server failed", { response: { status: 503 } }],
+    ["the network failed", new Error("Network Error")],
+  ])("%s: says the orders were not checked, with a way to them", async (_name, err) => {
+    loadAcceptedOrders.mockRejectedValue(err);
+    expect(await warnClosedDayOrders({ dates: ["2026-12-10"] }, { t, locale: "he" })).toBe(0);
+    const [text, opts] = showToast.info.mock.calls[0];
+    expect(text).toContain("check_failed");
+    expect(opts.action.href).toBe(ORDERS_HREF);
   });
 });

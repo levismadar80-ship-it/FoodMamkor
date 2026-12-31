@@ -24,6 +24,7 @@ from app.models.product_orders import (
 )
 from app.services.holiday_order_by import SHOW_DAYS_BEFORE, holiday_order_by
 
+from app.utils.clock import israel_today
 from tests.conftest import add_main_address, make_producer
 
 HOLIDAY = date(2027, 1, 23)  # Saturday
@@ -286,7 +287,7 @@ def test_only_in_the_weeks_before_the_holiday(db):
 
 
 def test_the_route_answers_zero_one_and_many(client, db, monkeypatch):
-    soon = datetime.now(UTC).date() + timedelta(days=15)
+    soon = israel_today() + timedelta(days=15)
     url = "/producers/holiday-order-by"
     first, second, bare = (make_producer(db, name=f"עסק {n}") for n in "אבג")
 

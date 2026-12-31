@@ -1,13 +1,13 @@
 // Product results on the search page (14/12/2026): the row above the
 // businesses on /producers?q=, and «הוספה» then a − n + counter on the business's saved cart.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
+import { render, renderHook, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import SearchProductRow from "@/components/SearchProductRow";
+import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow";
 import { MAX_LINES, MAX_QTY_PER_ITEM } from "@/lib/order-cart";
 import { saveCart, clearSavedCart } from "@/lib/order-cart-saved";
 
@@ -65,6 +65,23 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     await screen.findByTestId("search-product-row");
     expect(api.get).toHaveBeenCalledWith("/search/products", { params: { q: "גבינת עיזים" } });
+  });
+
+  it("an order by price is the server's: it is asked for, and the cards stay until it comes", async () => {
+    const [cheap, dear] = [card({ id: "44444444-4444-4444-8444-444444444444", name: "גבינה זולה" }), card()];
+    api.get.mockResolvedValueOnce({ data: [dear] });
+    const { result, rerender } = renderHook(({ by }) => useSearchProducts("גבינת עיזים", false, by), {
+      initialProps: { by: {} },
+      wrapper: ({ children }) => <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>{children}</SWRConfig>,
+    });
+    await waitFor(() => expect(result.current.cards).toHaveLength(1));
+    let answer = (/** @type {any} */ _value) => {};
+    api.get.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    rerender({ by: { sort: "price_asc", upTo: 50 } });
+    expect(result.current.cards.map((c) => c.name)).toEqual([dear.name]);
+    await waitFor(() => expect(api.get).toHaveBeenLastCalledWith("/search/products", { params: { q: "גבינת עיזים", sort: "price_asc", price_up_to: 50 } }));
+    act(() => answer({ data: [cheap, dear] }));
+    await waitFor(() => expect(result.current.cards.map((c) => c.name)).toEqual([cheap.name, dear.name]));
   });
 
   it("0 products: renders nothing", async () => {

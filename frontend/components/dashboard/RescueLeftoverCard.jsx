@@ -25,6 +25,7 @@ import Select from "@/components/ui/Select";
 import { leftoverGroupUrl } from "@/lib/rescue";
 import { shareOrCopyText } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * @param {{
@@ -67,7 +68,7 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
       <div className="border-t border-border pt-3">
         {donated > 0 ? (
           <p className="text-sm text-text" data-testid="rescue-leftover-done">
-            {t("leftover_done", { count: donated })}{" "}
+            <MarkedText mark="done">{t("leftover_done", { count: donated })}</MarkedText>{" "}
             <Pressable tapArea onClick={() => onDonated(0)} busy={busy} data-testid="rescue-leftover-undo" className="underline text-primary font-medium disabled:opacity-50">
               {tCommon("undo")}
             </Pressable>

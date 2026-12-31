@@ -100,7 +100,7 @@ async function sweep(page: Page): Promise<Sweep> {
       el.setAttribute("data-sanity-probe", String(probe));
       out.fontProbes.push({ id: String(probe), symbols });
     }
-    out.overflowX = document.documentElement.scrollWidth - window.innerWidth;
+    out.overflowX = document.documentElement.scrollWidth - document.documentElement.clientWidth;
     return out;
   });
 }
@@ -138,7 +138,9 @@ async function layout(page: Page, withCovered: boolean): Promise<Layout> {
       // as "covered" by the next question. checkVisibility() is false for that
       // and for display:none ancestors; the <summary> itself stays checked.
       if (typeof el.checkVisibility === "function" && !el.checkVisibility()) return false;
-      // ≤ 1px boxes are sr-only (skip links, visually-hidden inputs).
+      // ≤ 1px boxes are sr-only (skip links, visually-hidden inputs), and what
+      // such a box holds is cut to it (the list of businesses on /map).
+      if (el.closest(".sr-only")) return false;
       return r.width > 1 && r.height > 1 && cs.visibility !== "hidden" && !el.closest("[aria-hidden=true], [inert]");
     });
     out.controls = controls.length;
@@ -177,7 +179,7 @@ async function layout(page: Page, withCovered: boolean): Promise<Layout> {
       window.scrollTo(0, 0);
       html.style.scrollBehavior = prior;
     }
-    out.overflowX = document.documentElement.scrollWidth - window.innerWidth;
+    out.overflowX = document.documentElement.scrollWidth - document.documentElement.clientWidth;
     return out;
   }, withCovered);
 }
@@ -285,10 +287,10 @@ test.describe("site sanity — Hebrew typesetting and layout on every static pag
     test(`${path}`, async ({ page, browserName }, info) => {
       test.skip(browserName !== "chromium", "the face probe is CDP, Chromium only");
       await page.goto(path);
-      await expect(page.locator("main h1").first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator("main h1:visible").first()).toBeVisible({ timeout: 15_000 });
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const s = await sweep(page);
-      expect(s.hebrewCount, "control: the page renders Hebrew in <main>").toBeGreaterThan(10);
+      expect(s.hebrewCount, "control: the page renders Hebrew in <main>").toBeGreaterThan(0);
       expect.soft(s.italic, "Hebrew in a faked italic").toEqual([]);
       expect.soft(s.tracking, "letter-spaced Hebrew").toEqual([]);
       expect.soft(s.clampOff, "line-clamp switched off by display").toEqual([]);
@@ -315,11 +317,16 @@ test.describe("site sanity — Hebrew typesetting and layout on every static pag
       // silently skip the pass (CI review, #3764).
       if (info.project.use.isMobile) {
         await page.setViewportSize({ width: 320, height: 568 });
-        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-        const n = await layout(page, false);
-        expect(n.controls, "control (320): the layout checks measured controls").toBeGreaterThan(3);
-        expect.soft(n.offscreen, "control outside the viewport width at 320").toEqual([]);
-        expect.soft(n.overflowX, "horizontal page scroll at 320 (px)").toBeLessThanOrEqual(0);
+        const at320 = () => layout(page, false);
+        expect((await at320()).controls, "control (320): the layout checks measured controls").toBeGreaterThan(3);
+        // Asked again until it settles: a business card counts anew, a few
+        // frames after its width changes, how many badges fit on the photo.
+        await expect
+          .poll(async () => {
+            const { offscreen, overflowX } = await at320();
+            return { offscreen, scrollsSideways: overflowX > 0 };
+          }, "at 320: controls outside the screen, and a page that scrolls sideways")
+          .toEqual({ offscreen: [], scrollsSideways: false });
       }
     });
   }

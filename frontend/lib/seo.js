@@ -524,14 +524,15 @@ function deliveryAreaServed(producer) {
  * MEH-3348: capacity facts for an Event from the two numbers the API already
  * returns. `spots_left` null = no cap, so nothing is claimed. A cancelled
  * event claims no availability either.
- * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean }} item
+ * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean, signup_closed?: boolean }} item
  */
 function eventCapacity(item) {
   const out = { availability: undefined, max: undefined, remaining: undefined };
   const max = Number(item.max_participants);
   if (Number.isInteger(max) && max > 0) out.max = max;
   const left = item.spots_left;
-  if (typeof left === "number" && left >= 0 && item.is_active !== false) {
+  // MEH-3180: signup_closed = no sign-up now, so the places left are not on offer.
+  if (typeof left === "number" && left >= 0 && item.is_active !== false && !item.signup_closed) {
     out.remaining = left;
     out.availability = left === 0 ? "https://schema.org/SoldOut" : "https://schema.org/InStock";
   }

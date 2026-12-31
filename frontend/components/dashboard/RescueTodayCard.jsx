@@ -15,10 +15,11 @@
  */
 import { useLocale, useTranslations } from "next-intl";
 import RescueNotice from "@/components/dashboard/RescueNotice";
-import RescueOfferCancel, { pickupWindow } from "@/components/dashboard/RescueOfferCancel";
+import RescueOfferCancel from "@/components/dashboard/RescueOfferCancel";
 import RescueOrderRow from "@/components/dashboard/RescueOrderRow";
 import Heading from "@/components/ui/Heading";
 import { formatDate } from "@/lib/format-date";
+import { pickupWindow } from "@/lib/rescue";
 
 /** The box every block of this screen sits in. */
 export const RESCUE_CARD = "bg-surface-card border border-border rounded-md p-4";

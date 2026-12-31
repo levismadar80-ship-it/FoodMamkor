@@ -13,7 +13,7 @@ import {
   CaretLeft,
   Coins,
   MapPin,
-  UsersThree,
+  Users,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
@@ -56,7 +56,9 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { isDefaultLocale } from "@/i18n/languages";
+import KindLine from "@/components/public/KindLine";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -78,11 +80,25 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  * refetch brings the fresh copy. Without it the page loads client-side as before.
  * @param {{ initialEvent?: object | null }} props
  */
+/** Whether the places ran out, or only a few are left. An event with no limit has neither. */
+function placesOf(event) {
+  if (event.max_participants == null) return { isFull: false, few: false };
+  const isFull = event.spots_left === 0;
+  return { isFull, few: !isFull && event.spots_left != null && event.spots_left <= FEW_SPOTS };
+}
+
+/** As on a workshop page: the free places are named only when few are left. */
+function PlacesLine({ event, fewLeft }) {
+  const t = useTranslations("events.detail");
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
+  if (fewLeft) return <p className="font-semibold text-text">{tWorkshop("spots_left_few", { n: event.spots_left })}</p>;
+  return <p className="text-text">{t("participants_limit", { n: event.max_participants })}</p>;
+}
+
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
-  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -151,7 +167,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
           <Link href="/events" className="text-primary hover:underline">
-            {t("back_to_all")}
+            <MarkedText mark="back">{t("back_to_all")}</MarkedText>
           </Link>
         </div>
       </FailedOrGone>
@@ -191,8 +207,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // MEH-2768: the CTA follows the owner's «איך נרשמים?» choice. The old
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
   // (site_form by default), and the on-site form carries «או שאלה למארחת».
-  const isFull = event.max_participants != null && event.spots_left === 0;
-  const fewLeft = !isOver && !isFull && event.max_participants != null && event.spots_left != null && event.spots_left <= FEW_SPOTS;
+  const { isFull, few } = placesOf(event);
+  const fewLeft = !isOver && few;
   // MEH-3043: the date beside the sign-up button on the sticky phone bar.
   const barNote = [
     formatEventDate(event.event_date, locale, BAR_DATE_OPTIONS),
@@ -210,11 +226,13 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         producerName={event.producer_name}
         url={event.registration_url}
         isFull={isFull}
+        closed={Boolean(event.signup_closed)}
         paid={Boolean(event.price_on_request || event.price > 0)}
         barNote={barNote}
       />
     );
 
+  const canCalendar = !preview && !isOver;
   const infoRow = "flex items-center gap-3 px-4 py-3";
   const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-green-50 text-primary grid place-items-center";
 
@@ -233,7 +251,22 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
       <EntityCover
         imageUrl={event.image_url || event.owner_image_url}
         alt={event.title}
-        actions={<SaveButton itemType="event" itemId={event.id} itemName={event.title} />}
+        actions={(
+          <>
+            <SaveButton itemType="event" itemId={event.id} itemName={event.title} />
+            {/* MEH-4316: no link out of a preview; a business not yet approved would share a 404. */}
+            {!preview && (
+              <ShareButton
+                variant="overlay"
+                subject="event"
+                url={pageUrl}
+                title={event.title}
+                city={event.city}
+                category={eventCategoryLabel(tEvents, event.category, "event", locale)}
+              />
+            )}
+          </>
+        )}
         testIdPrefix="event"
       />
 
@@ -250,7 +283,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               (?category= deep link, EventsClient.jsx); a legacy value outside
               EVENT_CATEGORIES would filter to nothing, so it stays plain. */}
           {/* MEH-2989: «אחר» tells the visitor nothing — no chip for it. */}
-          <CategoryChip category={event.category} Icon={CatIcon} />
+          <EventKind category={event.category} Icon={CatIcon} />
           <PageTitle kind="page" className="mb-3" lang={hebrewLang(event.title)}>
             {event.title}
           </PageTitle>
@@ -316,43 +349,29 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             </div>
             {event.max_participants && (
               <div className={`${infoRow} border-t border-border`}>
-                <span className={infoIcon}><UsersThree size={18} aria-hidden="true" /></span>
-                <p className={fewLeft ? "font-semibold text-text" : "text-text"}>
-                  {/* As on a workshop page: the free places are named only when few are left. */}
-                  {fewLeft ? tWorkshop("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}
-                </p>
+                <span className={infoIcon}><Users size={18} aria-hidden="true" /></span>
+                <PlacesLine event={event} fewLeft={fewLeft} />
               </div>
             )}
-            {/* MEH-4821: the phone's chat button steps aside for the sign-up. */}
+            {/* MEH-2468: add-to-calendar under the sign-up. Share is on the cover (29/12). */}
+            {(cta || canCalendar) && (
             <div className="border-t border-border p-4 space-y-3" data-chat-hide={cta ? "" : undefined}>
               {cta}
-              {/* MEH-2468 share + add-to-calendar; MEH-2548 as two equal
-                  buttons with icons (Luma, Eventbrite). */}
-              {/* MEH-4316: no link out of a preview; a business not yet approved would share a 404. */}
-              {!preview && (
-              <div className="flex flex-wrap gap-3" data-testid="event-actions">
-                <ShareButton
-                  variant="outline"
-                  subject="event"
-                  url={pageUrl}
-                  title={event.title}
-                  city={event.city}
-                  category={eventCategoryLabel(tEvents, event.category, "event", locale)}
-                />
-                {!isOver && (
+              {canCalendar && (
+                <div className="flex" data-testid="event-actions">
                   <Button
                     type="button"
                     onClick={() => downloadIcs(event, { url: pageUrl })}
                     data-testid="event-add-to-calendar"
-                    variant="outlined" size="sm" className="flex-1"
+                    variant="outlined" size="lg" className="flex-1"
                   >
                     <CalendarPlus size={18} aria-hidden="true" />
                     {t("add_to_calendar")}
                   </Button>
-                )}
-              </div>
+                </div>
               )}
             </div>
+            )}
           </div>
         </aside>
 
@@ -399,27 +418,20 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
 /** The event's category, as a way to more of its kind.
  * @param {{ category?: string | null, Icon: any }} props */
-function CategoryChip({ category, Icon }) {
+function EventKind({ category, Icon }) {
   const tEvents = useTranslations("events");
   const locale = useLocale();
   if (!category || category === OTHER_CATEGORY) return null;
-  if (!EVENT_CATEGORIES.some((c) => c.key === category)) {
-    return (
-      <span data-testid="event-category" className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3">
-        <Icon size={12} weight="bold" aria-hidden="true" />
-        {eventCategoryLabel(tEvents, category, "event", locale)}
-      </span>
-    );
-  }
+  const known = EVENT_CATEGORIES.some((c) => c.key === category);
   return (
-    <Link
-      href={`/events?category=${encodeURIComponent(category)}`}
+    <KindLine
+      Icon={Icon}
+      href={known ? `/events?category=${encodeURIComponent(category)}` : undefined}
       data-testid="event-category"
-      className="tap-area inline-flex items-center gap-1 md:mt-2 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+      className="mb-3 md:mt-2"
     >
-      <Icon size={12} weight="bold" aria-hidden="true" />
       {eventCategoryLabel(tEvents, category, "event", locale)}
-    </Link>
+    </KindLine>
   );
 }
 

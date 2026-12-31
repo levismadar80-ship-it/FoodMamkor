@@ -186,7 +186,7 @@ export default function BusinessInfo({ producer, underTabs = false }) {
     return {
       key,
       id,
-      title: infoRowTitle(key, t),
+      title: infoRowTitle(key, t, single),
       summary: key === "stores" ? <PartnerStoresLine producer={producer} /> : line && <HoursText text={line} />,
       closedSummary: closedLine && closedLine !== line ? <HoursText text={closedLine} /> : null,
       // Leaflet cannot size itself inside a closed row, so on a phone the map

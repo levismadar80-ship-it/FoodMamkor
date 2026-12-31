@@ -37,6 +37,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import * as Sentry from "@/lib/sentry-capture";
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -264,10 +265,12 @@ export async function drawReviewCard(canvas, producer, review, strings) {
 export default function ReviewCardCanvas({ producer }) {
   const t = useTranslations("story.canvas");
   const tError = useTranslations("error");
+  const tFailed = useTranslations("dashboard.producer.section_errors");
   const canvasRef = useRef(null);
   // null = in flight, [] = none to share, [...] = shareable
   const [reviews, setReviews] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
   const [rendered, setRendered] = useState(false);
   const { copy, copied: captionCopied } = useCopied({ ms: COPIED_MS });
@@ -332,7 +335,12 @@ export default function ReviewCardCanvas({ producer }) {
       alive = false;
       controller.abort();
     };
-  }, [producerId]);
+  }, [producerId, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   const review = reviews?.[index] ?? null;
 
@@ -389,9 +397,7 @@ export default function ReviewCardCanvas({ producer }) {
       <p className="text-sm font-semibold text-text mb-3">{t("owner.review_title")}</p>
 
       {failed && (
-        <p className="text-sm text-fg-muted" role="alert" data-testid="review-card-error">
-          {tError("generic")}
-        </p>
+        <ListLoadError inline message={tFailed("tools")} onRetry={retry} testId="review-card-error" />
       )}
 
       {!failed && reviews === null && (

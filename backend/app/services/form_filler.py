@@ -33,6 +33,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.services.ai_client import log_stopped
 from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL, ai_fast_request_kwargs
 from app.data.cities import STATIC_SPELLING_BY_KEY, canonical_city, city_key
 from app.limits import MAX_CITIES_PER_ZONE
@@ -469,7 +470,7 @@ def _ask_model(
         logger.warning("[form-fill] %s failed: %s", fmap["form"], type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[form-fill] %s stopped: %s", fmap["form"], response.stop_reason)
+        log_stopped(f"form-fill {fmap['form']}", response.stop_reason)
         return None
     raw = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""
@@ -520,7 +521,7 @@ def transcribe(media_type: str, data: bytes) -> str | None:
         logger.warning("[form-fill] transcribe failed: %s", type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[form-fill] transcribe stopped: %s", response.stop_reason)
+        log_stopped("form-fill transcribe", response.stop_reason)
         return None
     text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
     return text.strip()[:TRANSCRIBE_MAX]

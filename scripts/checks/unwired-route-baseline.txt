@@ -92,12 +92,6 @@ GET	/health/liveness	health
 GET	/health/readiness	health
 #
 # --- real gaps: built on the server, no screen yet. Each has its card.
-GET	/admin/holiday-campaigns	pending-ui	MEH-4210
-GET	/admin/holiday-campaigns/audience	pending-ui	MEH-4210
-POST	/admin/holiday-campaigns	pending-ui	MEH-4210
-PUT	/admin/holiday-campaigns/{_}	pending-ui	MEH-4210
-POST	/admin/holiday-campaigns/{_}/approve	pending-ui	MEH-4210
-POST	/admin/holiday-campaigns/{_}/cancel	pending-ui	MEH-4210
 DELETE	/producers/me/option-groups/{_}	scanner-miss	frontend/lib/option-groups.js
 GET	/producers/me/option-groups	scanner-miss	frontend/lib/option-groups.js
 POST	/producers/me/option-groups	scanner-miss	frontend/lib/option-groups.js
@@ -105,11 +99,6 @@ PUT	/producers/me/option-groups/{_}	scanner-miss	frontend/lib/option-groups.js
 PUT	/producers/me/option-groups/{_}/options/{_}/stock	scanner-miss	frontend/lib/option-groups.js
 PUT	/producers/me/option-groups/{_}/products	scanner-miss	frontend/lib/option-groups.js
 GET	/shared-favorites/{_}	scanner-miss	frontend/app/[locale]/favorites/shared/[token]/page.js
-#
-# --- old spellings kept through a release, each with the card that removes it
-POST	/rescue/orders/{_}/no_show	unused	MEH-3711
-GET	/admin/pages/{_}	unused	MEH-4467
-PUT	/admin/pages/{_}	unused	MEH-4467
 #
 # --- the owners' passkeys: the server ships first, off by OWNER_PASSKEYS_ON; the settings card and login button wire them
 #

@@ -255,6 +255,9 @@ SIGNUP_CANCELLED_SUBJECT = "ההרשמה ל«{title}» בוטלה"
 SIGNUP_DELISTED = (
     "בית העסק {host} כבר לא מופיע במהמקור, ולכן ההרשמה שלכם ל«{title}»{on_day} בוטלה."
 )
+WORKSHOP_TAKEN_DOWN = (
+    "הסדנה «{title}»{on_day} כבר לא מופיעה במהמקור, ולכן ההרשמה שלכם בוטלה."
+)
 ITEM_CANCELLED_SUBJECT = "«{title}» בוטל"
 ITEM_CANCELLED = (
     "{host} ביטלו את «{title}»{planned_for}, ולכן ההרשמה שלכם בוטלה. אין צורך להגיע."
