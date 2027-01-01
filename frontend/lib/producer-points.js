@@ -34,6 +34,17 @@ export function pickupPointsOf(producer) {
 }
 
 /**
+ * The one town of two pickup points or more, or null. It is said once, in the
+ * pickup row's line, and not again beside every point (Sapir 31/12/2026).
+ * @param {any[]} points
+ * @returns {string | null}
+ */
+export function sharedTownOf(points) {
+  const town = points[0]?.city;
+  return points.length > 1 && town && points.every((p) => p.city === town) ? town : null;
+}
+
+/**
  * The points a producer contributes to the map.
  *
  * Two rules, inherited from the marker loop this replaced:

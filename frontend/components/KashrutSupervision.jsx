@@ -29,14 +29,14 @@ function useBodyNames(bodies) {
 }
 
 /**
- * «· בהשגחת …», the end of the checked «כשר» line. The caller draws it only
+ * «בהשגחת …», the last fact of the checked «כשר» line. The caller draws it only
  * when `kosher_shown`.
  * @param {{ supervision: Supervision }} props
  */
 export function SupervisedBy({ supervision }) {
   const t = useTranslations("kashrut.supervision");
   const names = useBodyNames(supervision.bodies);
-  return <span data-testid="kashrut-supervised-by">· {t("with_rabbinate", { names })}</span>;
+  return <span data-testid="kashrut-supervised-by">{t("with_rabbinate", { names })}</span>;
 }
 
 /**

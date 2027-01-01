@@ -252,6 +252,17 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   // ── MEH-1512: pickup / market_stand rows from producer.locations[] ──────────
 
+  it("several points in one town: the town is not said again beside each", () => {
+    const at = (label, city) => ({ kind: "pickup", label, city });
+    const draw = (locations) => render(<DeliveryBlock part="pickup" producer={{ ...producer, locations }} />);
+    const { unmount } = draw([at("שוק", "חיפה"), at("גן", "חיפה")]);
+    expect(screen.getByText("שוק")).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-city")).toBeNull();
+    unmount();
+    draw([at("שוק", "חיפה"), at("גן", "עכו")]);
+    expect(screen.getAllByTestId("pickup-city")).toHaveLength(2);
+  });
+
   it("MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav", () => {
     render(
       <DeliveryBlock
