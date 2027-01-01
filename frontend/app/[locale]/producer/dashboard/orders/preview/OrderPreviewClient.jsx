@@ -135,7 +135,7 @@ export default function OrderPreviewClient() {
   return (
     <div className="max-w-6xl mx-auto" data-testid="order-preview" data-menu-step={step ?? "ready"}>
       <div className="px-4 pt-4">
-        <BackLink href="/producer/dashboard/orders" label={t("title")} />
+        <BackLink href="/producer/dashboard/orders" label={t("day.back")} />
       </div>
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
         {/* MEH-4882: with a step missing there is nothing to send yet. */}

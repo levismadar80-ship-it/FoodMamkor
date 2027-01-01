@@ -2903,7 +2903,6 @@
       "send_notes": "שליחת ההערות",
       "search": "חפשי",
       "back": "חזרה לפאנל הניהול",
-      "back_to_dashboard": "לוח אדמין",
       "back_home": "חזרה לאתר",
       "error_loading": "לא הצלחנו לטעון את המידע.",
       "error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -2978,7 +2977,8 @@
       },
       "list": {
         "title": "בתי עסק",
-        "records_count": "{count, plural, one {רשומה אחת} two {שתי רשומות} other {{count} רשומות}}"
+        "records_count": "{count, plural, one {רשומה אחת} two {שתי רשומות} other {{count} רשומות}}",
+        "back": "חזרה לבתי העסק"
       },
       "toolbar": {
         "search_placeholder": "חיפוש לפי שם או עיר…",

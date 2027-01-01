@@ -244,7 +244,7 @@ export default function AdminBillingPage() {
 
   const header = (
     <div className="mb-6">
-      <BackLink href="/admin" label={t("common.back_to_dashboard")} />
+      <BackLink href="/admin" label={t("common.back")} />
       <PageTitle kind="tool" className="mt-1">
         {t("billing.title")}
       </PageTitle>

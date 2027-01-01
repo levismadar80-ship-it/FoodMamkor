@@ -50,14 +50,9 @@ import CityName from "@/components/i18n/CityName";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
-// ArrowRight — the "back to all sections" arrow, as in ui/BackLink: it points
-// back in Hebrew, and ltr:rotate-180 turns it for English.
 // (X dropped — unused since MEH-1157 moved BioPanelCard to cards.jsx.
 //  MapPin dropped MEH-2058 — its only use was the deleted "location" header preview.)
-import {
-  Warning,
-  ArrowRight,
-} from "@phosphor-icons/react";
+import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
@@ -112,6 +107,7 @@ import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
 import { FaqCard } from "./cards/FaqCard"; // MEH-3506
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
+import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
@@ -694,15 +690,7 @@ function EditPageInner() {
   // mounted, so returning to the hub never risks unsaved work. Reused across
   // every group wrapper.
   const backLink = (
-    <Pressable
-      type="button"
-      onClick={backToHub}
-      data-testid="hub-back"
-      className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-    >
-      <ArrowRight size={16} aria-hidden="true" className="ltr:rotate-180" />
-      {tAcc("hub_back")}
-    </Pressable>
+    <BackLink onClick={backToHub} data-testid="hub-back" label={tAcc("hub_back")} />
   );
   // Which section is open, under the way back: the title was on the hub only, so
   // an open section had no heading at all (MEH-4467).
