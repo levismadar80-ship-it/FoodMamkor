@@ -36,7 +36,7 @@ describe("the head", () => {
   });
 
   it("an organizer is called one; with no page to go to the row is no link", () => {
-    show(<EntityHead testId="thing" title="שוק" role="organizer" business={{ name: "שוק גלם" }} />);
+    show(<EntityHead testId="thing" title="שוק" {...{ role: "organizer" }} business={{ name: "שוק גלם" }} />);
     expect(screen.getByTestId("thing-business")).toHaveTextContent(he.events.detail.organized_by.replace(":", ""));
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -79,7 +79,7 @@ describe("«ניווט»", () => {
     expect(screen.queryByTestId("nav-links")).toBeNull();
     fireEvent.click(screen.getByTestId("nav"));
     const window_ = screen.getByTestId("nav-window");
-    expect([...within(window_).getByTestId("nav-links").querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([LINKS.waze, LINKS.google]);
+    expect(within(within(window_).getByTestId("nav-links")).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([LINKS.waze, LINKS.google]);
     fireEvent.click(within(window_).getByRole("button", { name: he.common.aria.close }));
     expect(screen.queryByTestId("nav-window")).toBeNull();
   });

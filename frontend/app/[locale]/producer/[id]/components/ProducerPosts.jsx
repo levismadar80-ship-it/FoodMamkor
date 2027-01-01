@@ -88,7 +88,7 @@ export default function ProducerPosts({ posts }) {
         <Megaphone size={20} aria-hidden="true" className="shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
           <span className="block text-xs text-fg-muted">{t("heading")}{" · "}{formatDate(parseNaiveUtc(latest.created_at), locale, "dayMonth")}</span>
-          {!open && <span className="line-clamp-1 text-sm text-text" lang={hebrewLang(rowText)}>{rowText}</span>}
+          {!open && <span className="line-clamp-1 text-sm text-text" lang={hebrewLang(rowText)}><bdi>{rowText}</bdi></span>}
         </span>
         <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-primary transition-transform ${open ? "rotate-180" : ""}`} />
       </Pressable>

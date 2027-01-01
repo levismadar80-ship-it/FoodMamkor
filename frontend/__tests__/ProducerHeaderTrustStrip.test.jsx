@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 // MEH-1048: the header "trust strip" turns the rating + review count into an
 // anchor (#reviews) next to the h1. Zero reviews → nothing. This covers the

@@ -295,9 +295,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const over = isCancelled || ended;
   const cardNav = coordsNavLinks(ex.lat, ex.lng) ?? nav;
   const price = ticketPrice(ex);
-  const capacity = ex.max_participants == null ? null : fewLeft
-    ? t("spots_left_few", { n: ex.spots_left })
-    : tEv("participants_limit", { n: ex.max_participants });
+  const capacity = capacityText({ ex, fewLeft, t, tEv });
   /** The card after the dashed line; the sign-up fills its slots (RegistrationCta). @param {any} slots */
   const stub = ({ question, ...slots }) => (
     <TicketStub
@@ -422,29 +420,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             {isCourse && (
               <TicketFact icon={GraduationCap} testId="experience-course">{tList("course_meetings", { count: meetings.length })}</TicketFact>
             )}
-            {interest ? (
-              <TicketFact icon={CalendarBlank}>
-                <p className="font-semibold" data-testid="experience-by-arrangement">{t("by_arrangement")}</p>
-                {usualDays && (
-                  <p className="text-sm text-fg-muted" data-testid="experience-usual-days">{t("usual_days", { schedule: usualDays })}</p>
-                )}
-              </TicketFact>
-            ) : (
-              <TicketFact icon={CalendarBlank}>
-                <span data-testid="experience-date">
-                  <b className="font-semibold">
-                  {/* MEH-3898: a course names its start; «החל מ-» reads as a series. */}
-                  {isCourse
-                    ? t("course_starts", { date: longDate(ex.event_date, locale) })
-                    : ex.is_recurring
-                      ? t("starts_from", { date: longDate(shownDate, locale) })
-                      : formatEventDate(ex.event_date, locale, TICKET_DATE_OPTIONS)}
-                  </b>
-                  {shownTime && ` · ${formatTime(shownTime)}`}
-                </span>
-                {!over && when && when !== "past" && <TicketWhen testId="experience-when">{tEv(`when_${when}`)}</TicketWhen>}
-              </TicketFact>
-            )}
+            <WhenFact ex={ex} interest={interest} isCourse={isCourse} usualDays={usualDays} date={shownDate} time={shownTime} when={over ? null : when} />
             <CourseMeetingsList meetings={meetings} />
             {(ex.city || placeLabel) && (
               <TicketFact icon={MapPin}>
@@ -505,5 +481,45 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       </div>
     </div>
     </PreviewModeProvider>
+  );
+}
+
+/** How many places there are, or how many are left when it is few.
+ * @param {{ ex: any, fewLeft: boolean, t: any, tEv: any }} props */
+function capacityText({ ex, fewLeft, t, tEv }) {
+  if (ex.max_participants == null) return null;
+  return fewLeft ? t("spots_left_few", { n: ex.spots_left }) : tEv("participants_limit", { n: ex.max_participants });
+}
+
+/** The date line: by arrangement, the start of a course or a series, or the one date.
+ * @param {{ ex: any, interest: boolean, isCourse: boolean, usualDays?: string, date: string, time?: string | null, when: string | null }} props */
+function WhenFact({ ex, interest, isCourse, usualDays, date, time, when }) {
+  const t = useTranslations("experiences.detail");
+  const tEv = useTranslations("events.detail");
+  const locale = useLocale();
+  if (interest) {
+    return (
+      <TicketFact icon={CalendarBlank}>
+        <p className="font-semibold" data-testid="experience-by-arrangement">{t("by_arrangement")}</p>
+        {usualDays && (
+          <p className="text-sm text-fg-muted" data-testid="experience-usual-days">{t("usual_days", { schedule: usualDays })}</p>
+        )}
+      </TicketFact>
+    );
+  }
+  // MEH-3898: a course names its start; «החל מ-» reads as a series.
+  const day = isCourse
+    ? t("course_starts", { date: longDate(ex.event_date, locale) })
+    : ex.is_recurring
+      ? t("starts_from", { date: longDate(date, locale) })
+      : formatEventDate(ex.event_date, locale, TICKET_DATE_OPTIONS);
+  return (
+    <TicketFact icon={CalendarBlank}>
+      <span data-testid="experience-date">
+        <b className="font-semibold">{day}</b>
+        {time && ` · ${formatTime(time)}`}
+      </span>
+      {when && when !== "past" && <TicketWhen testId="experience-when">{tEv(`when_${when}`)}</TicketWhen>}
+    </TicketFact>
   );
 }

@@ -36,7 +36,7 @@ const LOOKS = {
   ),
   tile: ({ label, className: _, ...rest }) => (
     <Pressable className={ACTION_TILE} {...rest}>
-      <span className={ACTION_TILE_FACE}><NavigationArrow size={22} aria-hidden="true" /></span>
+      <span className={ACTION_TILE_FACE}><NavigationArrow size={24} aria-hidden="true" /></span>
       <span className={ACTION_TILE_LABEL}>{label}</span>
     </Pressable>
   ),

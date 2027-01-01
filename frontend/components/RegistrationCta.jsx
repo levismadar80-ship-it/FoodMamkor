@@ -37,7 +37,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChatCircle, Phone, X } from "@phosphor-icons/react";
+import { Phone, WhatsappLogo, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { detailToMessage, tooLongRefusal } from "@/lib/errors";
@@ -521,24 +521,26 @@ export default function RegistrationCta(props) {
   // Open, the heading names the list, not the button that opened it.
   const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
   const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
-  const countQuestion = () => {
-    trackChannelClick(props.producerId, action.questionExternal ? "whatsapp" : "phone");
-    if (action.questionExternal) trackOffSite("question");
-  };
+  const countQuestion = () => trackQuestion(action, props.producerId, trackOffSite);
   const asks = formAction && action.questionHref;
+  const openButton = (
+    <Pressable ref={openBtnRef} type="button" className={BTN} onClick={openForm} data-testid="registration-open" data-inline-cta="">
+      {signupLabel}
+    </Pressable>
+  );
+  const slots = stubSlots({
+    action, label, done, open, form, formHeading, openButton, onActionClick, success, whenText, t,
+    closeLabel: tCommon("close"),
+    onClose: closeForm,
+    fullText: tEvents("no_places"),
+    interestNote: interest ? t("interest_note") : null,
+  });
 
   return (
     <>
       {frame({
-        ...stubSlots({
-          action, label, done, open, form, signupLabel, formHeading, openBtnRef, onActionClick, success, whenText, t,
-          closeLabel: tCommon("close"),
-          onOpen: openForm,
-          onClose: closeForm,
-          fullText: tEvents("no_places"),
-          interestNote: interest ? t("interest_note") : null,
-          actionRef: inlineRef,
-        }),
+        ...slots,
+        action: slots.action && <div ref={inlineRef}>{slots.action}</div>,
         // One short word in the card's row of actions; the open sheet says it in full.
         question: asks && <QuestionAction key="question" action={action} onClick={countQuestion} />,
       })}
@@ -582,7 +584,7 @@ function QuestionAction({ action, onClick }) {
   const isPreview = usePreviewMode();
   return (
     <TicketAction
-      icon={action.questionExternal ? ChatCircle : Phone}
+      icon={action.questionExternal ? WhatsappLogo : Phone}
       label={t("ask")}
       newTab={action.questionExternal}
       testId="registration-question"
@@ -592,13 +594,19 @@ function QuestionAction({ action, onClick }) {
   );
 }
 
+/** A question is a contact with the business, by WhatsApp or by phone. */
+function trackQuestion(action, producerId, trackOffSite) {
+  trackChannelClick(producerId, action.questionExternal ? "whatsapp" : "phone");
+  if (action.questionExternal) trackOffSite("question");
+}
+
 /** What stands beside the price, under it and under the button, by the state of the sign-up. */
-function stubSlots({ action, label, done, open, form, signupLabel, formHeading, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, success, whenText, interestNote, actionRef, t }) {
+function stubSlots({ action, label, done, open, form, formHeading, openButton, closeLabel, onClose, onActionClick, fullText, success, whenText, interestNote, t }) {
   const words = { none: t("none"), closed: t("closed"), full: fullText }[action.kind];
   if (words) return { status: <span data-testid={`registration-${action.kind}`}>{words}</span> };
   const full = (action.kind === "waitlist" || action.waitlist) && <span data-testid="registration-full">{fullText}</span>;
   if (action.kind !== "form") {
-    return { status: full, action: <div ref={actionRef}><ActionLink action={action} label={label} testId={`registration-${action.kind}`} onClick={onActionClick} /></div> };
+    return { status: full, action: <ActionLink action={action} label={label} testId={`registration-${action.kind}`} onClick={onActionClick} /> };
   }
   if (done) {
     return {
@@ -636,11 +644,7 @@ function stubSlots({ action, label, done, open, form, signupLabel, formHeading, 
   return {
     status: full,
     action: (
-      <div ref={actionRef} data-testid="registration-site-form">
-        <Pressable ref={openBtnRef} type="button" className={BTN} onClick={onOpen} data-testid="registration-open" data-inline-cta="">
-          {signupLabel}
-        </Pressable>
-      </div>
+      <div data-testid="registration-site-form">{openButton}</div>
     ),
     // MEH-4020: what happens after «אני רוצה להשתתף», under the button.
     under: interestNote && <p className="text-sm text-fg-muted" data-testid="registration-interest-note">{interestNote}</p>,

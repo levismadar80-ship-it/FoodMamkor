@@ -30,7 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
-import { Eye, MagnifyingGlass, ChatCircle, Phone, HeartStraight, Star } from "@phosphor-icons/react";
+import { Eye, MagnifyingGlass, Phone, HeartStraight, Star, WhatsappLogo } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
@@ -300,7 +300,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <WindowedMetricCard
           label={t("windowed.whatsapp_clicks")}
           corner={METRIC_CORNERS[2]}
-          icon={ChatCircle}
+          icon={WhatsappLogo}
           windows={whatsapp_clicks}
           previous={previous["whatsapp_clicks"]}
           period={period}

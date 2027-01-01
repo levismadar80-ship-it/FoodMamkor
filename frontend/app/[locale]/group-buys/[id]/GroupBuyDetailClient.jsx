@@ -10,12 +10,10 @@ import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import { CalendarBlank, MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check, UsersThree } from "@phosphor-icons/react";
+import { MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check, UsersThree } from "@phosphor-icons/react";
 import EntityCover from "@/components/EntityCover";
 import EntityHead from "@/components/business/EntityHead";
-import EntityTicket, { TicketFact, TicketFacts, TicketNotices, TicketStub } from "@/components/business/EntityTicket";
-import DotFacts from "@/components/ui/DotFacts";
-import { isDefaultLocale } from "@/i18n/languages";
+import GroupBuyPhoneTicket, { GroupBuyOffNotice } from "@/components/group-buy/GroupBuyPhoneTicket";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, payLineKey } from "@/lib/payment-info";
@@ -80,7 +78,6 @@ const readOpenGroups = (businessId) => api.get("/group-buys", { params: { produc
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
-import OffNotice from "@/components/ui/OffNotice";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
@@ -184,6 +181,33 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
   return { whereRows, whereMap, pickupWhen };
 }
 
+/** «How it works», by whether the minimum was reached and whether there is a maximum.
+ * @param {{ gb: any, funded: boolean, hasMax: boolean, t: any }} state */
+function howItWorks({ gb, funded, hasMax, t }) {
+  const after = hasMax ? t("how_after_goal_max", { max: gb.max_participants }) : t("how_after_goal");
+  return funded
+    ? [t("how_join"), t("how_funded_price"), after]
+    : [t("how_join"), t("how_unlock", { min: gb.min_participants }), after, t("how_no_commit")];
+}
+
+/** The one line that says how far the group got.
+ * @param {{ showGoalReached: boolean, remaining: number, progressLabel: string, t: any }} state */
+function phoneHeadline({ showGoalReached, remaining, progressLabel, t }) {
+  if (showGoalReached) return t("goal_reached");
+  return remaining > 0 ? t("remaining_to_open", { n: remaining }) : progressLabel;
+}
+
+/** Why the phone's card has no button. A cancelled group says so at the top of the
+ * card, a completed one in the line above it.
+ * @param {{ gb: any, expired: boolean, joinable: boolean, full: boolean, t: any }} state */
+function noJoinReason({ gb, expired, joinable, full, t }) {
+  if (gb.status === "fulfilled") return null;
+  if (expired) return t("deadline_passed");
+  if (!joinable || gb.user_committed) return null;
+  if (gb.joins_closed) return t("joins_closed");
+  return full ? t("full") : null;
+}
+
 /**
  * MEH-4100: `initialGroupBuy` is the page's own server fetch (page.js), so the
  * heading and the prices are in the server HTML, as on the event page. It was
@@ -197,7 +221,6 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
   const tCommon = useTranslations("common");
-  const tTicket = useTranslations("ticket");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   // MEH-2827 PR 7: the price-tile labels the owner's form already uses, and
   // the site-wide «שתפו» + copied toast — no new copy.
@@ -515,9 +538,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const hasMax = spotsLeft !== null;
   // MEH-3588: «how it works» stays while the group can be joined, and says the
   // group keeps filling past the goal (Groupon / Kickstarter: the deal stays on).
-  const howLines = funded
-    ? [t("how_join"), t("how_funded_price"), hasMax ? t("how_after_goal_max", { max: gb.max_participants }) : t("how_after_goal")]
-    : [t("how_join"), t("how_unlock", { min: gb.min_participants }), hasMax ? t("how_after_goal_max", { max: gb.max_participants }) : t("how_after_goal"), t("how_no_commit")];
+  const howLines = howItWorks({ gb, funded, hasMax, t });
   const statusLines = (
     <>
       {showRemaining && <p className="text-sm font-bold text-text">{t("remaining_to_open", { n: remaining })}</p>}
@@ -689,62 +710,27 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     </Card>
   );
 
-  // The phone's one card: what, who, how far, until when, the price and a way to
-  // the form. From lg the join card beside the page says all of it.
-  const unitIsWord = /^[א-ת]/.test(gb.unit ?? "") || !isDefaultLocale(locale);
-  const unitText = gb.unit && (unitIsWord ? tTicket("per_unit", { unit: gb.unit }) : t("unit_suffix", { unit: gb.unit }));
   const showForm = () => {
     formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     formRef.current?.focus({ preventScroll: true });
   };
-  const offNotice = (/** @type {string} */ testId) => (
-    <OffNotice
-      data-testid={testId}
-      href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
-      linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
-    >
-      {t("cancelled")}
-    </OffNotice>
-  );
-  // Why there is no button. A cancelled group says so at the top of the card, a
-  // completed one in the line above it.
-  const phoneStatus = fulfilled ? null
-    : expired ? t("deadline_passed")
-    : joinable && joinsClosed && !gb.user_committed ? t("joins_closed")
-    : joinable && full && !gb.user_committed ? t("full") : null;
-  const phoneTicket = (
-    <EntityTicket testId="group-buy-ticket" className="lg:hidden">
-      {cancelled && <TicketNotices>{offNotice("group-buy-ticket-off")}</TicketNotices>}
-      <TicketFacts>
-        {!cancelled && (
-          <TicketFact icon={UsersThree} testId="group-buy-ticket-progress">
-            <b className="font-semibold">{showGoalReached ? t("goal_reached") : showRemaining ? t("remaining_to_open", { n: remaining }) : progressLabel}</b>
-          </TicketFact>
-        )}
-        <TicketFact icon={CalendarBlank}>
-          <DotFacts as="div" facts={[
-            joinable
-              ? tTicket("until", { date: formatGroupBuyDeadline(gb.deadline, locale, "long") })
-              : t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale, "long") }),
-            showSpots && t("spots_left", { n: spotsLeft }),
-          ]} />
-        </TicketFact>
-      </TicketFacts>
-      <TicketStub
-        price={formatPrice(gb.price_per_unit_group)}
-        note={<>{unitText}{unitText && discount > 0 && ", "}{discount > 0 && tTicket("instead_of", { price: formatPrice(gb.price_per_unit_regular) })}</>}
-        status={phoneStatus}
-        action={canJoin && (
-          <div ref={ticketRef}>
-            <Button onClick={showForm} variant="primary" size="lg" className="w-full" data-testid="group-buy-ticket-join">{tTicket("join")}</Button>
-          </div>
-        )}
-      />
-    </EntityTicket>
-  );
   // Nothing to fill in, but something to do (her own order, the waiting list):
-  // on a phone it stands right under the card, before the description.
+  // it stands right under the phone's card, before the description. The keys
+  // keep the card's state when she joins and the two change places.
   const cardFirst = hasControls && !canJoin;
+  const about = (
+    <div key="about" className="min-w-0 lg:col-start-1">
+      {cancelled && <div className="mt-5 hidden lg:block"><GroupBuyOffNotice gb={gb} testId="group-buy-off" /></div>}
+      {gb.description && (
+        <p className="mt-6 max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
+      )}
+    </div>
+  );
+  const join = (
+    <aside key="join" className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-3 ${SIDE_CARD_STICKY} lg:self-start`}>
+      {joinCard}
+    </aside>
+  );
 
   return (
     <>
@@ -802,20 +788,21 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             />
           </div>
 
-          {phoneTicket}
+          <GroupBuyPhoneTicket
+            gb={gb}
+            headline={phoneHeadline({ showGoalReached, remaining: showRemaining ? remaining : 0, progressLabel, t })}
+            spots={showSpots ? t("spots_left", { n: spotsLeft }) : null}
+            status={noJoinReason({ gb, expired, joinable, full, t })}
+            discount={discount}
+            joinable={joinable}
+            canJoin={canJoin}
+            buttonRef={ticketRef}
+            onJoin={showForm}
+          />
 
-          <div className={`min-w-0 lg:col-start-1 ${cardFirst ? "max-lg:order-1" : ""}`}>
-            {cancelled && <div className="mt-5 hidden lg:block">{offNotice("group-buy-off")}</div>}
-            {gb.description && (
-              <p className="mt-6 max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
-            )}
-          </div>
+          {cardFirst ? [join, about] : [about, join]}
 
-          <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-3 ${SIDE_CARD_STICKY} lg:self-start`}>
-            {joinCard}
-          </aside>
-
-          <div className={`min-w-0 lg:col-start-1 ${cardFirst ? "max-lg:order-2" : ""}`}>
+          <div className="min-w-0 lg:col-start-1">
             {/* MEH-3597 (Sapir 21/11): the same blocks, in the same order and
                 look, as the rescue bag page — where and when (with the map and
                 Waze / Google), how it works, cancelling. One look for two offers,

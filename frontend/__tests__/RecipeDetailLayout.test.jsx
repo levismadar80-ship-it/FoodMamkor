@@ -174,6 +174,8 @@ describe("RecipeDetail business row", () => {
 describe("RecipeDetail related products (MEH-2654)", () => {
   const withProducts = (products) =>
     render(<RecipeDetail recipe={base} producer={producer} relatedProducts={products} />);
+  const productHrefs = () =>
+    screen.getAllByRole("link").map((link) => link.getAttribute("href")).filter((href) => href?.includes("?product="));
 
   it("renders no products section when there are none", () => {
     withProducts([]);
@@ -186,7 +188,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain("32\u00A0₪");
     // A real link (1/1/2027): it opens in a new tab and a reader says "link".
-    expect(rows[0].closest("a") ?? rows[0].querySelector("a")).toHaveAttribute("href", "/ruach-hasadeh?product=p-1");
+    expect(productHrefs()).toEqual(["/ruach-hasadeh?product=p-1"]);
   });
 
   it("MEH-4467: a product priced only in its sizes shows «מ-» and the lowest price", () => {
@@ -203,8 +205,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
       { id: "p-2", name: "גבינה", price_min: null, price_range: "מ-40₪ למארז" },
       { id: "p-3", name: "עוגיות", price_min: null },
     ]);
-    const hrefs = screen.getAllByTestId("product-row").map((row) => (row.closest("a") ?? row.querySelector("a"))?.getAttribute("href"));
-    expect(hrefs).toEqual([
+    expect(productHrefs()).toEqual([
       "/ruach-hasadeh?product=p-1",
       "/ruach-hasadeh?product=p-2",
       "/ruach-hasadeh?product=p-3",
