@@ -58,7 +58,7 @@ export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-e2e-placeholder-not-a-real-
 # numbers stand in for the WhatsApp code there (MEH-2231; honoured only on a
 # local DB host, and never with ENV=production).
 export PRODUCT_ORDERS_ENABLED="${PRODUCT_ORDERS_ENABLED:-true}"
-export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092,0500000093}"
+export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092,0500000093,0500000094,0500000095}"
 export OTP_TEST_CODE="${OTP_TEST_CODE:-246810}"
 
 PY=.venv/bin/python
