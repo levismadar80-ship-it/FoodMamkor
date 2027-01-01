@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 python3 -I scripts/ci/visual-review.py --self-test
-if ! out="$(node --test scripts/ci/__tests__/pr-screenshots.test.mjs scripts/ci/__tests__/screen-states.test.mjs scripts/qa/gallery-site.test.mjs scripts/release/home_pictures.test.mjs 2>&1)"; then
+if ! out="$(node --test scripts/ci/__tests__/pr-screenshots.test.mjs scripts/ci/__tests__/screen-states.test.mjs scripts/qa/gallery-site.test.mjs scripts/qa/shared-parts.test.mjs scripts/release/home_pictures.test.mjs 2>&1)"; then
   printf '%s\n' "$out" | tail -40
   exit 1
 fi
