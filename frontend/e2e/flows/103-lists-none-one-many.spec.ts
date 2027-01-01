@@ -187,9 +187,19 @@ async function expectFits(page: Page, what: string) {
   await page.setViewportSize({ width: PHONE, height: 740 });
 }
 
+/** Opens a list that starts closed, and sees that it has room for its rows. */
+async function openList(page: Page, { press, shows }: NonNullable<ListScreen["opener"]>) {
+  await page.getByTestId(press).click();
+  await expect.poll(async () => page.getByTestId(shows).evaluate((el) => el.getBoundingClientRect().height), { message: `control: ${press} opened the list` }).toBeGreaterThan(100);
+}
+
 async function expectNoneOneMany(page: Page, screen: ListScreen) {
   const words: Record<number, string> = {};
   const address = await addressOf(page, screen);
+  // The cookie question lies over what opens the list, so it is answered first.
+  if (screen.opener) await page.addInitScript(() => {
+    if (window.location.protocol !== "about:") window.localStorage.setItem("cookieConsent", "essential"); // the blank page has no storage
+  });
   for (const n of [0, 1, screen.most ?? FORTY].filter((count) => count >= (screen.fewest ?? 0))) {
     const what = `${screen.route} with ${n}`;
     const unread = await withRows(page, screen, n);
@@ -200,6 +210,7 @@ async function expectNoneOneMany(page: Page, screen: ListScreen) {
     // An empty cart asks for no menu.
     if (n > 0 || !screen.cartOf) await expect.poll(unread, { message: "control: reads that were not asked" }).toEqual([]);
     await expectLoaded(page, reads, address);
+    if (screen.opener) await openList(page, screen.opener);
     await textStill(page);
     words[n] = await wordsOf(page);
     await expectFits(page, what);

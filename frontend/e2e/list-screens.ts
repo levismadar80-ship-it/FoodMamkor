@@ -48,6 +48,8 @@ export type ListScreen = {
   row?: Record<string, unknown>;
   /** The test id of a row that has no name, only days or sums: the rows are counted by it. */
   counted?: string;
+  /** The test ids of what opens a list that starts closed, and of the list itself: Safari leaves out words with no height to show in. */
+  opener?: { press: string; shows: string };
   /** Why one row alone is shown without its name. */
   alone?: string;
   /** A business page's id goes in the address: the read that knows it. */
@@ -93,7 +95,7 @@ export const LIST_SCREENS: ListScreen[] = [
   { role: "consumer", route: "/favorites", feed: "/users/me/saved", key: "experiences", name: "title" },
   { role: "guest", route: "/cart", cartOf: NONE.slug, feed: "/producers/*/order-menu", key: "products", name: "name", most: LINES, own: { variants: () => [] } },
   { role: "guest", example: true, route: "/order/[id]", method: "POST", feed: "/product-orders/status", key: "items", name: "name", most: LINES, fewest: 1 },
-  { role: "guest", route: "/map", feed: "/producers", name: "name", own: { slug: (n) => `row-${n}` } },
+  { role: "guest", route: "/map", feed: "/producers", opener: { press: "map-sheet-handle", shows: "map-sheet-content" }, name: "name", own: { slug: (n) => `row-${n}` } },
   { role: "guest", route: "/producers?q=לחם", feed: "/producers", name: "name", own: { slug: (n) => `row-${n}` } },
   // The home page asks for its first cards only; the rest are behind the link to /producers.
   { role: "guest", route: "/?city=חיפה", feed: "/producers", name: "name", most: 24, own: { slug: (n) => `row-${n}` } },
