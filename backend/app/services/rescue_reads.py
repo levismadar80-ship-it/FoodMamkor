@@ -47,7 +47,11 @@ from app.models.models import (
     RescueReview,
     RescueTypicalItems,
 )
-from app.services.kashrut_claim_words import public_text  # MEH-2572
+from app.services.kashrut_claim_words import (  # MEH-2572
+    public_item_name,
+    public_product_description,
+    public_text,
+)
 from app.services.listing_delivery_filters import _city_matches
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import not_test_producer  # MEH-2952
@@ -368,11 +372,11 @@ def _public_row(
         "distance_km": distance,
         # MEH-4421: the single-item fields; all None for a bag. A product's own
         # photo and description stand in when the business added none.
-        "item_name": offer.item_name,
-        "item_description": offer.item_description
+        "item_name": public_item_name(producer, offer.item_name),
+        "item_description": public_text(producer, offer.item_description)  # type: ignore[arg-type]
         # Capped like item_description (≤200): products.description is Text.
         or (
-            (_item_product(offer).description or "")[:200] or None
+            (public_product_description(_item_product(offer)) or "")[:200] or None
             if _item_product(offer)
             else None
         ),

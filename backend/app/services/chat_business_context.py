@@ -47,6 +47,8 @@ from app.services.availability_validation import opening_soon  # MEH-4571
 from app.services.kashrut_claim_words import (
     faq_claims,
     kashrut_gated,
+    public_product_description,
+    public_product_name,
     public_text,
 )
 from app.services.mcp_business_out import price_span, sale_by_size
@@ -434,6 +436,8 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
     """Through ProductOut, the page's own schema, so a field the page does not
     send can never reach the chat."""
     p = ProductOut.model_validate(row)
+    p.name = public_product_name(row)  # MEH-2572
+    p.description = public_product_description(row)
     item: dict[str, Any] = {"name": p.name}
     price = _price(p)
     if price is not None:

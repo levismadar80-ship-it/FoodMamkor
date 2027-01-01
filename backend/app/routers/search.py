@@ -43,6 +43,10 @@ from app.schemas.schemas import (
     SearchMissIn,
     SearchOut,
 )
+from app.services.kashrut_claim_words import (  # MEH-2572
+    public_product_description,
+    public_product_name,
+)
 from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
 from app.services.producer_catalog import check_price_limit
@@ -271,8 +275,8 @@ def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
     return [
         ProductHit(
             id=prod.id,
-            name=prod.name,
-            description=prod.description,
+            name=public_product_name(prod),  # MEH-2572
+            description=public_product_description(prod),
             producer_id=prod.producer_id,
             producer_name=prod.producer.name if prod.producer else "",
             producer_slug=prod.producer.slug if prod.producer else None,

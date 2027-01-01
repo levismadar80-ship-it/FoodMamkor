@@ -46,6 +46,7 @@ from app.services.product_order_menu import (
     on_break_with_no_dates,
     takes_orders,
 )
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_variants import has_stock
 from app.utils.clock import utc_now
@@ -139,7 +140,7 @@ def take_due(db: Session, product: Product) -> int:
     business = str(producer.name) if producer is not None else ""
     test_cause = bool(getattr(producer, "is_test", False))
     users = db.query(User).filter(User.id.in_([uid for (uid,) in taken])).all()
-    name = str(product.name)
+    name = public_product_name(product)  # MEH-2572
     owed = 0
     for buyer in users:
         if not buyer.email or not buyer.email_verified:

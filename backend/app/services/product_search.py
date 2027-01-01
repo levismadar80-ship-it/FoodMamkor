@@ -39,6 +39,7 @@ from app.services import (
     product_sale,
     product_variants,
 )
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
@@ -326,7 +327,7 @@ def product_cards(
         cards.append(
             {
                 "id": product.id,
-                "name": product.name,
+                "name": public_product_name(product),  # MEH-2572
                 "image_url": product.image_url,
                 "price_min": product.price_min,
                 "price_max": product.price_max,
@@ -355,6 +356,18 @@ def _has_price_to_show(product: Product) -> bool:
     return bool(product.price_min) or any(
         v.in_stock and v.price_agorot is not None for v in product.variants
     )
+
+
+def _photo_product(product: Product) -> dict[str, Any]:
+    """A CardProductOut, with the name a customer may read (MEH-2572)."""
+    return {
+        "name": public_product_name(product),
+        "image_url": product.image_url,
+        "price_min": product.price_min,
+        "price_max": product.price_max,
+        "price_unit": product.price_unit,
+        "variants": product.variants,
+    }
 
 
 def card_photo_products(db: Session) -> list[dict[str, Any]]:
@@ -416,7 +429,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         ):
             picked.append(row)
     return [
-        {"producer_id": producer_id, "products": products}
+        {"producer_id": producer_id, "products": [_photo_product(p) for p in products]}
         for producer_id, products in chosen.items()
         if products
     ]

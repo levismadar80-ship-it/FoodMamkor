@@ -10,8 +10,8 @@ Touches:  nothing: pure, no DB, no I/O. Imported by the public read schema,
           so it must stay a leaf (no producer_listing, no models).
 Does NOT: change the stored text. The owner and the admin still read and edit
           it as written, and the sentence comes back by itself once a current
-          certificate is approved. Does NOT read product names or packaging
-          stamps (schemas/packaging_stamp.py has its own rule).
+          certificate is approved. Does NOT read packaging stamps
+          (schemas/packaging_stamp.py has its own rule).
 Related:  schemas/producer_out.py (_gate_kashrut_dairy, the public payload),
           services/kashrut_text_claims.py (the admin's morning line),
           services/kashrut_status.py (kashrut_current, the one rule),
@@ -19,11 +19,14 @@ Related:  schemas/producer_out.py (_gate_kashrut_dairy, the public payload),
 History:  MEH-2572 (regexes created in kashrut_text_claims, 23/12/2026);
           27/12/2026 moved here and applied to public output after ORTALIS's
           «קיימת תעודת כשרות מהדרין» was about to outlive its certificate.
+          01/01/2027 product names and descriptions too (Sapir), after four
+          products of one business said «כשר למהדרין» with no certificate.
 """
 
 from __future__ import annotations
 
 import re
+from typing import Any
 from collections.abc import Iterable
 
 # Whole words with the usual prefixes, so «כשרון» and «מוכשרת» are not claims.
@@ -157,6 +160,99 @@ def strip_kashrut_claims(text: str | None) -> str | None:
     return "".join(kept).strip() or None
 
 
+# What a product's text says as a set phrase: «כשר», «כשר למהדרין», «כשרים
+# לפסח», «לא כשר לפסח». Unlike a sentence, it can go by itself.
+_PHRASE = (
+    r"(?<![א-ת])(?:לא\s+(?=כשר[א-ת]*\s+לפסח))?[בה]?(?:כשר(?:ה|ים|ות)?|מהדרין)"
+    r"(?:\s+(?:ו?ל?מהדרין|לפסח|בד(?:[\"״”“']|'')?[ץצ]))*(?![א-ת])"
+    r"|\b(?:glatt\s+)?kosher(?:\s+for\s+passover)?\b"
+)
+_PHRASE_RE = re.compile(_PHRASE, re.IGNORECASE)
+# The phrase as a whole clause, with the comma after it («כשר למהדרין, מינימום
+# 20 סועדים»), or as the end of a heading («עמדות קינוחים כשר למהדרין: וופל»).
+_CLAUSE_PHRASE = re.compile(
+    rf"(?P<start>\A|[.!?\n]\s*)(?:{_PHRASE})\s*,\s*"
+    rf"|\s*,\s*(?:{_PHRASE})(?=\s*(?:[,.!?\n]|\Z))"
+    rf"|(?<!לא)(?<!אינו)(?<!אינה)(?<!אינם)(?<!ללא)\s+(?:{_PHRASE})(?=\s*:)",
+    re.IGNORECASE,
+)
+_NAME_SPLIT = re.compile(r"(\s+[—–-]\s+|\s*[|,·(){}\[\]]\s*)")
+_NAMELESS = "מוצר"
+
+
+def product_description(text: str | None) -> str | None:
+    """A product's description without what claims kashrut. A phrase that is a
+    clause of its own goes alone, so the facts beside it (how many diners, how
+    far it is sent) stay; any other claim goes as it does from a business's text."""
+    if not text or not CLAIM_RE.search(text):
+        return text
+    return strip_kashrut_claims(
+        _CLAUSE_PHRASE.sub(lambda m: m.group("start") or "", text)
+    )
+
+
+def product_name(name: str) -> str:
+    """A product's name without what claims kashrut: «עמדות מזון — כשר למהדרין»
+    is «עמדות מזון», and so is «עמדות מזון בהשגחת הרבנות».
+    Never empty: a product has to have a name."""
+    if not sentence_claims(name):
+        return name
+    parts = _NAME_SPLIT.split(name)
+    kept: list[str] = []
+    for part, sep in zip(parts[::2], [*parts[1::2], ""], strict=True):
+        if sentence_claims(part):
+            part = " ".join(_PHRASE_RE.sub(" ", part).split())
+            if sentence_claims(part):  # «לחם בהשגחת הרבנות» is «לחם»
+                part = re.split(_SUPERVISED, part, maxsplit=1)[0].strip()
+            if sentence_claims(part):
+                part = ""
+        if part:
+            kept += [part, sep]
+        elif kept and sep.strip() in (")", "]", "}"):
+            kept[-1] = " "  # the opening bracket goes with what it held
+    return "".join(kept[:-1] if kept and not _closes(kept[-1]) else kept).strip() or (
+        _NAMELESS
+    )
+
+
+def _closes(sep: str) -> bool:
+    return sep.strip() in (")", "]", "}")
+
+
+def public_item_name(owner: object, name: Any) -> str | None:
+    """The name of something the business sells, for a reader with its row. The
+    certificate is read only when the name claims kashrut."""
+    if not name or not sentence_claims(str(name)) or not kashrut_gated(owner):
+        return name or None
+    return product_name(str(name))
+
+
+def public_offer_name(offer: object) -> str | None:
+    """The item a rescue offer names, as a customer reads it; None for a bag.
+    The business is read only when the name claims kashrut."""
+    name = offer.item_name  # type: ignore[attr-defined]
+    if not name or not sentence_claims(name):
+        return name  # type: ignore[no-any-return]
+    return public_item_name(offer.location.producer, name)  # type: ignore[attr-defined]
+
+
+def public_product_name(product: object) -> str:
+    """The name a customer reads, for a reader that has the database row. The
+    business is read only when the name claims kashrut: no query for the rest."""
+    name = str(product.name)  # type: ignore[attr-defined]
+    if not sentence_claims(name):
+        return name
+    return public_item_name(product.producer, name) or name  # type: ignore[attr-defined]
+
+
+def public_product_description(product: object) -> str | None:
+    """The description a customer reads, for a reader that has the row."""
+    text = getattr(product, "description", None)
+    if not text or not CLAIM_RE.search(text):
+        return text
+    return product_description(text) if kashrut_gated(product.producer) else text  # type: ignore[attr-defined]
+
+
 def faq_claims(question: str, answer: str) -> bool:
     """«אתם כשרים?» «כן» is a claim though the answer has no such word;
     «לצערנו לא» and «אנחנו לא כשרים» are not."""
@@ -182,6 +278,11 @@ def hide_kashrut_claims(out: object) -> None:
     for name in _TEXT_FIELDS:
         if hasattr(out, name):
             setattr(out, name, strip_kashrut_claims(getattr(out, name)))
+    if getattr(out, "top_product_name", None):
+        out.top_product_name = product_name(out.top_product_name)  # type: ignore[attr-defined]
+    for product in getattr(out, "products", ()):
+        product.name = product_name(product.name)
+        product.description = product_description(product.description)
     if hasattr(out, "posts"):
         out.posts = [p for p in out.posts if not text_claims(p.body)]
     if hasattr(out, "faqs"):
