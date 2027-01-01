@@ -124,6 +124,7 @@ def test_a_catalog_that_is_all_delivery_returns_no_products(client, db, monkeypa
     assert r.json() == {
         "rows": [],
         "delivery": [{"name": "משלוח לגדרה", "fee": "35", "pickup": False, "cities": ["גדרה"]}],
+        "rows_capped": False,
     }
 
 
