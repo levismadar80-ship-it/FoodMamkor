@@ -89,7 +89,7 @@ describe("the price page's sentences the assistant answers from", () => {
   });
 
   it("types no price: every amount is a name the backend fills in", () => {
-    for (const l of lines) expect(`${l.text} ${l.with_bags ?? ""}`, l.key).not.toMatch(/\d+(\.\d+)?\s*(%|₪)/);
+    for (const l of lines) expect(`${l.text} ${l.with_bags ?? ""}`, l.key).not.toMatch(/\d *[%₪]/);
   });
 
   it("leaves the worked examples out and keeps the rule beside them", () => {
@@ -98,7 +98,9 @@ describe("the price page's sentences the assistant answers from", () => {
   });
 
   it("names a surprise bag only in the words for open bags", () => {
-    for (const l of lines) if (!l.flag) expect(l.text, l.key).not.toMatch(/סל(י)? הפתעה/);
+    const always = lines.filter((l) => !l.flag);
+    expect(always.length).toBeGreaterThan(5);
+    for (const l of always) expect(l.text, l.key).not.toMatch(/סלי? הפתעה/);
     expect(at("unpaid_body").with_bags).toMatch(/סל הפתעה/);
   });
 });
