@@ -34,7 +34,7 @@ import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
-import { CaretDown, CaretLeft, CaretUp, Check } from "@phosphor-icons/react";
+import { CaretDown, CaretLeft, CaretUp, Check, Sparkle } from "@phosphor-icons/react";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
@@ -254,7 +254,7 @@ function QuestionRow({ id, t, question, expanded, onToggle, onDismiss }) {
             <span className="text-xs text-fg-muted">{t(`items.${id}.hint`)}</span>
             <span className="text-xs text-text">{t(`why.${id}`)}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Button variant="outlined" size="sm" onClick={() => openOwnerAssistant(`q_${id}`)}>
+              <Button variant="outlined" size="sm" leadingIcon={<Sparkle size={16} aria-hidden="true" />} onClick={() => openOwnerAssistant(`q_${id}`)}>
                 {t("ask_assistant")}
               </Button>
               <Link

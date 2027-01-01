@@ -17,7 +17,10 @@ const { push, toast, menuRead, track } = vi.hoisted(() => ({
   toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() },
   menuRead: vi.fn(),
 }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push }),
+  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+}));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));

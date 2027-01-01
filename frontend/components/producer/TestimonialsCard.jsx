@@ -17,7 +17,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Quotes } from "@phosphor-icons/react";
+import { Quotes, Camera } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
@@ -145,6 +145,7 @@ export default function TestimonialsCard() {
         <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-surface">
           <input type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={handleFile} disabled={busy} data-testid="testimonials-input" />
           <span className={`${buttonLook("primary", "sm")} cursor-pointer whitespace-nowrap`}>
+            <Camera size={16} aria-hidden="true" />
             {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
           </span>
         </label>

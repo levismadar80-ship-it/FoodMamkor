@@ -14,6 +14,7 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -52,7 +53,7 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
       </ul>
       <ActionRow>
         {canAdd && (
-          <Button type="button" variant="outlined" size="sm" onClick={() => {
+          <Button type="button" variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => {
             set(deliveryDraftPatch(catalogDraft(plan), form, suggest));
             setState("added");
           }}>
