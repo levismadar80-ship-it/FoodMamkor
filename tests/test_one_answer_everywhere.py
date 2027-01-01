@@ -25,6 +25,9 @@ from app.services import (
     product_sale,
 )
 from app.services.listing_extra_filters import price_condition
+from app.schemas.product_order_buy import OrderQuoteIn
+from app.services.product_order_create import order_lines
+from app.services.product_order_menu_view import menu_product
 from app.utils.clock import ISRAEL_TZ, israel_today
 from tests.conftest import make_producer
 from tests.test_product_price_order import _decimal, _stored
@@ -44,10 +47,30 @@ def _amount(text):
     return round(float(found[0].replace(",", "")) * 100) if found else None
 
 
-def _charged(product):
-    """The lowest price an order of it is charged now, over the sizes in stock."""
-    sizes = [v for v in product.variants if v.in_stock] or product.variants or [None]
-    return min(product_sale.unit_now(product, size)[0] for size in sizes)
+def _charged(db, product):
+    """The lowest price an order of it is charged now, over the sizes in stock.
+    `order_lines` prices the quote in the cart and the order itself."""
+    sizes = [v for v in product.variants if v.in_stock]
+    if product.variants and not sizes:  # every size is out: no order to price
+        return min(product_sale.unit_now(product, v)[0] for v in product.variants)
+    return min(
+        order_lines(
+            db,
+            OrderQuoteIn(
+                producer_id=product.producer_id,
+                items=[
+                    {
+                        "product_id": product.id,
+                        "variant_id": size.id if size else None,
+                        "qty": 1,
+                    }
+                ],
+                fulfilment="pickup",
+            ),
+            alcohol_licensed=False,
+        )[0].unit_price_agorot
+        for size in sizes or [None]
+    )
 
 
 @_cases("product_compare_price_cases.json")
@@ -74,7 +97,19 @@ def test_the_price_in_every_place(db, case):
         "the MCP server": round(outside["min"] * 100) if outside else None,
     }
     if want is not None and "price_max" not in case:  # a range is settled at weighing
-        told["an order"] = _charged(product)
+        told["an order and its quote"] = _charged(db, product)
+        menu = menu_product(product)
+        on_menu = [v for v in menu["variants"] if v["in_stock"]] or menu["variants"]
+        told["the cart"] = min(
+            (size["price_agorot"] for size in on_menu),
+            default=menu["price_min_agorot"],
+        )
+        # The unit, the price before the sale and its last day go with it.
+        assert menu["price_unit"] == outside["unit"] == shown.price_unit
+        on_page = shown.sale.model_dump() if shown.sale else None
+        assert {
+            key: (menu["sale"] or {}).get(key) for key in ("regular_agorot", "ends_at")
+        } == {key: (on_page or {}).get(key) for key in ("regular_agorot", "ends_at")}
     sizes = mcp_business_out.product_extra(shown)["variants"]
     if sizes and all(size["price_ils"] for size in sizes):
         on_offer = [size for size in sizes if size["in_stock"]] or sizes
@@ -179,10 +214,12 @@ def test_a_business_that_stopped_delivering_delivers_nowhere(client, db):
     assert [a.city for a in ProducerOwnerOut.model_validate(producer).delivery_areas]
 
 
+@pytest.mark.parametrize("sizes", [[(100, False)], [(10, False), (20, False)]])
 @pytest.mark.parametrize("takes_orders", [True, False])
-def test_a_product_out_of_stock_in_every_place(db, monkeypatch, takes_orders):
-    """«אזל» is said only where the order menu says it."""
-    product = _stored(db, sizes=[(10, False), (20, False)], price_min=10)
+def test_a_product_out_of_stock_in_every_place(db, monkeypatch, takes_orders, sizes):
+    """«אזל» is said only where the order menu says it, with one size or many."""
+    product = _stored(db, sizes=sizes, price_min=10)
+    assert menu_product(product)["in_stock"] is False
     producer = product.producer
     monkeypatch.setattr(product_order_menu, "product_orders_enabled", lambda: True)
     monkeypatch.setattr(

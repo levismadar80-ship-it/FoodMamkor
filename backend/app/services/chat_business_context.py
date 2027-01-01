@@ -13,7 +13,7 @@ Does NOT: call the model or phrase anything (routers/chat.py does), run the
           The whitelist is the code below; a field not named here stays out.
 Related:  services/producer_detail.py producer_by_id_for_viewer (the same "is a public business"
           rule, services/producer_listing.is_business); frontend/lib/hours.js
-          parseHours (the grammar ported in _parse_hours).
+          parseHours (the grammar ported in store_hours.py).
 History:  MEH-3481 (creation); MEH-3489 (the business page the chat
           was opened from: by_id, find(page_producer_id)); MEH-3505 (all
           products, not the first 60); MEH-3510 (zones, next delivery, groups,
@@ -24,7 +24,7 @@ History:  MEH-3481 (creation); MEH-3489 (the business page the chat
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -55,6 +55,7 @@ from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
 from app.services.product_search import mark_sold_out
 from app.services.store_condition import visits_by_arrangement
+from app.services.store_hours import next_opening, open_now
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -164,130 +165,7 @@ def find(
     return None
 
 
-# ---------- opening hours (port of frontend/lib/hours.js parseHours) ----------
-
-_DAYS_EN = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
-_RANGE = r"\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}"
-# English exactly as hours.js ENTRY_RE: two-digit HH:MM-HH:MM, no spaces.
-_EN_RANGE = r"\d{2}:\d{2}-\d{2}:\d{2}"
-_EN_ENTRY = re.compile(
-    rf"^([A-Za-z]+)(?:-([A-Za-z]+))?\s+({_EN_RANGE}(?:\s+{_EN_RANGE})*)$"
-)
-_HE_LETTERS = "אבגדהוש"
-_HE_DAY = rf"([{_HE_LETTERS}])['׳’]?"
-_HE_ENTRY = re.compile(
-    rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?\s+({_RANGE}(?:\s+{_RANGE})*)$"
-)
-# A day or a span with no hours: «ג', ה'» before «ו' 07:00-13:00».
-_HE_DAYS_ONLY = re.compile(rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?$")
-_RANGE_PARTS = re.compile(r"(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})")
-_HEBREW = re.compile(r"[א-ת]")
-Hours = dict[int, list[tuple[int, int]]]  # weekday (Sun=0) → [(open, close) minutes]
-
-
-def _ranges(text: str) -> list[tuple[int, int]] | None:
-    out = []
-    for oh, om, ch, cm in _RANGE_PARTS.findall(text):
-        o, c = int(oh) * 60 + int(om), int(ch) * 60 + int(cm)
-        if int(om) >= 60 or int(cm) >= 60 or c > 24 * 60 or c <= o:
-            return None  # an overnight or malformed range: not a fact we can state
-        out.append((o, c))
-    return out
-
-
-def _he_entry(entry: str) -> tuple[int, int, str] | None:
-    m = _HE_ENTRY.match(entry)
-    if not m:
-        return None
-    start = _HE_LETTERS.index(m.group(1))
-    end = _HE_LETTERS.index(m.group(2)) if m.group(2) else start
-    return start, end, m.group(3)
-
-
-def _en_entry(entry: str) -> tuple[int, int, str] | None:
-    m = _EN_ENTRY.match(entry)
-    if not m:
-        return None
-    first, last = m.group(1).lower(), (m.group(2) or m.group(1)).lower()
-    if first not in _DAYS_EN or last not in _DAYS_EN:
-        return None
-    return _DAYS_EN.index(first), _DAYS_EN.index(last), m.group(3)
-
-
-def _parse_hours(raw: str | None) -> Hours | None:
-    """One unreadable group («Fri 8:00-13:00», «Thu-Sun …») → we do not know. The
-    page says «closed today» only when it read the whole week (hours.js
-    readsWholeWeek), so a day left out here may not count as closed either."""
-    if not raw:
-        return None
-    read = _he_entry if _HEBREW.search(raw) else _en_entry
-    hours: Hours = {}
-    waiting: list[str] = []  # days written before the hours they share
-    for entry in (e.strip() for e in raw.split(",") if e.strip()):
-        if read is _he_entry and _HE_DAYS_ONLY.match(entry):
-            waiting.append(entry)
-            continue
-        own = read(entry)
-        ranges = _ranges(own[2]) if own else None
-        if own is None or ranges is None:
-            return None
-        group = [own, *(read(f"{days} {own[2]}") for days in waiting)]
-        for parsed in group:
-            if parsed is None or parsed[1] < parsed[0]:
-                return None
-            for day in range(parsed[0], parsed[1] + 1):
-                hours[day] = ranges
-        waiting = []
-    return None if waiting else hours or None
-
-
-def open_now(raw: str | None, now: datetime) -> bool | None:
-    """True / False when the hours are readable; None when they are not."""
-    hours = _parse_hours(raw)
-    if hours is None:
-        return None
-    weekday = (now.weekday() + 1) % 7  # Python Mon=0 → Sun=0
-    minute = now.hour * 60 + now.minute
-    return any(o <= minute < c for o, c in hours.get(weekday, []))
-
-
-_DAY_NAMES_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
-
-
-def next_opening(
-    raw: str | None, now: datetime, closed: frozenset[date] = frozenset()
-) -> str | None:
-    """MEH-3504: the next opening from now, e.g. «ראשון 07:00» (or «היום 07:00»),
-    computed here so the model never works out the week itself. None when the
-    hours cannot be read, or when the business is open now. `closed` are the
-    dates the owner marked closed (MEH-4821): none of them opens."""
-    hours = _parse_hours(raw)
-    if hours is None:
-        return None
-    today = (now.weekday() + 1) % 7  # Python Mon=0 → Sun=0
-    minute = now.hour * 60 + now.minute
-    if now.date() not in closed and any(
-        o <= minute < c for o, c in hours.get(today, [])
-    ):
-        return None
-    # Two weeks: a shop open one day a week whose next day is marked closed.
-    for ahead in range(14):
-        date_then = now.date() + timedelta(days=ahead)
-        if date_then in closed:
-            continue
-        day = (today + ahead) % 7
-        starts = [o for o, _ in hours.get(day, []) if ahead > 0 or o > minute]
-        if starts:
-            o = min(starts)
-            when = (
-                "היום" if ahead == 0 else ("מחר" if ahead == 1 else _DAY_NAMES_HE[day])
-            )
-            if ahead == 7:
-                when += " הבא"  # same weekday as today, a week on
-            elif ahead > 7:
-                when += f" {date_then.day}.{date_then.month}"
-            return f"{when} {o // 60:02d}:{o % 60:02d}"
-    return None
+# ---------- opening hours (read in store_hours.py) ----------
 
 
 def shop_closed_dates(producer: Any) -> frozenset[date]:

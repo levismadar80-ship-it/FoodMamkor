@@ -33,7 +33,7 @@
       ],
       "why": "The weekly hours do not know of a vacation, a date marked closed, an opening day or visits by arrangement.",
       "site": "storeOpenStatus(producer, now) from lib/store-open-status.js for open or closed; resolveStoreHours() from lib/hours.js for the week's text.",
-      "server": "open_now() and next_opening() in services/chat_business_context.py, with closed_days() from services/product_order_menu.py."
+      "server": "open_now() and next_opening() in services/store_hours.py, with closed_days() from services/product_order_menu.py."
     },
     {
       "id": "order-hours",

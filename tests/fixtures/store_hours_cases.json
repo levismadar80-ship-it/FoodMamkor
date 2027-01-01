@@ -1,0 +1,27 @@
+{
+  "about": "The shop's hours as the owner typed them, and what the map line (frontend/lib/store-open-status.js) and the assistant (backend/app/services/store_hours.py) say at a moment. day 0 = Sunday, Israel time. unknown = no line on the site, no answer from the server. next = [days ahead, time], asked only when closed. Read by tests/test_store_hours.py and frontend/__tests__/StoreHoursShared.test.js.",
+  "cases": [
+    {"name": "one readable day", "text": "Sun 08:00-12:00", "day": 0, "time": "11:00", "state": "open"},
+    {"name": "a group in words, inside hours that were read", "text": "Sun 08:00-12:00, Fri by phone", "day": 0, "time": "11:00", "state": "open"},
+    {"name": "a group in words, outside them", "text": "Sun 08:00-12:00, Fri by phone", "day": 0, "time": "13:00", "state": "unknown"},
+    {"name": "a group in words, on its own day", "text": "Sun 08:00-12:00, Fri by phone", "day": 5, "time": "10:00", "state": "unknown"},
+    {"name": "an hour of one digit", "text": "Sun 08:00-12:00, Fri 8:00-12:00", "day": 5, "time": "08:30", "state": "open"},
+    {"name": "a one-digit hour is the next opening", "text": "Sun 08:00-12:00, Fri 8:00-12:00", "day": 4, "time": "15:00", "state": "closed", "next": [1, "08:00"]},
+    {"name": "another day runs past midnight", "text": "Sun 08:00-12:00, Mon 20:00-02:00", "day": 0, "time": "11:00", "state": "open"},
+    {"name": "past midnight, before it", "text": "Mon 20:00-02:00", "day": 1, "time": "21:00", "state": "open"},
+    {"name": "past midnight, after it", "text": "Mon 20:00-02:00", "day": 2, "time": "01:30", "state": "open"},
+    {"name": "past midnight, over", "text": "Mon 20:00-02:00", "day": 2, "time": "02:00", "state": "closed", "next": [6, "20:00"]},
+    {"name": "Saturday night runs into Sunday", "text": "Sat 20:00-02:00", "day": 0, "time": "01:00", "state": "open"},
+    {"name": "until midnight", "text": "Sun 18:00-00:00", "day": 0, "time": "23:59", "state": "open"},
+    {"name": "two shifts in two groups, the first", "text": "א' 08:00-12:00, א' 14:00-17:00", "day": 0, "time": "11:00", "state": "open"},
+    {"name": "two shifts in two groups, between them", "text": "א' 08:00-12:00, א' 14:00-17:00", "day": 0, "time": "13:00", "state": "closed", "next": [0, "14:00"]},
+    {"name": "two shifts in two groups, the second", "text": "Sun 08:00-12:00, Sun 14:00-17:00", "day": 0, "time": "15:00", "state": "open"},
+    {"name": "a later group that overlaps corrects the day", "text": "Sun-Thu 09:00-17:00, Tue 09:00-13:00", "day": 2, "time": "15:00", "state": "closed", "next": [1, "09:00"]},
+    {"name": "the other days keep theirs", "text": "Sun-Thu 09:00-17:00, Tue 09:00-13:00", "day": 3, "time": "15:00", "state": "open"},
+    {"name": "Hebrew with a day in words", "text": "א'-ה' 9:00-17:00, ו' בתיאום", "day": 0, "time": "10:00", "state": "unknown"},
+    {"name": "a span that crosses Saturday", "text": "Thu-Sun 09:00-12:00", "day": 0, "time": "10:00", "state": "unknown"},
+    {"name": "its first day is sure", "text": "Thu-Sun 09:00-12:00", "day": 4, "time": "10:00", "state": "open"},
+    {"name": "not a time", "text": "Sun 25:00-26:00", "day": 0, "time": "10:00", "state": "unknown"},
+    {"name": "words only", "text": "בתיאום מראש", "day": 0, "time": "10:00", "state": "unknown"}
+  ]
+}
