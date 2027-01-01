@@ -60,7 +60,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
       if (items.length > 0) focusNext("site-pick"); // the button that was pressed is gone
       if (items.length === 0) setNote(NOTES[/** @type {keyof typeof NOTES} */ (data?.status)] ?? "from_site_unread");
     } catch (/** @type {any} */ err) {
-      // Not the site's fault. The limiter's 429 carries no `detail` to show.
+      // Not the site's fault. This card has its own words for the limiter's 429.
       setError(errorKind(err) === "rate_limit" ? t("from_site_limit") : detailToMessage(err.response?.data?.detail) || t("from_site_error"));
     } finally {
       setReading(false);

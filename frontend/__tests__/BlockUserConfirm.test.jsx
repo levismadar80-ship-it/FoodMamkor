@@ -44,16 +44,16 @@ describe("BlockUserConfirm (MEH-3375)", () => {
 
   it("a user with no live business: the plain sentence, no bookings line", async () => {
     renderWith({ business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 });
-    expect(await screen.findByText(/לא תהיה אפשרות להתחבר לחשבון/)).toBeTruthy();
+    expect(await screen.findByText(/לא תהיה אפשרות להיכנס לחשבון/)).toBeTruthy();
     expect(screen.queryByTestId("block-confirm-bookings")).toBeNull();
-    expect(screen.queryByText(/«הפעל»/)).toBeNull();
+    expect(screen.queryByText(/"הפעל"/)).toBeNull();
   });
 
   it("a business with no open bookings", async () => {
     renderWith({ business_name: "מאפיית הגליל", open_bookings: 0, own_orders: 0, own_repeats: 0 });
-    expect(await screen.findByText(/בית העסק «מאפיית הגליל» יוסתר מהאתר/)).toBeTruthy();
+    expect(await screen.findByText(/בית העסק "מאפיית הגליל" יוסתר מהאתר/)).toBeTruthy();
     expect(screen.getByTestId("block-confirm-bookings").textContent).toBe("אין בו הזמנות פתוחות.");
-    expect(screen.getByText(/«הפעל»/)).toBeTruthy();
+    expect(screen.getByText(/"הפעל"/)).toBeTruthy();
   });
 
   it("one open booking", async () => {
@@ -110,7 +110,7 @@ describe("BlockUserConfirm (MEH-3375)", () => {
 
   it("no open orders: no tick to offer, and the block cancels nothing", async () => {
     const { onConfirm } = renderWith(own(0));
-    await screen.findByText(/לא תהיה אפשרות להתחבר לחשבון/);
+    await screen.findByText(/לא תהיה אפשרות להיכנס לחשבון/);
     expect(screen.queryByTestId("block-cancel-orders")).toBeNull();
     expect(screen.queryByTestId("block-confirm-repeats")).toBeNull();
     fireEvent.click(submit());

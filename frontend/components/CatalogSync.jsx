@@ -354,7 +354,7 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       <p className="text-sm text-fg-muted">{t("how")}</p>
       <p className="text-sm text-fg-muted">{t("columns")}</p>
-      <Pressable type="button" onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template"
+      <Pressable type="button" tapArea onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template"
         className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
         {t("template")}
       </Pressable>

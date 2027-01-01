@@ -134,7 +134,8 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<{ list: () => Loc[
 
 const card = (page: Page) => page.getByTestId("accordion-locations");
 const editor = (page: Page) => page.getByTestId("locations-editor");
-const rowsOf = (page: Page) => editor(page).getByRole("button", { name: "מחקו מיקום" });
+// Each row ends in its ⋮, which holds the delete (Sapir 29/12/2026).
+const rowsOf = (page: Page) => editor(page).getByRole("button", { name: /^אפשרויות עבור/ });
 const primaryBadges = (page: Page) => editor(page).getByText("ראשי", { exact: true });
 const setPrimaryBtns = (page: Page) => editor(page).getByRole("button", { name: "קבעו כראשי" });
 const addBtn = (page: Page) => page.getByTestId("locations-add");
@@ -412,6 +413,7 @@ test.describe("locations editor — the same-town label rule", () => {
     await stubEdit(page, { locations: [loc({ id: 1, is_primary: true, label: "החנות" }), loc({ id: 2, kind: "pickup", city: "עכו", label: "הדוכן" })], deleteFails: { status: 500, detail: null } });
     await openLocations(page);
     await rowsOf(page).nth(1).click();
+    await page.getByRole("menuitem", { name: "מחקו מיקום" }).click();
     await page.getByTestId("ask-first-confirm").click();
     await expect(page.getByText("לא הצלחנו למחוק את המיקום. נסו שוב.")).toBeVisible();
     await expect(formError(page)).toHaveCount(0);

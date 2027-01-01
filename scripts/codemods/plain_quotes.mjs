@@ -2,7 +2,7 @@
  * Module:   plain_quotes (JavaScript half)
  * Purpose:  «…» becomes plain " in the frontend's string literals and JSX text;
  *           with --check, only lists the places as file:line.
- * Does NOT: touch comments, regexes, test titles (a title names a screenshot
+ * Does NOT: touch comments, a screen's own regexes, test titles (a title names a screenshot
  *           and a CI shard), or lists of punctuation marks.
  * Related:  scripts/codemods/plain_quotes.py (the entry point; run that one).
  * History:  MEH-4467 (creation).
@@ -56,11 +56,20 @@ for (const file of files) {
       const from = node.kind === K.JsxText ? node.pos : node.getStart(tree);
       const raw = source.slice(from, node.end);
       const alone = node.kind === K.StringLiteral && /^.[«»].$/.test(raw);
-      if (/[«»]/.test(raw) && !alone && !isTitle(node)) {
-        // An attribute (title="…") has no escapes: write the entity.
-        const inAttribute = node.kind === K.StringLiteral && ts.isJsxAttribute(node.parent);
-        edits.push([from, node.end, inAttribute ? raw.replace(/[«»]/g, "&quot;") : fixed(raw, node.kind)]);
+      if (/[«»]/.test(raw) && !alone && !isTitle(node) && !/^.(vitest|pytest):/.test(raw)) {
+        // An attribute (title="…") has no escapes, and ESLint wants the entity in JSX text.
+        const entity = node.kind === K.JsxText || (node.kind === K.StringLiteral && ts.isJsxAttribute(node.parent));
+        edits.push([from, node.end, entity ? raw.replace(/[«»]/g, "&quot;") : fixed(raw, node.kind)]);
         found.push(`${file}:${tree.getLineAndCharacterOfPosition(from).line + 1}`);
+      }
+    }
+    // A test's regex looks for the text on the screen, so it moves with it.
+    if (!check && node.kind === K.RegularExpressionLiteral && /[«»]/.test(node.getText(tree))) {
+      const raw = node.getText(tree);
+      const plain = raw.replace(/\[(?:\\.|[^\]\\])*\]/g, (set) => (set.includes('"') ? set.replace(/[«»]/g, "") : set.replace(/[«»]/, '"').replace(/[«»]/g, "")));
+      if (file.startsWith("frontend/__tests__/") || file.startsWith("frontend/e2e/")) {
+        edits.push([node.getStart(tree), node.end, plain.replace(/[«»]/g, '"')]);
+        found.push(`${file}:${tree.getLineAndCharacterOfPosition(node.pos).line + 1}`);
       }
     }
     ts.forEachChild(node, visit);

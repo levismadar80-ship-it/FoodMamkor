@@ -29,7 +29,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CaretDown: () => <span />,
   ArrowRight: () => <span />,
 }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })), post: vi.fn() } }));
 
 import Footer from "@/components/Footer";

@@ -46,7 +46,7 @@ def test_the_paid_bookings_that_stop_without_an_approval_name_every_tool():
     text = PRICING["nochoice"]
     assert "יפסיק לקבל עבורו הזמנות חדשות בתשלום" in text
     assert set(BOOKING_WORDS) == set(capabilities.PAID_TOOL_ROUTES)
-    listed = text[text.index("\"הזמנות בתשלום\" בסעיף זה") :]
+    listed = text[text.index("«הזמנות בתשלום» בסעיף זה") :]
     assert [t for t, words in BOOKING_WORDS.items() if words not in listed] == []
 
 

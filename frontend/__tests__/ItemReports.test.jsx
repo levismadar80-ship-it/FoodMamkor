@@ -29,7 +29,7 @@ vi.mock("next-intl", () => {
     "report.trigger_recipe": "דיווח על המתכון",
     "report.trigger_group_buy": "דיווח על קבוצת הרכישה",
     "report.submit": "שלחו דיווח",
-    "report.cancel": "ביטול",
+    "modals.report_info.close": "סגרו",
     "report.success_title": "תודה על הדיווח",
     "recipes.card.eyebrow": "מתכון",
     "home.whats_on.type.event": "אירוע",

@@ -92,7 +92,7 @@ describe("the location dialog remembers the city itself", () => {
 
   it("closing without a pick saves nothing", () => {
     show(<LocationModal open onClose={() => {}} onSelectCity={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: he.modals.location.skip }));
+    fireEvent.click(screen.getByRole("button", { name: he.modals.location.close_aria }));
     expect(readUserCity()).toBeNull();
   });
 });

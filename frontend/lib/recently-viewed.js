@@ -38,7 +38,7 @@ export function recentLayout(count) {
 export function recentPrepaintScript(min, max) {
   return `(function(s){try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"[]"),t=Date.now()-${TTL_MS};` +
     'var n=Array.isArray(a)?a.filter(function(e){return e&&typeof e==="object"&&e.viewedAt>t}).length:0;' +
-    `if(n>=${min}&&n<=${max})s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)`;
+    `if(n>=${min}&&n<=${max})s.hidden=false}catch(e){/*storage refused or garbled: the row stays hidden*/}})(document.currentScript.previousElementSibling)`;
 }
 
 /**
@@ -49,6 +49,7 @@ function hasStorage() {
   try {
     return typeof window !== "undefined" && !!window.localStorage;
   } catch {
+    // reading window.localStorage throws where storage is refused before lib/storage-fallback.js runs
     return false;
   }
 }
@@ -77,6 +78,7 @@ function readRaw() {
     }
     return parsed;
   } catch {
+    // unreadable or garbled list: nothing recently viewed
     return [];
   }
 }

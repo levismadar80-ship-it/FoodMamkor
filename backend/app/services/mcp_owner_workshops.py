@@ -27,9 +27,11 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.allergens import ALLERGEN_CODES
 from app.models import Experience
 from app.services.experience_writes import (
     _NON_CONTENT_FIELDS,
+    _REVIEWED_FIELDS,
     people_cancelled_by,
     submit_experience_for,
     update_experience_row,
@@ -69,6 +71,8 @@ _EDITABLE = (
     "price_per_person",
     "price_on_request",
     "requirements",
+    "included",
+    "allergens",
     "recurring_schedule",
     "sessions",
     "registration_method",
@@ -84,6 +88,8 @@ _EMPTYABLE = (
     "min_participants",
     "price_per_person",
     "requirements",
+    "included",
+    "allergens",
     "recurring_schedule",
     "registration_url",
 )
@@ -106,6 +112,8 @@ _SHOWN = (
     "price_per_person",
     "price_on_request",
     "requirements",
+    "included",
+    "allergens",
     "is_recurring",
     "recurring_schedule",
     "registration_method",
@@ -187,15 +195,18 @@ def _workshop_input(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[st
 
 
 def _review_note(ex: Experience, changes: dict[str, Any]) -> str | None:
-    content = [k for k in changes if k not in _NON_CONTENT_FIELDS]
-    if not content or ex.status not in ("approved", "changes_requested", "rejected"):
-        return None
     if ex.status == "approved":
+        # The save's own list: a price or an allergen does not take a page down.
+        if not any(k in _REVIEWED_FIELDS for k in changes):
+            return None
         return (
             "This changes the workshop's text or details, so Mehamakor checks "
             "it again. If the automatic check approves it, it stays on the "
             "site; otherwise it is off the site until Mehamakor approves it."
         )
+    content = [k for k in changes if k not in _NON_CONTENT_FIELDS]
+    if not content or ex.status not in ("changes_requested", "rejected"):
+        return None
     return "This sends the workshop back to Mehamakor for review."
 
 
@@ -384,6 +395,12 @@ _FIELD_SCHEMAS: dict[str, Any] = {
     "price_per_person": {"type": "number", "minimum": 0, "maximum": 100000},
     "price_on_request": {"type": "boolean"},
     "requirements": {"type": "string", "maxLength": 1000},
+    "included": {"type": "string", "maxLength": 1000},
+    "allergens": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {"type": "string", "enum": list(ALLERGEN_CODES)},
+    },
     "recurring_schedule": {"type": "string", "maxLength": 300},
     "sessions": {
         "type": "array",

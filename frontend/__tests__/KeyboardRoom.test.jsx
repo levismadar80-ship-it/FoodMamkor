@@ -5,9 +5,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { act, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import he from "@/messages/he.json";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
 /** @type {EventTarget & Record<string, number>} */
@@ -48,7 +51,7 @@ describe("a window while the phone's keyboard is open", () => {
   });
 
   it("leaves a button where the finger found it", () => {
-    render(<Dialog open onClose={() => {}} label="x"><button type="button">שליחה</button></Dialog>);
+    render(<NextIntlClientProvider locale="he" messages={he}><Dialog open onClose={() => {}} label="x"><Button>שליחה</Button></Dialog></NextIntlClientProvider>);
     const button = Object.assign(screen.getByRole("button"), { scrollIntoView: vi.fn() });
     set({ height: 352 });
     act(() => button.focus());

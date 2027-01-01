@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	app/[locale]/producer/dashboard/group-buys/page	look	2	passed	2026-12-31	cd546ac8dbc95f2207555ceacd6ef35cb13a45fa	project-files:hidden-issues-3112/next3/fixes-390.jpg		Chromium, 390 ו-1280, הענף next-3 בנוי מקומית, נתוני staging בקריאה בלבד. כפתור השליחה ברוחב מלא בטלפון, תוקן כאן

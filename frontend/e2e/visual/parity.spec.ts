@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
+import { borrowProducerId } from "../_borrow-producer";
 import { openInfoRow } from "../_info-rows";
 // MEH-1727: the font gate's decision lives in one place, shared with its
 // self-test, so the tested logic and the live logic cannot drift apart.
@@ -1180,18 +1181,9 @@ test.describe("Visual parity — MEH-991", () => {
     // ONLY to satisfy two backend gates on the way to the page — the rendered
     // content is always the fixture, so a newly approved business can't move
     // this baseline. `page.request` bypasses page.route (separate context), so
-    // this call hits live staging, not the mock. Same graceful skip-on-empty as
-    // the pre-1497 spec (an empty staging DB is a data problem, not a
-    // regression).
-    const listRes = await page.request.get("/api/producers", {
-      params: { limit: 1 },
-    });
-    const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-    const borrowedId = Array.isArray(list) && list[0]?.id;
-    if (!borrowedId) {
-      test.skip(true, "No producer on staging to borrow an id from");
-      return;
-    }
+    // this call hits live staging, not the mock. A list that
+    // could not be read fails the test (_borrow-producer.ts).
+    const borrowedId = await borrowProducerId(page.request);
 
     // Navigate to the /producer/[id] route with the borrowed real id — NOT via
     // a /producers card and NOT to /[slug]. Two reasons this exact path is
@@ -1259,13 +1251,7 @@ test.describe("Visual parity — MEH-991", () => {
     await page.route(PRODUCER_DETAIL_RE, async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: MINIMAL_FIXTURE });
     });
-    const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
-    const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-    const borrowedId = Array.isArray(list) && list[0]?.id;
-    if (!borrowedId) {
-      test.skip(true, "No producer on staging to borrow an id from");
-      return;
-    }
+    const borrowedId = await borrowProducerId(page.request);
     await page.goto(`/producer/${borrowedId}?preview=1`);
     await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
     await settle(page);
@@ -1285,13 +1271,7 @@ test.describe("Visual parity — MEH-991", () => {
     await page.route(PRODUCER_DETAIL_RE, async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: MINIMAL_FIXTURE });
     });
-    const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
-    const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-    const borrowedId = Array.isArray(list) && list[0]?.id;
-    if (!borrowedId) {
-      test.skip(true, "No producer on staging to borrow an id from");
-      return;
-    }
+    const borrowedId = await borrowProducerId(page.request);
     await page.goto(`/producer/${borrowedId}?preview=1`);
     await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
     // The visible ContactCard is the desktop sidebar instance (the inline card
@@ -1318,13 +1298,7 @@ test.describe("Visual parity — MEH-991", () => {
         body: TWO_CHANNEL_FIXTURE,
       });
     });
-    const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
-    const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-    const borrowedId = Array.isArray(list) && list[0]?.id;
-    if (!borrowedId) {
-      test.skip(true, "No producer on staging to borrow an id from");
-      return;
-    }
+    const borrowedId = await borrowProducerId(page.request);
     await page.goto(`/producer/${borrowedId}?preview=1`);
     await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
     // Two channels => circles, so the phone is reached by its own channel
@@ -1347,13 +1321,7 @@ test.describe("Visual parity — MEH-991", () => {
     await page.route(PRODUCER_DETAIL_RE, async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: PRODUCER_FIXTURE });
     });
-    const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
-    const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-    const borrowedId = Array.isArray(list) && list[0]?.id;
-    if (!borrowedId) {
-      test.skip(true, "No producer on staging to borrow an id from");
-      return;
-    }
+    const borrowedId = await borrowProducerId(page.request);
     await page.goto(`/producer/${borrowedId}?preview=1`);
     await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
     // MEH-3460 (20/11): «שאלות נפוצות» is its own section lower on the page,
@@ -1386,13 +1354,7 @@ test.describe("Visual parity — MEH-991", () => {
       await page.route(PRODUCER_DETAIL_RE, async (route) => {
         await route.fulfill({ status: 200, contentType: "application/json", body: fixture });
       });
-      const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
-      const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-      const borrowedId = Array.isArray(list) && list[0]?.id;
-      if (!borrowedId) {
-        test.skip(true, "No producer on staging to borrow an id from");
-        return;
-      }
+      const borrowedId = await borrowProducerId(page.request);
       await page.goto(`/producer/${borrowedId}?preview=1`);
       const hours = page.locator('[data-testid="producer-hours"]');
       // The fixture reaches the page through the CLIENT re-fetch, so wait for

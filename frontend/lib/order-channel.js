@@ -42,6 +42,7 @@ export function channelFromReferrer(referrer) {
   try {
     host = new URL(referrer).hostname.toLowerCase();
   } catch {
+    // a referrer that is not a URL: no channel
     return null;
   }
   if (host === "instagram.com" || host.endsWith(".instagram.com")) return "ig";
@@ -56,6 +57,7 @@ function readStoredChannels() {
     const parsed = JSON.parse(sessionStorage.getItem(KEY) || "{}");
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
+    // unreadable or garbled record: no channel known
     return {};
   }
 }
@@ -67,6 +69,7 @@ function landedHere() {
     const first = /** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType("navigation")[0]);
     return Boolean(first) && new URL(first.name).pathname === window.location.pathname;
   } catch {
+    // no navigation entry: not counted as landed here
     return false;
   }
 }

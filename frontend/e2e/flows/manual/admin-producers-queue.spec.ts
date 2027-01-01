@@ -467,7 +467,7 @@ test.describe("admin lockout", () => {
   // MT:MEH-669:2 — an admin never sees the form. ⚠️ STALE on the mechanism: an in-place gate, not a redirect (D1).
   test("an admin on /register/producer gets the terminal gate and no form, on the same URL", async ({ page }) => {
     await stubAdmin(page, { user: ADMIN });
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
     await expect(gateAdmin(page)).toBeVisible({ timeout: 15_000 });
     await expect(gateAdmin(page)).toContainText("חשבון ניהול לא יכול להירשם כבית עסק");
     await expect(hero(page)).toHaveCount(0);
@@ -482,7 +482,7 @@ test.describe("admin lockout", () => {
   // the business-details step (the upgrade path skips the account step).
   test("a consumer on /register/producer sees the form, not a gate", async ({ page }) => {
     await stubAdmin(page, { user: CONSUMER });
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
     await expect(hero(page)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("register-details-name")).toBeVisible();
     await expect(gateAdmin(page)).toHaveCount(0);

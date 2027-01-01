@@ -15,8 +15,8 @@ const LABELLED = "flex min-w-touch items-center justify-center gap-1.5 lg:px-4";
  * width is held from the first frame, so the bar does not move on hydration. */
 export default function DiscoveryFilterButton({ toolbar, testId = "header-discovery-filters", embedded = false, reserve = false, label = "", className = "" }) {
   // The slot is held only until the page registers; a page that registers with
-  // no filters (MEH-3080) gets no empty slot.
-  if (!toolbar?.onOpen) return reserve && !toolbar ? (
+  // no filters (MEH-3080) gets no empty slot, unless it asks to keep the place.
+  if (!toolbar?.onOpen) return reserve && (!toolbar || toolbar.keepFilterSlot) ? (
     <span aria-hidden="true" data-filter-slot-pending="" className={`${label ? `invisible ${LABELLED}` : "block w-touch"} h-11 shrink-0 pointer-events-none`}>
       {label && <><Faders size={20} /><span className="hidden text-sm font-medium lg:inline">{label}</span></>}
     </span>

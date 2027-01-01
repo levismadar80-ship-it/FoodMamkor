@@ -102,6 +102,9 @@ export default function ChoiceDisclosure(props) {
         <Pressable
           ref={rowRef}
           id={id}
+          // The question, then the row's own text: «טלפון» alone does not say
+          // what it answers, and an empty row had no name at all.
+          aria-labelledby={`${legendId} ${id}`}
           aria-expanded={open}
           aria-controls={panelId}
           aria-describedby={error ? errorId : undefined}

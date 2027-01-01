@@ -26,6 +26,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { useAskFirst } from "@/lib/use-ask-first";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -41,7 +42,7 @@ function PraiseShot({ item, onDelete, busy }) {
   return (
     <li className="w-28 shrink-0" data-testid="testimonial-item" data-status={item.status}>
       {/* raw img: an uploaded preview that may be the local placeholder fallback (as AdminLogoField). */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- an owner's screenshot preview Cloudinary already sized; next/image would resize it a second time */}
       <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
       <p className={`text-xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
       <Button variant="text" size="sm" type="button" busy={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
@@ -59,6 +60,8 @@ export default function TestimonialsCard() {
   const tAsk = useTranslations("ask_first");
   const { ask, question } = useAskFirst();
   const [items, setItems] = useState(/** @type {any[] | null} */ (null));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [nudge, setNudge] = useState(false);
@@ -69,13 +72,18 @@ export default function TestimonialsCard() {
       .get("/producers/me/testimonials")
       .then((r) => {
         const parsed = MyTestimonialsSchema.safeParse(r.data); // rule 19
-        if (alive) parsed.success ? setItems(parsed.data) : setError(tError("generic"));
+        if (alive) parsed.success ? setItems(parsed.data) : setLoadFailed(true);
       })
-      .catch(() => alive && setError(tError("generic")));
+      .catch(() => alive && setLoadFailed(true));
     return () => {
       alive = false;
     };
-  }, [tError]);
+  }, [attempt]);
+
+  const retry = () => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   /** @param {unknown} err */
   const fail = (err) => setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tError("generic"));
@@ -125,6 +133,7 @@ export default function TestimonialsCard() {
         {items && <span className="text-xs text-fg-muted tabular-nums" data-testid="testimonials-count">{tProducer("staff.count", { count, max: MAX })}</span>}
       </div>
       <p className="text-xs text-fg-muted mb-4">{t("hint", { max: MAX })}</p>
+      {loadFailed && <ListLoadError inline message={tProducer("section_errors.tools")} onRetry={retry} testId="testimonials-load-error" />}
       {items && items.length > 0 && (
         <ul className="flex gap-3 overflow-x-auto pb-2 mb-3" data-testid="testimonials-list">
           {items.map((it) => (

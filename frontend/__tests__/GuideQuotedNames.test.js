@@ -86,8 +86,8 @@ describe("names quoted in the guides", () => {
   });
 });
 
-/** In the helper's instructions, and not a name on the site: examples of what a business writes. */
-const HELPER_EXAMPLES = new Set(["כל שלישי 11:00–18:00"]);
+/** In the helper's instructions, and not a name on the site: examples of what a business writes, and of how to address it. */
+const HELPER_EXAMPLES = new Set(["כל שלישי 11:00–18:00", "העסק שלך"]);
 /** «בחופשה» is shown as «בחופשה · חוזרים ב…», which starts with the word. */
 describe("buttons the AI helper names", () => {
   const shown = shownTexts(he);

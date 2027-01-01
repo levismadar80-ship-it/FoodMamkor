@@ -20,8 +20,9 @@ const ORIGIN = "http://127.0.0.1:3000";
 const askAboutPhotos = (fn) => {
   const photo = (complete, left, top, width = 100) => ({ complete, getBoundingClientRect: () => ({ left, top, width, right: left + width, bottom: top + 100 }) });
   const cases = { loaded: photo(true, 0, 0), belowTheFold: photo(false, 0, 6000), hidden: photo(false, 0, 0, 0), offRight: photo(false, 900, 0), offLeft: photo(false, -200, 0) };
-  globalThis.window = { innerWidth: 390, innerHeight: 844 };
-  return Object.entries(cases).filter(([, img]) => { globalThis.document = { images: [img] }; return !fn(); }).map(([k]) => k).join() || "nothing";
+  // An emulated phone's innerWidth grows with a page that is too wide; the device's own width does not.
+  globalThis.window = { innerWidth: 1000, innerHeight: 844 };
+  return Object.entries(cases).filter(([, img]) => { globalThis.document = { images: [img], documentElement: { clientWidth: 390 } }; return !fn(); }).map(([k]) => k).join() || "nothing";
 };
 const browser = (name) => ({
   name: () => name,
@@ -63,7 +64,7 @@ const browser = (name) => ({
                 }
               }
               // The two reads by POST (an order's page, a cart's price), a write beside them, and an ordinary path, each asked by POST.
-              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote", "/api/new"] : []) {
+              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote", "/api/producer-claim/preview", "/api/producer-claim", "/api/new"] : []) {
                 if (typeof matches !== "function" || !matches(new URL(ORIGIN + path))) continue;
                 await h({
                   request: () => ({ method: () => "POST" }),
@@ -259,11 +260,13 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   ]);
 });
 
-test("the reads that ask by POST (an order's page, the price of a cart and of an order the owner adds) are pretended; a write and any other POST are not", (t) => {
+test("the reads that ask by POST (an order's page, the price of a cart and of an order the owner adds, a joining link) are pretended; a write and any other POST are not", (t) => {
   const posts = (step) => runState(t, `/map ${step} with {"status":"confirmed"} click #go`, { STUB_POST: "1" }).steps.filter((s) => s.startsWith("post"));
   assert.deepEqual(posts("pretend /api/product-orders/status"), ['post /api/product-orders/status -> {"status":"confirmed"}']);
   assert.deepEqual(posts("pretend /api/product-orders/quote"), ['post /api/product-orders/quote -> {"status":"confirmed"}']);
   assert.deepEqual(posts("pretend /api/producers/me/product-orders/manual/quote"), ['post /api/producers/me/product-orders/manual/quote -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/producer-claim/preview"), ['post /api/producer-claim/preview -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/producer-claim"), ["post /api/producer-claim not answered"]);
   assert.deepEqual(posts("pretend /api/product-orders/status/cancel"), ["post /api/product-orders/status/cancel not answered"]);
   assert.deepEqual(posts("pretend /api/new"), ["post /api/new not answered"]);
   assert.deepEqual(posts("answer /api/product-orders/status"), ["post /api/product-orders/status not answered"]);

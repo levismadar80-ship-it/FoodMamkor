@@ -221,9 +221,9 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.social.faq.price.q": { sha: "12722671f681", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.social.faq.price.a": {
-    sha: "2fc2a974ea7f",
+    sha: "4b15a99a276e",
     claims: [
-      { says: "a product with no price says \"מחיר בפנייה\"", check: "vitest:__tests__/ProductOptionalPrice.test.jsx::the sheet says \"מחיר בפנייה\" (MEH-3973; was \"מחיר משתנה לפי עונה\", MEH-2924)" },
+      { says: "a product with no price says \"מחיר בפנייה\"", check: "vitest:__tests__/ProductOptionalPrice.test.jsx::the sheet says «מחיר בפנייה» (MEH-3973; was «מחיר משתנה לפי עונה», MEH-2924)" },
       { says: "a product takes a number of days ahead", check: "pytest:tests/test_meh4344_products_bulk.py::test_sold_out_and_lead_days_in_one_call" },
     ],
   },
@@ -233,7 +233,7 @@ export const COMPARE_CLAIMS = {
     claims: [
       { says: "a product is marked sold out", check: "pytest:tests/test_meh4344_products_bulk.py::test_sold_out_and_lead_days_in_one_call" },
       { says: "one press reads the sheet again and applies its prices", check: "pytest:tests/test_catalog_sheet_door.py::test_running_again_applies_a_new_price" },
-      { says: "the press is \"עדכון עכשיו\"", check: "vitest:__tests__/CatalogSync.test.jsx::1 sheet: when it was last updated, \"update now\" reads it again" },
+      { says: "the press is \"עדכון עכשיו\"", check: "vitest:__tests__/CatalogSync.test.jsx::1 sheet: when it was last updated, «update now» reads it again" },
     ],
   },
   "join.compare_page.social.faq.address.q": { sha: "d561537ca4e2", noClaim: "a question; its answer carries the claims" },
@@ -276,6 +276,17 @@ export const COMPARE_CLAIMS = {
       { says: "a product is searched", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
       { says: "a city is searched", check: "pytest:tests/test_search.py::TestSearchMatchesDeliveryCity::test_matches_delivery_city_when_own_city_differs" },
       { says: "the map draws the business", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::draws one pin per business: the branch, or the first point of a pickup-only business" },
+    ],
+  },
+  "join.compare_page.site.rows.orders.topic": { sha: "9768efca1d4a", noClaim: "a table heading" },
+  "join.compare_page.site.rows.orders.other": { sha: "7e3232044103", noClaim: "describes what the business has today, not what the site does" },
+  "join.compare_page.site.rows.orders.ours": {
+    sha: "be084f57364e",
+    claims: [
+      { says: "a product marked sold out cannot be ordered", check: "pytest:tests/test_meh3216_order_quote.py::test_below_the_minimum_and_a_gone_product_answer_as_the_order_route_does" },
+      { says: "with the setting on, no hour on Shabbat is offered", check: "pytest:tests/test_meh3262_order_windows.py::test_shabbat_hours_are_dropped_only_for_an_observant_business" },
+      { says: "a holiday closes the same way", check: "pytest:tests/test_meh3296_order_notifications.py::test_rosh_hashana_into_shabbat_is_one_closed_stretch" },
+      { says: "an order nobody answered brings the business a reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
     ],
   },
   "join.compare_page.site.rows.payment.topic": { sha: "85184e631918", noClaim: "a table heading" },
@@ -357,7 +368,7 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.site.faq.shipping.q": { sha: "1d07ca9d5852", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.site.faq.shipping.a": {
-    sha: "a1840ec1bd91",
+    sha: "91746ed478a9",
     claims: [
       { says: "a nationwide business comes up in a search for delivery to a city", check: "pytest:tests/test_delivery_exclusion.py::test_filter_returns_nationwide_producer_for_non_excluded_city" },
       { says: "the option carries these words", check: () => he.dashboard.producer.delivery.delivery_nationwide === "משלוחים לכל הארץ" },

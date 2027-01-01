@@ -36,13 +36,16 @@ const TYPED = ["שלום", "0", "-1", "a@b", "🙂🙂🙂", "<b>x</b>", "'; --"
 
 const APP_FILE = (...parts: string[]) => fs.readFileSync(path.join(__dirname, "..", "..", ...parts), "utf8");
 
+const GLOBAL_ERROR_TITLES = [...APP_FILE("app", "global-error.js").matchAll(/^\s*heading: "([^"]+)"/gm)].map((m) => m[1]);
+if (GLOBAL_ERROR_TITLES.length !== 2) throw new Error("app/global-error.js: a heading in Hebrew and one in English were not found");
+
 /** The crash screens' titles: app/[locale]/error.js in both languages, and
- *  app/global-error.js, which has its own fixed text. All are read from the
+ *  app/global-error.js, which types its own, one per language. All are read from the
  *  source: a copy here went stale when the wording changed. The two
  *  screens may say the same words, so each title is kept once. */
 export const ERROR_TITLES: string[] = [...new Set([
   ...["he", "en"].map((l) => JSON.parse(APP_FILE("messages", `${l}.json`)).errors.boundary.heading as string),
-  APP_FILE("app", "global-error.js").match(/const HEADING = "([^"]+)"/)![1],
+  ...GLOBAL_ERROR_TITLES,
 ])];
 
 /** mulberry32 over an FNV-1a hash of the seed text: small, and the same everywhere. */

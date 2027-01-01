@@ -48,7 +48,7 @@ HEADER = f"""# מהמקור — DB schema (generated)
 >
 > This is the one home for "what columns, types and constraints exist". The
 > relationship picture is `.ai/diagrams/db-schema.md` and the prose (why a
-> column exists, which PR) is `docs/DATA.md` "DB Schema"; where either
+> column exists, which PR) is `docs/DATA.md` «DB Schema»; where either
 > disagrees with this file, this file is right.
 
 {BEGIN}

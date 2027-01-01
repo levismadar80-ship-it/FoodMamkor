@@ -320,7 +320,7 @@ export default function ChipScrollRow({
     return () => cancelAnimationFrame(frame);
     // Mount + the overflow flip only — selection changes belong to the
     // scrollIntoView effects below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount and the overflow flip only, a selection change scrolls in the effects below
   }, [hasOverflow]);
 
   // Category: scroll the LAST-ACTIVATED chip into view (MEH-1465 — mirrors the

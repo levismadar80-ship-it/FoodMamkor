@@ -30,6 +30,8 @@ export function forcedLtrPrices(src) {
   // Every hit needs one of these in the text. Parsing only such files keeps the
   // whole-tree check far from the 5 s limit on a busy machine.
   if (!/["']ltr["']|<bdi|2068|\u2068/.test(src)) return [];
+  // And each also names a price: PRICE_CALL, PRICE_NAME, SIGN or t("…price…").
+  if (!/price|formatAgorot|shekels|worth|amount|currencySymbol/i.test(src)) return [];
   const ast = parse(src, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true });
   const hits = [];
   traverse(ast, {

@@ -170,7 +170,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.coming_earlyMonths": {
-    sha: "5778a5859d9f",
+    sha: "e59433bdef17",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],

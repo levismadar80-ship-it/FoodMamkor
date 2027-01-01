@@ -5,10 +5,9 @@ import { cloneElement } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Info, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
+import { CODE_TO_KEY, allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
 import { useNow } from "@/lib/use-israel-today";
 import { useBadgeCopy, hasKey } from "@/lib/use-badge-copy";
-import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import Popover from "@/components/ui/Popover";
 import SourceLink from "@/components/ui/SourceLink";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/outside-sources";
@@ -52,8 +51,8 @@ import Pressable from "@/components/ui/Pressable";
  * without requiring hover.
  */
 // MEH-1711: the card badge names the CERTIFICATION, not a word we invented.
-// `CODE_TO_KEY` is imported from KashrutBadgeStrip — the detail page's owner of
-// that map — rather than copied, so the two surfaces cannot drift apart. That
+// `CODE_TO_KEY` is imported from its owner, lib/badges.js, which the
+// detail page reads too, rather than copied, so the two surfaces cannot drift apart. That
 // import is also what preserves the map's WHITELIST role
 // (KashrutBadgeStrip.jsx:144 filters unknown codes through it); deriving the
 // key with `code.replace(/-/g,"_")` would have produced the same string for
@@ -100,6 +99,16 @@ export function resolveBadgeLabel(badge, producer, tKashrut) {
 export function resolveCardLabel(badge, producer, tKashrut) {
   const fallback = badge.cardLabel ?? badge.label;
   return badge.key === "kosher" ? kosherLabel(producer, tKashrut, fallback, true) : fallback;
+}
+
+/**
+ * What is read aloud holds the words that are on the pill (WCAG 2.5.3): the
+ * full name where the short one is part of it, both where it is not
+ * («Cert. kosher» for «Verified kosher»), so saying either one presses it.
+ * @param {{ label: string, cardLabel?: string }} badge
+ */
+export function spokenLabel({ label, cardLabel }) {
+  return !cardLabel || label.includes(cardLabel) ? label : `${cardLabel}, ${label}`;
 }
 
 /** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean, stated?: string[] }} props `stated`: see cardBadges (lib/badges.js); read with `limit` only */
@@ -457,7 +466,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
           // pill in inner span keeps byte-identical bg/border/padding.
           <Pressable
             type="button"
-            aria-label={`${badge.label}: ${badge.tooltip}`}
+            aria-label={`${spokenLabel(badge)}: ${badge.tooltip}`}
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >

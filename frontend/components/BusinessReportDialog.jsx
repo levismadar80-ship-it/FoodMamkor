@@ -23,12 +23,11 @@ import Dialog from "@/components/ui/Dialog";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import RadioCard from "@/components/ui/RadioCard";
-import Pressable from "@/components/ui/Pressable";
+import ModalSendRow from "@/components/ModalSendRow";
 import api from "@/lib/api";
 import { REPORT_CATEGORIES, reportCategoryKey } from "@/lib/report-categories";
 import { detailToMessage } from "@/lib/errors";
@@ -37,7 +36,7 @@ import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const categoryId = (/** @type {string} */ c) => `business-report-${c}`;
 const FIRST_ID = categoryId(REPORT_CATEGORIES[0]);
@@ -111,7 +110,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           primary={{ label: t("success_close"), onClick: onClose }}
         />
       ) : (
-        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
           <Heading level={2} size={3} id="report-dialog-title">{t("form_heading")}</Heading>
           <fieldset className="space-y-2" aria-describedby={missing.of(FIRST_ID) ? "business-report-category-error" : undefined}>
             <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
@@ -156,12 +155,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           />
           <CollectionNotice message={tNotice("report")} linkLabel={tPrivacyLink("privacy_link")} testId="business-report-collection-notice" />
           {error && <InlineMessage>{error}</InlineMessage>}
-          <div className="flex flex-wrap gap-3">
-            <Button variant="danger" size="md" type="submit" loading={sending}>{t("submit")}</Button>
-            <Pressable type="button" onClick={cancel} className="text-muted hover:text-text min-h-touch min-w-touch">
-              {t("cancel")}
-            </Pressable>
-          </div>
+          <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} onClose={cancel} />
         </form>
       )}
     </Dialog>

@@ -156,6 +156,17 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.queryByTestId("order-open-line")).toBeNull();
   });
 
+  // Sapir 30/12: the leading product is a row like the rest, so it can be
+  // added from the list too (its old card had no «הוספה»).
+  it("the leading product has its label and its own «הוספה»", () => {
+    render(<Page pageProducer={{ ...producer, top_product_id: A, top_product_name: "חלה" }} />);
+    const lead = screen.getAllByTestId("product-order-row")[0];
+    expect(within(lead).getByTestId("signature-product-trigger")).toHaveTextContent("חלה");
+    expect(within(lead).getByText("producer.detail.sections.products.signature_label")).toBeInTheDocument();
+    fireEvent.click(within(lead).getByTestId("order-add"));
+    expect(within(lead).queryByTestId("order-add")).toBeNull();
+  });
+
   // Sapir 27/12: nothing to read stands between «מוצרים» and the products.
   // This business takes weekly orders and has products with no allergen
   // answer, the two notes that used to sit there (allergens now after the list).
@@ -361,13 +372,13 @@ describe("the days line on the business page (MEH-3618)", () => {
   it("the signature card carries its product's line", () => {
     renderLimited();
     const card = screen.getByTestId("signature-product-trigger");
-    expect(card.querySelectorAll('[data-testid="product-weekdays-line"]')).toHaveLength(1);
+    expect(within(card).queryAllByTestId("product-weekdays-line")).toHaveLength(1);
   });
 
   it("a limited grid row carries the line, an every-day row does not", () => {
     renderLimited();
     const rows = screen.getAllByTestId("product-row");
-    const lines = rows.map((r) => r.querySelectorAll('[data-testid="product-weekdays-line"]').length);
+    const lines = rows.map((r) => within(r).queryAllByTestId("product-weekdays-line").length);
     expect(lines).toEqual([1, 0]); // עוגה (Thursday), יין (every day)
   });
 });

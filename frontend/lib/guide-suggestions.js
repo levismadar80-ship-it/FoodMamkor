@@ -25,6 +25,7 @@ export function readGuides() {
     const kept = JSON.parse(localStorage.getItem(GUIDES_READ_KEY) || "[]");
     return Array.isArray(kept) ? kept : [];
   } catch {
+    // unreadable or garbled list: no guide counted as read
     return [];
   }
 }

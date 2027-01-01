@@ -7,7 +7,7 @@
  * /account-deleted page, and that page says what actually happened.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, cleanup } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
@@ -80,7 +80,6 @@ async function runDelete() {
 describe("deleteAccount leaves for the confirmation page", () => {
   beforeEach(() => apiPost.mockClear());
   afterEach(() => {
-    cleanup();
     localStorage.clear();
     Object.defineProperty(window, "location", { configurable: true, value: realLocation });
   });

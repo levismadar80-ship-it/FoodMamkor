@@ -233,13 +233,29 @@ The history is only as good as its last row. In the fix PR:
 3. Prefer a test or a guard to a line here (Bug Protocol step 3).
 
 `python3 scripts/pr/bug-history.py` adds the rows of the fixes that merged since the
-last one. Run it in a docs-only PR, about once a release.
+last one. Run it in a docs-only PR, about once a release. With `--returned` it writes
+nothing and lists the types that came back although a check holds them; the monthly
+issue of `recurring-checks.yml` carries that list.
+
+## Bugs with a written recipe
+
+`docs/BUG_PATTERNS.md` holds the cause and the fix to copy. Read only the section that
+fits: `grep -n '^## ' docs/BUG_PATTERNS.md`, then those lines.
+
+| You touch | Sections whose title starts with |
+|---|---|
+| a map, popup, dialog, bottom bar | Leaflet; A dropdown; Full-screen; A full-screen overlay; A bottom layer |
+| first load, a provider, a field typed in early | A root provider; A hydration error |
+| lazy code, prefetch, the error screen | A lazy add-on; "נסו שוב"; A tap on a card |
+| the business page, cards in a grid | Duplicate; Same fact; Grid card |
+| Google sign-in or profile, the AI client | GSI; A dead Google Place ID; Anthropic |
+| a check that a page returns 404 | The MEH-1398 |
+| an email address or password field on a phone | An email address; RTL eye |
 
 ## More
 
 - `docs/bug-history.tsv`: every fix, by pattern. Do not read it whole. Search it:
   `grep -P '\tstate-gap\t' docs/bug-history.tsv | grep -i 'order'`.
-- `docs/BUG_PATTERNS.md`: twenty bugs explained in full, with the fix to copy.
 - `docs/audits/past-bugs-2026-12-27.md`: how the list was collected, what it cannot
   contain, the trial on old bugs and what it missed, and the checks worth building.
 

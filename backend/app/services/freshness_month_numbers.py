@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4443
 from app.services.billing_summary import Month, summarize
+from app.services.email_dates import HEBREW_MONTHS
 from app.services.product_order_month import month_product_orders
 from app.services.producer_insights import metric_count_between
 from app.services.weekly_owner_summary import MIN_VIEWS
@@ -36,21 +37,6 @@ from app.utils.money import shekels_text
 
 # Copy approved by Sapir 24/11/2026 («מאשרת מה שתחליט», MEH-3194), after
 # hebrew-content-writer + clarify. Neutral wording (BRAND.md §9).
-HEBREW_MONTHS = (
-    "ינואר",
-    "פברואר",
-    "מרץ",
-    "אפריל",
-    "מאי",
-    "יוני",
-    "יולי",
-    "אוגוסט",
-    "ספטמבר",
-    "אוקטובר",
-    "נובמבר",
-    "דצמבר",
-)
-
 
 # MEH-4404: a month with no booking and no click is shown only from MIN_VIEWS
 # views (imported: one threshold for the weekly and the monthly email,

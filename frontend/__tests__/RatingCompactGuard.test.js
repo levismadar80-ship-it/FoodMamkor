@@ -83,7 +83,7 @@ describe("RatingCompactGuard (MEH-3071)", () => {
   it("every file that shows the rating asks hasCardRating, and only the two business cards hide a bare count", () => {
     const silent = ["components/CardWords.jsx", "components/MapProducerCard.jsx"];
     const users = files.filter((f) => f.rel !== OWNER && /<RatingCompact\b/.test(f.src));
-    expect(users.map((f) => f.rel)).toEqual(expect.arrayContaining([...silent, "components/rescue/BagRow.jsx"]));
+    expect(users.map((f) => f.rel)).toEqual(expect.arrayContaining([...silent, "components/ui/BusinessRating.jsx"]));
     for (const { rel, src } of users) {
       expect(src, rel).toMatch(/hasCardRating\(/);
       expect(/cardReviewCountOnly\(/.test(src), rel).toBe(!silent.includes(rel));

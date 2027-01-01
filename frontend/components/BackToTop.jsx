@@ -38,28 +38,14 @@ const REVEAL_VIEWPORTS = 2;
 // down, so it does not hide the button.
 const DIRECTION_SLOP_PX = 6;
 
-// Vertical clearance so the button stacks ABOVE the chat FAB rather than
-// contending for the same bottom-END corner (rtl.md corner-ownership rule).
-// Mobile mirrors ChatWidget's own calc — safe-area + pill-clearance(88px) +
-// the live cookie-banner height — then adds the FAB's own height + a gap (60px)
-// to sit just above it. Desktop mirrors the FAB's 24px bottom + 60px, and
-// both ride above the cookie banner while it is up (MEH-4282).
-// MEH-2148: derived, mirroring ChatWidget's own calc term for term. The +60px
-// (the FAB's height plus a gap) is this component's own and stays literal --
-// it is a stacking offset above the FAB, not a copy of the nav geometry.
-// MEH-4821: a phone has no floating chat button any more, so that var is
-// always absent and the button takes the corner itself. What follows is why the
-// term exists; it goes away with the var.
-// MEH-2835: the +60px applies only while the chat launcher is on screen —
-// ChatWidget publishes --chat-fab-clearance (64px = its 48px + 16px gap) then.
-// When the launcher is away (desktop-only pages, an open panel, a form page),
-// the var is absent → 0, and this button takes the launcher's own slot instead
-// of floating 60px above nothing. max(... − 4px, 0px) turns 64 → 60, 0 → 0.
+// Above the phone's bottom bar and the cookie banner while it is up
+// (MEH-4282). On a computer 84px clears the bars that stand on the bottom edge
+// (joining pages, order bar). No page has a floating chat button since 29/12.
 // MEH-4697: the home page's «הזמנה פעילה» bar publishes
 // --active-order-bar-clearance (its height + 12px) while shown; on a phone the
 // button stacks above it rather than covering its «לפרטים». Absent → 0.
 const BOTTOM_MOBILE =
-  `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + max(var(--chat-fab-clearance, 0px) - 4px, 0px) + var(--active-order-bar-clearance, 0px))`;
+  `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + var(--active-order-bar-clearance, 0px))`;
 const BOTTOM_DESKTOP = "calc(84px + var(--cookie-banner-h, 0px))";
 
 export default function BackToTop() {

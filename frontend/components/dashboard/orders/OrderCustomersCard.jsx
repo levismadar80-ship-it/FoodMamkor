@@ -64,7 +64,7 @@ export default function OrderCustomersCard() {
         setCustomers(rows);
         setFailed(false);
       })
-      .catch(() => {}); // the message is still on screen
+      .catch(() => { /* the error message is still on screen with its retry button */ }); // the message is still on screen
 
   if (failed) {
     return (

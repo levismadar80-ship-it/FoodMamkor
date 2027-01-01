@@ -286,10 +286,10 @@ def test_one_crashing_row_does_not_stop_the_batch(db, provider, monkeypatch):
     _queue_one(db, to="b@example.com")
     real = outbox._handle
 
-    def _handle(row, now):
+    def _handle(session, row, now):
         if row.id == first.id:
             raise RuntimeError("boom")
-        return real(row, now)
+        return real(session, row, now)
 
     monkeypatch.setattr(outbox, "_handle", _handle)
     assert outbox.dispatch_due(db) == 2
@@ -309,7 +309,7 @@ def test_one_crashing_row_does_not_stop_the_batch(db, provider, monkeypatch):
 def test_a_row_that_keeps_crashing_closes_after_five_tries(db, provider, monkeypatch):
     row = _queue_one(db)
     monkeypatch.setattr(
-        outbox, "_handle", lambda r, now: (_ for _ in ()).throw(RuntimeError("boom"))
+        outbox, "_handle", lambda *_: (_ for _ in ()).throw(RuntimeError("boom"))
     )
     when = utc_now()
     for _ in range(outbox.MAX_ATTEMPTS):

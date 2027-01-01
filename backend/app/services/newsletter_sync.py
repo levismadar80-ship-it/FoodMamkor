@@ -77,7 +77,7 @@ def _contact_exists(resend: Any, email: str) -> bool:
     """True if Resend has a contact for `email`; any non-404 error propagates."""
     try:
         resend.Contacts.get(email=email)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         if _is_not_found(exc):
             return False
         raise

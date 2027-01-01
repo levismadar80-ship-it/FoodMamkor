@@ -102,6 +102,18 @@ describe("withRateLimitRetry (MEH-2895)", () => {
     expect(attempts).toBe(2);
   });
 
+  // The sign-in renewal goes through here too: when its answer is lost on the
+  // way, the server may have done it, so nothing is sent again.
+  it("an answer lost on the way → the error comes back, nothing is sent again", async () => {
+    const attempt = vi.fn(async () => {
+      throw new Error("socket hang up");
+    });
+    const { waits, sleep } = noSleep();
+    await expect(withRateLimitRetry(attempt, { sleep, now: () => NOW })).rejects.toThrow("socket hang up");
+    expect(attempt).toHaveBeenCalledTimes(1);
+    expect(waits).toEqual([]);
+  });
+
   it("uses Retry-After when the backend sends one", async () => {
     const attempt = sequence(res(429, { "retry-after": "7" }), res(200));
     const { waits, sleep } = noSleep();

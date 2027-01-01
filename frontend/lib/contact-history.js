@@ -34,6 +34,7 @@ function readStoredList(key) {
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
+    // unreadable or garbled history: no contacts shown, the next contact starts it again
     return [];
   }
 }
@@ -73,10 +74,11 @@ export function recordContact(producerId, now = Date.now()) {
  * The business to ask about now: the newest contact made between
  * NUDGE_MIN_DAYS and NUDGE_MAX_DAYS ago that was not dismissed. Null when none.
  * @param {number} [now]
+ * @param {string[]} [skip] businesses not to ask about now
  * @returns {string|null}
  */
-export function pickReviewNudge(now = Date.now()) {
-  const done = new Set(readStoredList(DONE_KEY).map(String));
+export function pickReviewNudge(now = Date.now(), skip = []) {
+  const done = new Set([...readStoredList(DONE_KEY), ...skip].map(String));
   const hit = readStoredList(HISTORY_KEY).find((entry) => {
     if (!entry || typeof entry.at !== "number" || done.has(String(entry.id))) return false;
     const age = now - entry.at;

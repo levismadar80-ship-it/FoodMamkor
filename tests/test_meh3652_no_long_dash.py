@@ -60,4 +60,4 @@ def test_the_assistant_cleans_page_text_and_leaves_names_alone():
 
 def test_a_model_answer_has_plain_quotes():
     # MEH-4467: «» read as written by AI, in an answer as in the site's text.
-    assert ai_text.clean_for_reader("לוחצים «שמירה».") == 'לוחצים "שמירה".'
+    assert ai_text.clean_for_reader("לוחצים \u00abשמירה\u00bb.") == 'לוחצים "שמירה".'

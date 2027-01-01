@@ -35,7 +35,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CheckCircle: Stub, XCircle: Stub, ChatCircle: Stub, BellRinging: Stub };
+  return { ArrowLeft: Stub, ArrowRight: Stub, Check: Stub, WhatsappLogo: Stub, CheckCircle: Stub, XCircle: Stub, ChatCircle: Stub, BellRinging: Stub };
 });
 
 // CitySearch hydrates its list from GET /cities; keep the unit test offline.
@@ -48,7 +48,7 @@ vi.mock("@/lib/contact-tracking", () => ({ pingWhatsAppBeacon: ping, markWhatsAp
 
 import DeliveryChecker from "@/components/DeliveryChecker";
 
-const PRODUCER = { id: 7, phone: "050-1234567" };
+const PRODUCER = { id: 7, phone: "050-1234567", coverage_cta_enabled: true };
 const AREAS = [
   { id: 1, city: "חיפה", min_order: 150, delivery_day: "חמישי" },
   { id: 2, city: "עתלית" },
@@ -109,23 +109,23 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
   });
 
   // ── MEH-1677 ──────────────────────────────────────────────────────────────
-  it("is hidden when the business opted out (coverage_cta_enabled false)", async () => {
+  it("is hidden while the owner has not turned it on (coverage_cta_enabled false)", async () => {
     setup({ producer: { ...PRODUCER, coverage_cta_enabled: false } });
     commitCity("נתניה");
     // The negative verdict still renders — only the CTA is withheld, which is
-    // what makes this an opt-out rather than a broken checker.
+    // what makes this a switch rather than a broken checker.
     expect(await screen.findByText("עדיין לא מגיעים לנתניה")).toBeTruthy();
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
+    // The waitlist needs no WhatsApp and stays for everyone.
+    expect(screen.getByTestId("delivery-waitlist-cta")).toBeTruthy();
   });
 
-  it("still shows when the field is ABSENT from the payload", async () => {
-    // The discriminating half of the pair above. An implementation that read
-    // the flag as falsy (`!producer.coverage_cta_enabled`) would pass that test
-    // and silently delete the CTA for every older cached payload. PRODUCER
-    // carries no such key.
-    setup();
+  it("is hidden when the field is ABSENT from the payload", async () => {
+    // Sapir 31/12/2026: no business gets these messages without asking for them.
+    setup({ producer: { id: 7, phone: "050-1234567" } });
     commitCity("נתניה");
-    expect(await screen.findByTestId("coverage-request-cta")).toBeTruthy();
+    expect(await screen.findByText("עדיין לא מגיעים לנתניה")).toBeTruthy();
+    expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
   });
 
   it("is absent for a nationwide YES", async () => {
@@ -173,7 +173,7 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
   });
 
   it("is absent when the producer has no WhatsApp channel", async () => {
-    setup({ producer: { id: 7, phone: null } });
+    setup({ producer: { ...PRODUCER, phone: null } });
     commitCity("נתניה");
     expect(await screen.findByText(/עדיין לא מגיעים/)).toBeTruthy();
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();

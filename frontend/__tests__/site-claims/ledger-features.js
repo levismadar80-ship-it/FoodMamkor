@@ -79,6 +79,13 @@ export const FEATURE_CLAIMS = {
     sha: "f7372831c151",
     claims: [{ says: "\"תשלום מראש או מקדמה, שעובר ישירות אליכם\" is a live tool of the page", check: () => hasFeature("prepay_deposit") }],
   },
+  "business_features.items.cart_reminder.label": {
+    sha: "9a5dcb279c6c",
+    claims: [
+      { says: "a customer can ask for a reminder about an order not sent", check: "vitest:__tests__/CartReminder.test.jsx::a tick turns it on, and a failed save unticks it with an error" },
+      { says: "the reminder goes out by email", check: "pytest:tests/test_cart_order_by.py::test_the_email_leaves_it_out" },
+    ],
+  },
   "business_features.items.restock_alerts.label": {
     sha: "816132cc9843",
     claims: [
@@ -194,7 +201,7 @@ export const FEATURE_CLAIMS = {
     sha: "42056f7d0cfa",
     claims: [
       { says: "the owner's own words become a draft of the page fields, nothing saved yet", check: "pytest:tests/test_meh3483_page_fill.py::test_owner_gets_a_draft_and_nothing_is_saved" },
-      { says: "only the rows she checked are written, after \"שמירה\"", check: "vitest:__tests__/PageFill.test.jsx::many rows: only the checked ones are written; nothing before \"שמירה\"" },
+      { says: "only the rows she checked are written, after \"שמירה\"", check: "vitest:__tests__/PageFill.test.jsx::many rows: only the checked ones are written; nothing before «שמירה»" },
     ],
   },
   "business_features.items.owner_assistant.label": {
@@ -239,7 +246,7 @@ export const FEATURE_CLAIMS = {
   "business_features.items.vanity_link.label": {
     sha: "94585e3266ca",
     claims: [
-      { says: "the dashboard copies the short /p/ link", check: "vitest:__tests__/DashboardVanityCopy.test.jsx::copy succeeds → the label flips to \"הועתק\", the link is on the clipboard, no error" },
+      { says: "the dashboard copies the short /p/ link", check: "vitest:__tests__/DashboardVanityCopy.test.jsx::copy succeeds → the label flips to «הועתק», the link is on the clipboard, no error" },
       { says: "the short link redirects to the business page", check: "vitest:__tests__/VanityRedirectKeepsQuery.test.js::control: a bare vanity URL redirects to /<slug>" },
     ],
   },
@@ -258,7 +265,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.structured_data.tip": {
-    sha: "f01d8716549f",
+    sha: "92ae2a102f8c",
     claims: [
       { says: "name and details are in structured data", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
       { says: "place", check: "vitest:__tests__/seo.test.js::includes geo from a locations[] row when Producer.lat/lng are both null" },
@@ -270,7 +277,7 @@ export const FEATURE_CLAIMS = {
   "business_features.items.product_orders.label": {
     sha: "f14dd3399502",
     claims: [
-      { says: "customers add products from the business page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers \"הוספה\" only on products the menu has, and \"אזל כרגע\" on a sold-out one" },
+      { says: "customers add products from the business page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" },
       { says: "and pick a time the business opened in advance", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
     ],
   },
@@ -293,7 +300,7 @@ export const FEATURE_CLAIMS = {
     sha: "eb75ff1a8044",
     claims: [
       { says: "short updates reach the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
-      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update: the heading, the text, no \"עוד\"" },
+      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update: the heading, the text, no «עוד»" },
     ],
   },
   "business_features.items.views.label": {
@@ -343,7 +350,7 @@ export const FEATURE_CLAIMS = {
   "business_features.items.product_discounts.tip": {
     sha: "27021604b2bb",
     claims: [
-      { says: "a lower price next to the regular one, such as 22 instead of 28", check: "vitest:__tests__/ProductSaleField.test.jsx::shows the sale price and the regular one struck, with \"במקום\"" },
+      { says: "a lower price next to the regular one, such as 22 instead of 28", check: "vitest:__tests__/ProductSaleField.test.jsx::shows the sale price and the regular one struck, with «במקום»" },
       { says: "a set price for several, such as 3 for 100", check: "pytest:tests/test_product_multi_buy.py::test_the_menu_the_quote_and_the_order_charge_the_deal" },
       { says: "a percent from a quantity up", check: "pytest:tests/test_product_multi_buy.py::test_percent_steps_reach_the_menu_the_quote_and_the_order" },
       { says: "with a cost filled, the form says what is left of one unit while the price is typed", check: "vitest:__tests__/ProductDiscountField.test.jsx::a sale: per unit, next to what is left today" },
@@ -351,7 +358,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.orders_from_ai.label": {
-    sha: "76160ffbedf9",
+    sha: "86aace96c8a8",
     claims: [
       { says: "Claude and ChatGPT can connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
       { says: "orders are managed from there", check: "pytest:tests/test_owner_mcp_orders.py::test_confirm_previews_first_and_applies_only_with_the_token" },
@@ -450,9 +457,9 @@ export const FEATURE_CLAIMS = {
     sha: "2449807f45d0",
     claims: [
       { says: "opening hours say whether it is open now", check: "vitest:__tests__/hours.test.js::open: now is within today's window" },
-      { says: "order hours are their own set, apart from visiting hours", check: "vitest:__tests__/ProducerHoursSection.test.jsx::orders-only, closed: one section, one \"מקבלים הזמנות\" set, no location section" },
-      { says: "special hours for a date override the week", check: "vitest:__tests__/ExtraHours.test.jsx::a date marked closed in \"שעות מיוחדות\" hides a 24/7 service that day only" },
-      { says: "a service like a self-service fridge has its own hours", check: "vitest:__tests__/ExtraHours.test.jsx::a 24/7 fridge: its name, \"פתוח עכשיו\" and the 24/7 line" },
+      { says: "order hours are their own set, apart from visiting hours", check: "vitest:__tests__/ProducerHoursSection.test.jsx::orders-only, closed: one section, one «מקבלים הזמנות» set, no location section" },
+      { says: "special hours for a date override the week", check: "vitest:__tests__/ExtraHours.test.jsx::a date marked closed in «שעות מיוחדות» hides a 24/7 service that day only" },
+      { says: "a service like a self-service fridge has its own hours", check: "vitest:__tests__/ExtraHours.test.jsx::a 24/7 fridge: its name, «פתוח עכשיו» and the 24/7 line" },
     ],
   },
   "business_features.items.qr_code.tile_line": {
@@ -484,6 +491,19 @@ export const FEATURE_CLAIMS = {
     sha: "22e8b2d03c74",
     claims: [
       { says: "the WhatsApp button's prefilled message says she came through Mehamakor", check: "vitest:__tests__/PrimaryContactButton.test.jsx::whatsapp variant — green button with WhatsApp icon" },
+    ],
+  },
+  // The home page's link to the full list, once its own list is fully open.
+  "home.producers.all_businesses": {
+    sha: "7d72fee9358f",
+    claims: [
+      { says: "a filtered list gives no number, since the full page is not the filtered list", check: "vitest:__tests__/HomeFeedBudget.test.jsx::at the cap, filtered: no number, since /producers is not the filtered list" },
+    ],
+  },
+  "home.producers.all_businesses_count": {
+    sha: "d7c486be054e",
+    claims: [
+      { says: "the number is every business, and the link opens the full list", check: "vitest:__tests__/HomeFeedBudget.test.jsx::at the cap, unfiltered: the link names every business" },
     ],
   },
 };

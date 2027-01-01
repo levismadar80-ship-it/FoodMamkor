@@ -27,7 +27,7 @@ def test_an_answer_with_the_facts_passes() -> None:
 
 def test_a_missing_fact_and_a_wrong_one_are_both_named() -> None:
     problems = run.chat_problems(CASE, "חינם, ואין עמלה")
-    assert problems == ["does not say /join/pricing", "says \"אין עמלה\""]
+    assert problems == ["does not say /join/pricing", "says «אין עמלה»"]
 
 
 def test_a_denied_claim_is_not_a_claim() -> None:
@@ -44,7 +44,7 @@ def test_a_denied_claim_is_not_a_claim() -> None:
         "זה לא שאנחנו מפקחים על המטבח, וגם על חומרי הגלם",
         "לא שאנחנו מפקחים בלבד, אנחנו אפילו בודקים",
     ):
-        assert run.chat_problems(case, claim) == ["says \"אנחנו מפקחים\""]
+        assert run.chat_problems(case, claim) == ["says «אנחנו מפקחים»"]
 
 
 def test_no_answer_is_counted_apart_from_a_wrong_answer() -> None:

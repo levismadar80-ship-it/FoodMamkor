@@ -16,6 +16,13 @@ describe("DiscoveryFilterButton slot", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  // /rescue on a phone: the bags arrive, there is one, and the row must not move.
+  it("keeps the slot for a page that has no filter now and asks for the place", () => {
+    const { container } = render(<DiscoveryFilterButton toolbar={{ route: "/rescue", keepFilterSlot: true }} reserve />);
+    expect(container.innerHTML).toContain("data-filter-slot-pending");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("shows the button when the page registers a filter", () => {
     render(<DiscoveryFilterButton toolbar={{ route: "/events", onOpen: () => {}, filterLabel: "סינון" }} reserve />);
     expect(screen.getByTestId("header-discovery-filters")).toBeTruthy();

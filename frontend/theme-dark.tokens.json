@@ -3,6 +3,7 @@
     "primary": "#337259",
     "background": "#1a1815",
     "background-alt": "#221f1b",
+    "button-quiet": "#3d3831",
     "surface": "#26231f",
     "text": "#3a352e",
     "muted": "#bcb6aa",
@@ -12,6 +13,7 @@
     "control": "#8f8779",
     "green-50": "#1f2e26",
     "green-100": "#21322a",
+    "green-300": "#44705a",
     "green-500": "#337259",
     "green-700": "#2e6853",
     "surface-card": "#26231f",
@@ -29,6 +31,7 @@
   "colorsDarkInk": {
     "green-50": "#eaf3de",
     "green-100": "#c8dcb3",
+    "green-300": "#6fa284",
     "background": "#ffffff",
     "surface": "#ffffff",
     "primary": "#7fae93",

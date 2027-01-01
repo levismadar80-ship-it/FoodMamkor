@@ -2,7 +2,7 @@
 // messages, so the plural forms and the amounts are what the admin reads.
 // States: error · 0 businesses · 1 · many (5-state rule).
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -12,19 +12,20 @@ import en from "../messages/en.json";
 const { fetchState } = vi.hoisted(() => ({
   fetchState: {
     calls: [],
+    lists: {
+      "/admin/billing/signals": { days: 90, rows: [] },
+      "/admin/billing/notices": { rows: [] },
+    },
     reply: () => Promise.resolve({ data: null }),
-    posts: [],
-    postReply: () => Promise.resolve({ data: null }),
   },
 }));
 vi.mock("@/lib/api", () => ({
   default: {
-    // The list of what is worth a look has its own test (BillingSignals.test.jsx).
+    // These two lists have their own tests (BillingSignals, BillingNotices).
     get: (...args) =>
-      args[0] === "/admin/billing/signals"
-        ? Promise.resolve({ data: { days: 90, rows: [] } })
+      fetchState.lists[args[0]]
+        ? Promise.resolve({ data: fetchState.lists[args[0]] })
         : (fetchState.calls.push(args), fetchState.reply()),
-    post: (...args) => (fetchState.posts.push(args), fetchState.postReply()),
   },
 }));
 const get = {
@@ -54,6 +55,9 @@ const overview = (rows, extra = {}) => ({
     .length,
   start_billing_businesses: 10,
   start_billing_months: 2,
+  start_billing_min_commission_agorot: null,
+  expected_commission_agorot: 0,
+  start_ready: false,
   would_pay_total_agorot: rows.reduce((sum, r) => sum + r.would_pay_agorot, 0),
   phase: "launch",
   notice_days: 60,
@@ -173,10 +177,10 @@ describe("AdminBillingPage (MEH-3182)", () => {
 
   it("no screen sentence uses the word «סף»: a new admin reads amounts, not jargon", () => {
     // The check itself sees the word when it is there.
-    expect(/(^|[\s«])ל?ה?סף([\s.,:»]|$)/.test("עברו את הסף החודש")).toBe(true);
+    expect(/(^|[\s"])ל?ה?סף([\s.,:"]|$)/.test("עברו את הסף החודש")).toBe(true);
     const withJargon = Object.entries(he.admin.billing).filter(([, text]) =>
       // The word on its own; «כסף» contains the letters and is fine.
-      /(^|[\s«])ל?ה?סף([\s.,:»]|$)/.test(text),
+      /(^|[\s"])ל?ה?סף([\s.,:"]|$)/.test(text),
     );
     expect(withJargon).toEqual([]);
   });
@@ -229,7 +233,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
 
   it("the answer turns to «כן» only when the goal is met", async () => {
     get.mockResolvedValue({
-      data: overview([], { businesses_over_two_months: 10 }),
+      data: overview([], { businesses_over_two_months: 10, start_ready: true }),
     });
     show();
     expect(
@@ -259,7 +263,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
       "ספטמבר 2026שני בתי עסק היו משלמים, בסך הכול 90\u00A0₪",
       "אוגוסט 2026בית עסק אחד היה משלם, בסך הכול 60\u00A0₪",
       "יולי 2026אף בית עסק לא הגיע ל-1,000\u00A0₪",
-      "יוני 2026לא היו הזמנות דרך האתר",
+      "יוני 2026לא היו הזמנות באתר",
     ]);
     // MEH-3189: a month that had bookings can be exported; June (none) cannot.
     const hasCsv = lines.map((line) => line.querySelector("[data-testid^='admin-billing-csv-']") !== null);
@@ -299,87 +303,66 @@ describe("AdminBillingPage (MEH-3182)", () => {
   });
 });
 
-describe("the written billing notice (MEH-3180)", () => {
-  const notice = he.admin.billing.notice;
-  const showRows = async (rows, extra) => {
-    get.mockResolvedValue({ data: overview(rows, extra) });
+describe("the sections that open with the notices (MEH-3180)", () => {
+  const showRows = async (extra) => {
+    get.mockResolvedValue({ data: overview([row("מאפייה", true)], extra) });
     show();
     await screen.findByTestId("admin-billing-rows");
   };
-  beforeEach(() => {
-    fetchState.posts.length = 0;
-  });
-
-  it("offers no button while the server keeps notices closed", async () => {
-    await showRows([row("מאפייה", true)], { notices_open: false });
-    expect(screen.queryByTestId("billing-notice-open")).toBeNull();
-    expect(screen.queryByTestId("admin-billing-signals")).toBeNull();
-  });
-
   const ended = { history: [past("2026-11", 1, 0, 0), past("2026-10", 1, 0, 0)] };
 
-  it("shows the reports and summaries once notices are open and a month has ended", async () => {
-    await showRows([row("מאפייה", true)], { ...ended, notices_open: true });
-    expect(screen.getByTestId("admin-billing-statements")).toBeInTheDocument();
-    expect(await screen.findByTestId("admin-billing-signals")).toBeInTheDocument();
-  });
-
-  it.each([
-    ["notices are closed", { ...ended, notices_open: false }],
-    ["no month has ended", { history: [], notices_open: true }],
-  ])("leaves the reports and summaries out while %s", async (_, extra) => {
-    await showRows([row("מאפייה", true)], extra);
+  it("shows none of them while the server keeps notices closed", async () => {
+    await showRows({ ...ended, notices_open: false });
+    expect(screen.queryByTestId("admin-billing-notices")).toBeNull();
+    expect(screen.queryByTestId("admin-billing-signals")).toBeNull();
     expect(screen.queryByTestId("admin-billing-statements")).toBeNull();
   });
 
-  it("asks before sending, sends to that business, and then says until when", async () => {
-    fetchState.postReply = () => Promise.resolve({ data: { sent_on: "2027-03-02", ends_on: "2027-05-01" } });
-    const bakery = row("מאפייה", true);
-    await showRows([bakery], { notices_open: true });
-    fireEvent.click(screen.getByTestId("billing-notice-open"));
-    expect(screen.getByRole("dialog")).toHaveTextContent("לשלוח למאפייה הודעה");
-    expect(screen.getByRole("dialog")).toHaveTextContent("תתחיל אחרי 60 ימים");
-    expect(fetchState.posts).toEqual([]);
-    fireEvent.click(screen.getByTestId("billing-notice-send"));
-    expect(await screen.findByTestId("billing-notice-sent")).toHaveTextContent("עד 01.05.2027, כולל");
-    expect(fetchState.posts).toEqual([[`/admin/producers/${bakery.producer_id}/billing/notice`]]);
-    expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  it("shows all of them once notices are open and a month has ended", async () => {
+    await showRows({ ...ended, notices_open: true });
+    expect(screen.getByTestId("admin-billing-statements")).toBeInTheDocument();
+    expect(await screen.findByTestId("admin-billing-signals")).toBeInTheDocument();
+    expect(await screen.findByTestId("admin-billing-notices")).toBeInTheDocument();
   });
 
-  it("a sent notice stays sent after turning the list's page and back", async () => {
-    fetchState.postReply = () => Promise.resolve({ data: { sent_on: "2027-03-02", ends_on: "2027-05-01" } });
-    const many = Array.from({ length: 60 }, (_, i) => row(`עסק ${i}`, true, { producer_id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}` }));
-    await showRows(many, { notices_open: true });
-    const shown = screen.getAllByTestId("billing-notice-open").length;
-    fireEvent.click(screen.getAllByTestId("billing-notice-open")[0]);
-    fireEvent.click(screen.getByTestId("billing-notice-send"));
-    await screen.findByTestId("billing-notice-sent");
-    fireEvent.click(screen.getByRole("button", { name: "עמוד 2" }));
-    expect(screen.queryByTestId("billing-notice-sent")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "עמוד 1" }));
-    expect(screen.getByTestId("billing-notice-sent")).toBeInTheDocument();
-    expect(screen.getAllByTestId("billing-notice-open")).toHaveLength(shown - 1);
+  it.each([true, false])("the payments section shows only once payments are open (%s)", async (open) => {
+    get.mockResolvedValue({ data: overview([], { payments_open: open }) });
+    show();
+    await screen.findByTestId("admin-billing");
+    expect(screen.queryAllByTestId("admin-billing-payments")).toHaveLength(open ? 1 : 0);
   });
 
-  it("a refusal stays in the dialog and nothing reads as sent", async () => {
-    fetchState.postReply = () => Promise.reject({ response: { data: { detail: "המייל לא יצא" } } });
-    await showRows([row("מאפייה", true)], { notices_open: true });
-    fireEvent.click(screen.getByTestId("billing-notice-open"));
-    fireEvent.click(screen.getByTestId("billing-notice-send"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("המייל לא יצא");
-    expect(screen.queryByTestId("billing-notice-sent")).toBeNull();
+  it("lists the businesses to notify also in a month with no booking", async () => {
+    get.mockResolvedValue({ data: overview([], { notices_open: true }) });
+    show();
+    expect(await screen.findByTestId("admin-billing-notices")).toBeInTheDocument();
+    expect(screen.queryByTestId("admin-billing-statements")).toBeNull();
+  });
+});
+
+describe("is it time to charge (MEH-3180)", () => {
+  const showReady = async (extra) => {
+    get.mockResolvedValue({ data: overview([], extra) });
+    show();
+    await screen.findByTestId("admin-billing");
+  };
+
+  it("the answer is the server's, not the count's", async () => {
+    await showReady({
+      businesses_over_two_months: 10,
+      start_ready: false,
+      expected_commission_agorot: 12000,
+      start_billing_min_commission_agorot: 30000,
+    });
+    expect(screen.getByTestId("admin-billing-ready-answer")).toHaveTextContent(he.admin.billing.ready_no);
+    const expected = screen.getByTestId("admin-billing-expected");
+    expect(expected).toHaveTextContent(/העמלה הצפויה החודש מכל בתי העסק: .*120/);
+    expect(expected).toHaveTextContent(/צריך להגיע גם לעמלה צפויה של .*300/);
   });
 
-  it("a business already notified, or past it, has no button", async () => {
-    await showRows(
-      [
-        row("א", true, { billing_state: "notice", notice_ends_on: "2027-05-01" }),
-        row("ב", true, { billing_state: "page_only", notice_ends_on: "2027-05-01" }),
-      ],
-      { notices_open: true },
-    );
-    expect(screen.getByTestId("billing-notice-sent")).toBeInTheDocument();
-    expect(screen.getByText(notice.state.page_only)).toBeInTheDocument();
-    expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  it("asks for no least commission while none is set", async () => {
+    await showReady({ businesses_over_two_months: 10, start_ready: true });
+    expect(screen.getByTestId("admin-billing-ready-answer")).toHaveTextContent(he.admin.billing.ready_yes);
+    expect(screen.getByTestId("admin-billing-expected")).not.toHaveTextContent("צריך להגיע");
   });
 });

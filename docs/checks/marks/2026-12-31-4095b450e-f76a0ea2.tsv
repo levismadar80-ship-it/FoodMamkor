@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+part	ui/Avatar	look	2	found	2026-12-31	4095b450e	project-files:hidden-issues-3112/parts/act-390.jpg		Chromium, 390 ו-1280, מקומי עם נתוני דמה. תמונה שלא נטענת נשארה שבורה במקום אות; תוקן בענף feature/meh-4821-hidden-issues-small

@@ -55,13 +55,15 @@ const ENTRY_RE = new RegExp(
 const HE_DAY_LETTERS = String.fromCharCode(0x5d0, 0x5d1, 0x5d2, 0x5d3, 0x5d4, 0x5d5, 0x5e9);
 // Geresh U+05F3, plus the typographic ’ U+2019 phone keyboards substitute for '.
 // Both sit inside a regex character class below — never add "]" or "\\" here.
-const HE_GERESH = String.fromCharCode(0x5f3, 0x2019); // eslint-disable-line no-magic-numbers
+const HE_GERESH = String.fromCharCode(0x5f3, 0x2019); // eslint-disable-line no-magic-numbers -- the two code points are the data, as HE_DAY_LETTERS above
 const HE_DAY_INDEX = Object.fromEntries([...HE_DAY_LETTERS].map((letter, i) => [letter, i]));
 const HE_DAY = `([${HE_DAY_LETTERS}])['${HE_GERESH}]?`;
 const HE_RANGE = String.raw`\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}`;
 const HE_ENTRY_RE = new RegExp(
   String.raw`^${HE_DAY}(?:\s*[-–]\s*${HE_DAY})?\s+(${HE_RANGE}(?:\s+${HE_RANGE})*)$`,
 );
+// A day or a span with no hours: «ג׳, ה׳» before «ו׳ 07:00-13:00».
+const HE_DAYS_ONLY_RE = new RegExp(String.raw`^${HE_DAY}(?:\s*[-–]\s*${HE_DAY})?$`);
 const HE_RANGE_RE = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/g;
 const HEBREW_LETTER_RE = /[\u05D0-\u05EA]/;
 const MAX_HOUR = 24;
@@ -110,14 +112,27 @@ function parseHebrewEntry(entry, allowOvernight) {
  * wrote «א'-ה' 9:00-17:00, ו' בתיאום» must not have Friday silently shown as
  * closed. One unreadable group → null → the whole string renders as typed
  * (OpeningHours' MEH-2604 raw fallback).
+ *
+ * Days listed before one set of hours share it («ג', ה', ו' 07:00-13:00»), as in
+ * OpenStreetMap's «Tu,Th,Fr 07:00-13:00». Days left with no hours after them → null.
  */
 function parseHebrewHours(entries, allowOvernight) {
   const map = {};
+  let waiting = [];
   for (const entry of entries) {
-    const parsed = parseHebrewEntry(entry, allowOvernight);
-    if (!parsed) return null;
-    for (const i of parsed.indices) map[i] = parsed.ranges.map((r) => ({ ...r }));
+    if (HE_DAYS_ONLY_RE.test(entry)) {
+      waiting.push(entry);
+      continue;
+    }
+    const own = parseHebrewEntry(entry, allowOvernight);
+    if (!own) return null;
+    const hours = entry.match(HE_ENTRY_RE)[3];
+    const group = [...waiting.map((days) => parseHebrewEntry(`${days} ${hours}`, allowOvernight)), own];
+    if (group.includes(null)) return null; // a reversed span
+    for (const { indices, ranges } of group) for (const i of indices) map[i] = ranges.map((r) => ({ ...r }));
+    waiting = [];
   }
+  if (waiting.length > 0) return null;
   return Object.keys(map).length > 0 ? map : null;
 }
 

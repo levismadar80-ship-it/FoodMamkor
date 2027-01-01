@@ -1,4 +1,5 @@
 // @ts-check
+import { DISCOVERY_CHIP_IDLE } from "./discovery-chip";
 import Tooltip from "./Tooltip";
 
 /**
@@ -12,6 +13,9 @@ import Tooltip from "./Tooltip";
  * Related:  BadgeRow.jsx:36-41,80 (source of truth), lib/badges.js (data layer,
  *           untouched).
  * History:  MEH-602 (creation); MEH-801 (re-sync to the MEH-730 v4 recolor).
+ *           30/12/2026 (MEH-4467, Sapir): `soft`, the one light green label of the
+ *           public site (a mark under a product's name), and `press`, its white twin
+ *           for a label that is a link (the kind above a title).
  *
  * Bounded to the category/quality role ONLY. The 3 live "badge" surfaces don't
  * agree; this atom mirrors BadgeRow as-is and does NOT resolve the conflicts
@@ -38,12 +42,15 @@ const VARIANT_CLASSES = {
   accent: "bg-accent text-white",
   secondary: "bg-primary text-background", // KNOWN DEBT #1 — collapses to primary.
   muted: "bg-surface-card text-green-700 border border-border",
+  soft: "bg-green-50 text-primary-dark",
+  press: `border ${DISCOVERY_CHIP_IDLE}`, // a label that is a link: the colours of the chips in the list it opens.
   danger: "bg-danger-100 text-danger-800 border border-danger-200", // MEH-4467: something stopped working.
 };
 
 const SIZE_CLASSES = {
   md: "text-compact px-2.5 py-0.5", // BadgeRow.jsx:80 shipped size.
   sm: "text-compact px-1.5 py-0.5",
+  text: "text-xs px-2.5 py-0.5 gap-1", // 14px on a phone, 12px from 768px: read as text, not as a chip.
 };
 
 /** @param {{ variant?: string, size?: string, tooltip?: import("react").ReactNode, className?: string, children?: import("react").ReactNode }} props */

@@ -456,7 +456,7 @@ def test_odd_transports_do_not_break_adding(client, db, mails, transports):
     body = _new(client, headers, SoftAuthenticator())
     body["credential"]["response"]["transports"] = transports
     r = client.post(f"{URL}/register/verify", json=body, headers=headers)
-    assert r.status_code in (200, 400), r.text
+    assert r.status_code == 200, r.text
 
 
 def test_a_made_up_answer_is_refused_not_a_crash(client, db, mails):

@@ -166,7 +166,23 @@ def _answered_delivery_day(p: Any) -> bool:
         return True
     # Every city, as prices are every product: a city with no day is missing
     # from the day filter even when the next city has one.
-    return all(_area_says_when(a) for a in getattr(p, "delivery_areas", None) or [])
+    silent = [
+        a for a in getattr(p, "delivery_areas", None) or [] if not _area_says_when(a)
+    ]
+    return not silent or _order_hours_say_when(p, silent)
+
+
+def _order_hours_say_when(p: Any, areas: list[Any]) -> bool:
+    """MEH-4821: with site orders on, the page shows such a city on the days of
+    the shared delivery hours (producer_detail._delivery_days_from_order_hours)."""
+    from app.services.order_places import delivery_hour_days
+    from app.services.product_order_menu import takes_site_orders
+
+    session = getattr(sa_inspect(p, raiseerr=False), "session", None)
+    if session is None or not takes_site_orders(session, p):
+        return False
+    hours = delivery_hour_days(session, p.id)
+    return all(hours.days_for(a) for a in areas)
 
 
 def _pickup_points(p: Any) -> list[Any]:

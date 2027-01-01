@@ -326,7 +326,8 @@ test.describe("delivery card — region quick-add chips", () => {
 
     await sharon.click();
     await expect(sharon).toHaveAttribute("aria-pressed", "true");
-    await expect(sharon).toHaveText("השרון · ✓ נוסף");
+    await expect(sharon).toHaveText("השרון · נוסף");
+    await expect(sharon.getByTestId("mark-done")).toBeVisible();
     await expect(sharon).toBeEnabled();
 
     await sharon.click();

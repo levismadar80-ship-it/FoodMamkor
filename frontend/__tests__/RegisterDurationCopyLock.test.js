@@ -38,7 +38,6 @@ import en from "../messages/en.json";
 /** Every key whose string states how long registering takes. */
 const DURATION_KEYS = [
   "auth.register.producer.subtitle",
-  "auth.register.producer.preflight.duration",
   "seo.join.og_description",
   "join.meta_line",
   "join.sticky_line",

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, fireEvent, act } from "@testing-library/react";
+import { render, fireEvent, act, screen } from "@testing-library/react";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 
 // MEH-1391 — shared desktop scroll-affordance hook, extracted from the
@@ -70,24 +70,24 @@ afterEach(() => {
 describe("useScrollAffordance (MEH-1391)", () => {
   it("touch pointer → showArrows false, zero arrow DOM even with overflow", () => {
     mockMatchMedia(false);
-    const { container, getByTestId } = render(<Probe />);
-    setScroll(getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: -50 });
+    const { container } = render(<Probe />);
+    setScroll(screen.getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: -50 });
     expect(getArrows(container).start).toBeNull();
     expect(getArrows(container).end).toBeNull();
   });
 
   it("fine pointer + mid-scroll overflow → both directions available", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe />);
-    setScroll(getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: -300 });
+    const { container } = render(<Probe />);
+    setScroll(screen.getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: -300 });
     expect(getArrows(container).start).not.toBeNull();
     expect(getArrows(container).end).not.toBeNull();
   });
 
   it("per-direction exhaustion at the edges (RTL negative scrollLeft)", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe />);
-    const scroller = getByTestId("scroller");
+    const { container } = render(<Probe />);
+    const scroller = screen.getByTestId("scroller");
     // At inline-start rest (scrollLeft 0): only end available.
     setScroll(scroller, { scrollWidth: 1000, clientWidth: 400, scrollLeft: 0 });
     expect(getArrows(container).start).toBeNull();
@@ -100,24 +100,24 @@ describe("useScrollAffordance (MEH-1391)", () => {
 
   it("Math.abs tolerates legacy positive-RTL scrollLeft values", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe />);
-    setScroll(getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: 300 });
+    const { container } = render(<Probe />);
+    setScroll(screen.getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: 300 });
     expect(getArrows(container).start).not.toBeNull();
     expect(getArrows(container).end).not.toBeNull();
   });
 
   it("no overflow → both false regardless of pointer", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe />);
-    setScroll(getByTestId("scroller"), { scrollWidth: 400, clientWidth: 400, scrollLeft: 0 });
+    const { container } = render(<Probe />);
+    setScroll(screen.getByTestId("scroller"), { scrollWidth: 400, clientWidth: 400, scrollLeft: 0 });
     expect(getArrows(container).start).toBeNull();
     expect(getArrows(container).end).toBeNull();
   });
 
   it("scrollByAmount pages ~80% of clientWidth, smooth, RTL sign", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe />);
-    const scroller = getByTestId("scroller");
+    const { container } = render(<Probe />);
+    const scroller = screen.getByTestId("scroller");
     setScroll(scroller, { scrollWidth: 1000, clientWidth: 400, scrollLeft: -100 });
     scroller.scrollBy = vi.fn();
     fireEvent.click(getArrows(container).end); // toward inline-end
@@ -130,12 +130,12 @@ describe("useScrollAffordance (MEH-1391)", () => {
     mockMatchMedia(true);
     // dir attr on a wrapper mirrors <html dir="ltr"> — isRtlContext walks
     // closest("[dir]").
-    const { container, getByTestId } = render(
+    const { container } = render(
       <div dir="ltr">
         <Probe />
       </div>,
     );
-    const scroller = getByTestId("scroller");
+    const scroller = screen.getByTestId("scroller");
     // LTR: scrollLeft is POSITIVE, 0 at start.
     setScroll(scroller, { scrollWidth: 1000, clientWidth: 400, scrollLeft: 300 });
     scroller.scrollBy = vi.fn();
@@ -151,19 +151,19 @@ describe("useScrollAffordance (MEH-1391)", () => {
   // empty end of the row; clicking it revealed blank spacer (Sapir QA 26/07).
   it("filler-only overflow → no phantom arrow (MEH-1545)", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe trailingFillerPx={65} />);
+    const { container } = render(<Probe trailingFillerPx={65} />);
     // maxScroll = 50: entirely inside the declared 65px trailing filler —
     // the exact live geometry measured on /producers at 900px viewport.
-    setScroll(getByTestId("scroller"), { scrollWidth: 918, clientWidth: 868, scrollLeft: 0 });
+    setScroll(screen.getByTestId("scroller"), { scrollWidth: 918, clientWidth: 868, scrollLeft: 0 });
     expect(getArrows(container).start).toBeNull();
     expect(getArrows(container).end).toBeNull();
   });
 
   it("real chip overflow past the filler → arrows still render (MEH-1545)", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe trailingFillerPx={65} />);
+    const { container } = render(<Probe trailingFillerPx={65} />);
     // maxScroll = 136 > 65 + 16: genuine hidden chips (toggle row @900px).
-    const scroller = getByTestId("scroller");
+    const scroller = screen.getByTestId("scroller");
     setScroll(scroller, { scrollWidth: 1004, clientWidth: 868, scrollLeft: 0 });
     expect(getArrows(container).start).toBeNull();
     expect(getArrows(container).end).not.toBeNull();
@@ -175,8 +175,8 @@ describe("useScrollAffordance (MEH-1391)", () => {
 
   it("matchMedia change flips showArrows live", () => {
     mockMatchMedia(true);
-    const { container, getByTestId } = render(<Probe />);
-    setScroll(getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: -300 });
+    const { container } = render(<Probe />);
+    setScroll(screen.getByTestId("scroller"), { scrollWidth: 1000, clientWidth: 400, scrollLeft: -300 });
     expect(getArrows(container).end).not.toBeNull();
     act(() => {
       desktopMatches = false;

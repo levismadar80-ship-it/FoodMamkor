@@ -11,6 +11,7 @@
  */
 import { costFormFields } from "@/components/dashboard/ProductCostFields";
 import { seasonOver, seasonPayload } from "@/components/dashboard/ProductSeasonField";
+import { alcoholFormFields } from "@/lib/alcohol-name";
 
 /** @type {Record<string, any>} */
 export const EMPTY_PRODUCT = {
@@ -44,6 +45,7 @@ export function productFormValues(product) {
     gluten_detail: product.gluten_detail || "", // MEH-3442
     nuts_detail: product.nuts_detail || "",
     no_allergens: !!product.no_allergens, // MEH-3445
+    ...alcoholFormFields(product), // MEH-3218
     available_weekdays: product.available_weekdays ?? null, // MEH-3618
     ...seasonPayload(product),
     ...costFormFields(product), // MEH-3962

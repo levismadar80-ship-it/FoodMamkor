@@ -1403,14 +1403,14 @@ jobs:
         if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: frontend/.eslintcache
+          path: frontend/node_modules/.cache/eslint-ratchet
           key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
           restore-keys: |
             eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-
 
       - name: Knip ratchet (baseline frozen; only NEW findings fail)
         env:
-          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/.eslintcache', github.workspace) || '' }}
+          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/node_modules/.cache/eslint-ratchet', github.workspace) || '' }}
         run: npm run lint:ratchet
 
   # ─────────────────────────────────────────────
@@ -1644,10 +1644,10 @@ jobs:
       - name: pip-audit
         # One dated exception: CVE-2026-137940 (Pillow ImageMath divide crash) has no
         # fixed release yet, and nothing in backend/ or its installed packages uses
-        # ImageMath. It lapses by itself on 2027-01-05; every other finding still fails.
+        # ImageMath. It lapses by itself on 2027-01-19 (Sapir 31/12: two more weeks, with unfixed-cve-guard.sh failing any ImageMath use); every other finding still fails.
         run: |
           args=()
-          if [[ "$(date -u +%F)" < "2027-01-05" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
+          if [[ "$(date -u +%F)" < "2027-01-19" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
           uv run --with pip-audit pip-audit "${args[@]}"
         working-directory: backend
 

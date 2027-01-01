@@ -29,6 +29,7 @@ from app.services.group_buy_notifications import (
     send_funded_notifications,
 )
 from app.services.group_buy_pickup_place import pickup_text
+from app.services.group_buy_price_text import unit_price_lines
 from app.services.seller_details import seller_line
 from app.utils.clock import utc_now
 from fastapi import BackgroundTasks
@@ -90,6 +91,7 @@ def _maybe_notify_funded(
         pickup=pickup_text(gb),  # MEH-3597
         joined=capacity.all_people(gb, len(participant_emails)),  # MEH-4802
         seller=_group_seller_line(db, gb),
+        prices=unit_price_lines(db, gb),
     )
 
 
@@ -125,6 +127,7 @@ def _notify_late_joiner(
         pickup=pickup_text(gb),  # MEH-3597
         late_joiner=True,
         seller=_group_seller_line(db, gb),
+        prices=unit_price_lines(db, gb),
     )
 
 

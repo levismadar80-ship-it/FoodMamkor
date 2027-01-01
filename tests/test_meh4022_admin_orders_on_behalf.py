@@ -38,7 +38,7 @@ def _admin(db):
     return make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
 
 
-def _shop(db, *, business_id: str | None = "512345678", priced=2, unpriced=1):
+def _shop(db, *, business_id: str | None = "512345679", priced=2, unpriced=1):
     producer = make_producer(db, name=f"עוגות {uuid.uuid4().hex[:6]}")
     if business_id is not None:
         db.add(ProducerOrderSettings(producer_id=producer.id, business_id_number=business_id))

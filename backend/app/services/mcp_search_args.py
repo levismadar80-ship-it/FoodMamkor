@@ -177,7 +177,7 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
 def _list_arg(
     arguments: dict[str, Any], key: str, allowed: tuple[str, ...]
 ) -> list[str]:
-    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — cycle
+    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — import cycle
 
     value = arguments.get(key)
     if value is None:
@@ -193,7 +193,7 @@ def _list_arg(
 
 
 def _bool_arg(arguments: dict[str, Any], key: str) -> bool | None:
-    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — cycle
+    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — import cycle
 
     value = arguments.get(key)
     if value is not None and not isinstance(value, bool):
@@ -204,7 +204,7 @@ def _bool_arg(arguments: dict[str, Any], key: str) -> bool | None:
 def _enum_arg(
     arguments: dict[str, Any], key: str, allowed: tuple[str, ...]
 ) -> str | None:
-    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — cycle
+    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — import cycle
 
     value = arguments.get(key)
     if value is None:
@@ -215,7 +215,7 @@ def _enum_arg(
 
 
 def _order_date(arguments: dict[str, Any]) -> date | None:
-    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — cycle
+    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — import cycle
 
     value = arguments.get("order_date")
     if value is None:
@@ -261,7 +261,7 @@ def _offers(a: dict[str, Any]) -> dict[str, Any]:
 
 def _text_filter(key: str, axis: str) -> Parser:
     def parse(a: dict[str, Any]) -> dict[str, Any]:
-        from app.services.mcp_directory import _optional_text  # noqa: PLC0415 — cycle
+        from app.services.mcp_directory import _optional_text  # noqa: PLC0415 — import cycle
 
         value = _optional_text(a, key)
         return {axis: value} if value else {}
@@ -291,7 +291,7 @@ def _allergen_free(a: dict[str, Any]) -> dict[str, Any]:
 
 
 def _price_up_to(a: dict[str, Any]) -> dict[str, Any]:
-    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — cycle
+    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — import cycle
 
     limit = a.get("price_up_to")
     if limit is None:

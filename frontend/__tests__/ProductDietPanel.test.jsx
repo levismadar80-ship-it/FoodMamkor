@@ -79,6 +79,20 @@ describe("dietOffers", () => {
     expect(codes(name, description, { ingredients })).toEqual([]);
   });
 
+  it.each([
+    ["עוגיות ללא גלוטן", { may_contain: ["gluten", "sesame"] }, []],
+    ["עוגיות ללא גלוטן", { allergens: ["gluten"] }, []],
+    ["עוגיות ללא גלוטן", { allergens: ["tree_nuts"], may_contain: ["sesame"] }, ["gluten_free"]],
+    ["גבינה ללא לקטוז", { may_contain: ["milk"] }, []],
+    ["גבינה ללא לקטוז", { allergens: ["milk"] }, ["lactose_free"]],
+    ["עוגה טבעונית", { allergens: ["eggs"] }, []],
+    ["עוגה טבעונית", { may_contain: ["eggs"] }, ["vegan"]],
+    ["קציצות צמחוניות", { allergens: ["fish"] }, []],
+    ["קציצות צמחוניות", { allergens: ["milk"] }, ["vegetarian"]],
+  ])("the allergens the owner ticked win over the words: %s %j", (name, ticked, codes) => {
+    expect(dietOffers({ id: "p", name, ...ticked }).map((o) => o.code)).toEqual(codes);
+  });
+
   it("a kitchen with no gluten is not a warning", () => {
     expect(codes("עוגה ללא גלוטן", "מיוצר במטבח ללא גלוטן")).toEqual(["gluten_free"]);
   });
@@ -188,6 +202,7 @@ describe("ProductDietPanel", () => {
     expect(await screen.findByText(T.all_done)).toBeInTheDocument();
     expect(rows()).toHaveLength(0);
     expect(api.put).not.toHaveBeenCalled();
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the tap stored, nothing on screen
     expect(window.localStorage.getItem("meh_diet_no")).toBe("1:vegan");
     showToast.success.mock.calls[0][1].action.onClick();
     await waitFor(() => expect(rows()).toHaveLength(1));

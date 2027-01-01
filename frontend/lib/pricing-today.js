@@ -13,7 +13,7 @@
  */
 import { cacheLife } from "next/cache";
 import { israelToday } from "@/lib/israel-date";
-import { comingPrices, currentPriceList, pricingCopyValues } from "@/lib/pricing";
+import { comingPrices, currentPriceList, launchEnd, pricingCopyValues } from "@/lib/pricing";
 
 /**
  * The ICU values of the list in force today. Re-read every 15 minutes, and a
@@ -37,4 +37,12 @@ export async function comingPricesToday(bagsOn) {
   cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
   // eslint-disable-next-line no-restricted-syntax -- runs only on the server, inside "use cache"; the browser gets the answer, not the clock
   return comingPrices(israelToday(), bagsOn);
+}
+
+/** The last day of the launch period while the price page has to show it, or null. */
+export async function launchEndToday() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  // eslint-disable-next-line no-restricted-syntax -- as in comingPricesToday
+  return launchEnd(israelToday());
 }

@@ -1,9 +1,8 @@
 // @ts-check
 import { getTranslations } from "next-intl/server";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 import { getHubCount, hubRobots } from "@/lib/listing-supply";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import HubTop from "../HubTop";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -35,15 +34,12 @@ export async function generateMetadata({ params }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: t("title"),
     description: t("description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
-      type: "website",
-      url: urlForLocalePath("/experiences", locale),
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
+      path: "/experiences",
+      locale,
+    }),
     alternates: buildAlternates("/experiences", locale),
   };
 }

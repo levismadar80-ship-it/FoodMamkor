@@ -594,8 +594,8 @@ def test_draft_stamped_at_day_3_is_due_again_at_day_7(db, sent_log):
     assert sent_log[0][1] == _said(_SUBJECT_DAY_7_TEMPLATE, 1)
 
 
-def test_the_sequence_ends_after_day_7(db, sent_log):
-    """There is no day-14. A draft that ignored all three is left alone."""
+def test_an_old_draft_is_not_told_a_month_ago(db, sent_log):
+    """MEH-4467: day 30 says «a month ago», so past its week it is not sent."""
     producer, _user = _incomplete_draft(db)
     _backdate(db, producer, days_old=40, sent_days_after=7)
 
@@ -637,27 +637,32 @@ def test_a_draft_first_seen_late_gets_one_email_not_a_backlog(db, sent_log):
     assert sent_log[0][1] == _said(_SUBJECT_DAY_3_TEMPLATE, 1)
 
 
-def test_full_sequence_is_three_emails_in_order(db, sent_log):
-    """End to end over the whole lifetime of an ignored draft: day 1, 3, 7 —
-    three emails, three distinct subjects, in that order, and nothing after.
+def test_full_sequence_is_four_emails_in_order(db, sent_log):
+    """End to end over the whole lifetime of an ignored draft: day 1, 3, 7, 30 —
+    four emails, four distinct subjects, in that order, and nothing after.
 
-    Asserts the COUNT of sends (3) rather than a sum of literals, so adding a
-    fourth mark moves this number instead of quietly passing.
+    Asserts the COUNT of sends (4) rather than a sum of literals, so adding a
+    fifth mark moves this number instead of quietly passing.
     """
     producer, _user = _incomplete_draft(db)
 
     # Starts at 25h old (the fixture default), then time passes. Every run uses
     # the stamp the PREVIOUS run actually wrote — no hand-placed bookkeeping.
-    for elapsed_days in (0, 2, 4, 13):
+    for elapsed_days in (0, 2, 4, 13, 11, 5, 60):
         _advance(db, producer, elapsed_days)
         pending_nudge.send_pending_nudges(db)
 
-    assert len(sent_log) == 3
+    assert len(sent_log) == 4
     assert [s for _to, s, _b in sent_log] == [
         _SUBJECT_DAY_1,
         _said(_SUBJECT_DAY_3_TEMPLATE, 1),
         _said(_SUBJECT_DAY_7_TEMPLATE, 1),
+        f'"{producer.name}" עוד לא באתר',
     ]
+    body = sent_log[-1][2]
+    assert "לפני חודש התחלתם" in body
+    assert "זו התזכורת האחרונה שלנו על זה." in body
+    assert pending_nudge._MISSING_ITEM_PHOTO in body
 
 
 def test_a_draft_that_submitted_gets_no_further_nudge(db, sent_log):

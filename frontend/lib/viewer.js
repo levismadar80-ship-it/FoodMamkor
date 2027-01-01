@@ -46,6 +46,7 @@ function hasToken() {
     // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
     return Boolean(localStorage.getItem("token"));
   } catch {
+    // cannot read: treated as a guest
     return false;
   }
 }

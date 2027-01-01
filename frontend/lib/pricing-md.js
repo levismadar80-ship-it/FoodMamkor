@@ -29,9 +29,10 @@ const NOTES = ["early", "counted", "notice", "money", "dispute", "change", "tria
  * @param {boolean} bagsOn whether rescue bags are on (the page hides their prices when off)
  * @param {Record<string, string>} v the list's copy values (lib/pricing-today.js)
  * @param {ReturnType<typeof import("@/lib/pricing").comingPrices>} [coming] what the next list changes
+ * @param {string | null} [launchEnds] the last day of the launch, while it has to be shown
  * @returns {string}
  */
-export function buildPricingMd(t, bagsOn, v, coming = null) {
+export function buildPricingMd(t, bagsOn, v, coming = null, launchEnds = null) {
   const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
   const bodyOf = (/** @type {string} */ k) =>
     k === "counted" && UNMARKED_ORDERS_COUNT ? `${say("counted_body")} ${say("counted_unmarked")}` : say(`${k}_body`);
@@ -77,7 +78,13 @@ export function buildPricingMd(t, bagsOn, v, coming = null) {
           "",
         ]
       : []),
-    ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", bodyOf(k), ""]),
+    ...NOTES.flatMap((k) => [
+      `## ${say(`${k}_title`)}`,
+      "",
+      bodyOf(k),
+      ...(k === "early" && launchEnds ? ["", t("early_ends", { until: launchEnds })] : []),
+      "",
+    ]),
     `## ${say("never_title")}`,
     "",
     say("never_body"),

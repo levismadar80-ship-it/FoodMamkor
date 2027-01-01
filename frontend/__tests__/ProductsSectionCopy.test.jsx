@@ -51,7 +51,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(copyItem());
     expect(nameField().value).toBe("עוגת גבינה");
     const note = screen.getByTestId("duplicate-note");
-    expect(within(note).getByText(/^העתקנו את הפרטים מ«עוגת גבינה»/)).toBeInTheDocument();
+    expect(within(note).getByText(/^העתקנו את הפרטים מ"עוגת גבינה"/)).toBeInTheDocument();
     expect(within(note).getByText(P.copied_options.replace("{name}", CAKE.name))).toBeInTheDocument();
     // Costs are per option, and the options are not in this form.
     expect(screen.queryByTestId("product-cost-fields")).toBeNull();
@@ -122,6 +122,29 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(screen.getByLabelText(P.cancel_aria));
     fireEvent.click(screen.getByText(P.add_cta));
     expect(shown()).toBe(true);
+  });
+
+  it("the copy stays open while it is sent, and a refusal leaves it as typed", async () => {
+    await openMenu(1);
+    fireEvent.click(copyItem());
+    fireEvent.change(nameField(), { target: { value: "לחם כפרי" } });
+    let refuse;
+    api.post.mockReturnValueOnce(new Promise((_, no) => { refuse = no; }));
+    fireEvent.click(screen.getByText(P.add_submit_cta));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    // Closed now, the answer would land on whatever form is open by then.
+    fireEvent.click(screen.getByLabelText(P.cancel_aria));
+    expect(nameField().value).toBe("לחם כפרי");
+    menuOf(0);
+    const again = copyItem();
+    expect(again.disabled || again.getAttribute("aria-disabled") === "true").toBe(true);
+
+    await act(async () => refuse({ response: { status: 409, data: { detail: "יש כבר מוצר בשם הזה" } } }));
+    expect(screen.getByText("יש כבר מוצר בשם הזה")).toBeInTheDocument();
+    expect(nameField().value).toBe("לחם כפרי");
+    expect(screen.getByTestId("duplicate-note")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(P.cancel_aria));
+    expect(nameField()).toBeNull();
   });
 
   it("another price unit: the note says the options stay behind", async () => {

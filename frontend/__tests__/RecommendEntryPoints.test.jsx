@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 /**
  * MEH-2827 PR 4 — /recommend is reachable from more than the footer.
@@ -56,7 +56,7 @@ vi.mock("@/lib/auth-context", () => ({
   // MEH-3112 prefill hook: a guest here, so the forms open empty as before.
   useOptionalAuth: () => null, useAuth: () => ({ user: null, loading: false }) }));
 
-import { FilterEmptyState } from "@/components/ProducersClient";
+import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import MapBottomSheet from "@/components/MapBottomSheet";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
@@ -64,7 +64,6 @@ import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
 const LABEL = "המליצו על בית עסק";
 
 afterEach(() => {
-  cleanup();
   window.history.replaceState({}, "", "/");
 });
 

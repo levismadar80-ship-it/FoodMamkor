@@ -108,5 +108,7 @@ def test_the_job_sends_only_at_the_hour_of_the_day(  # noqa: PLR0913
     sent = []
     monkeypatch.setattr("app.utils.clock.israel_now", lambda: now)
     monkeypatch.setattr(module, service, lambda db: sent.append(1) or 0)
+    # The same evening job also asks for reviews (its own test file).
+    monkeypatch.setattr(registration_reminders, "send_review_requests", lambda db: 0)
     getattr(module, job)()
     assert bool(sent) is runs

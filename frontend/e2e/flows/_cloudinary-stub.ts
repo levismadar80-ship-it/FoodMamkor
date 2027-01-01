@@ -87,6 +87,7 @@ import {
   stubHolidayHoursForFakeToken,
 } from "./_unstubbed-me-guard";
 import { startWithListBudget } from "./_list-budget";
+import { waitOutRefusals } from "./_list-read";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
 import { installMainThreadProbe, explainFailure } from "./_main-thread-probe";
 // MEH-4467: records the pages each spec opens (only when E2E_ROUTE_MAP is set).
@@ -165,8 +166,8 @@ export async function freshContext(browser: Browser, options?: BrowserContextOpt
   return ctx;
 }
 
-/** A window that does not fit at 200% text only warns until this day, then it fails the test (MEH-4467). */
-const WINDOW_BIG_TEXT_FAILS_FROM = "2027-01-04";
+/** A window that does not fit at 200% text fails the test from this day on (MEH-4467). */
+const WINDOW_BIG_TEXT_FAILS_FROM = "2026-12-31";
 /** How long the end-of-test check waits for the page of a test that already failed (MEH-4854). */
 const STATE_CHECK_ANSWER_MS = 5000;
 /** The size is held from 375px up, as on the pages (spec 94); a narrower screen only warns. */
@@ -179,10 +180,14 @@ const windowDoesNotFit = (problem: string) => Number(/^window-big-text (\d+)px/.
 // in the generic, so it still overrides the built-in one.
 export const test = base.extend<{
   loadGuard: LoadGuardMode;
+  refusedReads: "wait" | "raw";
   stateChecksMode: "off" | "warn" | "fail";
   stateChecks: void;
 }>({
   loadGuard: ["on", { option: true }],
+  // A test about the refusal itself says `test.use({ refusedReads: "raw" })`:
+  // its `get` then returns the first 429 or 503 as it is (_list-read.ts).
+  refusedReads: ["wait", { option: true }],
   // Default from STATE_CHECKS; an option so the self-test can run the fixture in `fail` mode.
   stateChecksMode: [((process.env.STATE_CHECKS as "off" | "warn" | "fail") || "warn"), { option: true }],
   // Sapir 15/12 (MEH-3080): layout checks in the states a test reaches (a dialog
@@ -201,6 +206,7 @@ export const test = base.extend<{
       await context.exposeBinding("__stateReport", (_src, problem: string) => {
         found.add(String(problem));
       });
+      await context.exposeBinding("__stateDetail", (_src, sizes: string) => console.log(`state-check sizes ${sizes}`));
       await context.addInitScript({ content: stateChecksInitScript() });
       await use();
       // Check the state the test ended in; timers still pending are cancelled.
@@ -226,7 +232,12 @@ export const test = base.extend<{
     },
     { auto: true },
   ],
-  page: async ({ page, baseURL, loadGuard, browserName }, use, testInfo) => {
+  request: async ({ request, refusedReads }, use) => {
+    if (refusedReads === "wait") waitOutRefusals(request);
+    await use(request);
+  },
+  page: async ({ page, baseURL, loadGuard, refusedReads, browserName }, use, testInfo) => {
+    if (refusedReads === "wait") waitOutRefusals(page.request);
     attachRouteRecorder(page.context(), testInfo.file, testInfo.project.use.baseURL);
     await startWithListBudget(page.context(), testInfo);
     // MEH-3809: installed before any navigation, so the first document's

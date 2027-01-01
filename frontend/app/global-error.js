@@ -5,7 +5,8 @@
  * Module:   global-error
  * Purpose:  App Router global-error boundary — catches errors thrown in the
  *           root [locale] layout itself, which app/[locale]/error.js cannot.
- *           Renders a branded RTL recovery screen instead of a white screen.
+ *           Renders a branded recovery screen, in the language of the address,
+ *           instead of a white screen.
  * Does NOT: handle in-page route errors — that's app/[locale]/error.js. This
  *           boundary replaces the root layout entirely, so it owns <html>/<body>
  *           and cannot use next-intl (provider lives in the layout it replaces).
@@ -13,16 +14,32 @@
  * History:  MEH-873 (creation).
  */
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { COLOR } from "@/lib/color-tokens";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
+import { languageOf, localePrefix, splitLocale } from "@/i18n/languages";
 import { useAgainWhenOnline } from "@/lib/lost-connection";
 import Pressable from "@/components/ui/Pressable";
 
-// Hardcoded Hebrew — next-intl is unavailable at this boundary (it replaces
-// the root layout, so no NextIntlClientProvider). Copy mirrors errors.boundary.
-const HEADING = "משהו השתבש, נסו שוב";
+// Typed here: next-intl is unavailable at this boundary (it replaces the root
+// layout, so no NextIntlClientProvider), and importing messages/<code>.json
+// would put the whole site's texts in this screen. One entry per language, held
+// equal to errors.boundary by __tests__/GlobalErrorMirrorsError.test.jsx.
+const COPY = {
+  he: {
+    heading: "משהו השתבש, נסו שוב",
+    message: "הדף לא הצליח להיטען הפעם. לרוב זה עובד בפעם השנייה.",
+    retry: "נסו שוב",
+    home: "חזרה לדף הבית",
+  },
+  en: {
+    heading: "Something went wrong. Please try again",
+    message: "The page didn't load this time. It usually works on the second try.",
+    retry: "Try again",
+    home: "Back to home",
+  },
+};
 const PRIMARY = COLOR.primary; // brand primary token
 const PRIMARY_DARK = "#234f3f";
 
@@ -30,8 +47,16 @@ const PRIMARY_DARK = "#234f3f";
 // broken data again and asks for nothing (MEH-4467).
 const again = () => window.location.reload();
 
+// The address is the only thing left that knows the visitor's language. It can't
+// change under this screen: every way out of it is a full load.
+const neverChanges = () => () => {};
+const localeOfAddress = () => splitLocale(window.location.pathname).locale;
+const localeOnServer = () => splitLocale("/").locale;
+
 /** @param {{ error: Error }} props */
 export default function GlobalError({ error }) {
+  const locale = useSyncExternalStore(neverChanges, localeOfAddress, localeOnServer);
+  const copy = COPY[locale];
   useAgainWhenOnline(error, again);
   useEffect(() => {
     Sentry.captureException(error);
@@ -41,9 +66,9 @@ export default function GlobalError({ error }) {
   }, [error]);
 
   return (
-    <html lang="he" dir="rtl">
+    <html lang={locale} dir={languageOf(locale).dir}>
       {/* The layout that names the tab is gone: without this the tab is blank. */}
-      <title>{`${HEADING} | ${BRAND_NAME}`}</title>
+      <title>{`${copy.heading} | ${brandNameFor(locale)}`}</title>
       <body
         style={{
           margin: 0,
@@ -67,7 +92,7 @@ export default function GlobalError({ error }) {
               margin: "0 0 0.75rem",
             }}
           >
-            {HEADING}
+            {copy.heading}
           </h1>
           <p
             style={{
@@ -77,7 +102,7 @@ export default function GlobalError({ error }) {
               color: "#4a554e",
             }}
           >
-            הדף לא הצליח להיטען הפעם. לרוב זה עובד בפעם השנייה.
+            {copy.message}
           </p>
           <div
             style={{
@@ -112,14 +137,14 @@ export default function GlobalError({ error }) {
                 e.currentTarget.style.background = PRIMARY;
               }}
             >
-              נסו שוב
+              {copy.retry}
             </Pressable>
             {/* Plain <a>, not next/link: the App Router context is gone at the
                 global-error boundary, and a full document reload is the correct
                 full-recovery path. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages, design-system/no-html-anchor -- renders outside the locale provider and the router; a plain reload to / is the recovery path */}
+            {/* eslint-disable-next-line design-system/no-html-anchor -- renders outside the locale provider and the router; a plain reload to the home page is the recovery path */}
             <a
-              href="/"
+              href={localePrefix(locale) || "/"}
               style={{
                 border: `1px solid ${PRIMARY}`,
                 color: PRIMARY,
@@ -131,7 +156,7 @@ export default function GlobalError({ error }) {
                 textDecoration: "none",
               }}
             >
-              חזרה לדף הבית
+              {copy.home}
             </a>
           </div>
         </div>

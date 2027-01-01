@@ -26,6 +26,7 @@ from uuid import UUID
 
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
+from sqlalchemy.sql import ColumnElement
 
 from app.models.email_events import EmailEvent
 from app.models.models import Producer, User
@@ -150,6 +151,14 @@ def tell_owner(owner: OwnerToTell) -> bool:
 LOOKBACK = timedelta(days=30)
 
 
+def _about_this_address() -> ColumnElement[bool]:
+    """Only events since the account moved to its address (needs a join on User):
+    a bounce from before is about the old one (Refs MEH-4467)."""
+    return User.email_changed_at.is_(None) | (
+        EmailEvent.created_at > User.email_changed_at
+    )
+
+
 def _same_address_ids(db: Session, user_id: UUID) -> list[UUID]:
     """Every account on this address, case ignored. Two accounts can differ
     only in case (09/12: the owner of «דבש הרמה» has two), and an event for
@@ -178,6 +187,7 @@ def undeliverable_addresses(db: Session) -> set[str]:
         .filter(
             EmailEvent.event_type.in_(FAILURE_TYPES),
             EmailEvent.created_at >= utc_now() - LOOKBACK,
+            _about_this_address(),
         )
         .group_by(address)
         .subquery()
@@ -215,17 +225,18 @@ def email_undeliverable(db: Session, user_id: UUID) -> bool:
     address in the last 30 days has no `email.delivered` after it.
 
     0 events → False. A delivery after the failure → False. After the owner
-    changes her address, the verification email to the new one is delivered
-    and the answer turns False by itself.
+    moves to another address, failures from before the move do not count.
     """
     ids = _same_address_ids(db, user_id)
     since = utc_now() - LOOKBACK
     last_failure = (
         db.query(func.max(EmailEvent.created_at))
+        .join(User, User.id == EmailEvent.user_id)
         .filter(
             EmailEvent.user_id.in_(ids),
             EmailEvent.event_type.in_(FAILURE_TYPES),
             EmailEvent.created_at >= since,
+            _about_this_address(),
         )
         .scalar()
     )

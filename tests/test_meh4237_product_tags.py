@@ -20,7 +20,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from app.diet_tags import DIET_TAGS, TAG_SOURCES, tag_for_column
+from app.diet_tags import DIET_TAGS, TAG_SOURCES
 from app.models.models import Product, ProductTag, User
 from conftest import auth_header, make_producer, make_user
 
@@ -73,7 +73,7 @@ def test_every_registry_tag_names_a_real_product_column():
 
 def test_low_carb_was_withdrawn_and_is_not_a_tag():
     # MEH-2047 withdrew «דל פחמימות» as a claim; the column outlives it.
-    assert tag_for_column("is_low_carb") is None
+    assert "is_low_carb" not in {t.column for t in DIET_TAGS}
     assert "is_low_carb" in {c.name for c in Product.__table__.columns}
 
 

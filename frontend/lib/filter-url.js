@@ -147,7 +147,11 @@ export function readDiscoveryScope(query, { nearby = false } = {}) {
   return { city, intent, days, orderDate, text, categoryIds: [...new Set(getAll(query, "category").filter(isCategoryId))] };
 }
 
-/** All consumers use the same committed query; viewport and GPS never belong here. */
+/**
+ * All consumers use the same committed query; viewport and GPS never belong here.
+ * The map's region is added by lib/map-scope.js.
+ * @param {{ city?: any, intent?: any, days?: any, orderDate?: any, text?: any, categoryIds?: any }} scope
+ */
 export function discoveryApiScope({ city, intent, days, orderDate, text, categoryIds }) {
   return {
     ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : {}),
@@ -159,8 +163,9 @@ export function discoveryApiScope({ city, intent, days, orderDate, text, categor
 }
 
 export function writeDiscoveryScope(params, scope, { map = false } = {}) {
-  for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "available_on", "order_date", "q", "category"]) params.delete(key);
+  for (const key of ["city", "region", "city_intent", "day", "delivery_day", "delivery_days", "available_on", "order_date", "q", "category"]) params.delete(key);
   if (scope.city) params.set("city", scope.city);
+  else if (map && scope.region) params.set("region", scope.region);
   if (!map && scope.intent === "nearby" && scope.city) params.set("city_intent", "nearby");
   if (map && scope.intent === "delivery" && scope.city && scope.explicitDelivery !== false) params.set("city_intent", "delivery");
   if (scope.intent === "delivery" && scope.city && !scope.orderDate) {

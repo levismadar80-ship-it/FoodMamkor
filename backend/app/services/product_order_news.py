@@ -15,11 +15,12 @@ History:  MEH-4467 (moved out of product_order_outbox, unchanged; «אושרה»
           WhatsApp and «לא מסתדר לי» are dropped once the order closed)
 """
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import cast
 
 from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.models.utc_datetime import as_utc
+from app.services.product_order_clock import active_deadline
 from app.utils.clock import ISRAEL_TZ
 
 # A send held back by retries or a stopped worker is dropped this close to it.
@@ -52,6 +53,7 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "confirmed": ("confirmed", "ready", "handed"),
     "change_proposed": ("change_proposed",),
     "change_email": ("change_proposed",),
+    "change_waiting": ("change_proposed",),
     # MEH-4467: cancelled again before it went out — that news goes instead.
     "change_accepted": ("confirmed", "ready", "handed"),
     # MEH-4113: handed over (or closed) before it went out — not news.
@@ -69,7 +71,56 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email", "late_email")
 # MEH-4467: once the time to answer is over, the sweeper's «closed» is the news.
-_ANSWER_BOUND = ("change_proposed", "change_email")
+_ANSWER_BOUND = ("change_proposed", "change_email", "change_waiting")
+# A reminder with less time than this to answer it is not sent.
+CHANGE_LAST_CALL = timedelta(minutes=30)
+CHANGE_REMINDER_AFTER_HOURS = 4  # as long as the business gets before its own
+_DAY_STARTS, _DAY_ENDS = time(8), time(21)
+
+
+def change_reminder_at(proposed: datetime) -> datetime:
+    """When a buyer who has not answered a change is reminded: a few active
+    hours later, and in the morning when that falls at night."""
+    return _by_day(active_deadline(proposed, CHANGE_REMINDER_AFTER_HOURS))
+
+
+def _by_day(moment: datetime) -> datetime:
+    """The same moment, or the next morning when it falls at night."""
+    at = moment.astimezone(ISRAEL_TZ)
+    if _DAY_STARTS <= at.time() < _DAY_ENDS:
+        return at.astimezone(UTC)
+    day = at.date() + timedelta(days=int(at.time() >= _DAY_ENDS))
+    return datetime.combine(day, _DAY_STARTS, ISRAEL_TZ).astimezone(UTC)
+
+
+def held_for_night(row: ProductOrderNotification, now: datetime) -> bool:
+    """A retry, or the end of a rest day, can bring the reminder of a change
+    into the night. True when `row` was moved to the morning."""
+    if row.kind != "change_waiting" or _by_day(now) == now:
+        return False
+    row.send_after = _by_day(now)  # type: ignore[assignment]
+    return True
+
+
+def _nothing_newer(
+    row: ProductOrderNotification, order: ProductOrder, now: datetime
+) -> bool:
+    """What a message needs besides the order's status."""
+    if row.kind == "buyer_thanks":
+        # MEH-4867: erased with her account before it went out
+        return order.thanked_at is not None
+    if row.kind == "buyer_cant_come":
+        # MEH-4467: she tapped «אני מגיע/ה» since; the latest tap wins
+        return order.arrival_cant_at is not None
+    if row.kind == "change_waiting":
+        # cycle: that module reads the order's facts, which read this one
+        from app.services.product_order_whatsapp_buttons import change_reminder_on
+
+        # Turning the switch off stops the reminders that already wait.
+        until = order.expires_at
+        late = until is not None and bool(until <= now + CHANGE_LAST_CALL)
+        return change_reminder_on() and not late
+    return True
 
 
 def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
@@ -113,12 +164,7 @@ def still_relevant(
         return str(order.status) not in ("cancelled", "declined", "expired")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
-        if row.kind == "buyer_thanks":
-            # MEH-4867: erased with her account before it went out
-            in_state = in_state and order.thanked_at is not None
-        if row.kind == "buyer_cant_come":
-            # MEH-4467: she tapped «אני מגיע/ה» since; the latest tap wins
-            in_state = in_state and order.arrival_cant_at is not None
+        in_state = in_state and _nothing_newer(row, order, now)
         until = None
         if row.kind in _SLOT_BOUND:
             until = order.handover_end or order.slot_end

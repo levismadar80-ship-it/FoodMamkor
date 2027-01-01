@@ -36,7 +36,7 @@ const MENU = {
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   products: [{ id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false }],
   slots: [FRI_10, FRI_12, SAT_00, DELIVERY],
 };
@@ -72,6 +72,15 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(t.title);
   });
 
+  it.each([
+    ["no minimum", null, null],
+    ["at the minimum", 5600, null],
+    ["8 ₪ short", 6400, he.producer.detail.order_cart.min_short.replace("{sum}", "8 ₪")],
+  ])("MEH-4467: says how much is missing to the minimum before an hour is picked: %s", (_, min_order_agorot, words) => {
+    renderSheet({ menu: { ...MENU, min_order_agorot } });
+    expect(screen.queryByTestId("cart-min-short")?.textContent.replaceAll("\u00a0", " ") ?? null).toBe(words);
+  });
+
   it("MEH-4467: the allergy line is said under the products, before how to receive the order", () => {
     renderSheet();
     const line = screen.getByTestId("order-sheet-allergy");
@@ -92,6 +101,12 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(hint()).toBeNull();
   });
 
+  // A day is already in view, so «מועד» sent people back to it (Sapir 30/12/2026).
+  it("a business that takes a day and agrees the hour: the hint asks for a day", () => {
+    renderSheet({ menu: { ...MENU, time_mode: "day" } });
+    expect(hint()).toBe(t.pick_day);
+  });
+
   it("one time only: picked for her, so the hint skips straight to the total", () => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
     renderSheet({ menu: { ...MENU, slots: [FRI_10] } });
@@ -105,7 +120,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
   });
 
   // MEH-4231: the city field sits above the times (MEH-4207), so the hint
-  // names the missing city first, and «בחרו מועד» only once the city is in.
+  // names the missing city first, and «בחרו שעה» only once the city is in.
   it("delivery with no city: the city first, then the time", () => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
     renderSheet({ menu: { ...MENU, slots: [FRI_10, DELIVERY, { ...DELIVERY, start: "2026-11-22T08:00:00Z", end: "2026-11-22T09:00:00Z" }] } });

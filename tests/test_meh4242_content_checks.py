@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import enum
 import importlib
+import json
 import importlib.util
 import inspect
 import os
@@ -111,7 +112,11 @@ def _route_fields(dependant) -> set[str]:
         if "UploadFile" in str(ann):
             out.add(FILE_FIELD)
             continue
-        if not _models_in(ann) and _holds_free_str(ann) and bp.name not in cc.NOT_CONTENT_FIELDS:
+        if (
+            not _models_in(ann)
+            and _holds_free_str(ann)
+            and bp.name not in cc.NOT_CONTENT_FIELDS
+        ):
             out.add(bp.name)
         for m in _models_in(ann):
             out |= text_fields(m)
@@ -254,3 +259,155 @@ def test_every_declaration_says_why():
     for key, d in _entries():
         assert d.check in cc.CHECKS, f"{key}: unknown check {d.check!r}"
         assert len(d.why.strip()) >= 10, f"{key}: say why in a sentence"
+
+
+def seen_problems(entries, seen_at, root=ROOT) -> list[str]:
+    """Every `private` field whose reader is missing or no longer there."""
+    out = []
+    for key, declared in entries:
+        if declared.check != "private":
+            continue
+        for field in sorted(declared.fields):
+            place = seen_at.get(key, {}).get(field, "")
+            path, _, words = place.partition("::")
+            if place.startswith("none: ") and len(place) > len("none: ") + 10:
+                continue
+            if not words or not (root / path).is_file():
+                out.append(f"{key} {field}: no reader")
+            elif words not in (root / path).read_text(encoding="utf-8"):
+                out.append(f"{key} {field}: {words!r} is not in {path}")
+    return out
+
+
+def test_control_a_field_nobody_reads_is_found():
+    entry = [("POST /x", cc.d("private", "stars", "kept for the pilot numbers"))]
+    here = "tests/test_meh4242_content_checks.py"
+    assert seen_problems(entry, {}) == ["POST /x stars: no reader"]
+    assert seen_problems(entry, {"POST /x": {"stars": "gone.jsx::stars"}})
+    assert seen_problems(entry, {"POST /x": {"stars": f"{here}::" + "no" + "Such"}})
+    assert seen_problems(entry, {"POST /x": {"stars": f"{here}::seen_problems"}}) == []
+
+
+def test_everything_kept_private_is_read_by_someone():
+    """MEH-4467: the bag rating was kept and no screen showed it to anyone."""
+    problems = seen_problems(_entries(), cc.SEEN_AT)
+    assert problems == [], (
+        "Say in SEEN_AT (backend/app/content_check_readers.py) on which screen a "
+        f"person reads each of these, or do not ask for it: {problems}"
+    )
+    assert sorted(set(cc.SEEN_AT) - set(cc.ROUTES)) == []
+
+
+# Routes that are not a customer's form to a business: an account, a machine,
+# an email link, or the business's own dashboard. A new route is in none of
+# them, so it needs a row in OWN_WORDS or, for an owner's form, one here.
+NOT_A_CUSTOMER = re.compile(
+    r"/(auth|admin|oauth|mcp|upload|webhooks|internal|register|chat|pricing"
+    r"|producers/me|producers/search-impressions|producer-claim"
+    r"|producer-identity-check|producer-access-request|newsletter|users/me"
+    r"|staff-invites|cities|cart-reminders|delivery-waitlist|holiday-hours"
+    r"|order-destinations|owner-emails|page-freshness|weekly-summary)(/|$)"
+)
+OWNER_FORMS = {
+    "POST /events",
+    "PUT /events/{event_id}",
+    "POST /experiences",
+    "POST /experiences/validate",
+    "PUT /experiences/{experience_id}",
+    "POST /group-buys",
+    "PATCH /group-buys/{group_buy_id}/settings",
+    "PATCH /group-buys/{group_buy_id}/status",
+    "PATCH /registrations/{registration_id}/attendance",
+    "PUT /reviews/{review_id}/reply",
+    "PUT /products/{product_id}/option-groups",
+    "PUT /products/{product_id}/variants",
+    "POST /rescue/offers",
+    "POST /rescue/orders/{order_id}/paid",  # the business marks a prepayment
+}
+IDS = re.compile(r"(^|_)(id|token|key)$|^phone$")
+
+
+def customer_forms(spec) -> dict[str, set[str]]:
+    """{"POST /path": body fields} of what a customer fills and sends."""
+    out = {}
+    for path, methods in spec["paths"].items():
+        if NOT_A_CUSTOMER.match(path):
+            continue
+        for method, op in methods.items():
+            body = op.get("requestBody") if method in ("post", "put", "patch") else None
+            if not body or f"{method.upper()} {path}" in OWNER_FORMS:
+                continue
+            # JSON or a form with a file; an optional body is anyOf [it, null].
+            fields: set[str] = set()
+            for content in body["content"].values():
+                schema = content.get("schema", {})
+                for part in schema.get("anyOf", [schema]):
+                    name = part.get("$ref", "").rpartition("/")[2]
+                    row = spec["components"]["schemas"].get(name, part)
+                    fields |= set(row.get("properties", {}))
+            if any(not IDS.search(f) for f in fields):
+                out[f"{method.upper()} {path}"] = fields
+    return out
+
+
+def own_words_problems(forms, own_words) -> list[str]:
+    out = [f"{k}: not declared" for k in sorted(set(forms) - set(own_words))]
+    for key, said in own_words.items():
+        if said.startswith("none: "):
+            if len(said) <= len("none: ") + 10:
+                out.append(f"{key}: say why in a sentence")
+        elif said not in forms.get(key, set()):
+            out.append(f"{key}: no field {said!r}")
+    return out
+
+
+def test_control_a_form_with_ticks_alone_is_found():
+    spec = {
+        "paths": {
+            "/bags/{id}/rate": {
+                "post": {
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/Rate"}
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "components": {"schemas": {"Rate": {"properties": {"tags": {}}}}},
+    }
+    key = "POST /bags/{id}/rate"
+    forms = customer_forms(spec)
+    assert forms == {key: {"tags"}}
+    assert own_words_problems(forms, {}) == [f"{key}: not declared"]
+    assert own_words_problems(forms, {key: "note"}) == [f"{key}: no field 'note'"]
+    assert own_words_problems(forms, {key: "none: x"})
+    assert own_words_problems(forms, {key: "none: " + "y" * 20}) == []
+
+
+def test_control_an_optional_body_and_a_form_with_a_file_are_found():
+    ref = {"$ref": "#/components/schemas/Rate"}
+    content = {
+        "/a": {"application/json": {"schema": {"anyOf": [ref, {"type": "null"}]}}},
+        "/b": {"multipart/form-data": {"schema": ref}},
+    }
+    spec = {
+        "paths": {
+            p: {"post": {"requestBody": {"content": c}}} for p, c in content.items()
+        },
+        "components": {"schemas": {"Rate": {"properties": {"tags": {}}}}},
+    }
+    assert set(customer_forms(spec)) == {"POST /a", "POST /b"}
+
+
+def test_every_form_to_a_business_has_a_line_to_write_in():
+    """MEH-4467 (Sapir 30/12/2026): «מה היה בסל?» had ticks and no line."""
+    spec = json.loads((ROOT / "backend/openapi.json").read_text(encoding="utf-8"))
+    forms = customer_forms(spec)
+    assert own_words_problems(forms, cc.OWN_WORDS) == [], (
+        "Give the form a field for her own words, or say in OWN_WORDS "
+        "(backend/app/content_check_readers.py) why it needs none."
+    )
+    assert sorted(set(cc.OWN_WORDS) - set(forms)) == []

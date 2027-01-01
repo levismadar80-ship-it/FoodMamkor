@@ -29,7 +29,7 @@ const DIFFERENT_ROLES = [
   // A heading, and the same words as a sentence with a link after it.
   ["auth.register.producer.identity_check.phone_line", "auth.register.producer.identity_check.title"],
   // An order's label, and a sentence under a monthly billing summary (MEH-3180).
-  ["dashboard.producer.billing.statements.status.paid", "dashboard.producer.orders.paid.paid"],
+  ["dashboard.producer.billing.statements.status.paid", "dashboard.producer.orders.paid.paid", "rescue.dashboard.paid"],
   ["dashboard.producer.billing.statements.status.unpaid", "dashboard.producer.orders.calendar.stat_to_collect"],
   // A toast in the dashboard, and the notice line on the group's page, a full sentence with a link after it.
   ["group_buys.dashboard.actions.toast_cancelled", "group_buys.detail.cancelled"],
@@ -46,8 +46,8 @@ const enEntries = flat(en).filter(([, v]) => typeof v === "string");
 
 // MEH-3627: an acronym's gershayim sits before its last letter (ק״ג, מע״מ,
 // ארה״ב). A quote followed by a whole word is a real quotation (ה"בעלים",
-// ו"מאחורי העסק") and stays.
-const ASCII_ACRONYM = /(?<=[א-ת])["“”](?=[א-ת](?![א-ת]))/;
+// ו"מאחורי העסק") and stays. So is the field called "מ-" (MEH-4467).
+const ASCII_ACRONYM = /(?<=[א-ת])["“”](?=[א-ת](?![א-ת]|-"))/;
 const isUrl = (v) => /^https?:/.test(v);
 
 function variantGroups(rows) {
@@ -145,5 +145,46 @@ describe("MEH-4467: a customer reads «בית עסק» everywhere", () => {
   it("every exception still needs to be one", () => {
     const values = new Map(entries);
     expect([...OTHER_WORDS].filter((k) => !BARE_BUSINESS.test(values.get(k) ?? ""))).toEqual([]);
+  });
+});
+
+// MEH-4467: a list that failed to load said so in 55 ways («טעינת הרשימה נכשלה»,
+// «הסיכומים לא נטענו», with «נסו שוב» in the line and again on the button). One
+// sentence now, and the retry is on the button (docs/COPY_STYLE.md §7).
+const LOAD_FAILED = /טעינת [^.]*נכשלה|לא נטע(?:ן|נה|נו)|לא (?:הצליח[הו]?|ניתן) (?:להיטען|לטעון)|הצלחנו לטעון/;
+const LOAD_SENTENCE = /^לא הצלחנו לטעון את [^.,]+\.$/;
+const LOAD_FAILED_EN = /(?:could ?n[o'’]t|unable to|failed to|can['’]t|did(?:n['’]t| not)) load/i;
+const LOAD_SENTENCE_EN = /^We couldn't load [^.,]+\.$/;
+// They say more than «it did not load»: what cannot be done now, or what to do instead.
+const LOAD_OTHER_JOB = new Set([
+  "admin.producers.review.approve_confirm.message_unavailable",
+  "admin.producers.table.photo_preview.broken", // one broken photo
+  "dashboard.producer.load_error.title", // a heading: no full stop
+  "errors.boundary.message", // the whole page, also written in app/global-error.js
+  "map.homepage_mini.pre_launch_hint",
+  "my_orders.partial_error", // some of the orders did load
+  "settings.security.danger_zone.business_load_failed",
+]);
+// Not «a list failed to load»: how the legal text describes other services.
+const isLegal = (k) => /^(?:privacy|terms|accessibility)\./.test(k);
+
+describe("MEH-4467: one sentence for a list that did not load", () => {
+  it("control: the old forms are caught", () => {
+    for (const old of ["טעינת הרשימה נכשלה.", "הסיכומים לא נטענו.", "לא הצלחנו לטעון את ההזמנות. נסו שוב."]) {
+      expect(LOAD_FAILED.test(old) && !LOAD_SENTENCE.test(old), old).toBe(true);
+    }
+    for (const old of ["Couldn't load the checklist.", "Failed to load requests"]) {
+      expect(LOAD_FAILED_EN.test(old) && !LOAD_SENTENCE_EN.test(old), old).toBe(true);
+    }
+  });
+
+  it.each([["he", entries, LOAD_FAILED, LOAD_SENTENCE], ["en", enEntries, LOAD_FAILED_EN, LOAD_SENTENCE_EN]])("%s.json", (_l, rows, failed, sentence) => {
+    const bad = rows.filter(([k, v]) => !isLegal(k) && !LOAD_OTHER_JOB.has(k) && failed.test(v) && !sentence.test(v)).map(([k, v]) => `${k}: ${v}`);
+    expect(bad, "write \"לא הצלחנו לטעון את …\" / \"We couldn't load …\", and put the retry on the button").toEqual([]);
+  });
+
+  it("every exception still exists", () => {
+    const keys = new Set(entries.map(([k]) => k));
+    expect([...LOAD_OTHER_JOB].filter((k) => !keys.has(k))).toEqual([]);
   });
 });

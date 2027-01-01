@@ -111,6 +111,7 @@ NOT_FOR_CHAT: dict[str, str] = {
     "partner_stores": _ON_THE_PAGE,
     "standing_orders": _ON_THE_PAGE,
     "restock_alerts": _ON_THE_PAGE,
+    "cart_reminder": "an email customers get",
     "weekly_summary": "automatic emails to the owner",
     # MEH-4159: the badge carries its own explanation where it appears.
     "certificate_badges": _ON_THE_PAGE,

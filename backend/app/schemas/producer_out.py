@@ -582,16 +582,22 @@ class ProducerDetailOut(ProducerListOut):
     # instagram, facebook, reservation_url: on ProducerListOut since 21/12.
     tiktok: str | None = None  # MEH-4564
     whatsapp_group: str | None = None
-    # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
-    # true so a row written before the column existed (or any client reading an
-    # older payload) keeps the CTA rather than silently losing it -- the failure
-    # that matters here is the feature vanishing, not it appearing.
-    coverage_cta_enabled: bool = True
+    # MEH-1676: the «לשאול בוואטסאפ» button outside the delivery area. False
+    # unless the owner turned it on (Sapir 31/12/2026).
+    coverage_cta_enabled: bool = False
     # MEH-2952 chunk 3 (Sapir 11/11 ruling 2): in EVERY answer — false for a
     # live business, true for a seeded test row. Read from the model property
     # `Producer.noindex` (models.py), so every builder fills it; the column
     # itself never leaves the API (tests/test_meh2952_is_test_guards.py).
     noindex: bool = False
+    # MEH-4590 (Sapir 31/12: «העסק שלכם? לניהול החנות» at the end of «אודות»):
+    # a live business that no account owns and that has a saved phone or email,
+    # so its page offers to ask for it.
+    # Public on purpose, and only here: never on a list, so the ownerless pages
+    # cannot be read in one call. False by default: a builder that does not set
+    # it (the draft preview) shows no link. The rule is
+    # services/access_request.py can_request_ownership.
+    can_request_ownership: bool = False
     products: list[ProductOut] = []
     # MEH-3055: ordered groups; a NULL column reads as no groups.
     product_groups: list[ProductGroupOut] = []
@@ -766,8 +772,8 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # Derived, never stored — hydrated per response by services/admin_producer_reads.py
     # `attach_has_owner` in ONE batched query (no N+1). It drives the drafts
     # list: «מחכה לבעלים» vs «נקלט, בהשלמה», and whether the row offers the
-    # claim-link copy. Admin-only: which pages have an account behind them is
-    # nobody's business but the admin's — not on ProducerDetailOut/ListOut.
+    # claim-link copy. Admin-only. The public page learns one narrow thing
+    # instead, `ProducerDetailOut.can_request_ownership` (MEH-4590).
     # None, not False, by default: a route that forgot to hydrate must fail
     # CLOSED — the UI renders neither chip nor action for a non-boolean —
     # instead of reporting a claimed draft as ownerless.

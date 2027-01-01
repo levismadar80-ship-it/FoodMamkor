@@ -119,7 +119,8 @@ def _decide_template(
 # ---- Watchdog tick (the APScheduler-invoked entry point) -------------------
 
 
-def _answered_lately(db: Session, phone: str, template: str, now: datetime) -> bool:
+def answered_lately(db: Session, phone: str, template: str, now: datetime) -> bool:
+    """This person had this automatic answer in the last ANSWER_AGAIN_AFTER."""
     return (
         db.query(InboundMessage.id)
         .filter(
@@ -199,7 +200,7 @@ def run_watchdog(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         msg.bot_replied = True  # type: ignore[assignment]
         msg.bot_replied_at = now  # type: ignore[assignment]
         db.commit()
-        if _answered_lately(db, str(msg.from_phone), template.name, now):
+        if answered_lately(db, str(msg.from_phone), template.name, now):
             counters["skipped_answered"] += 1
             continue
 
