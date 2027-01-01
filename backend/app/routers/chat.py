@@ -628,7 +628,8 @@ def _live_prompt(
     if subject_prompt:
         blocks.append(subject_prompt)  # after the rest: what the page is about
     if about_site:
-        blocks.append(unanswered_topics.SITE_PROMPT)  # MEH-4821
+        bags = _rescue_knowledge() is not None
+        blocks.append(unanswered_topics.site_prompt(bags=bags))  # MEH-4821
     if locale == "en":
         blocks.append(ENGLISH_PROMPT)
     return "\n\n".join(blocks)
@@ -707,7 +708,10 @@ def chat(
     subject_prompt = (
         _subject_prompt(subject, counted=asked_about is not None) if subject else None
     )
-    about_site = business is None and (subject is None or subject.about_site)
+    # A page whose subject could not be read is still not about the site.
+    about_site = business is None and (
+        subject.about_site if subject else body.subject is None
+    )
     live = _live_prompt(
         found, business, subject_prompt, about_site=about_site, locale=body.locale
     )

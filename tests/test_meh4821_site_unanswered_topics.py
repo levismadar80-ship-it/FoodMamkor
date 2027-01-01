@@ -81,7 +81,7 @@ def test_an_unanswered_site_question_is_a_topic_and_a_count_only(db, answer, vis
         "month", "topic", "asked", "created_at", "updated_at",
     }  # fmt: skip
     system = "\n".join(b["text"] for b in calls[0]["system"])
-    assert topics.SITE_PROMPT in system and topics.PROMPT not in system
+    assert topics.site_prompt(bags=False) in system and topics.PROMPT not in system
 
 
 @pytest.mark.parametrize(
@@ -153,7 +153,7 @@ def test_a_question_about_a_business_is_the_business_s_not_the_site_s(
     owned = db.query(ProducerUnansweredTopicMonthly).filter_by(producer_id=producer.id)
     assert [(r.topic, r.asked) for r in owned] == [("parking", 1)]
     system = "\n".join(b["text"] for b in calls[0]["system"])
-    assert topics.SITE_PROMPT not in system
+    assert topics.site_prompt(bags=False) not in system
 
 
 def test_a_failed_write_never_costs_the_answer(db, answer, visitor, monkeypatch):
