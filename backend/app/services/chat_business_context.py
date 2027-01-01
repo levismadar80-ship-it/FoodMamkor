@@ -53,6 +53,7 @@ from app.services.mcp_business_out import price_span, sale_by_size
 from app.services.order_places import ORDER_POINT_KINDS, DeliveryHours  # MEH-4206
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
+from app.services.review_conflicts import shown_rating
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -584,7 +585,7 @@ def _rating(producer: Any) -> dict[str, Any] | None:
     if not getattr(producer, "reviews_count", 0):
         return None
     return {
-        "average": round(producer.avg_rating or 0, 1),
+        "average": shown_rating(producer.avg_rating),
         "count": producer.reviews_count,
     }
 

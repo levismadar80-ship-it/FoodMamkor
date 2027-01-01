@@ -28,6 +28,7 @@ from app.models import (
 import logging
 from app.services.analytics import count_by_town, israel_day_of, unique_views_count
 from app.services.count_start import count_start_to_show, counted  # MEH-4467
+from app.services.review_conflicts import shown_rating  # MEH-4821
 from app.services.search_terms import search_terms_summary  # MEH-4613
 from app.services.agent_gaps import agent_gaps  # MEH-4616
 from app.services.page_payoffs import page_payoffs  # MEH-4617
@@ -351,7 +352,7 @@ def producer_analytics(
         ),  # MEH-4623
         "follower_count": int(follower_count),
         "new_followers_this_week": int(new_followers_this_week),
-        "average_rating": round(average_rating, 2),
+        "average_rating": shown_rating(average_rating),
         "total_reviews": total_reviews,
         "views_by_day": _views_by_day(db, pid),
         "top_cities": _top_viewer_cities(db, pid),
