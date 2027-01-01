@@ -4034,7 +4034,8 @@ POST /mcp               public — one JSON-RPC 2.0 message (Model Context Proto
                                  Tools: search_businesses · get_business · list_categories ·
                                  search_events · search_experiences · search_group_buys ·
                                  search_rescue_bags · search_recipes ·
-                                 get_order_menu · quote_order (04/12, read-only)
+                                 get_order_menu · quote_order (04/12, read-only) ·
+                                 get_site_info (01/01/2027, MEH-4821)
                                  (read-only, approved non-test businesses only).
                                  Answered by the official SDK (`mcp` 2.x,
                                  services/mcp_sdk.py): 2025 handshake era and

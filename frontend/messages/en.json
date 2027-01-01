@@ -4884,7 +4884,8 @@
         "search_experiences": "Search experiences",
         "search_group_buys": "Search group buys",
         "search_rescue_bags": "Search surprise bags",
-        "search_recipes": "Search recipes"
+        "search_recipes": "Search recipes",
+        "get_site_info": "About the site"
       },
       "top_producers_favorites": "Businesses with the most favorites",
       "rescue": {
@@ -7480,6 +7481,10 @@
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Your shop is sent to Google in the list of all Mehamakor's pages, and that list is updated every hour. When there are enough businesses of the same type, it is also linked from the food-type page and the area page. Google takes time to find a new shop, from a few days to a few weeks. A link to it from your Instagram bio or another site you have helps Google find it sooner.",
       "google_how_source": "How Google explains it",
+      "who_can_join": {
+        "q": "Who can join?",
+        "a": "Anyone who sells food: farmers and farms, bakeries and pastry shops, dairies, makers of honey, olive oil, chocolate, coffee or drinks, people who cook or bake at home, shops and delis, and people who run food workshops. Joining is free."
+      },
       "license": {
         "q": "Do I need a license to join?",
         "a": "No. A business without a license appears on Mehamakor as usual. If you have a license or an exemption certificate, we'll check it and add the «Verified» badge to your shop."
@@ -15330,7 +15335,8 @@
         "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
         "item_search_recipes": "Recipes from the businesses",
         "item_get_order_menu": "What you can order from a business, for which day, and for how much",
-        "item_quote_order": "What an order will cost, before you send it"
+        "item_quote_order": "What an order will cost, before you send it",
+        "item_get_site_info": "How the site works, what a business pays and what the guides say"
       },
       "data": {
         "title": "What the assistant sees, and what it doesn't",
@@ -15865,6 +15871,10 @@
         "q": "How do I know a payment request is real?",
         "a": "Before you pay, check that it names the business you ordered from, and that the amount or the deposit matches your order. Pay only that business: Mehamakor does not charge you, and never asks for card details in a message or by phone. Something not clear? Contact the business through its page on the site, not through the message. Already paid and think it is a scam? Contact your bank or card company right away, and tell us too."
       },
+      "refund": {
+        "q": "I cancelled after paying ahead. Who gives me the money back?",
+        "a": "If you are due a refund, it comes from the business, because your payment went to it and not through Mehamakor."
+      },
       "pickup": {
         "q": "Can I get delivery, or only pick up?",
         "a": "Each business decides. If there is pickup, its page says where. If there is delivery, it says which cities. In an order on the site you choose among the ways the business offers before sending."
@@ -16094,6 +16104,7 @@
       "shoppers": {
         "pay": "payment credit card money",
         "payment_request": "scam fraud fake phishing credit card link",
+        "refund": "refund money back cancel",
         "pickup": "delivery pickup",
         "who": "trust safe badge",
         "my_area": "city"
@@ -16105,6 +16116,7 @@
         "cancel": "cancellation cancel"
       },
       "business": {
+        "who_can_join": "join sign up register farmer farm bakery shop deli workshop",
         "cost": "price subscription fees payment",
         "leave": "cancel delete remove leave",
         "orders": "order",

@@ -15,7 +15,9 @@ import re
 from pathlib import Path
 
 from app import site_pages
+from app.pricing import SUBSCRIPTION_BLOCKERS, current_price_list
 from app.routers import chat
+from app.services.chat_site_knowledge import price_section
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
@@ -108,8 +110,16 @@ def test_prompt_does_not_promise_no_commission() -> None:
     # ADR-042: paid bookings through the site's tools carry a commission after
     # the launch period. The model read «התשלום עובר ביניהם בלבד» as "no fee".
     prompt = chat._base_system_prompt()
+    # The price page's own lines name the cases with no fee (a free sign-up, the
+    # first days); their numbers are held by test_meh4821_chat_prices.py.
+    prices = price_section(
+        current_price_list(),
+        bags_on=False,
+        subscription_sold=not SUBSCRIPTION_BLOCKERS,
+    )
+    assert prices in prompt
     for token in ("בלי עמל", "ללא עמל", "התשלום עובר ביניהם בלבד"):
-        assert token not in prompt, token
+        assert token not in prompt.replace(prices, ""), token
     assert "אל תגידי שאין עמלה" in prompt
     assert "/join/pricing" in prompt
 

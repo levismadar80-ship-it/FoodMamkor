@@ -40,6 +40,14 @@ export const GUIDE_CLAIMS = {
       { says: "the time to answer stops on Shabbat for everyone", check: "pytest:tests/test_meh3296_order_notifications.py::test_the_answer_clock_stops_for_shabbat" },
     ],
   },
+  "about_business.faq.who_can_join.q": { sha: "1186b7cfb449", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.who_can_join.a": {
+    sha: "7f5826a1bf63",
+    claims: [
+      { says: "each kind named here has its own joining page", check: () => ["farm", "bakery", "cakes", "dairy_eggs", "pantry", "cooked", "workshops"].every((kind) => he.join_types[kind]?.h1) },
+      { says: "joining is free: a business whose paid tools are closed keeps its page", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
   "about_business.faq.license.q": { sha: "11a460298baf", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.license.a": {
     sha: "79ffb3ef60e6",

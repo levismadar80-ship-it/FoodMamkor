@@ -6,6 +6,7 @@ import json
 import pytest
 from app.config import settings
 from app.routers import chat
+from app.services.chat_site_knowledge import answers_section
 
 
 def _pilot(monkeypatch, enabled, cities):
@@ -14,15 +15,17 @@ def _pilot(monkeypatch, enabled, cities):
 
 
 def test_group_buys_are_in_the_fixed_knowledge():
-    assert "**מה זה קבוצת רכישה?**" in chat.SYSTEM_PROMPT
-    assert "**איפה מוצאים קבוצות רכישה ואיך מצטרפים?**" in chat.SYSTEM_PROMPT
-    assert "אין שום התחייבות" in chat.SYSTEM_PROMPT
+    prompt = chat._base_system_prompt()
+    assert "מה זו קבוצת רכישה?" in prompt
+    assert "**איפה מוצאים קבוצות רכישה ואיך מצטרפים?**" in prompt
+    assert "אין שום התחייבות" in prompt
 
 
 def test_rescue_bags_never_in_the_fixed_knowledge():
     # The unconditional prompt must not carry the pilot (prod has it off).
-    assert "סלי הפתעה" not in chat.SYSTEM_PROMPT
-    assert "סל הפתעה" not in chat.SYSTEM_PROMPT
+    for written in (chat.SYSTEM_PROMPT, answers_section()):
+        assert "סלי הפתעה" not in written
+        assert "סל הפתעה" not in written
 
 
 def _assert_no_rescue(prompt):
