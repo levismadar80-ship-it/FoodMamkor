@@ -12540,6 +12540,37 @@
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"
   },
   "chat": {
+    "subject": {
+      "ask_about": "Ask about {name}",
+      "guide_title": "Ask the AI assistant about this guide",
+      "opening": {
+        "event": "I'm an AI. You can ask me about {name}: when, where, how much and how to sign up. I answer only from what is written on the page.",
+        "group_buy": "I'm an AI. You can ask me about {name}: the price, how long you can join and how you get it. I answer only from what is written on the page.",
+        "rescue_bag": "I'm an AI. You can ask me about {name}: the price, when to pick it up and how late you can cancel. I answer only from what is written on the page.",
+        "organizer": "I'm an AI. You can ask me about {name} and their upcoming events. I answer only from what is written on the page.",
+        "guide": "I'm an AI. You can ask me about the guide \"{name}\". I answer only from what is written in it."
+      },
+      "prompts": {
+        "places": "Are there places left?",
+        "sign_up": "How do I sign up?",
+        "what_happens": "What will happen at the event?",
+        "next_date": "When is the next event?",
+        "included": "What is included in the price?",
+        "bring": "What should I bring or know?",
+        "allergens": "Which allergens are there?",
+        "join_until": "How long can I still join?",
+        "receive": "How do I get my order?",
+        "pickup": "When is the pickup?",
+        "cancel_until": "How late can I cancel?",
+        "guide_main": "What matters most in this guide?"
+      }
+    },
+    "helped": {
+      "question": "Was this helpful?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thanks, noted."
+    },
     "opening": "Hi, I'm Mehamakor's AI assistant. You can ask me how to register or how to find businesses. What would you like to know?",
     "prompts": {
       "register": "How do I register as a business?",
@@ -13135,6 +13166,7 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions: write to us."
     },
     "offer_page": {
+      "assistant_name": "the surprise bag from {business}",
       "cta": "Reserve a bag",
       "pay_cancel_until": "You pay the business. Free cancellation until {time}.",
       "pay_no_cancel": "You pay the business. If you reserve now, you can't cancel on the site.",

@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, PaperPlaneTilt } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import useBackCloses from "@/lib/use-back-closes";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { useMediaQuery } from "@/lib/use-client-store";
@@ -13,7 +13,9 @@ import CollectionNotice from "@/components/CollectionNotice";
 import { usePathname } from "@/i18n/navigation";
 import { SITE_PROMPT_IDS, siteChatPrompts, sitePromptKey } from "@/lib/site-chat-prompts";
 import ChatMessageText from "@/components/ChatMessageText";
-import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
+import { CHAT_INPUT_MAX, chatTargetKey, openSubjectChat, useBusinessChatRequest } from "@/lib/business-chat";
+import { usePageSubject } from "@/lib/assistant-subject";
+import AnswerHelped from "@/components/AnswerHelped";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import SeedMark from "@/components/brand/SeedMark";
 import AssistantQuestions from "@/components/AssistantQuestions";
@@ -36,7 +38,12 @@ import Input from "@/components/ui/Input";
  *   phone: MEH-1410, MEH-2499, MEH-2835, MEH-4821.
  *
  * Panel: a phone gets it full width from the bottom; from md up 360px in the
- *   corner. Its title says what it answers about: the site or one business.
+ *   corner. Its title says what it answers about: the site, one business, or
+ *   what the page declared (lib/assistant-subject.js: an event, a guide…).
+ *
+ * Another page (MEH-4821): the conversation stays, a new opening line says what
+ *   it is about from here on, and only what comes after that line is sent. A
+ *   business page alone starts afresh (MEH-3489).
  *
  * Business page (MEH-3489): a business's questions carry producer_id. Focus
  *   returns to the button that asked.
@@ -77,7 +84,32 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // previous 15 s default could show an error while the reply was still running.
 const CHAT_TIMEOUT_MS = 60000;
 
+/** @typedef {import("@/lib/business-chat").ChatTarget} ChatTarget */
+
+/** What the server is told the question is about. @param {ChatTarget | null} target */
+function targetFields(target) {
+  if (!target) return {};
+  if (!target.kind) return { producer_id: target.id };
+  const named = target.kind === "guide" ? { key: target.id } : { id: target.id };
+  return { subject: { kind: target.kind, ...named } };
+}
+
+/** @param {ChatTarget} target @param {any} tBusiness @param {any} tSubject */
+function openingLine(target, tBusiness, tSubject) {
+  if (!target.kind) return tBusiness("opening", { name: target.name });
+  // A workshop is asked about as an event is.
+  const kind = target.kind === "experience" ? "event" : target.kind;
+  return tSubject(`opening.${kind}`, { name: target.name });
+}
+
+/** @param {ChatTarget | null} target @param {any} t @param {any} tBusiness @param {any} tSubject */
+function panelTitle(target, t, tBusiness, tSubject) {
+  if (!target) return t("panel_title");
+  return target.kind === "guide" ? tSubject("guide_title") : tBusiness("page_title", { name: target.name });
+}
+
 export default function ChatWidget() {
+  const locale = useLocale();
   const t = useTranslations("chat");
   // MEH-1981: notice-at-collection. The line names Anthropic itself — "to whom
   // the data is passed" is a mandatory §11 item, not something a link can
@@ -97,11 +129,13 @@ export default function ChatWidget() {
   // MEH-4467: the phone's Back closes the panel, as every other overlay.
   useBackCloses(open, () => setOpen(false));
   const [messages, setMessages] = useState(/** @type {{ role: string, content: string, links?: { text: string, href: string }[] }[]} */ ([openingMessage]));
-  // MEH-3489: the business the panel is scoped to (null = the site chat).
-  // The opening line is kept in a ref so the API filter below drops it by
-  // reference, whichever opening is showing.
-  const [business, setBusiness] = useState(/** @type {{ id: string, name: string, prompts?: { id: string, values?: Record<string, string> }[] } | null} */ (null));
-  const openingRef = useRef(openingMessage);
+  // What the panel is about (null = the site): MEH-3489, MEH-4821.
+  const [target, setTarget] = useState(/** @type {ChatTarget | null} */ (null));
+  // The line that opened this subject. What follows it is the conversation the
+  // server gets; what came before is about something else.
+  const [opening, setOpening] = useState(openingMessage);
+  const thread = messages.slice(messages.indexOf(opening) + 1);
+  const pageSubject = usePageSubject();
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -141,46 +175,40 @@ export default function ChatWidget() {
     return () => panel.removeEventListener("click", onClick);
   }, [open, isDesktop]);
 
-  // MEH-3489: a business page asked for its chat — a fresh conversation about
-  // that business (a site conversation is not carried into it).
   const tBusiness = useTranslations("chat.business");
-  const businessIdRef = useRef(/** @type {string | null} */ (null));
+  const tSubject = useTranslations("chat.subject");
+  const targetRef = useRef(/** @type {ChatTarget | null} */ (null));
   // Focus goes back to the button that asked.
   const returnFocusRef = useRef(/** @type {HTMLElement | null} */ (null));
-  // MEH-3505: a question tapped on the page, sent once the panel has the business.
+  // MEH-3505: a question tapped on the page, sent once the panel has the subject.
   const pendingAskRef = useRef(/** @type {string | null} */ (null));
   const [askCount, setAskCount] = useState(0); // a question sent into an open window changes nothing else
-  const openForBusiness = useCallback((next) => {
-    returnFocusRef.current = currentOpener();
-    if (businessIdRef.current !== next.id) {
-      businessIdRef.current = next.id;
-      const opening = { role: "assistant", content: tBusiness("opening", { name: next.name }) };
-      openingRef.current = opening;
-      setMessages([opening]);
+  const openAbout = useCallback((/** @type {ChatTarget | null} */ next, /** @type {string | undefined} */ ask) => {
+    // The button inside the panel is not where focus returns to.
+    const opener = currentOpener();
+    if (!opener || !panelRef.current?.contains(opener)) returnFocusRef.current = opener;
+    const before = targetRef.current;
+    targetRef.current = next;
+    if (chatTargetKey(before) !== chatTargetKey(next)) {
+      const line = next ? { role: "assistant", content: openingLine(next, tBusiness, tSubject) } : { ...openingMessage };
+      // A business's conversation is its own (MEH-3489); others go on.
+      const afresh = (before && !before.kind) || (next && !next.kind);
+      setOpening(line);
+      setMessages((all) => (afresh || !all.some((m) => m.role === "user") ? [line] : [...all, line]));
       setError("");
     }
     // MEH-3505: the page's questions are re-read on every open, so a reopen of
-    // the same business after its data changed shows the current ones.
-    setBusiness(next);
-    pendingAskRef.current = next.ask || null;
-    setOpen(true);
-  }, [tBusiness]);
-  // MEH-4821: the site chat, asked for by the header button, the search screen
-  // or the account menu. A conversation about one business is not carried in.
-  const openForSite = useCallback((ask) => {
-    returnFocusRef.current = currentOpener();
-    if (businessIdRef.current !== null) {
-      businessIdRef.current = null;
-      openingRef.current = openingMessage;
-      setMessages([openingMessage]);
-      setBusiness(null);
-      setError("");
-    }
-    pendingAskRef.current = ask || null; // the words typed in the search
+    // the same subject after its data changed shows the current ones.
+    setTarget(next);
+    pendingAskRef.current = ask || null;
     if (ask) setAskCount((count) => count + 1);
     setOpen(true);
-  }, [openingMessage]);
-  useBusinessChatRequest(openForBusiness, openForSite);
+  }, [tBusiness, tSubject, openingMessage]);
+  const openForTarget = useCallback((next) => openAbout(next, next.ask), [openAbout]);
+  // MEH-4821: the site chat, asked for by the header button, the search screen
+  // (with the words typed there) or the account menu.
+  const openForSite = useCallback((ask) => openAbout(null, ask), [openAbout]);
+  useBusinessChatRequest(openForTarget, openForSite);
 
   // ── Standard chat effects ──
   useEffect(() => {
@@ -218,28 +246,34 @@ export default function ChatWidget() {
     const trimmed = (text || "").trim();
     if (!trimmed || sending) return;
     setError("");
-    const nextMessages = [...messages, { role: "user", content: trimmed }];
-    setMessages(nextMessages);
+    const question = { role: "user", content: trimmed };
+    setMessages((all) => [...all, question]);
     setInput("");
-    // MEH-3489: no canned site answers inside a business conversation.
-    const answeredId = business ? undefined : promptId || promptIdByLabel[trimmed];
+    // MEH-3489: no canned site answers in a conversation about one thing.
+    const answeredId = target ? undefined : promptId || promptIdByLabel[trimmed];
     if (answeredId && ANSWERED_PROMPT_IDS.has(answeredId)) {
       setMessages((prev) => [...prev, { role: "assistant", content: t(`answers.${answeredId}`) }]);
       return;
     }
     setSending(true);
     try {
-      const apiMessages = nextMessages
-        .filter((m, i) => !(i === 0 && m === openingRef.current))
-        .map(({ role, content }) => ({ role, content }));
-      // MEH-3489: the page's business travels with the question.
-      const payload = business ? { messages: apiMessages, producer_id: business.id } : { messages: apiMessages };
+      // The subject travels with the question (MEH-3489, MEH-4821).
+      const payload = {
+        messages: [...thread, question].map(({ role, content }) => ({ role, content })),
+        locale,
+        ...targetFields(target),
+      };
       const res = await api.post("/chat", payload, {
         timeout: CHAT_TIMEOUT_MS,
         ...(await humanCheck("chat", scrollRef.current))[0],
       });
       const reply = res.data?.reply || t("fallback_reply");
-      setMessages((prev) => [...prev, { role: "assistant", content: reply, links: res.data?.links }]);
+      // Right after its question: the subject may have changed while it was
+      // written, and a business page may have started afresh.
+      setMessages((all) => {
+        const at = all.indexOf(question) + 1;
+        return at === 0 ? all : [...all.slice(0, at), { role: "assistant", content: reply, links: res.data?.links }, ...all.slice(at)];
+      });
     } catch (e) {
       if (e.response?.status === 429) {
         setError(t("error_rate_limit"));
@@ -250,7 +284,7 @@ export default function ChatWidget() {
   };
 
   // MEH-3505: send the page's tapped question after the render that set the
-  // business, so it carries producer_id. Read once, then cleared.
+  // subject, so it carries the subject. Read once, then cleared.
   useEffect(() => {
     // MEH-3505: wait out a reply still in flight, or sendMessage drops the ask.
     if (!open || sending || !pendingAskRef.current) return;
@@ -258,7 +292,7 @@ export default function ChatWidget() {
     pendingAskRef.current = null;
     sendMessage(ask);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sendMessage is recreated each render; the ref gates it
-  }, [open, business, sending, askCount]);
+  }, [open, target, sending, askCount]);
 
   const handleSubmit = (e) => { e.preventDefault(); sendMessage(input); };
 
@@ -281,6 +315,14 @@ export default function ChatWidget() {
 
   if (!viewportKnown || !open) return null;
 
+  const title = panelTitle(target, t, tBusiness, tSubject);
+  const questions = target
+    ? (target.prompts || []).map((p) => ({ id: p.id, label: target.kind ? tSubject(`prompts.${p.id}`) : tBusiness(`prompts.${p.id}`, p.values) }))
+    : sitePrompts.map((id) => ({ id, label: tAny(sitePromptKey(id)) }));
+  const answered = !sending && thread.at(-1)?.role === "assistant";
+  // MEH-4821: a window left open while the visitor went on to another page.
+  const elsewhere = pageSubject && chatTargetKey(pageSubject) !== chatTargetKey(target) ? pageSubject : null;
+
   return (
     <div
       style={{ ...panelStyle, ...keyboard?.panel }}
@@ -290,12 +332,12 @@ export default function ChatWidget() {
       aria-modal="false"
       data-yield-to-modal=""
       data-clarity-mask="true"
-      aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
+      aria-label={title}
     >
       {/* Header */}
       <div className="flex items-center gap-3 border-b border-border bg-surface px-4 pb-3 pt-4">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-background"><SeedMark size={32} /></span>
-        <p className="m-0 min-w-0 flex-1 line-clamp-2 text-lg font-bold leading-snug text-text">{business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}</p>
+        <p className="m-0 min-w-0 flex-1 line-clamp-2 text-lg font-bold leading-snug text-text">{title}</p>
         <Pressable type="button" onClick={() => setOpen(false)} aria-label={t("panel_close_label")}
           className="-me-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50"><X size={20} /></Pressable>
       </div>
@@ -331,32 +373,35 @@ export default function ChatWidget() {
             {error}
           </InlineMessage>
         )}
+        {answered && <AnswerHelped key={messages.length} about={target ? target.kind || "business" : "site"} />}
         {/* MEH-3513: follow-ups + «ask the business» under the latest answer. */}
-        {business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
-          <BusinessChatAfterAnswer business={business} messages={messages} onAsk={(label) => sendMessage(label)} />
+        {target && answered && (
+          <BusinessChatAfterAnswer business={target} messages={thread} onAsk={(label) => sendMessage(label)} />
         )}
-        {!business && messages.length > 1 && !sending && messages[messages.length - 1].role === "assistant" && (
+        {!target && answered && (
           <AssistantQuestions
             onPage
             className="pt-1"
-            aria-label={t("panel_title")}
-            questions={sitePrompts
-              .map((id) => ({ id, label: tAny(sitePromptKey(id)) }))
-              .filter(({ label }) => !messages.some((m) => m.role === "user" && m.content === label))}
+            aria-label={title}
+            questions={questions.filter(({ label }) => !thread.some((m) => m.role === "user" && m.content === label))}
             onAsk={(label, id) => sendMessage(label, id)}
           />
         )}
-        {messages.length === 1 && !sending && (!business || (business.prompts || []).length > 0) && (
+        {thread.length === 0 && !sending && questions.length > 0 && (
           <AssistantQuestions
             onPage
             className="pt-1"
-            aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
-            data-testid={business ? "business-chat-suggestions" : undefined}
-            questions={business
-              ? (business.prompts || []).map((p) => ({ id: p.id, label: tBusiness(`prompts.${p.id}`, p.values) }))
-              : sitePrompts.map((id) => ({ id, label: tAny(sitePromptKey(id)) }))}
-            onAsk={(label, id) => sendMessage(label, business ? undefined : id)}
+            aria-label={title}
+            data-testid={target ? "business-chat-suggestions" : undefined}
+            questions={questions}
+            onAsk={(label, id) => sendMessage(label, target ? undefined : id)}
           />
+        )}
+        {elsewhere && !sending && (
+          <Pressable type="button" onClick={() => openSubjectChat(elsewhere, "chat")} data-testid="chat-ask-this-page"
+            className="inline-flex min-h-touch max-w-full items-center gap-1.5 rounded-sm px-1 text-start text-sm font-medium text-primary text-link focus-ring">
+            {tSubject("ask_about", { name: elsewhere.name })}
+          </Pressable>
         )}
       </div>
 

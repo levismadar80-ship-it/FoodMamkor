@@ -33,6 +33,8 @@ import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import ReadingProgress from "@/components/ReadingProgress";
 import RememberGuide from "@/components/RememberGuide";
+import AssistantSubject from "@/components/AssistantSubject";
+import { guideSubject } from "@/lib/page-subject";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
 import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
@@ -353,6 +355,7 @@ export default async function GuideArticle({
       <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <ReadingProgress />
         {slug && <RememberGuide href={guidePath(slug)} />}
+        {slug && <AssistantSubject subject={guideSubject(slug.replaceAll("-", "_"), title)} />}
         <header className="mb-8 sm:mb-10">
           <p className="text-xs sm:text-sm mb-3 text-accent">
             {t("eyebrow", { minutes: readMinutes })}

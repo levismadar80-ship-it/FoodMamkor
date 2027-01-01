@@ -524,7 +524,8 @@ export const CORE_SUBTREES = {
   // itself renders on the server; the dashboard gets the whole namespace.
   pricing: ["link_footer", "link_full"],
   // MEH-4467: «איך מזמינים?», offered by the site assistant (lib/site-chat-prompts.js).
-  whatsapp: ["question_chips.ordering_q"],
+  // ordering_q: a site question. The other two: «ask directly» under an answer (MEH-4821).
+  whatsapp: ["question_chips.ordering_q", "question_chips.greeting_template", "question_chips.source_line"],
 };
 
 /** @param {any} tree @param {string[]} paths */
