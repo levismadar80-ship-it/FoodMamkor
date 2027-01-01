@@ -59,7 +59,8 @@ function check(entry: FormEntry | UploadEntry): void {
 
     test(`${nameOf(entry)}${"send" in entry ? "" : " · photo"}`, async ({ page }) => {
       const address = await addressOf(page, entry);
-      const { rounds, wrong } = await roundsOf(page, entry, address);
+      const now = "onRetry" in entry && test.info().retry ? { ...entry, values: { ...entry.values, ...entry.onRetry } } : entry;
+      const { rounds, wrong } = await roundsOf(page, now, address);
       await test.info().attach("rounds", { body: JSON.stringify(rounds, null, 1), contentType: "application/json" });
       expect(wrong).toEqual([]);
       await keepSessionFor(page, entry);
