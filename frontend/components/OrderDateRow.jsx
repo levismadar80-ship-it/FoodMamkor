@@ -2,26 +2,28 @@
 "use client";
 /**
  * Module:   OrderDateRow
- * Purpose:  «מתי?» on home, the businesses list and the map (MEH-4074): «היום · מחר · תאריך אחר»,
+ * Purpose:  «מתי?» in the filter panel of home, the businesses list and the map (MEH-4074): «היום · מחר · תאריך אחר»,
  *           and a date field after «תאריך אחר». A chosen date keeps only the
  *           businesses a customer can receive from that day, and lists the
  *           ones that stated no day last.
  * Does NOT: filter anything itself — it hands `YYYY-MM-DD` (or "" to clear) to
  *           `onChange`, and the page sends it as `?available_on=`.
  * Related:  lib/order-date.js (the dates), backend/app/services/available_on.py
- * History:  MEH-4074 (creation)
+ * History:  MEH-4074 (creation) · MEH-4821 (Sapir 1/1/2027): rows with a box, like
+ *           every other choice of the panel; a tap on the chosen row clears it.
  */
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
-import IconButton from "@/components/ui/IconButton";
+import FilterOption from "@/components/FilterOption";
 import DateField from "@/components/ui/DateField";
-import PillChoice from "@/components/ui/PillChoice";
 import useIsraelToday from "@/lib/use-israel-today";
 import { israelToday } from "@/lib/israel-date";
 import { ORDER_DATE_MAX_DAYS, addDays, readOrderDate } from "@/lib/order-date";
+
+/** One at a time: a tap on another replaces it. */
+const CHOICES = /** @type {const} */ (["today", "tomorrow", "other"]);
 
 /**
  * The date a page opened with `?available_on=` (or an old `?order_date=` link) asks for, or "" (lib/order-date.js).
@@ -35,9 +37,9 @@ export function initOrderDate(searchParams, today) {
 }
 
 /**
- * @param {{ value: string, onChange: (date: string) => void, showTitle?: boolean }} props showTitle=false: the caller's heading already asks «מתי?»
+ * @param {{ value: string, onChange: (date: string) => void, showTitle?: boolean }} props showTitle: not read since the rows; the callers' heading asks «מתי?»
  */
-export default function OrderDateRow({ value, onChange, showTitle = true }) {
+export default function OrderDateRow({ value, onChange }) {
   const t = useTranslations("producers.order_date");
   const tDay = useTranslations("opening_hours"); // the same «היום» (messages-hygiene)
   const today = useIsraelToday();
@@ -69,46 +71,35 @@ export default function OrderDateRow({ value, onChange, showTitle = true }) {
     onChange("");
   };
   return (
-    <div ref={row} className="flex shrink-0 flex-wrap items-center gap-2" data-testid="order-date-row">
-      {showTitle && <span className="text-sm font-medium text-text" aria-hidden="true">{t("title")}</span>}
-      <PillChoice
-        hideLabel
-        label={t("title")}
-        value={choice}
-        onChange={pick}
-        testId="order-date"
-        options={[
-          { value: "today", label: tDay("today") },
-          { value: "tomorrow", label: t("tomorrow") },
-          { value: "other", label: t("other") },
-        ]}
-      />
-      {/* The field and the ✕ wrap together, so the ✕ is never alone on a line. */}
-      <div className="flex items-center gap-2 empty:hidden">
-      {choice === "other" && (
-        <DateField
-          size="sm"
-          block={false}
-          ariaLabel={t("pick")}
-          clearable={false}
-          value={value}
-          min={today}
-          max={addDays(today, ORDER_DATE_MAX_DAYS)}
-          onChange={(picked) => {
-            // The calendar keeps her inside min/max; the check stays so a bad
-            // value never reaches the backend (review of MEH-4074).
-            const typed = readOrderDate(picked, today);
-            if (typed) onChange(typed);
-          }}
-          testId="order-date-field"
+    <div ref={row} role="group" aria-label={t("title")} className="divide-y divide-border" data-testid="order-date-row">
+      {CHOICES.map((key) => (
+        <FilterOption
+          key={key}
+          label={key === "today" ? tDay("today") : t(key)}
+          active={choice === key}
+          onToggle={() => (choice === key ? clear() : pick(key))}
+          testId={`order-date-${key}`}
         />
+      ))}
+      {choice === "other" && (
+        <div className="p-3">
+          <DateField
+            size="sm"
+            ariaLabel={t("pick")}
+            clearable={false}
+            value={value}
+            min={today}
+            max={addDays(today, ORDER_DATE_MAX_DAYS)}
+            onChange={(picked) => {
+              // The calendar keeps her inside min/max; the check stays so a bad
+              // value never reaches the backend (review of MEH-4074).
+              const typed = readOrderDate(picked, today);
+              if (typed) onChange(typed);
+            }}
+            testId="order-date-field"
+          />
+        </div>
       )}
-      {choice && (
-        <IconButton label={t("clear")} onClick={clear} className="text-fg-muted" data-testid="order-date-clear">
-          <X size={14} weight="bold" aria-hidden="true" />
-        </IconButton>
-      )}
-      </div>
     </div>
   );
 }

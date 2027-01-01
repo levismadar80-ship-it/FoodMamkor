@@ -40,6 +40,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
+  Check: () => null,
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -229,7 +230,7 @@ describe("the city in the header's bar on /producers (MEH-1503)", () => {
 // (field) / a date from a shared link / cleared / a link with a past date.
 describe("ProducersClient «מתי?» (MEH-4074)", () => {
   const pick = (name) =>
-    fireEvent.click(within(screen.getByTestId("order-date")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
+    fireEvent.click(within(screen.getByTestId("order-date-row")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
   const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.available_on);
   const openPanel = () => fireEvent.click(screen.getByTestId("header-filters-button"));
   // Awaited: the panel holds its choices until their numbers come.
@@ -247,7 +248,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
 
   it("no date: three choices in the panel, no tag, nothing sent", async () => {
     await showPanel();
-    expect(within(screen.getByTestId("order-date")).getAllByRole("radio")).toHaveLength(3);
+    expect(within(screen.getByTestId("order-date-row")).getAllByRole("switch")).toHaveLength(3);
     expect(screen.queryByTestId(TAG)).toBeNull();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
@@ -261,6 +262,17 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(sentDates()).toContain("2026-12-02");
     expect(new URLSearchParams(window.location.search).get("available_on")).toBe("2026-12-02");
     expect(screen.getAllByTestId(TAG)).toHaveLength(1);
+  });
+
+  it("a tap on the chosen day clears it, and another day replaces it", async () => {
+    await showPanel();
+    const on = () => within(screen.getByTestId("order-date-row")).getAllByRole("switch").filter((el) => el.getAttribute("aria-checked") === "true").length;
+    pick("today");
+    pick("tomorrow");
+    expect(on()).toBe(1);
+    pick("tomorrow");
+    expect(on()).toBe(0);
+    expect(new URLSearchParams(window.location.search).get("available_on")).toBeNull();
   });
 
   it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", async () => {

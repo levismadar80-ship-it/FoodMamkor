@@ -22,10 +22,10 @@
 import { useEffect, useRef } from "react";
 
 // REUSES: components/public/ProductGroupChips.jsx:18 — the pill look.
-const PILL =
+export const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
-const ON = "bg-primary text-white border-primary";
-const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
+export const PILL_ON = "bg-primary text-white border-primary";
+export const PILL_OFF = "bg-surface-card text-text border-border hover:border-primary/40";
 // A choice that cannot be taken but still answers a tap (a full time slot:
 // the tap shows what is open instead). Dashed and faded, still 44px.
 const MUTED = "bg-surface text-fg-muted border-dashed border-border";
@@ -163,7 +163,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? (look.on ?? ON) : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
+                    className={`${look.button} ${on ? (look.on ?? PILL_ON) : option.muted ? MUTED : (look.off ?? PILL_OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
                   >
                     {pictures ? option.icon : strip ? (
                       <>

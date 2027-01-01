@@ -32,10 +32,10 @@ async function openPanel(page: Page) {
   await expect(trigger).toBeVisible({ timeout: 15_000 });
   await trigger.click();
   await expect(panel(page)).toBeVisible();
-  await expect(panel(page).getByTestId("order-date")).toHaveCount(1, { timeout: 15_000 });
+  await expect(panel(page).getByTestId("order-date-row")).toHaveCount(1, { timeout: 15_000 });
 }
 const panel = (page: Page) => page.locator("#filter-sheet-panel");
-const today = (page: Page) => panel(page).getByTestId("order-date").getByRole("radio").first();
+const today = (page: Page) => panel(page).getByTestId("order-date-row").getByRole("switch").first();
 const param = (page: Page, key: string) => new URL(page.url()).searchParams.get(key);
 
 test.describe("«מתי?» discoverability (390px)", () => {
@@ -46,32 +46,21 @@ test.describe("«מתי?» discoverability (390px)", () => {
   test("without a city: three enabled choices, the first thing in the panel, none picked", async ({ page }) => {
     await page.goto("/");
     await openPanel(page);
-    const choices = panel(page).getByTestId("order-date").getByRole("radio");
+    const choices = panel(page).getByTestId("order-date-row").getByRole("switch");
     await expect(choices).toHaveCount(3);
     for (let i = 0; i < 3; i++) {
       await expect(choices.nth(i)).toBeEnabled();
       await expect(choices.nth(i)).not.toBeChecked();
     }
-    // First: above every switch, and on screen without a scroll.
-    // Both places are read in one step: a switch with no box at the second
-    // of two reads made the test die on null once in 375 runs (burn-in, 23/12).
-    await expect
-      .poll(() =>
-        panel(page).evaluate((el) => {
-          const when = el.querySelector('[data-testid="order-date"]');
-          const firstSwitch = el.querySelector('[role="switch"]');
-          if (!when || !firstSwitch) return "missing";
-          return when.getBoundingClientRect().y < firstSwitch.getBoundingClientRect().y ? "above" : "below";
-        }),
-      )
-      .toBe("above");
-    await expect(panel(page).getByTestId("order-date")).toBeInViewport();
+    // First: the panel's first switch is one of them, and on screen without a scroll.
+    await expect(panel(page).getByRole("switch").first()).toHaveAttribute("data-testid", "order-date-today");
+    await expect(panel(page).getByTestId("order-date-row")).toBeInViewport();
   });
 
   test("a pick filters with no city, and its tag clears it", async ({ page }) => {
     await page.goto("/");
     await openPanel(page);
-    await panel(page).getByRole("radio", { name: "היום" }).click();
+    await panel(page).getByRole("switch", { name: "היום" }).click();
     await expect(today(page)).toBeChecked();
     await expect(page).toHaveURL(/available_on=\d{4}-\d{2}-\d{2}/);
     await expect(page.getByRole("dialog"), "no second dialog asks for a town").toHaveCount(1);
@@ -87,9 +76,9 @@ test.describe("«מתי?» discoverability (390px)", () => {
   test("clearing the date keeps the city", async ({ page }) => {
     await page.goto(`/?city=${encodeURIComponent(CITY)}`);
     await openPanel(page);
-    await panel(page).getByRole("radio", { name: "מחר" }).click();
+    await panel(page).getByRole("switch", { name: "מחר" }).click();
     await expect(page).toHaveURL(/available_on=/);
-    await panel(page).getByTestId("order-date-clear").click();
+    await panel(page).getByRole("switch", { name: "מחר" }).click();
     await expect.poll(() => param(page, "available_on")).toBeNull();
     expect(param(page, "city")).toBe(CITY);
   });

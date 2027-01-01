@@ -114,17 +114,17 @@ describe("PersonalMatchSheet", () => {
   it("the allergen note appears only once an allergy is ticked; «אין» clears it", () => {
     sheet();
     expect(screen.queryByTestId("personal-match-allergen-note")).toBeNull();
-    fireEvent.click(screen.getByLabelText("בוטנים"));
+    fireEvent.click(screen.getByRole("button", { name: "בוטנים" }));
     expect(screen.getByTestId("personal-match-allergen-note").textContent)
       .toBe("המידע על אלרגנים הוא לפי הצהרת בית העסק. כדאי לוודא איתו לפני הזמנה.");
-    fireEvent.click(screen.getByLabelText("אין"));
+    fireEvent.click(screen.getByRole("button", { name: "אין" }));
     expect(screen.queryByTestId("personal-match-allergen-note")).toBeNull();
   });
 
   it("«הצגת התוצאות» hands over the answers", () => {
     const { onApply } = sheet();
     fireEvent.click(screen.getByRole("radio", { name: "טבעוני" }));
-    fireEvent.click(screen.getByLabelText("שומשום"));
+    fireEvent.click(screen.getByRole("button", { name: "שומשום" }));
     fireEvent.click(screen.getByRole("radio", { name: "איסוף עצמי" }));
     fireEvent.click(screen.getByRole("button", { name: "הצגת התוצאות" }));
     expect(onApply).toHaveBeenCalledWith({ diet: "vegan", allergens: ["sesame"], city: "", receive: "pickup" });
