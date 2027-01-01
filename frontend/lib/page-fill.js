@@ -38,9 +38,10 @@ const TEXT_FIELDS = [
 const filled = (v) => (Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim() !== "" : v != null);
 
 /** The field each contact method sends customers to (lib/contact-method.js). */
-const METHOD_CHANNEL = /** @type {Record<string, string>} */ ({
+export const METHOD_CHANNEL = /** @type {Record<string, string>} */ ({
   whatsapp: "phone", phone: "phone", website: "website", email: "contact_email",
   instagram: "instagram", facebook: "facebook", external_order: "external_order_form",
+  reservation: "reservation_url",
 });
 
 /** Phones compare by the national number: «050-1234567», «0501234567» and «+972501234567» are one. */ // guard-ok: an example of an Israeli number

@@ -1276,15 +1276,6 @@
     "row_removed": "הסרנו את «{name}» מהרשימה.",
     "continue_order": "להמשך ההזמנה"
   },
-  "category": {
-    "cooking": "בישול",
-    "nutrition": "תזונה",
-    "food_tour": "סיור אוכל",
-    "agriculture": "חקלאות",
-    "tasting": "טעימות",
-    "workshop": "סדנה",
-    "fermented": "מותססים"
-  },
   "category_names": {
     "meat": "בשר",
     "dairy": "חלב וגבינות",
@@ -1739,7 +1730,7 @@
           "email": "שלחו מייל",
           "facebook": "פייסבוק",
           "tiktok": "טיקטוק",
-          "external_order": "טופס הזמנה",
+          "external_order": "טופס הזמנות",
           "whatsapp_channel": "ערוץ הוואטסאפ של בית העסק",
           "whatsapp_group_chat": "קבוצת הוואטסאפ של בית העסק",
           "reservation": "הזמנת מקום"
@@ -2031,7 +2022,7 @@
       "types": {
         "free_delivery_above": "משלוח חינם",
         "gift_above": "מתנה",
-        "first_order": "הטבה להזמנה ראשונה",
+        "first_order": "הטבה בהזמנה ראשונה",
         "pickup_discount": "הנחה באיסוף עצמי",
         "custom": "הטבה בניסוח חופשי"
       },
@@ -14752,7 +14743,8 @@
       "email": "במייל",
       "website": "באתר",
       "facebook": "בפייסבוק",
-      "external_order": "בטופס הזמנה"
+      "external_order": "בטופס הזמנות",
+      "reservation": "בהזמנת מקום"
     },
     "blocked": "יש כאן שינויים שלא נשמרו. שמרו אותם קודם, ואז חזרו לכאן ושמרו את הפרטים האלה."
   },
