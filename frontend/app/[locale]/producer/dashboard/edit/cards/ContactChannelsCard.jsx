@@ -19,6 +19,7 @@ import api from "@/lib/api";
 import WhatsThis from "@/components/WhatsThis";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import { detailToMessage } from "@/lib/errors";
 import { ViewOnPageLink } from "../cards";
@@ -212,7 +213,7 @@ export function ContactChannelsCard({
       <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
 
       <div className="space-y-3">
-        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
+        <PhoneField startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
           onChange={(e) => upd("phone", e.target.value)} error={fieldError("phone")} />
         {/* Grill B8 (Sapir 14/11, «שניהם»): a draft verifies in its submit
             banner; a live business whose new number is unverified does it here,
@@ -224,8 +225,7 @@ export function ContactChannelsCard({
             and the sticky bar stay on the main number above. */}
         {/* MEH-4467: a second number is often another person's (a partner, a shop), not the one saved in her browser. */}
         <AutofillScope>
-        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_secondary_phone")} value={form.secondary_phone}
-          placeholder={t("secondary_phone_placeholder")} helperText={t("secondary_phone_where")}
+        <PhoneField startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_secondary_phone")} value={form.secondary_phone} helperText={t("secondary_phone_where")}
           onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
         </AutofillScope>
         <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} {...serverTextLimit(SHARED.field_max.ProducerUpdate.secondary_phone_label)}

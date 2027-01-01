@@ -188,7 +188,7 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
           {t("old_count", { count: old })}{" "}
           <Pressable
             tapArea
-            className="font-medium text-primary underline underline-offset-2 focus-ring rounded"
+            className="font-medium text-primary text-link focus-ring rounded"
             onClick={removeOld}
           >
             {t("old_count_remove")}

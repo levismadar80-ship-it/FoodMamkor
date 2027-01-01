@@ -45,7 +45,7 @@ import { formatPriceRange } from "@/lib/utils";
 /** @typedef {{ product_id: string, prices: Step[], problem: "no_price" | "out_of_range" | "same" | null, ends_sale: boolean, multi_buy?: { qty: number, price_agorot: number } | null, qty_discounts?: { min_qty: number, percent: number }[] | null, shows_deal: boolean, hides_deal: boolean }} Row */
 /** @typedef {{ body: Record<string, any>, rows: Row[], seen: string }} Preview */
 
-const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium text-link";
 const PERCENT = FORM.field_range.BulkPriceIn.percent;
 const PRICES_CHANGED = 409;
 const HIGHEST_PRICE = SHARED.product_price_max;

@@ -299,7 +299,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       {pickupNote && (
         <InlineMessage tone="info">
           <span data-testid="order-windows-pickup-note">{pickupNote} {t("points_add_place")}</span>{" "}
-          <Link href="/producer/dashboard/edit#locations" className="font-semibold underline whitespace-nowrap">{t("points_add_link")}</Link>
+          <Link href="/producer/dashboard/edit#locations" className="font-semibold text-link whitespace-nowrap">{t("points_add_link")}</Link>
         </InlineMessage>
       )}
       {showPoints && (
@@ -348,7 +348,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       {!deliveryPriced && rows.some((row) => row.fulfilment === "delivery") && (
         <InlineMessage tone="info">
           <span data-testid="order-windows-no-delivery-price">{t("no_delivery_price")}</span>{" "}
-          <Link href="/producer/dashboard/edit#delivery" className="font-semibold underline whitespace-nowrap">{t("no_delivery_price_link")}</Link>
+          <Link href="/producer/dashboard/edit#delivery" className="font-semibold text-link whitespace-nowrap">{t("no_delivery_price_link")}</Link>
         </InlineMessage>
       )}
       <div className="flex flex-wrap gap-2">

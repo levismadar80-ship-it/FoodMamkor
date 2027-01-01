@@ -232,7 +232,7 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children =
             disabled={locked}
             data-focus={`edit-${faq.id}`}
             aria-label={t("edit_aria", { question: faq.question })}
-            className="text-xs text-primary underline min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
+            className="text-xs text-primary text-link min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
             data-testid="faq-edit"
           >
             {tEvents("action_edit")}
@@ -242,7 +242,7 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children =
             onClick={() => ask(true)}
             data-focus="delete"
             aria-label={t("delete_aria", { question: faq.question })}
-            className="text-xs text-fg-muted hover:text-text underline min-h-touch"
+            className="text-xs text-fg-muted hover:text-text text-link min-h-touch"
             data-testid="faq-delete"
           >
             {tEvents("action_delete")}

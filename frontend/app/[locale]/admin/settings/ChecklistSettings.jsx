@@ -223,7 +223,7 @@ export default function ChecklistSettings({ preload } = {}) {
             load();
           }}
           tapArea
-          className="text-sm text-primary underline"
+          className="text-sm text-primary text-link"
         >
           {t("retry")}
         </Pressable>
@@ -313,7 +313,7 @@ export default function ChecklistSettings({ preload } = {}) {
                       fields.current[item.id]?.focus();
                     }}
                     aria-label={t("edit_item", { label: item.label })}
-                    className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline"
+                    className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary text-link"
                   >
                     {t("edit")}
                   </Pressable>
@@ -339,7 +339,7 @@ export default function ChecklistSettings({ preload } = {}) {
                       return next;
                     })
                   }
-                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline disabled:opacity-50"
+                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary text-link disabled:opacity-50"
                 >
                   {tProducts("done_cta")}
                 </Pressable>

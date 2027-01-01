@@ -243,7 +243,8 @@ export const CROSS_STEP_REQUIRED = [
     field: "phone",
     step: STEP.DETAILS,
     focusId: "producer-phone",
-    messageKey: "phone_required",
+    // PhoneField's own words, so the list and the field say the same.
+    messageKey: "forms.missing.phone",
     isMissing: (f) => !f.phone || !validateIsraeliPhone(f.phone),
   },
   {

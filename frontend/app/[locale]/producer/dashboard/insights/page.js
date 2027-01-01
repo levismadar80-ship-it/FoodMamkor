@@ -361,7 +361,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
-                    className="tap-area text-primary underline underline-offset-2"
+                    className="tap-area text-primary text-link"
                   >
                     {t("simple_cards.followers_zero_share")}
                   </Pressable>
@@ -379,7 +379,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
-                className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
+                className="mt-3 tap-area text-sm text-primary text-link"
               >
                 {tShare("trigger")}
               </Pressable>
@@ -470,7 +470,7 @@ function PickupHostsCard({ data }) {
             <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current [overflow-wrap:anywhere]"
+              className="text-primary text-link [overflow-wrap:anywhere]"
             >
               {row.email}
             </ExternalLink>

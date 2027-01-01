@@ -217,7 +217,7 @@ export default function ProducerDashboardPunchCardPage() {
           {!data.takesOrders && (
             <p className="mb-4 text-sm text-text" data-testid="punch-card-no-orders">
               {t.rich("no_orders", {
-                link: (chunks) => <Link href="/producer/dashboard/orders" className="text-primary underline">{chunks}</Link>,
+                link: (chunks) => <Link href="/producer/dashboard/orders" className="text-primary text-link">{chunks}</Link>,
               })}
             </p>
           )}

@@ -54,7 +54,7 @@ export function relinked(products, groupId, saved) {
   });
 }
 
-const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium text-link";
 /** The examples offered when there is no group yet, with their rule. */
 const TEMPLATES = /** @type {const} */ ([
   ["extras", "any"], ["sauces", "any"], ["bread", "one_required"], ["remove", "any"],

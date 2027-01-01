@@ -47,7 +47,7 @@ export default function GoogleProfileGuide({ pageUrl, takesOrders = false }) {
           href={GOOGLE_BUSINESS_URL}
           newTab
           data-testid="google-profile-open-google"
-          className="tap-area inline-flex items-center gap-1 text-sm font-medium text-primary underline"
+          className="tap-area inline-flex items-center gap-1 text-sm font-medium text-primary text-link"
         >
           {t("open_google")}
           <ArrowSquareOut size={16} aria-hidden="true" />

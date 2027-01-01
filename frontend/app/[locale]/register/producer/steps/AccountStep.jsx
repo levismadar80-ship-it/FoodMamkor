@@ -9,6 +9,7 @@ import { useState } from "react";
 import PasswordStrength from "@/components/PasswordStrength";
 import ProducerOAuthButtons from "@/components/ProducerOAuthButtons";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import PasswordField from "@/components/ui/PasswordField";
 import Heading from "@/components/ui/Heading";
 import { passwordValid, validateEmail } from "@/lib/validators";
@@ -32,8 +33,8 @@ function accountProblems(form) {
   /** @type {Record<string, string>} */
   const problems = {};
   if (!form.name) problems.name = `${V}.name_required`;
-  if (!form.email) problems.email = `${V}.email_required`;
-  else if (!validateEmail(form.email)) problems.email = `${V}.email_invalid`;
+  // Its words are EmailField's: only whether there is a problem counts here.
+  if (!validateEmail(form.email)) problems.email = "forms.missing.email";
   if (!form.password) problems.password = `${V}.password_required`;
   else if (!passwordValid(form.password)) problems.password = `${V}.password_complexity`;
   return problems;
@@ -49,7 +50,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
   const nameError = attempted && problems.name ? t(problems.name) : "";
   const passwordError = attempted && problems.password ? t(problems.password) : "";
   const showEmail = attempted || (emailLeft && !!form.email);
-  const emailError = showEmail && problems.email ? t(problems.email) : "";
+  const emailInvalid = showEmail && !!problems.email;
   return (
     <div className="space-y-4" data-testid="register-frame-account">
       <Heading level={2} size={3}>{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</Heading>
@@ -99,32 +100,20 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         // attributes tell the browser which slot is which.
         autoComplete="name"
       />
-      <div>
-      <Input
+      <EmailField
         id="producer-account-email"
-        type="email"
-        label={t("auth.register.producer.fields.email_label")}
         data-testid="register-account-email"
-        placeholder={t("auth.register.producer.fields.email")}
         value={form.email}
         onChange={(e) => {
           if (validateEmail(e.target.value)) setEmailLeft(false);
           set("email")(e);
         }}
         onBlur={() => setEmailLeft(!!form.email)}
-        invalid={!!emailError}
-        aria-describedby={emailError ? "register-email-error" : undefined}
+        invalid={emailInvalid}
         required
-        dir="ltr"
         autoComplete="email"
+        holdLine
       />
-      {/* The line keeps its height while empty: the message appears on leaving
-          the field, often by pressing «הבא», and a button that moved under the
-          finger would miss that press. The negative margin sits it in the
-          normal gap between two fields, so an empty line leaves no hole.
-          After «הבא» every error gets the full gap below it. */}
-      <p id="register-email-error" aria-live="polite" className={`min-h-5 md:min-h-4 text-xs text-error text-start ${attempted && emailError ? "mt-1.5" : "mt-1 -mb-2.5"}`}>{emailError}</p>
-      </div>
       <EmailTypoHint fieldId="producer-account-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       {/* MEH-328 Chunk C: emailExistsWarning render block removed
           with handleEmailBlur. emailExistsSubmitError block below

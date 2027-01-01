@@ -98,7 +98,7 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       <Pressable
         type="button"
         onClick={onRetry}
-        className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+        className="tap-area text-sm text-primary font-medium text-link shrink-0"
       >
         {retryLabel}
       </Pressable>
@@ -445,7 +445,7 @@ export default function ProducerDashboardPage() {
             <LocaleLink
               href="/contact"
               data-testid="dashboard-load-error-cta"
-              className="inline-flex items-center min-h-touch text-primary font-semibold underline"
+              className="inline-flex items-center min-h-touch text-primary font-semibold text-link"
             >
               {t("load_error.cta")}
             </LocaleLink>
@@ -1005,7 +1005,7 @@ export default function ProducerDashboardPage() {
             type="button"
             data-testid="dashboard-help-cta"
             onClick={() => setSupportOpen(true)}
-            className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+            className="min-h-touch inline-flex items-center text-sm text-primary font-medium text-link shrink-0"
           >
             {t("help_row.cta")}
           </Pressable>
