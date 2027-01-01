@@ -90,7 +90,7 @@ async function setCost(owner: BrowserContext) {
 
 /** «לפי תאריך» → «יום», two days ahead: the order is listed on its day. */
 async function byDate(page: Page, name: string) {
-  await page.getByTestId("orders-mode").getByRole("radio", { name: "לפי תאריך" }).click();
+  await page.getByRole("button", { name: "לפי תאריך" }).click();
   const calendar = page.getByTestId("orders-calendar");
   await calendar.getByTestId("calendar-view").getByRole("radio", { name: "יום" }).click();
   const next = calendar.getByRole("button", { name: "לתקופה הבאה" });
@@ -99,7 +99,7 @@ async function byDate(page: Page, name: string) {
   const day = calendar.getByTestId("calendar-day");
   await expect(day).toHaveAttribute("data-day", israelDayPlus(2), { timeout: 15_000 });
   await expect(day.getByTestId("calendar-order-row").filter({ hasText: name })).toHaveCount(2);
-  await page.getByTestId("orders-mode").getByRole("radio", { name: "לפי מצב" }).click();
+  await page.getByRole("button", { name: "לפי מצב ההזמנה" }).click();
 }
 
 /** «סיכום החודש»: the payments file for the accountant names her and the deposit. */
@@ -121,6 +121,7 @@ async function calendarLink(page: Page, owner: BrowserContext, who: { first: str
   await page.locator("#orders-section-tab-settings").click();
   const feed = page.getByTestId("orders-feed");
   await expect(feed).toBeVisible({ timeout: 15_000 });
+  await feed.locator("summary").click();
   // A link left by an earlier run on the same database is replaced.
   const remake = feed.getByTestId("orders-feed-remake");
   await expect(feed.getByTestId("orders-feed-make").or(remake)).toBeVisible();

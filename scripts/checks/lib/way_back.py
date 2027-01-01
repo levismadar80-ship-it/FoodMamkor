@@ -25,6 +25,7 @@ SAY = "חזרה"
 FINE = re.compile(r"חזרה( .+)?|להשאיר .+|נסו שוב")
 BUTTON = re.compile(r"<(Button|Pressable)\b((?:[^>]|(?<==)>)*)>(.*?)</\1>", re.S)
 RED = re.compile(r'variant=(?:"danger"|\{[^}]*"danger"[^}]*\})')
+ROW = re.compile(r"<ActionRow\b[^>]*>(.*?)</ActionRow>", re.S)
 # How far apart two buttons of one row can stand: closing tags and a condition, no other element.
 GAP = re.compile(r"^[^<]*(?:</?>[^<]*)*$")
 
@@ -38,6 +39,11 @@ def ways_out(source: str, messages: dict) -> list[str]:
         red = [bool(RED.search(x[2])) for x in (a, b)]
         if sum(red) == 1 and GAP.match(source[a.end():b.start()]):
             out.extend(labels((b if red[0] else a)[3], spaces, messages))
+    # A row of buttons where a third one can come between the two (a second try).
+    for row in ROW.finditer(source):
+        buttons = list(BUTTON.finditer(row[1]))
+        if any(RED.search(b[2]) for b in buttons):
+            out.extend(t for b in buttons if not RED.search(b[2]) for t in labels(b[3], spaces, messages))
     return out
 
 
@@ -49,6 +55,7 @@ def self_test() -> None:
         "after": (red + '\n  <Button variant="outlined">{t("no")}</Button>', ["ביטול"]),
         "before": ('<Button onClick={() => x()}>{t("back")}</Button>\n' + red, ["חזרה"]),
         "another row": (red + '</div><p>x</p><Button>{t("no")}</Button>', []),
+        "a third between": (f'<ActionRow>{red}<i>{{bad && (<Button>{{t("back")}}</Button>)}}</i><b /><Button>{{t("no")}}</Button></ActionRow>', ["חזרה", "ביטול"]),
         "no red button": ('<Button>{t("del")}</Button><Button>{t("no")}</Button>', []),
     }
     for name, (code, want) in cases.items():

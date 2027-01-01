@@ -430,6 +430,7 @@
 | GET | `/producers/me/orders/handover-link` | business owner | 60 per 1 minute |
 | POST | `/producers/me/orders/handover-link` | business owner | 120 per 1 hour |
 | GET | `/producers/me/orders/prep` | signed in | 120 per 1 minute |
+| PUT | `/producers/me/orders/prep/done` | signed in | 240 per 1 minute |
 | POST | `/producers/me/page-fill/read` | business owner | 20 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/posts` | business owner | 120 per 1 minute |
 | POST | `/producers/me/posts` | verified business owner | 20 per 1 hour |

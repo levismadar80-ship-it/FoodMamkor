@@ -29,6 +29,7 @@ const NOT_A_FORM_PREVIEW = [
 // Near the title in words, and not a title of a preview in a form.
 const OTHER_TEXTS = [
   "dashboard.producer.orders.preview_link", // a link to a whole page
+  "dashboard.producer.item_preview.link", // the same, for an event or a workshop
   "orders_guide.customer_title", // a guide
   "join.compare_page.gains.menu.scene", // a public page
 ];

@@ -118,7 +118,7 @@ beforeEach(() => {
 });
 
 describe("the orders tab header (MEH-3981)", () => {
-  it("links to /join/orders beside «איך זה נראה ללקוחות»", async () => {
+  it("links to /join/orders beside «צפייה בטופס ההזמנה»", async () => {
     mockReads();
     await renderPage();
     const link = screen.getByTestId("orders-guide-link");

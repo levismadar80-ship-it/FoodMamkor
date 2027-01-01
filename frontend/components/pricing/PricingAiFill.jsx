@@ -177,12 +177,13 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
     <DisclosureRow
       look="box"
       testId="pricing-ai-fill"
-      className="mt-4 bg-background-alt"
+      tint
+      className="mt-4"
       icon={<NotePencil size={20} aria-hidden="true" className="shrink-0 text-primary" />}
       label={t("ai_fill.title")}
       sub={<span className="max-w-read">{t("ai_fill.intro")}</span>}
     >
-      <div className="space-y-3 px-3 pb-3">
+      <div className="space-y-3 px-4 pb-3">
         <Textarea
           id="pricing-ai-text"
           label={t(`ai_fill.${mode}_label`)}

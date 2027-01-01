@@ -18,7 +18,7 @@ import { showToast } from "@/lib/toast";
 import { warnClosedDayOrders } from "@/lib/closed-day-orders"; // MEH-3770
 import { getUpcomingHoliday } from "@/lib/holidays";
 import HolidayIcon from "@/components/HolidayIcon";
-import ProfileCompletenessCard from "@/components/ProfileCompletenessCard";
+import ProfileCompletenessCard, { draftIsReady } from "@/components/ProfileCompletenessCard";
 import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
 import PresenceGaps from "@/components/producer/PresenceGaps"; // MEH-4407
 import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
@@ -575,7 +575,7 @@ export default function ProducerDashboardPage() {
   // (business copy). MEH-3659: a draft sees only the welcome, with its
   // checklist inside (MEH-4467); after it is closed, the checklist alone.
   const welcomeCard = welcomeShown && (
-    <OwnerWelcomeCard onClose={welcome.dismiss} onSupport={() => setSupportOpen(true)} stage={welcomeStage}>
+    <OwnerWelcomeCard onClose={welcome.dismiss} ready={draftIsReady(profile)} stage={welcomeStage}>
       {welcomeHostsChecklist ? checklist(true) : null}
     </OwnerWelcomeCard>
   );
@@ -1000,7 +1000,7 @@ export default function ProducerDashboardPage() {
             onClick={() => setSupportOpen(true)}
             className="min-h-touch inline-flex items-center text-sm text-primary font-medium text-link shrink-0"
           >
-            {t("help_row.cta")}
+            {t("status.support.heading")}
           </Pressable>
           <span className="hidden w-11 shrink-0 group-has-[[data-row-menu]]/more:block" aria-hidden="true" />
         </div>

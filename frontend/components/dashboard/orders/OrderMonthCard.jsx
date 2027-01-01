@@ -192,7 +192,7 @@ export default function OrderMonthCard({ filesOnly = false }) {
       look="box"
       testId="orders-month"
       summaryTestId="orders-month-open"
-      icon={<ChartLineUp size={22} aria-hidden="true" className="shrink-0 text-primary" />}
+      icon={<ChartLineUp size={20} aria-hidden="true" className="shrink-0 text-primary" />}
       label={<Heading level={2} size={4}>{t(filesOnly ? "files.title" : "fold_title")}</Heading>}
       sub={filesOnly ? undefined : sub}
     >

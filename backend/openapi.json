@@ -24662,6 +24662,11 @@
       "PrepBagsOut": {
         "description": "MEH-4462: one surprise-bag offer of that day — counts, never codes.",
         "properties": {
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -24677,6 +24682,23 @@
               }
             ],
             "title": "Item Name"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
           },
           "pickup_end": {
             "format": "date-time",
@@ -24745,9 +24767,43 @@
         "title": "PrepDayOut",
         "type": "object"
       },
+      "PrepDoneIn": {
+        "additionalProperties": false,
+        "description": "«הוכן» on one line of «מה להכין» (MEH-4821): the line's own `key`, and\nhow many the screen showed; 0 takes the mark off.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "key",
+          "qty"
+        ],
+        "title": "PrepDoneIn",
+        "type": "object"
+      },
       "PrepGroupBuyOut": {
         "description": "MEH-4462: a group buy picked up that day — units, never who.",
         "properties": {
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
           "funded": {
             "title": "Funded",
             "type": "boolean"
@@ -24756,6 +24812,23 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
           },
           "product_name": {
             "title": "Product Name",
@@ -24805,6 +24878,16 @@
             "title": "Confirmed",
             "type": "integer"
           },
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
           "limit": {
             "anyOf": [
               {
@@ -24819,6 +24902,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
           },
           "price_unit": {
             "default": "unit",
@@ -64840,6 +64935,46 @@
           }
         ],
         "summary": "Get My Prep List",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/orders/prep/done": {
+      "put": {
+        "description": "MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff\ntoo. Only a day the list shows; an unknown key marks nothing anyone sees.",
+        "operationId": "put_my_prep_done_producers_me_orders_prep_done_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepDoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put My Prep Done",
         "tags": [
           "product-orders"
         ]

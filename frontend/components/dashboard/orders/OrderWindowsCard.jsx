@@ -27,13 +27,12 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
-import { CaretDown, Plus } from "@phosphor-icons/react";
+import { Clock, Plus } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { daysFromOrderWindow } from "@/lib/order-window-editor";
@@ -41,7 +40,10 @@ import { saveWindows } from "@/lib/product-orders";
 import { draftWindows } from "@/lib/order-setup-draft";
 import { pickupPointName } from "@/lib/pickup-point-name";
 import { useSeen } from "@/lib/use-seen";
+import { DAY_KEYS } from "@/lib/hours";
+import { isolate } from "@/lib/bidi";
 import { Link } from "@/i18n/navigation";
+import SettingRow from "./SettingRow";
 import WindowDays from "./WindowDays";
 import WindowRow from "./WindowRow";
 import DisclosureRow from "@/components/ui/DisclosureRow";
@@ -157,6 +159,26 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
 }
 
 /**
+ * What is set now, in one line: the one window in full, more of them by kind
+ * and number of days.
+ * @param {any[]} rows the stored rows @param {string | null} timeMode
+ */
+function useWindowsState(rows, timeMode) {
+  const t = useTranslations("dashboard.producer.orders.windows");
+  const tDays = useTranslations("opening_hours.weekdays");
+  const tWhole = useTranslations("dashboard.producer.orders.settings");
+  if (rows.length === 0) return timeMode === "day" ? tWhole("slot_day") : t("row_none");
+  const kind = [...new Set(rows.map((row) => row.fulfilment))].sort().reverse()
+    .map((key) => t(key === "delivery" ? "delivery" : "pickup"));
+  const [row] = rows;
+  if (rows.length === 1) {
+    return t("row_one", { kind: kind[0], day: tDays(DAY_KEYS[row.weekday]), hours: isolate(`${row.start_time}–${row.end_time}`) });
+  }
+  const days = new Set(rows.map((one) => one.weekday)).size;
+  return t(kind.length > 1 ? "row_many_both" : "row_many", { kind: kind[0], other: kind[1] ?? "", days });
+}
+
+/**
  * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null, deliveryZones?: string[] | null, timeMode?: string | null, reportDirty?: (key: string, dirty: boolean) => void }} props
  *   collapsed: see OrderSettingsCard · onSaved: the week as saved · draft: an
  *   order-setup draft (MEH-3752); one with windows replaces the rows ·
@@ -181,6 +203,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   // MEH-4467: the rows as last opened or saved; any other rows are unsaved.
   const [baseline, setBaseline] = useState(() => JSON.stringify(rows));
   const dirty = JSON.stringify(rows) !== baseline;
+  // Hours filled from «מתי מזמינים» are an offer until she saves them.
+  const storedState = useWindowsState(prefilled.length > 0 ? [] : JSON.parse(baseline), timeMode);
   useEffect(() => {
     reportDirty("orderWindows", dirty);
     return () => reportDirty("orderWindows", false);
@@ -280,16 +304,14 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const addOn = (/** @type {number} */ weekday) => setRows((old) => [...old, { ...NEW_ROW, fulfilment, weekday }]);
 
   return (
-    <Card as="details"
+    <SettingRow
+      icon={Clock}
+      title={t("title")}
+      state={storedState}
       open={!collapsed}
-      className="group space-y-3"
       id="order-windows"
       data-testid="order-windows"
     >
-      <summary className="flex items-center justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <Heading level={2} size={3}>{t("title")}</Heading>
-        <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>
       <FieldHelpLabel label={t("lead")} help={tHelp("windows")} testId="order-help-windows" />
       {prefilled.length > 0 && <InlineMessage tone="info">{t("prefilled")}</InlineMessage>}
       {rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
@@ -355,6 +377,6 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       </div>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved === JSON.stringify(rows) && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
-    </Card>
+    </SettingRow>
   );
 }

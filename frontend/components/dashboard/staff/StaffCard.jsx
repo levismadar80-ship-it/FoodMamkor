@@ -119,7 +119,6 @@ function useStaff() {
 /** @param {{ onSend: (email: string, scope: string) => Promise<boolean>, groups: import("@/lib/order-scope").OrderGroups, busy: boolean, full: boolean }} props */
 function InviteForm({ onSend, groups, busy, full }) {
   const t = useTranslations("dashboard.producer.staff");
-  const tAuth = useTranslations("auth.login");
   const [email, setEmail] = useState("");
   const [scope, setScope] = useState("all");
   const submit = async (/** @type {import("react").FormEvent} */ e) => {
@@ -208,7 +207,7 @@ export default function StaffCard() {
       <DisclosureRow
         look="box"
         testId="staff-card"
-        icon={<UsersFour size={22} aria-hidden="true" className="shrink-0 text-primary" />}
+        icon={<UsersFour size={20} aria-hidden="true" className="shrink-0 text-primary" />}
         label={<Heading level={3} size={4}>{t("heading")}</Heading>}
         sub={state.failed ? undefined : <span data-testid="staff-count">{t("count", { count: counted, max: state.max })}</span>}
       >

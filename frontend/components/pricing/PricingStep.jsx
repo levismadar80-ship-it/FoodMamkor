@@ -31,7 +31,7 @@ export default function PricingStep({ title, summary, open = false, testId, chil
         </span>
       }
     >
-      <div className="grid gap-3 px-3 pb-3 sm:grid-cols-2">{children}</div>
+      <div className="grid gap-3 px-4 pb-3 sm:grid-cols-2">{children}</div>
     </DisclosureRow>
   );
 }

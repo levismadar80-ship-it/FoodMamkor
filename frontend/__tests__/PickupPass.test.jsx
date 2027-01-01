@@ -1,7 +1,7 @@
 // MEH-4821 — «ההזמנה שלך» is one card: a bag and a group buy show the code the
 // same way, with the same row of buttons. Rendered with the real messages.
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
@@ -9,11 +9,8 @@ import PickupPass from "@/components/public/PickupPass";
 import RescueConfirmation from "@/components/rescue/RescueConfirmation";
 import he from "../messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default }));
 vi.mock("@/lib/api", () => ({ default: { patch: vi.fn() } }));
-afterEach(cleanup);
 
 const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{ui}</NextIntlClientProvider>);
 const LINKS = { waze: "https://waze.com/ul?ll=32,35", google: "https://maps.google.com/?q=32,35" };
@@ -36,13 +33,13 @@ const group = (over = {}, props = {}) => show(
 
 describe("one card after every order", () => {
   it("the code of a bag and of a group look the same and say the same", () => {
-    show(<RescueConfirmation order={BAG} place={{ name: "מאפייה", address: "הנרקיסים 4" }} />);
+    const { unmount } = show(<RescueConfirmation order={BAG} place={{ name: "מאפייה", address: "הנרקיסים 4" }} />);
     const bag = screen.getByTestId("rescue-confirmation-code");
     const said = screen.getByTestId("rescue-confirmation-say").textContent;
     expect(bag.textContent).toBe("4821");
     expect(said).toBe(he.order_status.code);
     const look = bag.className;
-    cleanup();
+    unmount();
     group();
     expect(screen.getByTestId("group-buy-pass-code").className).toBe(look);
     expect(screen.getByTestId("group-buy-pass-say").textContent).toBe(said);
@@ -63,18 +60,18 @@ describe("one card after every order", () => {
   it("a group still filling up has no code, so no place, no way there and nothing to share", () => {
     group({ status: "open", user_commit: { quantity: 1, pickup_code: null } });
     for (const id of ["group-buy-pass-code", "group-buy-pass-address", "group-buy-nav", "group-buy-share-code"]) {
-      expect(screen.queryByTestId(id)).toBeNull();
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument();
     }
   });
 
   it("a cancelled group shows no card and no code", () => {
     group({ status: "cancelled" });
-    expect(screen.queryByTestId("group-buy-pass")).toBeNull();
+    expect(screen.queryByTestId("group-buy-pass")).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain("4821");
   });
 
   it("with nothing but a title there is no empty line under it", () => {
     show(<PickupPass testId="x" title={<p>כותרת</p>} />);
-    expect(screen.getByTestId("x").querySelector(".border-t")).toBeNull();
+    expect(screen.getByTestId("x").innerHTML).not.toContain("border-t");
   });
 });

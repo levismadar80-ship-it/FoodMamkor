@@ -26,7 +26,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown } from "@phosphor-icons/react";
+import { Storefront } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 
@@ -34,8 +34,6 @@ import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 import SellerAddressField from "@/components/dashboard/orders/SellerAddressField";
 
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import Select from "@/components/ui/Select";
@@ -47,7 +45,8 @@ import { useSeen } from "@/lib/use-seen";
 import { applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
-import OrderApprovalChoice, { applyApproval, capAskedHere } from "./OrderApprovalChoice";
+import OrderApprovalChoice, { applyApproval, approvalKey, capAskedHere } from "./OrderApprovalChoice";
+import SettingRow from "./SettingRow";
 import { Helped, PageDeliveryLink, SettingsGroup, SwitchRow } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
 import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
@@ -223,16 +222,15 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   };
 
   return (
-    <Card as="details"
+    <SettingRow
+      icon={Storefront}
+      title={t("title")}
+      // What is stored, not what the form says before «שמירה».
+      state={settings.enabled ? t("row_open", { approval: t(approvalKey(settings)) }) : t("row_closed")}
       open={!collapsed}
-      className="group space-y-3"
       id="order-settings"
       data-testid="order-settings"
     >
-      <summary className="flex items-center justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <Heading level={2} size={3}>{t("title")}</Heading>
-        <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>
       <p className="text-sm text-fg-muted">{t("lead")}</p>
       {/* MEH-3216: what ordering costs, said where it is switched on. During
           the launch period it says what /join/orders says (MEH-4467); after it,
@@ -280,6 +278,6 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       {state.error && <InlineMessage ref={revealOnMount} tone="error">{state.error}</InlineMessage>}
       {state.saved === JSON.stringify(form) && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
       <Button onClick={save} loading={state.busy} data-testid="orders-settings-save">{t("save")}</Button>
-    </Card>
+    </SettingRow>
   );
 }

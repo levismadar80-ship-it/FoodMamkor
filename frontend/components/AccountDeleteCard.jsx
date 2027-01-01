@@ -92,6 +92,7 @@ export default function AccountDeleteCard() {
   const tPw = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
   const tErr = useTranslations("error");
+  const tBack = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
@@ -222,7 +223,7 @@ export default function AccountDeleteCard() {
               <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
             )}
             <Button variant="outlined" size="sm" onClick={close}>
-              {tCommon("cancel")}
+              {tBack("back")}
             </Button>
           </ActionRow>
         </form>

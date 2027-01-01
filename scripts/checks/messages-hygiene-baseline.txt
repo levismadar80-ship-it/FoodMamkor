@@ -195,6 +195,7 @@ duplicate	2	לא הצלחנו לטעון את המוצרים.
 duplicate	2	לא הצלחנו לטעון את הסיכומים.
 duplicate	2	לא הצלחנו לטעון את הסלים.
 duplicate	2	לא הצלחנו ליצור קישור. נסו שוב.
+duplicate	2	לא הצלחנו לעדכן את הבקשה. נסו שוב.
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל, וגם ההעתקה לא הצליחה. נסו שוב
 duplicate	2	לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות.
 duplicate	2	לא הצלחנו לשמור את הבחירה. נסו שוב.
@@ -229,6 +230,7 @@ duplicate	2	לקוחות שכבר קנו עלולים לפספס כשיש אצל
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
 duplicate	2	מאומת: אישור פטור מהרשות המקומית.
+duplicate	2	מאושרות
 duplicate	2	מאושרת
 duplicate	2	מאפיית המחמצת
 duplicate	2	מאפים
@@ -458,7 +460,6 @@ duplicate	3	למדיניות הפרטיות
 duplicate	3	למה מקומי?
 duplicate	3	לפרטים
 duplicate	3	מאושר
-duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
 duplicate	3	מה קורה אצל בתי העסק
 duplicate	3	מהמקור

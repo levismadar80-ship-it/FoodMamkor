@@ -1030,10 +1030,18 @@ export const GUIDE_CLAIMS = {
       { says: "the card is on the reviews page", check: "vitest:__tests__/DashboardReviewsRequestCard.test.jsx::approved, 0 reviews: the card sits above the empty state" },
     ],
   },
-  "guides.delivery_days.body.s16": {
-    sha: "fbf56457db17",
+  "orders_guide.setup_5_body": {
+    sha: "33d51a2f1d1c",
     claims: [
-      { says: "the link is under «הגדרות» of the orders tab", check: "vitest:__tests__/OrdersPageTabs.test.jsx::«איך זה נראה ללקוחות» and «איך זה עובד?» open the settings tab" },
+      { says: "the button carries the name the guide quotes", check: () => he.orders_guide.setup_5_body.includes(`«${he.dashboard.producer.orders.preview_link}»`) },
+      { says: "the form asks for no WhatsApp code", check: "vitest:__tests__/OrderMenuPreview.test.jsx::sends no WhatsApp code, even with a valid phone" },
+      { says: "a practice order from there is kept nowhere and sends nothing", check: "pytest:tests/test_meh4882_practice_order.py::test_the_whole_walk_leaves_no_row_in_any_table" },
+    ],
+  },
+  "guides.delivery_days.body.s16": {
+    sha: "d0b9091b10e5",
+    claims: [
+      { says: "the link is under «הגדרות» of the orders tab", check: "vitest:__tests__/OrdersPageTabs.test.jsx::«צפייה בטופס ההזמנה» and «איך זה עובד?» open the settings tab" },
       { says: "nothing is sent from the preview", check: "vitest:__tests__/OrderMenuPreview.test.jsx::a submit of the form (Enter in a field) posts no order" },
     ],
   },

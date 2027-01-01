@@ -35,7 +35,6 @@ const LINK_BESIDE = /** @type {Record<string, [string, string]>} */ ({
   "pricing.page.counted_body_no_rescue": ["app/[locale]/join/pricing/page.js", "contact\n"],
   "pricing.page.dispute_body": ["app/[locale]/join/pricing/page.js", "contact\n"],
   "about_business.footer_questions_prefix": ["app/[locale]/about/for-businesses/page.js", CONTACT],
-  "dashboard.producer.welcome_card.question": ["components/producer/OwnerWelcomeCard.jsx", "onClick={onSupport}"],
   "terms.sections.orders.p10": ["app/[locale]/terms/page.js", CONTACT],
   "terms.sections.orders.p11": ["app/[locale]/terms/page.js", CONTACT],
   "terms.sections.conduct.p5": ["app/[locale]/terms/page.js", CONTACT],

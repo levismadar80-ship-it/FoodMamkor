@@ -76,7 +76,7 @@ describe("Settings phone — disabled Save always shows why (MEH-1261 F4)", () =
 
   it("pasting an invalid phone surfaces the error without blur", () => {
     renderTab({ phone: "" });
-    const input = document.getElementById("profile-phone");
+    const input = screen.getByRole("textbox", { name: /^טלפון/ });
 
     // Paste = completed entry: paste event + the change it produces.
     fireEvent.paste(input, { clipboardData: { getData: () => "12345" } });
@@ -90,7 +90,7 @@ describe("Settings phone — disabled Save always shows why (MEH-1261 F4)", () =
 
   it("typing an invalid phone shows no error until blur (MEH-1190 UX kept)", () => {
     renderTab({ phone: "" });
-    const input = document.getElementById("profile-phone");
+    const input = screen.getByRole("textbox", { name: /^טלפון/ });
 
     fireEvent.change(input, { target: { value: "05" } });
 

@@ -125,7 +125,7 @@ export default function ProductFacts({ product }) {
         label={<span className="text-sm font-medium">{t(`${FACTS}.details_heading`)}</span>}
         sub={allergenLines}
       >
-        <div className="space-y-2 px-3 pb-3">
+        <div className="space-y-2 px-4 pb-3">
           {hasIngredients && (
             <div>
               <h3 className="text-xs font-medium text-fg-muted">{t(`${FACTS}.ingredients_heading`)}</h3>

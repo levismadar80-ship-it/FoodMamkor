@@ -39,7 +39,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Eye, Plus } from "@phosphor-icons/react";
+import { Bell, Eye, PencilSimple, Plus } from "@phosphor-icons/react";
 
 import Button, { buttonLook } from "@/components/ui/Button";
 import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded"; // MEH-4200
@@ -66,6 +66,7 @@ import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustom
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import WhatsAppGreetingCard from "@/components/dashboard/orders/WhatsAppGreetingCard";
 import StaffLeave from "@/components/dashboard/orders/StaffLeave";
+import SettingRow, { SettingRows } from "@/components/dashboard/orders/SettingRow"; // MEH-4821
 import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow"; // MEH-4650
 import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
@@ -177,6 +178,7 @@ export default function OrdersPage() {
   useOrdersLive(data?.orders ?? null, fresh);
   // MEH-4651: read after mount (localStorage), so the server render stays "off".
   const [ring, setRing] = useState(false);
+  const [push, setPush] = useState(/** @type {boolean | null} */ (null));
   useEffect(() => {
     const on = isRingOn();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is unknown on the server; one sync after mount keeps hydration equal
@@ -234,19 +236,22 @@ export default function OrdersPage() {
 
   const waits = Boolean(data?.orders?.some((/** @type {any} */ o) => o.status === "pending"));
 
-  // MEH-3752: beside the one-time setup it fills, not above the daily
-  // orders. A draft opens the setup cards.
-  const setupCards = data?.settings && (
-    <>
-      <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
+  // MEH-3752: the one-time setup helpers, beside the cards they fill. A draft
+  // or an answer opens those cards.
+  const fillRow = data?.settings && (
+    <SettingRow key="fill" icon={PencilSimple} title={t("style.title")} state={t("style.row_state")} open={!setUp} data-testid="order-fill">
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
-      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings, pageTerms: afterNotice(data.pageTerms, data.settings, settings) })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} reportDirty={reportDirty} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} timeMode={data.settings.time_mode} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} reportDirty={reportDirty} />
-      {/* MEH-4432: placement A (Sapir 08/12), after the setup cards. It reads
-          its list only once «הגדרות» is open, so the orders page load and
-          the specs that stub it gain no request. */}
-      <OrderDestinationsCard active={tabs.section === "settings"} groups={orderGroups({ windows: data.windows, points: data.pickupPoints, ships: data.settings.shipping_enabled })} />
-    </>
+      <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
+    </SettingRow>
+  );
+  const setupCards = data?.settings && (
+    <SettingRows title={t("rows.taking")} data-testid="orders-rows-taking">
+      {/* Before setup the answer that fills the rest comes first. */}
+      {!setUp && fillRow}
+      <OrderSettingsCard key="settings" settings={data.settings} onSaved={(settings) => setData({ ...data, settings, pageTerms: afterNotice(data.pageTerms, data.settings, settings) })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} reportDirty={reportDirty} />
+      <OrderWindowsCard key="windows" windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} timeMode={data.settings.time_mode} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} reportDirty={reportDirty} />
+      {setUp && fillRow}
+    </SettingRows>
   );
 
   // MEH-4651: the sound while this page is open; MEH-4650: Web Push to this phone.
@@ -256,9 +261,13 @@ export default function OrdersPage() {
         <Switch checked={ring} onClick={toggleRing} aria-labelledby="orders-ring-label" data-testid="orders-ring-toggle" />
         <span id="orders-ring-label" className="text-sm text-text">{t("ring_toggle")}</span>
       </div>
-      <OrdersPushRow />
+      <OrdersPushRow onState={setPush} />
     </>
   );
+  const alertState = [
+    t(ring ? "rows.ring_on" : "rows.ring_off"),
+    push === null ? null : t(push ? "rows.push_on" : "rows.push_off"),
+  ].filter(Boolean).join(" ");
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
@@ -348,10 +357,17 @@ export default function OrdersPage() {
               {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
               <ToolGuideLink href={ORDERS_GUIDE_PATH} testId="orders-guide-link" />
             </div>
-            {!staffOf && alertSwitches}
             {setupCards}
-            {/* Refs MEH-3962: her orders in her own calendar app; owner only. */}
-            {!staffOf && setUp && <OrderCalendarFeedCard />}
+            {!staffOf && (
+              <SettingRows title={t("rows.alerts")} data-testid="orders-rows-alerts">
+                <SettingRow icon={Bell} title={t("rows.new_order")} state={alertState} data-testid="orders-alerts">{alertSwitches}</SettingRow>
+                {/* MEH-4432: it reads its list only once «הגדרות» is open, so
+                    the orders page load gains no request. */}
+                <OrderDestinationsCard active={tabs.section === "settings"} groups={orderGroups({ windows: data.windows, points: data.pickupPoints, ships: data.settings.shipping_enabled })} />
+                {/* Refs MEH-3962: her orders in her own calendar app. */}
+                {setUp && <OrderCalendarFeedCard />}
+              </SettingRows>
+            )}
           </SectionPanel>
           <SectionPanel value="messages" current={tabs.section}>
             {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}

@@ -135,12 +135,13 @@ export function IdentityProof({ id, method, onProof, onCancel, onError, submitLa
   const tPw = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
   const tMissing = useTranslations("forms.missing");
+  const tBack = useTranslations("common");
   const [password, setPassword] = useState("");
   const [empty, setEmpty] = useState(false);
   /** @param {string} id_token */
   const onToken = (id_token) => onProof({ id_token });
   const cancel = (
-    <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>{tCommon("cancel")}</Button>
+    <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>{danger ? tBack("back") : tCommon("cancel")}</Button>
   );
 
   if (method !== "password") {

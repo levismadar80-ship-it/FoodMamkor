@@ -100,7 +100,9 @@ def is_allowed_hint(key: str) -> bool:
 
 def _one_at_a_time(key: str) -> str | None:
     """The prefix of a key whose newest hide replaces the older one."""
-    row = _COUNTED_RE.fullmatch(key) or _CHECK_RE.match(key) or _INSIGHT_RE.fullmatch(key)
+    row = (
+        _COUNTED_RE.fullmatch(key) or _CHECK_RE.match(key) or _INSIGHT_RE.fullmatch(key)
+    )
     return row[1] if row else None
 
 

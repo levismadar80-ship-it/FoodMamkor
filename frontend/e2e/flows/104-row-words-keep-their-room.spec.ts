@@ -40,11 +40,11 @@ async function openRows(page: Page) {
   return rows;
 }
 
-/** «מה להכין»: a product's words beside its «לסמן שאזל» button. */
+/** «מה להכין»: a product's words between its «הוכן» circle and its ⋮. */
 function prepList() {
   const line = (n: number, name: string, over: object) => ({
     product_id: `b1b2c3d4-0000-4000-8000-00000000000${n}`, variant_id: null, name, variant_name: null,
-    confirmed: 4, waiting: 0, limit: null, product_limit: null, ...over,
+    confirmed: 4, waiting: 0, limit: null, product_limit: null, key: String(n).repeat(64), done: 0, ...over,
   });
   const day = new Date(Date.now() + 24 * HOUR).toISOString().slice(0, 10);
   const lines = [line(1, "חלה מתוקה עם שומשום", { waiting: 2, limit: 20, product_limit: 20 }), line(2, "עוגת גבינה פירורים", {})];

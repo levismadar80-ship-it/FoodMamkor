@@ -43,7 +43,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 // instead of dropping an /en session onto the default-locale page.
 // MEH-1408: usePathname feeds router.push({pathname, query:{group}}) for the
 // hub↔group nav; useSearchParams (next/navigation) reads the active ?group.
-import { useRouter, usePathname, Link } from "@/i18n/navigation";
+import { useRouter, usePathname } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label";

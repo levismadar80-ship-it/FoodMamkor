@@ -1,6 +1,7 @@
 // The claims of /about/process that this file's neighbour, ledger.js, had no room
 // for (file-size-ratchet, 1500 lines).
 export const PROCESS_CLAIMS = {
+  "process.cta.submit": { sha: "205f50c98b53", noClaim: "a button's label, the one every link to /register/producer carries" },
   "process.crosslink_from_about": {
     sha: "97cf6cb7c893",
     claims: [
