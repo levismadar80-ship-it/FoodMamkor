@@ -72,11 +72,12 @@ export function stringToExtraHours(text) {
 }
 
 /**
- * Is today a date the owner marked closed in «שעות מיוחדות»?
+ * Is today a date the owner marked closed in «שעות מיוחדות»? The shop's own
+ * open line asks it too (lib/store-open-status.js).
  * @param {any} specialHours
  * @param {Date} now
  */
-function closedToday(specialHours, now) {
+export function closedToday(specialHours, now) {
   const today = specialHours?.[israelToday(now)];
   return Boolean(today) && Array.isArray(today.ranges) && today.ranges.length === 0;
 }

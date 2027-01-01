@@ -38,10 +38,11 @@ import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
 // Review #3726: deadlines are naive UTC — parse as UTC, never as local time.
 import { parseNaiveUtc } from "./dates";
+import { israelDay } from "./order-basics";
 import { groupBuyJoinState } from "./group-buy-join";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
-import { variantsOf } from "@/lib/product-variants";  // MEH-3617
+import { runningSale, sizeAgorotNow, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
@@ -467,17 +468,21 @@ function buildOfferCatalog(producer, locale = "he") {
   };
 }
 
+/** One exact price as a PriceSpecification. @param {number} agorot */
+function exactPrice(agorot) {
+  const price = String(agorotToShekels(agorot));
+  return { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: MARKET.currency };
+}
+
 /**
  * MEH-3617: one variant as an Offer. Its own price, or the product's.
  * @param {any} p
- * @param {{ name: string, price_agorot?: number | null, in_stock?: boolean }} v
+ * @param {{ id?: string, name: string, price_agorot?: number | null, in_stock?: boolean }} v
  */
 function variantOffer(p, v) {
   const offer = productOffer({ ...p, name: `${p.name.trim()} · ${v.name}` });
-  if (typeof v.price_agorot === "number") {
-    const price = String(agorotToShekels(v.price_agorot));
-    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: MARKET.currency };
-  }
+  const agorot = sizeAgorotNow(p, v, new Date());
+  if (agorot !== null) offer.priceSpecification = exactPrice(agorot);
   if (v.in_stock === false) offer.availability = "https://schema.org/OutOfStock";
   return offer;
 }
@@ -503,6 +508,12 @@ function productOffer(p) {
       maxPrice: toPrice(p.price_max) ?? minPrice,
       priceCurrency: MARKET.currency,
     };
+  }
+  const sale = runningSale(p, new Date());
+  if (sale) {
+    // MEH-4821: what the page asks now, and the day it stops being the price.
+    offer.priceSpecification = exactPrice(sale.price_agorot);
+    offer.priceValidUntil = israelDay(sale.ends_at);
   }
   // The season she set: a product not on sale yet, or on sale until a day.
   if (p.available_from) offer.availabilityStarts = p.available_from;

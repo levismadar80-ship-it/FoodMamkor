@@ -24,7 +24,7 @@ History:  MEH-3481 (creation); MEH-3489 (the business page the chat
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -252,18 +252,25 @@ def open_now(raw: str | None, now: datetime) -> bool | None:
 _DAY_NAMES_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
 
 
-def next_opening(raw: str | None, now: datetime) -> str | None:
+def next_opening(
+    raw: str | None, now: datetime, closed: frozenset[date] = frozenset()
+) -> str | None:
     """MEH-3504: the next opening from now, e.g. «ראשון 07:00» (or «היום 07:00»),
     computed here so the model never works out the week itself. None when the
-    hours cannot be read, or when the business is open now."""
+    hours cannot be read, or when the business is open now. `closed` are the
+    dates the owner marked closed (MEH-4821): none of them opens."""
     hours = _parse_hours(raw)
     if hours is None:
         return None
     today = (now.weekday() + 1) % 7  # Python Mon=0 → Sun=0
     minute = now.hour * 60 + now.minute
-    if any(o <= minute < c for o, c in hours.get(today, [])):
+    if now.date() not in closed and any(
+        o <= minute < c for o, c in hours.get(today, [])
+    ):
         return None
     for ahead in range(8):
+        if now.date() + timedelta(days=ahead) in closed:
+            continue
         day = (today + ahead) % 7
         starts = [o for o, _ in hours.get(day, []) if ahead > 0 or o > minute]
         if starts:
@@ -633,7 +640,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     opens_on = producer.opening_date if opening_soon(producer) else None
     # On vacation, paused or not open yet: closed, whatever the hours say.
     works_now = state in (None, "accepting_orders") and not opens_on
-    is_open = open_now(hours, now) if works_now else False
+    # MEH-4821: nor on a date marked closed («סגורים בחג»).
+    closed = closed_days(producer).dates
+    works_today = works_now and now.date() not in closed
+    is_open = open_now(hours, now) if works_today else False
     gated = kashrut_gated(producer)  # MEH-2572: the public page's rule
     data: dict[str, Any] = {
         "business": producer.name,
@@ -654,7 +664,9 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         ),
         "open_now": is_open,
         # MEH-3504: None while open, on vacation or paused (no promise to make).
-        "next_opening": next_opening(hours, now) if works_now and not is_open else None,
+        "next_opening": next_opening(hours, now, closed)
+        if works_now and not is_open
+        else None,
         # MEH-4571: the day a «נפתח בקרוב» business opens; null once open.
         "opens_on": opens_on.isoformat() if opens_on else None,
         "special_hours": producer.special_hours,

@@ -10,13 +10,14 @@
  *           (lib/hours.js resolveStoreHours), or say anything about ORDERS —
  *           the order window is ProducerCard's line (resolveHeaderStatus),
  *           a different fact: a shop can be open while orders are closed.
- * States:   no readable hours, no physical place, on vacation, or not open
- *           yet (opening_date ahead) → null, and the card shows no line, rather than a guess.
+ * States:   no readable hours, no physical place, on vacation, a date marked
+ *           closed («סגורים בחג», MEH-4821), or not open yet (opening_date ahead) → null, and the card shows no line, rather than a guess.
  *           A range past midnight («18:00-02:00», «-00:00») counts into the
  *           next day, and a 24/7 week is open with no closing time (review
  *           12/12: «פתוח עד חצות» read «נסגר בקרוב» all evening). A tapped
  *           pickup point or market stand reads its own hours, never the shop's.
  */
+import { closedToday } from "@/lib/extra-hours";
 import { DAY_KEYS, parseHours, resolveStoreHours, clockToMinutes } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
 import { isOnVacation, isOpeningSoon } from "@/lib/availability";
@@ -103,6 +104,9 @@ function clock(m) {
  */
 export function storeOpenStatus(producer, now = new Date(), location = null) {
   if (!producer || isOnVacation(producer) || isOpeningSoon(producer, israelToday(now))) return null;
+  // Only a closed date is read: the hours of any other special date are of
+  // orders and say nothing of the shop (lib/order-window-status.js).
+  if (closedToday(producer.special_hours, now)) return null;
   const raw = visitHoursFor(producer, location);
   const map = raw ? parseHours(raw, { allowOvernight: true }) : null;
   if (!map || Object.keys(map).length === 0) return null;
