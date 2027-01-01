@@ -19,6 +19,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import PillChoice from "@/components/ui/PillChoice";
+import { PAYMENT_ICONS, iconOptions } from "@/lib/choice-icons";
 import { PAYMENT_METHODS } from "@/lib/order-payments";
 import { agorotFromInput } from "@/lib/product-orders";
 import { agorotToShekels } from "@/lib/money";
@@ -54,7 +55,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
     onSave({ amount_agorot: agorot, method, ...(day && day !== today ? { paid_on: day } : {}) });
   };
 
-  const options = PAYMENT_METHODS.map((value) => ({ value, label: tMethods(value) }));
+  const options = iconOptions(PAYMENT_METHODS, PAYMENT_ICONS, (value) => tMethods(value));
   return (
     <div className="space-y-3 rounded-lg border border-border p-3" data-testid="order-payment-form">
       <Input
@@ -67,7 +68,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
         onChange={(event) => setAmount(event.target.value)}
         data-testid="order-payment-amount"
       />
-      <PillChoice label={t("method")} value={method} options={options} onChange={setMethod} testId="order-payment-method" />
+      <PillChoice layout="tiles" label={t("method")} value={method} options={options} onChange={setMethod} testId="order-payment-method" />
       <DateField
         size="md"
         id={`pay-day-${orderId}`}

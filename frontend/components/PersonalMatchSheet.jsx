@@ -57,7 +57,7 @@ function AllergenChoice({ allergens, onChange, label }) {
       <p id={questionId} className="text-sm font-medium text-text m-0 mb-2">{label}</p>
       {/* «אין» clears the rest; it is the answer when nothing is picked. */}
       <ToggleChips
-        filled
+        tiles
         labelledBy={questionId}
         testIdPrefix="personal-match-allergen"
         value={allergens.length ? allergens : ["none"]}
