@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services.review_conflicts import shown_rating
+from app.services import review_conflicts
 
 APP = Path(__file__).resolve().parent.parent / "backend" / "app"
 
@@ -25,7 +25,7 @@ APP = Path(__file__).resolve().parent.parent / "backend" / "app"
     ],
 )
 def test_a_half_goes_up_as_on_the_page(average, shown):
-    assert shown_rating(average) == shown
+    assert review_conflicts.shown_rating(average) == shown
 
 
 def test_no_service_rounds_a_rating_by_itself():
