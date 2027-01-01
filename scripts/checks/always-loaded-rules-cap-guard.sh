@@ -148,7 +148,7 @@ cap_sums() {
 check_caps() {
   local root="$1" f n cap bad=0 files
   [ -r "$root/$CAPS" ] || { echo "  FAIL $CAPS:1"; echo "      the caps file is missing"; return 1; }
-  if grep -vE '^(#.*)?$' "$root/$CAPS" | grep -qvE $'^[1-9][0-9]{0,6}\t[^\t]+$'; then
+  if grep -qvE $'^[1-9][0-9]{0,6}\t[^\t]+$' < <(grep -vE '^(#.*)?$' "$root/$CAPS"); then
     echo "  FAIL $CAPS:1"; echo "      a row is not <bytes><tab><path>"; return 1
   fi
   if [ -n "$(grep -v '^#' "$root/$CAPS" | cut -f2 | grep . | sort | uniq -d)" ]; then

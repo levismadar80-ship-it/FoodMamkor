@@ -38,6 +38,10 @@ test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${i
 
 const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, ""), which].filter(Boolean).join(" · ");
 
+/** The line of the list as this try sends it: a second try has its own values where the list gives some. */
+const onThisTry = (entry: FormEntry | UploadEntry, retry: number) =>
+  retry && "onRetry" in entry ? { ...entry, values: { ...entry.values, ...entry.onRetry } } : entry;
+
 /** The rounds of one line of the list, and what is wrong in them. */
 async function roundsOf(page: Page, entry: FormEntry | UploadEntry, address: string) {
   if ("send" in entry) {
@@ -59,7 +63,7 @@ function check(entry: FormEntry | UploadEntry): void {
 
     test(`${nameOf(entry)}${"send" in entry ? "" : " · photo"}`, async ({ page }) => {
       const address = await addressOf(page, entry);
-      const { rounds, wrong } = await roundsOf(page, entry, address);
+      const { rounds, wrong } = await roundsOf(page, onThisTry(entry, test.info().retry), address);
       await test.info().attach("rounds", { body: JSON.stringify(rounds, null, 1), contentType: "application/json" });
       expect(wrong).toEqual([]);
       await keepSessionFor(page, entry);
@@ -143,6 +147,21 @@ test.describe("the check itself", () => {
       expect(faults(entry, await sendFourWays(page, entry, entry.at))).toEqual(expected);
     });
   }
+
+  test("a message with a link in it is read as one message", async ({ page }) => {
+    let kept = "";
+    // The button's own words are in the message, and the link cuts its line in two.
+    const linked = (html: string) => html.replaceAll('told.textContent = answer.ok ? "נשלח"', 'told.innerHTML = answer.ok ? "נשלח"').replace('"לא נשלח, נסו שוב"', "'לא נשלח, אפשר <a href=\"/contact\">לכתוב לנו</a>.'");
+    await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: linked(FORM("none", kept)) }));
+    await page.route("**/api/contact", (route) => {
+      kept = (route.request().postDataJSON() as { message: string }).message;
+      return route.fulfill({ json: {} });
+    });
+    const entry: FormEntry = { file: "self-test", role: "guest", at: "/form-self-test", send: "שליחה" };
+    const rounds = await sendFourWays(page, entry, entry.at);
+    expect(rounds.failed.said).toBe("לא נשלח, אפשר לכתוב לנו.");
+    expect(faults(entry, rounds)).toEqual([]);
+  });
 
   test("a form that asks the server about its text by itself", async ({ page }) => {
     let kept = "";
