@@ -31,7 +31,8 @@
  *           design pass 22/12/2026
  */
 
-import { CaretLeft, Trash } from "@phosphor-icons/react";
+import { RowAction } from "@/components/ActionButton";
+import { CaretLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -40,7 +41,6 @@ import OrderSheetLines from "@/components/public/OrderSheetLines";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import BusinessLogo from "@/components/BusinessLogo";
-import IconButton from "@/components/ui/IconButton";
 import ProductThumb from "@/components/ui/ProductThumb";
 import RollingAmount from "@/components/ui/RollingAmount";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -204,14 +204,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         ) : (
           <BusinessName producer={producer} href={href} name={name} />
         )}
-        <IconButton
-          label={t("clear")}
-          onClick={() => setAsking(true)}
-          data-testid="cart-clear"
-          className="shrink-0 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:text-danger-600 focus-ring"
-        >
-          <Trash size={20} aria-hidden="true" />
-        </IconButton>
+        <RowAction action="delete" label={t("clear")} onClick={() => setAsking(true)} data-testid="cart-clear" />
       </div>
 
       {isLoading ? (

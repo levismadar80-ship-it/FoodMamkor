@@ -19,12 +19,11 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import useImageUpload from "@/lib/image-upload";
 import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
-import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
-import Avatar from "@/components/ui/Avatar";
 import InlineMessage from "@/components/ui/InlineMessage";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
+import PhotoField from "@/components/PhotoField";
 
 /**
  * @param {{
@@ -62,35 +61,13 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
       />
 
       {producerId && (
-        <div className="[container:photo/inline-size]">
+        <div>
           <span className="text-sm font-medium block mb-1">{t("owner_photo")}</span>
-          {/* Wraps at enlarged text only: a container's rem follows the text size. */}
-          <div className="flex [@container_photo_(max-width:12rem)]:flex-wrap items-center gap-3">
-            {photoUrl && (
-              <span data-testid="admin-owner-photo-preview" data-src={photoUrl}>
-                {/* Shared person-photo primitive (components/CLAUDE.md). */}
-                <Avatar src={photoUrl} name={t("owner_photo")} size={64} />
-              </span>
-            )}
-            <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-              <input
-                type="file"
-                accept={PERSON_PHOTO_ACCEPT}
-                className="sr-only"
-                onChange={handleFile}
-                disabled={uploading}
-                data-testid="admin-owner-photo-input"
-              />
-              <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer rounded-full border border-border px-4 py-2 text-sm">
-                {uploading ? tOwner("uploading") : photoUrl ? tOwner("photo_replace_cta") : tOwner("photo_cta")}
-              </span>
-            </label>
-            {photoUrl && !uploading && (
-              <Button variant="text" size="sm" type="button" onClick={() => onPhotoChange(null)}>
-                {t("owner_photo_remove")}
-              </Button>
-            )}
-          </div>
+          <PhotoField
+            url={photoUrl} alt={t("owner_photo")} shape="round" previewTestId="admin-owner-photo-preview" accept={PERSON_PHOTO_ACCEPT}
+            words={{ add: tOwner("photo_cta"), replace: tOwner("photo_replace_cta"), busy: tOwner("uploading"), remove: t("owner_photo_remove") }}
+            onPick={handleFile} onRemove={() => onPhotoChange(null)} busy={uploading} data-testid="admin-owner-photo-input"
+          />
           {error && <InlineMessage tone="error" className="mt-2">{error}</InlineMessage>}
         </div>
       )}

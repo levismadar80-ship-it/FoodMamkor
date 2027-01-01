@@ -52,13 +52,13 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
       "X", "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
       "CalendarX", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "UsersThree",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 // One row so the dataset is NOT empty — the view toggle is withheld on an
 // empty dataset (EventsClient.jsx:342, MEH-1865), and a test that mocked an

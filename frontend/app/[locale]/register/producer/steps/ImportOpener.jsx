@@ -32,6 +32,7 @@
  *           the one opening screen, with «אמלא בעצמי» as a row).
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp, Globe, HandHeart, NotePencil, Storefront } from "@phosphor-icons/react";
@@ -342,7 +343,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
           <Button type="submit" loading={busy} loadingText={tWait("reading_site")} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
-          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+          <ActionButton action="back" size="md" onClick={back}>{t("back")}</ActionButton>
         </ActionRow>
         {busy && <LongWaitNote />}
       </form>
@@ -365,7 +366,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {t("file_cta")}
           </Button>
-          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+          <ActionButton action="back" size="md" onClick={back}>{t("back")}</ActionButton>
         </ActionRow>
         {busy && <LongWaitNote />}
       </section>
@@ -390,7 +391,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {ts("pick")}
           </Button>
-          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+          <ActionButton action="back" size="md" onClick={back}>{t("back")}</ActionButton>
         </ActionRow>
         {busy && <LongWaitNote part={part} />}
       </section>

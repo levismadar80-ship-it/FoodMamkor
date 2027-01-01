@@ -22,9 +22,10 @@
  * History:  MEH-2264 (MEH-1889 chunk B) — creation.
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useState, useEffect, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
+import { Warning, CheckCircle, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { israelToday } from "@/lib/israel-date";
@@ -318,15 +319,9 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                     </div>
                   ))}
                   {canAddSpecialRange(row) && (
-                    <Pressable
-                      type="button"
-                      onClick={() => addRange(i)}
-                      data-testid={`special-hours-add-range-${i}`}
-                      className="inline-flex min-h-touch items-center gap-1 self-start text-xs font-medium text-primary transition hover:text-primary-dark md:min-h-8"
-                    >
-                      <Plus size={12} weight="bold" aria-hidden="true" />
+                    <AddButton size="small" onClick={() => addRange(i)} data-testid={`special-hours-add-range-${i}`} className="self-start">
                       {tRange("add_range")}
-                    </Pressable>
+                    </AddButton>
                   )}
                 </div>
               )}
@@ -353,15 +348,9 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
       </div>
 
       {rows.length < MAX_SPECIAL_DATES && (
-        <Pressable
-          type="button"
-          onClick={addRow}
-          data-testid="special-hours-add-date"
-          className="tap-area mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-dark transition"
-        >
-          <Plus size={12} weight="bold" aria-hidden="true" />
+        <AddButton size="small" onClick={addRow} data-testid="special-hours-add-date" className="mt-3">
           {t("add_date")}
-        </Pressable>
+        </AddButton>
       )}
 
       {errorMsg && (

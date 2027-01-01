@@ -18,9 +18,9 @@
  * History:  MEH-3330 (creation).
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
@@ -40,7 +40,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
 import CaptionPreview from "./CaptionPreview";
-import CopyLabel from "@/components/ui/CopyLabel";
 import Pressable from "@/components/ui/Pressable";
 
 /** How far ahead a holiday offers its own moment (days). */
@@ -297,15 +296,21 @@ export default function FeedPostCanvas({ producer }) {
             )}
           </div>
           <ActionRow className="mt-3">
-            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption, tag)} data-testid="feed-post-share">
+            <ActionButton
+              action="share"
+              variant="primary"
+              disabled={!rendered}
+              onClick={() => share(canvasRef.current, content.caption, tag)}
+              data-testid="feed-post-share"
+            >
               {t("share")}
-            </Button>
-            <Button variant="outlined" size="sm" disabled={!rendered} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
+            </ActionButton>
+            <ActionButton action="download" disabled={!rendered} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
               {t("download")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={copy} data-testid="feed-post-copy">
-              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
-            </Button>
+            </ActionButton>
+            <ActionButton action="copy" done={copied} onClick={copy} data-testid="feed-post-copy">
+              {copied ? t("copied") : t("copy")}
+            </ActionButton>
           </ActionRow>
           <CaptionPreview dir="rtl" data-testid="feed-post-caption" className="mt-3" text={`${content.caption}\n${link}\n${tag}`} />
         </>

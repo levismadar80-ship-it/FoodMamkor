@@ -1276,15 +1276,6 @@
     "contents": "Contents",
     "change": "Change"
   },
-  "category": {
-    "cooking": "Cooking",
-    "nutrition": "Nutrition",
-    "food_tour": "Food tour",
-    "agriculture": "Agriculture",
-    "tasting": "Tasting",
-    "workshop": "Workshop",
-    "fermented": "Fermented"
-  },
   "category_names": {
     "meat": "Meat",
     "dairy": "Dairy & cheese",
@@ -5779,7 +5770,7 @@
       "field_category": "Category",
       "category_none": "None",
       "field_image": "Image",
-      "field_image_upload_hint": "Drag here or click to upload · JPG / PNG / WebP",
+      "field_image_upload_hint": "Upload a photo",
       "field_image_uploading": "Uploading image…",
       "field_image_remove": "Remove image",
       "field_date": "Date",
@@ -11455,7 +11446,7 @@
       "field_max_participants_hint": "Blank = no limit",
       "image_label": "Event image",
       "image_why": "Events with a photo stand out in lists and on the home page",
-      "image_upload_hint": "Drag here or click to upload · JPG / PNG / WebP",
+      "image_upload_hint": "Upload a photo",
       "image_uploading": "Uploading image…",
       "image_remove": "Remove image",
       "image_remove_aria": "Remove image",
@@ -14762,7 +14753,8 @@
       "email": "By email",
       "website": "On the website",
       "facebook": "On Facebook",
-      "external_order": "Through an order form"
+      "external_order": "Through an order form",
+      "reservation": "By booking a table"
     },
     "blocked": "There are unsaved changes here. Save them first, then these details."
   },

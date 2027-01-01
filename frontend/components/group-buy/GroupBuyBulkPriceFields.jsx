@@ -10,11 +10,11 @@
  *          (_bulk_price_whole: the rules the server checks, Hebrew 422),
  *          components/group-buy/GroupBuyPriceTiersFields.jsx (same layout).
  */
+import { AddButton } from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
 import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
-import { X, Plus } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 
 /** @typedef {{ units: string, price: string }} BulkValue */
@@ -46,15 +46,9 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
   if (!value) {
     return (
       <div className="sm:col-span-2">
-        <Button
-          variant="text"
-          size="sm"
-          onClick={() => onChange({ ...EMPTY_BULK })}
-          leadingIcon={<Plus size={16} aria-hidden="true" />}
-          data-testid="gb-bulk-open"
-        >
+        <AddButton size="small" onClick={() => onChange({ ...EMPTY_BULK })} data-testid="gb-bulk-open">
           {t("bulk_toggle")}
-        </Button>
+        </AddButton>
       </div>
     );
   }

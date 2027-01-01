@@ -36,7 +36,8 @@ vi.mock("next/link", () => ({
 vi.mock("next/image", () => ({
   default: (props) => <img alt={props.alt ?? ""} {...props} />,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   InstagramLogo: () => <span data-testid="ig" />,
   FacebookLogo: () => <span />, // MEH-2311
   TiktokLogo: () => <span />,

@@ -1276,15 +1276,6 @@
     "row_removed": "הסרנו את «{name}» מהרשימה.",
     "continue_order": "להמשך ההזמנה"
   },
-  "category": {
-    "cooking": "בישול",
-    "nutrition": "תזונה",
-    "food_tour": "סיור אוכל",
-    "agriculture": "חקלאות",
-    "tasting": "טעימות",
-    "workshop": "סדנה",
-    "fermented": "מותססים"
-  },
   "category_names": {
     "meat": "בשר",
     "dairy": "חלב וגבינות",
@@ -1739,7 +1730,7 @@
           "email": "שלחו מייל",
           "facebook": "פייסבוק",
           "tiktok": "טיקטוק",
-          "external_order": "טופס הזמנה",
+          "external_order": "טופס הזמנות",
           "whatsapp_channel": "ערוץ הוואטסאפ של בית העסק",
           "whatsapp_group_chat": "קבוצת הוואטסאפ של בית העסק",
           "reservation": "הזמנת מקום"
@@ -1795,7 +1786,7 @@
         "text_placeholder": "למשל: עוגת יום הולדת בטעם שוקולד, ועליה הכיתוב «מזל טוב נועה»",
         "photo": "תמונה לדוגמה (לא חובה)",
         "photo_add": "צירוף תמונה",
-        "photo_remove": "להסיר את התמונה",
+        "photo_remove": "הסרת תמונה",
         "photo_login": "היכנסו לחשבון כדי לצרף תמונה",
         "photo_failed": "התמונה לא עלתה. אפשר לנסות שוב.",
         "after_send": "בית העסק ישלח הצעת מחיר, וההזמנה נקבעת רק באישורכם."
@@ -2031,7 +2022,7 @@
       "types": {
         "free_delivery_above": "משלוח חינם",
         "gift_above": "מתנה",
-        "first_order": "הטבה להזמנה ראשונה",
+        "first_order": "הטבה בהזמנה ראשונה",
         "pickup_discount": "הנחה באיסוף עצמי",
         "custom": "הטבה בניסוח חופשי"
       },
@@ -5779,8 +5770,8 @@
       "field_category": "קטגוריה",
       "category_none": "ללא",
       "field_image": "תמונה לסדנה או לחוויה",
-      "field_image_upload_hint": "גררו לכאן או לחצו להעלאה · JPG / PNG / WebP",
-      "field_image_uploading": "מעלה תמונה…",
+      "field_image_upload_hint": "העלאת תמונה",
+      "field_image_uploading": "בהעלאה…",
       "field_image_remove": "הסרת תמונה",
       "field_date": "תאריך",
       "field_time": "שעת התחלה",
@@ -11449,8 +11440,8 @@
       "field_max_participants_hint": "ריק = ללא הגבלה",
       "image_label": "תמונת האירוע",
       "image_why": "אירוע עם תמונה בולט יותר ברשימות ובדף הבית",
-      "image_upload_hint": "גררו לכאן או לחצו להעלאה · JPG / PNG / WebP",
-      "image_uploading": "מעלה תמונה…",
+      "image_upload_hint": "העלאת תמונה",
+      "image_uploading": "בהעלאה…",
       "image_remove": "הסרת תמונה",
       "image_remove_aria": "הסרת התמונה",
       "image_upload_error": "העלאת התמונה נכשלה. נסו שוב.",
@@ -11702,9 +11693,9 @@
         "nuts_detail_placeholder": "למשל: שקדים, אגוזי לוז",
         "image_label": "תמונת מוצר",
         "image_alt": "תמונה",
-        "image_remove": "הסרה",
-        "image_upload_cta": "העלו תמונה",
-        "image_replace": "החליפו תמונה",
+        "image_remove": "הסרת תמונה",
+        "image_upload_cta": "העלאת תמונה",
+        "image_replace": "החלפת תמונה",
         "image_uploading": "בהעלאה…",
         "price_unit_label": "לפי מה המחיר?",
         "price_unit_hint": "מופיע ליד המחיר בחנות שלכם, למשל: 40 ₪ לק״ג"
@@ -13005,7 +12996,7 @@
         "name_placeholder": "לדוגמה: עוגת גבינה שלמה",
         "description_placeholder": "לדוגמה: עוגת שוקולד, קוטר 22 ס״מ, עם כיתוב",
         "image": "תמונה של הפריט",
-        "image_upload": "להעלות תמונה",
+        "image_upload": "העלאת תמונה",
         "image_failed": "לא הצלחנו להעלות את התמונה. נסו שוב.",
         "reason": "למה הפריט פנוי",
         "reason_none": "בלי סיבה",
@@ -14752,7 +14743,8 @@
       "email": "במייל",
       "website": "באתר",
       "facebook": "בפייסבוק",
-      "external_order": "בטופס הזמנה"
+      "external_order": "בטופס הזמנות",
+      "reservation": "בהזמנת מקום"
     },
     "blocked": "יש כאן שינויים שלא נשמרו. שמרו אותם קודם, ואז חזרו לכאן ושמרו את הפרטים האלה."
   },

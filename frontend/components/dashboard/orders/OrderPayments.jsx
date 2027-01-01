@@ -14,12 +14,11 @@
  * History:  MEH-3962 (creation, 09/12/2026)
  */
 
+import { RowAction } from "@/components/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid } from "@/lib/order-paid";
@@ -70,15 +69,13 @@ function PaymentRow({ payment, busy, onDelete }) {
   return (
     <li className="flex items-center justify-between gap-2 text-sm" data-testid="order-payment-row">
       <span>{text}</span>
-      <IconButton
+      <RowAction
+        action="delete"
         label={t("delete")}
         busy={busy}
         onClick={() => ask({ title: tAsk("payment.title"), body: tAsk("payment.body", { payment: text }), confirm: t("delete"), run: onDelete })}
-        className="flex items-center justify-center w-11 h-11 rounded-full text-fg-muted"
         data-testid="order-payment-delete"
-      >
-        <Trash size={16} aria-hidden="true" />
-      </IconButton>
+      />
       {question}
     </li>
   );

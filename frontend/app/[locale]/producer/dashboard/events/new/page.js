@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import MarkedText from "@/components/ui/MarkedText";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -83,7 +84,7 @@ export default function NewEventPage() {
             href="/producer/dashboard"
             className="inline-block bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
           >
-            {t("pending_success_dashboard")}
+            <MarkedText mark="back">{t("pending_success_dashboard")}</MarkedText>
           </Link>
         </div>
       </div>

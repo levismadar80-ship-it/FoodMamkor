@@ -28,10 +28,11 @@ import { hasNumericPrice } from "@/lib/product-price";
 import { priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";
 import { seasonOver } from "@/components/dashboard/ProductSeasonField";
-import Button, { buttonLook } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ProductThumb from "@/components/ui/ProductThumb";
+import { PhotoPickButton } from "@/components/PhotoField";
 
 const THUMB_PX = 56;
 
@@ -116,24 +117,18 @@ function MissingPhotoRow({ product, onSaved }) {
             </p>
           )}
         </div>
-        {/* sr-only, not hidden, keeps the input in the tab order (MEH-2033). */}
-        <label className={`${buttonLook(product.image_url ? "text" : "outlined", "sm")} shrink-0 cursor-pointer focus-within:ring-2 focus-within:ring-primary ${uploading ? "opacity-60" : ""}`}>
+        <PhotoPickButton
+          className="shrink-0" variant={product.image_url ? "text" : "outlined"} busy={uploading}
+          data-testid="product-photos-input" aria-label={`${action}: ${product.name}`}
+          onPick={(e) =>
+            pick(e, async (image_url) => {
+              const saved = await api.put(`/producers/me/products/${product.id}`, withSeen({ image_url }, product));
+              onSaved(saved.data);
+            })
+          }
+        >
           {action}
-          <input
-            type="file"
-            accept="image/*"
-            data-testid="product-photos-input"
-            className="sr-only"
-            aria-label={`${action}: ${product.name}`}
-            disabled={uploading}
-            onChange={(e) =>
-              pick(e, async (image_url) => {
-                const saved = await api.put(`/producers/me/products/${product.id}`, withSeen({ image_url }, product));
-                onSaved(saved.data);
-              })
-            }
-          />
-        </label>
+        </PhotoPickButton>
         {product.image_url && <ProductThumb src={product.image_url} name={product.name} px={THUMB_PX} decorative className="h-14 w-14 rounded-md" />}
       </div>
       {error && <InlineMessage size="xs" className="mt-1">{error}</InlineMessage>}

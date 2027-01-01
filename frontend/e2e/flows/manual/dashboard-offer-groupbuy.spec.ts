@@ -158,7 +158,7 @@ test.describe("offer card — the custom type", () => {
     await openOffer(page);
     const options = typeSelect(page).locator("option");
     await expect(options).toHaveCount(6);
-    await expect(options).toHaveText(["אין הטבה פעילה", "משלוח חינם", "מתנה", "הטבה להזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
+    await expect(options).toHaveText(["אין הטבה פעילה", "משלוח חינם", "מתנה", "הטבה בהזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
     await expect(options.last()).toHaveAttribute("value", "custom");
   });
 
@@ -167,7 +167,7 @@ test.describe("offer card — the custom type", () => {
     await stubEdit(page);
     await openOffer(page);
     const options = typeSelect(page).locator("option");
-    await expect(options).toHaveText(["אין הטבה פעילה", "מתנה", "הטבה להזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
+    await expect(options).toHaveText(["אין הטבה פעילה", "מתנה", "הטבה בהזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
   });
 
   // MT:MEH-1898:2 — the threshold pair is unmounted, not disabled.

@@ -63,7 +63,7 @@ from app.services.oauth_verifiers import (
     verify_apple_token as _verify_apple_token,
     verify_google_token as _verify_google_token,
 )
-from app.constants import TERMS_VERSION
+from app.constants import CONTACT_METHODS, TERMS_VERSION
 from app.services.license_validation import ensure_license_for_categories
 from app.services.producer_queries import market_stand_centroids
 from app.services.producer_signup import create_registered_producer
@@ -96,17 +96,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-_CONTACT_METHODS = frozenset(
-    {
-        "whatsapp",
-        "phone",
-        "instagram",
-        "email",
-        "website",
-        "facebook",
-        "external_order",
-    }
-)
+# Every channel but the table-booking link, which sign-up has no field for: the
+# owner adds it later in the dashboard (MEH-4564).
+_CONTACT_METHODS = frozenset(CONTACT_METHODS) - {"reservation"}
 _PHONE_REQUIRED = ("phone", "חובה להזין טלפון עבור אמצעי הקשר הנבחר")
 # The body field a contact method needs filled, and the 422 when it is empty.
 # MEH-296 3d: instagram has a ProducerRegister field → presence-check it.

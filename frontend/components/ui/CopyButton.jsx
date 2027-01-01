@@ -18,6 +18,7 @@
  *           address on /mcp).
  */
 import useCopied from "@/lib/use-copied";
+import ActionButton from "@/components/ActionButton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CopyLabel from "@/components/ui/CopyLabel";
@@ -37,24 +38,26 @@ import CopyLabel from "@/components/ui/CopyLabel";
 export default function CopyButton({ value, testId, labels, describedBy, variant = "outlined", className = "", iconOnly = false, onCopied }) {
   const { copy, copied, failed } = useCopied();
 
+  const common = {
+    variant,
+    onClick: () => { copy(value).then((ok) => { if (ok) onCopied?.(); }); },
+    "aria-describedby": describedBy,
+    "data-testid": `${testId}-copy`,
+    className,
+  };
+
   return (
     <>
-      <Button
-        type="button"
-        variant={variant}
-        size="sm"
-        onClick={() => { copy(value).then((ok) => { if (ok) onCopied?.(); }); }}
-        aria-describedby={describedBy}
-        data-testid={`${testId}-copy`}
-        className={className}
-      >
-        {/* `iconOnly`: the words stay as the button's name, unseen. */}
-        <CopyLabel
-          copied={copied}
-          label={iconOnly ? <span className="sr-only">{labels.copy}</span> : labels.copy}
-          copiedLabel={iconOnly ? <span className="sr-only">{labels.copied}</span> : labels.copied}
-        />
-      </Button>
+      {iconOnly ? (
+        <Button size="sm" {...common}>
+          {/* The words stay as the button's name, unseen. */}
+          <CopyLabel copied={copied} label={<span className="sr-only">{labels.copy}</span>} copiedLabel={<span className="sr-only">{labels.copied}</span>} />
+        </Button>
+      ) : (
+        <ActionButton action="copy" done={copied} {...common}>
+          {copied ? labels.copied : labels.copy}
+        </ActionButton>
+      )}
       {/* Announced on change; the button's own name changes too, but a
           name change is not read out by every screen reader. */}
       <span className="sr-only" aria-live="polite">

@@ -10,12 +10,11 @@
  *           backend services/product_multi_buy.py).
  */
 
+import { RowAction } from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
@@ -127,10 +126,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
               onChange={(e) => edit(row.id, { percent: e.target.value })} data-testid="product-percent-value" />
           </div>
           {rows.length > 1 && (
-            <IconButton label={t("percent_drop")} onClick={() => drop(row.id)} data-testid="product-percent-drop"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-fg-muted hover:text-text">
-              <Trash size={18} aria-hidden="true" />
-            </IconButton>
+            <RowAction action="delete" label={t("percent_drop")} onClick={() => drop(row.id)} data-testid="product-percent-drop" />
           )}
         </div>
       ))}

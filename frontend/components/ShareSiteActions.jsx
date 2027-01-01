@@ -1,8 +1,9 @@
 // @ts-check
 "use client";
 
+import ActionButton, { ACTION_TILE, ActionIcon } from "@/components/ActionButton";
 import { useLocale, useTranslations } from "next-intl";
-import { ShareNetwork, LinkSimple, EnvelopeSimple, Check } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
 import { showToast } from "@/lib/toast";
 import { SITE_URL } from "@/lib/env";
 import { brandNameFor } from "@/lib/constants";
@@ -39,23 +40,9 @@ const MAIL_FALLBACK_MS = 1200;
 // MEH-1223: real success — a double failure is reported as one, never as
 // «הועתק». copyText (lib/clipboard.js) answers true only on a real copy.
 
-const SHARE_TONE = {
-  light: "bg-primary text-background hover:bg-primary-dark",
-  dark: "bg-background text-primary hover:bg-surface-card",
-};
-
-// `full` stands under a form with its own green button: the quiet beige one, so the page
-// has one filled action (DESIGN.md «Action hierarchy», MEH-4467).
-const SHARE_OUTLINE = "border border-transparent quiet-fill text-text";
-
-// MEH-3058: secondary actions are quiet pills, same shape as «שתפו» above them.
-const CARD_CLASSES =
-  "flex items-center justify-center gap-2 rounded-full border border-transparent quiet-fill px-3 min-h-touch text-sm font-semibold text-text text-center leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-
 /**
  * @param {object} props
  * @param {"full"|"compact"|"line"} [props.layout] full = «שתפו» + copy/email cards; compact = «שתפו» only; line = a text link.
- * @param {"light"|"dark"} [props.tone] dark = on a bg-primary-dark surface (the footer).
  * @param {string} [props.url] what is shared; the site root by default.
  * @param {string} [props.title] share-sheet title; the brand by default.
  * @param {string} [props.className] extra classes on the wrapper.
@@ -63,7 +50,6 @@ const CARD_CLASSES =
  */
 export default function ShareSiteActions({
   layout = "full",
-  tone = "light",
   url = SITE_URL,
   title,
   message,
@@ -123,47 +109,38 @@ export default function ShareSiteActions({
   if (layout === "line") {
     return (
       <div className={className} data-testid="share-site-actions">
-        <Pressable
-          type="button"
-          onClick={share}
-          data-testid="share-native"
-          className="inline-flex min-h-touch items-center gap-2 rounded text-base font-semibold text-primary text-link focus-ring"
-        >
-          <ShareNetwork size={18} aria-hidden="true" />
+        <ActionButton action="share" onClick={share} data-testid="share-native">
           {t("h1")}
-        </Pressable>
+        </ActionButton>
       </div>
     );
   }
 
-  const shareButton = (
-    <Pressable
-      type="button"
-      onClick={share}
-      data-testid="share-native"
-      className={`flex w-full items-center justify-center gap-2 rounded-full ${layout === "full" ? SHARE_OUTLINE : (SHARE_TONE[tone] ?? SHARE_TONE.light)} ${layout === "full" ? "min-h-[48px] text-base" : "min-h-touch text-sm"} px-4 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
-    >
-      <ShareNetwork size={18} aria-hidden="true" />
-      {tShare("trigger")}
-    </Pressable>
-  );
-
   if (layout === "compact") {
-    return <div className={className} data-testid="share-site-actions">{shareButton}</div>;
+    return (
+      <div className={className} data-testid="share-site-actions">
+        <ActionButton action="share" onClick={share} data-testid="share-native" className="w-full">
+          {tShare("trigger")}
+        </ActionButton>
+      </div>
+    );
   }
 
   const mailHref = `mailto:?subject=${encodeURIComponent(t("email_subject"))}&body=${encodeURIComponent(text || url)}`;
 
   return (
     <div className={className} data-testid="share-site-actions">
-      {shareButton}
-      <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <Pressable type="button" onClick={copyLink} className={CARD_CLASSES} data-testid="share-copy">
-          <LinkSimple size={18} aria-hidden="true" />
+      <div className="grid grid-cols-3 gap-2.5">
+        <Pressable type="button" onClick={share} className={ACTION_TILE} data-testid="share-native">
+          <ActionIcon action="share" />
+          {tShare("trigger")}
+        </Pressable>
+        <Pressable type="button" onClick={copyLink} className={ACTION_TILE} data-testid="share-copy">
+          <ActionIcon action="copy" />
           {t("copy")}
         </Pressable>
-        <ExternalLink href={mailHref} onClick={handleEmailClick} className={CARD_CLASSES} data-testid="share-email">
-          <EnvelopeSimple size={18} aria-hidden="true" />
+        <ExternalLink href={mailHref} onClick={handleEmailClick} className={ACTION_TILE} data-testid="share-email">
+          <ActionIcon action="email" />
           {t("email")}
         </ExternalLink>
       </div>

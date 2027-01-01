@@ -14,13 +14,13 @@ vi.mock("next-intl", () => ({
   useFormatter: () => ({ dateTime: () => "" }),
 }));
 vi.mock("next/image", () => ({ default: (props) => <span role="img" aria-label={props.alt} /> }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Icon = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     ["WhatsappLogo", "X", "CaretLeft", "CaretRight", "CaretDown", "Phone", "Globe", "EnvelopeSimple",
       "InstagramLogo", "FacebookLogo", "Receipt", "CalendarCheck", "ShareNetwork", "Check", "Plus", "Minus", "Trash",
       "Bell", "BellRinging", "Info"].map((n) => [n, Icon]),
-  );
+  ) };
 });
 vi.mock("@/lib/contact-tracking", () => ({
   pingWhatsAppBeacon: () => {},

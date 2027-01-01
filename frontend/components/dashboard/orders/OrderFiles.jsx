@@ -16,10 +16,9 @@
  *           bags in the same file (25/12/2026)
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
-import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
@@ -144,18 +143,17 @@ export default function OrderFiles({ month, current, alone = false }) {
       <div className={alone ? "sm:max-w-xs" : "grid gap-4 sm:grid-cols-2"}>
         {(alone ? ORDERS_FILE : BOTH_FILES).map((kind) => (
           <div key={kind} className="space-y-2">
-            <Button
+            <ActionButton
+              action="download"
               variant={alone ? "primary" : "outlined"}
-              size="sm"
               className="w-full"
               onClick={() => download(kind)}
               loading={busy === kind}
               disabled={busy !== null && busy !== kind}
-              leadingIcon={<DownloadSimple size={18} aria-hidden="true" />}
               data-testid={`orders-files-${kind}`}
             >
               {t(`files.${kind}`)}
-            </Button>
+            </ActionButton>
             <p className="text-xs text-fg-muted">{t(`files.${kind}_note`)}</p>
             <div data-testid={`orders-files-${kind}-note`}>
               <p role="status" className="text-sm text-text">{shown(kind, false)}</p>

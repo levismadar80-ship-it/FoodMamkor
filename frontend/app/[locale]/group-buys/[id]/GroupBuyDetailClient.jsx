@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import ActionButton from "@/components/ActionButton";
 import { distinctFrom } from "@/lib/distinct-text";
 import CollectionNotice from "@/components/CollectionNotice";
 import SeedBurst from "@/components/brand/SeedBurst";
@@ -10,7 +11,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import { MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check, UsersThree } from "@phosphor-icons/react";
+import { MagnifyingGlass, MapPin, Clock, Storefront, Truck, Check, UsersThree } from "@phosphor-icons/react";
 import EntityCover from "@/components/EntityCover";
 import EntityHead from "@/components/business/EntityHead";
 import GroupBuyPhoneTicket, { GroupBuyOffNotice } from "@/components/group-buy/GroupBuyPhoneTicket";
@@ -697,17 +698,15 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       </div>
       <div className="mt-5 pt-5 border-t border-border">
         {/* The event page's «שיתוף» look; filled for a member, whose next step it is. */}
-        <Button
-          type="button"
+        <ActionButton
+          action="share"
           onClick={handleShare}
           data-testid="group-buy-share"
           variant={gb.user_committed && open ? "secondary" : "outlined"}
-          size="sm"
           className="w-full"
         >
-          <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
-        </Button>
+        </ActionButton>
       </div>
       {/* MEH-3398: the buyer commits to an order HERE, through the site's own
           tools, so this is where «not a party to the transaction» has to be

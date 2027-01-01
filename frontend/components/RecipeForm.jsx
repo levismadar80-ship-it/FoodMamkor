@@ -52,11 +52,10 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useChanged } from "@/lib/use-changed";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
-import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
+import PhotoField from "@/components/PhotoField";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -85,6 +84,7 @@ function toInt(v) {
 export default function RecipeForm({ mode = "create", initial, onSaved, onCancel, beforeCreate, emailUnverified = false }) {
   const t = useTranslations("recipes.form");
   // MEH-848: shared generic error copy (collapsed from recipes.form.errors.generic).
+  const tPhoto = useTranslations("settings.products.form"); // "image_replace", one key for every form
   const tError = useTranslations("error");
   const tProducts = useTranslations("settings.products.errors");
   // MEH-1096: per-instance id prefix so label↔control ids never collide if two
@@ -311,40 +311,12 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             is labelled by its own wrapping <label>, so this stays a <span> to
             avoid an orphan-label / multiple-labels a11y violation. */}
         <FieldHelpLabel label={t("image_label")} help={help("image_url")} testId="recipe-help-image_url" />
-        {form.image_url ? (
-          <div className="flex items-center gap-3">
-            {/* raw img: upload preview, same mixed provenance as EventForm (upload.py:115). */}
-            {/* MEH-2033: NOT alt="" — there is no live region for upload
-                success, so the preview appearing IS the success state; an
-                empty alt announces nothing (same reasoning as EventForm:379). */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
-            <img
-              src={optimizeCloudinary(form.image_url, { width: 320 })}
-              alt={t("image_label")}
-              className="w-24 h-24 object-cover rounded-sm border border-border"
-            />
-            <Pressable
-              type="button"
-              onClick={() => setForm({ ...form, image_url: "" })}
-              className="inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-danger-600 text-link"
-            >
-              {t("image_remove")}
-            </Pressable>
-          </div>
-        ) : (
-          <label className="inline-flex items-center text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer hover:bg-green-50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-            {/* MEH-2033: sr-only + focus-within — keyboard reachability, the
-                MEH-2031 pattern. */}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              disabled={uploading}
-              onChange={handleImageUpload}
-            />
-            {uploading ? t("image_uploading") : t("image_upload")}
-          </label>
-        )}
+        {/* alt is the field's name: the preview appearing is the success state (MEH-2033). */}
+        <PhotoField
+          url={form.image_url} alt={t("image_label")}
+          words={{ add: t("image_upload"), replace: tPhoto("image_replace"), busy: t("image_uploading"), remove: t("image_remove") }}
+          onPick={handleImageUpload} onRemove={() => setForm({ ...form, image_url: "" })} busy={uploading}
+        />
       </div>
 
       <div>

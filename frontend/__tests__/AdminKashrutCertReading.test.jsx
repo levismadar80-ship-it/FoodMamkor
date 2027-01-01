@@ -68,6 +68,8 @@ vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => ({
+  Camera: (props) => <span {...props} />,
+  ImageSquare: (props) => <span {...props} />,
   CalendarBlank: (props) => <span {...props} />,
   ArrowSquareOut: (props) => <span {...props} />,
   SealCheck: (props) => <span {...props} />,

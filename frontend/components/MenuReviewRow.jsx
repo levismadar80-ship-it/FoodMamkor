@@ -17,15 +17,14 @@
  *           page already has, a photo and suggested allergens per row).
  */
 
+import { RowAction } from "@/components/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import SHARED from "@/lib/server-constants.json";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
-import IconButton from "@/components/ui/IconButton";
 import ToggleChips from "@/components/ui/ToggleChips";
 import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
 import MenuRowPhoto from "@/components/MenuRowPhoto";
@@ -157,10 +156,7 @@ function MenuRowSizes({ sizes, onRemove }) {
         {sizes.map((s, i) => (
           <li key={`${i}-${s.name}`} className="inline-flex items-center gap-1 rounded-full border border-border ps-3 text-sm">
             <span>{s.name}{s.price != null && <span className="text-fg-muted"> · {formatPrice(s.price)}</span>}</span>
-            <IconButton type="button" onClick={() => onRemove(i)} label={t("remove", { name: s.name })}
-              className="min-h-touch min-w-touch inline-flex items-center justify-center text-fg-muted hover:text-error">
-              <Trash size={14} aria-hidden="true" />
-            </IconButton>
+            <RowAction action="delete" onClick={() => onRemove(i)} label={t("remove", { name: s.name })} />
           </li>
         ))}
       </ul>
@@ -216,14 +212,7 @@ function MenuRowText({ row, set, onRemove }) {
           <Input size="sm" label={label("name_label", "name")} value={row.name}
             onChange={(e) => set({ name: e.target.value })} {...serverTextLimit(SHARED.product_name_max)} required />
         </div>
-        <IconButton
-          type="button"
-          onClick={onRemove}
-          label={t("card.delete_aria_template", { name: row.name })}
-          className="min-h-touch min-w-touch inline-flex items-center justify-center text-fg-muted hover:text-error shrink-0"
-        >
-          <Trash size={18} aria-hidden="true" />
-        </IconButton>
+        <RowAction action="delete" onClick={onRemove} label={t("card.delete_aria_template", { name: row.name })} />
       </div>
       <Input size="sm" label={label("description_label", "description")} value={row.description}
         onChange={(e) => set({ description: e.target.value })} {...serverTextLimit(SHARED.description_max)} />

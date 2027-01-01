@@ -57,7 +57,8 @@ vi.mock("next/link", () => ({
 }));
 
 // MEH-990-class whole-page mock: every icon the page graph mounts.
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   Check: (p) => <span {...p} />,
   CheckCircle: (p) => <span {...p} />,
   WarningCircle: (p) => <span {...p} />,

@@ -51,6 +51,15 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   ArrowLeft: () => <span />,
   Check: () => <span />,
   CaretDown: () => <span />,

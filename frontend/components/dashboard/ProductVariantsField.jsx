@@ -15,9 +15,10 @@
  * History:  MEH-3617 (creation)
  */
 
+import { RowAction } from "@/components/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -249,9 +250,7 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
       <IconButton className={ICON_BTN} disabled={last} onClick={() => move(index, 1)} label={t("move_down", { name: label })}>
         <ArrowDown size={18} aria-hidden="true" />
       </IconButton>
-      <IconButton className={`${ICON_BTN} ms-auto`} onClick={remove} label={t("remove", { name: label })}>
-        <Trash size={18} aria-hidden="true" />
-      </IconButton>
+      <RowAction action="delete" className="ms-auto" onClick={remove} label={t("remove", { name: label })} />
       </div>
     </div>
   );
