@@ -10,10 +10,13 @@ import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import { MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
-import Image from "next/image";
-import OwnerRow from "@/components/OwnerRow";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { CalendarBlank, MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check, UsersThree } from "@phosphor-icons/react";
+import EntityCover from "@/components/EntityCover";
+import EntityHead from "@/components/business/EntityHead";
+import EntityTicket, { TicketFact, TicketFacts, TicketStub } from "@/components/business/EntityTicket";
+import DotFacts from "@/components/ui/DotFacts";
+import { isDefaultLocale } from "@/i18n/languages";
+import { scrollBehavior } from "@/lib/reduced-motion";
 import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, payLineKey } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
@@ -51,10 +54,8 @@ import HowSteps from "@/components/offer-detail/HowSteps";
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
-import BusinessRating from "@/components/ui/BusinessRating";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
-import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597 · MEH-3610
 import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButton"; // MEH-3597
 // MEH-3592: the join card's member / waitlist / line-total parts.
@@ -80,7 +81,6 @@ const readOpenGroups = (businessId) => api.get("/group-buys", { params: { produc
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
 import OffNotice from "@/components/ui/OffNotice";
-import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
@@ -197,6 +197,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
   const tCommon = useTranslations("common");
+  const tTicket = useTranslations("ticket");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   // MEH-2827 PR 7: the price-tile labels the owner's form already uses, and
   // the site-wide «שתפו» + copied toast — no new copy.
@@ -206,6 +207,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   // MEH-2857: the breadcrumb's middle crumb is the group-buys list's own
   // heading, so no new copy («בית» comes from Breadcrumb, MEH-3080).
   const tList = useTranslations("group_buys.list");
+  const tMeta = useTranslations("home.whats_on.type");
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
   const [gb, setGb] = useState(initialGroupBuy);
@@ -247,6 +249,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const [joinPending, setJoinPending] = useState(false);
   const [justJoined, setJustJoined] = useState(false);
   const joinSent = useRef(false);
+  const formRef = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const ticketRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
   const [errorKind, setErrorKind] = useState(/** @type {import("@/components/group-buy/GroupBuyJoinError").JoinErrorKind} */ (null));
@@ -264,8 +268,6 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     return parsed?.success ? { id: seedId, data: parsed.data } : null;
   });
   const seededProducerId = useRef(producerEntry?.id ?? null);
-  // MEH-2544: a photo url that fails to load falls back to the cart tile.
-  const [failedHero, setFailedHero] = useState(null);
 
   // MEH-4467: a promise chain, so every setState runs in a callback after the
   // answer, never synchronously in the effect that starts the read.
@@ -477,10 +479,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const line = groupBuyLine(gb, quantity);
   const qtyMax = typeof gb.units_left === "number" ? Math.min(QTY_MAX, gb.units_left) : QTY_MAX;
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
-  const heroSrc = gb.producer_image_url
-    ? optimizeCloudinary(gb.producer_image_url, { aspectRatio: IMAGE_RATIOS.banner, width: 1200 })
-    : null;
-  const showHero = heroSrc && failedHero !== heroSrc;
+  const showHero = Boolean(gb.producer_image_url);
   // MEH-2827 PR 7: «שתפו» opens the phone's own share sheet (WhatsApp,
   // Instagram, Facebook… are inside it) — no WhatsApp-only link. The text is
   // the existing share_text minus its URL line; the URL goes ONLY as `url`, so
@@ -535,7 +534,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     <Card padding="lg" className="md:p-6" data-testid="group-buy-join-card">
       {/* MEH-2827 PR 7 (FinalGroupBuyFlow): two price tiles — the group price
           framed in primary, the regular price beside it, struck through. */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* On a phone the card at the top of the page says both prices already. */}
+      <div className="hidden lg:grid grid-cols-2 gap-2">
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-1">
@@ -591,7 +591,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       <div className="mt-5" data-chat-hide={hasControls ? "" : undefined}>
         {/* Commit form */}
         {canJoin && (
-          <form onSubmit={handleCommit} className="space-y-4">
+          <form ref={formRef} tabIndex={-1} onSubmit={handleCommit} className="scroll-mt-24 space-y-4 outline-none">
             {/* MEH-1145 Wave E2: number field → ui/Input; the clamp-on-blur and
                 the ltr end-anchored digits (a text-align via className, not a
                 physical inset) pass through ...rest + className unchanged.
@@ -627,6 +627,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
               barLabel={t("submit_join")}
               disabled={submitting || settling}
+              topRef={ticketRef}
               note={`${line.qty} ${isolate(gb.unit || t("unit_fallback"))} · ${formatPrice(line.total)}`}
             />
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
@@ -688,6 +689,53 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     </Card>
   );
 
+  // The phone's one card: what, who, how far, until when, the price and a way to
+  // the form. From lg the join card beside the page says all of it.
+  const unitIsWord = /^[א-ת]/.test(gb.unit ?? "") || !isDefaultLocale(locale);
+  const unitText = gb.unit && (unitIsWord ? tTicket("per_unit", { unit: gb.unit }) : t("unit_suffix", { unit: gb.unit }));
+  const showForm = () => {
+    formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    formRef.current?.focus({ preventScroll: true });
+  };
+  // Why there is no button. A cancelled group says so under the card, a
+  // completed one in the line above it.
+  const phoneStatus = fulfilled ? null
+    : expired ? t("deadline_passed")
+    : joinable && joinsClosed && !gb.user_committed ? t("joins_closed")
+    : joinable && full && !gb.user_committed ? t("full") : null;
+  const phoneTicket = (
+    <EntityTicket testId="group-buy-ticket" className="lg:hidden">
+      <TicketFacts>
+        {!cancelled && (
+          <TicketFact icon={UsersThree} testId="group-buy-ticket-progress">
+            <b className="font-semibold">{showGoalReached ? t("goal_reached") : showRemaining ? t("remaining_to_open", { n: remaining }) : progressLabel}</b>
+          </TicketFact>
+        )}
+        <TicketFact icon={CalendarBlank}>
+          <DotFacts as="div" facts={[
+            joinable
+              ? tTicket("until", { date: formatGroupBuyDeadline(gb.deadline, locale, "long") })
+              : t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale, "long") }),
+            showSpots && t("spots_left", { n: spotsLeft }),
+          ]} />
+        </TicketFact>
+      </TicketFacts>
+      <TicketStub
+        price={formatPrice(gb.price_per_unit_group)}
+        note={<>{unitText}{unitText && discount > 0 && ", "}{discount > 0 && tTicket("instead_of", { price: formatPrice(gb.price_per_unit_regular) })}</>}
+        status={phoneStatus}
+        action={canJoin && (
+          <div ref={ticketRef}>
+            <Button onClick={showForm} variant="primary" size="lg" className="w-full" data-testid="group-buy-ticket-join">{tTicket("join")}</Button>
+          </div>
+        )}
+      />
+    </EntityTicket>
+  );
+  // Nothing to fill in, but something to do (her own order, the waiting list):
+  // on a phone it stands right under the card, before the description.
+  const cardFirst = hasControls && !canJoin;
+
   return (
     <>
       {/* MEH-2544 — Groupon / Kickstarter shape: photo up top, story +
@@ -695,7 +743,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           deadline, action, share) on the end side from lg, sticky. It renders
           ONCE: on a phone, source order puts it right after the title; from lg
           the grid moves it to column 2 across both rows. */}
-      <div className="max-w-7xl mx-auto px-4 py-6 md:py-8">
+      {showHero && <EntityCover imageUrl={gb.producer_image_url} alt={gb.title} testIdPrefix="group-buy" />}
+      <div className="max-w-7xl mx-auto px-4 pt-5 pb-6 md:pb-8">
         <Breadcrumb
           items={[
             { href: "/group-buys", label: tList("hero_title") },
@@ -727,76 +776,44 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           <InlineMessage tone="success" variant="box" className="mb-5 rounded-md px-4 py-3 text-center font-medium">{t("fulfilled")}</InlineMessage>
         )}
 
-        <div className="grid gap-6 lg:gap-x-10 lg:grid-cols-[1fr_380px] lg:items-start">
-          <div className="min-w-0">
+        <div className="grid lg:gap-x-10 lg:grid-cols-[1fr_380px] lg:grid-rows-[auto_auto_1fr] lg:items-start">
+          <div className="min-w-0 lg:col-start-1">
             {/* No photo → no block: the page opens on the title, as the bag page
                 does (RescueOfferPage). */}
-            {showHero && (
-              <div className="relative mb-5 aspect-[16/9] rounded-lg overflow-hidden bg-green-50" data-testid="group-buy-hero">
-                <Image
-                  src={heroSrc}
-                  alt=""
-                  fill
-                  priority
-                  sizes="(max-width: 1023px) calc(100vw - 32px), 828px"
-                  className="object-cover"
-                  onError={() => setFailedHero(heroSrc)}
-                />
-              </div>
-            )}
-
-            <div>
-              <p className="text-sm text-fg-muted">{cityLabel(gb.city)}</p>
-              <PageTitle kind="page" className="mt-1" lang={hebrewLang(gb.title)}>{gb.title}</PageTitle>
-              {/* One notice for any cancelled group. No column keeps who cancelled it
-                  or why, so the page never states a cause (review of #7752). */}
-              {cancelled && (
-                <OffNotice
-                  data-testid="group-buy-off"
-                  href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
-                  linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
-                >
-                  {t("cancelled")}
-                </OffNotice>
-              )}
-              {/* MEH-2472: the product being bought. */}
-              {/* MEH-4451: hidden when it only repeats the title. */}
-              {distinctFrom(gb.product_name, gb.title) && (
-                <p className="text-base font-medium text-text mt-2" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>{gb.product_name}</p>
-              )}
-              {/* MEH-3610: the pickup time right under the title, as on the bag
-                  page — on a phone the «where» section starts below the fold. */}
-              {pickupWhen && <PickupLine label={t("pickup_label")} text={pickupWhen} testId="group-buy-pickup-window" className="mt-3" />}
-              {/* MEH-2472: the business, as a tappable row (MEH-2538 OwnerRow);
-                  without a producer_id the row is plain text, never a dead link.
-                  Sapir 12/12 (staging review): under the title, as the rescue bag
-                  page already does and as Airbnb's «Hosted by» / Kickstarter's
-                  creator line; at the end of the page (MEH-2615) it read as a
-                  footnote. The avatar stays the name's letter: the logo comes
-                  with the business read after load, and would swap in late. */}
-              {gb.producer_name && (
-                <div className="mt-4 max-w-md">
-                  <OwnerRow href={gb.producer_id ? `/producer/${gb.producer_id}` : undefined} name={gb.producer_name} testId="group-buy-producer-link">
-                    {t("by_producer", { name: gb.producer_name })}
-                    {/* Beside the name, as on the bag, the event and the workshop. */}
-                    <span className="flex text-sm text-fg-muted empty:hidden">
-                      <BusinessRating business={producer} testId="group-buy" />
-                    </span>
-                  </OwnerRow>
-                </div>
-              )}
-            </div>
+            <EntityHead
+              joined
+              testId="group-buy"
+              photo={funded || fulfilled ? null : gb.producer_image_url}
+              title={gb.title}
+              lead={distinctFrom(gb.product_name, gb.title) ? gb.product_name : null}
+              kind={gb.title.includes(tMeta("group_buy")) ? null : { Icon: UsersThree, label: tMeta("group_buy"), href: "/group-buys" }}
+              facts={[pickupWhen && <span key="pickup" data-testid="group-buy-pickup-window">{t("pickup_label")} {pickupWhen}</span>]}
+              business={gb.producer_name ? { ...producer, name: gb.producer_name, city: gb.city, href: gb.producer_id ? `/producer/${gb.producer_id}` : null } : null}
+            />
           </div>
 
-          <aside className={`lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY} lg:self-start`}>
+          {phoneTicket}
+
+          <div className={`min-w-0 lg:col-start-1 ${cardFirst ? "max-lg:order-1" : ""}`}>
+            {cancelled && (
+              <OffNotice
+                data-testid="group-buy-off"
+                href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
+                linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
+              >
+                {t("cancelled")}
+              </OffNotice>
+            )}
+            {gb.description && (
+              <p className="mt-6 max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
+            )}
+          </div>
+
+          <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-3 ${SIDE_CARD_STICKY} lg:self-start`}>
             {joinCard}
           </aside>
 
-          <div className="min-w-0 lg:col-start-1">
-            {gb.description && (
-              <p className="max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
-            )}
-
+          <div className={`min-w-0 lg:col-start-1 ${cardFirst ? "max-lg:order-2" : ""}`}>
             {/* MEH-3597 (Sapir 21/11): the same blocks, in the same order and
                 look, as the rescue bag page — where and when (with the map and
                 Waze / Google), how it works, cancelling. One look for two offers,

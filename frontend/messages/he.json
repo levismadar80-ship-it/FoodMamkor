@@ -1622,7 +1622,7 @@
         },
         "products": {
           "heading": "מוצרים",
-          "allergens_note": "יש לכם רגישות למזון? שאלו את בית העסק לפני ההזמנה.",
+          "allergens_note": "רגישות למזון? שאלו את בית העסק לפני ההזמנה.",
           "signature_label": "המוצר המוביל",
           "show_all": "{count, plural, one {הצגת המוצר} two {הצגת שני המוצרים} other {הצגת כל {count} המוצרים}}",
           "show_less": "הצגת פחות",
@@ -1987,8 +1987,7 @@
         "open": "פתיחת צילום המלצה {n} מתוך {count}"
       },
       "posts": {
-        "heading": "עדכונים מבית העסק",
-        "more": "{count, plural, one {עוד עדכון אחד} two {עוד שני עדכונים} other {עוד # עדכונים}}"
+        "heading": "עדכונים מבית העסק"
       },
       "info": {
         "directions": "הגעה",
@@ -2216,7 +2215,6 @@
     },
     "detail": {
       "eyebrow": "מתכון",
-      "by_label": "מאת",
       "prep_time_label": "זמן הכנה:",
       "cook_time_label": "זמן בישול:",
       "servings_label": "מנות:",
@@ -2228,8 +2226,6 @@
       "ingredients_heading": "רכיבים",
       "instructions_heading": "הוראות הכנה",
       "related_products_heading": "המוצרים שלנו במתכון",
-      "producer_cta_heading": "כל הפריטים מהמתכון אצל {name}",
-      "producer_cta_link": "לעמוד של {name}",
       "meta_title_not_found": "מתכון לא נמצא",
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
@@ -2344,7 +2340,6 @@
       "cancelled": "קבוצת הרכישה בוטלה.",
       "owner_page": "לעמוד של {name}",
       "fulfilled": "קבוצת הרכישה הושלמה",
-      "by_producer": "מאת {name}",
       "unit_suffix": "/ {unit}",
       "discount_hint": "חיסכון של {discount}% במחיר קבוצתי",
       "progress_label": "{commits} מתוך {min} הצטרפו",
@@ -2803,6 +2798,8 @@
     },
     "mini": {
       "default_label": "מיקום",
+      "navigate": "ניווט",
+      "navigate_to": "ניווט אל {place}",
       "open_in_waze": "Waze",
       "open_in_google": "מפות Google",
       "open_in_waze_aria": "פתיחה ב-Waze",
@@ -5748,7 +5745,6 @@
       "cancel_law": "לפי חוק הגנת הצרכן אפשר לבטל עד 14 יום מההרשמה או ממייל האישור, המאוחר מביניהם, אם עד הסדנה נשארו לפחות שבעה ימים (ובחלק מהסדנאות יומיים), בלי לספור שבתות וחגים. דמי הביטול הם עד 5% מהמחיר או 100 ₪, לפי הנמוך. לגבי ההחזר פונים לבית העסק.",
       "cancel_terms_link": "לכל התנאים, וגם לאזרחים ותיקים, לאנשים עם מוגבלות ולעולים חדשים",
       "whatsapp_message": "היי, אני רוצה להירשם ל-\"{title}\"",
-      "host_label": "אירוח:",
       "free": "כניסה חופשית",
       "spots_left_few": "{n, plural, one {נשאר מקום אחרון} two {נשארו # מקומות} other {נשארו # מקומות}}",
       "min_to_open": "{n, plural, one {נפתחת כשיש נרשם אחד} two {נפתחת בשני נרשמים לפחות} other {נפתחת ב-{n} נרשמים לפחות}}",
@@ -12849,13 +12845,10 @@
     },
     "section": {
       "title": "סל הפתעה",
-      "cta": "לשריין סל · משלמים לבית העסק",
       "saving": "חיסכון של {pct}%",
       "pickup_today": "איסוף היום {from}–{until}",
       "typical": "בדרך כלל: {items}",
       "allergens_title": "אלרגנים",
-      "cancel_until": "ביטול חינם עד {time}",
-      "no_cancel": "שימו לב: אם תשריינו עכשיו, לא תוכלו לבטל באתר",
       "cancelled": "השריון בוטל, והסל חזר לרשימה.",
       "allergens_declared": "מכיל: {list} · לפי הצהרת בית העסק",
       "allergens_undeclared": "בית העסק לא ציין אלרגנים. שאלו לפני האיסוף.",
@@ -13081,6 +13074,9 @@
       "footer": "התשלום בקופה, במחיר שמופיע בהזמנה. שאלות? כותבים לנו."
     },
     "offer_page": {
+      "cta": "לשריין סל",
+      "pay_cancel_until": "משלמים לבית העסק. ביטול חינם עד {time}.",
+      "pay_no_cancel": "משלמים לבית העסק. אם תשריינו עכשיו, לא תוכלו לבטל באתר.",
       "more_from": "עוד לאיסוף היום ומחר אצל {name}",
       "regular_price": "מחיר רגיל {min} ₪",
       "item_title": "על הפריט",
@@ -13112,7 +13108,6 @@
       "cancel_body": "אפשר לבטל בחינם עד {time}. אחרי זה השריון נשאר בתוקף.",
       "cancel_passed": "אם תשריינו עכשיו, לא תוכלו לבטל באתר. זמן הביטול בחינם עבר.",
       "no_show": "לא מגיעים? בטלו מראש. אחרי פעמיים בתוך 30 יום בלי להגיע, השריון נחסם לכם עד 30 יום.",
-      "business_link": "לעמוד של {name}",
       "state_sold_out": "הסל הזה אזל להיום.",
       "state_cancelled": "בית העסק ביטל את הסל של היום.",
       "state_ended": "השריונים לסל הזה נסגרו להיום.",
@@ -16073,5 +16068,13 @@
     "group": "תצוגת הרשימה",
     "two": "שני בתי עסק בשורה",
     "large": "בית עסק אחד בשורה"
+  },
+  "ticket": {
+    "calendar": "ליומן",
+    "ask": "שאלה",
+    "per_unit": "ל{unit}",
+    "instead_of": "במקום {price}",
+    "until": "עד {date}",
+    "join": "להצטרפות"
   }
 }

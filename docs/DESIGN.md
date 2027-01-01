@@ -1626,7 +1626,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
   (first code point, upper-cased, «?» when empty). Header 34px, BottomNav 24px,
   account sheet 40px (`tone="none"` inside its own ring), settings 64px.
   **Owner / host initial on public pages (MEH-3461)** uses the same component:
-  organizer page 80px, event and experience bylines, `OwnerRow`, `OwnerCard`,
+  the business row of every page about one thing (`OwnerRow`), `OwnerCard`,
   the `EventEntryRow` mark. `tone="soft"` (green-50 + primary letter) is that
   look; `letterClassName` sets the letter's type; a caller placing it
   `absolute` keeps its own position. Never hand-draw an initial circle.
@@ -1661,8 +1661,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Don't** draw a label bubble by hand (30/12/2026): each got its own tint. The
   public site has one, `ui/Badge` `soft` (light green, dark green words): under a
   product's name (`public/LeadMark`, `public/MostOrderedMark`). When the label is
-  a link, like the kind above a title (`public/KindLine`), it is `press`: the
-  white and thin line of the chips in the list it opens. One label on a product,
+  a link it is `press`: the white and thin line of the chips in the list it opens.
+  The kind under a title (`public/KindLine`) is an icon and a word, no bubble. One label on a product,
   at most. **A drawn line means «press me».** A word nobody can press has none:
   diet marks and what is in a bag are plain words, with an icon where there is
   one (Carbon does the same: only clickable tags get a line). A state that changes is `ui/StatePill`. ESLint
@@ -2383,6 +2383,31 @@ list and on the map at 390, 768 and 1440, and fails when words lie on words,
 leave the card, are cut, or when a «·» is left at the end of a line. The
 name, the description, a long town, a long line of services and an owner's own
 offer may end in «…»; the business page has them whole. A new option on the card gets a row in `OPTIONS` (`card-pairs.ts`).
+
+## The card of one thing (Sapir 01/01/2027)
+
+Every page about one thing (an event, a workshop, a surprise bag, a group buy, a
+recipe, an organizer) opens like the business page: the photo, and on a phone one
+white card over its last 44px. The order never changes: title, one line, what
+kind of thing it is, the business behind it.
+
+- **The head** is `components/business/EntityHead.jsx`; the business in it is
+  `components/OwnerRow.jsx`, which takes the business and no free text, so its
+  row says the same on every page. From lg the head stands on the page with no box.
+- **Something with a price** goes on in the same card
+  (`components/business/EntityTicket.jsx`): two or three facts, a dashed line with
+  a half circle cut from each side, like a ticket, then the price beside the one
+  green button, and a row of small actions (an icon over one word). One card, never
+  two with a gap. From lg this half is the side card.
+- **The kind of thing** is an icon and a word, not a pill. A dark-gold icon is a
+  fact, a green one can be pressed.
+- **The price on the card** is the body font, bold; the lists keep Frank Ruhl.
+- **A list ends** with one line and one outlined button for whoever runs a
+  business (`HostAddFooter`), the same on every list.
+- Held by `frontend/e2e/_entity-card-check.mjs` (the drawn card on every page:
+  the 44px, one width, no gap, the business under the title, the dashed line) and
+  `frontend/__tests__/EntityRegistryGuard.test.js` (which page uses which part).
+  Not seen: a text that is right in place but wrong.
 
 ## Offer cards (MEH-3585, 21/11/2026)
 

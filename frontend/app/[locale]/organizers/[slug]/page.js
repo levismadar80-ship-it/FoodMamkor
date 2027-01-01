@@ -26,7 +26,6 @@ import { serverFetch } from "@/lib/server-fetch";
 import { buildAlternates, buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
 import { brandNameFor } from "@/lib/constants";
-import { optimizeCloudinary } from "@/lib/cloudinary";
 import { toEventEntry } from "@/lib/event-entry";
 import EventEntryRow from "@/components/EventEntryRow";
 import { Link } from "@/i18n/navigation";
@@ -40,7 +39,6 @@ import ShareButton from "@/components/ShareButton";
 import GalleryViewAllButton from "@/components/GalleryViewAllButton";
 import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
-import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { buildOrganizerJsonLd, serializeJsonLd, clampDescription, joinSentences, ogImage } from "@/lib/seo"; // MEH-3348
 import { cityLabelFor } from "@/lib/city-label-server";
@@ -49,14 +47,12 @@ import { cityLabelFor } from "@/lib/city-label-server";
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
-import PageTitle from "@/components/ui/PageTitle";
-import { hebrewLang } from "@/lib/hebrew-lang";
+import EntityCover from "@/components/EntityCover";
+import EntityHead from "@/components/business/EntityHead";
+import { MapPin } from "@phosphor-icons/react/dist/ssr";
 import MarkedText from "@/components/ui/MarkedText";
 
 const ROUTE = "/[locale]/organizers/[slug]";
-// MEH-4605: the cover's delivered width and its 16:9 height.
-const COVER_W = 1100;
-const COVER_H = Math.round((COVER_W * 9) / 16);
 
 // REUSES: app/[locale]/[slug]/page.js:25 (MEH-1754) — `null` means ONE thing,
 // "no such public organizer". Every other failure throws to error.js, so a
@@ -154,7 +150,6 @@ export default async function OrganizerPage(props) {
   const tDetail = await getTranslations({ locale, namespace: "events.detail" });
   const events = organizer.upcoming_events || [];
   const image = organizer.images?.[0];
-  const initial = avatarInitial(organizer.name, "");
   // MEH-3018: the canonical URL, built on the server, so the share button
   // carries the same value in the HTML and after hydration.
   const pageUrl = buildAlternates(`/organizers/${rawSlug}`, locale).canonical;
@@ -181,95 +176,29 @@ export default async function OrganizerPage(props) {
         />
       )}
     <div className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
-      {/* MEH-2547: a masthead, the organizer's first photo as a cover and a
-          round initial overlapping its edge (Meetup, Luma). 24/12/2026: with
-          no photo there is no band (it read as a cover that failed to load);
-          the initial and the share button share a plain row. */}
+      {/* MEH-2547: the organizer's first photo as a cover. 24/12/2026: with no
+          photo there is no band (it read as a cover that failed to load). */}
       <header>
         {image ? (
-          <div className="relative md:px-4 md:pt-6">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, sized by the helper */}
-            <img
-              src={optimizeCloudinary(image, { aspectRatio: "16:9", width: COVER_W })}
-              // MEH-4605: the delivered size (16:9 at COVER_W). The classes
-              // below still set the drawn size; the attributes give the box
-              // its shape before the file arrives, as every other <img> has.
-              width={COVER_W}
-              height={COVER_H}
-              alt="" // decorative: the h1 below names the organizer (review #3812)
-              data-testid="organizer-cover"
-              className="w-full h-[170px] md:h-[320px] object-cover md:rounded-xl bg-border"
-            />
-            {/* MEH-3018: share, where the recipe and business pages put it: the
-                white circle in the cover's inline-END corner (MEH-2671). */}
-            <div className="absolute top-3 end-3 md:top-9 md:end-7 z-10">
-              {shareButton}
-            </div>
-            {/* MEH-3341: every photo the organizer uploaded, through the
-                business page's Lightbox: a pill in the cover's bottom inline-END
-                corner (the avatar holds the start corner). Renders nothing for
-                0 or 1 photos. */}
-            <GalleryViewAllButton
-              images={organizer.images}
-              className="absolute bottom-3 end-3 md:end-7 z-10"
-            />
-            {initial && (
-              // MEH-3461: the shared Avatar (was a hand-drawn circle).
-              <Avatar
-                name={organizer.name}
-                fallback=""
-                size={80}
-                aria-hidden="true"
-                data-testid="organizer-avatar"
-                className="absolute -bottom-10 start-4 md:start-14 ring-4 ring-background"
-                letterClassName="font-headline-md text-3xl font-bold"
-              />
-            )}
-          </div>
+          <EntityCover imageUrl={image} alt={organizer.name} actions={shareButton} testIdPrefix="organizer">
+            <GalleryViewAllButton images={organizer.images} className="absolute bottom-14 end-3 md:end-7 z-10" />
+          </EntityCover>
         ) : (
-          <div className="flex items-center gap-3 px-4 pt-6 md:px-14" data-testid="organizer-plain-top">
-            {initial && (
-              <Avatar
-                name={organizer.name}
-                fallback=""
-                size={80}
-                aria-hidden="true"
-                data-testid="organizer-avatar"
-                letterClassName="font-headline-md text-3xl font-bold"
-              />
-            )}
-            <div className="ms-auto">
-              {shareButton}
-            </div>
-          </div>
+          <div className="flex justify-end px-4 pt-6 md:px-14" data-testid="organizer-plain-top">{shareButton}</div>
         )}
-        <div className={`px-4 space-y-4 md:px-14 ${image ? "pt-14" : "pt-4"}`}>
-          <PageTitle kind="page" lang={hebrewLang(organizer.name)}>{organizer.name}</PageTitle>
-          {(organizer.city || organizer.established_year) && (
-            <p className="text-sm text-fg-muted">
-              {cityLabelFor(locale, organizer.city)}
-              {organizer.city && organizer.established_year ? " · " : null}
-              {/* MEH-2475: the quiet «since» line, as on a business masthead
-                  (ProducerHeader established-year). Absent when unset. */}
-              {organizer.established_year ? (
-                <span data-testid="organizer-since">
-                  {t("since_prefix")}{" "}
-                  <span dir="ltr" className="numeric">{organizer.established_year}</span>
-                </span>
-              ) : null}
-            </p>
-          )}
-          {organizer.description && (
-            <p className="max-w-read text-base leading-relaxed text-text whitespace-pre-line" lang={hebrewLang(organizer.description)}>
-              {organizer.description}
-            </p>
-          )}
-          {/* MEH-3459: the same card as the business page (MEH-2475 order:
-              the preferred channel is the big button, the rest are the
-              named circles). No ready-made questions — they ask about a
-              business's delivery and ordering. Renders nothing visible when
-              the organizer filled no channel. */}
-          {hasAnyChannel(organizer) && <ContactCard producer={organizer} />}
+        <div className="px-4 pt-5 md:px-14">
+          <EntityHead
+            testId="organizer"
+            photo={image}
+            title={organizer.name}
+            lead={organizer.description}
+            facts={[
+              organizer.city && <span key="city" className="inline-flex items-center gap-1 text-text"><MapPin size={14} aria-hidden="true" className="shrink-0" />{cityLabelFor(locale, organizer.city)}</span>,
+              organizer.established_year && <span key="since" data-testid="organizer-since">{t("since_prefix")}{" "}<span dir="ltr" className="numeric">{organizer.established_year}</span></span>,
+            ]}
+          >
+            {hasAnyChannel(organizer) && <ContactCard producer={organizer} inCard />}
+          </EntityHead>
         </div>
       </header>
 
@@ -293,7 +222,7 @@ export default async function OrganizerPage(props) {
             // photos (the first is the cover above), not a category icon. The
             // API picks it per event (owner_image_url), so the event page
             // opens on the same photo.
-            <ul className="border-t border-border" data-testid="organizer-events">
+            <ul className="md:border-t border-border" data-testid="organizer-events">
               {events.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", tList)).map((entry) => (
                 <li key={entry.id} data-testid="organizer-event">
                   <EventEntryRow

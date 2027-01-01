@@ -20,7 +20,6 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import OwnerCard from "./OwnerCard";
-import ShopOwnershipLine from "./ShopOwnershipLine";
 
 const CLAMP_LINES = 3;
 // `max-w-read` holds a line to 75 characters: a text counted long here is
@@ -70,7 +69,6 @@ export default function AboutSection({ producer }) {
           label={open ? t("producer.detail.sections.products.show_less") : t("producer.detail.sections.about_more")}
         />
       )}
-      {producer.can_request_ownership === true && <ShopOwnershipLine producerId={producer.id} />}
     </FadeInSection>
   );
 }

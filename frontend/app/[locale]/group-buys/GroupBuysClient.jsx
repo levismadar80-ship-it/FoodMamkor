@@ -3,7 +3,7 @@
 
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, CheckCircle, Target, UserPlus } from "@phosphor-icons/react";
+import { CheckCircle, Target, UserPlus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
@@ -25,7 +25,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
 import HubAlertHint from "@/components/HubAlertHint";
-import HostAddCta from "@/components/HostAddCta";
+import HostAddCta, { HostAddFooter } from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonRows } from "@/components/Skeleton";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -213,7 +213,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             onShowAll={() => { setSearchQuery(""); submitCity(""); }} />
         ) : (
           <>
-          <ul className="mt-4 border-t border-border" data-testid="group-buys-grid">
+          <ul className="mt-4 md:border-t border-border" data-testid="group-buys-grid">
             {searchResults.map((gb, index) => (
               <li key={gb.id}><GroupBuyListRow gb={gb} lead={index === 0} /></li>
             ))}
@@ -237,20 +237,11 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           the list loads or failed, for the same layout-shift reason as on
           /events (MEH-3809): drawn with the rows, it is inserted, not moved. */}
       {!loading && !error && (
-        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 empty:hidden" data-testid="group-buys-add-footer">
-          <HostAddCta
-            href="/producer/dashboard/group-buys"
-            guestHref={GROUP_BUYS_GUIDE_PATH}
-            variant="text"
-            size="sm"
-            testId="group-buys-add-cta"
-            /* -ms-3: the words start where the rows above start. */
-            className="-ms-3 min-w-0 hover:underline"
-            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
-          >
+        <HostAddFooter testId="group-buys-add-footer" businessOnly>
+          <HostAddCta href="/producer/dashboard/group-buys" guestHref={GROUP_BUYS_GUIDE_PATH} variant="outlined" size="sm" testId="group-buys-add-cta">
             {t("add_cta")}
           </HostAddCta>
-        </div>
+        </HostAddFooter>
       )}
     </div>
   );

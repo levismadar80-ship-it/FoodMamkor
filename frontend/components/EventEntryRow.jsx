@@ -15,6 +15,7 @@
  */
 
 import Avatar from "@/components/ui/Avatar";
+import DotFacts from "@/components/ui/DotFacts";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Basket,
@@ -57,9 +58,9 @@ export const CATEGORY_ICON = {
 };
 
 // MEH-2804 / ADR-039: the price token, shared by free and paid. PRICE_BASE is
-// the token itself and is imported by the event page (EventDetailClient), so
-// both read one string, colour included (a price is always the dark text
-// colour, docs/DESIGN.md «Prices»); the row adds ms-auto to push it to the row's end.
+// the token itself, shared with the home page's row (HomeWhatsOn), colour
+// included (a price is always the dark text colour, docs/DESIGN.md «Prices»);
+// the row adds ms-auto to push it to the row's end.
 export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric text-text";
 const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
 // MEH-4467: a full-width desktop row is ~900px wide, and a price at its far end
@@ -161,7 +162,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // than the 64px date rail at 375; the full range
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
-  const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
+  const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean);
   const priceToken = compact ? PRICE_TOKEN : PRICE_WIDE;
   const isFree = !(entry.price > 0);
 
@@ -230,11 +231,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // MEH-2559: the heart sits on the picture's corner as a SIBLING of the row
   // link — a button inside an <a> is invalid and would follow the link.
   return (
-    <div className={`relative [container:event-row/inline-size]${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
+    <div className={`relative [container:event-row/inline-size]${compact ? "" : " max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card"}${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
       {/* MEH-4181: no href (a draft's event on its preview) → the same row, not a link. */}
       <RowShell
         href={entry.href}
-        className={`relative grid ${cols}${fill.link} border-b border-border transition${entry.href ? " hover:bg-surface-card" : ""}`}
+        className={`relative grid ${cols}${fill.link} ${compact ? "border-b" : "md:border-b"} border-border transition${entry.href ? " hover:bg-surface-card focus-ring-inset" : ""}`}
       >
         {/* MEH-4417: the desktop photo band is the grid's first child in the
             DOM, so it takes the top row by source order. With `order-first`
@@ -293,7 +294,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
               several lines into a 375px row. */}
-          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{keepNumbersWhole(meta)}</p>}
+          <DotFacts className="mt-1 text-sm text-fg-muted" facts={meta.map((m) => <span key={m} className="line-clamp-2">{keepNumbersWhole(m)}</span>)} />
           {entry.description && (
             <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}><bdi>{keepNumbersWhole(entry.description)}</bdi></p>
           )}

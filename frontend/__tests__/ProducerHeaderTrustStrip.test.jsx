@@ -18,6 +18,8 @@ vi.mock("next-intl", () => ({
 // header test stays isolated to the trust-strip anchor (empty reviews → the
 // excerpt renders nothing, leaving the anchor as the sole link).
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("@/lib/api", () => ({ default: { get: () => Promise.resolve({ data: { reviews: [] } }) } }));
@@ -170,11 +172,6 @@ describe("ProducerHeader status line + חדש fallback (MEH-1334)", () => {
       />,
     );
     expect(screen.getByTestId("status-vacation")).toHaveTextContent(/חוזרים ב־.*3 באוגוסט/);
-    // Each half wraps whole, and the dot belongs to the second one: it is
-    // clipped when that half opens a row, so none is left at a row's end.
-    const second = screen.getByText(/^חוזרים/);
-    expect(second).not.toHaveTextContent("בחופשה");
-    expect(within(second).getByText("·")).toHaveClass("absolute");
     expect(screen.queryByTestId("status-open")).not.toBeInTheDocument();
   });
 

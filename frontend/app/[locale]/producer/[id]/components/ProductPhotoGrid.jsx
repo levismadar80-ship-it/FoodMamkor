@@ -24,7 +24,7 @@ import { isMostOrdered } from "@/lib/product-menu-filter";
 import ProductStampLine from "@/components/public/ProductStampLine";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine";
 import ProductPrice from "@/components/ProductPrice";
-import Pressable from "@/components/ui/Pressable";
+import ProductTrigger from "@/components/business/ProductTrigger";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { IMAGE_RATIOS } from "@/lib/cloudinary";
 import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
@@ -110,14 +110,15 @@ function EstimateLine({ orderable, sharedEstimates }) {
  *   fallbackPrice?: string | null,
  *   desktopOnly?: boolean,
  *   orderCart: any,
- *   onOpen: (product: any) => void,
+ *   onOpen?: (product: any) => void,
+ *   hrefFor?: (product: any) => string,
  *   producerId: string,
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
  *   sharedEstimates?: string[],
  * }} props
  */
-function PhotoCard({ product, lead = false, marked = false, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
+function PhotoCard({ product, lead = false, marked = false, fallbackPrice, desktopOnly = false, orderCart, onOpen, hrefFor, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
   return (
@@ -127,9 +128,9 @@ function PhotoCard({ product, lead = false, marked = false, fallbackPrice, deskt
       {...(orderable && !inPreview ? { "data-cart-fly": "" } : {})}
     >
       {/* No aria-label: the name is the visible text (WCAG 2.5.3, MEH-3271). */}
-      <Pressable
-        type="button"
-        onClick={() => onOpen(product)}
+      <ProductTrigger
+        href={hrefFor?.(product)}
+        onClick={() => onOpen?.(product)}
         data-testid={lead ? "signature-product-trigger" : "product-row"}
         data-row-card={lead ? undefined : ""}
         className={`block w-full rounded-lg text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
@@ -162,7 +163,7 @@ function PhotoCard({ product, lead = false, marked = false, fallbackPrice, deskt
           )}
           </div>
         </div>
-      </Pressable>
+      </ProductTrigger>
       {/* The button's sibling, laid over the photo: a control inside a
           <button> cannot be reached. The layer itself lets taps through. */}
       {orderable && (
@@ -173,7 +174,7 @@ function PhotoCard({ product, lead = false, marked = false, fallbackPrice, deskt
               orderable={orderable}
               picks={orderCart.picks}
               onChange={orderCart.change}
-              onChoose={() => onOpen(product)}
+              onChoose={() => onOpen?.(product)}
               producerId={producerId}
               onPhoto
             />
@@ -196,7 +197,8 @@ function PhotoCard({ product, lead = false, marked = false, fallbackPrice, deskt
  *   collapsed?: boolean,
  *   phoneCount?: number,
  *   orderCart: any,
- *   onOpen: (product: any) => void,
+ *   onOpen?: (product: any) => void,
+ *   hrefFor?: (product: any) => string,
  *   producerId: string,
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,

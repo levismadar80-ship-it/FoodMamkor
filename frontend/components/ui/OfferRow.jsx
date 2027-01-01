@@ -65,11 +65,11 @@ export default function OfferRow({
   const big = lead && Boolean(photo);
   const background = photo ? { backgroundImage: cssUrl(photo) } : undefined;
   return (
-    <div className="relative [container:offer-row/inline-size]">
+    <div className="relative [container:offer-row/inline-size] max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card">
       <Link
         href={href}
         data-testid={testId}
-        className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[104px_minmax(0,1fr)_auto] md:grid-rows-[auto_1fr] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[104px_minmax(0,1fr)_auto] md:grid-rows-[auto_1fr] md:border-b border-border transition hover:bg-surface-card focus-ring-inset"
       >
         {big && (
           <div

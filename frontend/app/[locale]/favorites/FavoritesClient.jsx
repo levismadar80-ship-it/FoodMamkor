@@ -406,7 +406,7 @@ export default function FavoritesClient() {
 
   function renderEvents(rows, tab) {
     return (
-      <div className="border-t border-border">
+      <div className="md:border-t border-border">
         {rows.map((row) => (
           <EventEntryRow key={row.id} entry={toEventEntry(row, tab, tList, today)} freeLabel={tList("free")} />
         ))}
@@ -432,7 +432,7 @@ export default function FavoritesClient() {
         <SectionHeading id="favorites-h-past" size="tool" className="text-fg-muted mb-4">
           {t("past_heading")}
         </SectionHeading>
-        <div className="border-t border-border opacity-80">
+        <div className="md:border-t border-border opacity-80">
           {items.map(({ kind, row }) => (
             <EventEntryRow key={`${kind}:${row.id}`} entry={{ ...toEventEntry(row, kind, tList, today), noPlaces: false, fewPlaces: null, nearDay: null }} freeLabel={tList("free")} />
           ))}

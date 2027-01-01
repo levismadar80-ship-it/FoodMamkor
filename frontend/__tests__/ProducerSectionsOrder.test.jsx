@@ -35,6 +35,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
+  Megaphone: () => null, NavigationArrow: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
   ShareNetwork: () => null, // MEH-3622: ProductSheet's share button

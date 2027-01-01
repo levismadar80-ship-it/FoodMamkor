@@ -34,6 +34,15 @@ import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { localePrefix } from "@/i18n/languages";
 
 /**
+ * Who gets no add button. An admin works from a separate account
+ * (BusinessCtaLink). A market organizer is a «producer» too, but the server
+ * refuses its group buy (group_buy_organizer_not_allowed).
+ * @param {any} user @param {boolean} businessOnly
+ */
+const cannotAdd = (user, businessOnly) =>
+  user?.role === "admin" || (businessOnly && user?.producer_kind === "organizer");
+
+/**
  * @param {{
  *   href: string,
  *   kind?: "experiences" | "events",
@@ -42,21 +51,15 @@ import { localePrefix } from "@/i18n/languages";
  *   size?: string,
  *   className?: string,
  *   leadingIcon?: any,
- *   trailingIcon?: any,
  *   testId?: string,
  *   children?: any,
  * }} props
  */
-export default function HostAddCta({ href, kind = "events", guestHref, variant = "primary", size = "md", className = "", leadingIcon, trailingIcon, testId, children }) {
+export default function HostAddCta({ href, kind = "events", guestHref, variant = "primary", size = "md", className = "", leadingIcon, testId, children }) {
   const { user, loading } = useAuth();
   const [open, setOpen] = useState(false);
 
-  // Admin: no add CTA — admins work from a separate account (BusinessCtaLink).
-  if (!loading && user?.role === "admin") return null;
-
-  // A market organizer is a «producer» too, but the server refuses its group buy
-  // (group_buy_organizer_not_allowed), so the business-only line is not drawn.
-  if (guestHref && !loading && user?.producer_kind === "organizer") return null;
+  if (!loading && cannotAdd(user, Boolean(guestHref))) return null;
 
   // A business owner goes straight to the form, as before. While the session
   // is still resolving the dialog button renders (review of MEH-3969): a guest
@@ -67,7 +70,6 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
       <Link href={href} data-testid={testId} className={`${buttonLook(variant, size)} ${className}`.trim()}>
         {leadingIcon}
         {children}
-        {trailingIcon}
       </Link>
     );
   }
@@ -79,7 +81,6 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
       <Link href={guestHref} data-testid={testId} className={`${buttonLook(variant, size)} ${className}`.trim()}>
         {leadingIcon}
         {children}
-        {trailingIcon}
       </Link>
     );
   }
@@ -91,7 +92,6 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
         size={size}
         className={className}
         leadingIcon={leadingIcon}
-        trailingIcon={trailingIcon}
         data-testid={testId}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -100,6 +100,23 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
       </Button>
       {open && <HostGateDialog href={href} kind={kind} signedIn={!!user} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** The end of a list, for whoever runs a business: one line and one button, the same on every list.
+ * Not drawn for whoever gets no button (`businessOnly`: a market organizer too).
+ * @param {{ testId: string, businessOnly?: boolean, children: import("react").ReactNode }} props */
+export function HostAddFooter({ testId, businessOnly = false, children }) {
+  const t = useTranslations("account.sheet");
+  const { user, loading } = useAuth();
+  if (!loading && cannotAdd(user, businessOnly)) return null;
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-8 pb-4" data-testid={testId}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
+        <p className="font-medium text-text">{t("biz_cta")}</p>
+        {children}
+      </div>
+    </div>
   );
 }
 

@@ -4,8 +4,8 @@
 /**
  * Module:   WhereSection
  * Purpose:  «איפה ומתי מקבלים» for an offer page: icon rows (when, where,
- *           pickup, delivery), then the map with Waze / Google, or — when only
- *           a text address is known — the two navigation buttons alone. One
+ *           pickup, delivery), then the map with «ניווט», or — when only
+ *           a text address is known — that button alone. One
  *           block for the group buy and the rescue bag (Sapir 21/11: the group
  *           buy had text only, the bag a map).
  * Does NOT: fetch anything or choose which point to show; the page passes the
@@ -17,7 +17,7 @@
  * @typedef {{ key: string, Icon: any, label?: string, text: string, testId?: string }} WhereRow
  */
 import SectionHeading from "@/components/ui/SectionHeading";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 
 // REUSES: app/[locale]/events/[id]/EventDetailClient.jsx:45 — ssr:false,
 // leaflet touches window at module eval.
@@ -56,7 +56,7 @@ export default function WhereSection({ title, headingId, rows, map = null, navLi
         </ul>
       )}
       {map && <MiniMap lat={map.lat} lng={map.lng} name={map.name} locations={map.locations} producer={map.producer} />}
-      {!map && navLinks && <AddressNavLinks links={navLinks} testId={navTestId} />}
+      {!map && <NavigateButton links={navLinks} testId={navTestId ?? "where-nav"} className="w-full sm:w-auto" />}
       {children}
     </section>
   );

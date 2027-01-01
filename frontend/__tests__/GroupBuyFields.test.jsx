@@ -70,8 +70,8 @@ describe("MEH-2472 — group buy detail", () => {
   it("shows the product name and links the business name to its page", async () => {
     api.get.mockResolvedValue({ data: GB });
     render(<GroupBuyDetailClient id="gb-1" />);
-    expect(await screen.findByTestId("group-buy-product-name")).toHaveTextContent("ארגז ירקות אורגני");
-    const link = screen.getByTestId("group-buy-producer-link");
+    expect(await screen.findByTestId("group-buy-head")).toHaveTextContent("ארגז ירקות אורגני");
+    const link = screen.getByTestId("group-buy-business");
     expect(link.getAttribute("href")).toBe("/producer/p-1");
     expect(link.textContent).toContain("משק הגליל");
   });
@@ -82,20 +82,21 @@ describe("MEH-2472 — group buy detail", () => {
   it("the business row comes with the title, before the details card", async () => {
     api.get.mockResolvedValue({ data: GB });
     render(<GroupBuyDetailClient id="gb-1" />);
-    const row = await screen.findByTestId("group-buy-producer-link");
+    const row = await screen.findByTestId("group-buy-business");
     const title = screen.getByRole("heading", { level: 1, name: "ארגז חורף" });
     const details = screen.getByTestId("group-buy-details");
     expect(title.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(row.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("no product name → no line; no producer_id → the name stays text", async () => {
+  it("no product name → no line; no producer_id → the row is there, as text", async () => {
     api.get.mockResolvedValue({ data: { ...GB, product_name: null, producer_id: null } });
     render(<GroupBuyDetailClient id="gb-1" />);
     await screen.findByRole("heading", { level: 1, name: "ארגז חורף" }); // MEH-2857: the title is also the last breadcrumb crumb
-    expect(screen.queryByTestId("group-buy-product-name")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("group-buy-producer-link")).not.toBeInTheDocument();
-    expect(screen.getByText(/משק הגליל/)).toBeInTheDocument();
+    expect(screen.getByTestId("group-buy-head")).not.toHaveTextContent("ארגז ירקות אורגני");
+    const row = screen.getByTestId("group-buy-business");
+    expect(row.tagName).toBe("DIV");
+    expect(row).toHaveTextContent("משק הגליל");
   });
 });
 

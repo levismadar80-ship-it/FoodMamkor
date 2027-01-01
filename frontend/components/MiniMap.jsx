@@ -18,7 +18,7 @@ import { discHtml, pinIcon } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
-import { MiniMapNavRow } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
 import { spreadPins } from "@/lib/mini-map-spread";
@@ -605,7 +605,7 @@ export default function MiniMap({
   const { primaryPoint, centerPoint } = resolveMiniMapCenter(points, lat, lng);
   if (!centerPoint) return null;
   // MEH-2994: one builder for nav links (lib/nav-links.js).
-  const { waze: wazeUrl, google: gmapsUrl } = coordsNavLinks(centerPoint.lat, centerPoint.lng) ?? {};
+  const navLinks = coordsNavLinks(centerPoint.lat, centerPoint.lng);
   // MEH-4423: when the target is the business's own «משוער» point (a home),
   // its pin is a ~1 km area: no Waze / Google buttons to a door that isn't it.
   const centerIsApproximate = isApproximateTarget(primaryPoint, centerPoint);
@@ -699,15 +699,11 @@ export default function MiniMap({
         </div>
       )}
 
-      {/* Navigation — brand pill buttons (mockup .navbtn anatomy). MEH-1233 B5:
-          Waze next to Google on ALL viewports. Accessible names keep the full
-          "open in …" purpose via aria-label (WCAG 2.4.6).
-          MEH-1808: `showNavigation` defaults to true, so every pre-existing
-          consumer renders this block unchanged. */}
-      {/* MEH-4452: the row itself lives in NavAppGlyphs (MiniMapNavRow), so
-          the SSR placeholder in MiniMapLazy draws the very same box. */}
+      {/* MEH-4821: one «ניווט», the site's own. The placeholder in MiniMapLazy
+          draws the same button, so the box keeps its height. A page whose card
+          already has «ניווט» passes `showNavigation={false}`. */}
       {showNavigation && !centerIsApproximate && (
-        <MiniMapNavRow links={{ waze: wazeUrl, google: gmapsUrl }} />
+        <NavigateButton links={navLinks} testId="map-nav" className="mt-3 w-full sm:w-auto" />
       )}
     </div>
   );

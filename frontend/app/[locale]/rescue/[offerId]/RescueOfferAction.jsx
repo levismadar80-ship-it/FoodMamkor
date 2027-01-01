@@ -3,10 +3,17 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Basket, MapPin } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
-import Card from "@/components/ui/Card";
+import EntityTicket, { TicketFact, TicketFacts, TicketStub } from "@/components/business/EntityTicket";
+import NavigateButton from "@/components/NavigateButton";
+import { SellerAction } from "@/components/public/SellerDetails";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import { addressNavLinks, coordsNavLinks } from "@/lib/nav-links";
+import { hebrewLang } from "@/lib/hebrew-lang";
+import { useCityLabel } from "@/lib/place-names-context";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import RefundNote from "@/components/ui/RefundNote";
@@ -15,7 +22,6 @@ import { StickyRegistrationBar, useInView } from "@/components/RegistrationOverl
 import RescueConfirmation from "@/components/rescue/RescueConfirmation";
 import RescueErrorLine from "@/components/rescue/RescueErrorLine";
 import RescueReview from "@/components/rescue/RescueReview";
-import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadBagSeller } from "@/lib/seller-details"; // MEH-4467
 import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
@@ -41,7 +47,7 @@ const STATE_KEY_TOMORROW = {
 
 // MEH-4421: «לשריין», not «לשריין סל», when the offer is one item.
 const ITEM_WORDS = { own: "offer_page.own_item", cta: "offer_page.item_bar_cta", barCta: "offer_page.item_bar_cta" };
-const BAG_WORDS = { own: "offer_page.own_bag", cta: "section.cta", barCta: "offer_page.bar_cta" };
+const BAG_WORDS = { own: "offer_page.own_bag", cta: "offer_page.cta", barCta: "offer_page.bar_cta" };
 
 /**
  * Module:   RescueOfferAction
@@ -63,6 +69,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, missed, businessCancelled, businessCancelledDay, mayHavePaid, reserve, cancel } = reservation;
   const tomorrow = bagDay(offer.date, day) === "tomorrow";
   const words = offer.item_name ? ITEM_WORDS : BAG_WORDS;
@@ -79,7 +86,11 @@ export default function RescueOfferAction({ offer, reservation }) {
   const buttonInView = useInView(buttonRef, available);
 
   if (order) {
-    return <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} justReserved={asked} />;
+    return (
+      <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
+        <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} justReserved={asked} />
+      </aside>
+    );
   }
 
   const price = shekels(offer.price_agorot);
@@ -95,8 +106,17 @@ export default function RescueOfferAction({ offer, reservation }) {
     </Button>
   );
 
+  const off = offer.state === "cancelled";
+  // No address on a cancelled bag, so a visitor with no notice of her own reads
+  // the state above the dashed line: the line never opens the card.
+  const offSaid = off && !(cancelled || businessCancelled || missed);
+  const said = missed || (businessCancelled && off) || offSaid;
+  const p = offer.producer;
+  const address = addressLine(p?.location_address, p?.location_address ? p?.location_city : cityLabel(p?.location_city));
+  const nav = coordsNavLinks(offer.lat, offer.lng) ?? addressNavLinks(p?.location_address, p?.location_city);
+
   return (
-    <Card className="grid gap-3 lg:shadow-lg" data-testid="rescue-offer-action">
+    <EntityTicket testId="rescue-offer-action" className="lg:row-span-2">
       <LoginPromptModal
         open={loginOpen}
         reason="rescue"
@@ -105,36 +125,56 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
-      {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
-      {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
-
-      {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
-
-      <PriceRow offer={offer} price={price} t={t} />
-
-      {ownBag ? (
-        <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-own-bag">
-          {t(words.own)}{" "}
-          <Link href="/producer/dashboard/rescue" className="text-primary font-semibold text-link">{t("offer_page.own_bag_link")}</Link>
-        </p>
-      ) : available ? (
-        <>
-          <RescueErrorLine errorKey={errorKey} />
-          <div ref={buttonRef}>{button(t(words.cta), "rescue-reserve")}</div>
-          <NotAPartyLine name={offer.producer?.name} loadSeller={offer.price_agorot ? () => loadBagSeller(offer.id) : null} testId="rescue-not-a-party" />
-          <p className="font-body-sm text-sm text-fg-muted text-center" data-testid="rescue-section-terms">
-            {cutoffPassed ? t("section.no_cancel") : t("section.cancel_until", { time: cancelUntil })}
-          </p>
-          {buttonInView === false && (
-            <StickyRegistrationBar note={t("offer_page.bar_note", { price, until })}>
-              {button(t(words.barCta), "rescue-reserve-bar")}
-            </StickyRegistrationBar>
-          )}
-        </>
-      ) : (
-        <NotForReserving state={offer.state} tomorrow={tomorrow} said={missed || (businessCancelled && offer.state === "cancelled")} />
+      {(cancelled || businessCancelled || missed || offSaid) && (
+        <div className="grid gap-3 px-4 pb-4 lg:pb-0 lg:pt-4">
+          {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
+          {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
+          {offSaid && <Notice as="p" data-testid="rescue-offer-unavailable">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled)}</Notice>}
+          {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
+        </div>
       )}
-    </Card>
+      {/* A cancelled bag: the notice says not to come, so no address. */}
+      {!off && (
+        <TicketFacts>
+          {offer.state === "available" && (
+            <TicketFact icon={Basket} testId="rescue-offer-stock">
+              <b className="font-semibold">{t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}</b>
+            </TicketFact>
+          )}
+          {address && <TicketFact icon={MapPin} testId="rescue-offer-ticket-address"><span lang={hebrewLang(address)}>{address}</span></TicketFact>}
+        </TicketFacts>
+      )}
+      <TicketStub
+        price={t("row.price", { price })}
+        priceTestId="rescue-offer-price"
+        note={<Worth offer={offer} t={t} />}
+        action={available && <div ref={buttonRef}>{button(t(words.cta), "rescue-reserve")}</div>}
+        under={ownBag ? (
+          <p className="text-sm text-fg-muted" data-testid="rescue-own-bag">
+            {t(words.own)}{" "}
+            <Link href="/producer/dashboard/rescue" className="text-primary font-semibold text-link">{t("offer_page.own_bag_link")}</Link>
+          </p>
+        ) : available ? (
+          <>
+            <RescueErrorLine errorKey={errorKey} />
+            <p className="text-sm text-fg-muted" data-testid="rescue-section-terms">
+              {cutoffPassed ? t("offer_page.pay_no_cancel") : t("offer_page.pay_cancel_until", { time: cancelUntil })}
+            </p>
+          </>
+        ) : (
+          <NotForReserving state={offer.state} tomorrow={tomorrow} said={said} />
+        )}
+        actions={[
+          !off && nav && <NavigateButton key="nav" look="action" links={nav} testId="rescue-ticket-nav" />,
+          available && offer.price_agorot > 0 && <SellerAction key="seller" load={() => loadBagSeller(offer.id)} testId="rescue-seller" />,
+        ]}
+      />
+      {available && buttonInView === false && (
+        <StickyRegistrationBar note={t("offer_page.bar_note", { price, until })}>
+          {button(t(words.barCta), "rescue-reserve-bar")}
+        </StickyRegistrationBar>
+      )}
+    </EntityTicket>
   );
 }
 
@@ -199,38 +239,23 @@ function NotForReserving({ state, tomorrow, said }) {
   );
 }
 
-/** Price, the worth (a range when the business gave one), and the stock. */
-function PriceRow({ offer, price, t }) {
+/** What it is worth beside what she pays: a range when the business gave one. */
+function Worth({ offer, t }) {
   const low = worthAgorot(offer);
+  if (low === null) return null;
   // An item has a real regular price: struck. A bag's worth is an estimate that
   // was never a price, so it is a line of words (MEH-4467).
-  const struck = low !== null && Boolean(offer.item_name);
-  const high = typeof offer.value_max_agorot === "number" && low !== null && offer.value_max_agorot > low ? offer.value_max_agorot : null;
+  const struck = Boolean(offer.item_name);
+  const high = typeof offer.value_max_agorot === "number" && offer.value_max_agorot > low ? offer.value_max_agorot : null;
   const [min, max] = rangePair(shekels(low), shekels(high));
   return (
-    <div className="flex flex-wrap items-start gap-3">
-      <div className="leading-tight">
-        <b className="block font-headline-display font-bold text-3xl text-text numeric" data-testid="rescue-offer-price">
-          {t("row.price", { price })}
-        </b>
-        {struck && (
-          <StruckPrice className="block text-sm numeric" testId="rescue-offer-worth">
-            {t("row.price", { price: shekels(low) })}
-          </StruckPrice>
-        )}
-        {low !== null && (
-          <span className={struck ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
-            {high === null
-              ? t(offer.item_name ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
-              : t("offer_page.worth_range", { min, max })}
-          </span>
-        )}
-      </div>
-      {offer.state === "available" && (
-        <span className="ms-auto text-xs font-bold text-gold-deep bg-gold-deep/10 rounded-full px-2.5 py-0.5 whitespace-nowrap" data-testid="rescue-offer-stock">
-          {t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}
-        </span>
-      )}
-    </div>
+    <>
+      {struck && <StruckPrice className="numeric" testId="rescue-offer-worth">{t("row.price", { price: shekels(low) })}</StruckPrice>}
+      <span className={struck ? "sr-only" : ""} data-testid="rescue-offer-worth-text">
+        {high === null
+          ? t(struck ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
+          : t("offer_page.worth_range", { min, max })}
+      </span>
+    </>
   );
 }

@@ -12,4 +12,3 @@ producers.catalog_empty.add_cta	4	button
 qr_card.cta	4	button
 region_only_pages.meta_description	339	seo-description
 region_pages.meta_description	345	seo-description
-rescue.section.cta	5	button

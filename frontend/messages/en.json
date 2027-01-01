@@ -1987,8 +1987,7 @@
         "open": "Open praise screenshot {n} of {count}"
       },
       "posts": {
-        "heading": "Updates from the business",
-        "more": "{count, plural, one {One more update} other {# more updates}}"
+        "heading": "Updates from the business"
       },
       "info": {
         "directions": "Directions",
@@ -2216,7 +2215,6 @@
     },
     "detail": {
       "eyebrow": "Recipe",
-      "by_label": "By",
       "prep_time_label": "Prep time:",
       "cook_time_label": "Cook time:",
       "servings_label": "Servings:",
@@ -2228,8 +2226,6 @@
       "ingredients_heading": "Ingredients",
       "instructions_heading": "Instructions",
       "related_products_heading": "Our products in this recipe",
-      "producer_cta_heading": "Everything in this recipe, from {name}",
-      "producer_cta_link": "Go to {name}'s page",
       "meta_title_not_found": "Recipe not found",
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
@@ -2344,7 +2340,6 @@
       "cancelled": "This group buy was cancelled.",
       "owner_page": "Go to {name}'s page",
       "fulfilled": "Group buy completed",
-      "by_producer": "by {name}",
       "unit_suffix": "/ {unit}",
       "discount_hint": "Save {discount}% at the group price",
       "progress_label": "{commits} of {min} participants",
@@ -2803,6 +2798,8 @@
     },
     "mini": {
       "default_label": "Location",
+      "navigate": "Directions",
+      "navigate_to": "Directions to {place}",
       "open_in_waze": "Waze",
       "open_in_google": "Google Maps",
       "open_in_waze_aria": "Open in Waze",
@@ -5748,7 +5745,6 @@
       "cancel_law": "Under the Consumer Protection Law you can cancel within 14 days of signing up or of the confirmation email, whichever is later, if at least seven days (two for some workshops) are left before the workshop, not counting Shabbat and holidays. The cancellation fee is up to 5% of the price or ₪100, whichever is lower. For the refund, contact the business.",
       "cancel_terms_link": "All the terms, including for seniors, people with disabilities and new immigrants",
       "whatsapp_message": "Hi, I'd like to register for \"{title}\"",
-      "host_label": "Host:",
       "free": "Free entry",
       "spots_left_few": "{n, plural, one {Last spot left} other {# spots left}}",
       "min_to_open": "{n, plural, one {Goes ahead with at least # sign-up} other {Goes ahead with at least # sign-ups}}",
@@ -12855,13 +12851,10 @@
     },
     "section": {
       "title": "Surprise bag",
-      "cta": "Reserve the bag · pay the business",
       "saving": "Save {pct}%",
       "pickup_today": "Pickup today {from}–{until}",
       "typical": "Usually: {items}",
       "allergens_title": "Allergens",
-      "cancel_until": "Free cancellation until {time}",
-      "no_cancel": "Please note: if you reserve now, you won't be able to cancel on the site",
       "cancelled": "Your reservation is cancelled, and the bag is back on the list.",
       "allergens_declared": "Contains: {list} · as declared by the business",
       "allergens_undeclared": "The business didn't list allergens. Ask before pickup.",
@@ -13087,6 +13080,9 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions: write to us."
     },
     "offer_page": {
+      "cta": "Reserve a bag",
+      "pay_cancel_until": "You pay the business. Free cancellation until {time}.",
+      "pay_no_cancel": "You pay the business. If you reserve now, you can't cancel on the site.",
       "more_from": "More to pick up today and tomorrow from {name}",
       "regular_price": "Regular price ₪{min}",
       "item_title": "About the item",
@@ -13118,7 +13114,6 @@
       "cancel_body": "Free cancellation until {time}. After that the reservation stands.",
       "cancel_passed": "If you reserve now, you won't be able to cancel on the site. The free-cancellation time has passed.",
       "no_show": "Can't make it? Cancel in advance. If you miss two pickups within 30 days, you can't reserve bags for up to 30 days.",
-      "business_link": "Go to {name}'s page",
       "state_sold_out": "This bag is sold out for today.",
       "state_cancelled": "The business cancelled today's bag.",
       "state_ended": "Reservations for this bag have closed for today.",
@@ -16083,5 +16078,13 @@
     "group": "List view",
     "two": "Two businesses in a row",
     "large": "One business in a row"
+  },
+  "ticket": {
+    "calendar": "Calendar",
+    "ask": "Ask",
+    "per_unit": "per {unit}",
+    "instead_of": "instead of {price}",
+    "until": "Until {date}",
+    "join": "Join"
   }
 }

@@ -215,6 +215,7 @@ duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
 duplicate	2	להסיר
+duplicate	2	להצטרפות
 duplicate	2	להרשמה
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
@@ -224,6 +225,7 @@ duplicate	2	ליצירת קשר:
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
+duplicate	2	לעמוד של {name}
 duplicate	2	לעמוד של בית העסק
 duplicate	2	לפחות {min} תווים
 duplicate	2	לפי המערכת שבחרתם
@@ -237,7 +239,6 @@ duplicate	2	מאושרת
 duplicate	2	מאפיית המחמצת
 duplicate	2	מאפים
 duplicate	2	מארגן: {name}
-duplicate	2	מאת {name}
 duplicate	2	מדיניות הפרטיות
 duplicate	2	מדיניות פרטיות
 duplicate	2	מדריכים לבתי עסק
@@ -318,7 +319,6 @@ duplicate	2	ספיר שנפ.
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שאישרנו אותו.
 duplicate	2	סרטון
 duplicate	2	עגלה
-duplicate	2	עד {date}
 duplicate	2	עדכון
 duplicate	2	עדכון אחרון: {date}
 duplicate	2	עדכונים בוואטסאפ
@@ -497,6 +497,7 @@ duplicate	3	ניתוק
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
 duplicate	3	סל הפתעה
+duplicate	3	עד {date}
 duplicate	3	עזרה אם נתקעתם
 duplicate	3	ערים
 duplicate	3	פחות
@@ -546,7 +547,6 @@ duplicate	4	לכל הנתונים
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	למשלוחים
-duplicate	4	לעמוד של {name}
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.

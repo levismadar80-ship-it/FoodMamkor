@@ -104,7 +104,7 @@ describe("the group buy's page", () => {
     [12, 4.6, "group-buy-rating"],
   ])("%i reviews beside the business's name", async (reviews_count, avg_rating, testId) => {
     await open({ reviews_count, avg_rating });
-    const row = screen.getByTestId("group-buy-producer-link");
+    const row = screen.getByTestId("group-buy-business");
     for (const id of ["group-buy-review-count", "group-buy-rating"]) {
       expect(Boolean(within(row).queryByTestId(id)), id).toBe(id === testId);
     }
