@@ -12,6 +12,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, UNMARKED_ORDERS_COUNT, comparisonRows, pricingCopyKey } from "@/lib/pricing";
 import { comingPricesToday, launchEndToday, pricingCopyValuesToday } from "@/lib/pricing-today";
+import { BAG_ONLY_ITEMS, FEE_ITEMS, NOTES } from "@/lib/pricing-md";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import PageTitle from "@/components/ui/PageTitle";
@@ -49,21 +50,6 @@ export async function generateMetadata({ params }) {
 
 const CARD = "rounded-lg border border-border bg-surface-card p-5 sm:p-6";
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
-const FEE_ITEMS = [
-  "fee_item_booking",
-  "fee_item_group",
-  "fee_item_order", // MEH-4320: a product order handed over is counted
-  "fee_item_bag",
-  "fee_item_free",
-];
-// MEH-3219 (B16): while rescue bags are off (production's default) the price
-// list does not price a tool the business cannot see.
-const BAG_ONLY_ITEMS = ["fee_item_bag"];
-// The questions a business asks about being charged, each a closed row
-// (Sapir 23/12: keep the detail one tap away). What a business must know
-// before choosing (price, percent, the month's threshold) is never in a row.
-// Same order as NOTES in lib/pricing-md.js, which has the same rows around it.
-const NOTES = ["notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /** @param {{ items: string[] }} props */
 function CheckList({ items }) {

@@ -19,10 +19,15 @@ import { SITE_URL } from "@/lib/env";
 // What a business pays, by time: the three steps at the top of the page.
 const STEPS = ["launch", "step2", "step3"];
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
-const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_order", "fee_item_bag", "fee_item_free"];
-const BAG_ONLY_ITEMS = ["fee_item_bag"];
-// Same order as the NOTES list on the page.
-const NOTES = ["notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
+export const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_order", "fee_item_bag", "fee_item_free"];
+// MEH-3219 (B16): while rescue bags are off (production's default) the price
+// list does not price a tool the business cannot see.
+export const BAG_ONLY_ITEMS = ["fee_item_bag"];
+// The questions a business asks about being charged, each a closed row
+// (Sapir 23/12: keep the detail one tap away). What a business must know
+// before choosing (price, percent, the month's threshold) is never in a row.
+// The page and this file read the same list.
+export const NOTES = ["notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /**
  * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`

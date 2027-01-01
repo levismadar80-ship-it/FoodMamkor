@@ -273,20 +273,25 @@ export const readList = (text) => text.split("\n").filter((l) => l && !l.startsW
   return { kind, key, count: Number(count), reason: reason.trim() };
 });
 
+/**
+ * Rewrites a list of known finds: gone rows go, a new or grown one has no reason yet.
+ * @param {string} file @param {{ kind: string, key: string, count: number }[]} found
+ */
+export function writeList(file, found) {
+  const text = readFileSync(file, "utf8");
+  const old = new Map(readList(text).map((r) => [`${r.kind}\t${r.key}`, r]));
+  const head = text.split("\n").filter((l) => l.startsWith("#"));
+  const rows = found.map((t) => {
+    const before = old.get(`${t.kind}\t${t.key}`);
+    return [t.kind, t.key, t.count, before && t.count <= before.count ? before.reason : ""].join("\t");
+  });
+  writeFileSync(file, `${[...head, ...rows].join("\n")}\n`);
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const twins = findTwins(readSite());
-  if (process.argv.includes("--write")) {
-    const text = readFileSync(LIST, "utf8");
-    const old = new Map(readList(text).map((r) => [`${r.kind}\t${r.key}`, r]));
-    const head = text.split("\n").filter((l) => l.startsWith("#"));
-    const rows = twins.map((t) => {
-      const before = old.get(`${t.kind}\t${t.key}`);
-      return [t.kind, t.key, t.count, before && t.count <= before.count ? before.reason : ""].join("\t");
-    });
-    writeFileSync(LIST, `${[...head, ...rows].join("\n")}\n`);
-  } else {
-    for (const t of twins) console.log(`${t.kind}  ${t.key}  ${t.count}\n    ${t.where.join("\n    ")}`);
-  }
+  if (process.argv.includes("--write")) writeList(LIST, twins);
+  else for (const t of twins) console.log(`${t.kind}  ${t.key}  ${t.count}\n    ${t.where.join("\n    ")}`);
   for (const kind of ["block", "look", "heading"]) console.log(kind, twins.filter((t) => t.kind === kind).length);
 }

@@ -14,7 +14,7 @@
  */
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { badgesByEvidence } from "@/lib/badges";
+import { SEASON_BADGES, badgesByEvidence } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
@@ -37,8 +37,6 @@ const GROUP_LINKS = {
 // it, under it on a phone.
 const LIST_CLASS = "divide-y divide-border rounded-lg border border-border bg-surface-card px-4 sm:px-6";
 const ITEM_CLASS = "grid gap-x-6 gap-y-1.5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:[&>*:not(:first-child)]:col-start-2";
-// The four «בעונה» badges say the same thing for four products: one row.
-const SEASON = ["in_season_oil", "in_season_honey", "in_season_fruit", "in_season_veg"];
 const ITEM_TEXT_CLASS = "text-base leading-[1.7] text-text/85";
 
 // MEH-3667: the three badges /about used to explain in full cards keep that
@@ -160,8 +158,8 @@ export default function BadgesExplainer() {
 
         {groups.map(({ evidence, badges: all }) => {
           const href = GROUP_LINKS[evidence];
-          const season = all.filter((b) => SEASON.includes(b.key));
-          const badges = all.filter((b) => !SEASON.includes(b.key));
+          const season = all.filter((b) => SEASON_BADGES.includes(b.key));
+          const badges = all.filter((b) => !SEASON_BADGES.includes(b.key));
           return (
             <section
               key={evidence}
