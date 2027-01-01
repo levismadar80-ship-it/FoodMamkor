@@ -710,35 +710,48 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   // The sign-up screens already own these words.
   const tp = useTranslations("auth.register.consumer.terms");
   const tDeal = useTranslations("directory.not_a_party");
+  const deal = (
+    <>
+      {producer?.name ? tDeal("named", { name: producer.name }) : tDeal("unnamed")}
+      {!manual && <>{" "}<span data-testid="order-sheet-site-terms">{t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary text-link">{chunks}</Link> })}</span></>}
+    </>
+  );
   return (
     <div className="mt-4 space-y-1 text-xs text-fg-muted" data-testid="order-sheet-disclosures">
-      {terms && <p data-testid="order-sheet-terms">{terms}</p>}
-      {/* Baymard 20/12: the return policy is said before sending. Fresh food is
-          outside the right to cancel a distance sale (perishable goods), so the
-          line says that. Where to turn when something arrives wrong is with
-          the seller's details. */}
-      {/* An owner adding an order by hand is not the buyer: no returns line for her. */}
-      {/* MEH-4467: the terms she orders under, in the same lines: a link alone on
-          a row would be too small to press. Who gives the receipt is behind «פרטי המוכר». */}
-      {!manual && (
+      {/* MEH-4821 (Sapir 1/1/2027: too much text, nothing understood): in view is
+          what she decides by: until when she can cancel, that fresh food is not
+          returned, and who sells. The rest is one tap away, under a label that
+          names it. Not for an owner adding an order by hand: she is not the buyer. */}
+      {(terms || !manual) && (
         <p>
-          <span data-testid="order-sheet-refund">{t("refund_line")}</span>{" "}
-          <span data-testid="order-sheet-site-terms">
-            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary text-link">{chunks}</Link> })}
-          </span>
+          {terms && <span data-testid="order-sheet-terms">{terms}</span>}{" "}
+          {!manual && <span data-testid="order-sheet-fresh">{t("fresh_line")}</span>}
         </p>
       )}
-      {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
-      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The street address on the shop stays private (MEH-829): the city, and an address
-          only if the owner typed one for these details (MEH-4467). MEH-4008: behind
-          «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
-          number, so a buyer's page asks for it only on that tap. The owner's own screens
-          have it in the menu, empty until she types one (MEH-3763). */}
-      <SellerDetails key={menu.producer_id} intro={producer?.name ? tDeal("named", { name: producer.name }) : tDeal("unnamed")} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} address={menu.seller_address} load={loadSeller}>
-        {/* Beside the seller she turns to (MEH-4821: too much text at the end). */}
-        {!manual && <p data-testid="order-sheet-wrong-item">{t("wrong_item_line")}</p>}
+          only if the owner typed one for these details (MEH-4467). «Not a party» stays in
+          view (MEH-4008). MEH-4467: the number can be her ID number, so a buyer's page asks
+          for it only on that tap. The owner's own screens have it in the menu, empty until
+          she types one (MEH-3763). */}
+      <SellerDetails
+        key={menu.producer_id}
+        intro={deal}
+        label={manual ? undefined : t("fine_print")}
+        name={producer?.name ?? ""}
+        number={menu.business_id_number}
+        city={producer?.city}
+        address={menu.seller_address}
+        load={loadSeller}
+        lead={manual ? null : (
+          <>
+            <p data-testid="order-sheet-refund">{t("refund_line")}</p>
+            <p data-testid="order-sheet-wrong-item">{t("wrong_item_line")}</p>
+            {/* MEH-4232: whoever hands the order over may be someone else; the line says so. */}
+            <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />
+          </>
+        )}
+      >
         {!manual && <p data-testid="order-sheet-receipt">{t("receipt_line")}</p>}
       </SellerDetails>
     </div>

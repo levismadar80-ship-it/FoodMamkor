@@ -32,13 +32,15 @@ import { useCityLabel } from "@/lib/place-names-context";
 /** @typedef {{ name: string, number?: string | null, city?: string | null, address?: string | null }} Seller */
 
 /**
- * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, children?: import("react").ReactNode }} props
+ * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, label?: string, lead?: import("react").ReactNode, children?: import("react").ReactNode }} props
  *   number: empty → «עוד לא הוזן» (the owner's own order screens only).
  *   load: reads the details on the first opening. A number missing there is
  *   simply left out: the shopper is told only what we know.
+ *   label: the words of the toggle, when more than the seller is behind it.
+ *   lead: what stands first behind the toggle, above the seller.
  *   intro: the sentence before the link; `null` when it already stands nearby.
  */
-export default function SellerDetails({ name = "", number, city, address, load = null, intro, className, testId = "order-sheet-seller", children = null }) {
+export default function SellerDetails({ name = "", number, city, address, load = null, intro, className, testId = "order-sheet-seller", label, lead = null, children = null }) {
   const t = useTranslations("directory.seller");
   const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
@@ -75,13 +77,14 @@ export default function SellerDetails({ name = "", number, city, address, load =
       {sentence ? <p>{sentence}</p> : null}
       <ShowMore
         size="inline"
-        label={t("link")}
+        label={label ?? t("link")}
         expanded={open}
         onClick={toggle}
         aria-controls={panelId}
         data-testid={`${testId}-toggle`}
       />
       <div id={panelId} hidden={!open} className="mt-1 space-y-1" data-testid={`${testId}-details`}>
+        {lead}
         {panel}
         {children}
       </div>
