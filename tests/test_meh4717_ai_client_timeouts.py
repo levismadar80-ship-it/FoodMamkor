@@ -13,6 +13,7 @@ import pytest
 from starlette.requests import Request
 
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import ai_budget, ai_client, ai_text, menu_reader
 
@@ -88,7 +89,7 @@ def _request():
 
 
 def _chat(monkeypatch, client, messages):
-    monkeypatch.setattr(chat, "_get_client", lambda: client)
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: client)
     monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     monkeypatch.setattr(ai_budget, "allow", lambda tier: True)

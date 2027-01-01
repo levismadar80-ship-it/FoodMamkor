@@ -16,7 +16,7 @@ from decimal import Decimal
 
 from app.models import Product
 from app.models.admin_ops import AdminAuditLog
-from app.routers.upload import MAX_FILE_SIZE
+from app.services.image_upload import MAX_FILE_SIZE
 from tests.conftest import auth_header, make_producer, make_user
 from app.api_errors import detail_text
 

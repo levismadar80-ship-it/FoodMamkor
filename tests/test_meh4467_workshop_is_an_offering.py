@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.routers.chat import SYSTEM_PROMPT
+from app.services.chat_shared import SYSTEM_PROMPT
 from app.services import (
     admin_producer_emails,
     experience_notifications,

@@ -16,6 +16,7 @@ from datetime import timedelta
 from conftest import make_producer
 from app.models import Product, ProducerLocation
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import chat_business_context as ctx
 from app.utils.clock import ISRAEL_TZ, israel_today
@@ -287,7 +288,7 @@ def _stub_client(monkeypatch):
                     content=[SimpleNamespace(type="text", text="תשובה")]
                 )
 
-    monkeypatch.setattr(chat, "_get_client", lambda: _Client())
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls
@@ -317,7 +318,7 @@ def test_a_question_naming_no_business_changes_nothing(db, monkeypatch):
     _business(db)
     calls = _stub_client(monkeypatch)
     _ask(db, "איך נרשמים?")
-    assert [b["text"] for b in calls[0]["system"]] == [chat._base_system_prompt()]
+    assert [b["text"] for b in calls[0]["system"]] == [chat_shared._base_system_prompt()]
 
 
 def test_the_connection_is_released_before_the_model_is_called(db, monkeypatch):
@@ -342,8 +343,8 @@ def test_a_failing_lookup_never_breaks_the_chat(db, monkeypatch):
 
 
 def test_no_key_is_still_the_offline_reply(db, monkeypatch):
-    monkeypatch.setattr(chat, "_get_client", lambda: None)
-    assert _ask(db, "מאפיית הדגמה?").reply == chat.OFFLINE_REPLY
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: None)
+    assert _ask(db, "מאפיית הדגמה?").reply == chat_shared.OFFLINE_REPLY
 
 
 def test_meh3505_every_product_reaches_the_chat_not_the_first_60(db):

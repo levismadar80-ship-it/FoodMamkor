@@ -8,7 +8,7 @@ Purpose:  Owner MCP tools for what customers say and how the page is doing:
 Touches:  producer_reviews.reply, only through the dashboard's own path
           (routers/reviews.apply_review_reply: the AI check, the reviewer's
           email on a first reply) · the owner tools' shared write budget ·
-          reads routers/producer_me_analytics.producer_analytics.
+          reads services/business_analytics.business_analytics.
 Does NOT: hide or delete a review (only the admin can), name a reviewer,
           or return the pickup-host emails the dashboard's numbers carry.
 Related:  services/mcp_owner_page_writes.py (preview, token, budget) ·
@@ -21,20 +21,27 @@ from __future__ import annotations
 from typing import Any, Callable
 from uuid import UUID
 
-from sqlalchemy.orm import Session
-
 from app.models import ProducerReview
-from app.routers.producer_me_analytics import producer_analytics
-from app.services.review_public_writes import apply_review_reply
 from app.schemas.reviews import ReviewReplyUpdate
+from app.services.business_analytics import business_analytics
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
-from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
-from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
-from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
-from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
+from app.services.mcp_owner_page_writes import (
+    _CONFIRM,
+    _WRITE,
+    _apply,
+    _confirm_flag,
+    _known_page_args,
+    _page_preview,
+    _page_token_ok,
+    _page_validated,
+    _require_write,
+    _stale,
+)
+from app.services.review_public_writes import apply_review_reply
+from sqlalchemy.orm import Session
 
 _REVIEWS_URL = "producer/dashboard/reviews"
 _STATS_URL = "producer/dashboard/insights"
@@ -164,7 +171,7 @@ def tool_get_my_stats(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if arguments:
         raise ToolInputError("get_my_stats takes no arguments")
     _require(ctx, "business:read")
-    numbers = producer_analytics(user=ctx.session.user, db=ctx.db)
+    numbers = business_analytics(user=ctx.session.user, db=ctx.db)
     out: dict[str, Any] = {}
     for key in _WINDOWED:
         window = numbers[key]

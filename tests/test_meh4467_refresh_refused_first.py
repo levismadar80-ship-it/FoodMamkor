@@ -12,6 +12,7 @@ from app.auth import REFRESH_COOKIE
 from app.db_bulkhead import DbBulkheadMiddleware
 from app.main import app
 from app.routers import auth as auth_router
+from app.services import login_session
 from tests.conftest import make_user
 
 PASSWORD = secrets.token_urlsafe(12)
@@ -31,13 +32,13 @@ def cookies(client, db):
 def renewals(monkeypatch):
     """Counts how many times a session was really renewed."""
     done = []
-    real = auth_router.issue_session
+    real = login_session.issue_session
 
     def counted(*args, **kwargs):
         done.append(1)
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(auth_router, "issue_session", counted)
+    monkeypatch.setattr(login_session, "issue_session", counted)
     return done
 
 

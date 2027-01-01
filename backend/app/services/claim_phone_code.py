@@ -19,14 +19,13 @@ History:  MEH-4370 (creation; the dashboard's send and confirm bodies moved
 from datetime import timedelta
 
 import structlog
-from fastapi import HTTPException
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
 from app.models import Producer
 from app.models.models import PhoneOtpToken
 from app.services import one_time_secret
 from app.utils.clock import utc_now
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger(__name__)
 
@@ -76,10 +75,7 @@ def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> bo
     caller logs that its own way. Also the dashboard's send (MEH-4370 moved
     it here so the two flows share one body, clone-ratchet)."""
     # Imported here: the router imports this module (a cycle at import time).
-    from app.routers.producer_me_review import (
-        _otp_test_code_for,
-        _send_whatsapp_otp,
-    )
+    from app.services.phone_code_send import _otp_test_code_for, _send_whatsapp_otp
 
     phone = str(producer.phone)
     test_code = _otp_test_code_for(phone)
@@ -115,7 +111,7 @@ def spend_claim_code(db: Session, producer: Producer, code: str) -> bool:
     and is committed, so the cap holds across requests. Also the dashboard's
     confirm (producer_me_review.confirm_phone_otp, whose comment explains the
     lock and the conditional claim)."""
-    from app.routers.producer_me_review import OTP_MAX_ATTEMPTS
+    from app.services.phone_code_send import OTP_MAX_ATTEMPTS
 
     token = (
         db.query(PhoneOtpToken)

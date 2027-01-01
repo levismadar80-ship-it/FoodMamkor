@@ -37,23 +37,10 @@ import uuid
 from contextlib import contextmanager
 from typing import Any, Callable, Iterable, Iterator
 
-from fastapi import BackgroundTasks, HTTPException
-from limits import parse as parse_limit
-from sqlalchemy import event
-from sqlalchemy.orm import Session
-
 from app.models import Producer
 from app.models.admin_ops import OutreachLead
 from app.models.share_links import ShareLink
 from app.rate_limit import limiter
-from app.routers.admin_outreach import create_lead, mint_prefill_token, update_lead
-from app.services.outreach_leads import (
-    PREFILL_TTL_DAYS,
-    VALID_STATUSES,
-    existing_lead,
-    lead_values,
-)
-from app.services.business_owner import has_owner
 from app.schemas.producer import ProducerAdminCreate, ProducerAdminUpdate
 from app.schemas.recipes_outreach import OutreachLeadCreate, OutreachLeadUpdate
 from app.services import admin_audit
@@ -63,6 +50,7 @@ from app.services.admin_producer_writes import (
     admin_create_producer_row,
     admin_update_producer_row,
 )
+from app.services.business_owner import has_owner
 from app.services.leads_sync import _iso
 from app.services.mcp_confirm_token import dry_run
 from app.services.mcp_directory import ToolInputError, site_url
@@ -74,8 +62,21 @@ from app.services.mcp_owner_page_writes import (
     _run_after_commit,
     _version,
 )
+from app.services.outreach_leads import (
+    PREFILL_TTL_DAYS,
+    VALID_STATUSES,
+    add_lead,
+    change_lead,
+    existing_lead,
+    lead_values,
+    new_prefill_token,
+)
 from app.services.page_contradictions import admin_warning, page_contradictions
 from app.utils.clock import israel_iso, utc_now
+from fastapi import BackgroundTasks, HTTPException
+from limits import parse as parse_limit
+from sqlalchemy import event
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
@@ -525,7 +526,7 @@ def admin_create_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         token,
         tool,
         ("lead", None),
-        lambda _tasks: create_lead(data=data, _=ctx.session.user, db=ctx.db),
+        lambda _tasks: add_lead(data=data, db=ctx.db),
         created=OutreachLead,
     )
     return {"applied": True, "lead": _lead_view(lead)}
@@ -595,9 +596,7 @@ def admin_update_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         token,
         tool,
         ("lead", lead_id),
-        lambda _tasks: update_lead(
-            lead_id=lead_id, data=data, _=ctx.session.user, db=ctx.db
-        ),
+        lambda _tasks: change_lead(lead_id=lead_id, data=data, db=ctx.db),
     )
     return {"applied": True, "lead": _lead_view(saved)}
 
@@ -633,9 +632,7 @@ def admin_create_prefill_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         token,
         tool,
         ("lead", lead_id),
-        lambda _tasks: mint_prefill_token(
-            lead_id=lead_id, _=ctx.session.user, db=ctx.db
-        ),
+        lambda _tasks: new_prefill_token(lead_id=lead_id, db=ctx.db),
     )
     expires = saved.prefill_token_expires_at
     return {

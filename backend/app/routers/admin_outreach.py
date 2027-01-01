@@ -10,14 +10,9 @@ later it would be a single new POST endpoint here.
 """
 
 from typing import Any
-import secrets
-from datetime import timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import func
-from sqlalchemy.orm import Session
-
+from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -33,18 +28,20 @@ from app.services.email import send_email
 from app.services.listing_delivery_filters import (
     city_contains,
 )
-from app.utils.clock import utc_now
-from app.api_errors import api_error_detail
-from app.services.signup_race import canonical_email
 from app.services.outreach_leads import (
-    PREFILL_TTL_DAYS,
     SELF_REQUEST_SOURCE,
     THANKABLE_STATUS,
     VALID_STATUSES,
     _with_matching_pages,
-    existing_lead,
-    lead_values,
+    add_lead,
+    change_lead,
+    new_prefill_token,
 )
+from app.services.signup_race import canonical_email
+from app.utils.clock import utc_now
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/admin/outreach", tags=["admin"])
 
@@ -106,22 +103,7 @@ def create_lead(
     """Create a lead. Soft-unique on (lower(name), town) — returns
     409 with the existing lead's id when a duplicate is detected so the
     admin can navigate to it instead of creating a near-duplicate."""
-    existing = existing_lead(db, data.name, data.city)
-    if existing:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "error": "duplicate_lead",
-                "existing_id": str(existing.id),
-                "message": "ליד עם שם + עיר זה כבר קיים",
-            },
-        )
-
-    lead = OutreachLead(**lead_values(data), source="manual", status="new")
-    db.add(lead)
-    db.commit()
-    db.refresh(lead)
-    return lead
+    return add_lead(data=data, db=db)
 
 
 @router.patch("/{lead_id}", response_model=OutreachLeadOut)
@@ -131,30 +113,7 @@ def update_lead(
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OutreachLeadOut | OutreachLead:
-    lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
-    if not lead:
-        raise HTTPException(
-            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
-        )
-
-    if data.status is not None:
-        if data.status not in VALID_STATUSES:
-            raise HTTPException(
-                status_code=400,
-                detail=api_error_detail("lead_status_invalid", "סטטוס לא תקין"),
-            )
-
-    payload = data.model_dump(exclude_unset=True)
-    # MEH-2638: stamp the move itself, not the edit. Setting the same status
-    # again, or editing a phone, leaves the 180-day suggester clock alone.
-    if payload.get("status") is not None and payload["status"] != lead.status:
-        lead.status_changed_at = utc_now()  # type: ignore[assignment]
-    for field, value in payload.items():
-        setattr(lead, field, value)
-
-    db.commit()
-    db.refresh(lead)
-    return lead
+    return change_lead(lead_id=lead_id, data=data, db=db)
 
 
 @router.delete("/{lead_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -181,18 +140,7 @@ def mint_prefill_token(
 ) -> OutreachLeadOut | OutreachLead:
     """Generate (or rotate) the prefill token for a lead. Returns the
     full lead so the admin UI can read `prefill_token` directly."""
-    lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
-    if not lead:
-        raise HTTPException(
-            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
-        )
-
-    # secrets.token_urlsafe(32) → ~43 chars URL-safe base64.
-    lead.prefill_token = secrets.token_urlsafe(32)  # type: ignore[assignment]
-    lead.prefill_token_expires_at = utc_now() + timedelta(days=PREFILL_TTL_DAYS)  # type: ignore[assignment]
-    db.commit()
-    db.refresh(lead)
-    return lead
+    return new_prefill_token(lead_id=lead_id, db=db)
 
 
 # --- MEH-2633: thank the community suggester ---

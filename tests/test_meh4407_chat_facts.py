@@ -13,6 +13,7 @@ import pytest
 from app.limits import BUSINESS_DESCRIPTION_MAX
 from app.models.rescue import RESCUE_MAX_QTY_PER_ORDER
 from app.routers import chat
+from app.services import chat_shared
 from app.services import onboarding_followup, owner_assistant, retention_purge
 from app.services import submission_gate as gate
 
@@ -33,7 +34,7 @@ REVIEW_WORDS = {
 def answer(heading: str) -> str:
     """One paragraph of the prompt, from its heading to the next blank line."""
     match = re.search(
-        re.escape(heading) + r"(.*?)(?:\n\n|\n- \*\*|\Z)", chat.SYSTEM_PROMPT, re.S
+        re.escape(heading) + r"(.*?)(?:\n\n|\n- \*\*|\Z)", chat_shared.SYSTEM_PROMPT, re.S
     )
     assert match, f"no paragraph «{heading}» in the chat prompt"
     return match.group(1)
@@ -63,7 +64,7 @@ def test_owner_assistant_explains_every_requirement() -> None:
 def test_bag_limit_is_the_enforced_one() -> None:
     assert (
         f"עד {WORDS[RESCUE_MAX_QTY_PER_ORDER]} מאותה הצעה"
-        in chat.RESCUE_KNOWLEDGE_TEMPLATE
+        in chat_shared.RESCUE_KNOWLEDGE_TEMPLATE
     )
 
 

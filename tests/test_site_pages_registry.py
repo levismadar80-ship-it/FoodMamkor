@@ -16,6 +16,7 @@ from pathlib import Path
 
 from app import site_pages
 from app.routers import chat
+from app.services import chat_shared
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
@@ -89,12 +90,12 @@ def test_every_page_has_a_link_label_in_both_locales() -> None:
 
 def test_prompt_writes_pages_as_paths_not_names() -> None:
     # «בעמוד «מחירון»» gave the visitor a name with no link (20/11).
-    by_name = re.findall(r"(?:עמוד|דף)\s+[«\"][^»\"]+[»\"]", chat.SYSTEM_PROMPT)
+    by_name = re.findall(r"(?:עמוד|דף)\s+[«\"][^»\"]+[»\"]", chat_shared.SYSTEM_PROMPT)
     assert by_name == []
 
 
 def test_prompt_paths_are_all_on_the_list() -> None:
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     paths = set(
         re.findall(r"(?<![A-Za-z0-9/:.])/[a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)*", prompt)
     )
@@ -105,7 +106,7 @@ def test_prompt_paths_are_all_on_the_list() -> None:
 def test_prompt_does_not_promise_no_commission() -> None:
     # ADR-042: paid bookings through the site's tools carry a commission after
     # the launch period. The model read «התשלום עובר ביניהם בלבד» as "no fee".
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     for token in ("בלי עמל", "ללא עמל", "התשלום עובר ביניהם בלבד"):
         assert token not in prompt, token
     assert "אל תגידי שאין עמלה" in prompt
@@ -118,7 +119,7 @@ def test_business_tools_come_from_the_registry() -> None:
             encoding="utf-8"
         )
     )
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     labels = [i["label"] for g in data["groups"] for i in g["items"] if "flag" not in i]
     assert len(labels) > 40
     missing = [label for label in labels if label not in prompt]

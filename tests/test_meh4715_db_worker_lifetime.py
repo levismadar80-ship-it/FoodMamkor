@@ -361,6 +361,7 @@ def test_admin_product_cleanup_rechecks_shared_image_and_drains_on_cancel(
 
     from app import cloudinary_utils
     from app.routers import upload
+    from app.services import image_upload
 
     async def scenario():
         loop = asyncio.get_running_loop()
@@ -409,8 +410,8 @@ def test_admin_product_cleanup_rechecks_shared_image_and_drains_on_cancel(
                 cleanup_done.set()
             return True
 
-        monkeypatch.setattr(upload, "read_validated_image", _synthetic_image_bytes)
-        monkeypatch.setattr(upload, "_upload_to_own_folder", _synthetic_store_image)
+        monkeypatch.setattr(image_upload, "read_validated_image", _synthetic_image_bytes)
+        monkeypatch.setattr(image_upload, "_upload_to_own_folder", _synthetic_store_image)
         monkeypatch.setattr(cloudinary_utils, "destroy_image", check_shared_reference)
 
         async def request():

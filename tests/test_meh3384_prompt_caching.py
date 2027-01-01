@@ -12,6 +12,7 @@ import logging
 from types import SimpleNamespace
 
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import chat_intent_router as router
 from starlette.requests import Request
@@ -50,7 +51,7 @@ def _client(calls, usage=None):
 
 def _chat(monkeypatch, live, usage=None):
     calls: list[dict] = []
-    monkeypatch.setattr(chat, "_get_client", lambda: _client(calls, usage))
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _client(calls, usage))
     monkeypatch.setattr(
         chat, "_live_data_context", lambda *a, **k: live and chat._LiveData(live, {})
     )
@@ -63,14 +64,14 @@ def _chat(monkeypatch, live, usage=None):
 def test_freeform_turn_sends_one_cached_block(monkeypatch):
     system = _chat(monkeypatch, live=None)
     assert isinstance(system, list) and len(system) == 1
-    assert system[0]["text"] == chat._base_system_prompt()
+    assert system[0]["text"] == chat_shared._base_system_prompt()
     assert system[0]["cache_control"] == {"type": "ephemeral"}
 
 
 def test_live_data_goes_after_the_breakpoint_uncached(monkeypatch):
     live = "<live_data>\n{}\n</live_data>"
     system = _chat(monkeypatch, live=live)
-    assert [b["text"] for b in system] == [chat._base_system_prompt(), live]
+    assert [b["text"] for b in system] == [chat_shared._base_system_prompt(), live]
     assert system[0]["cache_control"] == {"type": "ephemeral"}
     # The live block changes per question: a breakpoint on it (or the live
     # text inside the cached block) would make every db_query turn a miss.

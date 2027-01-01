@@ -28,6 +28,11 @@ ROUTERS, SERVICES = Path("backend/app/routers"), Path("backend/app/services")
 Def = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
 
+def rows(text: str) -> list[str]:
+    """Lines as `ast` counts them: str.splitlines() also cuts inside a text that holds a form feed or U+2028."""
+    return text.removesuffix("\n").split("\n")
+
+
 def bound(node: ast.stmt) -> list[str]:
     if isinstance(node, Def):
         return [node.name]
@@ -80,7 +85,7 @@ def after_imports(tree: ast.Module) -> int:
 
 def split_service_file(src: Path, dst: Path, wanted: list[str], purpose: str) -> tuple[set[str], set[str], set[str]]:
     text = src.read_text(encoding="utf-8")
-    lines, tree = text.splitlines(), ast.parse(text)
+    lines, tree = rows(text), ast.parse(text)
     home = {n: node for node in tree.body if not isinstance(node, (ast.Import, ast.ImportFrom)) for n in bound(node)}
     move, todo = set(), list(wanted)
     while todo:
@@ -109,7 +114,7 @@ def split_service_file(src: Path, dst: Path, wanted: list[str], purpose: str) ->
         have = {n for node in otree.body for n in bound(node)}
         if have & move:
             sys.exit(f"move-to-service: {dst} already has {sorted(have & move)}.")
-        olines, at = old.splitlines(), after_imports(otree)
+        olines, at = rows(old), after_imports(otree)
         olines[at:at] = import_lines(tree, needs - have)
         body = "\n".join(olines).rstrip()
     else:
@@ -133,7 +138,7 @@ def follow(path: Path, src: str, dst: str, move: set[str], only_there: set[str],
     text = path.read_text(encoding="utf-8")
     if src not in text:
         return False
-    tree, lines, edits, aliases = ast.parse(text), text.splitlines(), [], {}
+    tree, lines, edits, aliases = ast.parse(text), rows(text), [], {}
     for node in ast.walk(tree):
         if not isinstance(node, ast.ImportFrom):
             continue

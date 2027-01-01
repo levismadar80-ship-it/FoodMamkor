@@ -41,20 +41,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 import structlog
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    HTTPException,
-    Request,
-    Response,
-)
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
 from app.auth import (
-    account_under_lock,
     _EMAIL_UNVERIFIED_DETAIL,
+    account_under_lock,
     require_verified_email,
     signed_in_at,
 )
@@ -62,13 +52,32 @@ from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
+from app.schemas.owner_invite_existing import (
+    OwnerInviteExistingAccept,
+    OwnerInviteExistingCodeRequest,
+)
+from app.schemas.schemas import Token
+from app.services import billing_track, indexnow
+from app.services.account_guards import is_super_admin
 from app.services.admin_producer_emails import (  # moved out of routers.admin (MEH-3267)
     _producer_approved_body,
     _producer_approved_html,
 )
-from app.services.account_guards import is_super_admin
-from app.routers.auth import issue_session
-from app.routers.producer_owner_invite import (
+from app.services.auth_emails import send_owner_invite_code_email
+from app.services.auth_notifications import (
+    notify_admin_owner_invite_accepted,
+    notify_admin_shop_connected,
+)
+from app.services.booking_still_true import cause_ref
+from app.services.business_owner import has_owner
+from app.services.email import send_email
+from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
+from app.services.login_session import issue_session
+from app.services.owner_invite_google import (  # MEH-3675
+    fresh_google_signin_matches,
+    lock_invite_row,
+)
+from app.services.owner_invite_link import (
     _ALREADY_OWNED,
     _LINK_INVALID,
     _LIVE_STATUS,
@@ -79,28 +88,18 @@ from app.routers.producer_owner_invite import (
     _mint_code,
     _verify_email_code,
 )
-from app.schemas.owner_invite_existing import (
-    OwnerInviteExistingAccept,
-    OwnerInviteExistingCodeRequest,
-)
-from app.schemas.schemas import Token
-from app.services import billing_track, indexnow
-from app.services.auth_emails import send_owner_invite_code_email
-from app.services.auth_notifications import (
-    notify_admin_owner_invite_accepted,
-    notify_admin_shop_connected,
-)
-from app.services.booking_still_true import cause_ref
-from app.services.business_owner import has_owner
-from app.services.email import send_email
-from app.services.owner_invite_google import (  # MEH-3675
-    fresh_google_signin_matches,
-    lock_invite_row,
-)
-from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
 from app.services.social_post_queue import queue_social_post_after_commit
 from app.services.staff_membership import end_staff_membership
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+)
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger(__name__)
 

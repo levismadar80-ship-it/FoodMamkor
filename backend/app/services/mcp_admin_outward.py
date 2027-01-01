@@ -35,23 +35,22 @@ import uuid
 from datetime import datetime
 from typing import Any, Callable, cast
 
+from app.models import Producer, User
+from app.models.admin_ops import OutreachLead
+from app.schemas.schemas import EMAIL_MAX_LENGTH
+from app.services.business_owner import has_owner
+from app.services.invite_gate import GAP_PHOTO, GAP_RECEIVING, content_gaps
+from app.services.leads_sync import _iso
+from app.services.mcp_directory import ToolInputError, site_url
+from app.services.outreach_leads import THANKABLE_STATUS
+from app.services.owner_invite_link import _INVITABLE_STATUSES, _email_taken
+from app.services.ownerless_draft import _ownerless_draft
+from app.services.producer_approval import assert_slug_decided
+from app.services.signup_race import canonical_email
 from fastapi import HTTPException
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-
-from app.models import Producer, User
-from app.models.admin_ops import OutreachLead
-from app.services.outreach_leads import THANKABLE_STATUS
-from app.services.business_owner import has_owner
-from app.routers.producer_draft_preview import _ownerless_draft
-from app.routers.producer_owner_invite import _INVITABLE_STATUSES, _email_taken
-from app.services.invite_gate import GAP_PHOTO, GAP_RECEIVING, content_gaps
-from app.services.leads_sync import _iso
-from app.services.mcp_directory import ToolInputError, site_url
-from app.schemas.schemas import EMAIL_MAX_LENGTH
-from app.services.producer_approval import assert_slug_decided
-from app.services.signup_race import canonical_email
 
 _EMAIL = TypeAdapter(EmailStr)
 

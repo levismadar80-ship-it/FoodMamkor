@@ -1,33 +1,22 @@
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
-from sqlalchemy import func
-from sqlalchemy.orm import Session, selectinload
-
-from app.api_errors import api_error_detail
-from app.services.producer_queries import get_producer_or_404, business_not_found
-from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
-from app.rate_limit import limiter
-from app.services.ai_helper_limits import _business_key as _ai_business_key  # MEH-3497
-from app.services.availability_validation import (
-    confirmation_still_holds,
-)
-from app.utils.clock import utc_now
 from app.models import (
     Favorite,
     Producer,
-    Product,
     ProducerOffer,  # noqa: F401 — test_producer_offers reads pm.ProducerOffer (MEH-3569)
     ProducerWhatsAppClick,
+    Product,
     User,
 )
-import logging
-
+from app.rate_limit import limiter
+from app.schemas.catalog import OwnerProductOut  # MEH-4254
+from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,  # noqa: F401 — tests import it from here (MEH-1943)
     AlertReachOut,
@@ -39,29 +28,34 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
-from app.services.count_start import counted  # MEH-4467
-from app.services.owner_attention import owner_attention  # MEH-3108
-from app.services.product_order_menu import (  # MEH-3999
-    attach_home_pickup,
-    attach_takes_site_orders,
+from app.services.ai_helper_limits import _business_key as _ai_business_key  # MEH-3497
+from app.services.availability_validation import (
+    confirmation_still_holds,
 )
+from app.services.count_start import counted  # MEH-4467
 from app.services.customer_questions import (
     asked_questions,
     attach_customer_questions,
     missing_questions,
 )  # MEH-4463
 from app.services.dismissed_hints import set_dismissed  # MEH-4463
-from app.services.producer_faqs import attach_faqs  # MEH-3506
-from app.schemas.catalog import OwnerProductOut  # MEH-4254
-from app.services.submission_gate import (
-    attach_owner_email_verified,
-    attach_upcoming_events_count,
+from app.services.owner_attention import owner_attention  # MEH-3108
+from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
+    create_owner_product,
+    delete_owner_product,
+    set_owner_availability,
+    update_owner_product,
 )
+from app.services.owner_products import (  # MEH-3569
+    apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
+    own_product_or_404,
+)
+from app.services.producer_faqs import attach_faqs  # MEH-3506
 from app.services.producer_me_writes import (  # noqa: F401 — MEH-3569: moved; tests and admin.py import these names from here
+    _PRODUCER_UPDATE_LOCK_NAMESPACE,
     LAST_PHOTO_GUARDED_STATUSES,
     LAST_PHOTO_REMOVAL_CODE,
     LAST_PHOTO_REMOVAL_MESSAGE,
-    _PRODUCER_UPDATE_LOCK_NAMESPACE,
     _apply_delivery_cities,
     _apply_delivery_rows,
     _apply_organizer_city,
@@ -76,26 +70,47 @@ from app.services.producer_me_writes import (  # noqa: F401 — MEH-3569: moved;
 )
 from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: moved; producer_me_locations / _review / google_profile and tests import these names from here
     SENSITIVE_FIELDS as SENSITIVE_FIELDS,
+)
+from app.services.producer_owner_update import (
     _fire_sensitive_edit as _fire_sensitive_edit,
+)
+from app.services.producer_owner_update import (
     _is_approvable as _is_approvable,
+)
+from app.services.producer_owner_update import (
     _maybe_fire_review_ready as _maybe_fire_review_ready,
+)
+from app.services.producer_owner_update import (
     _maybe_fire_sensitive_edit as _maybe_fire_sensitive_edit,
+)
+from app.services.producer_owner_update import (
     _pending_and_approvable as _pending_and_approvable,
+)
+from app.services.producer_owner_update import (
     _sensitive_edit_task as _sensitive_edit_task,
+)
+from app.services.producer_owner_update import (
     _snapshot_sensitive as _snapshot_sensitive,
+)
+from app.services.producer_owner_update import (
     _test_cause as _test_cause,
+)
+from app.services.producer_owner_update import (
     update_owner_producer,
 )
-from app.services.owner_products import (  # MEH-3569
-    apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
-    own_product_or_404,
+from app.services.producer_queries import business_not_found, get_producer_or_404
+from app.services.product_order_menu import (  # MEH-3999
+    attach_home_pickup,
+    attach_takes_site_orders,
 )
-from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
-    create_owner_product,
-    delete_owner_product,
-    set_owner_availability,
-    update_owner_product,
+from app.services.submission_gate import (
+    attach_owner_email_verified,
+    attach_upcoming_events_count,
 )
+from app.utils.clock import utc_now
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from sqlalchemy import func
+from sqlalchemy.orm import Session, selectinload
 
 log = logging.getLogger(__name__)
 
@@ -296,12 +311,6 @@ def _community_invite_url(producer: Producer) -> str | None:
 # ---------------------------------------------------------------------------
 # MEH-51: Phone verification (WhatsApp OTP)
 # ---------------------------------------------------------------------------
-
-
-OTP_NOT_SENT = api_error_detail(
-    "phone_code_not_sent",
-    "לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות.",
-)
 
 
 # ---------------------------------------------------------------------------

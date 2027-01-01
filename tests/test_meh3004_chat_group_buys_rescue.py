@@ -6,6 +6,7 @@ import json
 import pytest
 from app.config import settings
 from app.routers import chat
+from app.services import chat_shared
 
 
 def _pilot(monkeypatch, enabled, cities):
@@ -14,21 +15,21 @@ def _pilot(monkeypatch, enabled, cities):
 
 
 def test_group_buys_are_in_the_fixed_knowledge():
-    assert "**מה זה קבוצת רכישה?**" in chat.SYSTEM_PROMPT
-    assert "**איפה מוצאים קבוצות רכישה ואיך מצטרפים?**" in chat.SYSTEM_PROMPT
-    assert "אין שום התחייבות" in chat.SYSTEM_PROMPT
+    assert "**מה זה קבוצת רכישה?**" in chat_shared.SYSTEM_PROMPT
+    assert "**איפה מוצאים קבוצות רכישה ואיך מצטרפים?**" in chat_shared.SYSTEM_PROMPT
+    assert "אין שום התחייבות" in chat_shared.SYSTEM_PROMPT
 
 
 def test_rescue_bags_never_in_the_fixed_knowledge():
     # The unconditional prompt must not carry the pilot (prod has it off).
-    assert "סלי הפתעה" not in chat.SYSTEM_PROMPT
-    assert "סל הפתעה" not in chat.SYSTEM_PROMPT
+    assert "סלי הפתעה" not in chat_shared.SYSTEM_PROMPT
+    assert "סל הפתעה" not in chat_shared.SYSTEM_PROMPT
 
 
 def _assert_no_rescue(prompt):
     # MEH-3528: the prompt now also carries the page list and the business
     # tools, so "no rescue" is checked on the rescue text, not on equality.
-    assert prompt.startswith(chat.SYSTEM_PROMPT)
+    assert prompt.startswith(chat_shared.SYSTEM_PROMPT)
     assert "סל הפתעה" not in prompt
     assert "סלי הפתעה" not in prompt
     assert "/rescue" not in prompt
@@ -36,25 +37,25 @@ def _assert_no_rescue(prompt):
 
 def test_pilot_off_no_rescue(monkeypatch):
     _pilot(monkeypatch, False, "חיפה")
-    _assert_no_rescue(chat._base_system_prompt())
+    _assert_no_rescue(chat_shared._base_system_prompt())
 
 
 def test_pilot_on_no_town_no_rescue(monkeypatch):
     _pilot(monkeypatch, True, "")
-    _assert_no_rescue(chat._base_system_prompt())
+    _assert_no_rescue(chat_shared._base_system_prompt())
 
 
 def test_pilot_on_one_town(monkeypatch):
     _pilot(monkeypatch, True, "חיפה")
-    prompt = chat._base_system_prompt()
-    assert prompt.startswith(chat.SYSTEM_PROMPT)
+    prompt = chat_shared._base_system_prompt()
+    assert prompt.startswith(chat_shared.SYSTEM_PROMPT)
     assert "**מה זה סל הפתעה?**" in prompt
     assert "כרגע הם פועלים רק ב: חיפה." in prompt
 
 
 def test_pilot_on_many_towns(monkeypatch):
     _pilot(monkeypatch, True, "חיפה, בנימינה")
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     assert "כרגע הם פועלים רק ב: חיפה, בנימינה" in prompt  # canonical name may follow
     assert "{cities}" not in prompt
 
@@ -105,7 +106,7 @@ def _drive_chat(monkeypatch, live):
                     content=[SimpleNamespace(type="text", text="שלום")]
                 )
 
-    monkeypatch.setattr(chat, "_get_client", lambda: _Client())
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _Client())
     monkeypatch.setattr(
         chat, "_live_data_context", lambda *a, **k: live and chat._LiveData(live, {})
     )

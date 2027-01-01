@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 from app.models.models import Event, SearchQuery
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import agent_usage, chat_public_tools, search_service
 from app.services import chat_intent_router as router
@@ -408,7 +409,7 @@ def test_a_failed_lookup_never_breaks_chat(db, monkeypatch):
         return SimpleNamespace(content=[SimpleNamespace(type="text", text="שלום")])
 
     client.messages = SimpleNamespace(create=_create)
-    monkeypatch.setattr(chat, "_get_client", lambda: client)
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: client)
     body = ChatRequest(messages=_ask("מה יש השבוע?"))
     # Two @limiter.limit layers: unwrap the whole chain to the handler.
     handler = inspect.unwrap(chat.chat)
