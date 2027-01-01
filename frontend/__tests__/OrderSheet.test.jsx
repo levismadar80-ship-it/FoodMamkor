@@ -225,15 +225,13 @@ describe("OrderSheet", () => {
   it("keeps the privacy line and the fresh-food line in view, and the returns behind the toggle", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet({ [BREAD]: 1 });
-    const inView = (/** @type {string} */ id) => screen.getByTestId(id).closest("[hidden], [inert], [aria-hidden=true]") === null;
     const phone = screen.getByTestId("order-sheet-phone-help");
     const privacy = screen.getByTestId("order-sheet-privacy");
-    expect(inView("order-sheet-privacy")).toBe(true);
+    expect(privacy).toBeVisible();
     expect(phone.compareDocumentPosition(privacy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(privacy.compareDocumentPosition(screen.getByTestId("order-sheet-fresh")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(inView("order-sheet-fresh")).toBe(true);
-    const refund = screen.queryByTestId("order-sheet-refund");
-    expect(refund === null || !inView("order-sheet-refund")).toBe(true);
+    expect(screen.getByTestId("order-sheet-fresh")).toBeVisible();
+    expect(screen.getByTestId("order-sheet-refund")).not.toBeVisible();
     expect(screen.getByTestId("order-sheet-seller-toggle")).toHaveTextContent("החזרות ופרטי המוכר");
   });
 

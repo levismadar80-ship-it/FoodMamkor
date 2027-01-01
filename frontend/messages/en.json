@@ -1965,7 +1965,7 @@
         "cart_reminder_label": "Email me a reminder if I didn't finish my order (advertisement)",
         "cart_reminder_hint": "An email from Mehamakor with a link to the order. Your consent covers every business on the site, up to one email a week. You can cancel in any email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
-        "site_terms": "The order is subject to the <terms>terms of use</terms>.",
+        "site_terms": "The order is subject to the <terms>Terms of Use</terms>.",
         "receipt_line": "The business gives you the receipt.",
         "name_short": "Write a name with at least two letters.",
         "privacy_line": "Your order details go to the business and whoever delivers it. We keep them for orders and updates.",
