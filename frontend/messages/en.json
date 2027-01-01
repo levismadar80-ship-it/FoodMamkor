@@ -6070,14 +6070,14 @@
       "name_label": "Name",
       "submit": "Send request",
       "failed": "The request was not sent. Try again later, or <contact>write to us</contact>.",
-      "sent_title": "We got your request.",
+      "sent_title": "We got your request",
       "sent_body": "We will get back to you through the business phone or email we have on file.",
       "code_sent": "We sent a code on WhatsApp to the business phone we have on file.",
       "code_submit": "Continue to open an account",
       "code_wrong": "The code is wrong or has expired. You can try again.",
       "code_failed": "We couldn't check the code. Please try again in a moment.",
       "code_help": "No code? You can <contact>write to us</contact>.",
-      "link_title": "We sent a link.",
+      "link_title": "We sent a link",
       "link_body": "The link went to the business email we have on file. Open an account from it to get the shop."
     },
     "report_info": {
@@ -12325,7 +12325,7 @@
     },
     "crosslink_from_about": "How we approve every business",
     "hero": {
-      "h1": "Every business here is approved, <em>before it goes live</em>.",
+      "h1": "Every business here is approved, <em>before it goes live</em>",
       "sub": "We go over the details and the story, and get in touch if needed. The \"Verified\" badge appears only on a business whose licensing documents we checked."
     },
     "steps": {
@@ -12890,7 +12890,7 @@
       "pay_ahead": "Pay in advance: {price} ₪",
       "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup",
       "pay_rest": "Bag price: {price} ₪ · at pickup you pay only what you have not paid yet",
-      "title_handed": "You picked up the bag."
+      "title_handed": "You picked up the bag"
     },
     "review": {
       "title": "How was the bag?",
