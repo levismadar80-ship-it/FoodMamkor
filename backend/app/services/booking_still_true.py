@@ -112,7 +112,10 @@ def _facts_of_today(row: Any, reg: Registration, item: Event | Experience) -> bo
         m = registrant_message(reg, item, at)
         words = booking_words(at)
         when = f"{m.date_text}, {m.time_text}" if m.time_text else m.date_text
-        facts = [(words.PLACE, m.place)]
+        facts = [
+            (words.PLACE, m.place),
+            (words.HOW_MANY_PEOPLE, str(reg.party_size or 1)),  # MEH-4821
+        ]
         if has_day:
             said = [x for x in _body_lines(row) if x.startswith(f"{words.WHEN}: ")]
             if row.kind == "registration_reminder" and said:

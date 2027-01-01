@@ -17,6 +17,10 @@ from app.utils.clock import utc_now
 from test_meh2763_registrations import _event, _experience, _owner, _signup
 
 ME = "dana58@example.com"
+# MEH-4821: the phone she signed up with changes her number of people
+# (test_meh3315_party_size_attendance.py). Any other phone changes nothing, and
+# this email is how she hears that somebody tried.
+OTHER = "0539998877"
 
 
 def _sign_up(client, item, people=1, *, path="events", **over):
@@ -35,7 +39,7 @@ def test_more_people_the_second_time(client, db):
     ev = _event(db, _owner(db, email="o58@example.com"), max_participants=10)
     first = _sign_up(client, ev)
 
-    again = _sign_up(client, ev, 4)
+    again = _sign_up(client, ev, 4, phone=OTHER)
 
     assert again == first
     reg = db.query(Registration).one()
@@ -50,8 +54,9 @@ def test_more_people_the_second_time(client, db):
 
 def test_one_email_a_day_for_a_sign_up(client, db):
     ev = _event(db, _owner(db, email="o58@example.com"), max_participants=10)
-    for people in (1, 4, 3):
-        _sign_up(client, ev, people)
+    _sign_up(client, ev, 1)
+    for people in (4, 3):
+        _sign_up(client, ev, people, phone=OTHER)
     assert len(_told(db)) == 1
 
 
@@ -89,7 +94,8 @@ def test_somebody_waiting_is_told_about_the_waiting_list(client, db):
     _sign_up(client, ex, path="experiences", email="first58@example.com")
     first = _sign_up(client, ex, path="experiences", waitlist=True)
 
-    assert _sign_up(client, ex, 2, path="experiences", waitlist=True) == first
+    again = _sign_up(client, ex, 2, path="experiences", waitlist=True, phone=OTHER)
+    assert again == first
 
     (mail,) = _told(db)
     assert mail.subject == "אתם כבר ברשימת ההמתנה ל«סדנת בישול טבעוני»"

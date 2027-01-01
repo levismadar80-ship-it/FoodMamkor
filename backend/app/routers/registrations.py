@@ -17,7 +17,8 @@ Rules:
     sign-ups can't both land (the group_buys MEH-773 pattern).
   - The same email signing up twice to the same item is answered with the
     same 201 and creates / sends nothing — no new copy, and nothing to learn
-    about who else signed up.
+    about who else signed up. MEH-4821: with the same phone too and another
+    number of people, the number changes and both sides are mailed again.
   - Registrant PII is returned only to the owner or an admin (IDOR rule);
     the visitor's only credential is the cancel token in her email.
   - Emails are queued after the commit, as plain values (rescue.py MEH-2715).

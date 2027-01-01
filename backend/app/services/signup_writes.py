@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import secrets
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import time
 from typing import Any
 from uuid import UUID
@@ -52,7 +53,11 @@ from app.services.registration_emails import (
     compose_visitor_confirmation,
     compose_waitlist_confirmation,
 )
-from app.services.registrations import add_missing_note, registered_counts
+from app.services.registrations import (
+    add_missing_note,
+    registered_counts,
+    same_phone,
+)
 from app.services.seller_details import seller_line, sells_a_place
 from app.services.signup_price import price_each
 from app.utils.clock import utc_now
@@ -210,6 +215,10 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         # MEH-4467: nothing new, but her emails follow the site she used last.
         noted = add_missing_note(existing, data)
         existing.buyer_locale = locale  # type: ignore[assignment]
+        if same_phone(existing, data) and existing.party_size != data.party_size:
+            # MEH-4821: she changed how many come. The caller mails both sides.
+            existing.party_size = data.party_size  # type: ignore[assignment]  # a Column() in the types, a number on the row
+            return existing
         # The answer is the same for every address; the email is how she hears.
         tell_already_signed_up(db, existing, data.party_size, noted=noted)
         db.commit()  # releases the FOR UPDATE lock on the item row
@@ -229,19 +238,59 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
     return reg
 
 
-def _gate(data: RegistrationCreate, *, full: bool, left: int | None) -> None:
-    """A full item refuses a plain sign-up; the waitlist is opt-in.
+@dataclass(frozen=True)
+class _Room:
+    spots: int | None  # the places left once she is in; None = no cap
+    full: bool  # no room for THIS party (MEH-3315)
+    resized: bool  # she has a row here, with another number of people
+    moved: bool  # the same, and she holds places: the business knew another number
+    frees: bool  # her new number gives places back
 
-    MEH-3315: "full" is for THIS party — places left, but fewer than she asked
-    for, says how many are left instead of «אין יותר מקומות»."""
+
+def _no_room_to_add(more: int) -> dict[str, str]:
+    """MEH-4821: she has a place and asked for more people than fit."""
+    if more <= 0:
+        why = "אין מקום לעוד אנשים"
+    elif more == 1:
+        why = "יש מקום רק לעוד אדם אחד"
+    else:
+        why = f"יש מקום רק לעוד {more} אנשים"
+    return {
+        "code": "registration_change_no_room",
+        "message": f"{why}. ההרשמה שלכם לא השתנתה.",
+    }
+
+
+def _room_for_party(
+    data: RegistrationCreate, cap: Any, taken: int, row: Registration | None
+) -> _Room:
+    """Is there room for her party, or a 409. `row` = her own active row.
+
+    A full item refuses a plain sign-up; the waitlist is opt-in. Places left,
+    but fewer than she asked for, says how many are left instead of «אין יותר
+    מקומות». MEH-4821: the places she holds already are hers to keep, so only
+    a bigger number can be refused; then her sign-up stays as it was, and the
+    waitlist is not offered to somebody who has a place."""
+    size = int(row.party_size or 1) if row is not None else 0
+    held = size if row is not None and row.status == "registered" else 0
+    others = taken - held
+    left = _left(cap, others)
+    full = left is not None and data.party_size > max(left, held)
+    if full and held:
+        raise HTTPException(status_code=409, detail=_no_room_to_add(left - held))  # type: ignore[operator]  # full means there is a cap, so left is a number
     if full and not data.waitlist:
+        detail = _FULL
         if left:
             message = "נשאר רק מקום אחד" if left == 1 else f"נשארו רק {left} מקומות"
-            raise HTTPException(
-                status_code=409,
-                detail={"code": "registration_not_enough", "message": message},
-            )
-        raise HTTPException(status_code=409, detail=_FULL)
+            detail = {"code": "registration_not_enough", "message": message}
+        raise HTTPException(status_code=409, detail=detail)
+    return _Room(
+        spots=None if cap is None else cap - others - data.party_size,
+        full=full,
+        resized=row is not None and size != data.party_size,
+        moved=held not in (0, data.party_size),
+        frees=data.party_size < held,
+    )
 
 
 # MEH-3535: kind → composer. The kind is what an email_outbox row says it is.
@@ -295,9 +344,15 @@ def sign_up_for_event(
     # MEH-4800: the people the owner signed up off the site share the cap.
     taken += int(event.participants_count or 0)
     # MEH-3315: places are people — the party must fit, not just one more row.
-    left = _left(event.max_participants, taken)  # type: ignore[arg-type]
-    full = left is not None and data.party_size > left
-    _gate(data, full=full, left=left)
+    own = waitlist.own_row(
+        db,
+        Registration.event_id,
+        event.id,
+        data,
+        *sessions_svc.scope(None, None),
+    )
+    room = _room_for_party(data, event.max_participants, taken, own)
+    full = room.full
     reg = _signup_row(
         db,
         data,
@@ -336,6 +391,7 @@ def sign_up_for_event(
             locale=language,
             about=cause_ref("registration", reg.id),
             party_size=int(reg.party_size or 1),
+            party_changed=room.resized,
         ),
         # MEH-2952: caused by the business that runs the event.
         test_cause=bool(producer and producer.is_test),
@@ -345,11 +401,6 @@ def sign_up_for_event(
         return waitlist.WAITLISTED  # the owner reads the waitlist in her list
     owner_email = business_email(db, event.producer_id)
     if owner_email:
-        spots = (
-            event.max_participants - (taken + reg.party_size)
-            if event.max_participants is not None
-            else None
-        )
         _queue_mail(
             db,
             "owner_new_registration",
@@ -359,8 +410,9 @@ def sign_up_for_event(
                 name=reg.name,  # type: ignore[arg-type]
                 phone=reg.phone,  # type: ignore[arg-type]
                 email=reg.email,  # type: ignore[arg-type]
-                spots_left=spots,
+                spots_left=room.spots,
                 party_size=int(reg.party_size or 1),  # MEH-3315
+                party_changed=room.moved,
                 note=str(reg.note or ""),  # MEH-4467
                 # MEH-2884 (placement audit item 10): straight to the tool that lists
                 # the registrations, not the dashboard home (one tap saved).
@@ -369,6 +421,8 @@ def sign_up_for_event(
             ),
             test_cause=bool(producer and producer.is_test),  # MEH-2952
         )
+    if room.frees:
+        waitlist.pass_on_freed_places(db, event)
     db.commit()
     return RegistrationCreatedOut()
 
@@ -408,8 +462,9 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
     host: User | None,
     *,
     on: dict[str, Any],
-    full: bool,
+    room: _Room,
 ) -> None:
+    full = room.full
     business = host.producer if host else None
     host_name = (business.name if business else None) or (host.name if host else "")
     # A home address is private (MEH-1417): the waitlist email names the city
@@ -436,6 +491,7 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
             locale=locale,
             about=cause_ref("registration", reg.id),
             party_size=int(reg.party_size or 1),
+            party_changed=room.resized,
         ),
         # MEH-2952: caused by the host (or her business).
         test_cause=host_test_cause(host),
@@ -449,13 +505,8 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
     host: User,
     *,
     on: dict[str, Any],
-    occupied: int,
+    room: _Room,
 ) -> None:
-    spots = (
-        ex.max_participants - (occupied + reg.party_size)
-        if ex.max_participants is not None
-        else None
-    )
     _queue_mail(
         db,
         "owner_new_registration",
@@ -465,8 +516,9 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
             name=reg.name,  # type: ignore[arg-type]
             phone=reg.phone,  # type: ignore[arg-type]
             email=reg.email,  # type: ignore[arg-type]
-            spots_left=spots,  # type: ignore[arg-type]
+            spots_left=room.spots,
             party_size=int(reg.party_size or 1),  # MEH-3315
+            party_changed=room.moved,
             note=str(reg.note or ""),  # MEH-4467
             session_text=(  # MEH-3441
                 sessions_svc.text(on["session_date"], on["session_time"]) if on else ""
@@ -492,9 +544,15 @@ def sign_up_for_experience(
     if interest.takes_interest(ex):
         return interest.sign_up(db, ex, data, locale)
     on, occupied = _experience_places(db, ex, data)
-    left = _left(ex.max_participants, occupied)  # type: ignore[arg-type]
-    full = left is not None and data.party_size > left
-    _gate(data, full=full, left=left)
+    own = waitlist.own_row(
+        db,
+        Registration.experience_id,
+        ex.id,
+        data,
+        *sessions_svc.scope(on.get("session_date"), on.get("session_time")),
+    )
+    room = _room_for_party(data, ex.max_participants, occupied, own)
+    full = room.full
     reg = _signup_row(
         db,
         data,
@@ -515,11 +573,13 @@ def sign_up_for_experience(
         )
 
     host = db.get(User, ex.host_user_id)
-    _queue_experience_visitor_mail(db, ex, reg, host, on=on, full=full)
+    _queue_experience_visitor_mail(db, ex, reg, host, on=on, room=room)
     if full:
         db.commit()
         return waitlist.WAITLISTED
     if host and host.email:
-        _queue_host_mail(db, ex, reg, host, on=on, occupied=occupied)
+        _queue_host_mail(db, ex, reg, host, on=on, room=room)
+    if room.frees:
+        waitlist.pass_on_freed_places(db, ex)
     db.commit()
     return RegistrationCreatedOut()
