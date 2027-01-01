@@ -4862,11 +4862,11 @@
       "search_misses_empty": "No searches without results in the last 30 days.",
       "search_misses_count": "{count, plural, one {once} other {# times}}",
       "assistant_misses": "Questions the assistant could not answer",
-      "assistant_misses_hint": "Questions about the site, from this month and the two before it. Only the topic is kept, not the question or who asked.",
+      "assistant_misses_hint": "Questions about the site in the last three months. Only the topic is kept, not the question.",
       "assistant_misses_empty": "No unanswered questions in the last three months.",
       "assistant_topics": {
         "account": "Signing in and personal details",
-        "order_problem": "A problem with an order or payment",
+        "order_problem": "Orders and payments",
         "delivery": "Delivery and pickup",
         "find_food": "Where to find a product or business",
         "diet": "Allergies, diet and kashrut",
