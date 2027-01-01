@@ -30,7 +30,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Clock, CookingPot, Users, Check, Minus, Plus } from "@phosphor-icons/react";
+import { Clock, CookingPot, Users, Check } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation"; // MEH-2543: next/link dropped the /en prefix
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -49,7 +49,7 @@ import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540
 import { MAX_SERVINGS, MIN_SERVINGS, clampServings, scaleRecipeLine } from "@/lib/recipe-scale"; // MEH-3121
 import SectionHeading from "@/components/ui/SectionHeading";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
-import IconButton from "@/components/ui/IconButton";
+import QuantityStepper from "@/components/public/QuantityStepper";
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { toggleInSet } from "@/lib/toggle-in-set";
@@ -77,39 +77,25 @@ function FactTile({ icon: Icon, label, value }) {
 function ServingsStepper({ value, onChange, t }) {
   const btn =
     "w-11 h-11 grid place-items-center rounded-full border border-border text-text hover:border-primary focus-ring aria-disabled:opacity-50 aria-disabled:hover:border-border aria-disabled:cursor-default";
-  // aria-disabled, not disabled: a button that disables itself under the
-  // finger drops keyboard focus to the page.
-  const step = (next, blocked) => () => !blocked && onChange(clampServings(next));
+  // keepFocus: aria-disabled, not disabled: a button that disables itself
+  // under the finger drops keyboard focus to the page.
   const atMin = value <= MIN_SERVINGS;
   const atMax = value >= MAX_SERVINGS;
   return (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-3" data-testid="servings-stepper">
       <span className="text-base font-medium text-text">{t("servings_stepper_label")}</span>
-      <div className="flex items-center gap-2">
-        <IconButton
-          className={btn}
-          label={t("servings_less")}
-          aria-disabled={atMin}
-          onClick={step(value - 1, atMin)}
-        >
-          <Minus size={18} weight="bold" aria-hidden="true" />
-        </IconButton>
-        <span
-          className="min-w-8 text-center text-lg font-bold text-text tabular-nums"
-          aria-live="polite"
-          data-testid="servings-value"
-        >
-          {value}
-        </span>
-        <IconButton
-          className={btn}
-          label={t("servings_more")}
-          aria-disabled={atMax}
-          onClick={step(value + 1, atMax)}
-        >
-          <Plus size={18} weight="bold" aria-hidden="true" />
-        </IconButton>
-      </div>
+      <QuantityStepper
+        value={value}
+        label={t("servings_stepper_label")}
+        className="flex items-center gap-2"
+        buttonClassName={btn}
+        valueClassName="min-w-8 text-center text-lg font-bold text-text tabular-nums"
+        valueTestId="servings-value"
+        iconSize={18}
+        keepFocus
+        less={{ label: t("servings_less"), disabled: atMin, onPress: () => onChange(clampServings(value - 1)) }}
+        more={{ label: t("servings_more"), disabled: atMax, onPress: () => onChange(clampServings(value + 1)) }}
+      />
     </div>
   );
 }

@@ -342,6 +342,19 @@
           "note": "int() of a Decimal with 2 places, exact; fold"
         }
       ]
+    },
+    {
+      "id": "quantity-stepper",
+      "what": "a − n + control that changes a number by buttons",
+      "owner": "frontend/components/public/QuantityStepper.jsx",
+      "instead": "Use public/QuantityStepper (less / more buttons, value, label); limits and icons stay with the caller",
+      "signal": "<Minus[\\s/>]",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/about/AboutClient.jsx",
+          "note": "a minus sign in the about page's comparison, not a stepper"
+        }
+      ]
     }
   ]
 }
