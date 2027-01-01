@@ -72,6 +72,16 @@ export function townKeys(value) {
 }
 
 /**
+ * Whether a place (a shop, an event) is in the town she asked for: «יפו» is in
+ * «תל אביב-יפו». The server's filter: app/data/cities.py places_within.
+ * @param {string | null | undefined} place
+ * @param {string | null | undefined} asked
+ */
+export function isInTown(place, asked) {
+  return Boolean(asked) && townKeys(place).includes(townKey(asked));
+}
+
+/**
  * The first item whose town reaches the buyer's: the town's own, else that of
  * the town it is part of.
  * @template T
