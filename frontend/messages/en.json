@@ -2161,6 +2161,7 @@
       "body_label": "What would you like to share?",
       "body_placeholder": "For example: the first goat cheese of the season is out",
       "counter": "{count}/{max}",
+      "image_alt": "The photo of the update",
       "image_cta": "Add an image",
       "days_label": "How long to show it?",
       "days_7": "One week",

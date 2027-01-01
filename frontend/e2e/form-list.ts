@@ -240,7 +240,7 @@ export const UPLOADS: UploadEntry[] = [
 
 /** Fields that take a file and are not in UPLOADS, with the reason. */
 export const NOT_UPLOADS: Record<string, string> = {
-  "components/PhotoField.jsx": "the shared control itself; every screen that uses it is in UPLOADS",
+  "components/PhotoField.jsx": "the shared control itself; every screen that uses it is listed here or in UPLOADS",
   "components/MenuRowPhoto.jsx": `drawn on the rows of a menu that was read; ${READS}`,
   "components/owner-assistant/OwnerAssistantPanel.jsx": READS,
   "components/CatalogSync.jsx": "a price list and not a photo; __tests__/CatalogSync.test.jsx sends one",

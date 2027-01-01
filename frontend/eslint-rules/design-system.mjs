@@ -526,10 +526,25 @@ const noLabelPill = {
 // on the act: outside components/ui/ a thing people press does not draw its own
 // ground, frame or shadow. Corners alone are fine (the focus ring follows them),
 // and so are a divider on one side and a hover ground.
-// Not seen: classes that come from a prop, an import or a function call, and a
-// box drawn on a <span> inside the control.
-const PRESSED = new Set(["Pressable", "button", "IconButton", "Link", "a", "ExternalLink", "label"]);
-const DRAWN = /^(quiet-fill|bg-(?!transparent$|none$|inherit$|current$|clip-|cover$|center$|no-repeat$).+|border(-(?![trblsexy](-|$)|0$|none$|transparent$|collapse$).+)?|shadow(-(?!none$).+)?)$/;
+// Not seen: classes that come from a prop, an import, a function call or a
+// reassigned variable, `<motion.button>`, and a box drawn on a <span> inside.
+const PRESSED = new Set(["Pressable", "Button", "button", "IconButton", "Link", "a", "ExternalLink", "label"]);
+// What a control shows only for a moment is not its look.
+const MOMENT = /^(group-|peer-)?(hover|focus|focus-visible|focus-within|active|disabled)(\/\w+)?$|^(print|forced-colors|motion-\w+)$/;
+const GROUND = /^(quiet-fill|shadow(-(?!none$).+)?|ring(-\d+)?|bg-(?!transparent$|none$|inherit$|current$|clip-|cover$|contain$|center$|top$|bottom$|left$|right$|no-repeat$).+)$/;
+const ALL_SIDES = /^border(-([1-9]|\[[\d.]+px\]))?$/;
+
+/** A ground, a shadow or a line on all sides; a line on one side is a divider. */
+function drawsBox(text) {
+  const classes = text
+    .split(/\s+/)
+    .map((c) => c.split(/:(?![^[]*\])/))
+    .filter((parts) => !parts.slice(0, -1).some((v) => MOMENT.test(v)))
+    .map((parts) => parts.at(-1).replace(/^!/, ""));
+  if (classes.some((c) => GROUND.test(c))) return true;
+  const framed = classes.some((c) => ALL_SIDES.test(c)) || (classes.includes("border-x") && classes.includes("border-y"));
+  return framed && !(classes.includes("border-transparent") && !classes.some((c) => /^border-[a-z]{3,}/.test(c) && c !== "border-transparent"));
+}
 
 /** Every piece of text a className can hold: both arms of a condition, and a const of the same file. */
 function classText(node, scope, seen = new Set()) {
@@ -543,6 +558,9 @@ function classText(node, scope, seen = new Set()) {
     case "ConditionalExpression": return `${of(node.consequent)} ${of(node.alternate)}`;
     case "LogicalExpression": return `${of(node.left)} ${of(node.right)}`;
     case "BinaryExpression": return node.operator === "+" ? `${of(node.left)} ${of(node.right)}` : "";
+    case "ObjectExpression": return node.properties.map((p) => of(p.value)).join(" ");
+    // LOOK.on, LOOK[state]: any of the looks the table holds
+    case "MemberExpression": return of(node.object);
     case "Identifier": {
       for (let s = scope; s; s = s.upper) {
         const found = s.set.get(node.name);
@@ -568,7 +586,7 @@ const noHandLook = {
       JSXOpeningElement(node) {
         if (!PRESSED.has(tagName(node))) return;
         const text = classText(attr(node, "className")?.value, context.sourceCode.getScope(node));
-        if (text.split(/\s+/).some((c) => DRAWN.test(c))) context.report({ node, messageId: "hand" });
+        if (drawsBox(text)) context.report({ node, messageId: "hand" });
       },
     };
   },

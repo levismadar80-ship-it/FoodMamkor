@@ -237,7 +237,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
 
           {/* The optional photo: upload saves nothing until «פרסום». */}
           <PhotoField
-            url={imageUrl} alt=""
+            url={imageUrl} alt={t("image_alt")}
             words={{ add: t("image_cta"), replace: tDash("owner_story.photo_replace_cta"), busy: tDash("images.uploading"), remove: tDash("images.remove_aria") }}
             onPick={upload} onRemove={() => setImageUrl("")} busy={uploading} disabled={publishing}
             data-testid="posts-image-input" previewTestId="posts-image-preview" removeTestId="posts-image-remove"

@@ -2034,7 +2034,7 @@ frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/MapClient.jsx	sonarjs/cognitive-complexity	33
 frontend/app/[locale]/map/components/FilterChipsBar.jsx	sonarjs/cognitive-complexity	2
 frontend/app/[locale]/map/components/MapKey.jsx	design-system/no-raw-color-style	3
-frontend/app/[locale]/map/components/MapPane.jsx	design-system/no-hand-look	4
+frontend/app/[locale]/map/components/MapPane.jsx	design-system/no-hand-look	3
 frontend/app/[locale]/map/components/MapPane.jsx	design-system/no-raw-color-style	1
 frontend/app/[locale]/map/components/MapPane.jsx	no-restricted-syntax	1
 frontend/app/[locale]/map/components/MapRescueRow.jsx	design-system/no-hand-look	1
@@ -2052,11 +2052,10 @@ frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-syste
 frontend/app/[locale]/producer/[id]/components/OwnerEditBar.jsx	design-system/no-html-notice-box	1
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	sonarjs/cognitive-complexity	19
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	sonarjs/cognitive-complexity	35
-frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	design-system/no-hand-look	1
+frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	design-system/no-hand-look	2
 frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	sonarjs/cognitive-complexity	5
 frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx	design-system/no-hand-look	1
 frontend/app/[locale]/producer/dashboard/ChangesRequestedBanner.jsx	design-system/no-html-notice-box	1
-frontend/app/[locale]/producer/dashboard/DashboardLayoutClient.jsx	design-system/no-hand-look	1
 frontend/app/[locale]/producer/dashboard/DashboardLayoutClient.jsx	sonarjs/cognitive-complexity	1
 frontend/app/[locale]/producer/dashboard/edit/ExtraHoursEditor.jsx	design-system/no-html-notice-box	1
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-html-notice-box	1
@@ -2107,6 +2106,7 @@ frontend/app/sitemap.js	sonarjs/cognitive-complexity	9
 frontend/components/AccountDeleteCard.jsx	design-system/no-hand-look	1
 frontend/components/AccountDeleteCard.jsx	design-system/no-html-card	2
 frontend/components/AccountSheet.jsx	design-system/no-hand-look	1
+frontend/components/ActionButton.jsx	design-system/no-hand-look	3
 frontend/components/AlertPrefsPanel.jsx	design-system/no-html-notice-box	1
 frontend/components/AllergenPicker.jsx	design-system/no-hand-look	1
 frontend/components/AppleAuthButton.jsx	design-system/no-hand-look	1
@@ -2124,6 +2124,7 @@ frontend/components/CoverageRequestCta.jsx	design-system/no-hand-look	1
 frontend/components/DeliveryBlock.jsx	sonarjs/cognitive-complexity	35
 frontend/components/DeliveryWaitlistForm.jsx	design-system/no-hand-look	1
 frontend/components/DiscoveryMapLink.jsx	design-system/no-hand-look	1
+frontend/components/DiscoverySearchBar.jsx	design-system/no-hand-look	1
 frontend/components/EditAccordionCard.jsx	design-system/no-label-pill	3
 frontend/components/EventEntryRow.jsx	design-system/no-html-heading	1
 frontend/components/EventEntryRow.jsx	sonarjs/cognitive-complexity	20
@@ -2143,7 +2144,9 @@ frontend/components/GoogleRatingLine.jsx	design-system/no-hand-look	1
 frontend/components/GuideDetails.jsx	design-system/no-html-details	1
 frontend/components/Header.jsx	design-system/no-hand-look	1
 frontend/components/HeaderMapLink.jsx	design-system/no-hand-look	1
+frontend/components/HeaderSearchSheet.jsx	design-system/no-hand-look	1
 frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
+frontend/components/HeroSearch.jsx	design-system/no-hand-look	1
 frontend/components/HeroSearch.jsx	sonarjs/cognitive-complexity	6
 frontend/components/HomepageMiniMap.jsx	design-system/no-html-notice-box	1
 frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
@@ -2154,7 +2157,6 @@ frontend/components/InfoTooltip.jsx	design-system/no-hand-look	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/KashrutBadgeStrip.jsx	design-system/no-hand-look	1
 frontend/components/KashrutBadgeStrip.jsx	design-system/no-html-status-pill	1
-frontend/components/ListingHubTabs.jsx	design-system/no-hand-look	1
 frontend/components/LocationModal.jsx	sonarjs/cognitive-complexity	2
 frontend/components/LoginPromptModal.jsx	design-system/no-hand-look	1
 frontend/components/MapBottomSheet.jsx	sonarjs/cognitive-complexity	6
@@ -2210,7 +2212,6 @@ frontend/components/ReviewsSection.jsx	design-system/no-raw-color-style	1
 frontend/components/ReviewsSection.jsx	design-system/no-side-stripe	1
 frontend/components/ReviewsSection.jsx	sonarjs/cognitive-complexity	52
 frontend/components/SearchOffers.jsx	design-system/no-hand-look	1
-frontend/components/SectionAnchorNav.jsx	design-system/no-hand-look	1
 frontend/components/SupportContactSheet.jsx	design-system/no-hand-look	3
 frontend/components/VideoChip.jsx	design-system/no-hand-look	2
 frontend/components/WhatsAppUpdatesPill.jsx	design-system/no-hand-look	1
@@ -2233,12 +2234,11 @@ frontend/components/dashboard/PhotoCoachDialog.jsx	react-hooks/set-state-in-effe
 frontend/components/dashboard/RescueTab.jsx	sonarjs/cognitive-complexity	26
 frontend/components/dashboard/RescueUpcomingDays.jsx	design-system/no-hand-look	1
 frontend/components/dashboard/TextOffers.jsx	design-system/no-html-notice-box	1
-frontend/components/dashboard/orders/OrderCard.jsx	design-system/no-hand-look	2
+frontend/components/dashboard/orders/OrderCard.jsx	design-system/no-hand-look	3
 frontend/components/dashboard/orders/OrderCard.jsx	design-system/no-html-notice-box	1
 frontend/components/dashboard/orders/OrderCustomersCard.jsx	design-system/no-html-status-pill	1
 frontend/components/dashboard/orders/OrderCustomersCard.jsx	design-system/no-label-pill	1
 frontend/components/dashboard/orders/OrderWindowsCard.jsx	sonarjs/cognitive-complexity	1
-frontend/components/dashboard/orders/OrdersBoard.jsx	design-system/no-hand-look	1
 frontend/components/dashboard/orders/OrdersCalendarDay.jsx	design-system/no-hand-look	1
 frontend/components/dashboard/orders/OrdersWaiting.jsx	design-system/no-hand-look	1
 frontend/components/dashboard/orders/WindowDays.jsx	design-system/no-html-details	1
@@ -2282,9 +2282,9 @@ frontend/components/rescue/RescueList.jsx	react-hooks/set-state-in-effect	1
 frontend/components/rescue/RescueList.jsx	sonarjs/cognitive-complexity	9
 frontend/components/ui/DateField.jsx	sonarjs/cognitive-complexity	2
 frontend/components/ui/EmptyState.jsx	design-system/no-hand-look	3
+frontend/components/ui/FieldAction.jsx	design-system/no-hand-look	1
 frontend/components/ui/GoogleButton.jsx	design-system/no-hand-look	1
 frontend/components/ui/Input.jsx	sonarjs/cognitive-complexity	15
-frontend/components/ui/OfferRow.jsx	design-system/no-hand-look	1
 frontend/components/ui/PillChoice.jsx	design-system/no-hand-look	1
 frontend/components/ui/PillTabs.jsx	design-system/no-hand-look	1
 frontend/components/ui/Popover.jsx	sonarjs/cognitive-complexity	14

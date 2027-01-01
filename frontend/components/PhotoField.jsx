@@ -103,18 +103,19 @@ export default function PhotoField({ url, alt, onPick, onRemove, busy = false, d
         <img src={raw ? url : optimizeCloudinary(url, { width: shape === "cover" ? 900 : 320 })} alt={alt} data-testid={previewTestId} onError={onImageError}
           className={`absolute inset-0 h-full w-full ${round ? "rounded-full" : "rounded-lg"} ${contain ? "object-contain" : "object-cover"}`} />
       )}
+      {!url && busy && <ButtonSpinner size={28} />}
       {!url && !busy && (
         <span className={`grid place-items-center rounded-full bg-primary/10 ${shape === "cover" ? "h-12 w-12" : "h-10 w-10"}`}>
           <ImageSquare size={shape === "cover" ? 24 : 20} aria-hidden="true" />
         </span>
       )}
-      {busy && <span className={`absolute inset-0 grid place-items-center bg-background/80 ${round ? "rounded-full" : "rounded-lg"}`}><ButtonSpinner size={28} /></span>}
+      {url && busy && <span className={`absolute inset-0 grid place-items-center bg-background/80 ${round ? "rounded-full" : "rounded-lg"}`}><ButtonSpinner size={28} /></span>}
       {beside && (
         <span aria-hidden="true" className="absolute -bottom-0.5 -end-0.5 grid h-8 w-8 place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark">
           <Camera size={16} weight="bold" />
         </span>
       )}
-      {!beside && <span aria-live="polite" className={url ? "absolute bottom-3 start-3 rounded-full bg-background px-4 py-2 text-text shadow-sm" : "relative px-2"}>{text}</span>}
+      {!beside && <span aria-live="polite" className={url ? "absolute bottom-3 start-3 rounded-full bg-background px-4 py-2 text-text shadow-sm" : "px-2"}>{text}</span>}
     </label>
   );
 
