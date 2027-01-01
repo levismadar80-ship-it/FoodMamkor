@@ -12,11 +12,16 @@ import pytest
 from conftest import auth_header, make_producer, make_user, verify_phone
 from fastapi import BackgroundTasks
 
-from app.models import AlertLog, FavoriteAlert
+from app.models import AlertLog, FavoriteAlert, InboundMessage
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder, ProductOrderEvent
 from app.routers import alerts as alerts_router
-from app.routers.alerts import alert_reach, fire_alerts
+from app.routers.alerts import (
+    alert_reach,
+    fire_alerts,
+    resume_from_tap,
+    stop_from_tap,
+)
 from app.schemas.schemas import AlertContent
 from app.services import producer_posts as posts_svc
 from app.services import rescue_digest
@@ -26,6 +31,9 @@ from app.services.producer_posts import (
     send_held_alerts,
 )
 from app.utils.clock import ISRAEL_TZ, utc_now
+
+from tests import test_meh_509_pr2c_webhook as hook
+from tests.test_pickup_arrival_confirm import _post as _meta_posts
 
 PUSH = {"endpoint": "https://push.example/u", "keys": {"p256dh": "a", "auth": "b"}}
 CONTENT = AlertContent(title="t", body="b", url="/x")
@@ -128,15 +136,19 @@ def test_an_update_goes_to_a_person_once_a_week(db, shop, sent, days, goes_out):
     assert bool(sent) is goes_out
 
 
-def test_last_weeks_morning_alert_does_not_hold_this_weeks_back(db, shop, sent):
+@pytest.mark.parametrize("clock_moved", [timedelta(0), timedelta(hours=1)])
+def test_last_weeks_morning_alert_does_not_hold_this_weeks_back(
+    db, shop, sent, clock_moved
+):
     """Last Monday's alert went out some seconds after 08:00, and this Monday's
-    is sent at 08:00 sharp: less than seven days apart."""
+    is sent at 08:00 sharp: less than seven days apart, and an hour less when
+    summer time began in between."""
     producer, _ = shop
     _heard(
         db,
         _follower(db, producer),
         producer,
-        ago=timedelta(days=7) - timedelta(seconds=40),
+        ago=timedelta(days=7) - timedelta(seconds=40) - clock_moved,
     )
     _fire(db, producer)
     assert sent == ["push"]
@@ -170,7 +182,11 @@ def test_nobody_signed_up(client, shop):
     assert _reach(client, shop[1]) == (0, 0)
 
 
-def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
+def test_the_number_now_is_who_the_fan_out_sends_to(
+    client, db, shop, sent, monkeypatch
+):
+    # As by day: at night the number is for the morning, and the send is now.
+    monkeypatch.setattr(posts_svc, "alert_hold_until", lambda now: None)
     producer, headers = shop
     other = make_producer(db, name="עסק אחר", status="approved")
     day, week = timedelta(days=1), timedelta(days=7)
@@ -254,41 +270,83 @@ def test_an_update_nobody_was_told_about_has_no_numbers(client, db, shop):
     assert _listed(client, shop[1]) == [(None, None)]
 
 
+def _refuse_push(monkeypatch):
+    monkeypatch.setattr(
+        "app.services.push.send_push_notification", lambda *a, **k: "failed"
+    )
+
+
+def _break_the_read(monkeypatch):
+    def down(*a, **k):
+        raise RuntimeError("database down")
+
+    monkeypatch.setattr(alerts_router, "opted_in_alerts", down)
+
+
 @pytest.mark.parametrize(
-    ("handled", "alerted"),
+    ("follows", "breaks", "alerted"),
     [
-        (None, None),  # held back by the admin's look, or from before the stamp
-        (timedelta(minutes=1), None),  # messages may still be going out
-        (timedelta(hours=1), 0),
-        (timedelta(days=29), 0),
-        (timedelta(days=31), None),  # the ledger rows of that day are purged
+        (False, None, 0),  # nobody to tell: certain
+        (True, None, 1),
+        (True, _refuse_push, None),  # tried, and maybe it arrived
+        (True, _break_the_read, None),  # who follows was never read
     ],
 )
-def test_nobody_was_told_is_said_only_when_known(client, db, shop, handled, alerted):
-    post = _post(db, shop[0])
-    post.alert_sent_at = utc_now() - handled if handled else None
+@pytest.mark.parametrize("held", [False, True])
+def test_nobody_was_told_is_said_only_when_certain(  # noqa: PLR0913
+    client, db, shop, sent, monkeypatch, held, follows, breaks, alerted
+):
+    producer, headers = shop
+    if follows:
+        _follower(db, producer)
+    post = _post(db, producer)
+    if held:
+        post.alert_due_at = utc_now()
+        db.commit()
+    with monkeypatch.context() as broken:
+        if breaks:
+            breaks(broken)
+        if held:
+            assert send_held_alerts(db) == 1
+        else:
+            _publish_alert(db, producer, post)
+    assert _listed(client, headers) == [(alerted, None)]
+
+
+def test_a_morning_send_that_was_cut_short_is_not_called_nobody(
+    client, db, shop, sent, monkeypatch
+):
+    """The server stops after the update was taken. It is not sent again, since
+    some may have it, and the owner is not told that nobody got it."""
+    producer, headers = shop
+    _follower(db, producer)
+    post = _post(db, producer)
+    post.alert_due_at = utc_now()
     db.commit()
-    assert _listed(client, shop[1]) == [(alerted, None)]
+
+    def stop(*a, **k):
+        raise RuntimeError("server stopped")
+
+    with monkeypatch.context() as broken:
+        broken.setattr("app.routers.alerts.fire_alerts", stop)
+        with pytest.raises(RuntimeError):
+            send_held_alerts(db)
+
+    assert send_held_alerts(db) == 0
+    assert sent == []
+    assert _listed(client, headers) == [(None, None)]
 
 
-def test_an_update_told_at_once_is_stamped_after_the_send(db, shop, sent, monkeypatch):
+def test_an_update_past_its_end_is_not_announced(db, shop, sent):
+    """A server that was down for days must not announce what left the page."""
     producer, _ = shop
     _follower(db, producer)
     post = _post(db, producer)
-    _publish_alert(db, producer, post)
-    db.refresh(post)
-    assert sent == ["push"]
-    assert post.alert_sent_at is not None
-
-    def crash(*a, **k):
-        raise RuntimeError("server stopped")
-
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", crash)
-    cut_short = _post(db, producer)
-    with pytest.raises(RuntimeError):
-        _publish_alert(db, producer, cut_short)
-    db.refresh(cut_short)
-    assert cut_short.alert_sent_at is None
+    post.alert_due_at = utc_now() - timedelta(days=8)
+    post.expires_at = utc_now() - timedelta(minutes=1)
+    db.commit()
+    assert send_held_alerts(db) == 0
+    assert sent == []
 
 
 def test_under_five_orders_are_not_counted_to_the_owner(client, db, shop):
@@ -637,6 +695,22 @@ def test_no_morning_is_promised_when_nobody_would_hear(client, db, shop, night):
     assert (reach["new_post_now"], reach["new_post_waiting"]) == (0, False)
 
 
+def test_an_overdue_alert_does_not_silence_an_update_by_day(
+    client, db, shop, night, monkeypatch
+):
+    """The morning runs were missed: an update posted now tells at once, and
+    the one that still waits promises no hour that has passed."""
+    producer, headers = shop
+    _follower(db, producer)
+    waits = _post(db, producer)
+    waits.alert_due_at = utc_now() - timedelta(hours=5)
+    db.commit()
+    monkeypatch.setattr(posts_svc, "alert_hold_until", lambda now: None)
+    reach = client.get("/producers/me/alert-reach", headers=headers).json()
+    assert (reach["new_post_now"], reach["new_post_waiting"]) == (1, False)
+    assert _alert_ats(client, headers) == [False]
+
+
 def test_the_number_at_night_is_for_the_morning(client, db, shop, night):
     """Heard 6 days and 20 hours ago: capped now, not ten hours from now."""
     producer, headers = shop
@@ -686,3 +760,224 @@ def test_the_morning_run_itself_keeps_shabbat(monkeypatch, resting, runs):
     monkeypatch.setattr(posts_svc, "send_held_alerts", lambda db: ran.append(1) or 0)
     posts_svc.run_held_post_alerts()
     assert len(ran) == runs
+
+
+# ---------- the button that stops one business ----------
+
+
+@pytest.fixture
+def replies(monkeypatch):
+    out = []
+    monkeypatch.setattr(
+        "app.routers.alerts.send_text",
+        lambda to, body, test_cause=False, reply_button=None: (
+            out.append((to, body, reply_button)) or True
+        ),
+    )
+    return out
+
+
+def _row(db, user, producer):
+    return db.query(FavoriteAlert).filter_by(user_id=user.id, producer_id=producer.id)
+
+
+def _stop_tap(user, payload, *, phone=None, message_id="wamid.stop01"):
+    return {
+        "from": phone or f"972{user.phone[1:]}",
+        "id": message_id,
+        "timestamp": "1716381000",
+        "type": "button",
+        "button": {"payload": payload, "text": "הפסקת עדכונים מבית העסק"},
+    }
+
+
+def test_a_tap_stops_that_business_and_no_other(db, shop, sent, replies):
+    producer, _ = shop
+    other = make_producer(db, name="עסק אחר", status="approved")
+    user = _follower(db, producer, whatsapp=True)
+    db.add(FavoriteAlert(user_id=user.id, producer_id=other.id, whatsapp_opt_in=True))
+    db.commit()
+    alert = _row(db, user, producer).one()
+
+    assert stop_from_tap(db, _stop_tap(user, f"stop-updates:{alert.id}")) == "stopped"
+    ((_, body, button),) = replies
+    assert "מאפיית השבוע" in body
+    assert button == (f"resume-updates:{alert.id}", "להחזיר את העדכונים")
+
+    _fire(db, producer)
+    assert sent == []  # neither WhatsApp nor the browser in its place
+    _fire(db, other)
+    assert sent == ["wa"]
+
+
+def test_a_tap_stops_both_accounts_of_one_phone(db, shop, sent, replies):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    same_phone = _follower(db, producer, whatsapp=True)
+    same_phone.phone = f"+972{user.phone[1:]}"
+    someone_else = _follower(db, producer, whatsapp=True)
+    db.commit()
+    payload = f"stop-updates:{_row(db, user, producer).one().id}"
+    assert stop_from_tap(db, _stop_tap(user, payload)) == "stopped"
+    assert _row(db, same_phone, producer).one().whatsapp_opt_in is False
+    assert _row(db, someone_else, producer).one().whatsapp_opt_in is True
+
+
+def test_a_tap_from_another_phone_or_a_foreign_payload_stops_nothing(
+    db, shop, sent, replies
+):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    payload = f"stop-updates:{_row(db, user, producer).one().id}"
+    tap = _stop_tap(user, payload, phone="972509999999")
+    assert stop_from_tap(db, tap) == "wrong_phone"
+    assert stop_from_tap(db, _stop_tap(user, "arrive:x")) == "not_ours"
+    assert stop_from_tap(db, _stop_tap(user, "stop-updates:x")) == "not_ours"
+    gone = "stop-updates:00000000-0000-0000-0000-000000000000"
+    assert stop_from_tap(db, _stop_tap(user, gone)) == "unknown"
+    assert replies == []
+    _fire(db, producer)
+    assert sent == ["wa"]
+
+
+def test_a_signed_tap_through_the_webhook_stops_it(
+    client, db, shop, replies, monkeypatch
+):
+    from app.routers import whatsapp_webhook
+
+    monkeypatch.setattr(
+        whatsapp_webhook.settings, "whatsapp_app_secret", hook.FAKE_APP_SECRET
+    )
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    payload = f"stop-updates:{_row(db, user, producer).one().id}"
+    assert _meta_posts(client, _stop_tap(user, payload)).status_code == 200
+    db.expire_all()
+    alert = _row(db, user, producer).one()
+    assert (alert.whatsapp_opt_in, alert.push_subscription) == (False, None)
+    inbound = db.query(InboundMessage).filter_by(meta_message_id="wamid.stop01").one()
+    assert inbound.bot_replied is True  # the after-hours reply skips a tap
+    assert len(replies) == 1
+
+
+# ---------- a stop pressed by mistake ----------
+
+
+def _resume_tap(user, alert, *, phone=None, message_id="wamid.resume01"):
+    return {
+        "from": phone or f"972{user.phone[1:]}",
+        "id": message_id,
+        "timestamp": "1716381005",
+        "type": "interactive",
+        "interactive": {
+            "type": "button_reply",
+            "button_reply": {
+                "id": f"resume-updates:{alert.id}",
+                "title": "להחזיר את העדכונים",
+            },
+        },
+    }
+
+
+def test_a_tap_brings_the_updates_back_to_that_account_only(db, shop, sent, replies):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    same_phone = _follower(db, producer, whatsapp=True)
+    same_phone.phone = f"+972{user.phone[1:]}"
+    db.commit()
+    alert = _row(db, user, producer).one()
+    stop_from_tap(db, _stop_tap(user, f"stop-updates:{alert.id}"))
+    assert resume_from_tap(db, _resume_tap(user, alert)) == "resumed"
+    assert _row(db, same_phone, producer).one().whatsapp_opt_in is False
+    assert replies[-1][1:] == ("העדכונים ממאפיית השבוע חזרו.", None)
+    _fire(db, producer)
+    assert sent == ["wa"]
+
+
+def test_a_foreign_phone_brings_nothing_back(db, shop, sent, replies):
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    alert = _row(db, user, producer).one()
+    stop_from_tap(db, _stop_tap(user, f"stop-updates:{alert.id}"))
+    tap = _resume_tap(user, alert, phone="972509999999")
+    assert resume_from_tap(db, tap) == "wrong_phone"
+    assert alert.whatsapp_opt_in is False
+    assert len(replies) == 1
+
+
+def test_an_old_button_does_not_take_back_a_later_opt_out(
+    client, db, shop, replies, monkeypatch
+):
+    """Stop, then «הסר», then the button of the first answer."""
+    from app.routers import whatsapp_webhook
+    from app.services.user_phone_verify import is_opted_out
+
+    monkeypatch.setattr(
+        whatsapp_webhook.settings, "whatsapp_app_secret", hook.FAKE_APP_SECRET
+    )
+    monkeypatch.setattr(whatsapp_webhook, "send_text", lambda *a, **k: True)
+    producer, _ = shop
+    user = _follower(db, producer, whatsapp=True)
+    alert = _row(db, user, producer).one()
+    phone = f"972{user.phone[1:]}"
+    _meta_posts(client, _stop_tap(user, f"stop-updates:{alert.id}"))
+    _meta_posts(
+        client,
+        {
+            "from": phone,
+            "id": "wamid.optout01",
+            "timestamp": "1716381002",
+            "type": "text",
+            "text": {"body": "הסר"},
+        },
+    )
+    assert _meta_posts(client, _resume_tap(user, alert)).status_code == 200
+    db.expire_all()
+    assert _row(db, user, producer).one().whatsapp_opt_in is False
+    assert is_opted_out(db, phone) is True
+    assert "לא חזרו" in replies[-1][1]
+
+
+@pytest.mark.parametrize(
+    ("live", "name"), [(False, "favorite_alert_he_v1"), (True, "favorite_alert_he_v2")]
+)
+def test_the_button_goes_out_only_once_it_is_live(db, shop, monkeypatch, live, name):
+    """The WhatsApp also carries the update's own words, not only that there is one."""
+    producer, _ = shop
+    out = []
+    monkeypatch.setattr("app.routers.alerts.FAVORITE_STOP_LIVE", live)
+    monkeypatch.setattr(
+        "app.routers.alerts.send_template",
+        lambda to, template, **kw: out.append(template) or True,
+    )
+    user = _follower(db, producer, push=False, whatsapp=True)
+    post = ProducerPost(producer_id=producer.id, body="לחם שיפון חדש")
+    fire_alerts(db, producer.id, "new_post", posts_svc._alert_content(producer, post))
+    (template,) = out
+    assert template.name == name
+    assert template.update_line == "לחם שיפון חדש"
+    if live:
+        alert_id = _row(db, user, producer).one().id
+        assert template.payload == f"stop-updates:{alert_id}"
+        link, stop = template.to_components()[1:]
+        assert (link["sub_type"], link["index"]) == ("url", 0)
+        assert stop == {
+            "type": "button",
+            "sub_type": "quick_reply",
+            "index": 1,
+            "parameters": [{"type": "payload", "payload": template.payload}],
+        }
+
+
+def test_an_update_whose_first_line_is_only_emoji_still_goes_out(db, shop, monkeypatch):
+    producer, _ = shop
+    out = []
+    monkeypatch.setattr(
+        "app.routers.alerts.send_template",
+        lambda to, template, **kw: out.append(template) or True,
+    )
+    _follower(db, producer, push=False, whatsapp=True)
+    post = ProducerPost(producer_id=producer.id, body="🍞🍞\nלחם שיפון")
+    fire_alerts(db, producer.id, "new_post", posts_svc._alert_content(producer, post))
+    (template,) = out
+    assert template.update_line == "עדכון חדש ממאפיית השבוע"

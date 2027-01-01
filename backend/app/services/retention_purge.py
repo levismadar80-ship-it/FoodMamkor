@@ -122,6 +122,7 @@ from app.models.models import (
     RescueNoShowTombstone,
 )
 from app.models.order_no_show_tombstones import ProductOrderNoShowTombstone
+from app.services.alert_waiting import forget_what_waited_too_long  # MEH-4467
 from app.services import billing_closing, billing_receipt_details  # MEH-3180
 from app.services.product_order_device import REMEMBER_FOR
 from app.services.product_order_no_show import NO_SHOW_WINDOW as ORDER_NO_SHOW_WINDOW
@@ -806,5 +807,6 @@ def run_purge(
         staff_invites_deleted=_purge_staff_invites(db, now),
         messages=purge_messages(db, now),
     )
+    forget_what_waited_too_long(db, now)
     logger.info("[RETENTION-PURGE] %s", result)
     return result

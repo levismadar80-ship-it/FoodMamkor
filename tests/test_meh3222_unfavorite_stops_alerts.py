@@ -17,7 +17,7 @@ def test_unfavorite_deletes_alert_row_and_no_alert_fires(client, db, monkeypatch
         lambda sub, **kw: push_calls.append(sub) or "sent",
     )
     monkeypatch.setattr(
-        "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+        "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
     )
     user = make_user(db, email="fan@example.com")
     producer = make_producer(db, name="Farm Unfav")

@@ -66,6 +66,7 @@ alert_log.channel	technical	log of the alerts a user was sent
 alert_log.id	technical	log of the alerts a user was sent
 alert_log.post_id	technical	which update of the business the alert told about
 alert_log.producer_id	technical	log of the alerts a user was sent
+alert_log.push_fallback	technical	what the browser shows if WhatsApp refuses the alert later
 alert_log.sent_at	technical	log of the alerts a user was sent
 alert_log.user_id	technical	log of the alerts a user was sent
 alert_log.created_at	technical	log of the alerts a user was sent
@@ -546,6 +547,7 @@ newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
 newsletter_subscribers.updated_at	identity	a newsletter subscriber's email
+outbound_messages.alert_log_id	messages	which alert the message was
 outbound_messages.created_at	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_code	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_message	messages	a WhatsApp message we send: number and delivery state
@@ -704,7 +706,8 @@ producer_recipe_products.recipe_id	business	a recipe-to-product link
 producer_recipe_products.created_at	business	a recipe-to-product link
 producer_recipe_products.updated_at	business	a recipe-to-product link
 producer_posts.alert_due_at	business	when a follower alert held overnight goes out; deleted 90 days after the update expires (MEH-4467)
-producer_posts.alert_sent_at	business	when that held alert went out; deleted 90 days after the update expires (MEH-4467)
+producer_posts.alert_sent_at	business	when the morning job took that held alert; deleted 90 days after the update expires (MEH-4467)
+producer_posts.alert_told_nobody	business	true when nobody got the alert of the update; deleted 90 days after the update expires (MEH-4467)
 producer_posts.body	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
 producer_posts.created_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
 producer_posts.expires_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
@@ -1555,3 +1558,16 @@ newsletter_past_consents.given_at	identity	proof of what someone who left the ma
 newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+marketing_whatsapp_days.created_at	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.day	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.kind	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.phone_hash	messages	keyed hash: which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.updated_at	messages	which phone already got a marketing WhatsApp today
+waiting_alerts.alert_type	technical	a follower's alert that waits for a free morning
+waiting_alerts.content	technical	a follower's alert that waits for a free morning
+waiting_alerts.created_at	technical	a follower's alert that waits for a free morning
+waiting_alerts.id	technical	a follower's alert that waits for a free morning
+waiting_alerts.post_id	technical	a follower's alert that waits for a free morning
+waiting_alerts.producer_id	technical	a follower's alert that waits for a free morning
+waiting_alerts.updated_at	technical	a follower's alert that waits for a free morning
+waiting_alerts.user_id	technical	a follower's alert that waits for a free morning

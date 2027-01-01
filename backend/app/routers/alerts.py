@@ -17,6 +17,7 @@ Exported helper:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, cast
 import logging
 import re
@@ -33,9 +34,18 @@ from app.data.cities import town_key
 from app.database import end_transaction, get_db, rollback_or_log
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
-from app.services import user_phone_verify  # MEH-3302
-from app.services.whatsapp import send_template
-from app.services.whatsapp_templates import FavoriteAlertHeV1, flatten_wa_param
+from app.services import (
+    alert_late_refusal,
+    alert_waiting,
+    marketing_whatsapp,
+    user_phone_verify,  # MEH-3302
+)
+from app.services.whatsapp import send_template, send_text
+from app.services.whatsapp_templates import (
+    FavoriteAlertHeV1,
+    FavoriteAlertHeV2,
+    flatten_wa_param,
+)
 
 # MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
 # AlertContent is re-exported here so existing
@@ -44,6 +54,7 @@ from app.services.whatsapp_templates import FavoriteAlertHeV1, flatten_wa_param
 from app.schemas.schemas import AlertContent as AlertContent
 from app.schemas.schemas import AlertPrefsIn, AlertPrefsOut
 from app.utils.clock import utc_now
+from app.utils.phone import canonical_il_msisdn
 
 log = logging.getLogger(__name__)
 
@@ -219,11 +230,12 @@ _CAP_WINDOW = timedelta(hours=24)
 # and leftover items at most once a week, on top of the 24h cap above. Keyed
 # on the alert type, so a new product the same week still gets through.
 # MEH-4467: the same week for the business's own updates (Sapir 30/12).
-# A week less an hour for updates: a business that posts every Monday night has
-# its alerts out at 08:00 and a few seconds, and the next check runs at 08:00.
+# A week less two hours for updates: a business that posts every Monday night
+# has its alerts out at 08:00 and a few seconds, and the next check runs at
+# 08:00, an hour sooner in the week the clock moves forward.
 _TYPE_CAP_WINDOWS = {
     "new_rescue": timedelta(days=7),
-    "new_post": timedelta(days=7) - timedelta(hours=1),
+    "new_post": timedelta(days=7) - timedelta(hours=2),
 }
 _CHANNEL_PUSH = "push"
 _CHANNEL_WHATSAPP = "whatsapp"
@@ -268,18 +280,22 @@ def _record_alert_send(  # noqa: PLR0913 — one argument per ledger column
     channel: str,
     alert_type: str,
     post_id: UUID | None = None,
-) -> None:
+    push_fallback: dict[str, str] | None = None,
+) -> UUID:
     """Append an AlertLog row so the next event within 24h is capped."""
-    db.add(
-        AlertLog(
-            user_id=user_id,
-            producer_id=producer_id,
-            channel=channel,
-            alert_type=alert_type,
-            post_id=post_id,
-        )
+    row = AlertLog(
+        user_id=user_id,
+        producer_id=producer_id,
+        channel=channel,
+        alert_type=alert_type,
+        post_id=post_id,
+        push_fallback=push_fallback,
     )
+    db.add(row)
+    db.flush()
+    row_id = cast(UUID, row.id)
     db.commit()
+    return row_id
 
 
 # MEH-1360: geographic targeting for delivery_area alerts. City strings come
@@ -341,8 +357,11 @@ def fire_alerts(
     alert_type: str,
     content: AlertContent,
     target_cities: list[str] | None = None,
-) -> None:
+) -> bool:
     """Background-task entry point: fan out, then give the connection back.
+
+    MEH-4467: True only when it is certain that nobody got a message: there was
+    no one to tell. A failed read, send or write is not certain, so it is False.
 
     MEH-2889: callers hand this the REQUEST's session. The fan-out opens a
     transaction with its query and commits only inside `_record_alert_send`,
@@ -353,7 +372,7 @@ def fire_alerts(
     (a test, or a later task reading `producer.id`).
     """
     try:
-        _fan_out_alerts(db, producer_id, alert_type, content, target_cities)
+        return _fan_out_alerts(db, producer_id, alert_type, content, target_cities)
     finally:
         end_transaction(db)
 
@@ -364,7 +383,7 @@ def _fan_out_alerts(
     alert_type: str,
     content: AlertContent,
     target_cities: list[str] | None = None,
-) -> None:
+) -> bool:
     """Fan-out notifications to all users who opted in for alert_type on producer_id.
 
     Sends:
@@ -387,26 +406,27 @@ def _fan_out_alerts(
     col_name = _ALERT_COL.get(alert_type)
     if not col_name:
         log.warning("fire_alerts: unknown alert_type=%s", alert_type)
-        return
+        return False
 
     try:
-        alerts = _opted_in_alerts(db, producer_id, col_name)
+        alerts = opted_in_alerts(db, producer_id, col_name)
     except Exception as exc:
         log.error("fire_alerts: DB query failed: %s", exc)
-        return
+        return False
 
-    _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
+    return _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
 
 
-def _opted_in_alerts(
-    db: Session, producer_id: UUID, col_name: str
+def opted_in_alerts(
+    db: Session, producer_id: UUID, col_name: str, user_id: UUID | None = None
 ) -> list[FavoriteAlert]:
-    """Every alert row that has `col_name` switched on for a live business.
+    """Every alert row that has `col_name` switched on for a live business,
+    or only the one of `user_id`.
 
     MEH-4281: shared by the fan-out and by `alert_reach`, so the number an
     owner is shown and the people who get the message can't drift apart.
     """
-    return (
+    query = (
         db.query(FavoriteAlert)
         .options(
             joinedload(FavoriteAlert.user),
@@ -423,8 +443,10 @@ def _opted_in_alerts(
             getattr(FavoriteAlert, col_name).is_(True),
             is_business(),
         )
-        .all()
     )
+    if user_id is not None:
+        query = query.filter(FavoriteAlert.user_id == user_id)
+    return query.all()
 
 
 def _alert_whatsapp_reachable(alert: FavoriteAlert) -> bool:
@@ -450,7 +472,7 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     col_name = _ALERT_COL[alert_type]
     return sum(
         1
-        for alert in _opted_in_alerts(db, producer_id, col_name)
+        for alert in opted_in_alerts(db, producer_id, col_name)
         if _alert_has_channel(alert)
     )
 
@@ -464,8 +486,9 @@ def alert_reach_now(
     db: Session, producer_id: UUID, alert_type: str, at: datetime | None = None
 ) -> int:
     """MEH-4467: of `alert_reach`, the people a message sent this minute, or
-    at the morning `at` it is held for, would really go to: not capped. One query for the whole ledger window and not
-    one per person; `_in_cap_window` is the rule of the send itself."""
+    at the morning `at` it is held for, would really go to: not capped. One
+    query for the whole ledger window and not one per person; `_in_cap_window`
+    is the rule of the send itself."""
     told = {
         user_id
         for (user_id,) in db.query(AlertLog.user_id).filter(
@@ -475,7 +498,7 @@ def alert_reach_now(
     }
     return sum(
         1
-        for alert in _opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
+        for alert in opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
         if alert.user_id not in told and _alert_has_channel(alert)
     )
 
@@ -487,14 +510,14 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
     content: AlertContent,
     alerts: list[FavoriteAlert],
     target_cities: list[str] | None,
-) -> None:
-    producer_name = alerts[0].producer.name if alerts and alerts[0].producer else ""
-
+) -> bool:
+    """True only when nobody had a message to get (see `fire_alerts`)."""
     targets = _normalize_targets(target_cities)
 
     # Read before the first send: each one ends a transaction, and a person who
     # leaves the business in the middle has no row left to read.
     people = [(cast(UUID, alert.user_id), alert) for alert in alerts]
+    nobody = True
     for user_id, alert in people:
         try:
             # MEH-1360: None → geo-filtered, skip this recipient entirely
@@ -508,18 +531,47 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             # advisory lock.
             if body is None or _recently_told(db, user_id, producer_id, alert_type):
                 continue
-            channel = _send_once(db, alert, alert_type, content, body, producer_name)
-            # Only a message that really went out is recorded (MEH-4467): a
-            # failed one must not use up the cap or be counted to the owner.
-            if channel:
-                _record_alert_send(
-                    db, user_id, producer_id, channel, alert_type, content.post_id
-                )
+            if tell_one(db, alert, alert_type, content, body):
+                nobody = False
+            elif _alert_has_channel(alert):
+                nobody = False  # tried, and a refusal may be a late answer
         except Exception as exc:
             # Without the rollback one failed write refuses every query after
             # it, and nobody further down the list is told.
+            nobody = False
             rollback_or_log(db, "alert fan-out")
             log.warning("alert failed for user %s: %s", user_id, exc)
+    return nobody
+
+
+def tell_one(
+    db: Session, alert: FavoriteAlert, alert_type: str, content: AlertContent, body: str
+) -> str | None:
+    """Send one person one alert and write it down; the channel it went out on,
+    `alert_waiting.WAITING` for one that waits for a free day, or None."""
+    # Read before the send, which ends the transaction.
+    user_id, producer_id = cast(UUID, alert.user_id), cast(UUID, alert.producer_id)
+    producer_name = alert.producer.name if alert.producer else ""
+    queued: list[str] = []  # the WhatsApp message id, once Meta took it
+    channel = _send_once(
+        db, alert, alert_type, content, body, producer_name, queued.append
+    )
+    # Only a message that really went out is recorded (MEH-4467): a failed or a
+    # waiting one must not use up the business's week or be counted to the owner.
+    if channel is None or channel == alert_waiting.WAITING:
+        return channel
+    row_id = _record_alert_send(
+        db,
+        user_id,
+        producer_id,
+        channel,
+        alert_type,
+        content.post_id,
+        alert_late_refusal.fallback(content, body) if queued else None,
+    )
+    if queued:
+        alert_late_refusal.watch(db, queued[0], row_id)
+    return channel
 
 
 def _send_once(  # noqa: PLR0913 — one recipient's row and message
@@ -529,14 +581,23 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
     content: AlertContent,
     body: str,
     producer_name: str,
+    on_accepted: Callable[[str], None],
 ) -> str | None:
     """One message to one person; the channel it went out on, or None.
 
     MEH-4467: WhatsApp first for a person who switched it on for this business
     (she verified a phone for it, and a push that "went out" may never be
     seen); the browser for everyone else, and when WhatsApp did not take it.
+    A phone gets one marketing WhatsApp a day from all businesses together:
+    after it, the browser, and with no browser the alert waits for a morning.
     """
-    if _alert_whatsapp_reachable(alert):
+    on_whatsapp = _alert_whatsapp_reachable(alert)
+    phone = str(alert.user.phone) if on_whatsapp else None
+    user_id = alert.user_id  # a row deleted meanwhile can't be read after a commit
+    day_is_free = on_whatsapp and marketing_whatsapp.take_marketing_day(
+        db, phone, alert_type
+    )
+    if day_is_free:
         try:
             if _send_whatsapp_alert(
                 alert.user.phone,
@@ -548,12 +609,18 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
                     alert.user.is_test
                     or (alert.producer is not None and alert.producer.is_test)
                 ),
+                alert_id=cast(UUID, alert.id),
+                on_accepted=on_accepted,
             ):
                 return _CHANNEL_WHATSAPP
         except Exception as exc:
-            log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
-    if alert.push_subscription and _push_alert(db, alert, alert_type, content, body):
+            log.warning("whatsapp alert failed for user %s: %s", user_id, exc)
+        marketing_whatsapp.release_marketing_day(db, phone)
+    if alert.push_subscription and push_alert(db, alert, alert_type, content, body):
         return _CHANNEL_PUSH
+    if on_whatsapp and not day_is_free:
+        if alert_waiting.hold_for_morning(db, alert, alert_type, content, body):
+            return alert_waiting.WAITING
     return None
 
 
@@ -564,7 +631,7 @@ _PUSH_TTL_S = int(timedelta(hours=12).total_seconds())
 _PUSH_NOW_OR_NEVER = frozenset({"new_rescue"})
 
 
-def _push_alert(
+def push_alert(
     db: Session,
     alert: FavoriteAlert,
     alert_type: str,
@@ -583,7 +650,7 @@ def _push_alert(
         ttl=0 if alert_type in _PUSH_NOW_OR_NEVER else _PUSH_TTL_S,
     )
     if outcome == PUSH_GONE:
-        alert.push_subscription = null()  # type: ignore[assignment]
+        alert.push_subscription = null()  # type: ignore[assignment]  # an untyped Column
         db.commit()
     return outcome == PUSH_SENT
 
@@ -611,8 +678,108 @@ def _sanitize_wa_param(text: str) -> str:
     return flatten_wa_param(_LEADING_EMOJI.sub("", text))
 
 
-def _send_whatsapp_alert(
-    to: str, producer_name: str, content: AlertContent, test_cause: bool = False
+# MEH-4467: on only after Meta approved favorite_alert_he_v2 and Sapir got one
+# real message from it. Until then v1 goes out; a tap is handled either way.
+FAVORITE_STOP_LIVE = False
+_STOP_PREFIX = "stop-updates:"
+_RESUME_PREFIX = "resume-updates:"
+
+
+def _tapped_alert(
+    db: Session, message: dict[str, Any], payload: str, prefix: str
+) -> FavoriteAlert | str:
+    """The alert row a tapped button names, or why it is none of ours."""
+    if not payload.startswith(prefix):
+        return "not_ours"
+    try:
+        alert_id = UUID(payload[len(prefix) :])
+    except ValueError:
+        return "not_ours"
+    alert = db.get(FavoriteAlert, alert_id)
+    if alert is None:  # the business is no longer in the person's favourites
+        return "unknown"
+    # DO NOT drop the phone check: the payload is only a row id, and a tap
+    # must come from the phone the update went to.
+    sender = canonical_il_msisdn(message.get("from"))
+    if sender is None or sender != canonical_il_msisdn(alert.user.phone):
+        return "wrong_phone"
+    return alert
+
+
+def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
+    """A tap on «הפסקת עדכונים מבית העסק»: this business sends that person
+    nothing more, on WhatsApp or in the browser. Other businesses and order
+    messages go on. Returns what happened, for logs and tests."""
+    payload = str((message.get("button") or {}).get("payload") or "")
+    alert = _tapped_alert(db, message, payload, _STOP_PREFIX)
+    if isinstance(alert, str):
+        return alert
+    sender = canonical_il_msisdn(message.get("from"))
+    name = _sanitize_wa_param(str(alert.producer.name or ""))
+    # Two accounts can share a phone; each would go on sending to it.
+    for row in db.query(FavoriteAlert).filter(
+        FavoriteAlert.producer_id == alert.producer_id,
+        FavoriteAlert.whatsapp_opt_in.is_(True) | (FavoriteAlert.id == alert.id),
+    ):
+        if canonical_il_msisdn(row.user.phone) != sender:
+            continue
+        # Both, or the browser would take over from WhatsApp (`_send_once`).
+        # What the person chose to hear about stays, for the day it is
+        # switched on again.
+        row.whatsapp_opt_in = False  # type: ignore[assignment]  # an untyped Column
+        row.push_subscription = null()  # type: ignore[assignment]  # an untyped Column
+    db.commit()
+    send_text(
+        str(message.get("from")),
+        _STOPPED_ONE.format(name=name),
+        test_cause=bool(alert.user.is_test or alert.producer.is_test),
+        reply_button=(f"{_RESUME_PREFIX}{alert.id}", _RESUME_LABEL),
+    )
+    return "stopped"
+
+
+def resume_from_tap(db: Session, message: dict[str, Any]) -> str:
+    """A tap on «להחזיר את העדכונים» under the answer to a stop. WhatsApp draws
+    every button the same size, so a stop can be pressed by mistake (Sapir
+    30/12). Only the account the update went to is switched back on: the stop
+    may have reached a second account that never asked for WhatsApp."""
+    reply = (message.get("interactive") or {}).get("button_reply") or {}
+    alert = _tapped_alert(db, message, str(reply.get("id") or ""), _RESUME_PREFIX)
+    if isinstance(alert, str):
+        return alert
+    sender = str(canonical_il_msisdn(message.get("from")))
+    # «הסר» came after the stop: an old button does not take it back.
+    blocked = user_phone_verify.is_opted_out(
+        db, sender
+    ) or not user_phone_verify.can_get_whatsapp(alert.user)
+    if not blocked:
+        alert.whatsapp_opt_in = True  # type: ignore[assignment]  # an untyped Column
+        db.commit()
+    name = _sanitize_wa_param(str(alert.producer.name or ""))
+    send_text(
+        str(message.get("from")),
+        _STILL_OFF if blocked else _RESUMED_ONE.format(name=name),
+        test_cause=bool(alert.user.is_test or alert.producer.is_test),
+    )
+    return "blocked" if blocked else "resumed"
+
+
+_STOPPED_ONE = "הפסקנו את העדכונים מ{name}. לחצתם בטעות? אפשר להחזיר אותם כאן."
+_RESUME_LABEL = "להחזיר את העדכונים"  # Meta: 20 characters at most
+_RESUMED_ONE = "העדכונים מ{name} חזרו."
+_STILL_OFF = (
+    "ביקשתם להפסיק את כל ההודעות בוואטסאפ, ולכן העדכונים לא חזרו. "
+    "אפשר להפעיל אותם באתר, בעמוד «המועדפים שלי»."
+)
+
+
+def _send_whatsapp_alert(  # noqa: PLR0913 — one alert, its recipient and its two ids
+    to: str,
+    producer_name: str,
+    content: AlertContent,
+    test_cause: bool = False,
+    alert_id: UUID | None = None,
+    on_accepted: Callable[[str], None] | None = None,
 ) -> bool:
     """True only when Meta took the message (MEH-4467)."""
     # MEH-1329: business-initiated, so send the approved utility template
@@ -630,7 +797,10 @@ def _send_whatsapp_alert(
     # an empty Meta param is itself a 131008. Skip loudly rather than fire a
     # doomed template (which would only be generically logged by the transport).
     name = _sanitize_wa_param(producer_name)
-    update_line = _sanitize_wa_param(content.title)
+    # An update whose first line is only emoji still goes out, by its title.
+    update_line = _sanitize_wa_param(content.whatsapp_line or "") or _sanitize_wa_param(
+        content.title
+    )
     if not name or not update_line:
         log.warning(
             "whatsapp alert skipped — empty template param after sanitize "
@@ -639,12 +809,11 @@ def _send_whatsapp_alert(
             content.title,
         )
         return False
-    return send_template(
-        to,
-        FavoriteAlertHeV1(
-            producer_name=name,
-            update_line=update_line,
-            url_path=content.url,
-        ),
-        test_cause=test_cause,
+    template = FavoriteAlertHeV1(
+        producer_name=name, update_line=update_line, url_path=content.url
     )
+    if FAVORITE_STOP_LIVE and alert_id is not None:
+        template = FavoriteAlertHeV2(
+            **template.model_dump(), payload=f"{_STOP_PREFIX}{alert_id}"
+        )
+    return send_template(to, template, test_cause=test_cause, on_accepted=on_accepted)

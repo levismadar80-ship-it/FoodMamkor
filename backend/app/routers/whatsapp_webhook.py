@@ -48,10 +48,12 @@ from app.models import FavoriteAlert, InboundMessage, User
 from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
-from app.services import order_destination_verify
+from app.routers.alerts import resume_from_tap, stop_from_tap
+from app.services import alert_late_refusal, alert_reply, order_destination_verify
 from app.services import product_order_arrival
 from app.services import product_order_auto_answer
 from app.services import whatsapp_template_alerts
+from app.services.user_phone_verify import TAP_BODY
 from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
@@ -391,7 +393,10 @@ def _process_messages(
             _maybe_process_optout(db, message)
             confirmed = _maybe_verify_order_destination(db, message)
             _maybe_confirm_arrival(db, message)
-            if not confirmed:  # it has an answer of its own
+            _maybe_stop_one_business(db, message)
+            # One answer to one message: the destination code has its own, and a
+            # question under an update is about that update.
+            if not confirmed and not _maybe_answer_alert_reply(db, message):
                 _maybe_answer_buyer(db, message)
         elif result == "duplicate":
             counters["duplicates"] += 1
@@ -539,6 +544,42 @@ def _maybe_answer_buyer(db: Session, message: dict[str, Any]) -> None:
         logger.warning("[WEBHOOK] answer to a buyer failed: %s", exc)
 
 
+def _maybe_stop_one_business(db: Session, message: dict[str, Any]) -> None:
+    """MEH-4467: a tap on the stop button of an update (favorite_alert_he_v2)
+    arrives as a `button` message, and a tap on the button of our answer that
+    takes it back as an `interactive` one. Fail-open like the opt-out."""
+    try:
+        handle = {"button": stop_from_tap, "interactive": resume_from_tap}.get(
+            str(message.get("type") or "")
+        )
+        if handle is None:
+            return
+        outcome = handle(db, message)
+        if outcome == "not_ours":
+            return
+        # REUSES: product_order_arrival.quiet_watchdog — a tap is not a
+        # question, so the after-hours auto-reply must not answer it.
+        product_order_arrival.quiet_watchdog(db, str(message.get("id") or ""))
+        db.commit()
+        logger.info("[WEBHOOK] stop-updates tap: %s", outcome)
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] stop-updates tap failed: %s", exc)
+
+
+def _maybe_answer_alert_reply(db: Session, message: dict[str, Any]) -> bool:
+    """MEH-4467: her question to a business, written under its update. True when
+    it was answered. Fail-open."""
+    try:
+        if alert_reply.point_to_business(db, message) == "answered":
+            logger.info("[WEBHOOK] a reply to an update was pointed to its business")
+            return True
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] alert reply failed: %s", exc)
+    return False
+
+
 def _persist_message(db: Session, message: dict[str, Any]) -> str:
     """Insert one Meta WhatsApp message into `inbound_messages`.
 
@@ -560,6 +601,8 @@ def _persist_message(db: Session, message: dict[str, Any]) -> str:
 
     if msg_type == "text":
         body = (message.get("text") or {}).get("body") or ""
+    elif (message.get("interactive") or {}).get("button_reply"):
+        body = TAP_BODY  # a tap too: it never cancels an earlier «הסר»
     else:
         # Non-text types (image / video / audio / document / sticker /
         # location / contacts / interactive / reaction / button etc.) —
@@ -693,6 +736,8 @@ def _reconcile_status(
 
     if rowcount:
         counters["reconciled"] += 1
+        if update_payload["status"] == "failed":
+            alert_late_refusal.on_refused(db, wamid)
         return
 
     _log_zero_rowcount(db, wamid, status_obj, counters)

@@ -1239,6 +1239,22 @@ erDiagram
         string alert_type "new_event|new_product|delivery_area (32)"
         timestamp sent_at "indexed (user,producer,channel,sent_at)"
         uuid post_id "nullable, no FK: the update it told about (MEH-4467)"
+        jsonb push_fallback "nullable: what the browser shows if Meta refuses later (MEH-4467)"
+    }
+
+    marketing_whatsapp_days {
+        string phone_hash PK "keyed hash"
+        date day PK "Israel day: one marketing WhatsApp a day to a phone (MEH-4467)"
+        string kind "alert type, or another sender"
+    }
+
+    waiting_alerts {
+        uuid id PK
+        uuid user_id FK "CASCADE; unique with producer_id"
+        uuid producer_id FK "CASCADE"
+        uuid post_id FK "nullable, CASCADE"
+        string alert_type
+        jsonb content "AlertContent, waits for a free morning (MEH-4467)"
     }
 
     producer_locations ||--o{ rescue_offers : "today's and tomorrow's bags (MEH-2644, MEH-3702); rescue_schedule JSONB = the weekly routine the hourly job publishes from (MEH-3703)"

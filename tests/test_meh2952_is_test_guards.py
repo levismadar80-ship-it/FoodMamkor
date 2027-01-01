@@ -216,12 +216,6 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
         "re-checks is_business(), so a test row sends nothing; not a public read",
     ),
-    "backend/app/services/producer_posts.py": (
-        1,
-        "MEH-4467: whether an update that waited for its hour alerts followers; "
-        "fire_alerts re-checks is_business(), so a test row sends nothing; not "
-        "a public read",
-    ),
     "backend/app/services/approval_queue.py": (
         2,
         "MEH-2359: the admin's own list of what waits for a decision; a test "

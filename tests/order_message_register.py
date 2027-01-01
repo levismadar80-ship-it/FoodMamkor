@@ -429,6 +429,8 @@ WRITERS: dict[str, str] = {
 # file. Read from the code: a new sender fails. None is composed by the tests
 # here; each has its own tests.
 OUTSIDE: dict[str, str] = {
+    "alert_reply": "no order in it: a customer who writes back to an update; "
+    "reads her open orders to leave that answer to them",
     "whatsapp_webhook": "answers «הסר» and unknown writers",
     "billing_unmarked_orders": "asks the business to mark orders whose day passed",
     "blocked_customer_orders": "one email about everything the block cancelled",
