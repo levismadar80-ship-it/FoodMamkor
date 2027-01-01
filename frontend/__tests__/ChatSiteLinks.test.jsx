@@ -4,7 +4,8 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
-import { splitNamedLinks, splitSiteLinks, SITE_PAGES } from "../lib/site-pages";
+import en from "../messages/en.json";
+import { sitePageLabel, splitNamedLinks, splitSiteLinks, SITE_PAGES } from "../lib/site-pages";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
@@ -43,8 +44,15 @@ describe("splitSiteLinks", () => {
     expect(splitSiteLinks("")).toEqual([]);
   });
 
-  it("has a Hebrew label for every listed page", () => {
-    for (const key of Object.values(SITE_PAGES)) expect(he.chat.pages[key]).toBeTruthy();
+  it("names a page by the words another screen already uses for it", () => {
+    expect(["my_orders", "map"].map(sitePageLabel)).toEqual(["my_orders.title", "chat.pages.map"]);
+  });
+
+  it("calls every guide by the title of the guide itself", () => {
+    const guides = Object.values(SITE_PAGES).filter((key) => key.startsWith("guide_"));
+    expect(guides.length).toBeGreaterThan(5);
+    for (const msgs of [he, en])
+      for (const key of guides) expect(msgs.chat.pages[key]).toBe(msgs.guides[key.slice("guide_".length)].title);
   });
 });
 

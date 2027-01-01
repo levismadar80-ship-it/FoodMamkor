@@ -26,6 +26,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from app.market import MARKET
 from app.pricing import PriceList
 from app.utils.money import shekels_text
 
@@ -84,7 +85,7 @@ def price_section(prices: PriceList, *, bags_on: bool, subscription_sold: bool) 
         for p in (prices.paid_booking_percent, prices.subscriber_booking_percent)
     )
     threshold, min_charge, monthly, yearly = (
-        f"{shekels_text(a)} ₪"
+        f"{shekels_text(a)} {MARKET.currency_symbol}"
         for a in (
             prices.threshold_paid_bookings_agorot,
             prices.min_charge_agorot,
@@ -105,8 +106,8 @@ def price_section(prices: PriceList, *, bags_on: bool, subscription_sold: bool) 
         )
     if bags_on:
         lines.append(
-            f"- על סל הפתעה שנאסף: {shekels_text(prices.rescue_bag_fee_agorot)} ₪ בלי מנוי, "
-            f"{shekels_text(prices.subscriber_bag_fee_agorot)} ₪ עם מנוי, וגם ב-{prices.launch_joiner_months} חודשי התשלום הראשונים של מי שהצטרף בתקופת ההשקה. "
+            f"- על סל הפתעה שנאסף: {shekels_text(prices.rescue_bag_fee_agorot)} {MARKET.currency_symbol} בלי מנוי, "
+            f"{shekels_text(prices.subscriber_bag_fee_agorot)} {MARKET.currency_symbol} עם מנוי, וגם ב-{prices.launch_joiner_months} חודשי התשלום הראשונים של מי שהצטרף בתקופת ההשקה. "
             f"גם היא רק אחרי שההזמנות באותו חודש הגיעו ל-{threshold}."
         )
     return (

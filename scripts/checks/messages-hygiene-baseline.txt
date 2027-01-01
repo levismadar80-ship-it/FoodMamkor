@@ -36,7 +36,15 @@ duplicate	2	אוכל טוב לא שומרים לעצמנו
 duplicate	2	אושרה
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
+duplicate	2	איך לבקש ביקורות מלקוחות
+duplicate	2	איך להגיב להודעות שמגיעות אליכם
+duplicate	2	איך לכתוב סיפור טוב על העסק
+duplicate	2	איך לצלם את המוצרים בטלפון
+duplicate	2	איך לקוחות מוצאים אתכם
+duplicate	2	איך לתמחר מוצר
 duplicate	2	איך מזמינים
+duplicate	2	איך מפרסמים סדנה או אירוע באתר
+duplicate	2	איך מקבלים תשלום מלקוחות
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אימות טלפון
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
@@ -60,6 +68,7 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
+duplicate	2	בדיקה עצמית: איפה העסק שלכם מופיע
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -220,6 +229,7 @@ duplicate	2	להרשמה
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
 duplicate	2	לוח שנה
+duplicate	2	לוח שנה לחגים: מה להכין ומתי
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
 duplicate	2	למה לבחור אוכל מקומי?
@@ -297,6 +307,7 @@ duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמ�
 duplicate	2	נמסר
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
+duplicate	2	נקודות איסוף וימי משלוח
 duplicate	2	נרות וארומה
 duplicate	2	נשלח
 duplicate	2	נשלחה
@@ -416,6 +427,7 @@ duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
 duplicate	2	תצוגת הרשימה
 duplicate	2	תקין
+duplicate	2	תשובות מוכנות בוואטסאפ ביזנס
 duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	20	בשמירה…
