@@ -29,6 +29,7 @@ import swipe_check
 PAGES = ["/", "/producers", "/producers?q=%D7%9C%D7%97%D7%9D", "/events", "/group-buys", "/rescue", "/map", "/join"]
 SETTLE_S = 7       # the late answers (products of the cards) are in by then
 MOVED_PX = 20
+FIRST_TOUCHES = 4  # the measuring touch, until the page hears one
 
 # Every row that really has more to show, tagged so the later steps find it.
 FIND_JS = """
@@ -73,9 +74,14 @@ class Finger:
     def calibrate(self):
         self.top = 0
         self.driver.execute_script("window.__y = null; document.addEventListener('touchstart', (e) => { window.__y = e.changedTouches[0].clientY; }, { capture: true, passive: true, once: true })")
-        self.drag(200, 215, 400)
-        time.sleep(1)
-        y = self.driver.execute_script("return window.__y")
+        # A fresh simulator can swallow the first touch (1/1/2027, run
+        # 53164862567), so this one is sent until the page hears it. It only
+        # measures: no row is judged by it.
+        for _ in range(FIRST_TOUCHES):
+            self.drag(200, 215, 400)
+            y = settled(lambda: self.driver.execute_script("return window.__y"), None)
+            if y is not None:
+                break
         if y is None:
             raise RuntimeError("the first touch did not reach the page: nothing was checked")
         self.top = int(400 - y)

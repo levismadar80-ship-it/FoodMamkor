@@ -8,6 +8,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "ios-sim"))
 _spec = importlib.util.spec_from_file_location("side_swipe_check", ROOT / "scripts" / "ios-sim" / "side_swipe_check.py")
@@ -47,3 +49,31 @@ def test_too_little_seen_is_not_a_pass(capsys):
     assert side.report([seen] * 4) == 2
     assert side.report([seen] * 5 + [{"page": "/map", "name": "(the page)", "seen": False, "stopped": "Timeout"}]) == 2
     assert side.report([seen] * 5 + [{**seen, "faults": ["stuck"]}]) == 1
+
+
+class _Phone:
+    """A driver whose page hears only the touch number `hears`."""
+
+    def __init__(self, hears):
+        self.hears, self.touches = hears, 0
+
+    def execute_script(self, script, *_):
+        if script.startswith("mobile:"):
+            self.touches += 1
+        if script == "return window.__y" and self.touches >= self.hears:
+            return 300
+        return None
+
+
+def test_the_measuring_touch_is_sent_until_the_page_hears_it(monkeypatch):
+    monkeypatch.setattr(side.time, "sleep", lambda _s: None)
+    phone = _Phone(hears=3)
+    finger = side.Finger(phone)
+    finger.calibrate()
+    assert (phone.touches, finger.top) == (3, 100)
+
+
+def test_a_page_that_never_hears_a_touch_stops_the_run(monkeypatch):
+    monkeypatch.setattr(side.time, "sleep", lambda _s: None)
+    with pytest.raises(RuntimeError, match="nothing was checked"):
+        side.Finger(_Phone(hears=99)).calibrate()
