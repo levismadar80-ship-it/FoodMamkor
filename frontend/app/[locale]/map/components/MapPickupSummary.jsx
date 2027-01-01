@@ -93,7 +93,7 @@ export default function MapPickupSummary({ location, producer, placeName = null 
       {quiet.length > 0 && (
         <p className="flex items-start gap-1 text-xs text-fg-muted" data-testid="pickup-terms">
           {placeName && <MapPin size={14} weight="fill" className="mt-px shrink-0 text-primary" aria-hidden="true" />}
-          <span className="min-w-0">
+          <span className="min-w-0 text-balance">
             {quiet.map((part, i) => (
               <span key={part} data-testid={i === 0 && placeName ? "map-selected-card-location" : undefined}>
                 {i > 0 && " · "}
