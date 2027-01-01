@@ -158,7 +158,7 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
             status_code=400,
             detail={
                 "error": "experience_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+                "reason": verdict.get("reason") or "התוכן לא מתאים למהמקור",
             },
         )
 

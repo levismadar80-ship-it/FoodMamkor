@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	גודל כפתורים: אחרי שמירה שהצליחה	look	2	passed	2026-12-31	04b67a8671	project-files:audits/found-91-recheck-3112/README.md		שבעה כרטיסים אחרי תשובת 200. לא נמדדו: תמונות, מחיר התחלתי, תגים, משלוחים

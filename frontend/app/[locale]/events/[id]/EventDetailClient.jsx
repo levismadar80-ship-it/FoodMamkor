@@ -206,7 +206,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
   // MEH-2768: the CTA follows the owner's «איך נרשמים?» choice. The old
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
-  // (site_form by default), and the on-site form carries «או שאלה למארחת».
+  // (site_form by default), and the on-site form carries «או שאלה למארגנים».
   const { isFull, few } = placesOf(event);
   const fewLeft = !isOver && few;
   // MEH-3043: the date beside the sign-up button on the sticky phone bar.

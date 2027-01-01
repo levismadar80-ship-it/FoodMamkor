@@ -206,7 +206,7 @@ def create_recipe_for(
             status_code=400,
             detail={
                 "error": "recipe_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+                "reason": verdict.get("reason") or "התוכן לא מתאים למהמקור",
             },
         )
 
@@ -345,7 +345,7 @@ def _remoderate(recipe: ProducerRecipe, *, was_approved: bool) -> bool:
             status_code=400,
             detail={
                 "error": "recipe_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+                "reason": verdict.get("reason") or "התוכן לא מתאים למהמקור",
             },
         )
     recipe.moderation_notes = verdict.get("reason")  # type: ignore[assignment]

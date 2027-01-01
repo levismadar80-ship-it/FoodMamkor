@@ -41,9 +41,9 @@ function RadioGroup({ legend, name, value, options, onChange }) {
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-sm font-medium text-text">{legend}</legend>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col md:gap-1.5">
         {options.map(([v, label]) => (
-          <label key={v} className="flex items-center gap-1.5 text-sm cursor-pointer">
+          <label key={v} className="flex min-h-touch cursor-pointer items-center gap-1.5 text-sm md:min-h-8">
             <input
               type="radio"
               name={name}

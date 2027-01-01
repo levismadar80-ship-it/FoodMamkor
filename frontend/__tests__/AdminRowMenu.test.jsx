@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
+import { PrivateName } from "@/components/PrivateScreen";
 
 // MEH-1023: contract tests for the admin-table kebab menu. Dismissal
 // contract (document mousedown + window keydown) mirrors ui/Popover.
@@ -245,5 +246,17 @@ describe("admin/AdminRowMenu", () => {
       expect(document.activeElement).toBe(second);
       expect(screen.getByRole("menu")).toBeInTheDocument();
     });
+  });
+
+  // MEH-4467: 25 rows of /admin/users all read «פעולות נוספות».
+  it("a person's row: her name is read, and stays out of the button's attributes", () => {
+    render(
+      <>
+        <PrivateName id="menu-u1">פעולות נוספות: דנה כהן</PrivateName>
+        <AdminRowMenu ariaLabel="פעולות נוספות" ariaLabelledBy="menu-u1" items={[promote()]} />
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "פעולות נוספות: דנה כהן" });
+    expect(button.outerHTML).not.toContain("דנה");
   });
 });

@@ -113,7 +113,6 @@ export default function StickyContactBar({
         // MEH-3027: + 16px, the BottomNav gutter — the inset alone is 0 here.
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
         // MEH-4467: the same rule as ContactCard, a working order button is not greyed.
-        opacity: isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? 0.85 : 1,
       }}
       // MEH-1333: when parked off-screen the bar must be non-focusable, not just
       // aria-hidden — a bare aria-hidden left the sticky CTA tabbable inside a
@@ -181,7 +180,7 @@ export default function StickyContactBar({
           // a green haze along the bottom of a page with the bar "hidden".
           // MEH-76 chunk 1: the vacation pale-green CTA fork was an ADR-019
           // violation (state-color fill + raw hex). The CTA keeps its normal
-          // colour — the whole bar is already dimmed via opacity.
+          // colour — the pill in the card above says «בחופשה».
           className={`${variant.className} pointer-events-auto w-full text-center ${isBarVisible ? PILL_SHADOW : ""}`}
         >
           <CtaIcon size={20} />
