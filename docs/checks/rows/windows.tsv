@@ -83,6 +83,7 @@ window	components/admin/BillingPayments	look	2	unchecked
 window	components/BusinessReportDialog	look	2	unchecked					
 window	components/ExperienceForm	look	2	unchecked					
 window	components/admin/AdminVideoRemove	look	2	unchecked					
+window	components/admin/TestBusinessToggle	look	2	unchecked					
 window	components/dashboard/ProductSaleField	look	2	unchecked					
 window	components/dashboard/orders/OrderEditDialog	look	2	unchecked					
 window	components/dashboard/orders/OrderLate	look	2	unchecked					

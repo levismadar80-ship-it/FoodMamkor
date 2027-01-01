@@ -181,6 +181,8 @@ const TEAM: WindowEntry[] = [
   { ...ofForm(`${ADMIN}/experiences/page.js`, "שינויים"), file: "components/admin/AdminFeedbackModal.jsx" },
   { file: "components/admin/AdminProductImport.jsx", role: "admin", at: HANDED, open: ["כלים", "מחיקה"], is: "#ask-first" },
   { file: "components/admin/AdminVideoRemove.jsx", role: "admin", at: HANDED, open: ["#admin-video-remove-open"], is: "להסיר את הסרטון" },
+  // Asks only about a page that is on the site, so not on HANDED (a draft).
+  { file: "components/admin/TestBusinessToggle.jsx", role: "admin", at: "/admin/producers/[id]/edit", open: ["#admin-test-business-toggle"], is: "להסתיר את בית העסק מהאתר" },
   { file: "components/admin/OwnerInvitePanel.jsx", role: "admin", at: HANDED, open: ["בעלות ופרסום", "#owner-invite-cancel"], is: "#ask-first" },
   { file: "components/admin/BillingNoticeAction.jsx", role: "admin", at: "/admin/billing", open: ["#billing-notice-open"], reads: NOTICES, is: "#billing-notice-dialog" },
   { file: "components/admin/BillingPayments.jsx", role: "admin", at: "/admin/billing", open: ["רישום תשלום"], reads: [[BILLING, (answer) => ({ ...answer, payments_open: true })]], is: "#admin-billing-add-payment" },
