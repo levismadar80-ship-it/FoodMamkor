@@ -88,7 +88,7 @@ def xlsx_to_csv(data: bytes) -> bytes:
     """The first sheet as CSV. Read row by row and stopped at the limits: one
     cell at the far corner must not make a table of 17 billion cells."""
     # Loaded only when somebody sends an Excel file.
-    from openpyxl import load_workbook
+    from openpyxl import load_workbook  # type: ignore[import-untyped]  # the library ships no types
 
     out = io.StringIO()
     writer = csv.writer(out)
