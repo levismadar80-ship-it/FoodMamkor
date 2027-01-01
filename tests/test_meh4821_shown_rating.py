@@ -29,7 +29,8 @@ def test_a_half_goes_up_as_on_the_page(average, shown):
 
 
 def test_no_service_rounds_a_rating_by_itself():
-    own = re.compile(r"round\([^)\n]*avg_rating")
+    own = re.compile(r"round\([^)\n]*(avg|average)_rating")
     files = list(APP.rglob("*.py"))
     assert own.search("round(card.avg_rating, 1)") and len(files) > 100
+    assert own.search("round(average_rating, 2)")
     assert [f.name for f in files if own.search(f.read_text("utf-8"))] == []
