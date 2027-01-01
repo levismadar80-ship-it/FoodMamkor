@@ -42,6 +42,7 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
+import { dayLabel } from "@/lib/product-orders";
 import { sameIlPhone } from "@/lib/order-sheet";
 import { answerLost, sendOnce } from "@/lib/send-once";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, customRequestKey, sendCustomRequest } from "@/lib/custom-request";
@@ -166,7 +167,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         </FormPart>
         <FormPart title={t("section_when")} testId="custom-request-section-when">
           <DateField size="md" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(v) => set({ day: v })}
-            helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} testId="custom-request-day" />
+            helperText={t("day_hint", { day: dayLabel(`${bounds.min}T12:00:00+02:00`, locale) || formatDate(bounds.min, locale) })} testId="custom-request-day" />
           <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
           {delivery && (
             <>

@@ -143,7 +143,7 @@ export function StickyRegistrationBar({ note, children }) {
  * root). Escape and × close it; Tab stays inside; focus returns to the opener
  * through the caller's onClose.
  */
-export function RegistrationSheet({ title, closeLabel, onClose, children }) {
+export function RegistrationSheet({ title, summary = null, closeLabel, onClose, children }) {
   useBackCloses(true, onClose); // the phone's Back closes the sheet (Sapir 22/12)
   const dialogRef = useRef(null);
   const keyboard = useKeyboardRoom(true, dialogRef);
@@ -192,6 +192,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
         </IconButton>
       </div>
       <div className="flex-1 overflow-y-auto px-4 pt-4 space-y-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
+        {summary}
         {children}
       </div>
     </div>,

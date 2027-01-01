@@ -767,6 +767,18 @@ export default function ProductSheet({
               picks={order?.picks}
               onChange={order?.onChange}
             />
+            {orderHere && footerOrder && waIsPrimary && primaryHref && (
+              <ExternalLink
+                href={primaryFinalHref}
+                newTab
+                data-testid="product-sheet-ask"
+                onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
+                className="mt-1 inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link"
+              >
+                <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+                {"שאלה על המוצר? כתבו לבית העסק בוואטסאפ"}
+              </ExternalLink>
+            )}
             {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
                 product the owner marked out. */}
             {order?.orderable && !order.orderable.in_stock && !footerOrder && (
@@ -798,7 +810,7 @@ export default function ProductSheet({
               </div>
             )}
             {primaryHref && orderRow}
-            {primaryHref && !orderRow && (
+            {primaryHref && !orderRow && !(footerOrder && waIsPrimary) && (
               <ExternalLink
                 href={primaryFinalHref}
                 {...(opensAway

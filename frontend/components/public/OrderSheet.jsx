@@ -737,7 +737,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
           «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
           number, so a buyer's page asks for it only on that tap. The owner's own screens
           have it in the menu, empty until she types one (MEH-3763). */}
-      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} address={menu.seller_address} load={loadSeller}>
+      <SellerDetails key={menu.producer_id} intro={producer?.name ? `העסקה היא מול ${producer.name}, לא מול מהמקור.` : undefined} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} address={menu.seller_address} load={loadSeller}>
         {!manual && <p data-testid="order-sheet-receipt">{t("receipt_line")}</p>}
       </SellerDetails>
     </div>

@@ -121,7 +121,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
           product={{ id: pickKey, name: fullName, in_stock: Boolean(line), left: leftFor(line, picks, pickKey) }}
           qty={qty}
           onChange={onChange}
-          outlined={cartLook}
+          outlined
           rule={manual ? ANY_QUANTITY : stepperRule(product)}
         />
         </div>

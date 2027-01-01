@@ -26,7 +26,8 @@
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
+import { CaretLeft, X } from "@phosphor-icons/react";
+import Pressable from "@/components/ui/Pressable";
 import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
@@ -168,10 +169,10 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
         </IconButton>
       </div>
       <p className="text-sm text-fg-muted mb-3">{t("sub")}</p>
-      <ul className="space-y-2 max-h-[55vh] overflow-y-auto">
+      <ul className="max-h-[55vh] overflow-y-auto border-y border-border divide-y divide-border">
         {options.map((o) => (
           <li key={o.key}>
-            <OptionRow option={o} date={dateOf(o)} onPick={() => go(o)} />
+            <OptionRow option={o} date={dateOf(o)} bare={titleKey(options) !== "title_both"} onPick={() => go(o)} />
           </li>
         ))}
       </ul>
@@ -184,8 +185,8 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   );
 }
 
-/** @param {{ option: HandoverOption, date: string | null, onPick: () => void }} props */
-function OptionRow({ option, date, onPick }) {
+/** @param {{ option: HandoverOption, date: string | null, bare: boolean, onPick: () => void }} props */
+function OptionRow({ option, date, bare, onPick }) {
   const t = useTranslations("handover_choice");
   const tSheet = useTranslations("producer.detail.order_sheet");
   const cityLabel = useCityLabel();
@@ -193,24 +194,24 @@ function OptionRow({ option, date, onPick }) {
   const place = { place: cityLabel(option.place || "") };
   const name =
     option.kind === "pickup"
-      ? option.place ? t("pickup", place) : tSheet("pickup")
+      ? option.place ? (bare ? place.place : t("pickup", place)) : tSheet("pickup")
       : option.placeKind === "zone"
         ? t("delivery_zone", place)
         : option.placeKind === "city"
           ? t("delivery_city", place)
           : tSheet("delivery");
   return (
-    <Button
-      variant="secondary"
+    <Pressable
       onClick={onPick}
-      className="w-full justify-start text-start py-2.5"
+      className="w-full flex items-center gap-3 py-3 text-start hover:bg-background focus-ring"
       data-testid="handover-option"
     >
-      <Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
-      <span className="flex flex-col">
+      <Icon size={22} className="shrink-0 text-primary" aria-hidden="true" />
+      <span className="flex flex-1 flex-col min-w-0">
         <span className="font-semibold text-text">{name}</span>
-        {date && <span className="text-sm text-primary font-normal">{date}</span>}
+        {date && <span className="text-sm text-fg-muted">{date}</span>}
       </span>
-    </Button>
+      <CaretLeft size={18} className="shrink-0 text-fg-muted rtl:rotate-0 ltr:rotate-180" aria-hidden="true" />
+    </Pressable>
   );
 }

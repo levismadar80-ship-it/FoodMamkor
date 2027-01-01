@@ -260,20 +260,6 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
             </li>
           )}
           {pendingOwner && dashboardRow}
-          {row("registerProducer") && !user?.producer_id && (
-            <li className={liCls}>
-              {/* Keep the guest affordance; for signed-in users this is an internal action. */}
-              <JoinLink href={row("registerProducer").item.href} placement="account-sheet" onClick={onClose} className={rowCls}>
-                {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
-                <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
-                {t(labelKeyFor(row("registerProducer").surface, user))}
-                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
-                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
-                    the row ends on the right, so it points up-right there. */}
-                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
-              </JoinLink>
-            </li>
-          )}
           {/* MEH-4821: the assistant, with words. The sheet closes first, so
               its focus trap has let go when the chat takes the focus. The
               dashboard and the admin have no site chat to open. */}
@@ -330,6 +316,20 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
               icon={<ThemeIcon />}
             />
           </li>
+          {row("registerProducer") && !user?.producer_id && (
+            <li className="mt-1 border-t border-border pt-1">
+              {/* Keep the guest affordance; for signed-in users this is an internal action. */}
+              <JoinLink href={row("registerProducer").item.href} placement="account-sheet" onClick={onClose} className={rowCls}>
+                {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
+                <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
+                {t(labelKeyFor(row("registerProducer").surface, user))}
+                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
+                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
+                    the row ends on the right, so it points up-right there. */}
+                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
+              </JoinLink>
+            </li>
+          )}
           <InstallMenuAction className={rowBase + " text-fg-muted"} iconClass={iconCls} />
           {row("logout") && (
             <li className={liCls}>

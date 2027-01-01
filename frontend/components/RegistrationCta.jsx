@@ -291,6 +291,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           `text-muted-foreground`, which is not a token and emitted no CSS.
           The component's default is now that same token, so pinning it at
           this one call site would be a second owner for the fact. */}
+      <div className="space-y-2 border-t border-border pt-3">
       <CollectionNotice
         message={interest ? t("interest_privacy") : t("privacy")}
         linkLabel={tPrivacyLink("privacy_link")}
@@ -301,6 +302,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {paid && !waitlist && !interest && (
         <p className="text-xs text-fg-muted leading-relaxed text-start" data-testid="registration-cancel-terms">{t("cancel_terms")}</p>
       )}
+      </div>
       <Pressable type="submit" disabled={sending || isPreview} className={BTN} data-testid="registration-submit">
         {isPreview ? t("preview_submit") : sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
       </Pressable>
@@ -571,7 +573,7 @@ export default function RegistrationCta(props) {
         </StickyRegistrationBar>
       )}
       {open === "sheet" && (
-        <RegistrationSheet title={`${formHeading} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
+        <RegistrationSheet title={formHeading} summary={<div className="rounded-xl bg-green-50 px-4 py-3" data-testid="registration-summary"><p className="font-semibold text-text">{title}</p>{whenText && <p className="text-sm text-fg-muted mt-0.5">{whenText}</p>}{props.producerName && <p className="text-sm text-fg-muted">{props.producerName}</p>}</div>} closeLabel={tCommon("close")} onClose={closeForm}>
           <div id="registration-form-panel">{form}</div>
           {question}
         </RegistrationSheet>

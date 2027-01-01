@@ -13,6 +13,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
+import RadioCard from "@/components/ui/RadioCard";
 import ModalSendRow from "@/components/ModalSendRow";
 import Pressable from "@/components/ui/Pressable";
 import { optionalChunk } from "@/lib/optional-chunk";
@@ -42,6 +43,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
   const preview = usePreviewMode();
   const [showModal, setShowModal] = useState(false);
   const [reason, setReason] = useState("");
+  const [cat, setCat] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -110,10 +112,16 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
             ) : (
               <form onSubmit={handleSubmit}>
                 <Heading level={3} size={3} id="report-dialog-title" className="mb-4">{label}</Heading>
+                <fieldset className="space-y-2 mb-4">
+                  <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
+                  {[["misleading","המידע לא נכון או מטעה"],["food_safety",t("category_food_safety")],["other",t("category_other")]].map(([c,l]) => (
+                    <RadioCard key={c} id={`item-report-${c}`} name="item-report-category" value={c} label={l} checked={cat === c} onPick={() => setCat(c)} />
+                  ))}
+                </fieldset>
                 <Textarea inline size="sm" rows={2}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder={t("reason_placeholder")}
+                  placeholder={t("details_label")}
                   aria-labelledby="report-dialog-title"
                   className="w-full mb-3 resize-none h-24"
                   {...serverTextLimit(SHARED.field_max.ReportCreate.reason)}
