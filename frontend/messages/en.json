@@ -7485,6 +7485,10 @@
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Your shop is sent to Google in the list of all Mehamakor's pages, and that list is updated every hour. When there are enough businesses of the same type, it is also linked from the food-type page and the area page. Google takes time to find a new shop, from a few days to a few weeks. A link to it from your Instagram bio or another site you have helps Google find it sooner.",
       "google_how_source": "How Google explains it",
+      "who_can_join": {
+        "q": "Who can join?",
+        "a": "Anyone who sells food: farmers and farms, bakeries and pastry shops, dairies, makers of honey, olive oil, chocolate, coffee or drinks, people who cook or bake at home, shops and delis, and people who run food workshops. Joining is free."
+      },
       "license": {
         "q": "Do I need a license to join?",
         "a": "No. A business without a license appears on Mehamakor as usual. If you have a license or an exemption certificate, we'll check it and add the «Verified» badge to your shop."
@@ -16126,6 +16130,7 @@
         "cancel": "cancellation cancel"
       },
       "business": {
+        "who_can_join": "join sign up register farmer farm bakery shop deli workshop",
         "cost": "price subscription fees payment",
         "leave": "cancel delete remove leave",
         "orders": "order",
