@@ -106,6 +106,10 @@ DOCUMENT_EXPIRY_TZ = MARKET.time_zone
 # Israel clock (services/staff_invite_expiry.py skips Shabbat and festivals).
 STAFF_INVITE_EXPIRY_CRON = "30 9 * * *"
 STAFF_INVITE_EXPIRY_TZ = MARKET.time_zone
+# MEH-4821: every connected Google Sheet, 09:50 on the Israel clock
+# (services/catalog_daily.py).
+SHEET_DAILY_CRON = "50 9 * * *"
+SHEET_DAILY_TZ = MARKET.time_zone
 # MEH-3180: the billing notice, its reminders and its end, 09:10 on the Israel
 # clock (services/billing_notice.py skips Shabbat and festivals).
 BILLING_NOTICE_CRON = "10 9 * * *"
@@ -236,6 +240,8 @@ UNMONITORED_SLUGS = frozenset(
         "delivery-waitlist-daily",
         # MEH-4467: staff invites that lapsed. Same plan limit (MEH-3332).
         "staff-invite-expiry-daily",
+        # MEH-4821: a sheet that fails shows on its owner's dashboard.
+        "sheet-daily",
         # MEH-4467: the updates held for the morning. Same plan limit (MEH-3332).
         "held-post-alerts-morning",
     }

@@ -6,7 +6,8 @@ Purpose:   The owner's catalog sources under /producers/me/catalog-connections
 Touches:   catalog_connections; products and catalog_sync_runs through
            services/catalog_ingest.ingest_snapshot.
 Does NOT:  Fetch or parse (services/catalog_sources.py), apply items
-           (services/catalog_ingest.py), or run on a schedule (a later card).
+           (services/catalog_ingest.py), or run on a schedule
+           (services/catalog_daily.py).
 Related:   tests/test_catalog_sheet_door.py · docs/features/catalog-sync.md.
 """
 
@@ -45,9 +46,9 @@ from app.services.catalog_sources import (
     MAX_SOURCE_BYTES,
     ParsedSource,
     SourceError,
-    fetch_sheet_csv,
     parse_csv,
     parse_sheet_url,
+    read_sheet,
 )
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_anyio
@@ -152,7 +153,7 @@ def _read_sheet(db: Session, url: str) -> ParsedSource:
     """Fetch and parse a sheet with no transaction open: the fetch can take
     seconds and must not hold a database connection (ADR-044 §6)."""
     db.rollback()
-    return parse_csv(fetch_sheet_csv(parse_sheet_url(url)))
+    return read_sheet(url)
 
 
 def _own_connection(db: Session, user: User, connection_id: UUID) -> CatalogConnection:

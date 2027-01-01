@@ -1288,6 +1288,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         billing_month,
         billing_notice,
         cart_reminder_job,
+        catalog_daily,
         cloudinary_usage_alert,
         delivery_waitlist,
         document_expiry_email,
@@ -1310,6 +1311,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,
         staff_invite_expiry.register_staff_invite_expiry,  # MEH-4467
+        catalog_daily.register_sheet_daily,  # MEH-4821
         producer_posts.register_held_post_alerts,  # MEH-4467
     ):
         register(followup_scheduler)

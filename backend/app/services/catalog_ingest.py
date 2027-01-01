@@ -565,6 +565,7 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     allow_shrink: bool = False,
     unread: Collection[str] | None = (),
     adopt: bool = False,
+    tell_buyers: bool = True,
 ) -> CatalogSyncRun:
     """Apply one snapshot of `conn`'s source. Commits once, at the end; the
     «back in stock» emails it makes due are owed right after, on their own.
@@ -576,6 +577,8 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     None: too many unread rows to list (ParsedSource.unread_overflow), so no
     product is marked out of stock for being missing this run.
     `adopt`: products of the same name that no source owns join this one first.
+    `tell_buyers`: False on a rest day's automatic run; the «back in stock»
+    requests stay and go out with the next run or owner save.
 
     Raises IngestRefused before writing anything when the connection is not
     active or another run of it is open. The shrink guard (an empty snapshot,
@@ -606,7 +609,7 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     conn.failure_count = 0  # type: ignore[assignment]
     conn.last_error = None  # type: ignore[assignment]
     db.commit()
-    if conn.is_primary:
+    if conn.is_primary and tell_buyers:
         # A product the source brought back is back for the buyers who asked
         # to hear, as after any owner save (product_restock.take_due). The run
         # is already saved, so a failure here is not a failed sync.
