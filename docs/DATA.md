@@ -4693,6 +4693,9 @@ GET    /push-vapid-key           public. 200 {"public_key": "<VAPID key, or empt
 GET    /holiday-mode             public, 60/min. 200 {enabled, key}, read from the admin settings
                                  `holiday_override_enabled` / `holiday_override_key`; feeds the holiday
                                  banner. (MEH-247)
+GET    /friday-mode              public, 60/min. 200 {override}, read from the admin setting
+                                 `friday_mode_override`; the home page's server shell reads it, so the
+                                 admin's switch reaches every visitor. (MEH-3455)
 ```
 
 ---
