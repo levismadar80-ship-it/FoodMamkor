@@ -78,7 +78,7 @@ export default function MapPickupSummary({ location, producer, placeName = null 
   const note = pickupNoteText(location.pickup_note, location.pickup_group_url);
   const group = <PickupGroupLink href={location.pickup_group_url} producerId={producer?.id} />;
   return (
-    <div className="px-3 pb-1 space-y-0.5" data-testid="map-pickup-summary">
+    <div className="flex flex-col gap-0.5 px-3 pb-1" data-testid="map-pickup-summary">
       {days.length > 0 && (
         <NextDeliveryLine
           days={days}
@@ -104,7 +104,7 @@ export default function MapPickupSummary({ location, producer, placeName = null 
         </p>
       )}
       {note ? (
-        <DisclosureRow look="inline" label={tCard("pickup_details")} testId="map-pickup-details" className="text-sm">
+        <DisclosureRow look="inline" label={tCard("pickup_details")} testId="map-pickup-details" className="text-sm -my-1.5 open:mb-1.5">
           <p className="text-xs text-fg-muted" data-testid="map-pickup-note" lang={hebrewLang(note)}>{note}</p>
           {group}
         </DisclosureRow>
