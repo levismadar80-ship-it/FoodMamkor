@@ -200,7 +200,7 @@ describe("what each status shows", () => {
     );
     const last = screen.getByTestId("order-cancel-row");
     expect(within(last).getAllByRole("button").map((b) => b.dataset.testid)).toEqual(["order-change", "order-cancel"]);
-    for (const b of within(last).getAllByRole("button")) expect(b.className).toMatch(/\bunderline\b/);
+    for (const b of within(last).getAllByRole("button")) expect(b.className).toMatch(/\btext-link\b/);
     expect(last.className).toMatch(/\bborder-t\b/);
     unmount();
     show(order({ status: "handed", can_cancel: false }));

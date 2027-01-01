@@ -310,7 +310,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
           <label id={`${descId}-label`} htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
           <span className="text-xs text-fg-muted">{t("desc_where")}</span>
         </div>
-        <Textarea
+        <Textarea counter={false}
           tone="tinted"
           value={description}
           // MEH-4014: DO NOT slice here. maxLength stops new input past DESC_MAX,

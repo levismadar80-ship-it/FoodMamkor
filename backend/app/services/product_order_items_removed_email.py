@@ -74,7 +74,7 @@ def write_items_removed(
     words = buyer_words(order)
     name = facts.wa_param(str(producer.name))
     removed = [
-        order_item_text(SimpleNamespace(options=None, **item), words)
+        order_item_text(SimpleNamespace(options=None, **item), words, producer)
         for item in cast("list[dict[str, Any]]", order.removed_items or [])
     ]
     guessed = order.final_total_agorot is None and any(

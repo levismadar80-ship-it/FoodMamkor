@@ -141,6 +141,17 @@ PRODUCT_ORDER_MAX_WINDOWS = 28
 # MEH-3263: an order someone is still waiting on. The partial unique index on
 # pickup codes (revision f7c1a5e9b3d2) covers the last two.
 PRODUCT_ORDER_OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
+# The other half: nothing more will happen to the order (MEH-4821).
+PRODUCT_ORDER_CLOSED_STATUSES = (
+    "handed",
+    "declined",
+    "cancelled",
+    "expired",
+    "no_show",
+)
+# The business said yes and the order was not called off. The order page's
+# return terms and the site's Shabbat reminder follow it (MEH-4821).
+PRODUCT_ORDER_TAKEN_STATUSES = ("confirmed", "ready", "handed")
 PRODUCT_ORDER_CODE_STATUSES = ("confirmed", "ready")
 PRODUCT_ORDER_MAX_LINES = 30
 # MEH-3296: the messages an order sends, and how each one ends.

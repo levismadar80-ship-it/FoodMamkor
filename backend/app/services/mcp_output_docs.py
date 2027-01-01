@@ -183,6 +183,7 @@ _PRODUCT: Docs = {
     "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
     "products[].min_order_qty": "Fewest units one order may take, sizes together; null: no minimum.",
     "products[].order_qty_step": "Ordered in multiples of this; null: any number.",
+    "products[].sold_out": "True: out of stock now. Known only for a business that takes orders on the site; else false.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
     "products[].variants[].price_ils": "Its price in shekels; null when not set.",
@@ -479,6 +480,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "Date overrides (YYYY-MM-DD): ranges of {open, close}, [] = closed "
             "that day, and an optional Hebrew note. null: none."
         ),
+        "visits_by_arrangement": (
+            "True: a visit is arranged with the business first; opening_hours "
+            "are not walk-in hours."
+        ),
         "more_hours": (
             "Services with hours of their own beside the opening hours, e.g. a "
             "self-service fridge or a restaurant's kitchen: kind, always_open "
@@ -550,6 +555,21 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "contact.instagram": "Its Instagram.",
         **_PRODUCT,
         "products_total": "How many products it has in all.",
+    },
+    "get_site_info": {
+        "topic": "The topic asked for.",
+        "url": "The page on this topic. Give it to the user.",
+        "questions": "Questions and the site's own answers.",
+        "questions[].question": "The question.",
+        "questions[].answer": "The answer, word for word.",
+        "questions[].url": "The page the answer sends to, when there is one.",
+        "prices": "What a business pays, one rule a line, from today's price list.",
+        "guides": "The guides for business owners.",
+        "guides[].key": "For the guide argument.",
+        "guides[].title": "The guide's name.",
+        "guides[].url": "Its page.",
+        "title": "The name of the guide asked for.",
+        "text": "The guide's full text.",
     },
     "list_categories": {
         "categories": "Every category.",

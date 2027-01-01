@@ -27,7 +27,8 @@ import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
 import IconButton from "@/components/ui/IconButton";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { DIET, useChoices } from "@/lib/choice-lists";
+import { useChoices } from "@/lib/choice-lists";
+import { DIET } from "@/lib/owner-choice-lists";
 import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
 import MenuRowPhoto from "@/components/MenuRowPhoto";
 import MenuRowAllergens from "@/components/MenuRowAllergens";
@@ -275,7 +276,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
           <MenuRowPhoto name={row.name} url={row.image_url ?? ""} uploading={!!row.uploading} onChange={set} />
         </>
       )}
-      {action === "add" && row.in_stock === false && (
+      {action === "add" && row.in_stock === false && ( // guard-ok: the file's own column
         <p className="text-xs text-fg-muted" data-testid="menu-row-sold-out">{t("menu_import.sold_out_row")}</p>
       )}
       {action === "add" && <MenuRowNewOnly row={row} set={set} />}

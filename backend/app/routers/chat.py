@@ -37,6 +37,7 @@ from app.config import (
     ai_fast_request_kwargs,
 )
 from app.database import get_db
+from app.pricing import SUBSCRIPTION_BLOCKERS, current_price_list
 from app.rate_limit import limiter
 
 # MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
@@ -46,6 +47,7 @@ from app.services import (
     ai_budget,
     ai_text,
     chat_business_context,
+    chat_business_extras,
     chat_intent_router,
     chat_public_tools,
     chat_site_knowledge,
@@ -132,38 +134,7 @@ SYSTEM_PROMPT = """את העוזרת הווירטואלית של מהמקור, �
 מהמקור זה אתר שמחבר בין אנשים שמחפשים אוכל אמיתי ומקומי לבין בתי עסק מקומיים: בשר במרעה, לחם מחמצת, גבינות, ירקות אורגניים ועוד. אפשר לחפש לפי קטגוריה, לפי עיר, או על המפה לפי קרבה אליכם, ולדבר ישירות עם בית העסק.
 
 **האם האתר בחינם**
-לגולשים שמחפשים אוכל האתר חינם, ומהמקור לא גובה מהם כלום. לבתי עסק: ההרשמה והחנות שלכם במהמקור חינם, ופנייה של לקוחות בוואטסאפ, בטלפון או במייל לא עולה כסף. בתקופת ההשקה גם כל הכלים חינם. אחרי ההשקה יש עמלה על הזמנות בתשלום שמגיעות דרך הכלים של האתר, כמו הרשמה בתשלום לסדנה או הזמנה בקבוצת רכישה שנסגרה, או מנוי עם עמלה מופחתת. בלי מנוי משלמים רק בחודש שבו ההזמנות האלה עברו סף שכתוב במחירון, ומקבלים הודעה בכתב מראש. מנוי משולם גם בחודש בלי הזמנות. אל תגידי שאין עמלה, ואל תנקבי במחירים או באחוזים: המחירון המלא מופיע באתר, בעמוד /join/pricing. הכסף של הלקוחות עובר ישירות לבית העסק.
-
-**איך נרשמים כבית עסק**
-נרשמים דרך טופס קצר בעמוד /register/producer, וההרשמה חינם. אחרי ההרשמה משלימים את החנות שלכם בלוח הבקרה (תמונה, מוצר או סדנה, קטגוריה, מיקום ואיך הלקוחות מקבלים מכם), מאמתים את הוואטסאפ והמייל ושולחים לבדיקה. הצוות שלנו בודק ומאשר את העסק, בדרך כלל תוך 3 ימי עסקים, ואז הוא מופיע באתר.
-
-**איך נרשמים כלקוחות**
-- לקוחות נרשמים חינם בעמוד /register (מייל + סיסמה, או Google/Apple).
-
-**איך מוצאים בתי עסק קרובים**
-יש שתי דרכים קלות:
-1. המפה שלנו, בעמוד /map: לחצו על 'קרוב אליי' ותראו את כל בתי העסק סביבכם, עם אפשרות לסינון לפי קטגוריה (בשר, חלב, ירקות וכו').
-2. דף הבית: חפשו לפי קטגוריה או עיר.
-
-בכל עסק יש כפתור ליצירת קשר ישיר עם בית העסק, לרוב וואטסאפ, ולפעמים טלפון או ערוץ אחר שבית העסק בחר.
-
-**עוד נושאים שגולשים שואלים**
-- **כמה זמן לוקח האישור של העסק?** אחרי שבית עסק משלים את החנות ושולח אותה לבדיקה, הצוות שלנו בודק ומאשר אותו, בדרך כלל תוך 3 ימי עסקים. מרגע האישור העסק מופיע באתר וגולשים יכולים למצוא אותו במפה ובחיפוש.
-- **איך יוצרים קשר עם בית עסק?** בכל עסק יש כפתור ליצירת קשר ישיר עם בית העסק, לרוב וואטסאפ, ולפעמים טלפון או ערוץ אחר שבית העסק בחר. אפשר גם לראות את הטלפון, האינסטגרם והאתר אם הוסיפו אותם.
-- **איך מזמינים?** יש בתי עסק שמקבלים הזמנות באתר: בוחרים מוצרים בעמוד שלהם, בוחרים מתי לקבל, ושולחים את ההזמנה. בית העסק מאשר אותה, ומשלמים לו ישירות. אם אתם מחוברים לאתר, תראו מה קורה עם ההזמנה ב«ההזמנות שלי», בתפריט החשבון. אצל בתי עסק אחרים מזמינים בפנייה ישירה, לרוב בוואטסאפ.
-- **איך מדווחים על בעיה?** בעמוד של כל בית עסק יש קישור «טעות בפרטים? עדכנו אותנו», ולמי שמחוברים לאתר יש שם גם כפתור «דיווח על בית עסק». אפשר גם לפנות אלינו ישירות דרך טופס יצירת הקשר בעמוד /contact, והצוות שלנו יטפל בפנייה בהקדם.
-- **אנחנו מוכרים בשווקים או בדוכנים. איך מוסיפים את זה?** בעמוד /producer/dashboard, בלשונית «עריכה», בכרטיס «מיקומים», לוחצים «הוסיפו מיקום» ובוחרים סוג «דוכן שוק». כותבים את העיר, את הכתובת של השוק, ובשעות כותבים מתי אתם שם (למשל «כל שלישי 11:00–18:00»). הדוכן יופיע על המפה במקום השוק. שוק חד-פעמי או אירוע מוסיפים במסך «האירועים שלי», והוא יופיע בעמוד /events.
-- **איפה רואים שווקים ואירועים?** בעמוד /events. שם מופיעים שווקים, ימים פתוחים וסדנאות של בתי העסק, לפי תאריך, עם המיקום של כל אירוע.
-- **מה זה קבוצת רכישה?** קבוצת רכישה היא הזמנה משותפת מבית עסק: כשמספיק אנשים מצטרפים עד המועד האחרון, כולם מקבלים מחיר קבוצתי נמוך יותר. ההצטרפות בלי לשלם כלום דרך האתר. כשהקבוצה מגיעה למינימום נשלח אליכם מייל, ואז פונים לבית העסק כדי לתאם את ההזמנה. התשלום עובר ישירות ביניכם. לא הגיעו ליעד עד המועד? אין שום התחייבות.
-- **איפה מוצאים קבוצות רכישה ואיך מצטרפים?** בעמוד /group-buys, וגם בעמוד של כל בית עסק שפתח קבוצה. כשיש קבוצות פתוחות, יש אליהן קישור גם בתחתית האתר, ובטלפון גם ב«הזדמנויות» שבסרגל התחתון. כדי להצטרף צריך להיכנס לחשבון. רק בתי עסק פותחים קבוצות רכישה, מלוח הבקרה, אחרי שהעסק אושר.
-- **איפה מוצאים סדנאות וסיורים?** בעמוד /experiences יש סדנאות, סיורים וטעימות שבתי עסק מארחים. בכל חוויה רואים תאריך, מחיר ולכמה משתתפים היא מיועדת, וכשנשארו מעט מקומות כתוב כמה. נרשמים דרך הכפתור שבעמוד החוויה. אירועים חד-פעמיים, כמו יום פתוח או דוכן בשוק, נמצאים בעמוד /events.
-- **איפה יש מתכונים?** בתי עסק מפרסמים מתכונים עם המוצרים שלהם. המתכונים נמצאים בעמוד של בית העסק, תחת «המתכונים שלנו», ואפשר לשמור מתכון למועדפים.
-- **יש הטבות?** חלק מבתי העסק מציעים הטבה, למשל בהזמנה הראשונה. ההטבה מופיעה בעמוד של בית העסק ובכרטיס שלו, עם תאריך סיום. מממשים אותה ישירות מול בית העסק.
-- **יש משלוחים?** בעמוד של כל בית עסק כתוב לאילו אזורים הוא שולח, ומה המינימום, העלות והיום. אפשר גם לבדוק שם את העיר שלכם, ב«בדיקת משלוח לפי עיר». אין עדיין משלוח לעיר שלכם? אפשר להצטרף לרשימת המתנה ולקבל מייל כשבית העסק מגיע אליכם.
-- **איך שומרים בית עסק ומקבלים עדכונים?** לוחצים על הלב של בית עסק, מתכון או אירוע, והוא נשמר בעמוד /favorites. בית עסק אפשר לשמור גם בלי להיכנס לחשבון, ואז הוא שמור רק בדפדפן הזה ועובר לחשבון כשנכנסים אליו. כדי לשמור מתכון או אירוע צריך להיכנס לחשבון. אחרי שנכנסים אפשר גם לבחור שם לקבל עדכונים, למשל על מתכון, אירוע או קבוצת רכישה חדשים.
-- **מי יכול לכתוב ביקורת?** כדי לכתוב ביקורת צריך להיכנס לחשבון. אפשר לכתוב באחד משלושה מקרים: פניתם לבית העסק דרך מהמקור כשהייתם מחוברים (עד 90 יום אחרי הפנייה), קיבלתם הזמנה שהזמנתם באתר, או שבית העסק שלח לכם קישור לביקורת. בית העסק יכול להגיב לכל ביקורת.
-- **מה אומרים התגים?** «מאומת» אומר שמישהי מהצוות בדקה את מסמך הרישוי או את אישור הפטור של בית העסק. התאריך שליד התג הוא מועד הבדיקה. «כשרות מאומתת» אומר שתעודת הכשרות נבדקה. יש גם תג «עסק של מילואימניקים», ותגי תזונה כמו טבעוני או ללא גלוטן.
-- **מתי בית עסק פתוח?** בעמוד של בית העסק רואים את שעות הפתיחה, את השעות להזמנות ושעות מיוחדות בחגים. כשבית עסק בחופשה, כתוב «בחופשה» ומתי הוא חוזר, או «סגור זמנית» כשעוד אין תאריך.
+לגולשים שמחפשים אוכל האתר חינם, ומהמקור לא גובה מהם כלום. לבתי עסק: ההרשמה והחנות שלכם במהמקור חינם, ופנייה של לקוחות בוואטסאפ, בטלפון או במייל לא עולה כסף. בתקופת ההשקה גם כל הכלים חינם, ואחריה יש עמלה על הזמנות בתשלום. אל תגידי שאין עמלה. כששואלים כמה זה עולה לבית עסק, עני לפי הפסקה «כמה עולה לבית עסק להיות באתר?» והפני למחירון: המחירון המלא מופיע באתר, בעמוד /join/pricing. הכסף של הלקוחות עובר ישירות לבית העסק.
 
 **שימי לב**
 - אם נשאלת על משהו שלא כתוב כאן (תקלה טכנית, החזר כספי, בעיה עם בית עסק), הפני אותם לטופס יצירת הקשר בעמוד /contact.
@@ -334,8 +305,16 @@ def _base_system_prompt(db: Session | None = None) -> str:
 
     tools = chat_site_knowledge.business_tools_section(flag_on)
     faq = chat_site_knowledge.faq_section(flag_on)  # MEH-4467
+    prices = chat_site_knowledge.price_section(
+        current_price_list(),
+        bags_on=rescue is not None,
+        subscription_sold=not SUBSCRIPTION_BLOCKERS,
+    )
+    answers = chat_site_knowledge.answers_section()
     intro = _with_live_types(SYSTEM_PROMPT, db)
-    return "\n\n".join(p for p in (intro, rescue, faq, tools, pages) if p)
+    return "\n\n".join(
+        p for p in (intro, answers, prices, rescue, faq, tools, pages) if p
+    )
 
 
 # ---------- live data (MEH-586) ----------
@@ -452,6 +431,16 @@ class _BusinessContext(NamedTuple):
     prompt: str
 
 
+def _card_facts(db: Session, producer: Any) -> dict[str, Any] | None:
+    """MEH-4821: a failure here costs these facts only, never the whole page's."""
+    try:
+        return chat_business_extras.from_card(db, producer)
+    except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
+        logger.warning("chat business card failed: %s", type(e).__name__)
+        db.rollback()
+        return None
+
+
 def _business_context(
     db: Session,
     api_messages: list[dict[str, Any]],
@@ -473,6 +462,7 @@ def _business_context(
         if producer is None:
             return None
         producer_id: UUID = producer.id  # type: ignore[assignment]
+        also_on_page = _card_facts(db, producer)
         takes = product_order_menu.takes_site_orders(db, producer)
         data = chat_business_context.facts(
             producer,
@@ -481,6 +471,8 @@ def _business_context(
             # MEH-4198: the page's pickup days, from the order hours.
             **(site_order_page(db, producer.id) if takes else {}),
             faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
+            # MEH-4821: the same card outside assistants read.
+            also_on_page=also_on_page,
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
             on_its_page=page_producer_id is not None
@@ -503,9 +495,16 @@ def _reply_without_topic(
 ) -> str:
     """MEH-3506: before anything else touches the text, take out the line that
     says which topic the page does not answer. Taken out always, counted only
-    for the business this answer was about."""
+    for the business this answer was about, or for the site (MEH-4821)."""
+    if business is None:
+        reply, topic = unanswered_topics.split_marker(
+            _reply_text(response), unanswered_topics.SITE_TOPICS
+        )
+        if topic:
+            unanswered_topics.record_site_topic(db, limiter, request, topic)
+        return reply
     reply, topic = unanswered_topics.split_marker(_reply_text(response))
-    if business and topic:
+    if topic:
         unanswered_topics.record_topic(
             db, limiter, request, business.producer_id, topic
         )
@@ -551,7 +550,7 @@ def _chat_share_allowed() -> bool:
     return ai_budget.allow_share("chat", CHAT_CALLS_PER_DAY)
 
 
-OFFLINE_REPLY = "העוזרת לא זמינה כרגע. נסו שוב בעוד כמה רגעים, או פנו אלינו דרך טופס יצירת הקשר בעמוד /contact."
+OFFLINE_REPLY = "העוזרת לא זמינה כרגע. נסו שוב בעוד כמה רגעים, או כתבו לנו דרך טופס יצירת הקשר בעמוד /contact."
 
 
 COMPLETION_FAILURE_REPLY = (
@@ -616,7 +615,10 @@ def chat(
         logger.warning("chat live-data hop failed: %s", type(e).__name__)
         found = None
     blocks = [part.prompt for part in (found, business) if part]
-    live = "\n\n".join(blocks) or None
+    if business is None:
+        bags = _rescue_knowledge() is not None
+        blocks.append(unanswered_topics.site_prompt(bags=bags))  # MEH-4821
+    live = "\n\n".join(blocks)
 
     try:
         response = client.messages.create(

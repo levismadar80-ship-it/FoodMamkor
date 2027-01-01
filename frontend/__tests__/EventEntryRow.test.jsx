@@ -321,7 +321,8 @@ describe("EventEntryRow", () => {
     render(<EventEntryRow entry={toEventEntry({ ...EVENT, category: "אחר" }, "events", t)} freeLabel="free" />);
     const price = screen.getByTestId("event-row-price");
     expect(price.parentElement.firstElementChild).toBe(price);
-    expect(price.className).toContain("first:ms-0");
+    // Nothing pushes it to the far end, where it would stand alone.
+    expect(price.className).not.toMatch(/\bms-auto\b/);
   });
 
   it("draws no tag for «אחר», and still draws a real category", () => {

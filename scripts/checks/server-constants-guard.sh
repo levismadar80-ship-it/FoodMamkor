@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Purpose:  Fail when frontend/lib/server-constants.json or server-form-constants.json was edited by hand
-#           instead of generated from the backend (MEH-2109).
+# Purpose:  Fail when frontend/lib/server-constants.json, server-form-constants.json or server-lists.js
+#           was edited by hand instead of generated from the backend (MEH-2109).
 #
 # 03/12/2026 (refs MEH-2109) — frontend/lib/server-constants.json is generated
 # from the backend (scripts/shared_constants.py). tests/test_shared_constants.py

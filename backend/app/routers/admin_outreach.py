@@ -42,7 +42,8 @@ from app.services.signup_race import canonical_email
 
 router = APIRouter(prefix="/admin/outreach", tags=["admin"])
 
-VALID_STATUSES = {"new", "contacted", "replied", "registered", "declined"}
+# In the order the admin page lists them (frontend/lib/server-lists.js).
+VALID_STATUSES = ("new", "contacted", "replied", "registered", "declined")
 PREFILL_TTL_DAYS = 30
 
 # MEH-2633: the `source` vocabulary, validated on the filter the same way
@@ -463,10 +464,7 @@ def metrics_summary(
 
     return {
         "total": int(sum(by_status.values())),
-        **{
-            s: int(by_status.get(s, 0))
-            for s in ("new", "contacted", "replied", "registered", "declined")
-        },
+        **{s: int(by_status.get(s, 0)) for s in VALID_STATUSES},
         "community": community,
         "self_request": self_request,
     }

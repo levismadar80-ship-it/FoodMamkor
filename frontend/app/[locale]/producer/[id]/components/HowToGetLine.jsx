@@ -10,6 +10,7 @@
  * Related:  components/CardFulfillmentLine.jsx, ContactCard.jsx (HandoverLine)
  * History:  MEH-4467 (creation, Sapir 28/12)
  */
+import { visitsByArrangement } from "@/lib/availability";
 import { CalendarBlank, Storefront } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { fulfillmentTags } from "@/lib/fulfillment-tags";
@@ -25,7 +26,7 @@ export default function HowToGetLine({ producer: p }) {
       delivers: Boolean(p.delivers),
       offersPickup: Boolean(p.offers_pickup),
       storeWithHours: Boolean(p.sells_on_site),
-      byArrangement: Boolean(p.by_arrangement) && p.has_physical_location !== false,
+      byArrangement: visitsByArrangement(p),
       partnerStores: p.partner_stores?.length > 0,
       nationwide: Boolean(p.delivery_nationwide),
     },

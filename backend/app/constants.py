@@ -205,7 +205,11 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #      (product_order_no_show.py, group_buy_no_show.py); §5 names the pages
 #      that carry a report button. No re-consent; stamped on the next
 #      acceptance only.
-TERMS_VERSION: str = "2026-12v17"
+#   v18 ("2026-12v18") — MEH-4821 (Sapir approved the wording 01/01/2027): §11.1 also
+#      names whoever signed up on the site for an event or workshop that took
+#      place, as reviews.py _contact_proof accepts already. No re-consent;
+#      stamped on the next acceptance only.
+TERMS_VERSION: str = "2026-12v18"
 
 # Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;
@@ -342,3 +346,13 @@ EVENT_CATEGORY_KEYS = {key for key, _ in EVENT_CATEGORIES}
 # The 401 text for a sign-in that is broken or over. The site never shows it:
 # lib/errors.js reads it from server-constants.json and says its own line.
 SIGN_IN_OVER_DETAIL = "אסימון לא תקין"
+
+# Every value of producers.status (docs/STATE_MACHINES.md). MEH-4821: the admin
+# MCP and the site (frontend/lib/server-lists.js) read it here.
+PRODUCER_STATUSES: tuple[str, ...] = (
+    "draft",
+    "pending",
+    "approved",
+    "rejected",
+    "inactive",
+)

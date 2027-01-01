@@ -38,6 +38,7 @@ import { typedDir } from "@/lib/typed-dir";
 import { splitLocale } from "@/i18n/languages";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   RegisterClient
@@ -468,11 +469,11 @@ function RegisterPageBody() {
             >
               <span className="leading-relaxed">
                 {t("auth.register.consumer.terms.intro")}{" "}
-                <Link href="/terms" target="_blank" className="text-primary text-link">
+                <Link href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
                   {t("auth.register.consumer.terms.tos_link")}
                 </Link>{" "}
                 {t("auth.register.consumer.terms.and")}
-                <Link href="/privacy" target="_blank" className="text-primary text-link">
+                <Link href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
                   {t("auth.register.consumer.terms.privacy_link")}
                 </Link>
               </span>

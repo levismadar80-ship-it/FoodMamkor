@@ -35,6 +35,7 @@ from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
 from app.schemas.order_handover import HandoverListIn
 from app.services import order_places
+from app.services.kashrut_claim_words import public_item_name
 from app.services.one_time_secret import new_token, token_hash
 
 # REUSES: services/order_date_filter.py _day_bounds_utc — the Israel day.
@@ -218,7 +219,7 @@ def _holder_view(
         "handover_end": order.handover_end,
         "items": [
             {
-                "name": line.name,
+                "name": public_item_name(order.producer, line.name),  # MEH-2572
                 "variant_name": line.variant_name,
                 "options": [
                     {"name": o["name"], "qty": o.get("qty") or 1}

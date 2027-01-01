@@ -105,6 +105,7 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
       <ExternalLink
         href={video.url}
         newTab
+        hint={false} // the label says it
         onClick={track}
         aria-label={t("video_external_aria", { name: producerName, provider })}
         className={`${CHIP} ${className}`}

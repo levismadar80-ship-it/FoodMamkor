@@ -316,6 +316,7 @@ export default function Footer({ year }) {
                     <ExternalLink
                       href={href}
                       newTab
+                      hint={false} // the label says it
                       className="inline-flex size-touch items-center justify-center text-green-100 hover:text-white transition"
                     >
                       <Icon size={20} aria-hidden="true" />

@@ -39,6 +39,7 @@ from app.models import (
 from app.data.cities import town_key
 from app.schemas.schemas import DeliveryAreaCreate
 from app.services.city_centroid import city_centroid, follow_town
+from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.same_town_label import reject_same_city_without_label
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
@@ -520,7 +521,7 @@ def attach_rescue_today(producers: list[Any], db: Session) -> list[Any]:
                 "location_id": offer.producer_location_id,
                 "price_agorot": offer.price_agorot,
                 "value_min_agorot": offer.value_min_agorot,
-                "item_name": offer.item_name,  # MEH-4421
+                "item_name": public_item_name(p, offer.item_name),  # MEH-4421
                 "pickup_start": offer.pickup_start,
                 "pickup_end": offer.pickup_end,
                 "qty_left": offer.qty_left,

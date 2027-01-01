@@ -14,11 +14,13 @@ from types import SimpleNamespace
 from datetime import timedelta
 
 from conftest import make_producer
+from app.diet_tags import DIET_TAGS
 from app.models import Product, ProducerLocation
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
 from app.services import chat_business_context as ctx
-from app.utils.clock import ISRAEL_TZ, israel_today
+from app.services import unanswered_topics
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 PRIVATE = {
     "phone": "0501234567",
@@ -144,6 +146,7 @@ def test_the_keys_are_the_whitelist(db):
         "reviews",  # MEH-3510: review text the page shows, no names
         "activities",  # MEH-3510: the public events / workshops / group buys lists
         "questions_and_answers",  # MEH-3506: public, on the page under «שאלות נפוצות»
+        "also_on_page",  # MEH-4821: public; chat_business_extras lists what stays out
         "asked_city",
         "delivers_to_asked_city",
     }
@@ -212,6 +215,18 @@ def test_english_hours_follow_the_page_grammar():
     assert ctx.open_now(partly, _at(5, 10)) is None
     assert ctx.next_opening(partly, _at(4, 18)) is None  # not «Sunday»
     assert ctx.open_now("Sun-Thu 09:00-17:00", _at(5, 10)) is False  # all read
+
+
+def test_the_diet_tags_are_the_sites_own_and_vegan_is_vegetarian_too(db):
+    """MEH-4821: «דל פחמימות» was withdrawn from the site and still said here."""
+    assert [f for f, _ in ctx._TAGS] and {f for f, _ in ctx._TAGS} == {
+        t.column for t in DIET_TAGS
+    }
+    p = _business(db)
+    p.products[0].is_low_carb = True
+    db.commit()
+    said = json.dumps(ctx.facts(p, "מה צמחוני?"), ensure_ascii=False)
+    assert "טבעוני" in said and "צמחוני" in said and "פחמימות" not in said
 
 
 def test_a_draft_product_is_not_a_fact(db):
@@ -313,11 +328,24 @@ def test_naming_a_business_puts_its_facts_in_the_prompt_fenced(db, monkeypatch):
         assert value not in system, value
 
 
+def test_a_question_about_one_business_carries_its_kashrut_certificate(db, monkeypatch):
+    # MEH-4821: the MCP server said it, the site's own assistant did not.
+    _business(db, kashrut_verified_at=utc_now(), kashrut_badges=["rabanut"])
+    calls = _stub_client(monkeypatch)
+    _ask(db, "מאפיית הדגמה כשרה?")
+    system = "\n".join(b["text"] for b in calls[0]["system"])
+    assert '"kashrut_certificate": "yes"' in system
+    assert '"kosher_certificates": ["כשר מרבנות"]' in system
+
+
 def test_a_question_naming_no_business_changes_nothing(db, monkeypatch):
     _business(db)
     calls = _stub_client(monkeypatch)
     _ask(db, "איך נרשמים?")
-    assert [b["text"] for b in calls[0]["system"]] == [chat._base_system_prompt()]
+    assert [b["text"] for b in calls[0]["system"]] == [
+        chat._base_system_prompt(),
+        unanswered_topics.site_prompt(bags=False),  # MEH-4821
+    ]
 
 
 def test_the_connection_is_released_before_the_model_is_called(db, monkeypatch):
@@ -338,7 +366,9 @@ def test_a_failing_lookup_never_breaks_the_chat(db, monkeypatch):
 
     monkeypatch.setattr(ctx, "find", boom)
     assert _ask(db, "מאפיית הדגמה?").reply == "תשובה"
-    assert len(calls[0]["system"]) == 1
+    assert [b["text"] for b in calls[0]["system"]][1:] == [
+        unanswered_topics.site_prompt(bags=False)
+    ]
 
 
 def test_no_key_is_still_the_offline_reply(db, monkeypatch):

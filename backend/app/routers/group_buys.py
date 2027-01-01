@@ -1,6 +1,6 @@
 """MEH-52: Group buy endpoints — commit counter + price unlock."""
 
-from typing import Any
+from typing import Any, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
@@ -27,6 +27,7 @@ from app.schemas.schemas import (
     GroupBuyStatusOut,
     GroupBuyStatusUpdate,
 )
+from app.schemas.group_buys_requests import GroupBuyStatus
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.services.prepay_refunds import (  # MEH-3897
@@ -536,7 +537,7 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
     # transition table, the row lock, expected_status, and the same cancel
     # email to every participant. `status` stays a query param (the admin
     # page sends it that way); expected_status is optional for the same reason.
-    allowed = {"open", "funded", "cancelled", "fulfilled"}
+    allowed = set(get_args(GroupBuyStatus))
     if status not in allowed:
         # MEH-1943: the allowed set goes to params, never into the message.
         raise HTTPException(

@@ -422,15 +422,17 @@ def _adopt_same_names(
         match.source_hash = "adopted"  # type: ignore[assignment]  # a Column to mypy, a value at run time
         locks = _edit_locks(match)
         same = checked.price is not None and (
-            _amount_key(checked.price) == _amount_key(match.price_min)
-            and _amount_key(match.price_max) in ("", _amount_key(checked.price))
+            # guard-ok: the regular price, as the file gives it
+            _amount_key(checked.price) == _amount_key(match.price_min)  # guard-ok: same
+            and _amount_key(match.price_max)  # guard-ok: same
+            in ("", _amount_key(checked.price))
         )
         if same:
             # One price is stored as both bounds, as for every synced product:
             # a pair that differs reads as a range and waits for review.
-            match.price_max = match.price_min
+            match.price_max = match.price_min  # guard-ok: saving the regular price
         else:
-            locks |= {"price_min", "price_max"}
+            locks |= {"price_min", "price_max"}  # guard-ok: field names
         if checked.unit != match.price_unit:
             locks.add("price_unit")
         match.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]  # a Column to mypy, a value at run time

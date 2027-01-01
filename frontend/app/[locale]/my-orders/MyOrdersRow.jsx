@@ -19,6 +19,7 @@ import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
 import Badge from "@/components/ui/Badge";
 import ProductThumb from "@/components/ui/ProductThumb";
+import { GROUP_BUY_STATUSES, ORDER_STATUSES } from "@/lib/server-lists";
 
 // MEH-4066: the row photo, drawn at 56px (w-14).
 const THUMB_PX = 56;
@@ -30,14 +31,13 @@ const KINDS = {
   order: {
     tag: "my_orders.kind.order",
     status: Object.fromEntries(
-      ["pending", "change_proposed", "confirmed", "ready", "handed", "declined", "cancelled", "expired", "no_show"]
-        .map((s) => [s, `my_orders.status.${s}`]),
+      ORDER_STATUSES.map((s) => [s, `my_orders.status.${s}`]),
     ),
   },
   group_buy: {
     tag: "home.whats_on.type.group_buy",
     status: {
-      ...Object.fromEntries(["open", "funded", "fulfilled", "cancelled"].map((s) => [s, `my_orders.group_buy_status.${s}`])),
+      ...Object.fromEntries(GROUP_BUY_STATUSES.map((s) => [s, `my_orders.group_buy_status.${s}`])),
       closed: "group_buys.card.joins_closed",
       full: "group_buys.detail.full",
     },

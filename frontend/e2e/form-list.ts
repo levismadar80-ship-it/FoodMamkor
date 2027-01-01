@@ -118,7 +118,7 @@ const OWNER: FormEntry[] = [
   { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שמירת הסרטון", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
   { file: `${CARDS}/CategoriesCard.jsx`, role: "producer", at: `${EDIT}#categories`, send: "שמירת קטגוריות", choose: ["#category-chip-4"], locked: "nothing changed yet" },
   { file: `${CARDS}/ContactChannelsCard.jsx`, role: "producer", at: `${EDIT}#contact-channels`, send: "שמירת ערוצי קשר", values: { "עדכונים בוואטסאפ": "https://chat.whatsapp.com/FormCheck", "טיקטוק": "https://www.tiktok.com/@formcheck" } },
-  { file: `${CARDS}/FaqCard.jsx`, role: "producer", at: `${EDIT}#questions`, send: "#faq-save", locked: "nothing written yet" },
+  { file: `${CARDS}/FaqCard.jsx`, role: "producer", at: `${EDIT}#questions`, send: "#faq-save" },
   { file: "app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx", role: "producer", at: `${EDIT}#payment-info`, send: "#payment-info-save", choose: ["ביט"], locked: "nothing changed yet" },
   { file: `${CARDS}/PricingCard.jsx`, role: "producer", at: `${EDIT}#pricing`, send: "שמירה", values: { "מחיר התחלתי": "מ-₪31" }, optional: "nothing in it is required" },
   { file: `${CARDS}/LicenseCard.jsx`, role: "producer", at: `${EDIT}#license`, send: "שמירה", values: { "מספר רישיון": "10-000002" }, optional: "nothing in it is required" },

@@ -63,6 +63,14 @@ def has_stock(product: Product) -> bool:
     return not variants or any(v.in_stock for v in variants)
 
 
+def has_stock_clause() -> ColumnElement[bool]:
+    """has_stock as SQL."""
+    return and_(
+        Product.in_stock.is_(True),
+        or_(~Product.variants.any(), Product.variants.any(ProductVariant.in_stock)),
+    )
+
+
 def choose(product: Product, variant_id: UUID | None) -> VariantChoice:
     """The variant an order line means, or VariantRefused.
 

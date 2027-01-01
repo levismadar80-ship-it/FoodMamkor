@@ -43,6 +43,7 @@ from app.services.product_order_punch import (
 )
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
+from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.product_order_actions import (
     buyer_can_cancel,
     cancel_until,
@@ -474,6 +475,8 @@ class _BuyerFacts:
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
         now = utc_now()  # one reading: the button and its deadline agree
         common = _common(order)
+        for item in common["items"]:  # MEH-2572: the owner's view keeps it
+            item["name"] = public_item_name(producer, item["name"])
         return {
             **common,
             "items": _lines_with_storage(order, common["items"]),  # MEH-4866

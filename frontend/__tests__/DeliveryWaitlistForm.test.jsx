@@ -150,7 +150,8 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
     for (const id of ["delivery-waitlist-cta", "coverage-request-link"]) {
       const ref = screen.getByTestId(id).getAttribute("aria-describedby");
       expect(ref).toBeTruthy();
-      expect(document.getElementById(ref).textContent).toContain("נתניה");
+      // the verdict first; the WhatsApp chip also points at the new-window words
+      expect(document.getElementById(ref.split(" ")[0]).textContent).toContain("נתניה");
     }
   });
 

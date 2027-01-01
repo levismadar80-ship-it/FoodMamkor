@@ -154,7 +154,7 @@ export default function ProductListRow({
         {rowVariantNames(product) && (
           <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{rowVariantNames(product)}</p>
         )}
-        {/* MEH-4254: «על האריזה: בהשגחת X», only once admin approved the stamp. */}
+        {/* MEH-4254: «כשרות: X», only once admin approved the stamp. */}
         <ProductStampLine product={product} variant="row" />
         {/* MEH-1305 F: a free-text price_range is DATA and renders in its own
             direction. MEH-2924 / MEH-3973: no price at all = «מחיר בפנייה». */}

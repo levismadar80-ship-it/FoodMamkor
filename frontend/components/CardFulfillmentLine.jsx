@@ -15,6 +15,7 @@
  *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line;
  *           28/12/2026 the delivery minimum; one line for each (Sapir).
  */
+import { visitsByArrangement } from "@/lib/availability";
 import { Fragment } from "react";
 import { CalendarBlank, Globe, Storefront } from "@phosphor-icons/react";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
@@ -118,7 +119,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
       delivers: !!p.delivers,
       offersPickup: !!p.offers_pickup,
       storeWithHours: !!p.sells_on_site,
-      byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
+      byArrangement: visitsByArrangement(p),
       partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
       nationwide,
     },

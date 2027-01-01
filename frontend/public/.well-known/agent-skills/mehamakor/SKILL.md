@@ -17,7 +17,8 @@ Use the public MCP server, Streamable HTTP, read only:
 
 Tools: `search_businesses`, `get_business`, `list_categories`,
 `search_events`, `search_experiences`, `search_group_buys`,
-`search_rescue_bags`, `search_recipes`, `get_order_menu`, `quote_order`.
+`search_rescue_bags`, `search_recipes`, `get_order_menu`, `quote_order`,
+`get_site_info` (how the site works, what a business pays, the guides).
 
 1. Call `list_categories` once to learn the category slugs.
 2. Call `search_businesses` with a word, a category, a city or a region.

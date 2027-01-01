@@ -45,6 +45,7 @@ import { useDismiss } from "@/lib/use-dismiss";
 import { currentOpener } from "@/lib/opener";
 import BusinessTagline from "./BusinessTagline";
 import DotFacts from "@/components/ui/DotFacts";
+import { KASHRUT_KITCHENS } from "@/lib/server-lists";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -116,7 +117,7 @@ function KosherTag({ producer, supervision, now }) {
         facts={[
           t("producer.detail.header.attr.kosher"),
           // MEH-4379: the kitchen, same as the badge strip's quiet line.
-          ["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
+          KASHRUT_KITCHENS.includes(producer.kashrut_dairy) && (
             <span data-testid="kashrut-kitchen-mark">{t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
           ),
           supervision?.kosher_shown && <SupervisedBy supervision={supervision} />,

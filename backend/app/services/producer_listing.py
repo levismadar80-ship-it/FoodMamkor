@@ -664,7 +664,10 @@ def _open_for_orders_now_condition(open_now: bool) -> ColumnElement[bool]:
     # key-less column. Do not "simplify" it into a bare OR/COALESCE that would
     # evaluate the subscript path on every row.
     matches = case((Producer.special_hours.has_key(today_key), override), else_=weekly)
-    return matches.is_(True) if open_now else matches.isnot(True)
+    # MEH-4821: no orders before opening_date, as on its card and order menu.
+    od = Producer.opening_date
+    takes = and_(matches, or_(od.is_(None), od <= now.date()))
+    return takes.is_(True) if open_now else takes.isnot(True)
 
 
 def _usable_cities(cities: list[Any]) -> list[Any]:

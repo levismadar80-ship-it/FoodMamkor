@@ -41,6 +41,7 @@ from app.listing_filters import (
     RESCUE_PICKUP_HOURS,
 )
 from app.services import mcp_apps, product_weekdays
+from app.services.kashrut_claim_words import public_product_name
 from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
@@ -661,7 +662,7 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         # The products the recipe page links to, as it filters them: the
         # business's public products only (no draft, none an admin hid).
         "products": [
-            p.name
+            public_product_name(p)  # MEH-2572
             for p in recipe.products or []
             if not p.is_draft
             and p.hidden_by_admin_at is None

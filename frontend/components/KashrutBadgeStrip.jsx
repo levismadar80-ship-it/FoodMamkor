@@ -13,6 +13,7 @@ import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
 import IconButton from "@/components/ui/IconButton";
 import { CODE_TO_KEY } from "@/lib/badges";
+import { KASHRUT_KITCHENS } from "@/lib/server-lists";
 
 function daysUntil(dateStr, now) {
   const date = dateStr ? parseNaiveUtc(dateStr) : null;
@@ -81,6 +82,7 @@ function CertModal({ src, expiryText, onClose, t }) {
         )}
         <div className="mt-3 space-y-1 text-sm">
           {expiryText && <p className="font-medium text-text">{expiryText}</p>}
+          <p className="text-fg-muted">{t("cert.source")}</p>
           <p className="text-fg-muted">{t("cert.verified_by")}</p>
           {/* Over-claim guard (MEH-579): we show the document and say who
               checked it — we never assert the business "is kosher". */}
@@ -105,7 +107,7 @@ function BadgeLabel({ code, label, onOpen }) {
       onClick={() => onOpen(code)}
       aria-haspopup="dialog"
       data-testid={`kashrut-cert-trigger-${code}`}
-      className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+      className="tap-area inline-flex items-center gap-0.5 text-link hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
       {label}
       {/* MEH-4159: a phone has no hover, so the underline alone did not say
@@ -127,7 +129,7 @@ function QuietFacts({ codes, certCodes, kitchen, supervised, nearExpiry, onOpen 
         ...codes.map((code) => (
           <BadgeLabel key={code} code={code} label={t(`badges.${CODE_TO_KEY[code]}.label`)} onOpen={certCodes.has(code) ? onOpen : null} />
         )),
-        KITCHENS.includes(kitchen) && <span data-testid="kashrut-kitchen-mark">{t(`kitchen.${kitchen}`)}</span>,
+        KASHRUT_KITCHENS.includes(kitchen) && <span data-testid="kashrut-kitchen-mark">{t(`kitchen.${kitchen}`)}</span>,
         supervised && <SupervisedBy supervision={supervised} />,
         nearExpiry && <span className="text-accent">{t("expiry.near_expiry")}</span>,
       ]}
@@ -164,9 +166,6 @@ function QuietFacts({ codes, certCodes, kitchen, supervised, nearExpiry, onOpen 
  *   caller's win. Layout classes (flex, wrap, gap) always stay. Ignored by
  *   "chips".
  */
-// MEH-4379: the values the API returns for kashrut_dairy.
-const KITCHENS = ["dairy", "meat", "parve"];
-
 export default function KashrutBadgeStrip({
   badges,
   verified_at,

@@ -15,8 +15,8 @@
  */
 
 import { SITE_URL } from "@/lib/env";
-import { variantPrice } from "@/lib/product-variants";
-import { formatPriceRange, isPriceLabel } from "@/lib/utils";
+import { priceNow } from "@/lib/product-price";
+import { isPriceLabel } from "@/lib/utils";
 
 /** How many products the «מה יש השבוע» post lists. */
 export const WEEK_ITEMS_MAX = 3;
@@ -33,17 +33,15 @@ const SHARE_FROM = "share";
  */
 
 /**
- * The price as the buyer reads it, or "" when the product has none. Sizes at
- * different prices read «מ-» and the lowest, as on the page (ProductPrice).
+ * The price as the buyer reads it, the sale price while a sale runs, or ""
+ * when the product has none. Sizes at different prices read «מ-» and the lowest, as on the page (ProductPrice).
  * @param {PostProduct} product
  * @param {string} from  the «מ-» word (product_variants.from)
  * @returns {string}
  */
 export function priceLabel(product, from) {
-  const sizes = variantPrice(product);
-  if (sizes) return `${sizes.from ? from : ""}${formatPriceRange(sizes.shekels, sizes.shekels)}`;
-  const range = formatPriceRange(product.price_min, product.price_max);
-  if (range) return range;
+  const price = priceNow(product, new Date());
+  if (price) return `${price.from ? from : ""}${price.text}`;
   return isPriceLabel(product.price_range) ? String(product.price_range) : "";
 }
 

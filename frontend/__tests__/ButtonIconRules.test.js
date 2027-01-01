@@ -114,7 +114,7 @@ export function buttonsOf(source, file = "x.jsx") {
     });
     found.push({
       file, line: open.loc.start.line, words: [...words], icons: [...drawn],
-      link: /\bunderline\b/.test(head), submit: /type="submit"/.test(head),
+      link: /\b(?:underline|text-link)\b/.test(head), submit: /type="submit"/.test(head),
     });
   });
   return found;
@@ -149,6 +149,7 @@ describe("a button's icon says what the button does", () => {
     expect(drawn("שמירה", "HeartStraight")).toBeNull();
     expect(wrongWith(buttonsOf('const LOOK = buttonLook("outlined"); const a = <Link className={LOOK}>שתפו</Link>;')[0])).toContain("ShareNetwork");
     expect(one('<Pressable className="underline">שתפו</Pressable>')).toBeNull();
+    expect(one('<Pressable className="text-link">שתפו</Pressable>')).toBeNull();
     expect(one('<Button type="submit">הוספת מוצר</Button>')).toBeNull();
   });
 

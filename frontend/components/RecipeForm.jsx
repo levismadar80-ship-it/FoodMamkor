@@ -239,7 +239,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-ingredients`} label={t("ingredients_label")} help={help("ingredients")} required testId="recipe-help-ingredients" />
-        <Textarea
+        <Textarea counter={false}
           id={`${uid}recipe-ingredients`}
           {...serverTextLimit(SHARED.recipe_ingredients_max)}
           required
@@ -255,7 +255,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-instructions`} label={t("instructions_label")} help={help("instructions")} required testId="recipe-help-instructions" />
-        <Textarea
+        <Textarea counter={false}
           id={`${uid}recipe-instructions`}
           {...serverTextLimit(SHARED.recipe_instructions_max)}
           required

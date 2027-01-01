@@ -19,7 +19,12 @@ from datetime import timedelta
 import pytest
 
 from app.config import settings
-from app.models.catalog import Product, ProductVariant
+from app.models.catalog import (
+    Product,
+    ProductOptionGroup,
+    ProductOptionLink,
+    ProductVariant,
+)
 from app.models.catalog_sync import CatalogConnection
 from app.models.email_outbox import EmailOutbox
 from app.models.product_restock import ProductRestockRequest
@@ -281,6 +286,33 @@ def test_a_variant_back_in_stock_brings_the_product_back(client, db, flag_on, ma
         headers=shop.headers,
     )
     assert res.status_code == 200, res.text
+    assert [to for to, _, _ in mails] == [buyer.email]
+
+
+def test_a_dish_out_because_a_required_choice_is_out(client, db, flag_on, mails):
+    """MEH-4821: the page says «אזל» with «לעדכן אותי», so the request is taken,
+    and no email says it is back while nobody can order it."""
+    shop = Shop(db)
+    sauce = {"id": str(uuid.uuid4()), "name": "טחינה", "price_agorot": 0}
+    group = ProductOptionGroup(
+        producer_id=shop.producer.id,
+        name="רוטב",
+        min_select=1,
+        options=[{**sauce, "in_stock": False}],
+    )
+    db.add(group)
+    db.flush()
+    db.add(ProductOptionLink(product_id=shop.bread.id, group_id=group.id, position=0))
+    db.commit()
+    db.refresh(shop.bread)
+    buyer = _buyer(db)
+    assert _ask(client, shop.bread, buyer).status_code == 204
+    assert product_restock.take_due(db, shop.bread) == 0
+    assert mails == []
+    group.options = [{**sauce, "in_stock": True}]
+    db.commit()
+    db.refresh(shop.bread)
+    assert product_restock.take_due(db, shop.bread) == 1
     assert [to for to, _, _ in mails] == [buyer.email]
 
 

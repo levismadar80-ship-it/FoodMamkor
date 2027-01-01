@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
+import AdminAssistantMisses from "@/components/admin/AdminAssistantMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
 import AdminLiquidity from "@/components/admin/AdminLiquidity";
 import AdminProductDiscounts from "@/components/admin/AdminProductDiscounts";
@@ -202,6 +203,9 @@ export default function AdminAnalyticsPage() {
 
       {/* MEH-4098: searches with no result, so missing words and businesses show. */}
       <AdminSearchMisses rows={data.search_misses || []} />
+
+      {/* MEH-4821: what people asked the site assistant and it could not answer. */}
+      <AdminAssistantMisses rows={data.assistant_misses || []} />
 
       {/* Refs MEH-2109 (07/12): AI assistants calling the site, before more is built for them. */}
       <AdminAgentUsage usage={data.agent_usage} />

@@ -25,6 +25,7 @@
  */
 
 import { Link } from "@/i18n/navigation";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 // MEH-2850: Link elements here carry prefetch={false} — this renders inside
 // the site chrome on every page it appears on, and its targets are static, so
 // a viewport prefetch would fetch them IN FULL. See Header.jsx.
@@ -85,6 +86,7 @@ export default function CollectionNotice({ message, linkLabel, testId, className
       <Link prefetch={false}
         href="/privacy"
         target="_blank"
+        aria-describedby={NEW_WINDOW_ID}
         className={ink.link}
         data-testid={testId ? `${testId}-link` : undefined}
       >

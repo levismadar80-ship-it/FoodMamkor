@@ -22,6 +22,7 @@ import { NameCheckResponseSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useCityLabel } from "@/lib/place-names-context";
 import SHARED from "@/lib/server-constants.json";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 const DEBOUNCE_MS = 600;
 const MIN_NAME_LEN = SHARED.register_name_check_min;
@@ -85,6 +86,7 @@ export default function RegisterNameCheck({ name }) {
               prefetch={false}
               href={producerPath(m)}
               target="_blank"
+              aria-describedby={NEW_WINDOW_ID}
               rel="noopener"
               className="inline-block py-1 text-link focus-ring"
             >

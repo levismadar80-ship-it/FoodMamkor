@@ -65,6 +65,8 @@ def test_tools_list_names_exactly_the_read_only_tools(client):
         "get_business",
         # MEH-2109 (04/12): order menu and quote, tests/test_meh2109_mcp_orders.py
         "get_order_menu",
+        # MEH-4821: tests/test_meh4821_site_info_tool.py
+        "get_site_info",
         "list_categories",
         "quote_order",
         "search_businesses",

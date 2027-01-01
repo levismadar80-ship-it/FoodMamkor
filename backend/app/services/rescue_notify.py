@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session, object_session
 from app.models.models import Producer, RescueOffer, RescueOrder, User
 from app.services.buyer_language import CustomerEmail, user_language, words_in
 from app.services.hour_ranges import plain_range  # MEH-4467
+from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.prepay_copy import prepay_from_info
 from app.services.address_line import address_line  # MEH-3959
 from app.services.booking_still_true import cause_ref
@@ -90,7 +91,7 @@ def queue_new_rescue_alert(
         # «טוב שנשאר» (Sapir 13/12): a single item is named, never «סלים».
         content = AlertContent(
             title=f"טוב שנשאר היום ב{producer.name}",
-            body=f"{offer.item_name}, איסוף {window}",
+            body=f"{public_item_name(producer, offer.item_name)}, איסוף {window}",
             url="/rescue",
         )
     else:

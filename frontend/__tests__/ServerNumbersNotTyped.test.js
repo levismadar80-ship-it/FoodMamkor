@@ -37,6 +37,7 @@ const STAYS = {
   "lib/cloudinary.js PREVIEW_WIDTH": "the site's own number; the note only mentions the server",
   "lib/cloudinary.js R2_WIDE_WIDTH": "the site's own number; the note only mentions the server",
   "lib/landing-listing.js SIBLING_REVALIDATE_S": "the site's own number; the note only mentions the server",
+  "lib/create-once.js AI_CHECKED_TIMEOUT_MS": "the site's own wait, longer or shorter than the server's on purpose",
   "lib/listing-supply.js REQUEST_TIMEOUT_MS": "the site's own wait, longer or shorter than the server's on purpose",
   "lib/listing-supply.js SUPPLY_PAUSE_MS": "the site's own number; the note only mentions the server",
   "lib/presence-read.js SITE_SCAN_TIMEOUT_MS": "the site's own wait, longer or shorter than the server's on purpose",

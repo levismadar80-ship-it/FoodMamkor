@@ -32,6 +32,7 @@ from app.services import (
     product_variants,
 )
 from app.services import product_order_shipping as shipping  # MEH-4293
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.product_order_clock import business_rest_end
 from app.services.product_order_menu import (
     auto_confirms,
@@ -57,7 +58,7 @@ def menu_product(
             row["price_agorot"] = on_sale[row["id"]]
     return {
         "id": product.id,
-        "name": product.name,
+        "name": public_product_name(product),  # MEH-2572
         "image_url": product.image_url,
         "price_min_agorot": low,
         "price_max_agorot": high,
@@ -69,8 +70,7 @@ def menu_product(
         "price_is_estimate": weighed
         or (high != low and product.price_min is not None),  # MEH-2936
         # MEH-3617: all variants out = the product is out.
-        "in_stock": product_variants.has_stock(product)
-        and product_options.orderable(product),  # MEH-4572
+        "in_stock": product_options.is_in_stock(product),  # MEH-4572
         "contains_alcohol": product.contains_alcohol,
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932

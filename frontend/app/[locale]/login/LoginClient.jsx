@@ -31,6 +31,7 @@ import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 import MarkedText from "@/components/ui/MarkedText";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /** What the browser shows in the field, an autofill React has not seen included. @param {string} id */
 const fieldValue = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id))?.value ?? "";
@@ -352,12 +353,12 @@ function LoginPageBody() {
               >
                 {t.rich(oauthTermsKey(googleConfigured, appleConfigured), {
                   tos: (chunks) => (
-                    <LocaleLink href="/terms" target="_blank" className="text-primary text-link">
+                    <LocaleLink href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
                       {chunks}
                     </LocaleLink>
                   ),
                   privacy: (chunks) => (
-                    <LocaleLink href="/privacy" target="_blank" className="text-primary text-link">
+                    <LocaleLink href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
                       {chunks}
                     </LocaleLink>
                   ),

@@ -26,7 +26,8 @@ import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import Select from "@/components/ui/Select";
-import { RESCUE_KIND, useChoices } from "@/lib/choice-lists";
+import { useChoices } from "@/lib/choice-lists";
+import { RESCUE_KIND } from "@/lib/owner-choice-lists";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
 import formServerConstants from "@/lib/server-form-constants.json";
@@ -169,19 +170,13 @@ export default function RescueItemFields({ value, onChange }) {
         </>
       )}
       {isItem && (
-      <Select
+      <PillChoice
         label={t("reason")}
         value={value.reason}
-        onChange={(e) => set({ reason: e.target.value })}
-        data-testid="rescue-publish-reason"
-      >
-        <option value="">{t("reason_none")}</option>
-        {RESCUE_REASONS.map((r) => (
-          <option key={r} value={r}>
-            {tReason(r)}
-          </option>
-        ))}
-      </Select>
+        options={[{ value: "", label: t("reason_none") }, ...RESCUE_REASONS.map((r) => ({ value: r, label: tReason(r) }))]}
+        onChange={(reason) => set({ reason })}
+        testId="rescue-publish-reason"
+      />
       )}
     </div>
   );

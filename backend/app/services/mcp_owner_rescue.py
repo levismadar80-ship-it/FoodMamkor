@@ -265,8 +265,8 @@ def tool_cancel_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     bound = _cancel_bound(db, offer)
     action = (
         f"Cancel the bags of {offer.date.isoformat()} "
-        f"({bound['reserved']} reserved; each is emailed, and anyone who "
-        "paid gets the refund mail)"
+        f"({bound['reserved']} reserved; each is emailed. Mehamakor holds no "
+        "money: you return it to anyone who already paid)"
     )
     if not _confirm_flag(arguments):
         return _page_preview(

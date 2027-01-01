@@ -127,7 +127,7 @@ function ResetPasswordForm() {
         typeof detail === "object" &&
         Array.isArray(detail.failures)
       ) {
-        // MEH-306: backend ships {failures: ["too_short"|"too_common"|"same_as_current"]}.
+        // MEH-306: backend ships {failures: [PolicyFailure, ...]} (services/password_policy.py).
         // same_as_current can only fire here (server-only check via current_hash) —
         // PasswordInput's checklist shows a "נבדק בשרת" pending tile pre-submit.
         setError(firstFailureMessage(detail.failures, tValidation));

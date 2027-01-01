@@ -159,7 +159,7 @@ def read_table(data: bytes) -> TableRead | None:
     rows: list[MenuRow] = []
     for item in parsed.items[:MAX_ROWS]:
         for row in to_rows([_as_reading(item)]):
-            row.in_stock = item.in_stock is not False
+            row.in_stock = item.in_stock is not False  # guard-ok: copied from the file
             rows.append(row)
     return TableRead(rows, capped=len(parsed.items) > MAX_ROWS)
 

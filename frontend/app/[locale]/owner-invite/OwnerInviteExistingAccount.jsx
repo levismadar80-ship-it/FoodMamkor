@@ -13,6 +13,7 @@ import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -195,7 +196,7 @@ export default function OwnerInviteExistingAccount({
             >
               {t.rich("existing.code_sent", {
                 email: isolated,
-                contact: (chunks) => <Link href="/contact?topic=business" target="_blank" className="font-semibold">{chunks}</Link>,
+                contact: (chunks) => <Link href="/contact?topic=business" target="_blank" aria-describedby={NEW_WINDOW_ID} className="font-semibold">{chunks}</Link>,
               })}
             </p>
           )}

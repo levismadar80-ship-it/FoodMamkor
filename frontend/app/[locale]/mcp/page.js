@@ -53,6 +53,7 @@ const TOOL_NAMES = [
   "search_recipes",
   "get_order_menu",
   "quote_order",
+  "get_site_info",
 ];
 
 const EXAMPLE_KEYS = ["item_1", "item_2", "item_3"];

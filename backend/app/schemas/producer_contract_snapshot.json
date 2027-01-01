@@ -366,6 +366,7 @@
       "price_unit",
       "qty_discounts",
       "sale",
+      "sold_out",
       "source_producer",
       "storage_info",
       "variants"

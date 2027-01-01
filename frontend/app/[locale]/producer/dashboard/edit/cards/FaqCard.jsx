@@ -35,6 +35,7 @@ import api from "@/lib/api";
 import { createOnce } from "@/lib/create-once";
 import { detailToMessage } from "@/lib/errors";
 import { ownerFaqs } from "@/lib/resolved-questions";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import { withSeen } from "@/lib/use-seen";
@@ -89,7 +90,9 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const boxRef = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const questionId = useId();
   const answerId = useId();
+  const tMissing = useTranslations("forms.missing");
 
   const dirty = question !== startQuestion || answer !== (faq?.answer ?? "");
   useEffect(() => {
@@ -105,11 +108,17 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
     if (focusOnOpen && field instanceof HTMLElement) field.focus();
   }, [focusOnOpen, topic, site]);
 
-  const ready = question.trim() !== "" && answer.trim() !== "" && dirty && !choosing;
+  // Off only when there is nothing to save yet, or a suggestion waits for a
+  // choice. An empty field does not turn it off: the press says what is missing.
+  const locked = choosing || (!!faq && !dirty);
+  const missing = useMissingFields([
+    { id: questionId, problem: !question.trim() && tMissing("faq_question") },
+    { id: answerId, problem: !answer.trim() && tMissing("faq_answer") },
+  ]);
 
   const save = async (/** @type {import("react").FormEvent} */ e) => {
     e.preventDefault();
-    if (!ready || saving) return;
+    if (locked || saving || missing.stop()) return;
     setError("");
     setSaving(true);
     try {
@@ -128,6 +137,8 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
   return (
     <form ref={boxRef} onSubmit={save} className="space-y-3" data-testid="faq-form">
       <Input
+        id={questionId}
+        error={missing.of(questionId)}
         size="sm"
         label={t("question_label")}
         value={question}
@@ -139,6 +150,8 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
       />
         <Textarea
           id={answerId}
+          error={missing.of(answerId)}
+          counter={false}
           size="sm"
           label={t("answer_label")}
           rows={3}
@@ -160,7 +173,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
         </InlineMessage>
       )}
       <ActionRow>
-        <Button type="submit" size="sm" loading={saving} disabled={!ready} data-testid="faq-save">
+        <Button type="submit" size="sm" loading={saving} disabled={locked} data-testid="faq-save">
           {t("save_cta")}
         </Button>
         {onCancel && (

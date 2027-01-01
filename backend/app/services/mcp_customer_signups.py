@@ -46,6 +46,7 @@ from app.services.address_line import address_line
 from app.services import experience_sessions as sessions_svc
 from app.services import mcp_confirm_token as confirm_token
 from app.services import registration_waitlist as waitlist
+from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_orders import _hebrew
 from app.services.mcp_owner_orders import _WRITE, _known
@@ -607,7 +608,7 @@ def tool_reserve_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
         "preview": True,
         "applied": False,
         "business": business.name,
-        "item": offer.item_name,
+        "item": public_item_name(business, offer.item_name),  # MEH-2572
         "qty": qty,
         "price_per_bag_ils": offer.price_agorot / 100,
         "total_ils": offer.price_agorot * qty / 100,

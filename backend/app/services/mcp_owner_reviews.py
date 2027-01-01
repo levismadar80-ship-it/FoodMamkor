@@ -35,6 +35,7 @@ from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
+from app.services.producer_insights import WINDOWS
 
 _REVIEWS_URL = "producer/dashboard/reviews"
 _STATS_URL = "producer/dashboard/insights"
@@ -168,7 +169,7 @@ def tool_get_my_stats(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key in _WINDOWED:
         window = numbers[key]
-        out[key] = {k: int(window[k]) for k in ("last_7d", "last_30d", "total")}
+        out[key] = {k: int(window[k]) for k, _days in WINDOWS}
     for key in _PLAIN:
         out[key] = numbers[key]
     joins = numbers["group_buy_joins_30d"]

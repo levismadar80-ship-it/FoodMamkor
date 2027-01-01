@@ -1571,3 +1571,8 @@ waiting_alerts.post_id	technical	a follower's alert that waits for a free mornin
 waiting_alerts.producer_id	technical	a follower's alert that waits for a free morning
 waiting_alerts.updated_at	technical	a follower's alert that waits for a free morning
 waiting_alerts.user_id	technical	a follower's alert that waits for a free morning
+site_unanswered_topics_monthly.month	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.topic	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.asked	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.created_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.updated_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
