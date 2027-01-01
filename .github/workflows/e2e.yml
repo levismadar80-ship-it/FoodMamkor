@@ -603,8 +603,8 @@ jobs:
           # Silence telemetry noise in CI logs (mirrors PR-Checks).
           NEXT_TELEMETRY_DISABLED: "1"
           # Same backend the Vercel previews proxied to (Railway staging,
-          # docs/DEPLOYMENT.md → env table) — on PR and push runs the local
-          # backend instead (MEH-2973, E2E_API_URL). NEXT_PUBLIC_* is inlined at
+          # docs/DEPLOYMENT.md → env table) on staging's nightly and manual
+          # runs; the local backend on all others (MEH-2973, E2E_API_URL). NEXT_PUBLIC_* is inlined at
           # build time; rewrites() reads it again at server boot.
           NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
           # MEH-1778: without this the GSI script is never appended
