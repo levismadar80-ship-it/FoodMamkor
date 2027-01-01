@@ -32,7 +32,7 @@ import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
-import { pickupPointsOf } from "@/lib/producer-points";
+import { pickupPointsOf, sharedTownOf } from "@/lib/producer-points";
 
 // MEH-4467: every row list in the block (areas and pickup) is plain rows with a
 // line between them (AreaTermsRow's LIST_ROWS), no frame.
@@ -333,7 +333,7 @@ function CompactCities({ areas, t }) {
 // producer's locations[] — label (falls back to city) · city · opening_hours ·
 // phone as tel: (MEH-2477) · an outbound Waze nav link built from lat/lng (lib/nav-links.js coordsNavLinks; no
 // second in-page map — NN/g scroll-trap). Street address stays off (MEH-829).
-function PickupRow({ loc, t, tMap, producer = null }) {
+function PickupRow({ loc, t, tMap, producer = null, townSaid = false }) {
   // MEH-2592 C: Google Maps beside Waze. MEH-2994: both from lib/nav-links.js,
   // the builder MiniMap uses — null when the point is missing.
   // MEH-4423: an «משוער» point's pin is a ~1 km area, not a door — no
@@ -354,7 +354,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
             names the city («באר שבע · איסוף בתיאום מראש · באר שבע»). */}
         <p className="font-medium text-text">
           {cityLabel(name)}
-          {city && (
+          {city && !townSaid && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
               {cityLabel(city)}
@@ -443,11 +443,12 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const overLimit = sorted.length > limit;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, limit);
   const hiddenCount = sorted.length - limit;
+  const townSaid = sharedTownOf(locations) !== null; // in the row's line, above the list
   return (
     <div>
       <ul className={LIST_ROWS}>
         {visible.map((loc, i) => (
-          <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
+          <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} townSaid={townSaid} />
         ))}
       </ul>
       {overLimit && (

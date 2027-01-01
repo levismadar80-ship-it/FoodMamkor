@@ -232,7 +232,8 @@ describe("MEH-2468 — event cover image on the /events row", () => {
     window.history.replaceState(null, "", "/experiences");
     render(<EventsClient initialTab="experiences" />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-    expect(screen.getByText("נועה · חיפה · כל יום שישי")).toBeInTheDocument();
-    expect(screen.getByText("דנה · עכו")).toBeInTheDocument();
+    expect(document.body.textContent).toContain("נועה · חיפה · כל יום שישי");
+    expect(document.body.textContent).toContain("דנה · עכו");
+    expect(document.body.textContent).not.toContain("כל יום ראשון");
   });
 });

@@ -108,14 +108,20 @@ function KosherTag({ producer, supervision, now }) {
   // MEH-2518: same expiry gate as the strip, so a lapsed certificate never reads «כשר».
   if (!isKashrutCurrent(producer, now)) return null;
   return (
-    <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
-      <StarOfDavid size={14} aria-hidden="true" />
-      {t("producer.detail.header.attr.kosher")}
-      {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
-      {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
-        <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
-      )}
-      {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
+    <p className={`gap-1.5 ${KOSHER_CHIP}`}>
+      <StarOfDavid size={14} aria-hidden="true" className="shrink-0" />
+      <DotFacts
+        as="span"
+        className="min-w-0"
+        facts={[
+          t("producer.detail.header.attr.kosher"),
+          // MEH-4379: the kitchen, same as the badge strip's quiet line.
+          ["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
+            <span data-testid="kashrut-kitchen-mark">{t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
+          ),
+          supervision?.kosher_shown && <SupervisedBy supervision={supervision} />,
+        ]}
+      />
     </p>
   );
 }

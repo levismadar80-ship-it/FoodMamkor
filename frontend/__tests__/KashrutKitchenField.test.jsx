@@ -73,7 +73,7 @@ describe("business page: the kitchen beside the kashrut line", () => {
 
   it("shows «· בשרי» after the badge when the business chose meat", () => {
     strip({ kitchen: "meat" });
-    expect(screen.getByTestId("kashrut-kitchen-mark").textContent).toBe("· בשרי");
+    expect(screen.getByTestId("kashrut-kitchen-mark").textContent).toBe("בשרי");
   });
 
   it("shows nothing when no kitchen was chosen", () => {
