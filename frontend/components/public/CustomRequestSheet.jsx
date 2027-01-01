@@ -148,8 +148,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   };
 
   return (
-    <Dialog mobileSheet onClose={onClose} labelledBy="custom-request-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="custom-request-sheet">
-      <WindowHead id="custom-request-title" title={t("title", { name: isolate(producer?.name ?? "") })} onClose={onClose} closeLabel={ts("close")} closeTestId="custom-request-x" autofocusClose className="mb-3" />
+    <Dialog mobileSheet onClose={onClose} labelledBy="custom-request-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} className="scroll-pt-20" testId="custom-request-sheet">
+      <WindowHead id="custom-request-title" title={t("title", { name: isolate(producer?.name ?? "") })} onClose={onClose} closeLabel={ts("close")} closeTestId="custom-request-x" autofocusClose stuck className="mb-4" />
       {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three titled parts in the
           order she thinks of them: what, when and how, then who. */}
       <div className="space-y-6">

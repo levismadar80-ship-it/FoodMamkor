@@ -463,11 +463,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     ? !below && <QuoteError text={quoteError.text} onRetry={retryQuote} />
     : <OrderTotals quote={quote} delivery={delivery || shipping} manual={manual} />;
   return (
-    <Dialog mobileSheet onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
+    <Dialog mobileSheet onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} className="scroll-pt-20" testId="order-sheet">
       {/* MEH-4002: a close at the top, so she need not scroll the whole form to
           leave; since 1/1/2027 the only one (MEH-4821). MEH-4004: whose order
           this is, as Wolt names the restaurant on top of the cart. */}
-      <WindowHead id="order-sheet-title" title={producer?.name ? t("title_at", { name: producer.name }) : t("title")} onClose={onClose} closeLabel={t("close")} closeTestId="order-sheet-x" autofocusClose className="mb-3" />
+      <WindowHead id="order-sheet-title" title={producer?.name ? t("title_at", { name: producer.name }) : t("title")} onClose={onClose} closeLabel={t("close")} closeTestId="order-sheet-x" autofocusClose stuck className="mb-4" />
       {/* MEH-4467: the same words as the business page, so the later days explain themselves. */}
       {!manual && <OrderSheetVacation producer={producer} />}
       {/* MEH-4467: an observant business on Shabbat or a festival says so before the form is filled, not only on send. */}

@@ -133,7 +133,7 @@ function SignupNote({ t, value, onChange }) {
   useEffect(() => { if (asked) document.getElementById("signup-note")?.focus(); }, [asked]);
   if (!asked && !value) {
     return (
-      <Button type="button" variant="text" leadingIcon={<Plus size={18} aria-hidden="true" />} onClick={() => setAsked(true)} className="text-start text-link" data-testid="registration-note-open">
+      <Button type="button" variant="text" leadingIcon={<Plus size={18} aria-hidden="true" />} onClick={() => setAsked(true)} className="-ms-5 text-start text-link" data-testid="registration-note-open">
         {t("note_open")}
       </Button>
     );

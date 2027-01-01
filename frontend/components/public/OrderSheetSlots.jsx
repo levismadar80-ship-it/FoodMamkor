@@ -185,7 +185,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         />
       )}
       {!dayOnly && (
-        <Button variant="text" size="sm" onClick={onOtherTime} className="text-link" data-testid="order-sheet-other-time">
+        <Button variant="text" size="sm" onClick={onOtherTime} className="-ms-3 text-link" data-testid="order-sheet-other-time">
           {t("other_time")}
         </Button>
       )}
