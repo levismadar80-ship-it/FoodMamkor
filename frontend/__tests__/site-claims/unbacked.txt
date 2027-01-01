@@ -210,7 +210,6 @@ business_features.groups.return.card_line 4fb2224672ad
 business_features.groups.return.card_line_no_rescue cd82f76f4bae
 business_features.groups.return.card_title 0b2fe94c497c
 business_features.groups.return.label 0b2fe94c497c
-business_features.groups.trust.card_line 5c4fac335289
 business_features.groups.trust.card_title c56d6a6bc322
 business_features.groups.trust.label c56d6a6bc322
 business_features.groups.trust.lead 22ea332e3639
@@ -273,7 +272,6 @@ business_features.items.rescue_schedule.label 7e58736426dc
 business_features.items.rescue_schedule.tip 0335111b7a5e
 business_features.items.reservist_diet_tags.label d6f43096f1c0
 business_features.items.review_request.label 18bd0a2c1af6
-business_features.items.reviews_contacted.label ff969184bf80
 business_features.items.share_cards.label 84a67f0536f4
 business_features.items.share_cards.tile_line 85cb4e0b92a6
 business_features.items.share_cards.tile_title bb5a4bea9e2a
@@ -459,7 +457,6 @@ guides.delivery_days.body.s13 7fc40f45d56e
 guides.delivery_days.body.s15 0541097d5da2
 guides.delivery_days.body.s16 33f46df36393
 guides.delivery_days.body.s17 0d7192c42dd3
-guides.delivery_days.body.s18.i2 0b402c27fe5a
 guides.delivery_days.body.s19 7cf754b6d12a
 guides.delivery_days.body.s2 ebbf610e75f3
 guides.delivery_days.body.s20 48f736d32d36
@@ -1247,7 +1244,6 @@ rescue_guide.chip_2 daa8308e81d5
 rescue_guide.chip_3 2425907f7287
 rescue_guide.cta adff4e6601b4
 rescue_guide.customer_2 ebb1c3562856
-rescue_guide.customer_2_body 24395860658f
 rescue_guide.customer_3 1236245c4afa
 rescue_guide.faq_buyer_cancel_a 252a22f81e73
 rescue_guide.faq_buyer_cancel_q 35f2828018e9
