@@ -98,7 +98,7 @@ def price_section(prices: PriceList, *, bags_on: bool, subscription_sold: bool) 
         f"- מי שמצטרף בתקופת ההשקה: ב-{prices.launch_joiner_months} חודשי התשלום הראשונים העמלה היא {sub_percent}, בלי דמי מנוי. חודש שהעמלה בו נמוכה מ-{min_charge} לא נספר בהם. לקראת סופם בוחרים איך להמשיך.",
         f"- המחיר הרגיל: {percent} בלי מנוי, או {sub_percent} עם מנוי של {monthly} לחודש או {yearly} לשנה. מנוי משולם גם בחודש בלי הזמנות.",
         f"- מי שמצטרף אחרי תקופת ההשקה לא משלם עמלה ב-{prices.trial_days} הימים הראשונים, ואחריהם משלם את המחיר הרגיל.",
-        f"- העמלה היא רק על הזמנות והרשמות בתשלום שהגיעו דרך מהמקור, ורק על מה שמעבר ל-{threshold} בחודש. היא לא נגבית על דמי משלוח, על הרשמה בחינם או על פנייה בוואטסאפ, בטלפון או במייל. חיוב נמוך מ-{min_charge} לא נגבה באותו חודש, ועובר לחודש הבא.",
+        f"- העמלה היא רק על הזמנות והרשמות בתשלום שהגיעו דרך מהמקור, ורק על מה שמעבר ל-{threshold} בחודש. היא לא נגבית על דמי משלוח, על הרשמה בחינם או על פנייה בוואטסאפ, בטלפון או במייל. חיוב נמוך מ-{min_charge} לא נגבה באותו חודש, ועובר לחודש הבא. בית עסק שעזב לפני שהסכום הגיע לשם לא משלם אותו.",
     ]
     if not subscription_sold:
         lines.append(
@@ -108,7 +108,7 @@ def price_section(prices: PriceList, *, bags_on: bool, subscription_sold: bool) 
         lines.append(
             f"- על סל הפתעה שנאסף: {shekels_text(prices.rescue_bag_fee_agorot)} {MARKET.currency_symbol} בלי מנוי, "
             f"{shekels_text(prices.subscriber_bag_fee_agorot)} {MARKET.currency_symbol} עם מנוי, וגם ב-{prices.launch_joiner_months} חודשי התשלום הראשונים של מי שהצטרף בתקופת ההשקה. "
-            f"גם היא רק אחרי שההזמנות באותו חודש הגיעו ל-{threshold}."
+            f"גם היא רק אם ההזמנות שנספרו לפני הסל באותו חודש כבר הגיעו ל-{threshold}. סל שבעצמו מעביר את הסכום מעל {threshold} לא משלם עמלה."
         )
     return (
         "**כמה עולה לבית עסק להיות באתר?**\n"

@@ -51,8 +51,9 @@ describe("splitSiteLinks", () => {
   it("calls every guide by the title of the guide itself", () => {
     const guides = Object.values(SITE_PAGES).filter((key) => key.startsWith("guide_"));
     expect(guides.length).toBeGreaterThan(5);
-    for (const msgs of [he, en])
-      for (const key of guides) expect(msgs.chat.pages[key]).toBe(msgs.guides[key.slice("guide_".length)].title);
+    const kind = { he: " (מדריך לבתי עסק)", en: " (guide for businesses)" };
+    for (const [lang, msgs] of Object.entries({ he, en }))
+      for (const key of guides) expect(msgs.chat.pages[key]).toBe(msgs.guides[key.slice("guide_".length)].title + kind[lang]);
   });
 });
 

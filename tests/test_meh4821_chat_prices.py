@@ -54,6 +54,11 @@ def test_every_number_comes_from_the_price_list() -> None:
         "על מה שמעבר ל-810 ₪ בחודש",
         "חיוב נמוך מ-23 ₪",
         "8.50 ₪ בלי מנוי, 3.50 ₪ עם מנוי",
+        # Two rules a right number does not show (pricing.fees_above_threshold,
+        # docs/PRICING.md «חיוב קטן»).
+        "רק אם ההזמנות שנספרו לפני הסל באותו חודש כבר הגיעו ל-810 ₪",
+        "סל שבעצמו מעביר את הסכום מעל 810 ₪ לא משלם עמלה",
+        "בית עסק שעזב לפני שהסכום הגיע לשם לא משלם אותו",
     ],
 )
 def test_each_number_stands_in_its_own_sentence(said: str) -> None:
@@ -81,3 +86,11 @@ def test_the_prompt_carries_todays_prices_and_no_rule_against_them() -> None:
     ) in prompt
     assert "אל תנקבי במחירים" not in prompt
     assert "אל תחשבי סכום לבית עסק מסוים" in prompt
+
+
+@pytest.mark.parametrize("bags", [None, "סלי הפתעה"])
+def test_the_prompt_names_bag_fees_only_while_bags_are_open(
+    monkeypatch: pytest.MonkeyPatch, bags: str | None
+) -> None:
+    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: bags)
+    assert ("- על סל הפתעה שנאסף:" in chat._base_system_prompt()) is (bags is not None)

@@ -39,6 +39,6 @@ describe("server-owned codes have copy in both locales", () => {
   it("chat site pages → a name, which every page's own messages carry", () => {
     const keys = Object.values(SHARED.site_pages).map(sitePageLabel);
     const sent = [he, en].map(rootClientMessages);
-    expect(sent.flatMap((msgs) => keys.filter((k) => typeof at(msgs, k) !== "string"))).toEqual([]);
+    expect(sent.flatMap((msgs) => keys.filter((k) => typeof at(msgs, k) !== "string" || !at(msgs, k)))).toEqual([]);
   });
 });

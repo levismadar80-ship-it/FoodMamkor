@@ -23,8 +23,9 @@ export const SITE_PAGES = Object.freeze(SHARED.site_pages);
 
 // Names another surface already owns: read from there, not copied
 // (messages-hygiene-guard, MEH-3657). The rest live in chat.pages.
-// A guide's title is there too, as a copy: `guides` never reaches the browser
-// (client-messages.js SERVER_ONLY). ChatSiteLinks.test.jsx holds the two equal.
+// A guide is named there by its title and «guide for businesses», because
+// `guides` never reaches the browser (client-messages.js SERVER_ONLY);
+// ChatSiteLinks.test.jsx holds the two titles equal.
 const SHARED_LABELS = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
   producers: "nav.footer.producers",
   categories: "producers.filters.category_all",
