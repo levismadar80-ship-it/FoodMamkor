@@ -1047,7 +1047,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "kashrut.cert.source": {
-    sha: "c820e0270838",
+    sha: "28fc1ebee58f",
     claims: [
       { says: "a business that asks for the badge gives its own certificate photo", check: "pytest:tests/test_meh3081_admin_kashrut_grant.py::test_owner_request_needs_a_photo" },
     ],

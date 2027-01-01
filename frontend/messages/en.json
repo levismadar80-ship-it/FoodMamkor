@@ -6194,7 +6194,7 @@
       "dialog_label": "Kashrut certificate",
       "close": "Close",
       "image_alt": "Photo of the kashrut certificate",
-      "source": "Certificate source: the business",
+      "source": "The certificate photo came from the business",
       "verified_by": "The Mehamakor team checked the certificate",
       "original_at_business": "The original is displayed at the business",
       "image_unavailable": "The certificate photo isn't available right now"
