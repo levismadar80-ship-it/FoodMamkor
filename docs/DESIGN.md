@@ -981,6 +981,12 @@ the static panel: `bg-surface`, a `border` hairline, `rounded-lg`, padding 16, 2
 screen. Its title is `<Heading level={2} size={3}>`, 18px bold. A hand-written copy
 fails `design-system/no-html-card`.
 
+**A screen does not draw a button (MEH-4821, 1/1/2027).** Outside `components/ui/`, a
+thing people press (`Pressable`, `IconButton`, `Link`, `ExternalLink`, `label`) gets no
+ground, frame or shadow of its own. It comes from `Button`, `PillChoice`, `ToggleChips`
+or `buttonLook()` / `cardSurface()`; a look that is missing is added in `components/ui/`,
+once. `design-system/no-hand-look` counts the old ones, and the count only goes down.
+
 **A page's main search field is round too** (Sapir, 27/12/2026): `<Input pill>`, 48px,
 white, with a green magnifier, like the site search in the header (`/help`). It keeps
 the `border-control` edge, because a person types into it. Other fields stay `rounded-sm`.

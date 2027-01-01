@@ -30,6 +30,7 @@
  *           27/12/2026 (MEH-4467): `no-side-stripe`.
  *           30/12/2026 (MEH-4467): `no-label-pill`.
  *           01/01/2027 (MEH-4821): `no-html-file`.
+ *           1/1/2027 (MEH-4821): `no-hand-look`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -519,11 +520,66 @@ const noLabelPill = {
   },
 };
 
+// 1/1/2027: every look-alike so far was found by eye, and then got a check of its
+// own (tiles, back links, photo picker). The day buttons of the order window
+// passed all of them: a new mix of classes is a copy of nothing. So the rule is
+// on the act: outside components/ui/ a thing people press does not draw its own
+// ground, frame or shadow. Corners alone are fine (the focus ring follows them),
+// and so are a divider on one side and a hover ground.
+// Not seen: classes that come from a prop, an import or a function call, and a
+// box drawn on a <span> inside the control.
+const PRESSED = new Set(["Pressable", "button", "IconButton", "Link", "a", "ExternalLink", "label"]);
+const DRAWN = /^(quiet-fill|bg-(?!transparent$|none$|inherit$|current$|clip-|cover$|center$|no-repeat$).+|border(-(?![trblsexy](-|$)|0$|none$|transparent$|collapse$).+)?|shadow(-(?!none$).+)?)$/;
+
+/** Every piece of text a className can hold: both arms of a condition, and a const of the same file. */
+function classText(node, scope, seen = new Set()) {
+  if (!node || seen.has(node)) return "";
+  seen.add(node);
+  const of = (n) => classText(n, scope, seen);
+  switch (node.type) {
+    case "Literal": return typeof node.value === "string" ? node.value : "";
+    case "JSXExpressionContainer": return of(node.expression);
+    case "TemplateLiteral": return [...node.quasis.map((q) => q.value.cooked), ...node.expressions.map(of)].join(" ");
+    case "ConditionalExpression": return `${of(node.consequent)} ${of(node.alternate)}`;
+    case "LogicalExpression": return `${of(node.left)} ${of(node.right)}`;
+    case "BinaryExpression": return node.operator === "+" ? `${of(node.left)} ${of(node.right)}` : "";
+    case "Identifier": {
+      for (let s = scope; s; s = s.upper) {
+        const found = s.set.get(node.name);
+        if (found) return of(found.defs[0]?.node?.init);
+      }
+      return "";
+    }
+    default: return "";
+  }
+}
+
+const noHandLook = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A button or link that a screen draws by itself (ground, frame or shadow)" },
+    schema: [],
+    messages: {
+      hand: "A screen does not draw its own button. Use ui/Button, ActionButton, PillChoice or ToggleChips, or buttonLook()/cardSurface(); a look that is missing is added in components/ui/ (docs/DESIGN.md «A screen does not draw a button»).",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (!PRESSED.has(tagName(node))) return;
+        const text = classText(attr(node, "className")?.value, context.sourceCode.getScope(node));
+        if (text.split(/\s+/).some((c) => DRAWN.test(c))) context.report({ node, messageId: "hand" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
     "no-hand-price": noHandPrice,
     "no-html-card": noHtmlCard,
+    "no-hand-look": noHandLook,
     "no-html-button": elementRule("A hand-written <button>", "ui/Button (IconButton for an icon-only control)", (n) => tagName(n) === "button"),
     "no-html-details": elementRule("A hand-written <details>", "FaqRow for a question and its answer, ui/DisclosureRow for any other row that opens", (n) => tagName(n) === "details"),
     "no-html-select": elementRule("A hand-written <select>", "ui/Select", (n) => tagName(n) === "select"),

@@ -52,6 +52,23 @@ tester.run("no-html-card", rule("no-html-card"), {
   ],
 });
 
+// 1/1/2027: the day buttons of the order window, and the ways a class can hide.
+tester.run("no-hand-look", rule("no-hand-look"), {
+  valid: [
+    "<Button className='w-full'>שליחה</Button>",
+    "<div className='rounded-lg border bg-surface'>א</div>",
+    "<Link href='/x' className='rounded-sm text-primary hover:bg-primary/10'>א</Link>",
+    "<Pressable className='flex border-b bg-transparent border-t-2'>שורה</Pressable>",
+    "<Pressable className={buttonLook('outlined')}>א</Pressable>",
+  ],
+  invalid: [
+    bad("<Pressable className='rounded-md border border-border p-3'>יום א</Pressable>", "hand"),
+    bad("<Pressable className={`p-3 ${on ? 'bg-primary text-white' : 'text-text'}`}>יום א</Pressable>", "hand"),
+    bad("const BOX = 'rounded-full shadow-md'; const a = <Link className={BOX}>א</Link>;", "hand"),
+    bad("<label className={`quiet-fill ${wide}`}>א</label>", "hand"),
+  ],
+});
+
 tester.run("no-html-button", rule("no-html-button"), {
   valid: ["<Button>שמירה</Button>", "<ButtonSpinner />"],
   invalid: [bad("<button onClick={f}>שמירה</button>")],
