@@ -60,22 +60,31 @@ def swipe_row(runs: list[dict]) -> Row:
 
 
 def deploy_row(runs: list[dict], jobs: Callable[[int], list[dict]], log: Callable[[int], str]) -> Row:
-    """Post-deploy checks of staging. Its run is green also when the new build was never seen."""
+    """Post-deploy checks of staging, newest first, starting with this commit's run.
+
+    A run is green also when the new build was never seen live. The next push
+    compares itself with that green run and skips the wait, so a skipped wait is
+    traced back to the run that did wait.
+    """
     name = "Post-deploy checks (staging)"
     if not runs:
         return Row(MISSING, name, "did not run on this commit")
-    run = runs[0]  # GitHub lists the newest first
+    run = runs[0]
     if run["status"] != "completed":
         return Row(MISSING, name, f"not over yet: {run['html_url']}")
     if run["conclusion"] != "success":
         return Row(MISSING, name, f"{run['conclusion']}: {run['html_url']}")
-    job = jobs(run["id"])[0]
-    wait = next((s["conclusion"] for s in job["steps"] if s["name"] == WAIT_STEP), None)
-    if wait == "skipped":
-        return Row(OK, name, f"green, no file it checks changed since the last checked push: {run['html_url']}")
-    if "TARGET_STATUS: confirmed" in log(job["id"]):
-        return Row(OK, name, f"green, on this build: {run['html_url']}")
-    return Row(MISSING, name, f"green, but the new build was not confirmed live: {run['html_url']}")
+    for seen in (r for r in runs if r["conclusion"] == "success"):
+        job = jobs(seen["id"])[0]
+        wait = next((s["conclusion"] for s in job["steps"] if s["name"] == WAIT_STEP), None)
+        if wait == "skipped":
+            continue
+        if "TARGET_STATUS: confirmed" not in log(job["id"]):
+            return Row(MISSING, name, f"green, but the build was not confirmed live: {seen['html_url']}")
+        if seen is run:
+            return Row(OK, name, f"green, on this build: {run['html_url']}")
+        return Row(OK, name, f"green, nothing it checks changed since the build confirmed in {seen['html_url']}")
+    return Row(MISSING, name, f"no run that confirmed the build was found behind {run['html_url']}")
 
 
 def pictures_row(comments: list[dict], sha: str) -> Row:
@@ -117,6 +126,11 @@ def rows(gh: Callable[[str], object], log: Callable[[int], str], repo: str, sha:
     def runs(flow: str, query: str) -> list[dict]:
         return gh(f"repos/{repo}/actions/workflows/{flow}/runs?{query}")["workflow_runs"]
 
+    def staging_deploys() -> list[dict]:
+        found = runs("post-deploy-checks.yml", "event=push&branch=staging&per_page=30")
+        mine = [i for i, r in enumerate(found) if r["head_sha"] == sha]
+        return found[mine[0]:] if mine else []
+
     def jobs(run: int) -> list[dict]:
         return gh(f"repos/{repo}/actions/runs/{run}/jobs")["jobs"]
 
@@ -130,8 +144,7 @@ def rows(gh: Callable[[str], object], log: Callable[[int], str], repo: str, sha:
         return found
 
     out = [read(gate, lambda gate=gate: check_row(gate, checks(gate))) for gate in GATES]
-    out.append(read("Post-deploy checks (staging)", lambda: deploy_row(
-        runs("post-deploy-checks.yml", f"head_sha={sha}&event=push&branch=staging&per_page=1"), jobs, log)))
+    out.append(read("Post-deploy checks (staging)", lambda: deploy_row(staging_deploys(), jobs, log)))
     out.append(read(SWIPE, lambda: swipe_row(checks(SWIPE))))
     if pr:
         out.append(read("home page pictures", lambda: pictures_row(comments(), sha)))

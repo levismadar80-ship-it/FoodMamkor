@@ -45,18 +45,36 @@ def test_swipe_red_blocks_and_not_run_only_informs():
     assert never.problem() is None
 
 
-def deploy(conclusion="success", wait="success", log="TARGET_STATUS: confirmed"):
-    run = {"id": 1, "status": "completed", "conclusion": conclusion, "html_url": "u"}
-    jobs = [{"id": 2, "steps": [{"name": mod.WAIT_STEP, "conclusion": wait}]}]
-    return mod.deploy_row([run], lambda _: jobs, lambda _: log)
+def deploys(*seen):
+    """Runs newest first, each (conclusion, the wait step, TARGET_STATUS)."""
+    runs = [{"id": i, "status": "completed", "conclusion": c, "html_url": f"u{i}"} for i, (c, _, _) in enumerate(seen)]
+    return mod.deploy_row(
+        runs,
+        lambda i: [{"id": i, "steps": [{"name": mod.WAIT_STEP, "conclusion": seen[i][1]}]}],
+        lambda i: f"TARGET_STATUS: {seen[i][2]}",
+    )
 
 
-def test_green_deploy_run_that_never_saw_the_build_is_not_ok():
-    assert deploy().state == "OK"
-    assert deploy(wait="skipped", log="").state == "OK"
-    assert deploy(log="TARGET_STATUS: timeout").state == "MISSING"
-    assert deploy(conclusion="failure").state == "MISSING"
-    assert mod.deploy_row([], lambda _: [], lambda _: "").state == "MISSING"
+CONFIRMED = ("success", "success", "confirmed")
+TIMEOUT = ("success", "success", "timeout")
+SKIPPED = ("success", "skipped", "")
+
+
+@pytest.mark.parametrize(
+    ("seen", "state"),
+    [
+        ([CONFIRMED], "OK"),
+        ([SKIPPED, SKIPPED, CONFIRMED], "OK"),
+        ([TIMEOUT, CONFIRMED], "MISSING"),
+        # The docs-only push after an unconfirmed build is green and checked nothing.
+        ([SKIPPED, TIMEOUT, CONFIRMED], "MISSING"),
+        ([SKIPPED], "MISSING"),
+        ([("failure", "success", "confirmed"), CONFIRMED], "MISSING"),
+        ([], "MISSING"),
+    ],
+)
+def test_staging_is_ok_only_behind_a_build_seen_live(seen, state):
+    assert deploys(*seen).state == state
 
 
 def test_the_names_it_looks_for_are_in_the_workflows():
