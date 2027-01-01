@@ -148,6 +148,21 @@ test.describe("the check itself", () => {
     });
   }
 
+  test("a message with a link in it is read as one message", async ({ page }) => {
+    let kept = "";
+    // The button's own words are in the message, and the link cuts its line in two.
+    const linked = (html: string) => html.replaceAll('told.textContent = answer.ok ? "נשלח"', 'told.innerHTML = answer.ok ? "נשלח"').replace('"לא נשלח, נסו שוב"', "'לא נשלח, אפשר <a href=\"/contact\">לכתוב לנו</a>.'");
+    await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: linked(FORM("none", kept)) }));
+    await page.route("**/api/contact", (route) => {
+      kept = (route.request().postDataJSON() as { message: string }).message;
+      return route.fulfill({ json: {} });
+    });
+    const entry: FormEntry = { file: "self-test", role: "guest", at: "/form-self-test", send: "שליחה" };
+    const rounds = await sendFourWays(page, entry, entry.at);
+    expect(rounds.failed.said).toBe("לא נשלח, אפשר לכתוב לנו.");
+    expect(faults(entry, rounds)).toEqual([]);
+  });
+
   test("a form that asks the server about its text by itself", async ({ page }) => {
     let kept = "";
     await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: ASKS_BY_ITSELF(kept) }));

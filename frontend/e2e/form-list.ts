@@ -50,6 +50,8 @@ export type FormEntry = {
   seenAt?: string;
   /** What is pressed to see it again after the save, when it is not what opened it. */
   again?: string[];
+  /** The form says that it was sent only when the mail left, and the run's server has no mail: what it answers where there is one, and why. */
+  mailed?: { answer: Record<string, unknown>; why: string };
   /** Why it is not shown again to whoever sent it. */
   notSeen?: string;
 };
@@ -89,7 +91,7 @@ const VISITOR: FormEntry[] = [
   { file: "components/RegistrationCta.jsx", which: "workshop", role: "guest", at: "/experiences/[id]", open: ["הרשמה לסדנה"], send: "שליחת ההרשמה", notSeen: SENT },
   { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], values: { "כמות": "2" }, turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", notSeen: "the note is for the business: its pickup list shows it" },
   { file: "components/ReportInfoModal.jsx", role: "guest", at: "/[slug]", open: ["טעות בפרטים? עדכנו אותנו"], send: "שליחת העדכון", notSeen: SENT },
-  { file: "components/OwnershipRequestModal.jsx", role: "guest", at: "/example-no-owner", open: ["לניהול החנות"], send: "שליחת הבקשה", values: { "ownership-name": "דנה כהן" }, notSeen: SENT },
+  { file: "components/OwnershipRequestModal.jsx", role: "guest", at: "/example-no-owner", open: ["לניהול החנות"], send: "שליחת הבקשה", values: { "ownership-name": "דנה כהן" }, mailed: { answer: { sent: true }, why: "access_request.py answers sent: false when the mail did not leave" }, notSeen: SENT },
   { file: "components/BusinessReportDialog.jsx", role: "guest", at: "/[slug]", open: ["דיווח על בית עסק"], send: "שלחו דיווח", choose: ["בעיה אחרת"], notSeen: SENT },
   { file: "components/ReportButton.jsx", role: "consumer", at: "/events/[id]", open: ["דיווח על האירוע"], send: "שלחו דיווח", notSeen: SENT },
   { file: "components/ReviewReportMenu.jsx", role: "guest", at: "/[slug]", open: ["אפשרויות לביקורת", "דיווח על הביקורת"], send: "שליחת הדיווח", choose: ["לא קשורה לבית העסק"], notSeen: SENT },

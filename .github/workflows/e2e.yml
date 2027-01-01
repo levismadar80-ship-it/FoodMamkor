@@ -1983,7 +1983,7 @@ jobs:
   # anything engine-specific, not that Safari is fine.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit:
-    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/3
+    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/4
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-2972: was 20 and every run 10–12/11 hit it and was cancelled with no
     # report — 20 runner-minutes for zero information each time. The full
@@ -1996,16 +1996,17 @@ jobs:
     # was cancelled at 60 minutes, with no error text and no report. The time
     # limit on the test step below ends a part that is still too slow with its
     # results written. Three parts since 30/12: 1,390 tests in part 2 met that
-    # limit and 82 of them never ran.
+    # limit and 82 of them never ran. Four since 01/01: part 3 met it again, 62
+    # tests short (run 53138188169).
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     concurrency:
       # Two at a time, as before: a third at once would slow the shared staging
       # server for all of them. Part 1 keeps the group it shares with the WebKit
-      # core job below; part 3 waits for part 2.
-      group: e2e-staging-backend-webkit${{ matrix.shard != 1 && '-2' || '' }}
+      # core job below, and part 4 waits for both; part 3 waits for part 2.
+      group: e2e-staging-backend-webkit${{ (matrix.shard == 2 || matrix.shard == 3) && '-2' || '' }}
       cancel-in-progress: false
       queue: max
     # Never fails the workflow. See property 1 above.
@@ -2134,7 +2135,7 @@ jobs:
       # the strict flag (MEH-484) — that is the one that gates.
       - name: Run E2E tests (WebKit iPhone 13)
         id: e2e-webkit-run
-        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/3 --global-timeout=2700000
+        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/4 --global-timeout=2700000
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -2163,7 +2164,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit iPhone 13 — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/3"
+            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/4"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -2186,7 +2187,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           # One issue per part, or a green part would close the red one's issue.
-          PART: ${{ matrix.shard }}/3
+          PART: ${{ matrix.shard }}/4
           # The step's own word: a run cut short by the time limit or a crash can
           # leave a report with no failed test in it, or half a report.
           OUTCOME: ${{ steps.e2e-webkit-run.outcome }}
@@ -2210,7 +2211,7 @@ jobs:
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "still red: $summary"
             else
-              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${PART%/3} artifact of that run."
+              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${PART%/4} artifact of that run."
             fi
           elif [ -n "$open" ]; then
             gh issue close "$open" --comment "green again: $summary"
