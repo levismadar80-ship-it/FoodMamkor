@@ -135,14 +135,21 @@ test("a part that grows above the footer does not push the link in focus off the
   const grow = () => page.getByRole("main").evaluate((main) => { main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop || "0") + 600}px`; });
   await grow();
   await expect(focused).toBeInViewport({ ratio: 1 });
-  // The same with a scroll event in the frame of the growth: Safari sent one, and the control was let go.
+  // The same with a scroll event in the frame of the growth, and one that takes the
+  // link away just after it: Safari sent both, and the control was let go.
   await page.getByRole("main").evaluate((main) => {
     main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop) + 600}px`;
     document.dispatchEvent(new Event("scroll"));
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollBy({ top: -500, behavior: "instant" })));
   });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))));
   await expect(focused).toBeInViewport({ ratio: 1 });
-  // Scrolled away on purpose: the page stays where the visitor put it.
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  // Scrolled away on purpose: the page stays where the visitor put it. Playwright
+  // has no wheel in a phone's Safari, so the event of one comes before the scroll.
+  await page.evaluate(() => {
+    document.body.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -5000 }));
+    scrollTo({ top: 0, behavior: "instant" });
+  });
   await expect(focused).not.toBeInViewport();
   await grow();
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
