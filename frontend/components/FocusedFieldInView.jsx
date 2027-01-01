@@ -82,11 +82,11 @@ let size = null;
  *  is still an answer to that, and not the visitor's own. */
 const SETTLE_MS = 500;
 let settledAt = 0;
-const settle = () => { settledAt = performance.now() + SETTLE_MS; };
+const startSettling = () => { settledAt = performance.now() + SETTLE_MS; };
 
 /** @param {HTMLElement | null} el */
 function setKept(el) {
-  settle();
+  startSettling();
   if (el === kept) return;
   if (el) size?.observe(document.body);
   else size?.disconnect();
@@ -102,7 +102,7 @@ function betweenTheBars(el) {
 }
 
 /** @param {HTMLElement} el */
-function bringBack(el) {
+function returnToView(el) {
   if (!betweenTheBars(el)) el.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
@@ -110,19 +110,19 @@ function bringBack(el) {
  *  growth, in that frame or a few later, and it must not pass for the visitor's:
  *  spec 88 lost the footer link that way three times (31/12, 1/1/2027). Later than
  *  that it is a scroll with no wheel or finger (a screen reader, the scroll bar). */
-function onScroll() {
+function onPageScroll() {
   if (!kept || betweenTheBars(kept)) return;
-  if (performance.now() < settledAt) bringBack(kept);
+  if (performance.now() < settledAt) returnToView(kept);
   else setKept(null);
 }
 
 /** The page grew or shrank. */
 function onPageResize() {
   if (!kept) return;
-  settle();
+  startSettling();
   // A control taken off the page loses the focus without an event.
   if (document.activeElement !== kept) setKept(null);
-  else bringBack(kept);
+  else returnToView(kept);
 }
 
 /** The visitor went on by wheel, finger, mouse or another key: the page is theirs. @param {Event} event */
@@ -170,7 +170,7 @@ function onFocusIn(event) {
 export default function FocusedFieldInView() {
   useEffect(() => {
     /** @type {Array<[string, any]>} */
-    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", onScroll], ["focusout", letGoOnBlur],
+    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", onPageScroll], ["focusout", letGoOnBlur],
       ["wheel", letGoOnInput], ["touchmove", letGoOnInput], ["pointerdown", letGoOnInput], ["keydown", letGoOnInput]];
     for (const [name, answer] of heard) document.addEventListener(name, answer, { capture: true, passive: true });
     size = new ResizeObserver(onPageResize);

@@ -104,7 +104,9 @@ function labelFaults(scope: string | null): { read: number; faults: { words: str
     const chosen = items[odd].matches("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]") || items[odd].querySelector("[aria-current], [aria-selected=true], [aria-pressed=true], [aria-checked=true]");
     const title = "h1, h2, h3, h4, [class*=font-headline]";
     const heading = items[odd].matches(title) || items[odd].querySelector(title);
-    if (!chosen && !heading) faults.push({ words: parts[odd][0].data.trim(), what: `is ${styles[odd]}, its neighbours are ${usual}, in ${where(row)}` });
+    // Bold by decision (Sapir 3/12, MapProducerCard.jsx): the tag that says one can order on the site.
+    const decided = items[odd].matches("[data-testid=map-site-orders]");
+    if (!chosen && !heading && !decided) faults.push({ words: parts[odd][0].data.trim(), what: `is ${styles[odd]}, its neighbours are ${usual}, in ${where(row)}` });
   }
   return { read, faults };
 }

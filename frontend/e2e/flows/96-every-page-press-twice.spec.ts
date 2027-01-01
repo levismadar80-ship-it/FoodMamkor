@@ -178,7 +178,8 @@ test("self-test: a given read is never asked of the server, whatever its query",
     const { port } = server.address() as AddressInfo;
     const report = await pressEveryButtonTwice(page, `http://127.0.0.1:${port}/`, { given: { "/api/given": "ours" } });
     expect(report.pressed).toContain("||ours");
-    expect(asked, "control: the other read reached the server").toEqual(["/api/other?q=1"]);
+    // The press is over before its read arrives: the server hears it a moment later.
+    await expect.poll(() => asked, { message: `control: the other read reached the server; not pressed: ${JSON.stringify(report.missed)}` }).toEqual(["/api/other?q=1"]);
   } finally {
     server.closeAllConnections();
     server.close();

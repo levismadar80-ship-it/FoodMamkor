@@ -196,7 +196,8 @@ export default function ItemScreen({ item, draft, setDraft, last, first, decide,
           {needs && needs !== "blocked" && (
             <p className="mb-2 text-sm" id="approval-needs" data-testid="approval-needs">{t(`needs.${needs}`)}</p>
           )}
-          <div className="grid grid-cols-[1.3fr_1fr] gap-2.5 md:grid-cols-[1fr_1fr_auto_auto]">
+          {/* Two in a row on a phone, one in a row once the text is enlarged (MEH-4467). */}
+          <div className="flex flex-wrap gap-2.5 *:max-w-full *:flex-[1_1_8rem] md:grid md:grid-cols-[1fr_1fr_auto_auto]">
             <Button
               onClick={() => press("approve")} disabled={Boolean(needs)} trailingIcon={<Key n={1} />}
               aria-describedby={needs && needs !== "blocked" ? "approval-needs" : undefined} data-testid="approval-approve"
@@ -211,7 +212,7 @@ export default function ItemScreen({ item, draft, setDraft, last, first, decide,
             )}
             <Button
               variant="text" onClick={() => press("skip")} disabled={last} trailingIcon={<Key n={4} />} data-testid="approval-skip"
-              className={item.can_note ? "" : "col-span-2"}
+              className={item.can_note ? "" : "!basis-full md:col-span-2"}
             >
               {t("skip")}
             </Button>
