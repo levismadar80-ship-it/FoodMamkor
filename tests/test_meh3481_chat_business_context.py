@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from datetime import timedelta
 
 from conftest import make_producer
+from app.diet_tags import DIET_TAGS
 from app.models import Product, ProducerLocation
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
@@ -213,6 +214,18 @@ def test_english_hours_follow_the_page_grammar():
     assert ctx.open_now(partly, _at(5, 10)) is None
     assert ctx.next_opening(partly, _at(4, 18)) is None  # not «Sunday»
     assert ctx.open_now("Sun-Thu 09:00-17:00", _at(5, 10)) is False  # all read
+
+
+def test_the_diet_tags_are_the_sites_own_and_vegan_is_vegetarian_too(db):
+    """MEH-4821: «דל פחמימות» was withdrawn from the site and still said here."""
+    assert [f for f, _ in ctx._TAGS] and {f for f, _ in ctx._TAGS} == {
+        t.column for t in DIET_TAGS
+    }
+    p = _business(db)
+    p.products[0].is_low_carb = True
+    db.commit()
+    said = json.dumps(ctx.facts(p, "מה צמחוני?"), ensure_ascii=False)
+    assert "טבעוני" in said and "צמחוני" in said and "פחמימות" not in said
 
 
 def test_a_draft_product_is_not_a_fact(db):

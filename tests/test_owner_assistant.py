@@ -405,14 +405,14 @@ def test_the_page_check_sees_a_page(tmp_path):
 def _js_object(path: Path, name: str) -> dict[str, str]:
     src = path.read_text(encoding="utf-8")
     body = src.split(f"{name} = Object.freeze({{", 1)[1].split("});", 1)[0]
-    return dict(re.findall(r'"([^"]+)":\s*"([a-z_-]+)"', body))
+    return dict(re.findall(r'"([^"]+)":\s*"([a-z_.-]+)"', body))
 
 
 def test_the_widget_has_the_same_screens_and_cards():
     pages = _js_object(FRONT / "lib" / "owner-pages.js", "OWNER_PAGES")
     assert pages == {path: key for key, path, _, _ in owner_sections.SECTIONS}
     anchors = _js_object(FRONT / "lib" / "owner-pages.js", "OWNER_ANCHORS")
-    assert anchors == {a: a for a, _ in owner_sections.EDIT_ANCHORS}
+    assert set(anchors) == {a for a, _ in owner_sections.EDIT_ANCHORS}
 
 
 def test_every_card_the_prompt_names_becomes_a_link():
@@ -421,6 +421,17 @@ def test_every_card_the_prompt_names_becomes_a_link():
     named = set(re.findall(r"/producer/dashboard/edit#([a-z-]+)", PROMPT))
     assert "products" in named  # control: the search found the addresses
     assert named - {anchor for anchor, _ in owner_sections.EDIT_ANCHORS} == set()
+
+
+def test_every_edit_card_is_known_to_the_assistant_or_left_out_by_name():
+    # MEH-4821: three cards were added to the edit page and never to this list.
+    src = (FRONT / "lib" / "dashboard-edit-anchors.js").read_text(encoding="utf-8")
+    body = src.split("KEY_TO_ANCHOR = {", 1)[1].split("};", 1)[0]
+    cards = set(re.findall(r'^\s*\w+: "([a-z-]+)"', body, flags=re.M))
+    assert "images" in cards  # control: the parse found the map
+    linked = {a for a, _ in owner_sections.EDIT_ANCHORS}
+    assert cards == linked | set(owner_sections.NOT_LINKED)
+    assert not linked & set(owner_sections.NOT_LINKED)
 
 
 def test_every_card_anchor_is_a_real_edit_card():

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { businessChatPrompts, MAX_BUSINESS_PROMPTS } from "@/lib/business-chat-prompts";
+import { DIET_FLAGS } from "@/lib/product-diet-keys";
 import he from "../messages/he.json";
 
 /** MEH-3505: a question is offered only when the page holds its answer. */
@@ -24,6 +25,18 @@ describe("businessChatPrompts", () => {
   it("a gluten-free product, no delivery, no hours → only the gluten question", () => {
     expect(ids({ delivery_nationwide: false, delivery_areas: [], products: [{ is_gluten_free: true }] }))
       .toEqual(["diet_gluten_free"]);
+  });
+
+  it("every diet flag has its question (MEH-4821)", () => {
+    for (const { field, key } of DIET_FLAGS) {
+      expect(ids({ products: [{ [field]: true }] })).toEqual([`diet_${key}`]);
+      expect(he.chat.business.prompts[`diet_${key}`]).toBeTruthy();
+    }
+  });
+
+  it("only vegan products ask about vegan; a vegetarian one beside them asks about vegetarian", () => {
+    expect(ids({ products: [{ is_vegan: true, is_vegetarian: true }] })).toEqual(["diet_vegan"]);
+    expect(ids({ products: [{ is_vegan: true }, { is_vegetarian: true }] })).toEqual(["diet_vegetarian"]);
   });
 
   it("a tie between two flags goes to the first in the list (gluten before vegan)", () => {

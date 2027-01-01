@@ -387,13 +387,13 @@ def _size_line(size: Any, on_sale: Any = None) -> dict[str, Any]:
     return out
 
 
+# The tags of DIET_TAGS, in the page's words (test_meh3481_chat_business_context).
 _TAGS = (
     ("is_gluten_free", "ללא גלוטן"),
     ("is_vegan", "טבעוני"),
     ("is_vegetarian", "צמחוני"),
     ("is_lactose_free", "ללא לקטוז"),
     ("is_no_added_sugar", "ללא תוספת סוכר"),
-    ("is_low_carb", "דל פחמימות"),
 )
 
 
@@ -406,7 +406,12 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         "sizes_or_flavours": [
             _size_line(v, sale_by_size(p).get(v.id)) for v in p.variants
         ],
-        "tags_on_page": [label for flag, label in _TAGS if getattr(p, flag)],
+        "tags_on_page": [
+            label
+            for flag, label in _TAGS
+            # A vegan product is vegetarian too (MEH-1438), box ticked or not.
+            if getattr(p, flag) or (flag == "is_vegetarian" and p.is_vegan)
+        ],
         # MEH-3618: «זמין בימי שישי» — only when the product is limited.
         "made_only_on_days": (
             [extras.DAYS_HE[d] for d in days_of(p.available_weekdays)]
