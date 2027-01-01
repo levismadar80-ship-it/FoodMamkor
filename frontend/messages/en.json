@@ -13128,6 +13128,7 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions: contact us."
     },
     "offer_page": {
+      "business_link": "Go to {name}'s page",
       "cta": "Reserve a bag",
       "pay_cancel_until": "You pay the business. Free cancellation until {time}.",
       "pay_no_cancel": "You pay the business. If you reserve now, you can't cancel on the site.",
