@@ -68,7 +68,7 @@ export const GUIDE_CLAIMS = {
   },
   "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.home.a": {
-    sha: "9da1225ba0ea",
+    sha: "dba9ef4a2411",
     claims: [
       { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
       { says: "«משוער» is a choice in the location's «דיוק» field", check: () => {
@@ -82,6 +82,7 @@ export const GUIDE_CLAIMS = {
       { says: "first of three exceptions: a surprise bag's page shows its address to everyone", check: "pytest:tests/test_meh3586_rescue_offer_detail.py::test_an_available_bag_answers_with_the_page_fields" },
       { says: "second: an event page shows the address written in it", check: "vitest:__tests__/EventDetailRedesign.test.jsx::no map point → Waze + Google built from place and city" },
       { says: "third: a group buy page shows an exact pickup point's address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_create_with_allergens_and_own_branch_shows_both" },
+      { says: "«פרטי המוכר» shows the address typed for it in the order settings, never a saved home address", check: "pytest:tests/test_meh4467_seller_details.py::test_a_saved_home_address_is_never_the_sellers_address" },
     ],
   },
   "about_business.faq.branches.q": { sha: "7a38a86706f6", noClaim: "a question; its answer carries the claims" },
@@ -120,10 +121,14 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.reviews.a": {
-    sha: "fa53cb125008",
+    sha: "a013a241f6b2",
     claims: [
       { says: "a review needs a signed-in account", check: "pytest:tests/test_reviews.py::test_post_review_requires_auth" },
-      { says: "only someone who contacted the business can write one", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+      { says: "a review needs a contact click, an order, a sign-up or the business's link", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+      { says: "someone who received an order placed on the site can", check: "pytest:tests/test_meh4127_review_ordered_here.py::test_one_review_by_a_buyer_who_received_an_order" },
+      { says: "someone who signed up for an event or workshop that took place can", check: "pytest:tests/test_meh4467_review_after_signup.py::test_a_past_signup_opens_the_review" },
+      { says: "someone with the business's review link can", check: "pytest:tests/test_reviews.py::TestMeh1428ReviewInviteLink::test_valid_token_passes_gate_and_stores_invite_link_source" },
+      { says: "these four are the only ways", check: "pytest:tests/test_meh4821_true_texts.py::test_the_ways_to_prove_contact_are_the_ones_the_texts_name" },
       { says: "the owner can reply", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
       { says: "the team can take a review off the page", check: "pytest:tests/test_reviews.py::test_admin_hide_review" },
       {
@@ -261,11 +266,28 @@ export const GUIDE_CLAIMS = {
       { says: "for delivery the answer leaves auto-approval to the settings", check: () => !("auto_confirm" in ORDER_STYLES.delivery) },
     ],
   },
+  "guides.delivery_days.body.s18.i2": {
+    sha: "39b2523a129f",
+    claims: [
+      { says: "a confirmed pickup names the point's address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_confirmed_pickup_names_the_public_address" },
+      { says: "a reminder is set for the day before", check: "pytest:tests/test_meh3296_order_notifications.py::test_confirming_owes_the_buyer_a_message_and_a_day_before_reminder" },
+      { says: "not when the order was confirmed too close to its time", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_order_confirmed_close_to_its_slot_gets_no_separate_reminder" },
+      { says: "too close is under 26 hours", check: () => readFileSync(path.join(REPO, "backend/app/services/product_order_outbox.py"), "utf8").includes("DAY_BEFORE_MIN_NOTICE = timedelta(hours=26)") },
+    ],
+  },
+  "rescue_guide.customer_2_body": {
+    sha: "ed013b973e62",
+    claims: [
+      { says: "a buyer needs an account", check: () => /^def create_order\([\s\S]*?\n\)/m.exec(readFileSync(path.join(REPO, "backend/app/routers/rescue.py"), "utf8"))?.[0].includes("Depends(require_verified_email)") === true },
+      { says: "two bags at most of one offer", check: "pytest:tests/test_rescue.py::TestReserve::test_a_buyer_cannot_hold_more_than_two_bags_of_one_offer" },
+    ],
+  },
   "orders_guide.faq_no_show_a": {
-    sha: "67a6cda2512d",
+    sha: "cafa6acd5b64",
     claims: [
       { says: "marking «הלקוח לא הגיע» closes the order", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_a_no_show_can_only_be_reported_after_the_slot" },
       { says: "two within the window stop orders from that phone, on the whole site", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_two_recent_no_shows_close_ordering_to_that_phone" },
+      { says: "only for a while: an order older than the window does not count", check: () => readFileSync(path.join(REPO, "backend/app/services/product_order_no_show.py"), "utf8").includes("_order_end() >= now - NO_SHOW_WINDOW") },
       { says: "a mark by the staff closes the order and is not counted", check: "pytest:tests/test_undo_no_show.py::test_staff_marks_close_the_order_but_never_block_the_phone" },
     ],
   },
