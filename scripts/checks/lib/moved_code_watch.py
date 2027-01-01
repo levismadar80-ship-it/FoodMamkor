@@ -2,7 +2,7 @@
 Module:   moved_code_watch
 Purpose:  Find code that a branch moved out of a file some check reads by name,
           into a file the check does not read. The check then stays green and
-          covers nothing.
+          covers nothing. Also a check that names a file the branch deletes.
 Touches:  nothing. Reads git objects and the working tree, prints.
 Does NOT: see a check that reads a list built at run time, a move inside a
           function body, or whether the moved code is what the check looks for.
@@ -28,7 +28,12 @@ NOT_WATCHERS = re.compile(r"baseline|moved-code-watch|moved_code_watch|/README\.
 CODE = re.compile(r"\.(py|jsx?|tsx?|mjs)$")
 TEST = re.compile(r"(^|/)(__tests__|tests?)/|\.test\.|\.spec\.|^frontend/lib/generated/")
 JS_TOP = re.compile(r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?|class|const|let)\s+([A-Za-z_$][\w$]*)", re.M)
-GLOB = re.compile(r"[\w./\[\]-]*\*[\w./*\[\]-]*")
+# A pattern must start at a source folder: `*i*` or `[a-z_]*` is a regex or
+# markdown, and it would "follow" every new file.
+GLOB = re.compile(r"(?:backend/app|frontend)/[\w./\[\]-]*\*[\w./*\[\]-]*")
+ROOTS = ("backend/app/", "backend/", "frontend/")
+# Made-up cases and notes name a file without watching it.
+NOT_A_WATCH = re.compile(r"^\s*(#|//|\*|(run_case|expect|check_case|t|assert_\w+)\b)")
 EVERYWHERE = {"logger", "log", "router"}  # every route file defines its own, so it never moved
 
 
@@ -80,8 +85,21 @@ def moves(before: dict[str, str], after: dict[str, str]) -> dict[tuple[str, str]
     return out
 
 
+def watched_part(path: str, text: str) -> str:
+    """What of a check really watches. In a rules file: the list it loads by
+    (`paths:`). In a script: the code, without comments and self-test cases."""
+    if path.endswith(".md"):
+        head = re.match(r"---\n(.*?)\n---\n", text, re.S)
+        return head.group(1) if head else ""
+    if path.endswith((".json", ".tsv", ".txt")):
+        return text
+    return "\n".join(line for line in text.splitlines() if not NOT_A_WATCH.match(line))
+
+
 def names_it(text: str, path: str) -> bool:
-    return path in text and bool(re.search(r"(?<![\w/])" + re.escape(path) + r"(?![\w/])", text))
+    """By its full path, or from its folder on (`services/a.py`)."""
+    forms = {path} | {path[len(r):] for r in ROOTS if path.startswith(r) and "/" in path[len(r):]}
+    return any(f in text and re.search(r"(?<![\w/])" + re.escape(f) + r"(?![\w/])", text) for f in forms)
 
 
 def follows(text: str, path: str) -> bool:
@@ -110,17 +128,22 @@ def load_ok(text: str) -> set[tuple[str, str]]:
     return out
 
 
-def check(root: Path, base: str) -> list[tuple[str, str, str, list[str]]]:
+def dead_names(deleted: list[str], watchers: dict[str, str]) -> list[tuple[str, str]]:
+    return [(w, f) for w, text in sorted(watchers.items()) for f in deleted if names_it(text, f)]
+
+
+def check(root: Path, base: str) -> tuple[list[tuple[str, str, str, list[str]]], list[tuple[str, str]]]:
     changed = [f for f in git(root, "diff", "--name-only", "--no-renames", "-z", base, "--", *SOURCES).split("\0")
                if CODE.search(f) and not TEST.search(f)]
     there = set(git(root, "ls-tree", "-r", "-z", "--name-only", base, "--", *SOURCES).split("\0"))
     before = read_at(root, base, [f for f in changed if f in there])
     after = {f: (root / f).read_text(encoding="utf-8") for f in changed if (root / f).is_file()}
-    watchers = {f: (root / f).read_text(encoding="utf-8", errors="replace")
+    watchers = {f: watched_part(f, (root / f).read_text(encoding="utf-8", errors="replace"))
                 for f in git(root, "ls-files", "-z", "scripts/checks", ".claude/rules").split("\0")
                 if WATCHERS.match(f) and not NOT_WATCHERS.search(f) and (root / f).is_file()}
     ok = load_ok((root / OK_LIST).read_text(encoding="utf-8")) if (root / OK_LIST).is_file() else set()
-    return [m for m in missed(moves(before, after), watchers) if (m[0], m[2]) not in ok]
+    return ([m for m in missed(moves(before, after), watchers) if (m[0], m[2]) not in ok],
+            dead_names([f for f in before if f not in after], watchers))
 
 
 def self_test() -> int:
@@ -146,6 +169,14 @@ def self_test() -> int:
     expect("naming the new file settles it", missed(moved, {"c.sh": f"{old}|{new}"}) == [])
     expect("so does a name pattern", missed(moved, {"c.sh": f"{old} backend/app/services/a_*.py"}) == [])
     expect("a check that never named the old file is left alone", missed(moved, {"c.sh": folder}) == [])
+    expect("a regex that only looks like a pattern follows nothing",
+           len(missed(moved, {"c.sh": old + " [A-Za-z_][A-Za-z0-9_]* *i* **n**"})) == 1)
+    expect("a name from its folder on counts", len(missed(moved, {"c.sh": "grep x routers/a.py"})) == 1)
+    expect("a comment and a self-test case do not watch",
+           watched_part("c.sh", f"# {old}\n  run_case x {old}\ngrep {old}") == f"grep {old}")
+    expect("in a rules file only the list it loads by does",
+           watched_part("r.md", f"---\npaths:\n  - {old}\n---\nsee {new}") == f"paths:\n  - {old}")
+    expect("a check that names a deleted file is caught", dead_names([old], {"c.sh": old, "d.sh": new}) == [("c.sh", old)])
     expect("an exception needs a reason", load_ok("c.sh b.py it skips admin\n") == {("c.sh", "b.py")})
     try:
         load_ok("c.sh b.py\n")
@@ -159,12 +190,18 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
-    found = check(Path("."), argv[0])
+    found, dead = check(Path("."), argv[0])
+    for watcher, gone in dead:
+        print(f"{watcher}:1: names {gone}, which this branch deletes")
+    if dead:
+        print("moved-code-watch: FAIL. Take the deleted file out of each check above, or name the file that took its place.")
     for watcher, src, dst, what in found:
         shown = ", ".join(what[:4]) + (f" and {len(what) - 4} more" if len(what) > 4 else "")
         print(f"{watcher}:1: names {src}, but {shown} moved to {dst}, which it does not name")
     if found:
         print(f"moved-code-watch: FAIL. Add the new file to each check above, or write why it need not be there in {OK_LIST}.")
+        return 1
+    if dead:
         return 1
     print("moved-code-watch: ok, every check that names a file still names the code that left it.")
     return 0

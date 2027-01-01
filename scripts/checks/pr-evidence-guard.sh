@@ -521,8 +521,9 @@ check() {
       is_ui_file "$f" && ui="$f"
       case "$f" in frontend/*|backend/app/*) code="$f" ;; esac
       case "$f" in backend/app/routers/*|backend/app/auth.py) router="$f" ;; esac
-      case "$f" in backend/alembic/versions/*|backend/app/auth.py|backend/app/routers/upload.py|backend/app/services/image_upload.py) red="$f" ;; esac
-      is_cve_file "$f" && cve="$f"
+      case "$f" in backend/alembic/versions/*|backend/app/auth.py|backend/app/routers/upload.py|backend/app/services/image_upload.py|backend/app/services/image_type.py) red="$f" ;; esac
+      # Sign-in and upload code that moved from a router to a service still owes the security line.
+      is_cve_file "$f" && { cve="$f"; router="${router:-$f}"; }
     done <<<"$files"
     he="$(he_added)"; rc=$?
     [ "$rc" -eq 2 ] && missing+=("could not read the $HE_FILE diff")

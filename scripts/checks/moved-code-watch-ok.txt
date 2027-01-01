@@ -1,7 +1,6 @@
 # Moves a check need not follow: <check> <new file> <why>. Read by lib/moved_code_watch.py.
 scripts/checks/big-sites-guard.sh backend/app/services/rescue_offer_writes.py it names the old file only as a made-up case in its self-test
 scripts/checks/whole-screen-guard.sh backend/app/services/rescue_offer_writes.py it names the old file only as a made-up case in its self-test
-scripts/checks/changelog-branch-guard.sh backend/app/services/alert_sends.py it names the old file only in the story of why it exists
-scripts/checks/israel-clock-guard.sh frontend/lib/number-shape.js pad2 pads a number and reads no clock
 scripts/checks/one-owner-per-job.json backend/app/services/menu_upload.py the listed line is a price rounding that stayed in the route; its counts fail by themselves
 scripts/checks/one-owner-per-job.json frontend/lib/amount-sentinel.js the owner is named for the delivery check, and only a text helper left
+scripts/checks/lib/backend_error_copy.py backend/app/services/login_session.py it reads every backend file, and auth.py is only the real-file case of its self-test
