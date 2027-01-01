@@ -352,11 +352,13 @@ def test_a_group_buy_gives_its_price_and_whether_it_takes_joins(db, monkeypatch)
     assert _block(system, "business_page")["business"] == owner.name
 
 
-@pytest.mark.parametrize(
-    "over",
-    [{"deadline": utc_now() - timedelta(hours=1)}, {"status": "cancelled"}],
-)
-def test_a_closed_group_buy_takes_no_joins(db, over):
+@pytest.mark.parametrize("closed", ["deadline passed", "cancelled"])
+def test_a_closed_group_buy_takes_no_joins(db, closed):
+    over = (
+        {"status": "cancelled"}
+        if closed == "cancelled"
+        else {"deadline": utc_now() - timedelta(hours=1)}
+    )
     facts = _facts(db, "group_buy", _make_group_buy(db, _owner(db), **over))
     assert facts["can_join"] is False
 
