@@ -7,8 +7,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { TOWN_OF_PART } from "@/data/cities";
-// Renamed here: the lint rule reads any findBy… name as a Testing Library query.
-import { findByTown as rowForTown, townKey, townKeys } from "@/lib/town-key";
+// Renamed: the lint rule takes any findBy… for a screen query.
+import { findByTown as rowOfTown, townKey, townKeys } from "@/lib/town-key";
 
 // A fixture, not source text: the same cases the backend test reads.
 const cases = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/town_key_cases.json"), "utf8"));
@@ -35,8 +35,8 @@ describe("a neighbourhood and the town it is part of", () => {
   });
   it("its own row wins over its town's", () => {
     const areas = [{ city: "תל אביב-יפו" }, { city: "יפו" }];
-    expect(rowForTown(areas, (a) => a.city, "יפו")).toBe(areas[1]);
-    expect(rowForTown(areas, (a) => a.city, "תל אביב")).toBe(areas[0]);
-    expect(rowForTown(areas, (a) => a.city, "")).toBeUndefined();
+    expect(rowOfTown(areas, (a) => a.city, "יפו")).toBe(areas[1]);
+    expect(rowOfTown(areas, (a) => a.city, "תל אביב")).toBe(areas[0]);
+    expect(rowOfTown(areas, (a) => a.city, "")).toBeUndefined();
   });
 });
