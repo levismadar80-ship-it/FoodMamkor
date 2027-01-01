@@ -23,23 +23,11 @@ from uuid import UUID
 
 from app.models import ProducerReview
 from app.schemas.reviews import ReviewReplyUpdate
+from app.services import mcp_owner_page_writes as writes
 from app.services.business_analytics import business_analytics
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
 
-# One line per few names, so no import block repeats another owner module's.
-from app.services.mcp_owner_page_writes import (
-    _CONFIRM,
-    _WRITE,
-    _apply,
-    _confirm_flag,
-    _known_page_args,
-    _page_preview,
-    _page_token_ok,
-    _page_validated,
-    _require_write,
-    _stale,
-)
 from app.services.review_public_writes import apply_review_reply
 from sqlalchemy.orm import Session
 
@@ -117,13 +105,13 @@ def _reply_bound(review: ProducerReview) -> dict[str, Any]:
 
 
 def tool_reply_to_review(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known_page_args(arguments, {"review_id", "reply"})
-    _require_write(ctx)
+    writes._known_page_args(arguments, {"review_id", "reply"})
+    writes._require_write(ctx)
     db: Session = ctx.db
     review = _her_review(ctx, arguments.get("review_id"))
     if "reply" not in arguments:
         raise ToolInputError('Give reply: her answer, or "" to remove it.')
-    data: ReviewReplyUpdate = _page_validated(
+    data: ReviewReplyUpdate = writes._page_validated(
         ReviewReplyUpdate, {"reply": arguments["reply"]}
     )
     tool = "reply_to_review"
@@ -134,8 +122,8 @@ def tool_reply_to_review(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         action = "Change her reply to this review"
     else:
         action = "Reply to this review on her page (the reviewer is emailed)"
-    if not _confirm_flag(arguments):
-        return _page_preview(
+    if not writes._confirm_flag(arguments):
+        return writes._page_preview(
             ctx,
             tool,
             action,
@@ -146,13 +134,13 @@ def tool_reply_to_review(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         )
     review = _her_review(ctx, review.id, lock=True)
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, _reply_bound(review), token):
+    if not writes._page_token_ok(ctx, tool, args, _reply_bound(review), token):
         db.rollback()
-        raise _stale()
+        raise writes._stale()
     user = ctx.session.user
     # The dashboard's reply route allows 30 an hour; every try counts (each
     # is one AI check of the reply, and a refused confirm keeps its token).
-    _apply(
+    writes._apply(
         ctx,
         token,
         lambda tasks: apply_review_reply(db, user, review, data, tasks),
@@ -220,12 +208,12 @@ REVIEW_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "review_id": {"type": "string", "maxLength": 40},
                 "reply": {"type": "string", "maxLength": 1000},
-                **_CONFIRM,
+                **writes._CONFIRM,
             },
             "required": ["review_id", "reply"],
             "additionalProperties": False,
         },
-        "annotations": _WRITE,
+        "annotations": writes._WRITE,
     },
     {
         "name": "get_my_stats",

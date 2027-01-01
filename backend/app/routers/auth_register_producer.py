@@ -38,6 +38,7 @@ from app.schemas.schemas import (
     RegisterAck,
 )
 from app.services import one_time_secret  # stored tokens are hashes
+from app.services import signup_race  # MEH-4104, MEH-4467
 from app.services.auth_emails import (
     send_duplicate_attempt_email as _send_duplicate_attempt_email,
 )
@@ -77,13 +78,6 @@ from app.services.producer_risk import score_producer
 from app.services.producer_signup import create_registered_producer
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
 from app.services.sanitization import person_name
-from app.services.signup_race import (  # MEH-4104
-    commit_new_oauth_user,
-    commit_new_signup,
-    drop_orphan_avatar,
-    email_taken_error,  # MEH-4467
-    user_by_email,  # Refs MEH-4259: one address, any letter case
-)
 from app.services.staff_membership import end_staff_membership
 from app.services.verify_session import set_signup_marker
 from app.utils.clock import utc_now
@@ -486,7 +480,7 @@ def _new_account_rows(
     method, farmer_stamp, pwd_hash = signup
     response, background_tasks = reply
 
-    existing_user = user_by_email(db, data.email)
+    existing_user = signup_race.user_by_email(db, data.email)
     if existing_user is None:
         # New email — create producer + user. Producer-side rows (Producer,
         # ProducerCategory, DeliveryArea) and producer-specific notifications
@@ -526,7 +520,9 @@ def _new_account_rows(
         # MEH-4104: a parallel signup with this email may have committed
         # since the lookup above. The rollback inside also drops the flushed
         # producer, so no ownerless business is left; same ack, not a 500.
-        if not commit_new_signup(db, cast(str, data.email)):  # route 422s a missing one
+        if not signup_race.commit_new_signup(
+            db, cast(str, data.email)
+        ):  # route 422s a missing one
             set_signup_marker(response, None)
             return RegisterAck(detail=_REGISTER_ACK_DETAIL)
         db.refresh(user)
@@ -678,11 +674,13 @@ def _create_oauth_user(
     # MEH-3883 audit: a parallel signup with this email (or a second
     # tab of this step) may have committed first; its row takes the
     # takeover guard in the caller instead of a 500.
-    winner = commit_new_oauth_user(db, email, getattr(User, sub_field), oauth_sub)
+    winner = signup_race.commit_new_oauth_user(
+        db, email, getattr(User, sub_field), oauth_sub
+    )
     if winner is None:
         db.refresh(new_user)
         return new_user, True
-    drop_orphan_avatar(kwargs.get("avatar_url"), db)
+    signup_race.drop_orphan_avatar(kwargs.get("avatar_url"), db)
     return winner, False
 
 
@@ -701,7 +699,7 @@ def _oauth_account(
 
     # 2. Fall back to email lookup — MEH-166 takeover guard.
     is_new = False
-    user = user_by_email(db, user_info.get("email", ""))
+    user = signup_race.user_by_email(db, user_info.get("email", ""))
     if not user:
         user, is_new = _create_oauth_user(db, data, sub_field, user_info)
     # Email registered via password or the *other* OAuth provider.
@@ -710,7 +708,7 @@ def _oauth_account(
     # two siblings). `if not getattr(...)` let an account linked to a
     # DIFFERENT Google/Apple identity through with a full session.
     if not is_new and getattr(user, sub_field) != oauth_sub:
-        raise email_taken_error(user, data.provider)
+        raise signup_race.email_taken_error(user, data.provider)
     return user, is_new
 
 

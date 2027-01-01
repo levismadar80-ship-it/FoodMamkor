@@ -29,6 +29,7 @@ const SOURCE_DIR = "app/[locale]/register/producer";
 const SOURCES = [
   `${SOURCE_DIR}/RegisterProducerClient.jsx`,
   ...readdirSync(path.join(ROOT, SOURCE_DIR, "steps")).map((f) => `${SOURCE_DIR}/steps/${f}`),
+  "components/producer/MarketStandsField.jsx", // a step's field, shared with the dashboard
 ];
 
 /** Translators a file declares → their namespace. `t` is the root one when it
