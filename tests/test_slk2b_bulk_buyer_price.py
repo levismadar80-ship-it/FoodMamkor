@@ -343,7 +343,7 @@ def test_a_bulk_price_above_a_lowered_cap_is_not_promised(client, db):
 def test_the_mcp_row_carries_the_bulk_price(db):
     producer, _ = _owner(db)
     gb = _group(db, producer, delta=timedelta(days=2))
-    row = mcp_activities._group_buy_row(gb)
+    row = mcp_activities._group_buy_row(gb, set())
     assert row["bulk_price"] == {"min_units": 10, "per_unit": 75.0}
     plain = _group(db, producer, bulk=None, delta=timedelta(days=2))
-    assert mcp_activities._group_buy_row(plain)["bulk_price"] is None
+    assert mcp_activities._group_buy_row(plain, set())["bulk_price"] is None

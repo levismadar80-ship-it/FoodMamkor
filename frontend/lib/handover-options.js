@@ -114,8 +114,8 @@ function deliveryOptions(producer, ctx) {
   // town's, and none for a town the business left out.
   /** @type {any[]} */
   let mine = [];
+  const leftOut = producer?.delivery_excluded_cities || []; // guard-ok: the town rule itself, row by row
   for (const key of townKeys(ctx.city)) {
-    const leftOut = producer?.delivery_excluded_cities || []; // guard-ok: the date comes from the matching row
     if (leftOut.some((/** @type {string} */ c) => townKey(c) === key)) return out;
     mine = loose.filter((a) => townKey(a.city) === key);
     if (mine.length > 0) break;

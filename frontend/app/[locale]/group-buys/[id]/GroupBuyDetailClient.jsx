@@ -84,6 +84,8 @@ const readOpenGroups = (businessId) => api.get("/group-buys", { params: { produc
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import Notice from "@/components/ui/Notice";
+import RefundNote from "@/components/ui/RefundNote";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
@@ -270,6 +272,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   }, [draftReadFor, id]);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  // She left a group she may have paid for: the page says whom to ask, as her email does.
+  const [mayGetBack, setMayGetBack] = useState(false);
   // MEH-1250: destructive cancel-commitment confirm dialog (replaces native confirm()).
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   // MEH-3679: a guest's «כניסה להצטרפות» opens the shared sign-in window
@@ -450,7 +454,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     setError("");
     setCancelling(true);
     try {
-      await api.delete(`/group-buys/${id}/commit`);
+      const left = await api.delete(`/group-buys/${id}/commit`);
+      setMayGetBack(Boolean(left?.data?.refund_note));
       clearMyOrdersNavGate(); // MEH-3698: that may have been her only item
       await load();
       showToast.success(t("toast_cancelled")); // MEH-1446
@@ -674,6 +679,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           </form>
         )}
 
+        {mayGetBack && !gb.user_committed && (
+          <Notice role="status"><RefundNote name={gb.producer_name} testId="group-buy-after-leave-refund-note" /></Notice>
+        )}
+
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
         {gb.user_committed && (
           <GroupBuyMemberPanel
@@ -835,7 +844,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               )}
 
               {/* MEH-3610: what the business declares, as the bag does. */}
-              <AllergenSection allergens={gb.allergens} headingId="group-buy-allergens" testId="group-buy-allergens" />
+              <AllergenSection declared={gb} headingId="group-buy-allergens" testId="group-buy-allergens" />
 
               {/* MEH-2544: how a group buy works, while it can still be joined. */}
               {takesJoins && (

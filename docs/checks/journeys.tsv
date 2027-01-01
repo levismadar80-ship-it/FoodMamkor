@@ -1,0 +1,7 @@
+journey	browser	server	gap
+חיפוש	frontend/e2e/flows/17-producers-search.spec.ts	tests/test_search.py	
+הזמנה	frontend/e2e/flows/57-order-journey.spec.ts	tests/test_one_order_everywhere.py	
+ביטול והחזר	frontend/e2e/flows/98-delivery-order-journey.spec.ts	tests/test_one_refund_everywhere.py	
+הרשמה לסדנה	frontend/e2e/flows/69-send-once-and-offline.spec.ts	tests/test_one_booking_everywhere.py	בדפדפן רק הטופס, עם תשובה מוכנה של השרת
+הצטרפות של בית עסק	frontend/e2e/flows/18-producer-register-wizard.spec.ts	tests/test_joining_sequences.py	
+ניהול הזמנות	frontend/e2e/flows/70-order-card-actions.spec.ts	tests/test_order_sequences.py	

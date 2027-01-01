@@ -71,7 +71,7 @@ describe("dashboard: «המטבח שלכם»", () => {
 
 describe("business page: the kitchen beside the kashrut line", () => {
   const strip = (props) =>
-    wrap(<KashrutBadgeStrip variant="quiet" badges={["rabanut"]} {...props} />);
+    wrap(<KashrutBadgeStrip variant="quiet" verified_at="2026-01-01T00:00:00" badges={["rabanut"]} {...props} />);
 
   it("shows «· בשרי» after the badge when the business chose meat", () => {
     strip({ kitchen: "meat" });
@@ -80,6 +80,13 @@ describe("business page: the kitchen beside the kashrut line", () => {
 
   it("shows nothing when no kitchen was chosen", () => {
     strip({ kitchen: null });
+    expect(screen.queryByTestId("kashrut-kitchen-mark")).toBeNull();
+  });
+
+  // MEH-4821: as the card and the filter, which ask for the approval too.
+  it("shows no badge that nobody approved", () => {
+    strip({ kitchen: "meat", verified_at: null });
+    expect(screen.queryByText(/כשר/)).toBeNull();
     expect(screen.queryByTestId("kashrut-kitchen-mark")).toBeNull();
   });
 

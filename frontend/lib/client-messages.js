@@ -372,7 +372,7 @@ export const ROUTE_NAMESPACES = {
   "register": ["auth", "forms"],
   "register/organizer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "register/producer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
-  "registration/[token]": ["common", "experiences", "registration"],
+  "registration/[token]": ["common", "experiences", "prepay", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "ticket", "directory", "map", "order_status", "prepay", "reviews", "settings", "producer", "sweep_tail"],
   "reset-password": ["auth", "forms"],

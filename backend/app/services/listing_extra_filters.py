@@ -27,6 +27,7 @@ from app.models import (
     DeliveryArea,
     Producer,
     ProducerLocation,
+    ProducerOffer,
     Product,
 )
 from app.services.listing_delivery_filters import (
@@ -36,8 +37,34 @@ from app.services.listing_delivery_filters import (
     _normalize_delivery_days,
 )
 from app.services.product_price_order import compare_agorot_sql
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 from app.utils.money import AGOROT_PER_SHEKEL
+
+
+def offer_frees_delivery(fee_stated: ColumnElement[bool]) -> ColumnElement[bool]:
+    """SQL twin of delivery_promises.offer_free_from on Producer.active_offer.
+    An offer with no total waives a fee, so it counts only where one is stated:
+    without it an order there is refused."""
+    today = israel_today()
+    return Producer.offers.any(
+        and_(
+            ProducerOffer.is_active.is_(True),
+            ProducerOffer.offer_type == "free_delivery_above",
+            or_(ProducerOffer.starts_at.is_(None), ProducerOffer.starts_at <= today),
+            ProducerOffer.expires_at >= today,
+            or_(
+                and_(
+                    ProducerOffer.threshold_unit == "ils",
+                    ProducerOffer.threshold_value.isnot(None),
+                ),
+                and_(
+                    fee_stated,
+                    ProducerOffer.threshold_value.is_(None),
+                    func.btrim(func.coalesce(ProducerOffer.headline, "")) == "",
+                ),
+            ),
+        )
+    )
 
 
 def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
@@ -58,13 +85,19 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
     though a site order there waits for a fee; and a delivery day asked with
     no city may hold on another city's row than the free terms.
     """
+    # Asks only whether a fee is stated, not what it is.
+    seller_fee = Producer.delivery_fee.isnot(None)  # guard-ok: is one stated
+    area_fee = DeliveryArea.delivery_fee.isnot(None)  # guard-ok: is one stated
     seller_free = or_(
-        Producer.delivery_fee == 0, Producer.free_delivery_above.isnot(None)
+        Producer.delivery_fee == 0,
+        Producer.free_delivery_above.isnot(None),
+        offer_frees_delivery(seller_fee),  # MEH-4821
     )
     row_free = or_(
         DeliveryArea.delivery_fee == 0,
         DeliveryArea.free_delivery_above.isnot(None),
         Producer.free_delivery_above.isnot(None),
+        offer_frees_delivery(or_(area_fee, seller_fee)),
         and_(DeliveryArea.delivery_fee.is_(None), Producer.delivery_fee == 0),
     )
     if not cities:

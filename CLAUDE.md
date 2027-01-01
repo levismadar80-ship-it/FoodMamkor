@@ -21,7 +21,7 @@ Claude Code may name `main` as the base (GitHub issue #24516); use `staging`. Se
 - Branches are `feature/*`; no `claude/*` branches. Keep `Auto-dream` off in Claude Code `/memory` ([ADR-008](./docs/decisions/ADR-008-autodream-defer.md)).
 - A new account, GitHub App, token, secret, Worker or connector gets its row in [docs/ACCESS.md](./docs/ACCESS.md) the same day, names only (§10; `access-register-guard.sh` fails a PR that brings one in without it).
 - Railway port, the Anthropic `http_client`, Resend, AI fail-open and admin tables on the phone (stacked by default, `.table-keep` opts out) are in LOCKED_DECISIONS.md, [backend.md](./.claude/rules/backend.md) and [docs/ADMIN.md](./docs/ADMIN.md).
-- Hebrew in Python comments is allowed, and Hebrew in `detail=` is required ([backend/app/routers/CLAUDE.md](./backend/app/routers/CLAUDE.md)). Automated reviewers flag both; decline those findings (MEH-1823).
+- Hebrew in Python comments is allowed, and Hebrew in `detail=` is required ([backend/app/routers/CLAUDE.md](./backend/app/routers/CLAUDE.md)). Automated reviewers flag both; decline those findings.
 
 ## Branch strategy
 `feature/* → staging → main`. Branch from `staging`. Hotfixes are back-merged to `staging` at once. Setup: `.claude/rules/deployment.md` + `docs/DEPLOYMENT.md`.
@@ -35,7 +35,7 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 |---|---|
 | plan, edit or commit on any task, a one-line copy fix included (skills, copy approval, risk tier, docs, session start and end) | `workflow.md`; then `code-change.md` and `code-execution.md` for code |
 | do a recurring step by hand (CI read, PR, sync, release) | `scripts.md` |
-| say a page was checked | `docs/checks/README.md` |
+| say a page was checked; build a check or a list of checks | `docs/checks/README.md` |
 | write or run a test, start the rule-5a review, or see a test fail or pass on retry | `testing.md`, `testing-specs.md` |
 | open or close a PR, read CI, merge or create a recurring check | `ci-and-merge.md`; merge: skill `merge-train` |
 | work the queue, open or edit a Linear card; put a decision to Sapir | `linear.md`, `workflow.md` (rules 22, 27, 34); `decisions.md` |
@@ -49,9 +49,9 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 `always-loaded-rules-cap-guard.sh` caps what loads in every session and fails a rules file this table does not name. MCPs registered only on Sapir's PC (Resend, Postgres) need Claude Code there.
 
 ## Conditional-UI states (5-state rule)
-כל רינדור מותנה (רשימות, filter, reveal, disclosure) מגדיר ב-`acceptance_criteria` את המצבים **0 פריטים / פריט 1 / רבים**, ו**פתוח/סגור** לכל reveal (MEH-1551).
+כל רינדור מותנה (רשימות, filter, reveal, disclosure) מגדיר ב-`acceptance_criteria` את המצבים **0 פריטים / פריט 1 / רבים**, ו**פתוח/סגור** לכל reveal.
 - סופרים את תאי המטריצה (0 / 1 / רבים) × (סגור / פתוח), לא שתי רשימות נפרדות: תא (רבים×פתוח) נשאר בלי spec והגיע ל-production (MEH-1583).
-- baseline של טסט VRT חדש הוא מועמד, לא אמת: פותחים את ה-PNG ובודקים אותו לפני merge (MEH-1552).
+- baseline של טסט VRT חדש הוא מועמד, לא אמת: פותחים את ה-PNG ובודקים אותו לפני merge.
 
 ## Documentation map
 Every doc: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4. Standing rules: [docs/STANDING_RULES.md](./docs/STANDING_RULES.md). Before dashboard UI: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (MEH-1822).

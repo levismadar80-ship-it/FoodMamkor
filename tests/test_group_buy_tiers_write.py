@@ -332,7 +332,7 @@ def test_the_mcp_row_reads_the_price_now(db):
     gb = _group(db, producer, delta=timedelta(days=2))
     _join(db, gb, 12)
     db.refresh(gb)
-    assert mcp_activities._group_buy_row(gb)["price_per_unit"]["group"] == 80.0
+    assert mcp_activities._group_buy_row(gb, set())["price_per_unit"]["group"] == 80.0
 
 
 def test_a_group_back_to_open_closes_payment(client, db):

@@ -20,6 +20,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from app.delivery_promises import hold_terms
 from app.services.open_saturday import opens_on_saturday
 from app.utils.clock import israel_today
 from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
@@ -176,8 +177,8 @@ class ProducerListOut(BaseModel):
     # sets it in its route (attach_takes_site_orders). Never read off the row:
     # it folds in the site flag and the business's own switch.
     takes_site_orders: bool = False
-    # The least an order on the site may come to, set with takes_site_orders on
-    # the lists only: a card says the higher of it and the delivery minimum.
+    # The least an order on the site may come to, set with takes_site_orders.
+    # delivery_min_order is already the higher of the two (delivery_promises.py).
     site_order_minimum_agorot: int | None = None
     has_delivery: bool = False
     # MEH-2060: no longer the raw column value. attach_badge_fields overwrites
@@ -457,11 +458,16 @@ class ProducerListOut(BaseModel):
 
     @model_validator(mode="after")
     def _no_delivery_rows_without_delivery(self) -> Self:
-        # MEH-1848, MEH-4821: rows left from when the business delivered are no
-        # promise. Dropped here, so a place that forgets to check
-        # `offers_delivery` has nothing wrong to show.
+        # MEH-1848, MEH-4821: rows from when the business delivered are no promise.
         if not self.offers_delivery and not self._DELIVERY_ROWS_RAW:
             self.delivery_areas = []
+        return self
+
+    @model_validator(mode="after")
+    def _delivery_terms_that_hold(self) -> Self:
+        # MEH-4821: the offer and the site's minimum, in the fields every place reads.
+        if self.offers_delivery and not self._DELIVERY_ROWS_RAW:
+            hold_terms(self)
         return self
 
     @model_validator(mode="after")

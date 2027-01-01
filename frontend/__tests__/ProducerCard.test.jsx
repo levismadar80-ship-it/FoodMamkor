@@ -1273,7 +1273,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   // MEH-2744: with a threshold the row shows only «חינם מעל 150₪» next to the
   // truck; the fee is left to the business page, «משלוח» is screen-reader only.
   it("shows only «חינם מעל 150₪» when there is also a fee, and drops the chip", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: freeOffer }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, free_delivery_above: 150, active_offer: freeOffer }} />);
     const row = screen.getByTestId("card-delivery-fee");
     expect(row).toHaveTextContent("משלוח חינם מעל 150 ₪");
     expect(row).not.toHaveTextContent("20₪");
@@ -1282,13 +1282,13 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   });
 
   it("shows «חינם מעל 150₪» when no fee is stated", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: null, active_offer: freeOffer }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: null, free_delivery_above: 150, active_offer: freeOffer }} />);
     expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 150 ₪$/);
     expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
   });
 
   it("says the word «משלוח» before the threshold (MEH-4222)", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: freeOffer }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, free_delivery_above: 150, active_offer: freeOffer }} />);
     // MEH-4222: visible again — the shared line has no truck to stand for it.
     const row = screen.getByTestId("card-delivery-fee");
     expect(row.querySelector(".sr-only")).toBeNull();
@@ -1298,7 +1298,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
 
   // MEH-4222 review: «חינם» wins over the nationwide wording.
   it("a nationwide shipper keeps its free-above threshold", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 30, active_offer: freeOffer }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 30, free_delivery_above: 150, active_offer: freeOffer }} />);
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150 ₪$/);
   });
 

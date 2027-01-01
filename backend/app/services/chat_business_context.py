@@ -31,6 +31,12 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session, selectinload
 
+from app.delivery_promises import (
+    ALWAYS,
+    free_from,
+    minimum_with_site,
+    offer_free_from,
+)
 from app.market import MARKET  # MEH-4443
 from app.allergens import detail_if_declared
 from app.limits import MAX_PRODUCTS as LIMITS_MAX_PRODUCTS
@@ -385,8 +391,20 @@ def _availability(producer: Any) -> tuple[str | None, str | None]:
 
 
 def _delivery(
-    producer: Any, now: datetime, hours: DeliveryHours | None = None
+    producer: Any,
+    now: datetime,
+    hours: DeliveryHours | None = None,
+    site_minimum: int | None = None,
 ) -> dict[str, Any]:
+    # MEH-4821: the offer and the site's minimum, as on the page.
+    offer = offer_free_from(getattr(producer, "active_offer", None))
+
+    def fee(own: Any) -> Any:
+        return 0 if offer == ALWAYS and own is not None else own
+
+    def free_above(own: Any) -> int | None:
+        return None if offer == ALWAYS else free_from(own, offer)
+
     window = getattr(producer, "order_window", None)
     closed = closed_days(producer)
 
@@ -408,9 +426,17 @@ def _delivery(
                     a, window, closed, now, area_days(a)
                 ),
                 "zone": getattr(a, "zone_name", None),
-                "min_order": _money(a.min_order),
-                "fee": _money(a.delivery_fee),
-                "free_above": _money(getattr(a, "free_delivery_above", None)),
+                "min_order": _money(
+                    None
+                    if a.min_order is None
+                    else minimum_with_site(a.min_order, site_minimum)
+                ),
+                "fee": _money(fee(a.delivery_fee)),
+                "free_above": _money(
+                    None
+                    if getattr(a, "free_delivery_above", None) is None
+                    else free_above(a.free_delivery_above)
+                ),
                 # MEH-3511: the zone's delivery time and own order cutoff.
                 "business_days": _days(
                     getattr(a, "delivery_days_min", None),
@@ -423,14 +449,18 @@ def _delivery(
             }
             for a in producer.delivery_areas
         ],
-        "fee": _money(producer.delivery_fee),
-        "free_above": _money(producer.free_delivery_above),
+        "fee": _money(fee(producer.delivery_fee)),
+        "free_above": _money(free_above(producer.free_delivery_above)),
         # MEH-3511: business-wide delivery time and order minimum.
         "business_days": _days(
             getattr(producer, "delivery_days_min", None),
             getattr(producer, "delivery_days_max", None),
         ),
-        "min_order": _money(getattr(producer, "delivery_min_order", None)),
+        "min_order": _money(
+            minimum_with_site(
+                getattr(producer, "delivery_min_order", None), site_minimum
+            )
+        ),
     }
 
 
@@ -527,6 +557,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     point_days: dict[Any, list[str]] | None = None,
     delivery_hours: DeliveryHours | None = None,
     site_order_days: int | None = None,
+    site_minimum_agorot: int | None = None,
     faqs: list[Any] | None = None,
     also_on_page: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -590,7 +621,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "order_window": producer.order_window,
         "on_vacation_until": until,
         "taking_orders": state,
-        "delivery": _delivery(producer, now, delivery_hours),
+        "delivery": _delivery(producer, now, delivery_hours, site_minimum_agorot),
         "pickup_points": _public_pickup_points(producer, point_days or {}),
         "how_to_order": {
             # MEH-3584: the channel the page's contact button really uses.

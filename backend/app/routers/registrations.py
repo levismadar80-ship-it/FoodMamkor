@@ -332,6 +332,7 @@ def cancel_registration(
         background_tasks.add_task(
             send_owner_cancellation, owner, cancelled, test_cause=test_cause
         )
+    own = None
     if mails.hers is not None:  # MEH-4467
         to, own, test_cause = mails.hers
         background_tasks.add_task(
@@ -343,4 +344,5 @@ def cancel_registration(
         title=item.title,
         event_date=signup_day(reg, item),
         status=reg.status,
+        refund_from=own.host_name if own and own.may_have_paid else None,
     )
