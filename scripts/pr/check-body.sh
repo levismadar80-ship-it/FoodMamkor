@@ -82,6 +82,7 @@ case "$*" in
   'fetch --no-tags --quiet --depth=200 origin staging'|\
   'fetch --no-tags --quiet --depth=100 origin base'|\
   'fetch --no-tags --quiet --deepen=100'|\
+  'fetch --no-tags --quiet --deepen=100 origin refs/heads/staging'|\
   'fetch --no-tags --quiet --deepen=200')
     exit 0 ;;
   # CI checks out a merge of the PR, and lib/pr-base.sh reads the base from its
