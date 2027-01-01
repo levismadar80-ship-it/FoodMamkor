@@ -246,7 +246,7 @@
 | `GITHUB_EVENT_PATH` | `scripts/ci/staging_health.py` |
 | `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_REF_NAME` | `scripts/ci/railway_ensure_deployed.py` |
-| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py`, `scripts/pr/close-train-members.py` |
+| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py`, `scripts/ops/slow_tests.py` and more |
 | `GITHUB_RUN_ATTEMPT` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
@@ -292,7 +292,7 @@
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
-| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-checks.yml`, `pr-reconcile.yml` |
+| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-checks.yml`, `pr-reconcile.yml` and more |
 | `secrets.MEH_SYNC_APP_ID` | `sync-generated-conflicts.yml` |
 | `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |
