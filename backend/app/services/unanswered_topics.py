@@ -5,8 +5,10 @@ Purpose:  «שאלות שהעוזרת לא ידעה לענות עליהן» (MEH
           marks a question about one business that its page does not answer
           with a topic from a closed list; the topic is counted per business
           and month, and the owner sees the topic and the count next to the
-          form where the answer is written.
-Touches:  DB table producer_unanswered_topics_monthly (upsert, delete, read);
+          form where the answer is written. MEH-4821: the same for a question
+          about the site itself, counted per month for the admin.
+Touches:  DB tables producer_unanswered_topics_monthly (upsert, delete, read)
+          and site_unanswered_topics_monthly (upsert, read);
           the rate limiter's store (one count a day per visitor and topic).
 Does NOT: store the question, the visitor or the answer. A topic outside the
           list is dropped, so text a visitor types can never land here.
@@ -15,8 +17,9 @@ Does NOT: store the question, the visitor or the answer. A topic outside the
 Related:  app/routers/chat.py (asks for the marker, strips it, records) ·
           app/services/producer_faqs.py attach_faqs (the owner's list) ·
           app/routers/producer_faqs.py create_my_faq (an answer clears its
-          topic) · app/services/search_terms.py (the same monthly shape).
-History:  MEH-3506 (creation).
+          topic) · app/services/search_terms.py (the same monthly shape) ·
+          app/services/admin_dashboard.py (`assistant_misses`).
+History:  MEH-3506 (creation); MEH-4821 (the site's own topics).
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models.unanswered_topics import ProducerUnansweredTopicMonthly as TopicRow
+from app.models.unanswered_topics import SiteUnansweredTopicMonthly as SiteTopicRow
 from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
@@ -75,6 +79,33 @@ PROMPT = (
     "תזכירי אותה. בכל מקרה אחר אל תוסיפי אותה."
 )
 
+# MEH-4821: what the assistant could not answer about the site, for the admin.
+# The words she reads are in messages, admin.analytics.assistant_topics.<key>.
+SITE_TOPICS: dict[str, str] = {
+    "account": "כניסה לחשבון, סיסמה או פרטים אישיים",
+    "order_problem": "בעיה בהזמנה, בתשלום או בהחזר כספי",
+    "delivery": "משלוח או איסוף",
+    "find_food": "איפה מוצאים מוצר, סוג אוכל או בית עסק",
+    "diet": "אלרגיות, תזונה או כשרות",
+    "events": "סדנאות ואירועים",
+    "joining": "הצטרפות של בית עסק, רישיון או אישור",
+    "business_tools": "ניהול החנות והכלים של בית עסק",
+    "costs": "עלויות, עמלה או מנוי",
+    "groups_bags": "קבוצות רכישה או סלי הפתעה",
+    "technical": "תקלה באתר",
+    "about_site": "מי אנחנו, פרטיות או תנאים",
+    "other": "משהו אחר שקשור לאתר או לאוכל מקומי",
+}
+
+SITE_PROMPT = (
+    "רק אם המידע שקיבלת לא עונה על השאלה האחרונה, והיא קשורה לאתר או לאוכל "
+    "מקומי, הוסיפי אחרי התשובה, בשורה נפרדת, את המפתח של הנושא שלה בצורה "
+    "[[topic:account]]. הנושאים: "
+    + "; ".join(f"{key} = {label}" for key, label in SITE_TOPICS.items())
+    + ". נושא אחד לכל היותר. השורה הזאת לא מוצגת למבקר, אז אל תזכירי אותה. "
+    "אם ענית על השאלה, או שהיא לא קשורה לאתר או לאוכל מקומי, אל תוסיפי אותה."
+)
+
 # The marker as the model may really write it: bold, doubled, spaced, with a
 # direction mark, without its brackets, cut by the token cap. The visitor never
 # sees any of them; without brackets only a key of the list counts as one.
@@ -82,7 +113,7 @@ _JUNK = r"[\s*`_\u200e\u200f\u202a-\u202e\u2066-\u2069]*"
 _WRAP = _JUNK.replace(r"\s", "", 1)
 _MARKER = re.compile(
     rf"{_WRAP}\[(?:{_JUNK}\[)?{_JUNK}topics?(?![a-z])[^\]\n]*(?:{_JUNK}\])*{_WRAP}"
-    rf"|{_JUNK}\btopics?{_JUNK}[:=]{_JUNK}(?:{'|'.join(TOPICS)})\b{_JUNK}"
+    rf"|{_JUNK}\btopics?{_JUNK}[:=]{_JUNK}(?:{'|'.join((*TOPICS, *SITE_TOPICS))})\b{_JUNK}"
     rf"|{_JUNK}\[(?:{_JUNK}\[)?{_JUNK}(?:t|to|top|topi)?\s*$",
     re.IGNORECASE,
 )
@@ -93,14 +124,14 @@ DAILY_PER_VISITOR = "1/day"
 WINDOW_MONTHS = 3
 
 
-def split_marker(reply: str) -> tuple[str, str | None]:
+def split_marker(reply: str, topics: dict[str, str] = TOPICS) -> tuple[str, str | None]:
     """The reply without the marker, and its topic when it is on the list."""
     found = _MARKER.search(reply or "")
     if not found:
         return reply, None
     key = _KEY.search(found.group(0))
     topic = key.group(1).lower() if key else None
-    return _MARKER.sub("", reply).strip(), topic if topic in TOPICS else None
+    return _MARKER.sub("", reply).strip(), topic if topic in topics else None
 
 
 def _month_back(today: date, months_back: int = 0) -> date:
@@ -151,6 +182,41 @@ def record_topic(
     except Exception as e:  # noqa: BLE001 — telemetry is fail-open by design
         logger.warning("unanswered topic not counted: %s", e)
         db.rollback()
+
+
+def record_site_topic(db: Session, limiter: Any, request: Any, topic: str) -> None:
+    """The same count for a question about the site. Commits; never raises."""
+    try:
+        if topic not in SITE_TOPICS or not _first_today(
+            limiter, request, "site", topic
+        ):
+            return
+        stmt = insert(SiteTopicRow).values(
+            month=_month_back(israel_today()), topic=topic, asked=1
+        )
+        db.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["month", "topic"],
+                set_={"asked": SiteTopicRow.asked + 1, "updated_at": func.now()},
+            )
+        )
+        db.commit()
+    except Exception as e:  # noqa: BLE001 — telemetry is fail-open by design
+        logger.warning("site topic not counted: %s", type(e).__name__)
+        db.rollback()
+
+
+def site_topics(db: Session, today: date | None = None) -> list[dict[str, Any]]:
+    """The site's topics of the last WINDOW_MONTHS, most asked first."""
+    since = _month_back(today or israel_today(), WINDOW_MONTHS - 1)
+    total = func.sum(SiteTopicRow.asked)
+    rows = (
+        db.query(SiteTopicRow.topic, total)
+        .filter(SiteTopicRow.month >= since, SiteTopicRow.topic.in_(SITE_TOPICS))
+        .group_by(SiteTopicRow.topic)
+        .order_by(total.desc(), SiteTopicRow.topic)
+    )
+    return [{"topic": topic, "asked": int(asked)} for topic, asked in rows]
 
 
 def topics_of(
