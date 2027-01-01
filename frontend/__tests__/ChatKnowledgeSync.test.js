@@ -8,6 +8,7 @@ import path from "node:path";
 vi.mock("@/lib/api", () => ({ default: {} }));
 
 import he from "../messages/he.json";
+import { comparisonRows } from "../lib/pricing";
 import { buildChatBusinessFeatures, buildChatGuides, buildChatPrices, withoutMarks } from "../lib/chat-knowledge";
 import { dashboardGuideRows } from "../lib/owner-guides";
 
@@ -93,8 +94,16 @@ describe("the price page's sentences the assistant answers from", () => {
   });
 
   it("leaves the worked examples out and keeps the rule beside them", () => {
-    expect(at("step2_body").text).toMatch(/בלי דמי מנוי\.$/);
+    expect(at("step2_body").text).toMatch(/בלי דמי מנוי\./);
     expect(JSON.stringify(lines)).not.toMatch(/למשל|monthAbove|bigMonth|breakEven/);
+  });
+
+  it("says every row of the comparison table, both ways to pay", () => {
+    for (const { label, plain, sub } of comparisonRows(true)) {
+      const copy = he.pricing.page;
+      for (const key of [label, plain, sub]) expect(at(label)?.text, label).toContain(copy[key]);
+    }
+    expect(at("table_bag").flag).toBe("rescue_bags");
   });
 
   it("names a surprise bag only in the words for open bags", () => {

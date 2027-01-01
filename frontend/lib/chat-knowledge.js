@@ -23,7 +23,7 @@ import { IntlMessageFormat } from "intl-messageformat";
 import { BUSINESS_FEATURES, BUSINESS_FEATURE_GROUPS } from "./business-features";
 import { BUSINESS_GUIDES, guidePath } from "./owner-guides";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "./orders-guide";
-import { pricingCopyKey } from "./pricing";
+import { comparisonRows, pricingCopyKey } from "./pricing";
 import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH } from "./tool-guides";
 
 /**
@@ -112,16 +112,26 @@ export function buildChatGuides(messages) {
 
 // The price page's sentences, in its order: a title, then what it says.
 const PRICE_COPY = [
-  ["launch_title", "launch_body"], ["step2_title", "step2_body"], ["step3_title", "step3_body"],
-  ["results_title", "results_lead"], ["sub_title", "sub_price", "sub_note", "sub_fee"],
+  ["launch_title", "launch_body"], ["step2_title", "step2_body"],
+  // step3 only points at the table, which is here in full.
+  ["results_title", "results_lead"], "table", ["sub_title", "sub_always"],
   // The page lists these under «בלי מנוי»; a line on its own has to say so.
-  ...["price", "item_booking", "item_group", "item_order", "item_bag"].map((k) => ["fee_title", `fee_${k}`]), ["", "fee_item_free"],
-  ...["early", "counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid", "never"].map((k) => [`${k}_title`, `${k}_body`]),
+  ...["item_booking", "item_group", "item_order", "item_bag"].map((k) => ["fee_title", `fee_${k}`]), ["", "fee_item_free"], ["", "counted_body"],
+  ...["early", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid", "never"].map((k) => [`${k}_title`, `${k}_body`]),
   ["", "fee_off"], ["", "vat"],
 ];
 // Worked examples («for orders of 1,500 you pay…») are left out: the
 // assistant gives the rules and sends to the page for a sum.
 const EXAMPLE = /\{(monthAbove|bigMonth|breakEven)\w*\}/;
+
+/** The comparison table, a row a sentence: «דמי מנוי: בלי מנוי אין, עם מנוי 49 ₪…».
+ * @param {Record<string, string>} copy */
+const tableLines = (copy) =>
+  comparisonRows(true).map(({ label, plain, sub }) => ({
+    key: label,
+    text: `${copy[label]}: ${copy.fee_title} ${copy[plain]}, ${copy.sub_title} ${copy[sub]}.`,
+    ...(label === "table_bag" ? { flag: "rescue_bags" } : {}),
+  }));
 
 /**
  * What the price page says, each number still as its `{name}`:
@@ -132,7 +142,9 @@ const EXAMPLE = /\{(monthAbove|bigMonth|breakEven)\w*\}/;
 export function buildChatPrices(messages) {
   const copy = messages.pricing.page;
   return {
-    lines: PRICE_COPY.map(([title, ...bodies]) => {
+    lines: PRICE_COPY.flatMap((entry) => {
+      if (entry === "table") return tableLines(copy);
+      const [title, ...bodies] = entry;
       const body = bodies[bodies.length - 1];
       const head = title ? copy[title] : "";
       const joint = head.endsWith("?") ? " " : head.includes(":") ? ". " : ": ";

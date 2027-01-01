@@ -107,7 +107,7 @@ function BadgeLabel({ code, label, onOpen }) {
       onClick={() => onOpen(code)}
       aria-haspopup="dialog"
       data-testid={`kashrut-cert-trigger-${code}`}
-      className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+      className="tap-area inline-flex items-center gap-0.5 text-link hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
       {label}
       {/* MEH-4159: a phone has no hover, so the underline alone did not say
