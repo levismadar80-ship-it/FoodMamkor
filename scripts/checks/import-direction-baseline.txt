@@ -87,7 +87,6 @@ frontend/components/public/OrderSheetVacation.jsx -> frontend/app/[locale]/produ
 frontend/components/ui/Button.jsx -> frontend/components/ButtonSpinner
 frontend/components/ui/ListFirstLoad.jsx -> frontend/components/Skeleton
 frontend/components/ui/Pressable.jsx -> frontend/components/ButtonSpinner
-frontend/components/ui/SortSelect.jsx -> frontend/components/DiscoveryActionPill
 frontend/lib/business-twin-facts.js -> frontend/app/[locale]/producer/[id]/lib/producer-format
 frontend/lib/category-registry.js -> frontend/components/CategoryIcons
 frontend/lib/join-type-listing.js -> frontend/components/join/RecentBusinesses

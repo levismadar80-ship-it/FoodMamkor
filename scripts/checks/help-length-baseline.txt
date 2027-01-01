@@ -108,11 +108,7 @@ dashboard.producer.status.pending.body	16
 dashboard.producer.supervisors.intro	37
 dashboard.producer.testimonials.hint	22
 dashboard.producer.vanity_link.why_body	18
-diet_pages.pages.gluten_free.intro_types	17
-diet_pages.pages.lactose_free.intro_types	17
-diet_pages.pages.vegan.intro_types	17
 diet_pages.pages.vegetarian.intro	19
-diet_pages.pages.vegetarian.intro_types	23
 directory.seller.law	18
 dish_choice.cart_full	16
 draft_preview.about.body	27

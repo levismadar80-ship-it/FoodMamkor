@@ -19,6 +19,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import HomeClient from "@/app/[locale]/home/HomeClient";
 import { serverFetch } from "@/lib/server-fetch";
+import { fetchRatingSortEnabled } from "@/lib/rating-sort-source";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { slimCardList } from "@/lib/delivery-fee";
 import { catalogChipGate } from "@/lib/catalog-chip-gate";
@@ -145,7 +146,7 @@ async function fetchFirstPaint() {
       return null;
     }
   };
-  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes] = await Promise.all([
+  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes, ratingEnabled] = await Promise.all([
     get("/producers"),
     get("/categories"),
     get("/producers?in_season=true"),
@@ -158,6 +159,8 @@ async function fetchFirstPaint() {
     fetchHolidayShelfSeed(),
     // MEH-4447: «מתכונים מהעונה», in the first HTML like the strip above it.
     get("/recipes/in-season"),
+    // MEH-4821: whether «מיון» above the list offers the rating.
+    fetchRatingSortEnabled(HOME_CACHE),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
@@ -170,7 +173,7 @@ async function fetchFirstPaint() {
   );
   // A page with a hole in it (the browser fills it) is built again in a minute;
   // cacheLife keeps the shortest clock. The holiday shelf shortens it itself.
-  const reads = [producers, categories, inSeason, friday, stats, seasonalRecipes, ...Object.values(whatsOn ?? {})];
+  const reads = [producers, categories, inSeason, friday, stats, seasonalRecipes, ratingEnabled, ...Object.values(whatsOn ?? {})];
   if (reads.includes(null) || (featured && !featured.products)) cacheLife(HOME_RETRY_LIFE);
   return {
     // MEH-3080: at most HOME_SSR_PRODUCER_BUDGET rows reach the browser.
@@ -182,6 +185,7 @@ async function fetchFirstPaint() {
     categories,
     inSeason: slimCardList(inSeason),
     seasonalRecipes,
+    ratingEnabled,
     friday: slimCardList(friday),
     stats,
     whatsOn,
@@ -198,7 +202,7 @@ export default async function HomePage({ params }) {
   preloadHeroImage(locale);
   const {
     producers, producersTotal, featured, catalogWhole, categoryIds,
-    categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes,
+    categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes, ratingEnabled,
   } = await fetchFirstPaint();
 
   return (
@@ -225,6 +229,7 @@ export default async function HomePage({ params }) {
           initialFeatured={featured}
           initialCatalogWhole={catalogWhole}
           initialCategoryIds={categoryIds}
+          ratingEnabled={ratingEnabled}
           initialCategories={categories}
           initialInSeason={inSeason}
           initialSeasonalRecipes={seasonalRecipes}

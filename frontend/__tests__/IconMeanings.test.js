@@ -51,7 +51,7 @@ const ALLOWED = {
 // there and its name here.
 const KNOWN = new Set(`
   Armchair ArrowCounterClockwise ArrowDown ArrowLeft ArrowRight ArrowSquareOut ArrowUp
-  ArrowUpLeft ArrowsClockwise ArrowsOut Bank Barn Basket Bell BellRinging BellSlash
+  ArrowUpLeft ArrowsClockwise ArrowsDownUp ArrowsOut Bank Barn Basket Bell BellRinging BellSlash
   BookOpenText BowlFood Bread Cake CalendarBlank CalendarCheck CalendarPlus CalendarStar
   Camera CaretDown CaretLeft CaretRight CaretUp Carrot Certificate ChartLine ChartLineUp
   ChatCircle ChatCircleSlash ChatCircleText ChatText ChatsCircle Check CheckCircle Cheese

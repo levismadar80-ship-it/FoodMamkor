@@ -26,6 +26,7 @@ import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
+import LandingSort from "@/components/landing/LandingSort";
 import ListCount from "@/components/ListCount";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import HomeLocationControl from "./HomeLocationControl";
@@ -148,6 +149,8 @@ export function HomeProducersGrid({
   // MEH-3080: the category ids with businesses, read by the server off the whole
   // catalog — which categories the row offers until the browser has the catalog.
   initialCategoryIds = null,
+  // MEH-4821: the server's answer, are there enough reviews to sort by rating.
+  ratingEnabled = false,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -428,6 +431,7 @@ export function HomeProducersGrid({
   // loads over the dimmed results. Drawing the row only when the set arrived
   // pushed every card below it down by one row under a reader who had already
   // scrolled to them (CLS 0.43 at 320px, spec 58's fulfillment-picker test).
+  const canSort = producersTotal > 1 && !feedFailed;
   const holdResultCount = !showSkeleton && !feedFailed && !unfiltered && producers.length > 0;
   // MEH-3080: a new result set is new cards, not the old cards moved. Keyed by
   // the filters the shown set answers (updated when its load ends, so the
@@ -592,8 +596,9 @@ export function HomeProducersGrid({
       )}
 
       {/* How many, and on a phone how to look at them (BusinessListBar.jsx). From
-          md up the count shows only on a narrowed list, and the map is the same
-          floating pill as /producers (Sapir 15/12, one map pattern on every list).
+          md up the count shows only on a narrowed list, «מיון» stands there as on
+          /producers (Sapir 31/12), and the map is the same floating pill (Sapir
+          15/12, one map pattern on every list).
           The whole bar waits with the list, not only the count: left empty, its
           margin (and md:min-h-11) pushed the skeleton down. */}
       <BusinessListBar
@@ -601,8 +606,9 @@ export function HomeProducersGrid({
         mapLabel={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
         mapTestId="home-map-link"
         attrs={{ "data-home-filter-hide": "" }}
-        className={`max-md:-mt-5 md:mb-2 ${holdResultCount ? "md:min-h-11" : "md:hidden"}`}
+        className={`max-md:-mt-5 md:mb-2 ${holdResultCount || canSort ? "md:min-h-11" : "md:hidden"}`}
         data-testid="home-results-toolbar"
+        sort={canSort && <LandingSort filterQuery={scopedListHref.split("?")[1] ?? ""} ratingEnabled={ratingEnabled} />}
       >
         {producersTotal > 0 && !feedFailed && (
           <p className={`text-sm text-fg-muted ${showSkeleton || producersLoading ? "invisible" : ""} ${showResultCount ? "" : "md:invisible"}`} data-testid="producers-counter" aria-live="polite">
