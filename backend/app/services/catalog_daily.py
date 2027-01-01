@@ -94,7 +94,7 @@ def _update_one(db: Session, connection_id: UUID, now: datetime) -> bool:
     conn = _readable(db, connection_id)  # it may have been disconnected meanwhile
     if conn is None:
         return False
-    conn.status = "active"  # type: ignore[assignment]
+    conn.status = "active"  # type: ignore[assignment]  # status is a Column() string on the model; a read that worked makes the source active
     try:
         run = ingest_snapshot(
             db,
