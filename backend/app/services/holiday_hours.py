@@ -455,7 +455,7 @@ def _unclaim_season(db: Session, producer_id: Any, season: str) -> None:
             HolidayHoursReminder.season == season,
         ).update({"season": None, "sent_at": None}, synchronize_session=False)
         db.commit()
-    except Exception:  # noqa: BLE001
+    except Exception:
         db.rollback()
         logger.warning(
             "[HOLIDAY-HOURS] producer_id=%s claim not undone",

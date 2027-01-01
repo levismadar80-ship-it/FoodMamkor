@@ -225,7 +225,6 @@ pip:anthropic	anthropic	Claude SDK
 pip:apscheduler	none	scheduled jobs
 pip:asgi-correlation-id	none	request ids
 pip:bcrypt	none	password hashing
-pip:bleach	none	HTML cleaning
 pip:boto3	cloudflare	S3 client used only for R2
 pip:cloudinary	cloudinary	Cloudinary SDK
 pip:fastapi	none	framework

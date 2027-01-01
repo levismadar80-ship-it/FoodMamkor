@@ -6,6 +6,17 @@ import { webkitTlsEnabled, WEBKIT_TLS_URL } from "./e2e/webkit-tls";
 const WEBKIT_TLS = webkitTlsEnabled();
 const webkitBase = WEBKIT_TLS ? { baseURL: WEBKIT_TLS_URL } : {};
 
+// MEH-4854: on a machine that draws in software, a page can stop for good while
+// it waits for its own frame: a click hangs 20 s and even `Debugger.pause` gets
+// no answer (CI, Chromium 160.0.8195.19, 1 of 540 editor tests on 28/12). Same
+// symptoms: github.com/microsoft/playwright/issues/44939. Likely cause, from the
+// analysis in github.com/zoonk/zoonk/issues/3991 (Chromium bug 590693531): a
+// background tile job ends without waking the thread that shows the frame. The
+// switch holds back ALL of Chromium's best-effort work, those jobs included.
+// Remove it, here and wherever else it is set (grep the switch), once that bug
+// is fixed. Per project and not in the shared `use`: WebKit does not know it.
+const chromiumLaunch = { launchOptions: { args: ["--disable-best-effort-tasks"] } };
+
 // MEH-1044 — CI runs E2E against a local `next start`. PLAYWRIGHT_BASE_URL is
 // the explicit override; TEST_URL is kept for manual runs against
 // staging/preview URLs (testing.md TLS note).
@@ -61,7 +72,7 @@ const goldenProject = defineGoldenProject(process.argv, typeof process.send === 
         // cleanup already ran; every spec cleans up in a finally instead.
         retries: 0,
         timeout: 120_000,
-        use: { ...withTestMark(devices["Desktop Chrome"]), viewport: { width: 1440, height: 900 } },
+        use: { ...withTestMark(devices["Desktop Chrome"]), ...chromiumLaunch, viewport: { width: 1440, height: 900 } },
       },
     ]
   : [];
@@ -195,13 +206,14 @@ export default defineConfig({
     {
       name: "desktop",
       testIgnore: GOLDEN_DIR, // MEH-2897: golden specs run only in `golden`
-      use: { ...withTestMark(devices["Desktop Chrome"]), viewport: { width: 1440, height: 900 } },
+      use: { ...withTestMark(devices["Desktop Chrome"]), ...chromiumLaunch, viewport: { width: 1440, height: 900 } },
     },
     {
       name: "mobile",
       testIgnore: GOLDEN_DIR, // MEH-2897: golden specs run only in `golden`
       use: {
         ...withTestMark(devices["Pixel 5"]),
+        ...chromiumLaunch,
         // MEH-1788: this project is Chromium by design and stays that way.
         // Precise status of webkit, which this comment has now twice got wrong:
         //   sandbox — AVAILABLE, behind PW_WEBKIT=1 (see the projects below,

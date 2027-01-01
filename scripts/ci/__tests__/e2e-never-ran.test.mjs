@@ -1,8 +1,8 @@
 // Self-test of scripts/ci/e2e-never-ran.mjs: node --test scripts/ci/__tests__/e2e-never-ran.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { ELSEWHERE, NIGHT_TURN, neverRan } from "../e2e-never-ran.mjs";
+import { readFileSync } from "node:fs";
+import { NIGHT_TURN, NIGHTLY_ONLY, neverRan } from "../e2e-never-ran.mjs";
 
 const spec = (file, title, statuses, tags = []) => ({ file, title, tags, tests: statuses.map((status) => ({ status })) });
 const report = (...specs) => ({ suites: specs.map((s) => ({ title: s.file, file: s.file, specs: [s] })) });
@@ -25,16 +25,16 @@ test("two tests of one name in different describes are two tests", () => {
   assert.deepEqual(titles(r), ["owner › opens"]);
 });
 
-test("the nightly tag and the named specs are left out", () => {
+test("the nightly tag is left out, and a spec is not let off by its file name", () => {
   assert.deepEqual(titles(report(
     spec("93.spec.ts", "bags", ["skipped"], ["example"]),
     spec("flows/82-random-taps.spec.ts", "/about", ["skipped"]),
-  )), []);
+  )), ["/about"]);
 });
 
 test("a page that waits for its night is left out, and any other skip is named", () => {
   const skipped = (title, description) => ({ ...spec("any.spec.ts", title, []), tests: [{ status: "skipped", annotations: [{ type: "skip", description }] }] });
-  assert.deepEqual(titles(report(skipped("/about", NIGHT_TURN), skipped("/cart", "no login"))), ["/cart"]);
+  assert.deepEqual(titles(report(skipped("/about", NIGHT_TURN), skipped("/taps", NIGHTLY_ONLY), skipped("/cart", "no login"))), ["/cart"]);
 });
 
 test("the reason is the one the specs give", () => {
@@ -42,8 +42,7 @@ test("the reason is the one the specs give", () => {
   assert.ok(source.includes(`NOT_TONIGHT = "${NIGHT_TURN}"`));
 });
 
-test("every spec on the list exists", () => {
-  for (const file of Object.keys(ELSEWHERE)) {
-    assert.ok(existsSync(new URL(`../../../frontend/e2e/flows/${file}`, import.meta.url)), file);
-  }
+test("the nightly-only reason is the one 82-random-taps gives", () => {
+  const source = readFileSync(new URL("../../../frontend/e2e/flows/82-random-taps.spec.ts", import.meta.url), "utf8");
+  assert.ok(source.includes(`test.skip(!RUNS_HERE, "${NIGHTLY_ONLY}")`));
 });

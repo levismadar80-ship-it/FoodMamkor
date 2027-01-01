@@ -108,7 +108,7 @@ async function stubSession(page: Page, roleRef: { current: string }) {
  * waiter immediately before it.
  */
 async function driveWizardToStorySubmitReady(page: Page) {
-  await page.goto("/register/producer");
+  await page.goto("/register/producer?way=form");
 
   // Upgrade path skips ACCOUNT — the token puts step at DETAILS.
   await expect(page.getByTestId("register-frame-details")).toBeVisible();
@@ -190,7 +190,7 @@ test.describe("MEH-1814 — post-submit success state owns the render", () => {
     const roleRef = { current: "producer" };
     await stubSession(page, roleRef);
 
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
 
     await expect(page.getByTestId("register-producer-gate")).toBeVisible();
     // Form unreachable: no wizard frame, no hero pitch.

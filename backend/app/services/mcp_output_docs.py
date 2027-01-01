@@ -1032,7 +1032,7 @@ def undocumented(tool: str, result: Any) -> list[str]:
 # one is still loading (the admin docs left this file at the 1,500-line cap on
 # 14/12/2026, MEH-2109, the owner docs on 23/12/2026, MEH-4467). The owner
 # module adds its own entries to OUTPUT_DOCS, and the admin one reads from it.
-import app.services.mcp_output_docs_owner  # noqa: E402, F401
-from app.services.mcp_output_docs_admin import ADMIN_OUTPUT_DOCS  # noqa: E402
+import app.services.mcp_output_docs_owner  # noqa: E402, F401 — adds its entries to OUTPUT_DOCS above
+from app.services.mcp_output_docs_admin import ADMIN_OUTPUT_DOCS  # noqa: E402 — reads OUTPUT_DOCS, so after it
 
 OUTPUT_DOCS.update(ADMIN_OUTPUT_DOCS)

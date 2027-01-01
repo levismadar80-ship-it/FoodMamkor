@@ -18,6 +18,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Qu
 from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail, refuse_if_decided_since
+from app.constants import MAX_PRODUCER_RESUBMISSIONS
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -48,6 +49,7 @@ from app.services.auth_notifications import (
 )
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email  # MEH-3535
+from app.services.booking_still_true import cause_ref
 from app.services.booking_cancellations import delist_business  # MEH-2498, MEH-3227
 from app.services.producer_approval import (
     ApprovalOverrides,
@@ -152,6 +154,10 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     _assert_approvable(db, producer, overrides, user.id)  # type: ignore[arg-type]
     # MEH-3914: after the content gates, so a missing photo is reported first.
     overrides = overrides._replace(slug=assert_slug_decided(db, producer, slug))
+    # MEH-4467: approving a page that is already on the site (a second press, a
+    # caller that sends no expected_status) tells the owner nothing again. Read
+    # after the gates, which re-read the row.
+    was_live = producer.status == "approved"
     # MEH-1817: the approval column writes live in _apply_approval_state so the
     # retry path below can re-apply exactly the same set after a rollback.
     _apply_approval_state(producer)
@@ -166,7 +172,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
         producer,
         overrides,
         user.id,  # type: ignore[arg-type]
-        before_commit=lambda p: _queue_approved_email(db, p),
+        before_commit=None if was_live else lambda p: _queue_approved_email(db, p),
     )
     # MEH-3258: a consumer who upgraded at registration (auth.py upgrade path)
     # may have reviewed competitors. The public list already drops those per
@@ -190,7 +196,8 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # MEH-509 PR1: fire producer_approved_v2 WhatsApp template to the
     # producer. Fail-open at the service layer — any failure here must
     # NOT block the 200 response (approval already committed above).
-    notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]
+    if not was_live:
+        notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]  # p_name and friends were read from Column() fields, so mypy sees Column[str]; they hold the row's values
     # MEH-2852: the business page just appeared.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
 
@@ -346,18 +353,27 @@ def reject_producer(
         # MEH-2210: both parts carry the dashboard link — the resubmit CTA
         # lives there. Same link the changes-requested mail builds.
         dashboard_link = f"{settings.frontend_url}/producer/dashboard"
+        # MEH-4467: after the last repeat the dashboard refuses another one.
+        may_resend = bool(producer.resubmission_count < MAX_PRODUCER_RESUBMISSIONS)
         _send_notification_email(
             db,
             "producer_rejected",
             producer_user.email,  # type: ignore[arg-type]
             f'מהמקור - עדכון לגבי העסק "{producer.name}"',
-            _producer_rejected_body(producer.name, composed_reason, dashboard_link),  # type: ignore[arg-type]
+            _producer_rejected_body(
+                producer.name,  # type: ignore[arg-type]  # producers.name is NOT NULL; mypy reads the Column() field as Column[str]
+                composed_reason,
+                dashboard_link,
+                may_resend=may_resend,
+            ),
             html=_producer_rejected_html(
                 producer.name,  # type: ignore[arg-type]
                 composed_reason,
                 dashboard_link,
+                may_resend=may_resend,
             ),
             test_cause=p_test,
+            producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
         )
 
     db.commit()
@@ -440,6 +456,7 @@ def request_producer_changes(
             f'מהמקור: נשארו פרטים להשלמה לפני האישור של "{p_name}"',
             _producer_changes_requested_body(p_name, feedback, dashboard_link),  # type: ignore[arg-type]
             test_cause=p_test,
+            producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
         )
 
     # MEH-3535: the email above is queued in this same commit.
@@ -467,8 +484,8 @@ def request_producer_changes(
 
 def _verified_shows(producer: Producer) -> bool:
     return verification_is_current(
-        producer.verified_at,  # type: ignore[arg-type]
-        producer.license_expires_at,  # type: ignore[arg-type]
+        producer.verified_at,  # type: ignore[arg-type]  # verified_at may be None and verification_is_current takes None; mypy sees Column[datetime]
+        producer.license_expires_at,  # type: ignore[arg-type]  # license_expires_at may be None, which verification_is_current takes; mypy sees Column[date]
     )
 
 
@@ -578,10 +595,11 @@ def _queue_approved_email(db: Session, producer: Producer) -> None:
         _producer_approved_body(producer.name, producer.slug),  # type: ignore[arg-type]
         html=_producer_approved_html(producer.name, producer.slug),  # type: ignore[arg-type]
         test_cause=test_cause,
+        producer_id=producer.id,  # type: ignore[arg-type]  # producers.id is the primary key, a UUID at run time; mypy sees Column[UUID]
     )
 
 
-def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
+def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535), +producer_id
     db: Session,
     kind: str,
     to_email: str,
@@ -589,6 +607,8 @@ def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
     body: str,
     html: str | None = None,
     test_cause: bool = False,
+    *,
+    producer_id: UUID,
 ) -> None:
     """MEH-2151: `html` is OPTIONAL and defaults to None.
 
@@ -603,13 +623,21 @@ def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
     # email land together or not at all; the outbox dispatcher sends it with
     # retries. (Approve: via _persist_approval's before_commit, which re-queues
     # on the slug-collision retry, so the email carries the slug that won.)
+    # MEH-4467: `about` — asked again before it leaves (joining_still_true.py).
     # MEH-2952: `test_cause` — the business the mail is about is a test row;
     # nothing is queued.
     # Composing or queueing must not turn the decision into a 500: an error
     # here is reported and the decision commits without the email.
     try:
         enqueue_email(
-            db, kind, to_email, subject, body, html=html, test_cause=test_cause
+            db,
+            kind,
+            to_email,
+            subject,
+            body,
+            html=html,
+            test_cause=test_cause,
+            about=cause_ref("producer", producer_id),
         )
     except Exception as exc:  # noqa: BLE001 — reported, never raised
         capture_background_exception(exc, task="email_outbox_enqueue")

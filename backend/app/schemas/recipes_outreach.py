@@ -28,6 +28,7 @@ from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
     DESCRIPTION_MAX,
+    WEB_HOST_RE,
     PhoneNumberField,
     SanitizedLabelField,
     SanitizedImportedNameField,
@@ -286,7 +287,9 @@ def _lenient_lead_website(value: str | None) -> str | None:
         candidate = "https://" + stripped
     else:
         return None
-    return candidate if len(candidate) <= _LEAD_WEBSITE_MAX else None
+    if not WEB_HOST_RE.match(candidate) or len(candidate) > _LEAD_WEBSITE_MAX:
+        return None
+    return candidate
 
 
 LeadWebsiteField = Annotated[

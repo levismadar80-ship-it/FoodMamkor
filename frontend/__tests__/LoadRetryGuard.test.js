@@ -88,12 +88,20 @@ function walk(dir, out = []) {
   return out;
 }
 
+const words = new Map();
+/** The quoted keys in a source, read once. @param {string} src @returns {Set<string>} */
+function quoted(src) {
+  if (!words.has(src)) words.set(src, new Set(Array.from(src.matchAll(/"([\w.-]+)(?=")/g), (m) => m[1])));
+  return words.get(src);
+}
+
 /** Does this source show the message `key`? Namespace + the rest of the key, or the whole key. */
 function shows(src, key) {
   const parts = key.split(".");
   for (let n = 1; n <= parts.length; n += 1) {
     const ns = parts.slice(0, -n).join(".");
     const rest = parts.slice(-n).join(".");
+    if (!quoted(src).has(rest)) continue; // the pattern below needs it too, and searches the whole file
     if ((!ns || src.includes(`useTranslations("${ns}")`)) && new RegExp(`\\bt\\w*\\([^()\\n]*"${rest}"`).test(src)) return true;
   }
   return false;

@@ -98,7 +98,7 @@ export const HomeCategoryGrid = forwardRef(
               <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
                 <SquaresFour size={32} />
               </span>
-              <span className="mt-1.5 text-xs font-medium leading-tight text-text">{all}</span>
+              <span className="pt-1.5 md:pt-2 font-headline-md text-sm font-bold leading-tight text-text [overflow-wrap:anywhere]">{all}</span>
             </Pressable>
           </div>
         </div>

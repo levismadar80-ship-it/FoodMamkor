@@ -56,7 +56,7 @@ async function mockBackend(page: Page, capture: { body: unknown }): Promise<void
 
 /** ACCOUNT → DETAILS with the other DETAILS fields filled, radio untouched. */
 async function reachDetails(page: Page): Promise<void> {
-  await page.goto("/register/producer");
+  await page.goto("/register/producer?way=form");
   await expect(page.getByTestId("register-frame-account")).toBeVisible();
   await page.getByTestId("register-account-name").fill("טסט בדיקה");
   await page.getByTestId("register-account-email").fill(`axis+${Date.now()}@mehamakor.online`);

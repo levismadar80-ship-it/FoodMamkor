@@ -52,18 +52,14 @@ function syncStripHint() {
   try {
     if (getFavoriteProducers().length) localStorage.setItem(STRIP_HINT_KEY, "1");
     else localStorage.removeItem(STRIP_HINT_KEY);
-  } catch {
-    // ignore
-  }
+  } catch { /* full quota: only the strip's placeholder on the next load is lost */ }
 }
 
 /** MEH-2743: auth resolved to signed-out (e.g. expired token) — no placeholder next time. */
 export function clearFavoritesStripHint() {
   try {
     localStorage.removeItem(STRIP_HINT_KEY);
-  } catch {
-    // ignore
-  }
+  } catch { /* cannot remove: the placeholder may show once more and then collapse */ }
 }
 
 export function hadFavoritesLastVisit() {
@@ -76,6 +72,7 @@ export function hadFavoritesLastVisit() {
     // eslint-disable-next-line no-restricted-syntax -- same condition as the pre-paint script in app/[locale]/home/HomeStaticBlocks.jsx (MEH-3858)
     return localStorage.getItem("token") !== null && localStorage.getItem(STRIP_HINT_KEY) === "1";
   } catch {
+    // cannot read: no placeholder strip, it appears when her favourites load
     return false;
   }
 }
@@ -251,7 +248,7 @@ function refreshRows(attempt = 1) {
       syncStripHint();
       notify();
     })
-    .catch(() => {})
+    .catch(() => { /* the hearts keep what they show; lib/api.js reported a 5xx or a lost answer to Sentry */ })
     .finally(() => {
       if (refreshing === req) refreshing = null;
       // Covers both an uncommitted POST and a second heart added mid-flight.

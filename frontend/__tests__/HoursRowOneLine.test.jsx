@@ -24,8 +24,10 @@ describe("a closed day in a week of hours", () => {
     render(screenOf);
     const closed = screen.getAllByText(word);
     expect(closed).toHaveLength(7);
-    for (const el of closed) {
-      const day = el.parentElement.querySelector("label");
+    const days = screen.getAllByRole("checkbox");
+    expect(days).toHaveLength(7);
+    for (const [i, el] of closed.entries()) {
+      const [day] = days[i].labels;
       expect(heights(day).length).toBe(2);
       expect(heights(el)).toEqual(heights(day));
     }

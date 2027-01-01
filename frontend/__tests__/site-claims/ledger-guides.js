@@ -120,7 +120,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.reviews.a": {
-    sha: "510d8e02a1a0",
+    sha: "fa53cb125008",
     claims: [
       { says: "a review needs a signed-in account", check: "pytest:tests/test_reviews.py::test_post_review_requires_auth" },
       { says: "only someone who contacted the business can write one", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
@@ -282,7 +282,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.customer_3_alt": { sha: "65777876548b", noClaim: "describes the picture beside it" },
-  "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
+  "orders_guide.faq_mcp_q": { sha: "c38c843f0106", noClaim: "a question; its answer carries the claims" },
   "orders_guide.faq_mcp_a": {
     sha: "467355983e62",
     claims: [
@@ -352,7 +352,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.faq_missed_a": {
     sha: "a026f97ba425",
     claims: [
-      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
       { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
       { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
@@ -363,7 +363,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.late_body": {
     sha: "fa178f0cb86b",
     claims: [
-      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
       { says: "after {answerHours} it expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
       { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
@@ -478,7 +478,7 @@ export const GUIDE_CLAIMS = {
   },
   "orders_guide.owner_wa_label": {
     sha: "6f54b1d98663",
-    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" }],
+    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" }],
   },
 
   // the presence check
@@ -891,7 +891,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_repeat": {
-    sha: "bba95e44afed",
+    sha: "e7d51c251567",
     claims: [
       { says: "the box in the order form reads «להזמין את זה שוב כל שבוע»", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
       { says: "only a signed-in customer gets it", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_guest_cannot_start_one" },
@@ -1298,6 +1298,7 @@ export const GUIDE_CLAIMS = {
   },
   "guides.business_story.body.s6.i2": { sha: "d18b7be54130", noClaim: "writing advice; it says nothing about the site" },
   "guides.product_pricing.body.s0.i2": { sha: "5a5f0024e846", noClaim: "arithmetic for the owner's own price (hourly wage / 60 x minutes); it says nothing about the site" },
+  "help.cancel.after_receiving_title": { sha: "07fe7456737d", noClaim: "a heading; the body under it is the law's return terms, held by test_meh4008_seller_details" },
   "help.cancel.other_body": { sha: "6020a1cf962a", noClaim: "what to write and to whom; a person here passes the request on, no code does" },
   "kashrut.badges.mehadrin.tooltip": { sha: "979813bed4dc", noClaim: "what the word means; it says nothing about the site" },
   "guides.product_pricing.body.s5": { sha: "ac8d70e075ad", noClaim: "a heading" },

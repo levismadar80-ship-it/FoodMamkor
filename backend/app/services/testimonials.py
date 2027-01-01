@@ -104,7 +104,7 @@ def set_status(
 ) -> dict[str, Any]:
     db.refresh(producer, with_for_update=True)
     # Here, not at the top: the schemas import this module, and the notices need them.
-    from app.services.change_notices import testimonial_decided  # noqa: PLC0415
+    from app.services.change_notices import testimonial_decided
 
     items = entries(producer)
     for e in items:

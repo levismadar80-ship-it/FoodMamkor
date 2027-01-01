@@ -44,6 +44,7 @@ from app.models import DeliveryWaitlistEntry, Producer, User
 from app.rate_limit import within_mailbox_budget
 from app.sentry import capture_background_exception
 from app.services.email_branding import MUTED
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.services.buyer_language import (
     CustomerEmail,
@@ -278,6 +279,20 @@ def notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         end_transaction(db)
 
 
+def still_reached(db: Session, entry: DeliveryWaitlistEntry) -> bool:
+    """The business is on the site and delivers to her town now."""
+    return (
+        db.query(Producer.id)
+        .filter(
+            Producer.id == entry.producer_id,
+            is_business(),
+            _delivery_city_condition(str(entry.city)),
+        )
+        .first()
+        is not None
+    )
+
+
 def notify_reached(db: Session) -> int:
     """MEH-4467: mail everyone still waiting whose business is on the site and
     delivers to her town today. Returns how many (business, town) pairs were due.
@@ -368,6 +383,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
                 html=html,
                 test_cause=bool(producer.is_test),
                 kind="delivery_city_opened",
+                about=cause_ref("delivery_waitlist", entry.id),
             )
         except Exception as exc:  # noqa: BLE001 — defence only; see docstring
             logger.warning(

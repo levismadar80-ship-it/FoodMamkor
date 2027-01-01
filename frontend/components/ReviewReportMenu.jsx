@@ -30,6 +30,7 @@ import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
@@ -83,7 +84,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
       forgetForm();
       onClose();
     } catch (err) {
-      showToast.error(robotRefusal(err) || tInfo("toasts.error"));
+      showToast.error(refusalText(err) || robotRefusal(err) || tInfo("toasts.error"));
     } finally {
       setLoading(false);
     }
@@ -96,7 +97,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
         {t("dialog_title")}
       </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("dialog_intro")}</p>
-      <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
           {REASONS.map((r, i) => (

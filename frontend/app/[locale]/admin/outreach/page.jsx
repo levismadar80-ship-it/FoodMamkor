@@ -375,6 +375,7 @@ export default function AdminOutreachPage() {
                       <div className="flex flex-wrap gap-1.5">
                         <Button variant="primary" size="sm"
                           type="button"
+                          className="whitespace-nowrap"
                           onClick={() => handleMintToken(lead.id)}
                           busy={isBusy(`mint:${lead.id}`)}
                           title={t("outreach.actions.prefill_title")}
@@ -699,7 +700,7 @@ function ScriptModal({ onClose }) {
         <Button
           type="button"
           onClick={onClose}
-          variant="primary" size="sm" className="mt-4 w-full"
+          variant="outlined" size="sm" className="mt-4 w-full"
         >
           {t("outreach.modal_script.close")}
         </Button>
@@ -773,7 +774,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             key={tpl.key}
             className="border border-border rounded-md p-3"
           >
-            <div className="flex flex-wrap items-center justify-between gap-x-2 mb-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-3">
               <Heading level={3} size={4} className="grow basis-24">{t(`outreach.wa_templates.${tpl.key}_title`)}</Heading>
               <div className="flex flex-wrap gap-2">
                 <Button

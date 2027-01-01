@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, type Locator, type Page, type Request, type Response } from "@playwright/test";
 import { expectLoaded, openReads } from "./_every-page";
+import { StepsOnPage } from "./_open-steps";
 import type { FormEntry, UploadEntry } from "../form-list";
 
 /**
@@ -119,19 +120,18 @@ const bodyOf = (r: Request): unknown => {
   }
 };
 
-class FormOnPage {
+class FormOnPage extends StepsOnPage {
   private readonly reads: () => string[];
   private readonly answers: Response[] = [];
   private failing: Trouble | false = false;
   private fills = 0;
-  /** The menu the last step opened. */
-  private menu: Locator | null = null;
   /** Fields the last wrong round really filled wrong. */
   wrongs = 0;
   private out = 0;
   private cut = 0;
 
-  constructor(private readonly page: Page, private readonly entry: FormEntry, private readonly path: string, private readonly mark: string) {
+  constructor(page: Page, private readonly entry: FormEntry, private readonly path: string, private readonly mark: string) {
+    super(page, entry.chrome === true);
     this.reads = openReads(page);
     page.on("dialog", (d) => void d.accept().catch(() => {}));
     page.on("request", (r) => void (isWrite(r) && (this.out += 1)));
@@ -173,71 +173,6 @@ class FormOnPage {
     this.failing = false;
     await this.page.goto("about:blank");
     await this.page.goto(address);
-  }
-
-  /** The part of the page in front: the top dialog, else the page. */
-  private async front(): Promise<Locator> {
-    const dialogs = this.page.locator("[role=dialog]:visible, [role=alertdialog]:visible, dialog[open]:visible, [role=menu]:visible");
-    if ((await dialogs.count()) > 0) return dialogs.last();
-    return this.entry.chrome ? this.page.locator("body") : this.page.locator("main:visible").last();
-  }
-
-  /** A button by its test id, or by its name (the whole name first). */
-  private async button(name: string): Promise<Locator> {
-    const front = await this.front();
-    if (name.endsWith(" last")) return front.getByTestId(name.slice(1, -5)).getByRole("radio").filter({ visible: true }).last();
-    if (name.startsWith("#")) return front.getByTestId(name.slice(1)).filter({ visible: true }).first();
-    const kinds = front.locator("button, [role=button], [role=tab], [role=radio], [role=switch], summary, a, label").filter({ visible: true });
-    const whole = kinds.and(this.page.getByText(name, { exact: true }).or(this.page.getByLabel(name, { exact: true })));
-    return (await whole.count()) > 0 ? whole.first() : kinds.filter({ hasText: name }).or(kinds.and(this.page.getByLabel(name))).first();
-  }
-
-  /** One step: a press on a button, or «field=words» typed into the field whose id, test id or label holds the name. */
-  private async step(written: string, enter = true): Promise<void> {
-    const maybe = written.startsWith("?");
-    const [name, words] = written.slice(maybe ? 1 : 0).split("=");
-    if (words !== undefined) {
-      const front = await this.front();
-      const field = front.locator(`[id*="${name}"], [data-testid*="${name}"], [aria-label*="${name}"]`).and(front.locator("input, textarea")).or(front.getByLabel(name)).filter({ visible: true }).first();
-      await field.fill(words);
-      if (enter) await field.press("Enter"); // inside the form, Enter would send it
-      return;
-    }
-    const [list, option] = name.split(":"); // «its-test-id:value» picks from a list
-    if (/^[a-z-]+$/.test(option ?? "")) {
-      await (await this.front()).getByTestId(list).selectOption(option);
-      return;
-    }
-    let button = await this.button(name);
-    // Looked for again each time: a menu or a window that opens late is a new place to look in.
-    const appears = (timeout: number) =>
-      expect.poll(async () => (button = await this.button(name)).isVisible(), { timeout, intervals: [100] }).toBe(true).then(() => true, () => false);
-    // What the last press opened is given a moment first: a scroll would close a menu.
-    if (!(await appears(maybe ? 3000 : 1000)) && maybe) return;
-    // A menu closes on any scroll, also one the page made while it settled: it is opened again.
-    const { menu } = this;
-    for (let again = 0; menu && again < 4 && !(await button.isVisible()); again += 1) {
-      if ((await menu.getAttribute("aria-expanded").catch(() => null)) !== "true") await menu.click();
-      await appears(1000);
-    }
-    // Parts far down a page are drawn when they come near the screen.
-    for (let screens = 0; screens < 12 && !(await button.isVisible()); screens += 1) {
-      // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the spec runs in the mobile Chromium project only, and the end of the page is a fine place to stop
-      await this.page.mouse.wheel(0, 800);
-      await appears(400);
-    }
-    await expect(button, `«${name}» is on the page`).toBeVisible();
-    // A list that is read again draws its rows anew, and the button with them.
-    await expect(() => button.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: ANSWER_MS });
-    // A menu closes when the page scrolls, so the page stands still before the press.
-    let top = Number.NaN;
-    await expect.poll(async () => {
-      const [last, now] = [top, await this.page.evaluate(() => scrollY)];
-      top = now;
-      return now === last;
-    }).toBe(true);
-    this.menu = (await button.getAttribute("aria-haspopup")) === "menu" ? button : null;
-    await button.click();
   }
 
   async open(): Promise<void> {
@@ -342,7 +277,8 @@ class FormOnPage {
       await field.fill(value);
       if (kind === "right") typed.set(field, await field.inputValue());
     }
-    // ui/DateField: a button that opens a calendar. Next month, the 10th; the next field, the 11th.
+    // ui/DateField: a button that opens a calendar. Next month, the 20th; the next field, the 21st; or the last day it offers.
+    // Not the 10th: on the 31st that is before the example group's deadline, 14 days ahead, and its pickup is refused.
     if (kind === "right") {
       for (const day of await form.locator("button[data-value][aria-haspopup=dialog]:enabled").filter({ visible: true }).all()) {
         await day.click();
@@ -350,8 +286,11 @@ class FormOnPage {
         const next = calendar.locator(".rdp-button_next, button[aria-label*='הבא']").first();
         const open = calendar.getByRole("gridcell").getByRole("button", { disabled: false });
         // A payment's day is never in the future: the first day that can be picked.
-        if (await next.isEnabled()) await next.click().then(() => open.filter({ hasText: new RegExp(`^${10 + days++}$`) }).first().click());
-        else await open.first().click();
+        if (await next.isEnabled()) {
+          await next.click();
+          const wanted = open.filter({ hasText: new RegExp(`^${20 + days++}$`) });
+          await ((await wanted.count()) ? wanted.first() : open.last()).click();
+        } else await open.first().click();
       }
     }
     if (kind === "right") for (const choice of this.entry.choose ?? []) await this.step(choice, false);

@@ -39,6 +39,7 @@ function isUsable(win, name) {
   try {
     return Boolean(win[name]);
   } catch {
+    // Chrome throws a SecurityError on the bare read when storage is blocked: that is the case this file exists for
     return false;
   }
 }

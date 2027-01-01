@@ -13,6 +13,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ prefetch: () => {} }),
 }));
 
+import { clearSavedCart, saveCart } from "@/lib/order-cart-saved";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -53,6 +54,19 @@ describe("HomeReviewNudge", () => {
     expect(await screen.findByText("איך היה אצל עסק ב?")).toBeTruthy();
     expect(screen.queryByText("איך היה אצל עסק א?")).toBeNull();
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("an open cart at that business: not asked now, and asked once the cart is gone", async () => {
+    const p = producer("עסק ו", "esek-v");
+    recordContact(p.id, Date.now() - 3 * DAY);
+    get.mockResolvedValue({ data: p });
+    saveCart(p.id, { [uuidFor("לחם")]: 1 });
+    const { unmount } = render(<HomeReviewNudge />);
+    expect(get).not.toHaveBeenCalled();
+    unmount();
+    clearSavedCart(p.id);
+    render(<HomeReviewNudge />);
+    expect(await screen.findByText("איך היה אצל עסק ו?")).toBeTruthy();
   });
 
   it("closed by «לא עכשיו»: the card goes and that business is not asked again", async () => {

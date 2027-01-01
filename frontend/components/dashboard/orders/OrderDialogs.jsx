@@ -37,7 +37,6 @@ import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_busy", "reason_closing", "reason_other"]);
 
@@ -68,9 +67,9 @@ function useAction({ order, onDone, forget }) {
   return /** @type {const} */ ([busy, error, run]);
 }
 
-/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string }} props */
+/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string, danger?: boolean }} props  danger: the button ends the order, so it is red */
 // MEH-4467: each dialog names its own send button (what pressing it does); «שליחה» is only the fallback.
-function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel }) {
+function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel, danger = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const tCommon = useTranslations("common");
   const submit = (/** @type {any} */ e) => {
@@ -84,7 +83,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
         {children}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
-          <Button type="submit" loading={busy}>{submitLabel ?? t("send")}</Button>
+          <Button type="submit" variant={danger ? "danger" : "primary"} loading={busy}>{submitLabel ?? t("send")}</Button>
           <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
@@ -153,9 +152,10 @@ export function DeclineDialog({ order, onClose, onDone }) {
     run({ action: "decline", body });
   };
   return (
-    <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+    <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} danger busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+      {/* The title above is the question; a label would say it twice. */}
       <Select
-        label={t("decline_title")}
+        aria-labelledby="order-decline-dialog"
         value={reason}
         onChange={(/** @type {any} */ e) => {
           setText({ reason: e.target.value, other });
@@ -227,9 +227,14 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   // MEH-4467: its delivery has no fee of its own, so the price is all she pays.
   const customPrice = order.fulfilment === "delivery" ? "price_total_delivery" : "price_total";
   const sameKind = (slots ?? []).filter((item) => item.fulfilment === order.fulfilment);
+  // MEH-4821: no other time is open, so a new sum is all there is to propose:
+  // no list that holds only «no change», and the sum is not «optional».
+  const sumOnly = custom || (slots !== null && sameKind.length === 0);
+  const proposeTotal = sumOnly ? "propose_total_only" : "propose_total";
+  const totalLabel = custom ? customPrice : proposeTotal;
   const submit = () => {
     const agorot = agorotFromInput(total);
-    if (custom && !(agorot > 0)) return setLocal(t("price_needed"));
+    if (sumOnly && !(agorot > 0)) return setLocal(t("price_needed"));
     if (!slot && agorot === null) return setLocal(t("propose_needs_change"));
     // MEH-4467: a sum that cannot be read is said, never sent as «no new sum».
     if (Number.isNaN(agorot)) return setLocal(tPayments("amount_invalid"));
@@ -239,14 +244,13 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-propose-dialog" title={t(custom ? "price_title" : "propose_title")} submitLabel={t(custom ? "price" : "send_proposal")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
-      <RequiredNote />
       {!custom && (slots === null
         ? <ListLoadError inline message={t("slots_failed")} onRetry={readSlots} testId="order-propose-slots-error" />
-        : <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
+        : sameKind.length > 0 && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
       {dayOrder && (
         <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-propose-handover-time" />
       )}
-      <Input label={t(custom ? customPrice : "propose_total")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={custom}
+      <Input label={t(totalLabel)} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={sumOnly}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
       <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>
@@ -276,7 +280,7 @@ export function CancelDialog({ order, onClose, onDone }) {
   const [busy, error, run] = useAction({ order, onDone, forget });
   const submit = () => run({ action: "cancel", body: note.trim() ? { note: note.trim() } : {} });
   return (
-    <FormDialog id="order-cancel-dialog" title={t("cancel_title")} submitLabel={t("cancel")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+    <FormDialog id="order-cancel-dialog" title={t("cancel_title")} submitLabel={t("cancel")} danger busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {/* MEH-4200: the site sends nothing about an order the business added. */}
       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("cancel_lead")}</p>}
       <Textarea label={t("cancel_note")} value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
@@ -300,6 +304,7 @@ export function NoShowDialog({ order, onClose, onDone }) {
       id="order-no-show-dialog"
       title={t("no_show_title")}
       submitLabel={t("no_show_confirm")}
+      danger
       busy={busy}
       error={error}
       onClose={onClose}

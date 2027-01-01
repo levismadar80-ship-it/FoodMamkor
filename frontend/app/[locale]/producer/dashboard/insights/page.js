@@ -89,7 +89,7 @@ export default function ProducerDashboardInsightsPage() {
   // never blocks the page, so it does not get the same error+retry treatment.
   // Read once per signed-in producer (an analytics retry does not re-read it).
   const profileRead = useKeyedRead(isProducer ? String(user.id) : null, () =>
-    api.get("/producers/me").then((r) => r.data).catch(() => null),
+    api.get("/producers/me").then((r) => r.data).catch(() => /* it only hides the pre-publish banner, never blocks the page (MEH-1777); lib/api.js reported a 5xx */ null),
   );
   const profile = profileRead.data;
   const profileSettled = !profileRead.loading;
@@ -239,7 +239,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
   const notYet = [];
   if (noAiAppearances(agent_appearances)) notYet.push("agent_appearances");
   if (noSearchTerms(search_terms)) notYet.push("search_terms");
-  if (!coverage_requests?.length) notYet.push("coverage_requests");
+  // MEH-1676: only while the button is on; with it off nothing can arrive there.
+  if (!coverage_requests?.length && profile?.coverage_cta_enabled === true) notYet.push("coverage_requests");
 
   return (
     <div className="space-y-8 mb-8">

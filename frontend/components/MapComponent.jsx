@@ -760,7 +760,7 @@ export default function MapComponent({
     return () => registerApi(null);
     // refreshMarkerIcon reads only refs; intentionally fire-once on
     // mount so we don't tear down + re-register the parent's API.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per parent registration, refreshMarkerIcon reads only refs
   }, [registerApi]);
 
   // Initialize the map once
@@ -1079,7 +1079,7 @@ export default function MapComponent({
     // fitBounds was centering on wherever the producers clustered (often
     // northern Israel when test data was sparse), making the map look
     // off-center on load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the markers are rebuilt on new businesses or the pickup toggle only; the helpers read refs
   }, [producers, showAllPickupPoints]);
 
   // MEH-1611: mirror the selected business onto the map.
@@ -1097,7 +1097,7 @@ export default function MapComponent({
     // applyFocus is redefined every render; depending on it would re-run
     // this effect on every render for
     // no benefit (its own equality check already makes a repeat call a no-op).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applyFocus is a new function each render and is a no-op on the same id
   }, [focusedProducerId]);
 
   return (

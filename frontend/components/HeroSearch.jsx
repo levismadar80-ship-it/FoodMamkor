@@ -38,6 +38,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
 import { useDismiss } from "@/lib/use-dismiss";
 import MarkedText from "@/components/ui/MarkedText";
+import { useSearchMiss } from "@/lib/use-search-miss";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -159,6 +160,7 @@ function readRecent() {
   try {
     return parseRecent(readRecentRaw());
   } catch {
+    // garbled list: no recent searches
     return [];
   }
 }
@@ -168,6 +170,7 @@ function recentStored(list) {
   try {
     return readRecentRaw() === JSON.stringify(list);
   } catch {
+    // cannot read: not stored
     return false;
   }
 }
@@ -179,6 +182,7 @@ function parseRecent(raw) {
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? arr.slice(0, MAX_RECENT) : [];
   } catch {
+    // garbled list: no recent searches
     return [];
   }
 }
@@ -333,6 +337,7 @@ export default function HeroSearch({
   const { isAutocomplete, searchFailed, foundNothing, corrected, queryRows } = listState({
     isOpen, typed: trimmed, asTyped, results, settled: !loading && resultsAreCurrent, hasRows: hasAutoResults,
   });
+  const notMissed = useSearchMiss(isOpen, foundNothing ? trimmed : null);
   const { data: catalogData } = useApi(foundNothing ? `/producers?limit=${NO_RESULTS_BUSINESSES}` : null);
   const suggestRows = useMemo(
     () => [
@@ -385,6 +390,7 @@ export default function HeroSearch({
 
   const submitRaw = (q = value.trim(), unscoped = false) => {
     if (!q) { onSearch?.(""); return; }
+    notMissed(q); // the list it opens counts this search itself
     const next = pushRecent(q);
     setRecentSearches(next);
     setValue(q);
@@ -573,7 +579,10 @@ export default function HeroSearch({
               <p className="mt-1 text-xs text-fg-muted max-md:text-sm">{t("no_results_hint")}</p>
               <Link
                 href={resultsHref(trimmed)}
-                {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
+                onNavigate={(event) => {
+                  notMissed(trimmed);
+                  if (onSearch) { event.preventDefault(); submitRaw(trimmed); }
+                }}
                 className="mt-2 inline-block text-xs font-medium text-primary hover:underline max-md:mt-0 max-md:inline-flex max-md:items-center max-md:min-h-touch max-md:text-sm"
               >
                 <MarkedText mark="next">{t("no_results_cta")}</MarkedText>

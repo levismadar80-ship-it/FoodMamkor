@@ -33,11 +33,31 @@ export function isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded =
   );
 }
 
+// Sapir 31/12 (ORTALIS, delivering to one town): under seven towns the list
+// sits open on the business page (DeliveryBlock AREA_PREVIEW_LIMIT is six),
+// and reading it is quicker than a field, «המיקום שלי» and a city chip. Towns,
+// not rows: one town on two days is one.
+export const CHECKER_FROM_TOWNS = 7;
+
+/**
+ * Does the business page mount the checker? The checker's own gates, and on
+ * a per-town list at least CHECKER_FROM_TOWNS towns. DeliveryBlock (mount,
+ * list fold, WhatsApp updates pill) reads this one rule. Under it, the page
+ * opens the checker on «העיר שלכם לא ברשימה?», so coverageCtaReachable keeps
+ * the checker's own gates.
+ * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[], areas?: Array<{ city?: string } | null> }} args
+ */
+export function isDeliveryCheckerOnPage({ offersDelivery, nationwide = false, excluded = [], areas = [] }) {
+  if (!isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded, areas })) return false;
+  if (nationwide) return true;
+  return new Set(areas.map((a) => a?.city).filter(Boolean)).size >= CHECKER_FROM_TOWNS;
+}
+
 /**
  * Can this producer's public page ever show CoverageRequestCta? The checker
  * must render (gates 1–3, fed the same producer fields DeliveryBlock passes at
  * ProducerSections.jsx:676-681), and the CTA needs a WhatsApp phone
- * (CoverageRequestCta.jsx:40-43). The opt-out flag is deliberately NOT part of
+ * (CoverageRequestCta.jsx:40-43). The owner's flag is deliberately NOT part of
  * this: it is what the owner's switch controls.
  */
 export function coverageCtaReachable(producer) {

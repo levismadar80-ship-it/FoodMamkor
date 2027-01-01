@@ -239,6 +239,13 @@ def assert_own_upload(user: Any, new: object, old: object = None) -> None:
         raise _not_hers()
 
 
+def assert_own_person_photo(user: Any, url: object, kind: str) -> None:
+    """403 unless `url` is None or a photo of this kind she uploaded to us: an
+    address of another site is refused too, unlike assert_own_new_images."""
+    if url is not None and not is_own_person_photo(user, url, kind):
+        raise _not_hers()
+
+
 def _as_list(value: object) -> list[object]:
     if value is None:
         return []

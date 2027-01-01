@@ -130,6 +130,7 @@ export function stashOrderAgain(producerId, items, reason = "again", repeat = fa
     sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now(), reason, ...(repeat ? { repeat } : {}), ...(gift ? { gift } : {}) }));
     return true;
   } catch {
+    // full quota: answers false, so the order form gets no lines to prefill
     return false;
   }
 }
@@ -164,6 +165,7 @@ export function takeOrderAgain(producerId) {
     else forgetGift();
     return { producerId, lines: stash.lines, at: stash.at, reason: stash.reason === "change" ? "change" : "again" };
   } catch {
+    // garbled or unreadable stash: a fresh order form
     return null;
   }
 }

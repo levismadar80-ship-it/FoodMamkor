@@ -81,6 +81,7 @@ async function firstList(path) {
     // Every row an object with an id: a malformed row must not break the server render.
     return Array.isArray(json) && json.every((x) => !!x && typeof x === "object" && "id" in x) ? json : null;
   } catch {
+    // serverFetch reported a failed read; a malformed body must not break the server render, the browser reads it after load
     return null;
   }
 }

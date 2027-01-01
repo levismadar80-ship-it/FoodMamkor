@@ -6,7 +6,7 @@ Purpose:   The core tables every other model module points at: City,
 Does NOT:  Hold the rest. Catalog, engagement, home products, events,
            analytics, admin ops, recipes and rescue each have their own
            module in this package (MEH-3269); every name they define is
-           re-exported at the bottom of this file, so
+           re-exported near the top of this file, so
            `from app.models.models import X` still works for all of them.
 """
 
@@ -37,6 +37,7 @@ from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
+from app.models.pending_email import PendingEmail
 from app.models.utc_datetime import CreatedAt, SiteLanguage, UpdatedAt, UtcDateTime
 from app.models.utc_datetime import false_flag
 from app.services.category_slug import _column_default as _category_slug_default
@@ -52,6 +53,108 @@ from app.models.producer_notifications import ProducerNotificationColumns
 # does. clock.py imports only app.config, so this adds no cycle.
 from app.utils.clock import israel_today, utc_now
 from app.models.retired_slug import RetiredSlug as RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
+
+# --- Re-exports (MEH-3269) -------------------------------------------------
+# The classes below live in sibling modules, one per area. They are imported
+# here for two reasons: every `from app.models.models import X`
+# keeps working, and importing this module still registers every table on
+# `Base.metadata` and every class for string-named relationships.
+from app.models.admin_ops import (
+    AdminAuditLog as AdminAuditLog,
+    AdminChecklistItem as AdminChecklistItem,
+    AlembicLineage as AlembicLineage,
+    CategoryRequest as CategoryRequest,
+    InboundMessage as InboundMessage,
+    KashrutBadgeRequest as KashrutBadgeRequest,
+    OutboundMessage as OutboundMessage,
+    OutreachLead as OutreachLead,
+    PhoneOtpToken as PhoneOtpToken,
+    UserPhoneOtpToken as UserPhoneOtpToken,
+    ProducerNameChangeRequest as ProducerNameChangeRequest,
+    ProducerReviewCheck as ProducerReviewCheck,
+)
+from app.models.analytics import (
+    AgentUsageDaily as AgentUsageDaily,
+    ContactClick as ContactClick,
+    ProducerAnalyticsDaily as ProducerAnalyticsDaily,
+    ProducerPageView as ProducerPageView,
+    ProducerWhatsAppClick as ProducerWhatsAppClick,
+)
+from app.models.catalog import (
+    DeliveryArea as DeliveryArea,
+    ProducerLocation as ProducerLocation,
+    ProducerOffer as ProducerOffer,
+    Product as Product,
+    ProductTag as ProductTag,  # MEH-4237
+    ProductVariant as ProductVariant,  # MEH-3617
+)
+from app.models.engagement import (
+    AlertLog as AlertLog,
+    ContactMessage as ContactMessage,
+    DeliveryWaitlistEntry as DeliveryWaitlistEntry,
+    Favorite as Favorite,
+    FavoriteAlert as FavoriteAlert,
+    NewsletterPastConsent as NewsletterPastConsent,
+    NewsletterSubscriber as NewsletterSubscriber,
+    ProducerReview as ProducerReview,
+    ReviewPhoto as ReviewPhoto,
+    Report as Report,
+    SAVED_ITEM_TYPES as SAVED_ITEM_TYPES,
+    SavedItem as SavedItem,
+    SearchQuery as SearchQuery,
+)
+from app.models.events import (
+    Event as Event,
+    Experience as Experience,
+    GroupBuy as GroupBuy,
+    GroupBuyCommit as GroupBuyCommit,
+    GroupBuyWaitlist as GroupBuyWaitlist,
+    REGISTRATION_METHODS as REGISTRATION_METHODS,
+    Registration as Registration,
+)
+from app.models.home_products import (
+    HomeProduct as HomeProduct,
+    HomeProductRating as HomeProductRating,
+    HomeProductWhatsAppClick as HomeProductWhatsAppClick,
+)
+from app.models.recipes import (
+    ProducerRecipe as ProducerRecipe,
+    producer_recipe_products as producer_recipe_products,
+)
+from app.models.rescue import (
+    RESCUE_MAX_QTY_PER_OFFER as RESCUE_MAX_QTY_PER_OFFER,
+    RESCUE_MAX_QTY_PER_ORDER as RESCUE_MAX_QTY_PER_ORDER,
+    RESCUE_OFFER_STATUSES as RESCUE_OFFER_STATUSES,
+    RESCUE_ORDER_STATUSES as RESCUE_ORDER_STATUSES,
+    RESCUE_REASONS as RESCUE_REASONS,
+    RESCUE_MAX_ITEMS_PER_POINT_DAY as RESCUE_MAX_ITEMS_PER_POINT_DAY,
+    RescueNoShowTombstone as RescueNoShowTombstone,
+    RescueOffer as RescueOffer,
+    RescueOrder as RescueOrder,
+    RescueReview as RescueReview,
+    RescueTypicalItems as RescueTypicalItems,
+)
+
+
+# MEH-3218: the on-site ordering tables live in their own module (this file was
+# on the file-size baseline then). Imported here so that everything importing
+# models.py — Alembic's env.py included — registers them on Base.metadata.
+# product_orders.py imports nothing from this file, so there is no cycle
+# (it sat at the end until MEH-4467 moved the block up, which E402 asked for).
+import app.models.product_orders
+import app.models.admin_passkeys  # noqa: F401  MEH-3305: an admin's passkeys and recovery codes
+import app.models.producer_staff  # noqa: F401  MEH-3526: staff who handle a business's orders
+import app.models.email_outbox  # noqa: F401  MEH-3535: the durable email queue
+import app.models.email_events  # noqa: F401  MEH-3839: Resend delivery events
+import app.models.share_links  # noqa: F401  MEH-3896: short preview / claim links
+import app.models.catalog_sync  # noqa: F401  MEH-4422: catalog-sync connections and runs
+import app.models.product_order_repeats  # noqa: F401  MEH-3933: a buyer's weekly repeat of an order
+import app.models.product_restock  # noqa: F401  MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests
+import app.models.product_order_notes  # noqa: F401  MEH-4038: a business's private note on a customer
+import app.models.product_order_payments  # noqa: F401  MEH-3962: a business's log of what a buyer paid on an order
+import app.models.oauth  # noqa: F401  owner MCP (oauth_grants)
+import app.models.holiday_campaigns
+import app.models.social_posts  # noqa: F401  MEH-3325: the queue of brand posts about new businesses
 
 
 class City(UpdatedAt, Base):
@@ -117,14 +220,11 @@ class Producer(ProducerNotificationColumns, Base):
     # (default: whatsapp). `contact_email` is the producer's business
     # email — distinct from the owner user's login email.
     primary_contact_method = Column(String(20), default="whatsapp")
-    # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA
-    # (MEH-1675). server_default=true, NOT a Python-side default: existing
-    # rows are backfilled by the DDL, and a writer that bypasses the ORM
-    # still gets true. No toggle UI ships with this column -- that is
-    # MEH-1676; the column lands now so the opt-out does not cost a second
-    # schema change later.
+    # MEH-1676: the «לשאול בוואטסאפ» button for a visitor outside the delivery
+    # area. Off until the owner turns it on (Sapir 31/12/2026); it was on for
+    # everyone from MEH-1677 until then.
     coverage_cta_enabled = Column(
-        Boolean, nullable=False, server_default=text("true"), default=True
+        Boolean, nullable=False, server_default=text("false"), default=False
     )
     contact_email = Column(String(200), nullable=True)
     # MEH-296: extra contact channels, checked in schemas.ProducerUpdate; no enum.
@@ -1100,7 +1200,7 @@ class Producer(ProducerNotificationColumns, Base):
     )
 
 
-class User(SiteLanguage, UpdatedAt, Base):
+class User(PendingEmail, SiteLanguage, UpdatedAt, Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -1392,108 +1492,3 @@ class ProducerCategory(CreatedAt, UpdatedAt, Base):
     # server_default text("'0'") mirrors the migration ADD so `alembic check`
     # sees no model↔schema drift.
     position = Column(Integer, nullable=False, server_default=text("'0'"))
-
-
-# --- Re-exports (MEH-3269) -------------------------------------------------
-# The classes below live in sibling modules, one per area. They are imported
-# here, at the bottom, for two reasons: every `from app.models.models import X`
-# keeps working, and importing this module still registers every table on
-# `Base.metadata` and every class for string-named relationships.
-from app.models.admin_ops import (  # noqa: E402
-    AdminAuditLog as AdminAuditLog,
-    AdminChecklistItem as AdminChecklistItem,
-    AlembicLineage as AlembicLineage,
-    CategoryRequest as CategoryRequest,
-    InboundMessage as InboundMessage,
-    KashrutBadgeRequest as KashrutBadgeRequest,
-    OutboundMessage as OutboundMessage,
-    OutreachLead as OutreachLead,
-    PhoneOtpToken as PhoneOtpToken,
-    UserPhoneOtpToken as UserPhoneOtpToken,
-    ProducerNameChangeRequest as ProducerNameChangeRequest,
-    ProducerReviewCheck as ProducerReviewCheck,
-)
-from app.models.analytics import (  # noqa: E402
-    AgentUsageDaily as AgentUsageDaily,
-    ContactClick as ContactClick,
-    ProducerAnalyticsDaily as ProducerAnalyticsDaily,
-    ProducerPageView as ProducerPageView,
-    ProducerWhatsAppClick as ProducerWhatsAppClick,
-)
-from app.models.catalog import (  # noqa: E402
-    DeliveryArea as DeliveryArea,
-    ProducerLocation as ProducerLocation,
-    ProducerOffer as ProducerOffer,
-    Product as Product,
-    ProductTag as ProductTag,  # MEH-4237
-    ProductVariant as ProductVariant,  # MEH-3617
-)
-from app.models.engagement import (  # noqa: E402
-    AlertLog as AlertLog,
-    ContactMessage as ContactMessage,
-    DeliveryWaitlistEntry as DeliveryWaitlistEntry,
-    Favorite as Favorite,
-    FavoriteAlert as FavoriteAlert,
-    NewsletterPastConsent as NewsletterPastConsent,
-    NewsletterSubscriber as NewsletterSubscriber,
-    ProducerReview as ProducerReview,
-    ReviewPhoto as ReviewPhoto,
-    Report as Report,
-    SAVED_ITEM_TYPES as SAVED_ITEM_TYPES,
-    SavedItem as SavedItem,
-    SearchQuery as SearchQuery,
-)
-from app.models.events import (  # noqa: E402
-    Event as Event,
-    Experience as Experience,
-    GroupBuy as GroupBuy,
-    GroupBuyCommit as GroupBuyCommit,
-    GroupBuyWaitlist as GroupBuyWaitlist,
-    REGISTRATION_METHODS as REGISTRATION_METHODS,
-    Registration as Registration,
-)
-from app.models.home_products import (  # noqa: E402
-    HomeProduct as HomeProduct,
-    HomeProductRating as HomeProductRating,
-    HomeProductWhatsAppClick as HomeProductWhatsAppClick,
-)
-from app.models.recipes import (  # noqa: E402
-    ProducerRecipe as ProducerRecipe,
-    producer_recipe_products as producer_recipe_products,
-)
-from app.models.rescue import (  # noqa: E402
-    RESCUE_MAX_QTY_PER_OFFER as RESCUE_MAX_QTY_PER_OFFER,
-    RESCUE_MAX_QTY_PER_ORDER as RESCUE_MAX_QTY_PER_ORDER,
-    RESCUE_OFFER_STATUSES as RESCUE_OFFER_STATUSES,
-    RESCUE_ORDER_STATUSES as RESCUE_ORDER_STATUSES,
-    RESCUE_REASONS as RESCUE_REASONS,
-    RESCUE_MAX_ITEMS_PER_POINT_DAY as RESCUE_MAX_ITEMS_PER_POINT_DAY,
-    RescueNoShowTombstone as RescueNoShowTombstone,
-    RescueOffer as RescueOffer,
-    RescueOrder as RescueOrder,
-    RescueReview as RescueReview,
-    RescueTypicalItems as RescueTypicalItems,
-)
-
-
-# MEH-3218: the on-site ordering tables live in their own module (this file was
-# on the file-size baseline then). Imported here, at the end, so that everything
-# importing models.py — Alembic's env.py included — registers them on
-# Base.metadata. It sits at the end only to keep the model definitions above
-# free of a mid-file import; product_orders.py imports nothing from this file,
-# so there is no cycle either way.
-import app.models.product_orders  # noqa: E402,F401
-
-import app.models.admin_passkeys  # noqa: E402,F401  MEH-3305: an admin's passkeys and recovery codes
-import app.models.producer_staff  # noqa: E402,F401  MEH-3526: staff who handle a business's orders
-import app.models.email_outbox  # noqa: E402,F401  MEH-3535: the durable email queue
-import app.models.email_events  # noqa: E402,F401  MEH-3839: Resend delivery events
-import app.models.share_links  # noqa: E402,F401  MEH-3896: short preview / claim links
-import app.models.catalog_sync  # noqa: E402,F401  MEH-4422: catalog-sync connections and runs
-import app.models.product_order_repeats  # noqa: E402,F401  MEH-3933: a buyer's weekly repeat of an order
-import app.models.product_restock  # noqa: E402,F401  MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests
-import app.models.product_order_notes  # noqa: E402,F401  MEH-4038: a business's private note on a customer
-import app.models.product_order_payments  # noqa: E402,F401  MEH-3962: a business's log of what a buyer paid on an order
-import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
-import app.models.holiday_campaigns  # noqa: E402,F401
-import app.models.social_posts  # noqa: E402,F401  MEH-3325: the queue of brand posts about new businesses

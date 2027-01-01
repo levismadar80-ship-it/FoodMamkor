@@ -58,7 +58,6 @@ import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -108,6 +107,7 @@ function looksLikeSite(url) {
   try {
     return /[^.]\.[^.]{2,}$/.test(new URL(url).hostname);
   } catch {
+    // not a URL: not a site
     return false;
   }
 }
@@ -284,8 +284,7 @@ export default function RecommendClient() {
           {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
               the visitor's own name field sets autoComplete="name" and wins. */}
           <AutofillScope>
-          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} noValidate data-testid="recommend-form" data-chat-hide="">
-            <RequiredNote className="mb-3" />
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("business_suggestion")} onChange={() => startHumanCheck("business_suggestion")} noValidate data-testid="recommend-form" data-chat-hide="">
             <Input
               id="recommend-name"
               label={t("field_name_label")}

@@ -19,6 +19,7 @@ import HomeFeaturedProducts from "./HomeFeaturedProducts";
 import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { hyphenBeforeLatin } from "@/lib/latin-prefix";
 import DotFacts from "@/components/ui/DotFacts";
 
 /**
@@ -92,7 +93,7 @@ export const FAVORITES_STRIP_MAX = 10;
 const FAVORITES_PLACEHOLDER_CARDS = 3;
 // Key + value must match STRIP_HINT_KEY in lib/favorites-cache.js (tested).
 const FAVORITES_PREPAINT_SCRIPT =
-  '(function(s){try{if(localStorage.getItem("token")&&localStorage.getItem("fav_strip_hint")==="1")s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)';
+  '(function(s){try{if(localStorage.getItem("token")&&localStorage.getItem("fav_strip_hint")==="1")s.hidden=false}catch(e){/*storage refused: the strip shows after load*/}})(document.currentScript.previousElementSibling)';
 
 
 export function HomeFavoritesStrip({ items, reserve = false }) {
@@ -288,7 +289,7 @@ export function HomeFeaturedProducer({ featured }) {
                     newTab
                     className="inline-flex items-center min-h-touch text-primary underline underline-offset-4 hover:text-primary-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    {t("cta_write", { name: featured.name })}
+                    {hyphenBeforeLatin(t("cta_write", { name: featured.name }))}
                   </ExternalLink>
                 )}
               </div>

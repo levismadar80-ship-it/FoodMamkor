@@ -176,8 +176,8 @@ def _turn_on(
 def _shown_badges(db: Session, producer: Producer) -> list[str]:
     """Every badge the business's documents earn it today, kashrut and other."""
     until = producer.kashrut_expires_at
-    valid = until is None or as_utc(until) >= as_utc(utc_now())  # type: ignore[arg-type]
-    kashrut = [str(c) for c in producer.kashrut_badges or []] if valid else []  # type: ignore[union-attr]
+    valid = until is None or as_utc(until) >= as_utc(utc_now())  # type: ignore[arg-type]  # `until is None or` comes first, so as_utc gets a datetime; mypy cannot narrow a Column[datetime]
+    kashrut = [str(c) for c in producer.kashrut_badges or []] if valid else []  # type: ignore[union-attr]  # `or []` covers a NULL array; mypy sees Column[list[str]] and not the list it holds
     return kashrut + shown_certificates(db, producer.id)
 
 
@@ -222,7 +222,7 @@ def _tell_owner_approved(
         mail = certificate_approved(
             str(producer.name),
             code,
-            req.expires_on,  # type: ignore[arg-type]
+            req.expires_on,  # type: ignore[arg-type]  # set just above from KashrutApproveIn.expires_on, a required date; mypy sees Column[date]
             path if shown else None,
         )
         mail_owner_after(db, background_tasks, producer, mail)
@@ -232,7 +232,7 @@ def _tell_owner_approved(
         mail = supervisor_approved(
             str(producer.name),
             _body_name(req),
-            req.expires_on,  # type: ignore[arg-type]
+            req.expires_on,  # type: ignore[arg-type]  # set just above from KashrutApproveIn.expires_on, a required date; mypy sees Column[date]
             path if page and is_live_owner_row(producer) else None,
             no_rabbinate=bool(page) and not page["kosher_shown"],
         )

@@ -18,6 +18,9 @@ from conftest import auth_header
 from test_meh2763_registrations import _event, _experience, _owner, _signup
 
 
+pytestmark = pytest.mark.usefixtures("noon_in_israel")
+
+
 @pytest.fixture(autouse=True)
 def _no_emails(monkeypatch):
     from _queued_mail import route_queued_mail_to_senders

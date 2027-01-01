@@ -55,6 +55,7 @@ function legacyCopy(text) {
   try {
     return document.execCommand("copy") === true;
   } catch {
+    // the old copy command is refused too: copyText answers false and the button reports it
     return false;
   } finally {
     document.body.removeChild(ta);

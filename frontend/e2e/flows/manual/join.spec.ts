@@ -15,8 +15,8 @@ import { pricingCopyValues } from "../../../lib/pricing";
  *           CONVERT-PW, destructive = no).
  * Touches:  static SSG routes only (`/join`, `/about/for-businesses`,
  *           `/en/about/for-businesses`) — no API writes, no auth. Item 6
- *           navigates into `/register/producer` and stops at the pre-flight
- *           screen; nothing is submitted.
+ *           navigates into `/register/producer` and stops at the first
+ *           frame; nothing is submitted.
  * Locators: `getByTestId` only (docs/E2E-LOCATORS.md). /join already shipped
  *           `join-cta` / `join-how` / `join-prepare` / `join-card` /
  *           `join-testimonial` / `join-faq`; this chunk adds three
@@ -289,13 +289,14 @@ test.describe("manual › /join (MEH-995)", () => {
     expect(await computedDirection(showcase)).toBe("ltr");
   });
 
-  // MT:MEH-995:6 — clicking "פותחים חנות" lands on /register/producer (MEH-3656: straight on frame 01).
-  test("CTA → wizard: the join CTA lands on /register/producer's first frame", async ({ page }) => {
+  // MT:MEH-995:6 — clicking "פותחים חנות" lands on /register/producer (MEH-4590: on the list of ways, one tap from frame 01).
+  test("CTA → wizard: the join CTA lands on the list of ways, and «אמלא בעצמי» opens the first frame", async ({ page }) => {
     await gotoJoin(page);
     await scope(page).getByTestId("join-cta").click();
     await page.waitForURL(/\/register\/producer(?:[/?#]|$)/);
     // The frame itself is covered by RegisterProducerClient-01/-02.test.jsx;
     // here it is only the landing marker — proof the navigation reached the wizard.
+    await scope(page).getByTestId("import-way-self").click(FIRST_PAINT);
     await expect(scope(page).getByTestId("register-frame-account")).toBeVisible(FIRST_PAINT);
   });
 

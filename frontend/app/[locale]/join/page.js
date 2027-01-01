@@ -139,7 +139,7 @@ export default async function JoinPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
-  // The existing «כבר רשומים? התחברו» of the add-an-event dialog, one key for both.
+  // The existing «כבר רשומים? היכנסו» of the add-an-event dialog, one key for both.
   const tGate = await getTranslations({ locale, namespace: "events.list.host_gate" });
   const faqQ = (key) => t(`faq.q_${key}`);
   const pricingValues = await pricingCopyValuesToday();
@@ -187,7 +187,7 @@ export default async function JoinPage({ params }) {
             className="-ms-2 mt-1 flex w-fit min-h-touch items-center justify-center gap-1 sm:mx-auto rounded-md px-2 text-sm font-semibold text-primary focus-ring"
           >
             <span>{t("import_link")}</span>
-            <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ArrowRight data-testid="join-hero-import-arrow" size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
           <OwnerLoginLink>{tGate("login")}</OwnerLoginLink>

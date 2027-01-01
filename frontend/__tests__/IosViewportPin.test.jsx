@@ -5,7 +5,7 @@
  * function and the component is driven with a stubbed visualViewport.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, cleanup, act } from "@testing-library/react";
+import { render, act } from "@testing-library/react";
 import IosViewportPin, {
   SETTLE_MS,
   computeViewportShift,
@@ -78,7 +78,6 @@ describe("isIosWebKit / isTextEntry", () => {
 describe("IosViewportPin component", () => {
   const originalVV = Object.getOwnPropertyDescriptor(window, "visualViewport");
   afterEach(() => {
-    cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
     if (originalVV) Object.defineProperty(window, "visualViewport", originalVV);

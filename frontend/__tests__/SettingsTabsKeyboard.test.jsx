@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import SettingsPage from "@/app/[locale]/settings/page";
 
 // MEH-2199 chunk 3 — /settings declares role="tablist" + role="tab" +
@@ -74,7 +74,6 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/he/settings");
 });
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 

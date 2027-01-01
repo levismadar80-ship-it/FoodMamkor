@@ -85,6 +85,8 @@ _SHARED_HOSTS = frozenset(
         "vm.tiktok.com",
         "m.facebook.com",
         "wolt.com",
+        "10bis.co.il",
+        "mishloha.co.il",
     }
 )
 # An ordering or link platform where the business is the FIRST PATH SEGMENT

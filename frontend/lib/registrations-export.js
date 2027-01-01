@@ -32,16 +32,17 @@ export function phoneText(raw) {
   return `${MARKET.phone.trunkPrefix}${national.slice(0, -SUBSCRIBER_DIGITS)}-${national.slice(-SUBSCRIBER_DIGITS)}`;
 }
 
-/** @typedef {{ name: string, phone: string, email: string, status: string, party_size?: number, session_date?: string | null, session_time?: string | null }} Registration */
+/** @typedef {{ name: string, phone: string, email: string, status: string, party_size?: number, session_date?: string | null, session_time?: string | null, note?: string | null }} Registration */
 
 /**
  * @param {Registration[]} rows  in the order of the list on screen
- * @param {{ headers: { date: string, time: string, name: string, phone: string, email: string, people: string, status: string }, statusText: (status: string) => string }} words
+ * @param {{ headers: { date: string, time: string, name: string, phone: string, email: string, people: string, status: string, note: string }, statusText: (status: string) => string }} words
  */
 export function registrationsCsv(rows, { headers, statusText }) {
   const dated = rows.some((r) => r.session_date);
+  const noted = rows.some((r) => r.note); // MEH-4467: no empty column
   const lines = [
-    [...(dated ? [headers.date, headers.time] : []), headers.name, headers.phone, headers.email, headers.people, headers.status],
+    [...(dated ? [headers.date, headers.time] : []), headers.name, headers.phone, headers.email, headers.people, headers.status, ...(noted ? [headers.note] : [])],
     ...rows.map((r) => [
       // YYYY-MM-DD: every spreadsheet reads it as the same day, and it sorts.
       ...(dated ? [r.session_date ?? "", r.session_time?.slice(0, 5) ?? ""] : []),
@@ -50,6 +51,7 @@ export function registrationsCsv(rows, { headers, statusText }) {
       r.email,
       r.party_size ?? 1,
       statusText(r.status),
+      ...(noted ? [r.note ?? ""] : []),
     ]),
   ];
   return BOM + lines.map((cells) => cells.map(csvCell).join(",")).join("\r\n");

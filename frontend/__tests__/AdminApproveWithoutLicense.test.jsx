@@ -33,7 +33,7 @@ const BASE_ROW = {
 const LICENSE_PENDING_ROW = { ...BASE_ROW, license_pending: true };
 
 const LABEL = "אשרי בלי רישיון";
-const MENU = "פעולות נוספות";
+const MENU = /^פעולות נוספות: /;
 
 const apiMock = vi.hoisted(() => ({
   get: vi.fn(),

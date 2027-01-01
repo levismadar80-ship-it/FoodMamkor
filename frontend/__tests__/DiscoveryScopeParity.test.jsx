@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { discoveryApiScope, discoveryListHref, producersToMapQuery, readDiscoveryScope, readHomeSearchScope, scopedHomeSearchHref } from "@/lib/filter-url";
+import { mapApiScope, readMapScope } from "@/lib/map-scope";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
+import { regionCities } from "@/lib/region-pages";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
 
 const get = vi.hoisted(() => vi.fn());
@@ -12,7 +14,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 const scope = { city: "חיפה", intent: "delivery", days: ["שישי", "חמישי"], text: "לחם מחמצת", categoryIds: ["7"], orderDate: "" };
 const apiScope = { delivery_city: "חיפה", delivery_days: ["שישי", "חמישי"], q: "לחם מחמצת", category: ["7"] };
 const mapQuery = () => producersToMapQuery({ scope, chips: { site_orders: true } });
-const mapScope = (qs) => readDiscoveryScope(new URLSearchParams(qs), { nearby: true });
+const mapScope = (qs) => readMapScope(new URLSearchParams(qs));
 function renderMap(loadProducers) {
   return renderHook(() => useMapFilters({
     allProducers: [], categories: [], loadProducers, userCity: "חיפה",
@@ -30,7 +32,7 @@ beforeEach(() => {
 describe("one committed search in list and map", () => {
   it("round-trips delivery scope and exact category ids without including sensitive or viewport state", () => {
     const qs = producersToMapQuery({ scope: { ...scope, lat: 32, lng: 34, address: "not for URL" }, categoryKeys: ["bread"], chips: { site_orders: true } });
-    expect(discoveryApiScope(mapScope(qs))).toEqual(apiScope);
+    expect(mapApiScope(mapScope(qs))).toEqual(apiScope);
     const list = new URL(discoveryListHref(mapScope(qs), { site_orders: true }), "https://fixture.invalid");
     expect(discoveryApiScope(readDiscoveryScope(list.searchParams))).toEqual(apiScope);
     expect(list.searchParams.get("site_orders")).toBe("1");
@@ -39,16 +41,16 @@ describe("one committed search in list and map", () => {
 
   it("keeps the general map's geographic city distinct and ignores unsupported days/invalid dates", () => {
     const q = new URLSearchParams({ city: "חיפה", delivery_days: "שישי", order_date: "2026-02-30" });
-    expect(discoveryApiScope(mapScope(q))).toEqual({ near_city: "חיפה" });
+    expect(mapApiScope(mapScope(q))).toEqual({ near_city: "חיפה" });
     q.set("city_intent", "delivery");
-    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", delivery_days: ["שישי"] });
+    expect(mapApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", delivery_days: ["שישי"] });
     q.set("order_date", "2026-12-25");
     // An old ?order_date= link still opens; the date is sent under its one name.
-    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-25" });
+    expect(mapApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-25" });
     q.set("available_on", "2026-12-01"); // past: no date, so an old day in the link filters again
-    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", delivery_days: ["שישי"] });
+    expect(mapApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", delivery_days: ["שישי"] });
     q.set("available_on", "2026-12-26");
-    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-26" });
+    expect(mapApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-26" });
   });
 
   it("carries existing categories and attribute chips when starting a keyword search at home", () => {
@@ -94,4 +96,41 @@ it("carries the selected pickup town from Home search to the list and map withou
   expect(discoveryApiScope(readDiscoveryScope(link.searchParams))).toEqual({ near_city: "חיפה", q: "לחם" });
   expect(mapScope(producersToMapQuery({ scope: home, chips: home.chips }))).toMatchObject({ city: "חיפה", intent: "nearby" });
   expect(readDiscoveryScope(new URLSearchParams("city=חיפה&delivery=1"))).toMatchObject({ intent: "delivery" });
+});
+
+// MEH-4467: a region page opens the map on its own region.
+describe("a region in the map's link", () => {
+  const north = regionCities("north");
+
+  it("is read on the map only, a known region only, and a city wins over it", () => {
+    expect(mapApiScope(mapScope("region=north&category=7"))).toEqual({ cities: north, category: ["7"] });
+    expect(mapApiScope(mapScope("region=nowhere"))).toEqual({});
+    expect(mapApiScope(mapScope("region=north&city=חיפה"))).toEqual({ near_city: "חיפה" });
+    expect(discoveryApiScope(readDiscoveryScope(new URLSearchParams("region=north")))).toEqual({});
+    expect(discoveryListHref(mapScope("region=north&category=7"))).toBe("/producers?category=7");
+  });
+
+  it("is kept in the address, survives a filter, and goes when a city is picked", () => {
+    window.history.replaceState(null, "", "/map?region=north");
+    const load = vi.fn();
+    const { result } = renderMap(load);
+    expect(result.current.hasActiveFilters).toBe(true);
+    expect(window.location.search).toBe("?region=north");
+    act(() => result.current.onToggleChipClick("site_orders"));
+    expect(load.mock.lastCall[0]).toEqual({ cities: north, site_orders: true });
+    act(() => result.current.handleCityFilter("חיפה"));
+    expect(load.mock.lastCall[0]).toEqual({ near_city: "חיפה", site_orders: true });
+    expect(new URLSearchParams(window.location.search).has("region")).toBe(false);
+    act(() => result.current.handleCityFilter(""));
+    expect(load.mock.lastCall[0]).toEqual({ site_orders: true });
+  });
+
+  it("is removed by its own chip", () => {
+    window.history.replaceState(null, "", "/map?region=north");
+    const load = vi.fn();
+    const { result } = renderMap(load);
+    act(() => result.current.updateDiscovery({ region: "" }));
+    expect(load.mock.lastCall[0]).toEqual({});
+    expect(window.location.search).toBe("");
+  });
 });

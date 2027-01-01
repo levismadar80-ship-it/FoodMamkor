@@ -24,7 +24,6 @@ duplicate	16	נשמר
 duplicate	16	שמירה
 duplicate	17	טלפון
 duplicate	17	סגירה
-duplicate	19	מייל
 duplicate	2	(חובה)
 duplicate	2	7 הימים האחרונים
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
@@ -61,7 +60,6 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
-duplicate	2	בדקי
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -144,7 +142,6 @@ duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו שוב.
 duplicate	2	התג הוסר
-duplicate	2	התחברו
 duplicate	2	התקשרו
 duplicate	2	זכרון יעקב
 duplicate	2	זמינות ב׳–ה׳ ⁦9:00–17:00⁩
@@ -152,7 +149,7 @@ duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
 duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומיים
 duplicate	2	חזרה לאתר
-duplicate	2	חזרה להתחברות
+duplicate	2	חזרה לכניסה
 duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
@@ -188,6 +185,9 @@ duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
+duplicate	2	כל האירועים
+duplicate	2	כל החוויות
+duplicate	2	כל המוצרים
 duplicate	2	כלים
 duplicate	2	כמה זה עולה?
 duplicate	2	כמה מוצרים יחד, כמו שהלקוחות מקבלים
@@ -247,7 +247,7 @@ duplicate	2	מה חדש במהמקור
 duplicate	2	מה כדאי להכין
 duplicate	2	מה להציג
 duplicate	2	מה מחכה לטיפול
-duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה, גם של בינה מלאכותית (Anthropic).
+duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, ונבדק גם בבינה מלאכותית (Anthropic).
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה
 duplicate	2	מוחקים…
@@ -301,6 +301,7 @@ duplicate	2	נרות וארומה
 duplicate	2	נשלח
 duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
+duplicate	2	נשלחו
 duplicate	2	סבונים טבעיים
 duplicate	2	סה״כ
 duplicate	2	סה״כ: {total} ₪
@@ -334,6 +335,7 @@ duplicate	2	פחות מ-10 ביקורות, אז השורה לא תוצג
 duplicate	2	פייבוקס
 duplicate	2	פייסבוק (קישור)
 duplicate	2	פירות
+duplicate	2	פניות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות
@@ -386,6 +388,7 @@ duplicate	2	שליחה
 duplicate	2	שליחה בוואטסאפ
 duplicate	2	שליחה חוזרת
 duplicate	2	שליחה לבדיקה
+duplicate	2	שליחת הבקשה
 duplicate	2	שליחת הדיווח
 duplicate	2	שליחת הפנייה
 duplicate	2	שליחת קוד חדש
@@ -415,8 +418,9 @@ duplicate	2	תקין
 duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	20	בשמירה…
+duplicate	20	מייל
 duplicate	21	בטעינה…
-duplicate	27	ביטול
+duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
@@ -433,6 +437,7 @@ duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
 duplicate	3	הוספה
 duplicate	3	הושלמה
+duplicate	3	היכנסו
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
 duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
@@ -536,7 +541,6 @@ duplicate	4	טבעוני
 duplicate	4	טופס הזמנות
 duplicate	4	טעימות
 duplicate	4	כותרת
-duplicate	4	כניסה
 duplicate	4	כניסה חופשית
 duplicate	4	כשרות
 duplicate	4	כתבו לנו
@@ -553,7 +557,6 @@ duplicate	4	משלוחים
 duplicate	4	מתי?
 duplicate	4	מתכונים
 duplicate	4	נדחתה
-duplicate	4	ניקוי הסינון
 duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	פתוח להזמנות
@@ -571,6 +574,7 @@ duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
 duplicate	5	חזרה לכלים
+duplicate	5	כניסה
 duplicate	5	לא הצלחנו לטעון את הרשימה.
 duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה

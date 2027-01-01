@@ -166,7 +166,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               <span className="text-sm">{t("image_error")}</span>
             </div>
           ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
+            /* eslint-disable-next-line @next/next/no-img-element -- Cloudinary sizes each photo to LIGHTBOX_MAX_WIDTH; next/image would resize it a second time */
             <img
               key={index}
               src={optimizeCloudinary(images[index], {
@@ -225,7 +225,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
                 alone only because its "1/5" has no spaces, so UBA rule W4 folds
                 the slash into a single number run. */}
             {/* eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom */}
-            <div dir="ltr" data-testid="lightbox-counter" className="absolute bottom-6 left-1/2 -translate-x-1/2 text-white/80 text-sm tabular-nums numeric select-none">
+            <div dir="ltr" data-testid="lightbox-counter" className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-surface-card px-3 py-1 text-text text-sm tabular-nums numeric select-none">
               {index + 1} / {images.length}
             </div>
           </>

@@ -202,7 +202,7 @@ def test_the_items_and_the_sum_are_drawn_as_a_card(db, mail, status):
         assert wanted in cells
     assert cells[cells.index("Delivery fee") + 1] == "₪15"
     assert cells[cells.index("To pay") + 1] == "₪71"
-    assert f"font-weight:bold;font-size:15px;color:{TEXT};text-align:left" in html
+    assert f"font-weight:bold;font-size:16px;color:{TEXT};text-align:left" in html
 
 
 def test_towns_are_shown_by_their_english_name(db, mail):

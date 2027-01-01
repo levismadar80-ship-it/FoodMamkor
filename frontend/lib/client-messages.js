@@ -298,12 +298,12 @@ export const ROUTE_NAMESPACES = {
     "sweep_tail",
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
-  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
+  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report", "rescue", "settings"],
   "favorites": ["badges", "choice_disclosure", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
+  "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "order_status", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "long_wait", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
@@ -466,8 +466,7 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
-  // required_note: the line at the top of any form with a red star (RequiredNote).
-  common: ["aria.close", "breadcrumb", "optional_suffix", "required_note", "skeleton"],
+  common: ["aria.close", "breadcrumb", "optional_suffix", "signup_note", "skeleton"],
   // MEH-4785: what a guest's heart says (lib/use-guest-heart.js); it sits on
   // every business card, so on almost every page. ~1 KB of raw JSON.
   favorites: ["button", "guest"],
@@ -607,6 +606,10 @@ export const ROUTE_KEEPS = {
     group_buys: ["delivery"],
     map: ["applied", "chip_scroll", "client", "errors", "filter", "producer_card"],
   },
+  // MEH-4467: the note a member wrote, in the order page's words (GroupBuyMemberPanel).
+  "group-buys/[id]": { order_status: ["my_note"] },
+  // MEH-4467: the allergens block (AllergenSection) and the allergen names.
+  "experiences/[id]": { rescue: ["section"], settings: ["products"] },
 };
 
 /** @param {string} route @param {Record<string, any>} picked */

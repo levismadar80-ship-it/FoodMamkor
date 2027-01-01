@@ -40,6 +40,7 @@ async function getGroupBuyProducer(producerId) {
   try {
     return await fetchSsrEntity({ path: "/producers", id: producerId, route: ROUTE, noun: "producer", schema: GroupBuyProducerDeliverySchema });
   } catch {
+    // the business box is left out; fetchSsrEntity's read reported its own failure through serverFetch
     return null;
   }
 }

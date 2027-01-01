@@ -192,6 +192,7 @@ export default function AdminAiVisibilityPage() {
           size="sm"
           busy={busy} disabled={!slugs.trim()}
           onClick={start}
+          className="w-full sm:w-auto"
         >
           {t("start")}
         </Button>

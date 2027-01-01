@@ -177,7 +177,7 @@ export default function ProducerStrip({
                     )}
                   </BusinessCardPhoto>
                   <div className="p-2.5">
-                    <p className={`${STRIP_CARD_NAME} text-text`}><bdi>{p.name}</bdi></p>
+                    <p className={`${STRIP_CARD_NAME} text-text`} data-testid="strip-card-name"><bdi>{p.name}</bdi></p>
                     <p data-card-place="" className={`${STRIP_CARD_CITY} text-fg-muted`}>{cityLabel(p.city)}</p>
                   </div>
                 </BusinessLink>

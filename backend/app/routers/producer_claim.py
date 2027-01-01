@@ -55,6 +55,7 @@ from app.auth import (
     PRODUCER_CLAIM_TTL_DAYS,
     decode_lapsed_producer_claim_token,
     decode_producer_claim_token,
+    get_current_user_optional,
     require_admin,
     require_verified_email,
 )
@@ -92,15 +93,18 @@ from app.services.auth_notifications import (
 from app.services.claim_phone_code import (  # MEH-4370
     CODES_PER_DAY,
     PHONE_CODE_DAILY_CAP,
+    PHONE_CODE_WRONG,
     codes_sent_today,
     issue_claim_code,
     phone_hint,
     spend_claim_code,
 )
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.services import billing_track  # MEH-3180
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.owner_products import clear_featured, product_count
+from app.services import request_inbox
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_risk import score_producer
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -112,6 +116,11 @@ from app.services.share_links import (
 )
 from app.services.social_consent import consent_if_ticked
 from app.services.staff_membership import end_staff_membership
+from app.services.user_phone_verify import (
+    account_phone_verified,
+    keep_proved_phone,
+)
+from app.utils.phone import canonical_il_msisdn
 
 logger = structlog.get_logger(__name__)
 
@@ -321,9 +330,11 @@ def _readable_target(
 def preview_claim(
     request: Request,
     body: ProducerClaimPreviewRequest,
+    viewer: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> ProducerClaimPreviewOut:
     producer, via_preview = _readable_target(db, body.token)
+    asks_code = via_preview and not _holds_business_phone(viewer, producer)
     return ProducerClaimPreviewOut(
         name=producer.name,
         city=producer.city,
@@ -336,16 +347,14 @@ def preview_claim(
         # MEH-3947: `_claim_link_usable` lets an approved page through only
         # after publish-with-consent; it stays live after the claim.
         is_live=producer.status == "approved",
-        # MEH-4370: a preview code claims only with the WhatsApp code.
-        phone_code_required=via_preview,
-        phone_hint=phone_hint(str(producer.phone or "")) if via_preview else None,
+        # MEH-4370: a preview code claims only with the WhatsApp code, or by
+        # an account that already proved this number.
+        phone_code_required=asks_code,
+        phone_hint=phone_hint(str(producer.phone or "")) if asks_code else None,
     )
 
 
 # MEH-4370: codes + the he.json words (error.api.<code>, MEH-1943).
-_PHONE_CODE_WRONG = api_error_detail(
-    "claim_phone_code_wrong", "קוד שגוי או שפג תוקפו. נסו שוב."
-)
 _PHONE_CODE_NEEDED = api_error_detail(
     "claim_phone_code_needed", "הזינו את הקוד שקיבלתם בוואטסאפ."
 )
@@ -355,19 +364,31 @@ _NO_PHONE = api_error_detail(
 )
 
 
+def _holds_business_phone(user: User | None, producer: Producer) -> bool:
+    """The account's own verified phone is the draft's phone (MEH-4467, Sapir
+    30/12/2026): the same proof the code gives, so no second code."""
+    return account_phone_verified(user, canonical_il_msisdn(str(producer.phone)))
+
+
 def _require_phone_code(
-    db: Session, producer: Producer, code: str | None, *, via_preview: bool
+    db: Session, producer: Producer, user: User, code: str | None, *, via_preview: bool
 ) -> None:
     """MEH-4370: a /v/ preview code claims only with the WhatsApp code sent to
-    the draft's phone; a /c/ link needs none. On success the phone is marked
-    verified, since the code proved it."""
+    the draft's phone, or by an account that already proved that number; a
+    /c/ link needs none. On success the phone is marked
+    verified, since the code proved it, on the business and on the account
+    of the person who typed it (MEH-4467)."""
     if not via_preview:
+        return
+    if _holds_business_phone(user, producer):
+        producer.phone_verified = True  # type: ignore[assignment]  # phone_verified is a Column() bool on producers; True is its value
         return
     if not code:
         raise HTTPException(status_code=422, detail=_PHONE_CODE_NEEDED)
     if not spend_claim_code(db, producer, code):
-        raise HTTPException(status_code=422, detail=_PHONE_CODE_WRONG)
+        raise HTTPException(status_code=422, detail=PHONE_CODE_WRONG)
     producer.phone_verified = True  # type: ignore[assignment]
+    keep_proved_phone(db, user, canonical_il_msisdn(str(producer.phone)))
 
 
 @router.post("/producer-claim/phone-code", status_code=200, response_model=None)
@@ -489,6 +510,7 @@ def request_new_claim_link(
             test_cause=bool(producer.is_test),
             live=bool(producer.status == "approved"),
         )
+        request_inbox.keep_request(db, "new_link", producer_id=producer.id)
     return ProducerClaimNewLinkOut(ok=True)
 
 
@@ -602,7 +624,7 @@ def claim_producer(
     # before any write: a wrong code commits only its attempt count.
     # DO NOT write to the session above this call — spend_claim_code commits
     # on a wrong code, which would commit that write and release the locks.
-    _require_phone_code(db, producer, body.phone_code, via_preview=via_preview)
+    _require_phone_code(db, producer, user, body.phone_code, via_preview=via_preview)
     # MEH-3137: the grower line is recorded apart, like registration (MEH-2923).
     # Raised before any write, so a 422 leaves the link claimable.
     farmer_stamp = farmer_declaration_stamp_for_existing(
@@ -665,6 +687,7 @@ def claim_producer(
             html=_producer_approved_html(p_name, producer.slug),  # type: ignore[arg-type]
             test_cause=p_test,
             kind="producer_approved",
+            about=cause_ref("producer", p_id),
         )
         return ProducerClaimOut(producer_id=p_id, status=producer.status)
     background_tasks.add_task(

@@ -71,6 +71,10 @@ class EmailOutbox(UpdatedAt, Base):
     body = Column(Text, nullable=True)
     html = Column(Text, nullable=True)
     reply_to = Column(String(320), nullable=True)
+    # MEH-4467: what the email is about («registration:<id>»), so that a late
+    # one is checked before it goes out (services/email_still_true.py). No
+    # foreign key: the cause may be deleted first. NULL = nothing to check.
+    about = Column(String(60), nullable=True)
     # Named `outcome`, like product_order_notifications: a row is not a
     # status machine anyone else moves.
     outcome = Column(

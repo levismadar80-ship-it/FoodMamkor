@@ -48,14 +48,15 @@ function goalChange(gb, outside) {
   return null;
 }
 
-/** @param {{ kind: string, emails: boolean, onAnswer: (yes: boolean) => void }} props `emails`: someone joined on the site */
-function GoalDialog({ kind, emails, onAnswer }) {
+/** @param {{ kind: string, emails: boolean, onAnswer: (yes: boolean) => void, fieldId: string }} props `emails`: someone joined on the site */
+function GoalDialog({ kind, emails, onAnswer, fieldId }) {
   const t = useTranslations("group_buys.dashboard");
   return (
     <Dialog
       labelledBy="group-buy-outside-title"
       size="sm"
       onClose={() => onAnswer(false)}
+      fallbackFocus={() => document.getElementById(fieldId)}
       testId="group-buy-outside-dialog"
       className="space-y-3"
     >
@@ -133,7 +134,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
           data-testid="group-buy-outside-units"
         />
       )}
-      {asking && <GoalDialog kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
+      {asking && <GoalDialog fieldId={`outside-people-${gb.id}`} kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
     </div>
   );
 }

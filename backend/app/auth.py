@@ -395,7 +395,7 @@ _INVALID_TOKEN_HEADERS = {"WWW-Authenticate": 'Bearer error="invalid_token"'}
 # MEH-3683: one Hebrew line for both the access check here and the refresh
 # check in routers/auth.py. Nothing in the frontend matches on this text: a
 # 401 refreshes or logs out by status alone (frontend/lib/api.js).
-SESSION_INVALIDATED_BY_PASSWORD_CHANGE = "הסיסמה שונתה, צריך להתחבר מחדש."
+SESSION_INVALIDATED_BY_PASSWORD_CHANGE = "הסיסמה שונתה, צריך להיכנס מחדש."
 
 # MEH-1627: the *missing* credential carries a bare challenge, no error code.
 # RFC 6750 §3 is explicit: "If the request lacks any authentication

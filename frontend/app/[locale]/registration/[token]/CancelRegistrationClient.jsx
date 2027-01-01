@@ -94,7 +94,7 @@ export default function CancelRegistrationClient({ token }) {
     api
       .get(`/experiences/${info.item_id}`)
       .then((r) => alive && setRecurring(Boolean(r.data?.is_recurring || r.data?.course_meetings?.length)))
-      .catch(() => {}); // unknown: keep the cancel button, as before
+      .catch(() => { /* unknown: keep the cancel button, as before; lib/api.js reported a 5xx */ }); // unknown: keep the cancel button, as before
     return () => {
       alive = false;
     };

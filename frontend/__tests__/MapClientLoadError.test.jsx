@@ -236,6 +236,23 @@ describe("MapClient — the error and «נסו שוב» show once on a phone (fi
   });
 });
 
+// MEH-4821: 0 or 1 business has no order to choose.
+describe("MapClient — the sort beside the count", () => {
+  it.each([
+    ["0 businesses after a failed load", 0, { loadError: true }, 0],
+    ["1 business", 1, {}, 0],
+    ["2 businesses", 2, {}, 1],
+    ["0 in the town: the list shows the others, by the sort", 0, {}, 1],
+    ["still loading: its place is kept", 0, { loading: true }, 1],
+  ])("%s", async (_name, n, { loadError = false, loading = false }, sorts) => {
+    h.loadError = loadError;
+    h.loading = loading;
+    h.rows = CATALOG.slice(0, n);
+    await renderMap();
+    expect(screen.queryAllByTestId("map-sort-select")).toHaveLength(sorts);
+  });
+});
+
 describe("MapClient — the server's chip counts reach the filter hook (MEH-4109)", () => {
   it("passes initialChipGate on as pendingCounts", async () => {
     const gate = { complete: true, counts: { site_orders: 2 } };

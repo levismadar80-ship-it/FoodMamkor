@@ -116,7 +116,7 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
       document.removeEventListener("AppleIDSignInOnSuccess", handleSuccess);
       document.removeEventListener("AppleIDSignInOnFailure", handleFailure);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the Apple script loads once per id and address; finish, onError and t are read when the event fires
   }, [appleId, appleRedirect]);
 
   if (!googleId && !appleId) return null;

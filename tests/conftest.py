@@ -212,6 +212,13 @@ def _no_db_on_event_loop():
         )
 
 
+# MEH-4467: no test reaches a server outside this machine.
+import _net_guard  # noqa: E402
+from _net_guard import _no_outside_network  # noqa: E402, F401  # used by name: autouse
+
+_net_guard.install()
+
+
 def pytest_configure(config):
     # MEH-214: register the `fuzz` marker so `pytest -m fuzz` / `-m "not fuzz"`
     # work and unregistered-marker warnings stay clean. The schemathesis

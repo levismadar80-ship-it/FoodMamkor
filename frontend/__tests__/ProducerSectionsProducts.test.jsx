@@ -1218,6 +1218,11 @@ describe("MEH-4572 — «הכי מוזמנים» and the product search", () => 
     expect(screen.queryByTestId("product-group-chips")).not.toBeInTheDocument();
   });
 
+  it("the popular ones are all of the products: the chip would show what «all» shows", () => {
+    render(<ProducerSections {...baseProps} producer={{ ...producerWith(many(2)), popular_product_ids: ["400", "401"] }} />);
+    expect(chips()).toHaveLength(0);
+  });
+
   it("2+ popular, no groups: «all» + «most ordered», which lists them most ordered first", () => {
     const producer = { ...producerWith(many(4)), popular_product_ids: ["403", "401", "999"] };
     render(<ProducerSections {...baseProps} producer={producer} />);

@@ -50,7 +50,8 @@ const search = vi.hoisted(() => ({ now: "" }));
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(search.now),
+  // way=form: past the list of ways (openerStart.js)
+  useSearchParams: () => new URLSearchParams(search.now || "way=form"),
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation

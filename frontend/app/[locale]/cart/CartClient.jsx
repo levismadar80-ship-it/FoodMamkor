@@ -19,6 +19,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder"; // Refs MEH-4069
 import EmptyState from "@/components/ui/EmptyState";
 import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -51,6 +52,7 @@ export default function CartClient({ initialBusinesses = null }) {
         {carts.map((cart) => (
           <CartBusinessCard key={cart.producerId} producerId={cart.producerId} picks={cart.picks} />
         ))}
+        <OrderSheetCartReminder carts={carts} place="cart" />
       </div>
     );
   }

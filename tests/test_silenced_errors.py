@@ -240,7 +240,7 @@ def test_a_failed_new_order_push_keeps_the_transaction_of_its_email(
     with caplog.at_level(logging.WARNING):
         product_order_outbox._push_new_order_once(db, row, None, None)
     assert db.execute(text("SELECT 1")).scalar() == 1
-    assert "new-order push failed (non-fatal): DataError" in caplog.text
+    assert "new-order push failed: DataError" in caplog.text
 
 
 def _two_fans(db):

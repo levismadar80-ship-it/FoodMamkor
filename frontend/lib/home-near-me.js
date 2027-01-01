@@ -44,6 +44,7 @@ export function rememberedNearMe() {
       return null;
     }
   } catch {
+    // unreadable record: «near me» is off until she turns it on again
     return null;
   }
   return getUserLocation();

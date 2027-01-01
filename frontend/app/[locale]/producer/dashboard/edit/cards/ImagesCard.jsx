@@ -183,6 +183,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const pickerRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [dragOver, setDragOver] = useState(false);
   // MEH-4817: the picked photos, while she compares before and after.
   const [checking, setChecking] = useState(false);
@@ -439,7 +440,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
 
   return (
     <div>
-      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} />}
+      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} fallbackFocus={() => pickerRef.current} />}
       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public gallery section. */}
@@ -479,6 +480,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           type="file"
           accept="image/*"
           multiple
+          ref={pickerRef}
           className="sr-only"
           disabled={uploading || atCap}
           onChange={handleUpload}
@@ -517,7 +519,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
                   existing key is the plural heading — imperfect for one thumb,
                   but the card bans new i18n keys; the 1-based index suffix
                   distinguishes N thumbs without a new key (CI reviewer). */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- an owner's thumbnail Cloudinary already sized; next/image would resize it a second time */}
               <img
                 src={optimizeCloudinary(url, { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
                 alt={`${t("heading")} ${i + 1}`}

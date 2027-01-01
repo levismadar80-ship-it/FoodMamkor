@@ -63,16 +63,30 @@ from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.email_one_a_day import put_off
 from app.services.email_quota_wait import hold_order_email
+from app.services.review_asked import asked_after_another_order, asked_after_signup
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
-from app.services.product_order_news import business_news, still_relevant
+from app.services.product_order_news import (
+    held_for_night,
+    business_news,
+    change_reminder_at,
+    still_relevant,
+)
 from app.services.product_order_news import starts_at as _starts
 from app.schemas.payment_link import refund_timing
 from app.services.prepay_copy import (
     CUSTOMER_CANCEL_DEPOSIT,
     CUSTOMER_CANCEL_MARKED,
     CUSTOMER_CANCEL_MAYBE,
+)
+from app.services.product_order_whatsapp_buttons import (
+    cancelled_channels,
+    change_reminder_on,
+    change_waiting_buttons,
+    received_text,
+    with_buttons,
 )
 from app.services.product_order_paid import (
     CUSTOMER_BLOCKED_NOTE,
@@ -271,9 +285,9 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         # «כתבו ביקורת» on her order page instead (MEH-3620).
         _owe(db, order, "review_request", ("email",), now + REVIEW_REQUEST_AFTER)
     elif to_status == "change_proposed":
-        _owe(db, order, "change_proposed", ("whatsapp",), now)
+        _owe_change(db, order, now)
     elif to_status == "cancelled" and actor_kind == "customer":
-        _owe(db, order, "buyer_cancelled", ("email",), now)
+        _owe(db, order, "buyer_cancelled", cancelled_channels(), now)
         _destinations().owe_news(db, order, "buyer_cancelled", now)  # MEH-4424
     elif (
         to_status == "cancelled"
@@ -318,10 +332,11 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     # product_order_waiting_v1, both approved by Meta 8/12/2026 (MEH-4423).
     business: tuple[str, ...] = ("whatsapp", "email")
     _owe(db, order, "new_order", business, now)
-    if order.user_id is not None:
-        # MEH-4066: the buyer hears her order went out; a guest has no
-        # address on file. Dropped in still_relevant once answered.
-        _owe(db, order, "received", ("email",), now)
+    # MEH-4066: the buyer hears her order went out, once: by email to a proven
+    # address, else by WhatsApp (MEH-4467). Dropped in still_relevant once answered.
+    buyer = db.get(User, order.user_id) if order.user_id is not None else None
+    heard_by = "email" if _buyer_address(buyer) is not None else "whatsapp"
+    _owe(db, order, "received", (heard_by,), now)
     _owe(
         db,
         order,
@@ -345,6 +360,13 @@ def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
     approved 01/12). MEH-4345: WhatsApp only; the email goes out only when the
     WhatsApp cannot (KINDS: email_instead)."""
     _owe(db, order, "ready", ("whatsapp",), now)
+
+
+def _owe_change(db: Session, order: ProductOrder, now: datetime) -> None:
+    """The buyer hears of the change now, and once more if she has not answered."""
+    _owe(db, order, "change_proposed", ("whatsapp",), now)
+    if change_reminder_on():
+        _owe(db, order, "change_waiting", ("whatsapp",), change_reminder_at(now))
 
 
 def _owe_closed(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -568,23 +590,13 @@ def _ready(
     )
 
 
-def _asked_before(db: Session, order: ProductOrder, producer: Producer) -> bool:
-    """MEH-3624: one «איך היה?» per buyer per business, ever — a second order
-    from the same place is not a reason to ask again. Counts a row that was
-    sent, or is still owed for another order (two hand-overs on one day)."""
-    earlier = (
+def review_requests(db: Session) -> Any:
+    """Every «איך היה?» about an order, sent or owed, joined to its order."""
+    return (
         db.query(ProductOrderNotification.id)
         .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
-        .filter(
-            ProductOrderNotification.kind == "review_request",
-            ProductOrderNotification.outcome == "sent",
-            ProductOrder.user_id == order.user_id,
-            ProductOrder.producer_id == producer.id,
-            ProductOrder.id != order.id,
-        )
-        .first()
+        .filter(ProductOrderNotification.kind == "review_request")
     )
-    return earlier is not None
 
 
 def _review_request(
@@ -601,7 +613,9 @@ def _review_request(
         return "no_address"  # an unverified address may be someone else's
     if buyer.is_blocked or buyer.producer_id == producer.id:
         return "not_eligible"  # blocked, or the owner ordering from herself
-    if _asked_before(db, order, producer):
+    if asked_after_another_order(db, order) or asked_after_signup(
+        db, str(buyer.email), producer.id
+    ):
         return "asked_before"
     reviewed = (
         db.query(ProducerReview.id)
@@ -848,7 +862,7 @@ def _confirmed_email(
         return "no_address"
     name = wa_param(str(producer.name))
     words = buyer_words(order)
-    seller = seller_line(db, producer, words)
+    seller = words.RETURN_TERMS + seller_line(db, producer, words)
     facts, cancel = pickup_facts(db, order, words), _cancel_line(db, order, words)
     ahead = pays_all_ahead(producer, order)
     body = confirmed_body(name, link, seller, facts, cancel, words, ahead)
@@ -1008,11 +1022,14 @@ KINDS: dict[str, Kind] = {
     "change_proposed": Kind(
         buyer_whatsapp=_change_proposed, email_instead="change_email"
     ),
+    "change_waiting": Kind(
+        buyer_whatsapp=change_waiting_buttons, email_instead="change_email"
+    ),
     "day_before": Kind(buyer_whatsapp=_tomorrow, names_place=True),
     "day_of": Kind(buyer_whatsapp=_today, names_place=True),
     "ready": Kind(buyer_whatsapp=_ready, names_place=True, email_instead="ready_email"),
     "closed": Kind(buyer_whatsapp=_closed, email_instead="closed_email"),
-    "received": Kind(buyer_email=_received_email),
+    "received": Kind(buyer_whatsapp=received_text, buyer_email=_received_email),
     "review_request": Kind(buyer_email=_review_request),
     "ready_email": Kind(buyer_email=_ready_email),
     "closed_email": Kind(buyer_email=_closed_email),
@@ -1088,8 +1105,9 @@ def _business_message(
     # The business's phone is stored as typed (0501234567); WhatsApp
     # needs the international form, and a landline has none.
     msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
-    first, rest = _destinations().by_fulfilment(order, template)
-    return _Message(_wa(f"+{msisdn}", first, test, rest)) if msisdn else "no_address"
+    first, *rest = _destinations().choices(db, order, producer, template)
+    to = f"+{msisdn}"
+    return _Message(_wa(to, first, test, tuple(rest))) if msisdn else "no_address"
 
 
 def _compose(
@@ -1114,32 +1132,26 @@ def _compose(
         return "no_address"
     place = pickup_place(db, order) if kind.names_place else None
     name = wa_param(str(producer.name))
-    from app.services.product_order_buyer_whatsapp import buyer_templates  # cycle
+
+    from app.services import product_order_buyer_whatsapp as buyer_whatsapp  # cycle
 
     not_approved = str(row.kind) == "closed" and _closed_variant(db, order) in (
         "declined",
         "expired",
     )
-    template, *fallbacks = buyer_templates(
+    usual = buyer_whatsapp.buyer_templates(
         str(row.kind), order, name, link, place, not_approved=not_approved
     )
+    template, *fallbacks = with_buttons(db, order, producer, usual)
     return _Message(
         _wa(
             f"+{order.customer_phone}",
             template,
             test,
             tuple(fallbacks),
-            on_sent=lambda sent: _stamp_asked(order, sent),
+            on_sent=lambda sent: buyer_whatsapp.stamp_asked(order, sent),
         )
     )
-
-
-def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
-    """A reminder with buttons went out: from now on the business's card says
-    «עוד לא ענו» until she taps (Sapir 16/12). Committed with the row."""
-    buttons = (wt.ProductOrderTomorrowV3, wt.ProductOrderTomorrowV4)
-    if isinstance(sent, buttons) and order.arrival_asked_at is None:
-        order.arrival_asked_at = utc_now()
 
 
 # --- dispatching ---------------------------------------------------------------
@@ -1169,7 +1181,9 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
     if not still_relevant(row, order, now):
         _finish(row, "not_relevant", now)
         return
-    if held_for_rest(db, row, producer, now):
+    if held_for_rest(db, row, producer, now) or held_for_night(row, now):
+        return
+    if put_off(db, row, order, now):  # MEH-4069: one «can wait» email a day
         return
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)
@@ -1197,15 +1211,11 @@ def _push_new_order_once(
     if row.last_error == "quota":  # held by email_quota_wait: already pushed
         return
     try:
-        # A savepoint: a failed statement here must not abort the transaction
-        # that still has to send the email and hold the row's lock.
+        # A savepoint: a failure here must not abort the send of the email.
         with db.begin_nested():
             business_push.push_new_order(db, order, producer)
     except Exception as exc:  # noqa: BLE001 — a push never costs the email
-        log.warning(
-            "[PRODUCT-ORDERS] new-order push failed (non-fatal): %s",
-            type(exc).__name__,
-        )
+        log.warning("[PRODUCT-ORDERS] new-order push failed: %s", type(exc).__name__)
 
 
 # A buyer with an account still hears by email when the WhatsApp will not reach

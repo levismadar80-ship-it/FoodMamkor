@@ -247,11 +247,12 @@ export const areOffers = (json) => ListOffersRescueOffersGetResponse.safeParse(j
  * network, 5xx, or a payload that fails the schema — throws, so the caller
  * shows its own failure state instead of an empty list.
  *
- * @param {{ city?: string, lat?: number, lng?: number }} [where]
+ * @param {{ city?: string, lat?: number, lng?: number, producerId?: string }} [where]
  */
-export async function fetchOffers({ city, lat, lng } = {}) {
+export async function fetchOffers({ city, lat, lng, producerId } = {}) {
   const params = {};
   if (city) params.city = city;
+  if (producerId) params.producer_id = producerId;
   if (typeof lat === "number" && typeof lng === "number") {
     params.lat = lat;
     params.lng = lng;
@@ -270,6 +271,9 @@ export async function fetchOffers({ city, lat, lng } = {}) {
   if (!parsed.success) throw new RescueShapeError(parsed.error.issues);
   return parsed.data;
 }
+
+/** One business's bags of today and tomorrow. @param {string} producerId */
+export const fetchBusinessOffers = (producerId) => fetchOffers({ producerId });
 
 /**
  * One of today's bags, for its own page (MEH-3586). `null` = not found (a

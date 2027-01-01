@@ -111,7 +111,7 @@ def test_the_owner_save_does_not_unhide(client, db):
         json={"name": "תוספת ללחם", "hidden_by_admin_at": None},
         headers=auth_header(owner),
     )
-    assert r.status_code in (200, 422), r.text
+    assert r.status_code == 200, r.text
     db.refresh(product)
     assert product.hidden_by_admin_at is not None
     assert str(product.id) not in _public_ids(client, producer)

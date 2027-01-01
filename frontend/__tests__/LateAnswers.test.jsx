@@ -49,7 +49,7 @@ describe("a late answer", () => {
   it("workshop form: a «rejected» for a text already corrected does not lock the send button", async () => {
     const asked = held(api.post);
     render(wrap(<ExperienceForm />));
-    const title = document.getElementById("experience-title");
+    const title = screen.getByLabelText(new RegExp(`^${he.experiences.new.field_title}`));
     fireEvent.change(title, { target: { value: "הטקסט הראשון" } });
     await pass(1600);
     fireEvent.change(title, { target: { value: "הטקסט המתוקן" } });

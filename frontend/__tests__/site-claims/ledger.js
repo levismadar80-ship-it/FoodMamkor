@@ -51,6 +51,7 @@ import { JOIN_WORKSHOPS_CLAIMS } from "./ledger-join-workshops";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
 import { BUSINESS_WORD_CLAIMS } from "./ledger-business-word";
+import { SIGN_IN_CLAIMS } from "./ledger-sign-in";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
 import { WHATS_ON_FAQ_CLAIMS } from "./ledger-whats-on-faq";
 
@@ -202,9 +203,12 @@ export const SITE_CLAIMS = {
 
   // ── MEH-4406 follow-up: the strings staging added or changed (merge of 15/12) ──
 
+  "home.open_cart.text": {
+    sha: "7840e5a2a724",
+    claims: [{ says: "the row names the business whose cart was changed last", check: "vitest:__tests__/HomeOpenCart.test.jsx::many carts: only the one changed last" }],
+  },
   "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
   "home.producers.more_heading": { sha: "423d796251db", noClaim: "a heading over the cards that follow the seasonal row" },
-  "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
     claims: [
@@ -215,11 +219,11 @@ export const SITE_CLAIMS = {
 
   // /join, the hero's second link (MEH-4590, Sapir 22/12)
   "join.import_link": {
-    sha: "5aab8ff53ebe",
+    sha: "84e57511ae19",
     claims: [
-      { says: "the link opens the signup screen of ways in", check: "vitest:__tests__/RegisterProducerClient-02.test.jsx::?import=1 opens «כבר יש לכם אתר או תפריט?» with its four ways" },
-      { says: "a Wolt store is one of those ways, read from the owner's screenshots", check: "vitest:__tests__/SignupImportOpener.test.jsx::reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on" },
-      { says: "a website and a menu are the other two", check: "vitest:__tests__/SignupImportOpener.test.jsx::is the fourth way, after the menu and before the draft request" },
+      { says: "the link opens the signup screen of ways in", check: "vitest:__tests__/RegisterProducerClient-02.test.jsx::?import=1 opens the same list of ways" },
+      { says: "a store in an ordering app is one of those ways, read from the owner's screenshots", check: "vitest:__tests__/SignupImportOpener.test.jsx::reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on" },
+      { says: "a website and a menu are the other two", check: "vitest:__tests__/SignupImportOpener.test.jsx::sits after the menu and before the draft request, and the form is the last way" },
     ],
   },
 
@@ -727,7 +731,7 @@ export const SITE_CLAIMS = {
   },
   "home.hero.search_area_label": { sha: "cd547ee1df4d", noClaim: "the name of the search landmark" },
   "home.hero.subtitle": {
-    sha: "bbb44b0edaf9",
+    sha: "1f2db909c3e8",
     claims: [
       // «עוגות וקינוחים» is a category added in the admin (id 1523), so no code
       // lists it; the names that follow are the built-in categories.
@@ -1080,6 +1084,7 @@ export const SITE_CLAIMS = {
   ...PROCESS_CLAIMS,
   ...GUIDE_CLAIMS,
   ...BUSINESS_WORD_CLAIMS,
+  ...SIGN_IN_CLAIMS,
   ...VERIFIED_BADGE_CLAIMS,
   "join.compare.col_page": {
     sha: "61b185ed4bef",

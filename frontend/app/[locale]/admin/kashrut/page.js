@@ -45,6 +45,7 @@ function israelDateOffset(days) {
 
 export default function AdminKashrutPage() {
   const t = useTranslations("admin");
+  const tCommon = useTranslations("common");
   // The badge pill reads the public page's own words (MEH-1852 chunk B), for a
   // kashrut code and for a certificate code (MEH-4159).
   const labelOf = useBadgeCodeLabel();
@@ -171,6 +172,7 @@ export default function AdminKashrutPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label={t("producers.table.columns.status")}
+          data-testid="kashrut-status"
         >
           <option value="pending">{t("kashrut.status.pending")}</option>
           <option value="approved">{t("kashrut.status.approved")}</option>
@@ -362,7 +364,7 @@ export default function AdminKashrutPage() {
                 onClick={() => setRevokeModal(null)}
                 variant="outlined" size="sm"
               >
-                {t("common.cancel")}
+                {tCommon("back")}
               </Button>
             </ActionRow>
         </Dialog>

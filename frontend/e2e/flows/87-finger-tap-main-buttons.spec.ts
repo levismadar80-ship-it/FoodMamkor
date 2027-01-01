@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
 
 /**
@@ -114,13 +114,24 @@ test("map near me: an early finger tap moves the map to the visitor", async ({ p
   // The list's first order changes every day. Farthest first, so the nearest one
   // always jumps to the top when the place is found: with the row that pushes the
   // map down in the same frame it was a layout shift of 0.905.
-  await page.route(/\/producers\?/, async (r) => {
+  const reads: Promise<void>[] = [];
+  const farthestFirst = async (r: Route) => {
     const answer = await r.fetch();
     const rows: unknown = await answer.json();
     const far = (p: { lat?: number; lng?: number }) => Math.hypot((p.lat ?? 0) - 32.794, (p.lng ?? 0) - 34.9896);
     await r.fulfill({ response: answer, json: Array.isArray(rows) ? rows.sort((a, b) => far(b) - far(a)) : rows });
-  });
+  };
+  const sorted = (r: Route) => {
+    const read = farthestFirst(r);
+    reads.push(read);
+    return read;
+  };
+  await page.route(/\/producers\?/, sorted);
   const release = await tapBeforeScripts(page, "/map", '[data-testid="map-near-me-pill"]');
   release();
   await expect(page.locator(".mehamakor-my-location")).toBeVisible({ timeout: 15_000 });
+  // The pin shows before the list near it is read. A read still open when the test
+  // ends fails it with «route.fetch: Test ended», so the last one is waited for.
+  await page.unroute(/\/producers\?/, sorted);
+  await Promise.all(reads);
 });

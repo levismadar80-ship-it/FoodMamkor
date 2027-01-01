@@ -200,7 +200,7 @@ def _ai_probe() -> tuple[int, dict[str, Any]]:
     """
     if not settings.anthropic_api_key:
         return 200, {"status": "disabled"}
-    from app.services.moderation_common import make_anthropic_client  # noqa: PLC0415
+    from app.services.moderation_common import make_anthropic_client
 
     client = make_anthropic_client("[health/ai]")
     if client is None:
@@ -246,7 +246,7 @@ def _report_ai_error(body: dict[str, Any]) -> None:
         return
     _last_ai_report_at[key] = now
     try:
-        import sentry_sdk  # noqa: PLC0415
+        import sentry_sdk
 
         scope_factory = getattr(sentry_sdk, "new_scope", None) or getattr(
             sentry_sdk, "push_scope", None
@@ -295,7 +295,7 @@ def whatsapp_health(request: Request) -> dict[str, Any] | JSONResponse:
     status, body = credential_probes.cached(
         "whatsapp", credential_probes.whatsapp_probe
     )
-    if status != 200:
+    if status != 200 or body.get("code") == credential_probes.VERSION_MOVED:
         credential_probes.report("whatsapp", body)
     return JSONResponse(status_code=status, content=body)
 

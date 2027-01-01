@@ -153,7 +153,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "buyer_cancelled",  # to the business
     "day_before",  # to the buyer: tomorrow's hand-over
     "review_request",  # to the buyer, by email: a day after the hand-over (MEH-3624)
-    "received",  # to the buyer, by email: her order went out (MEH-4066)
+    "received",  # to the buyer: her order went out (MEH-4066, MEH-4467)
     "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
     "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
@@ -168,6 +168,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "buyer_thanks",  # to the business, by email: a private thank-you (MEH-4867)
     "late_email",  # to the buyer, by email: the business runs late (MEH-4035)
     "items_removed",  # to the buyer, by email: a product ran out and came off
+    "change_waiting",  # to the buyer, by WhatsApp: her answer to the change is due
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -189,6 +190,8 @@ PUNCH_CARD_REWARD_MAX = 80
 
 # MEH-3216: the CHECK on business_id_number (the revision repeats it).
 BUSINESS_ID_PATTERN = "^[0-9]{9}$"
+# MEH-4467: `seller_address` below (revision c8d2f5a9e1b4 repeats it).
+SELLER_ADDRESS_MAX = 160
 
 
 class ProducerOrderSettings(Base):
@@ -329,6 +332,10 @@ class ProducerOrderSettings(Base):
     # it the business cannot switch ordering on (schemas/product_orders.py)
     # and takes_orders() answers no.
     business_id_number = Column(String(9), nullable=True)
+    # MEH-4467: the address the owner typed for «פרטי המוכר», and only that. Never
+    # filled from producers.address or a location: those were saved on the promise
+    # that the full address is not published. NULL = buyers see the city.
+    seller_address = Column(String(SELLER_ADDRESS_MAX), nullable=True)
     # MEH-4390: the business takes custom requests («בקשה להזמנה אישית») on
     # its page, at least `custom_lead_days` days ahead. Off by default.
     custom_requests = Column(
@@ -440,7 +447,7 @@ class OrderBuyerColumns:
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 
     @declared_attr
-    def producer_id(cls):  # type: ignore[no-untyped-def]  # noqa: N805
+    def producer_id(cls):  # type: ignore[no-untyped-def]
         return Column(
             UUID(as_uuid=True),
             ForeignKey("producers.id", ondelete="CASCADE"),
@@ -448,7 +455,7 @@ class OrderBuyerColumns:
         )
 
     @declared_attr
-    def user_id(cls):  # type: ignore[no-untyped-def]  # noqa: N805
+    def user_id(cls):  # type: ignore[no-untyped-def]
         return Column(
             UUID(as_uuid=True),
             ForeignKey("users.id", ondelete="SET NULL"),
@@ -462,7 +469,7 @@ class OrderBuyerColumns:
     # MEH-4157: the pickup point or delivery zone the order is for. The
     # order outlives the point: a removed point leaves the order, without its id.
     @declared_attr
-    def pickup_location_id(cls):  # type: ignore[no-untyped-def]  # noqa: N805
+    def pickup_location_id(cls):  # type: ignore[no-untyped-def]
         return Column(
             UUID(as_uuid=True),
             ForeignKey("producer_locations.id", ondelete="SET NULL"),

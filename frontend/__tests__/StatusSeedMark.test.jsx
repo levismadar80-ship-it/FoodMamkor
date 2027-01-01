@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import he from "../messages/he.json";
 
 /**
@@ -31,8 +31,8 @@ describe("StatusPage icon=\"seed\"", () => {
 
   it("other icons still render as before", () => {
     const Icon = (props) => <svg data-testid="other-icon" {...props} />;
-    const { getByTestId } = render(<StatusPage icon={Icon} title="t" />);
-    expect(getByTestId("other-icon").getAttribute("width")).toBe(null);
+    render(<StatusPage icon={Icon} title="t" />);
+    expect(screen.getByTestId("other-icon").getAttribute("width")).toBe(null);
   });
 });
 

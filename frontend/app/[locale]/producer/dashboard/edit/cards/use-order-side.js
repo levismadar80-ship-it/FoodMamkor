@@ -10,10 +10,11 @@
  *           copy of the card only GET /admin/producers/{id}/orders-on-behalf.
  * Does NOT: show anything to a business that does not take orders on the site
  *           (null), or a parcel on the admin's copy: only the hours' days.
- *           A read that failed is not «does not take orders»: `failed` + `retry`.
+ *           A read that failed is not «does not take orders»: `failed` + `retry`,
+ *           and one still on its way is `loading`; both lock what orders may own.
  * Related:  components/dashboard/orders/ShippingSettings.jsx ·
  *           lib/order-delivery-terms.js.
- * History:  Refs MEH-4467 (creation).
+ * History:  Refs MEH-4467 (creation); Refs MEH-4821 (leadHours, loading).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -51,6 +52,10 @@ async function readOrders(saveUrl) {
   return { settings, windows: settings.enabled ? (await loadWindows()).windows : [] };
 }
 
+/** The notice as DeliveryCard saves it: with site orders the orders page owns it, and left out means unchanged.
+ * @template T @param {ReturnType<typeof useOrderSide>} orders @param {T} notice @returns {T | {}} */
+export const unlessOrdersOwn = (orders, notice) => (orders?.locked || orders?.leadHours !== undefined ? {} : notice);
+
 /**
  * @param {string} saveUrl where DeliveryCard saves: the owner's page or, for the admin, one business
  * @param {any} form DeliveryCard's form @param {any} saved its last saved copy
@@ -60,6 +65,7 @@ export function useOrderSide(saveUrl, form, saved) {
   const [hours, setHours] = useState(/** @type {ReturnType<typeof deliveryHourDays> | null} */ (null));
   const [parcel, setParcel] = useState(/** @type {any} */ (null));
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
   const latest = useRef(0); // an answer to an older read, or after leaving, is dropped
   const load = useCallback(() => {
     const ticket = ++latest.current;
@@ -72,7 +78,8 @@ export function useOrderSide(saveUrl, form, saved) {
         setHours(deliveryHourDays(read.windows));
       })
       // A server «no» is not hers to retry; the rest of the card works either way.
-      .catch((err) => ticket === latest.current && setFailed(!isRefusal(err)));
+      .catch((err) => ticket === latest.current && setFailed(!isRefusal(err)))
+      .finally(() => ticket === latest.current && setLoading(false));
   }, [saveUrl]);
   useEffect(() => {
     load();
@@ -81,12 +88,13 @@ export function useOrderSide(saveUrl, form, saved) {
     };
   }, [load]);
 
-  if (failed) return { failed, retry: load, shown: false, dirty: false, save: async () => {} };
+  if (failed) return { failed, retry: load, locked: true, shown: false, dirty: false, save: async () => {} };
+  if (loading) return { locked: true, shown: false, dirty: false, save: async () => {} };
   if (!hours) return null;
   // A zone renamed in this save carries its hours to the new name.
   const refreshHours = async () => {
     if (Object.keys(hours.byZone).length === 0) return;
-    const read = await readOrders(saveUrl).catch(() => null);
+    const read = await readOrders(saveUrl).catch(() => /* the hours stay as shown until the next save; lib/api.js reported a 5xx */ null);
     if (read) setHours(deliveryHourDays(read.windows));
   };
   const hoursHref = saveUrl === OWN ? undefined : "#edit-orders";
@@ -107,6 +115,8 @@ export function useOrderSide(saveUrl, form, saved) {
     page,
     shared,
     hours,
+    // The notice site orders ask for; undefined while ordering is off.
+    leadHours: settings.enabled ? settings.lead_time_hours : undefined,
     hoursHref,
     shown,
     dirty: touched,

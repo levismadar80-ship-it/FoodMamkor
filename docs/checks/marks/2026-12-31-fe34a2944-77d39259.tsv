@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	צוות: הוסר	look	2	passed	2026-12-31	fe34a29448	project-files:hidden-issues-3112/windows/z2.jpg	producer_staff.status=revoked	Chromium, 390 ו-1280, staging. נראה עם חשבון לקוח בלי הרשאה (אין גישה ללוח הבקרה), לא עם חבר צוות שהוסר באמת

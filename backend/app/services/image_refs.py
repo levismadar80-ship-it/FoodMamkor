@@ -65,6 +65,7 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     # MEH-3325: the photo a queued brand post will publish. Registered so a
     # gallery cleanup does not destroy it between the queue and the publish.
     SocialPost.image_url,
+    SocialPost.story_image_url,  # MEH-4467: the same, for its story
     # MEH-3034: a customer's photo on a business review.
     ReviewPhoto.url,
     # MEH-4569: the optional photo on a business update, live until the purge.

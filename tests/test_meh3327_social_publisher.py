@@ -103,11 +103,17 @@ def mails(monkeypatch):
     return box
 
 
-def _post(db, *, n=1, approved=True, slot=NOON, collab="farm.one", owner=True):
+STORY = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/social-stories/s1.jpg"
+
+
+def _post(
+    db, *, n=1, approved=True, slot=NOON, collab="farm.one", owner=True, story=None
+):
     p = make_producer(
         db, name=f"משק {n}", status="approved", images=[IMG], phone_verified=True
     )
     p.slug = f"farm-{n}"
+    p.instagram = collab
     p.social_consent_at = CONSENT
     p.social_consent_source = "register"
     db.commit()
@@ -125,6 +131,7 @@ def _post(db, *, n=1, approved=True, slot=NOON, collab="farm.one", owner=True):
         approved_at=datetime(2026, 12, 9, 9, 0, tzinfo=timezone.utc)
         if approved
         else None,
+        story_image_url=story,
     )
     db.add(row)
     db.commit()

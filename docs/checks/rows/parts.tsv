@@ -58,8 +58,8 @@ part	ui/PreviewBanner	look	2	unchecked
 part	ui/ProductThumb	look	2	unchecked					
 part	ui/RadioCard	look	2	unchecked					
 part	ui/RatingCompact	look	2	unchecked					
+part	ui/RatingDistribution	look	2	unchecked					
 part	ui/RefundNote	look	2	unchecked					
-part	ui/RequiredNote	look	2	unchecked					
 part	ui/RollingAmount	look	2	unchecked					
 part	ui/SectionHeading	look	2	unchecked					
 part	ui/SeedProgressMark	look	2	unchecked					
@@ -85,3 +85,11 @@ part	ui/ShareCodeButton	look	2	unchecked
 part	ui/CopyLine	look	2	unchecked					
 part	ui/Notice	look	2	unchecked					
 part	ui/MarkedText	look	2	unchecked					
+part	ui/FloatingShadow	look	2	unchecked					
+part	ui/ListDivider	look	2	unchecked					
+part	ui/LongWaitNote	look	2	unchecked					
+part	ui/OfferRow	look	2	unchecked					
+part	ui/SlowLoadingWatch	look	2	unchecked					
+part	ui/BusinessRating	look	2	unchecked					
+part	ui/OpenCaret	look	2	unchecked					
+part	ui/AvatarPhoto	look	2	unchecked					

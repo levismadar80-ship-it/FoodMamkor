@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection */
+/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection -- one admin form; the keys index the settings object the server sent, never user input */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -111,7 +111,7 @@ export default function AdminSettingsPage() {
           } else {
             localStorage.removeItem("friday_mode_override");
           }
-        } catch {}
+        } catch { /* this browser's copy only: the server holds the setting she sees */ }
         setSettings(data);
         setOriginalSettings(data);
       })
@@ -152,10 +152,23 @@ export default function AdminSettingsPage() {
     : [];
   const isDirty = changedKeys.length > 0;
 
+  // The three settings this button saves, in the page's own words: the window
+  // used to print the stored key and value («holiday_override_enabled: true»).
+  /** @param {string} key */
+  const settingName = (key) => {
+    if (key === "holiday_override_key") return t("settings.fields.holiday_key_label");
+    return t(key === "friday_mode_override" ? "settings.sections.friday_mode" : "settings.sections.holiday_active");
+  };
+  /** @param {string} key @param {string | null | undefined} value */
+  const settingValue = (key, value) => {
+    if (key !== "holiday_override_key") return t(value === "true" ? "settings.save.on" : "settings.save.off");
+    return t(value ? `settings.fields.holiday_${value}` : "settings.fields.holiday_none");
+  };
+
   const askToSave = () => {
     if (!isDirty) return;
     const summary = changedKeys
-      .map((key) => `• ${key}: ${originalSettings[key] || "∅"} → ${settings[key] || "∅"}`)
+      .map((key) => `• ${settingName(key)}: ${settingValue(key, settings[key])}`)
       .join("\n");
     ask({ title: t("settings.save.confirm_prefix"), body: summary, confirm: t("settings.save.submit"), danger: false, run: save });
   };
@@ -370,7 +383,7 @@ export default function AdminSettingsPage() {
           <Button
             onClick={saveVacation}
             disabled={vacationSaving || !vacationCanSave}
-            variant="primary" size="sm"
+            variant="primary" size="sm" className="w-full sm:w-auto"
           >
             {vacationSaving ? t("settings.save.saving") : t("settings.sections.vacation_save")}
           </Button>

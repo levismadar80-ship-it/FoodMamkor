@@ -21,7 +21,8 @@ import {
   homeParamFor,
 } from "@/lib/filter-taxonomy";
 import { activeOfferMarks } from "@/lib/map-offer-marks";
-import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, readDiscoveryScope, writeDiscoveryScope, discoveryApiScope, discoveryFulfillmentChips } from "@/lib/filter-url";
+import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, writeDiscoveryScope, discoveryFulfillmentChips } from "@/lib/filter-url";
+import { mapApiScope, readMapScope } from "@/lib/map-scope";
 import { haversineKm } from "@/lib/distance";
 import { weightedRating } from "@/lib/rating-gate";
 import { producerInBounds, producerPoints } from "@/lib/producer-points";
@@ -143,7 +144,7 @@ export function useMapFilters({
   // picker, a reset — callers that pass no second argument), or the visitor
   // submitted the search (handleCityFilter, which also fetches with it).
   const [urlCity, setUrlCity] = useState("");
-  const [discovery, setDiscovery] = useState(() => readDiscoveryScope(null, { nearby: true }));
+  const [discovery, setDiscovery] = useState(() => readMapScope(null));
   // Same signature as the state setter it replaces (MapClient passes it to
   // CitySearch's onChange and calls it with one argument). Plain values only.
   const setCityFilter = useCallback((value, meta) => {
@@ -221,7 +222,7 @@ export function useMapFilters({
       const query = new URLSearchParams(window.location.search);
       const found = chipsFromQuery(query, TOGGLE_CHIPS.map((c) => c.key));
       const { categoryKeys, city } = mapFiltersFromQuery(query);
-      const scope = readDiscoveryScope(query, { nearby: true });
+      const scope = readMapScope(query);
       if (categoryKeys.length > 0) found.categoryKeys = categoryKeys;
       // The documented two-pass for a value only the browser has (react.dev,
       // «Displaying different content on the server and the client»): the
@@ -230,11 +231,11 @@ export function useMapFilters({
       // so it cannot be a store read.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration URL seed (MEH-2049), see above
       if (city) setCityFilter(city);
-      if (scope.city || scope.text || scope.orderDate || scope.categoryIds.length) {
+      if (scope.city || scope.region || scope.text || scope.orderDate || scope.categoryIds.length) {
         setDiscovery({ ...scope, intent: query.get("city_intent") === "delivery" ? "delivery" : "" });
       }
       if (Object.keys(found).length > 0) setChipState((prev) => ({ ...prev, ...found }));
-      if (Object.keys(found).length > 0 || scope.city || scope.text || scope.orderDate || scope.categoryIds.length) {
+      if (Object.keys(found).length > 0 || scope.city || scope.region || scope.text || scope.orderDate || scope.categoryIds.length) {
         // The catalog effect below runs in this same commit, before these
         // updates land — it must wait for the next one to see them.
         skipCatalogOnce.current = true;
@@ -274,7 +275,7 @@ export function useMapFilters({
     (overrideState = chipState, extras = {}, city = urlCity, scope = discovery) => {
       const params = chipStateToParams(overrideState, categories);
       const intent = overrideState.has_delivery || scope.intent === "delivery" ? "delivery" : "nearby";
-      return { ...params, ...discoveryApiScope({ ...scope, city, intent }), ...extras };
+      return { ...params, ...mapApiScope({ ...scope, city, intent }), ...extras };
     },
     [chipState, urlCity, categories, discovery],
   );
@@ -451,7 +452,7 @@ export function useMapFilters({
       ...defaultsForKeys(TOGGLE_CHIPS.map((c) => c.key)),
     };
     setChipState(next);
-    const scope = { ...readDiscoveryScope(null), intent: discovery.intent };
+    const scope = { ...readMapScope(null), intent: discovery.intent };
     setDiscovery(scope);
     loadProducers(buildParams(next, {}, urlCity, scope));
     setCommittedBounds(null);
@@ -466,8 +467,9 @@ export function useMapFilters({
     // submitted value rather than the render's previous draft.
     setCityText(submittedCity);
     setUrlCity(submittedCity);
-    const scope = submittedCity ? discovery : { ...discovery, intent: "", days: [] };
-    if (!submittedCity) setDiscovery(scope);
+    // A city replaces a region: two places at once would show neither.
+    const scope = { ...discovery, region: "", ...(submittedCity ? {} : { intent: "", days: [] }) };
+    setDiscovery(scope);
     loadProducers(buildParams(undefined, {}, submittedCity, scope));
     // When the user changes city, clear any committed bounds filter so
     // the grid shows ALL matches for the new city — not a stale viewport
@@ -635,7 +637,7 @@ export function useMapFilters({
     activeCategoryNames !== null ||
     Boolean(discovery.text || discovery.orderDate || discovery.days.length || discovery.categoryIds.length);
 
-  const hasActiveFilters = hasNonCityFilters || urlCity.trim() !== "";
+  const hasActiveFilters = hasNonCityFilters || urlCity.trim() !== "" || Boolean(discovery.region);
 
   // MEH-2170: which toggle chips FilterSheet offers. Derived from the mount
   // snapshot + the active state only — NOT from allProducers, which reloads
