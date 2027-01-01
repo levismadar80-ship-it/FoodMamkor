@@ -330,7 +330,7 @@ describe("structural/date-format-owner", () => {
   });
   it("only the frontend's own lib/: a route folder named lib/ or a checkout under /var/lib/ is checked", () => {
     const code = 'const f = new Intl.DateTimeFormat("he-IL");';
-    expect(ids(R, code, "frontend/app/[locale]/producer/[id]/lib/producer-format.js")).toEqual(["date"]);
+    expect(ids(R, code, "frontend/lib/producer-format.js")).toEqual(["date"]);
     expect(ids(R, code, "var/lib/runner/repo/frontend/components/X.jsx")).toEqual(["date"]);
   });
 });

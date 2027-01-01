@@ -122,7 +122,7 @@ vi.mock("@phosphor-icons/react", () => ({
 // (imported by ProducersClient for the tint lookup) pulls these named glyphs too,
 // so the strict mock must export them (never rendered here — used as CATEGORY_STYLES
 // icon refs only).
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span data-testid="cat-glyph" {...p} />;
   return {
     CATEGORY_GLYPHS: { meat: Glyph, honey: Glyph },

@@ -42,8 +42,8 @@ import ProductPhotosPanel from "@/components/dashboard/ProductPhotosPanel";
 import ProductDietPanel from "@/components/dashboard/ProductDietPanel"; // MEH-4237
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import { costErrors, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
-import { seasonBackwards, seasonOver, seasonPayload } from "@/components/dashboard/ProductSeasonField";
+import { costErrors, costPayload } from "@/lib/product-cost"; // MEH-3962
+import { seasonBackwards, seasonOver, seasonPayload } from "@/lib/product-season";
 import { EMPTY_PRODUCT, productCopyValues, productFormValues } from "@/lib/product-form";
 import ProductCopyNote from "@/components/dashboard/ProductCopyNote";
 import { formatEventDate } from "@/lib/format-date";

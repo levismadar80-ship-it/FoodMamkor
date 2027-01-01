@@ -32,7 +32,7 @@ import { BACKUP_STEP, changeDestination, destinationStatus, loadDestinations, re
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { isolate } from "@/lib/bidi";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { localPhone } from "@/lib/product-orders";
 import { orderGroups, scopeBody, scopeValue } from "@/lib/order-scope";
 

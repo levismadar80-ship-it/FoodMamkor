@@ -15,8 +15,8 @@ from fastapi import BackgroundTasks
 from app.models import AlertLog, FavoriteAlert, InboundMessage
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder, ProductOrderEvent
-from app.routers import alerts as alerts_router
-from app.routers.alerts import (
+from app.services import alert_sends
+from app.services.alert_sends import (
     alert_reach,
     fire_alerts,
     resume_from_tap,
@@ -64,7 +64,7 @@ def sent(monkeypatch):
         lambda *a, **k: calls.append("push") or "sent",
     )
     monkeypatch.setattr(
-        "app.routers.alerts._send_whatsapp_alert",
+        "app.services.alert_sends._send_whatsapp_alert",
         lambda *a, **k: calls.append("wa") or True,
     )
     return calls
@@ -280,7 +280,7 @@ def _break_the_read(monkeypatch):
     def down(*a, **k):
         raise RuntimeError("database down")
 
-    monkeypatch.setattr(alerts_router, "opted_in_alerts", down)
+    monkeypatch.setattr(alert_sends, "opted_in_alerts", down)
 
 
 @pytest.mark.parametrize(
@@ -328,7 +328,7 @@ def test_a_morning_send_that_was_cut_short_is_not_called_nobody(
         raise RuntimeError("server stopped")
 
     with monkeypatch.context() as broken:
-        broken.setattr("app.routers.alerts.fire_alerts", stop)
+        broken.setattr("app.services.alert_sends.fire_alerts", stop)
         with pytest.raises(RuntimeError):
             send_held_alerts(db)
 
@@ -478,7 +478,7 @@ def test_only_a_browser_that_is_gone_is_forgotten(db, shop, monkeypatch, outcome
 def test_a_whatsapp_meta_did_not_take_is_not_recorded(db, shop, monkeypatch):
     producer, _ = shop
     _follower(db, producer, push=False, whatsapp=True)
-    monkeypatch.setattr("app.routers.alerts.send_template", lambda *a, **k: False)
+    monkeypatch.setattr("app.services.alert_sends.send_template", lambda *a, **k: False)
 
     fire_alerts(db, producer.id, "new_post", CONTENT)
 
@@ -502,7 +502,7 @@ def test_a_person_with_both_channels_gets_one_message(
     db, shop, sent, monkeypatch, whatsapp, channel
 ):
     producer, _ = shop
-    monkeypatch.setattr("app.routers.alerts._send_whatsapp_alert", whatsapp)
+    monkeypatch.setattr("app.services.alert_sends._send_whatsapp_alert", whatsapp)
     _follower(db, producer, whatsapp=True)
 
     fire_alerts(db, producer.id, "new_post", CONTENT)
@@ -536,7 +536,7 @@ def test_a_failed_write_does_not_silence_the_people_after_it(
     producer, _ = shop
     for _ in range(3):
         _follower(db, producer)
-    record, tries = alerts_router._record_alert_send, []
+    record, tries = alert_sends._record_alert_send, []
 
     def first_fails(*args):
         tries.append(args)
@@ -545,7 +545,7 @@ def test_a_failed_write_does_not_silence_the_people_after_it(
             db.commit()
         record(*args)
 
-    monkeypatch.setattr(alerts_router, "_record_alert_send", first_fails)
+    monkeypatch.setattr(alert_sends, "_record_alert_send", first_fails)
 
     fire_alerts(db, producer.id, "new_post", CONTENT)
 
@@ -769,7 +769,7 @@ def test_the_morning_run_itself_keeps_shabbat(monkeypatch, resting, runs):
 def replies(monkeypatch):
     out = []
     monkeypatch.setattr(
-        "app.routers.alerts.send_text",
+        "app.services.alert_sends.send_text",
         lambda to, body, test_cause=False, reply_button=None: (
             out.append((to, body, reply_button)) or True
         ),
@@ -945,9 +945,9 @@ def test_the_button_goes_out_only_once_it_is_live(db, shop, monkeypatch, live, n
     """The WhatsApp also carries the update's own words, not only that there is one."""
     producer, _ = shop
     out = []
-    monkeypatch.setattr("app.routers.alerts.FAVORITE_STOP_LIVE", live)
+    monkeypatch.setattr("app.services.alert_sends.FAVORITE_STOP_LIVE", live)
     monkeypatch.setattr(
-        "app.routers.alerts.send_template",
+        "app.services.alert_sends.send_template",
         lambda to, template, **kw: out.append(template) or True,
     )
     user = _follower(db, producer, push=False, whatsapp=True)
@@ -973,7 +973,7 @@ def test_an_update_whose_first_line_is_only_emoji_still_goes_out(db, shop, monke
     producer, _ = shop
     out = []
     monkeypatch.setattr(
-        "app.routers.alerts.send_template",
+        "app.services.alert_sends.send_template",
         lambda to, template, **kw: out.append(template) or True,
     )
     _follower(db, producer, push=False, whatsapp=True)

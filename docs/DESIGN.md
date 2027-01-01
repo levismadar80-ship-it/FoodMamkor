@@ -1183,7 +1183,7 @@ sheet's stuck footer, a wrapping row that also holds fields or links.
 
 **Ask before what cannot be taken back (Sapir 24/12/2026, MEH-4467).** An action
 that cannot be undone (a delete, «לא הגיע», a link that stops working for whoever
-holds it) asks once first, through `lib/use-ask-first.jsx`. The title is the
+holds it) asks once first, through `components/ui/use-ask-first.jsx`. The title is the
 question, with the name of the thing; the body says what happens to whom; the
 button names the action («מחיקת המתכון»), never «כן» or «אישור» (the guard fails a label that is only «אישור»). A
 dangerous button may sit next to a daily one only because it asks first. While

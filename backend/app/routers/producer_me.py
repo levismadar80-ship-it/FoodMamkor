@@ -13,7 +13,7 @@ from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
 from app.rate_limit import limiter
-from app.routers.product_describe import _business_key as _ai_business_key  # MEH-3497
+from app.services.ai_helper_limits import _business_key as _ai_business_key  # MEH-3497
 from app.services.availability_validation import (
     confirmation_still_holds,
 )
@@ -129,42 +129,6 @@ def get_my_producer(
     attach_takes_site_orders(db, producer, producer)
     attach_home_pickup(db, [producer])  # MEH-4786: the map-card preview
     return producer
-
-
-# MEH-1938 follow-up (Sapir, 02/09) — the single-primary invariant speaks with
-# ONE voice. Both the demote arm and the delete arm of the locations CRUD are
-# the same rule seen from two sides, so they share this exact string; a second
-# wording (or a second status code) would read to a client as a second rule.
-# Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
-ONE_PRIMARY_REQUIRED = "חובה מיקום ראשי אחד"
-
-# Promotion is branch-only. `pickup` and `market_stand` are the secondary
-# layer (MEH-1412) and cannot answer "where is the business".
-#
-# The second sentence is load-bearing and was added on Sapir's copy ruling
-# (rule 22): the prohibition alone leaves a delivery-only owner stuck, since
-# she flags her only pickup point and is told no with no way forward. It names
-# the legitimate state MEH-213 already recognises instead. Mirrored for the UI
-# as settings.locations.errors.primary_must_be_branch in he.json + en.json.
-PRIMARY_MUST_BE_BRANCH = (
-    "המיקום הראשי חייב להיות סניף. "
-    "אם אין לעסק כתובת פיזית, אפשר להשאיר את המיקום הראשי ריק."
-)
-
-# MEH-1943 chunk 1: `{code, message, params}` (the MEH-1164 / MEH-1940 shape).
-# `message` is the approved sentence above, word for word, so a consumer that
-# still renders `detail.message` shows exactly what it showed before; the
-# frontend maps the `code` to settings.locations.errors.<code> (he + en).
-ONE_PRIMARY_REQUIRED_DETAIL = {
-    "code": "one_primary_required",
-    "message": ONE_PRIMARY_REQUIRED,
-    "params": {},
-}
-PRIMARY_MUST_BE_BRANCH_DETAIL = {
-    "code": "primary_must_be_branch",
-    "message": PRIMARY_MUST_BE_BRANCH,
-    "params": {},
-}
 
 
 @router.put("", response_model=ProducerOwnerOut)
@@ -393,7 +357,7 @@ def my_alert_reach(
     so the owner knows each is a message to the people who asked for updates
     from her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).
     """
-    from app.routers.alerts import alert_reach, alert_reach_now
+    from app.services.alert_sends import alert_reach, alert_reach_now
     from app.services.producer_posts import alert_hold_until, held_alert
 
     if user.producer_id is None:

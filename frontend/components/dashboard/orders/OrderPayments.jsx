@@ -26,7 +26,7 @@ import { addOrderPayment, deleteOrderPayment, leftAgorot, paidAgorot } from "@/l
 import { dayLabel, israelDay, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { answerLost } from "@/lib/send-once";
 import { showToast } from "@/lib/toast";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import useIsraelToday from "@/lib/use-israel-today";
 
 import OrderPaymentForm from "./OrderPaymentForm";

@@ -81,7 +81,8 @@ def queue_new_rescue_alert(
     """
     if offer.date != clock.today or offer.pickup_end <= clock.now:
         return  # not today, or the pickup window is already over
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     window = plain_range(
         israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]

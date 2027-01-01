@@ -45,7 +45,7 @@ vi.mock("@phosphor-icons/react", async (importOriginal) => ({
   CaretDown: () => <span />,
   ArrowRight: () => <span data-testid="arrow" />,
 }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span /> }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => <span /> }));
 // Fail-closed experiences gate (see FooterNavGroups.test.jsx) — keeps the
 // consumer-footer render independent of experience supply.
 // MEH-2554: Footer reads the signed-in user (the guest-only login link).

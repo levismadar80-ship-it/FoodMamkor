@@ -58,7 +58,7 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
 | `SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` | — |
 | `SMOKESHOW_AUTH_KEY` | Backend coverage upload (`pr-checks.yml`) | — |
-| `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374) | — |
+| `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374); a card for each test close to its time limit (`recurring-checks.yml`, job slow_tests) | — |
 | `STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` — restore drill against staging, read-only (5 uses in that one workflow); `migration-timing.yml` — a PR's migrations on a copy of staging, read-only (3 uses) | — |
 | `MEH_SYNC_APP_ID`, `MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml`. Without both the workflow exits with a notice | 2026-12-20 |
 | `VERCEL_TOKEN` | `post-deploy-checks.yml`: rolls production back when the post-deploy render check fails twice (`scripts/checks/vercel_rollback.mjs`) | unchecked |

@@ -37,7 +37,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from app.body_limit import FORM_LIMITS
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.routers.menu_import import gather_list
+from app.services.menu_upload import gather_list
 from app.schemas.menu_import import MenuReadOut
 from app.schemas.signup_import import SignupScanIn, SignupScanOut
 from app.services import ai_budget

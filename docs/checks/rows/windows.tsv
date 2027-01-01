@@ -76,7 +76,6 @@ window	components/dashboard/staff/StaffCard	look	2	unchecked
 window	components/group-buy/GroupBuyPickupList	look	2	unchecked					
 window	components/group-buy/GroupBuyWaitlistPanel	look	2	unchecked					
 window	components/producer/TestimonialsCard	look	2	unchecked					
-window	lib/use-ask-first	look	2	unchecked					
 window	app/[locale]/producer/[id]/components/ProducerHeader	look	2	unchecked					
 window	app/[locale]/admin/approvals/DecisionDialogs	look	2	unchecked					
 window	components/admin/BillingPayments	look	2	unchecked					

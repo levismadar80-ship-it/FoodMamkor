@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { boundaryRect } from "@/lib/panel-position";
+import { boundaryRect, clamp } from "@/lib/panel-position";
 import { useBubbleOpen } from "@/lib/use-bubble-open";
 import { useInsideScreen } from "@/lib/use-inside-screen";
 
@@ -33,9 +33,6 @@ import { useInsideScreen } from "@/lib/use-inside-screen";
 const OVERLAY_GAP = 8;
 const OVERLAY_PAD = 8;
 
-// `max` floored at `min` so a bubble wider than the viewport pins to the near
-// edge instead of inverting the clamp.
-const clamp = (min, value, max) => Math.min(Math.max(value, min), Math.max(min, max));
 
 // TrustBadge renders inside ProducerCard, which is server-rendered on
 // /producers — useLayoutEffect would warn once per card on the server.

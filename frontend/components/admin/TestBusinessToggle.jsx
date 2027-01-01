@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import Switch from "@/components/ui/Switch";
 import { SetTestBusinessAdminTestBusinessesProducerIdPutResponse } from "@/lib/generated/api.zod";
 import { setTestBusinessId, useTestBusinessIds } from "@/lib/use-test-business-ids";

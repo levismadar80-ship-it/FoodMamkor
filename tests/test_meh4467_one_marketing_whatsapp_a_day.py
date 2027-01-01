@@ -12,7 +12,7 @@ from app.models import AlertLog, FavoriteAlert
 from app.models.alert_waiting import MarketingWhatsappDay, WaitingAlert
 from app.models.events import Event, GroupBuy
 from app.models.producer_posts import ProducerPost
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.services import marketing_whatsapp
 from app.services.alert_waiting import send_waiting
@@ -30,7 +30,7 @@ def sent(monkeypatch):
         lambda *a, **k: calls.append(("push", k["body"])) or "sent",
     )
     monkeypatch.setattr(
-        "app.routers.alerts._send_whatsapp_alert",
+        "app.services.alert_sends._send_whatsapp_alert",
         lambda to, name, content, **k: calls.append(("wa", name)) or True,
     )
     return calls
@@ -205,7 +205,7 @@ def test_newer_news_of_one_business_replaces_the_older(db, shops, sent):
 def test_a_message_that_did_not_go_out_frees_the_day(db, shops, sent, monkeypatch):
     _customer(db, shops)
     with monkeypatch.context() as m:
-        m.setattr("app.routers.alerts._send_whatsapp_alert", lambda *a, **k: False)
+        m.setattr("app.services.alert_sends._send_whatsapp_alert", lambda *a, **k: False)
         _fire(db, shops[0])
     _fire(db, shops[1])
     assert sent == [("wa", "עסק ב")]

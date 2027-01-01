@@ -13,7 +13,7 @@ import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModalLazy";
-import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
+import HomeFulfillmentChoice from "@/components/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";

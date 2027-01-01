@@ -57,9 +57,8 @@ FLAGGED = {"status": "FLAGGED", "reason": "לא ברור", "suggestion": None}
 
 
 def _recipe_verdict(monkeypatch, verdict):
-    import app.routers.producer_recipes as router_mod
 
-    monkeypatch.setattr(router_mod, "validate_producer_recipe", lambda _: verdict)
+    monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", lambda _: verdict)
 
 
 def _experience_verdict(monkeypatch, verdict):
@@ -70,11 +69,10 @@ def _experience_verdict(monkeypatch, verdict):
 
 @pytest.fixture
 def recipe_spies(monkeypatch):
-    import app.routers.producer_recipes as router_mod
     import app.services.content_notifications as cn
 
     spies = {"admin": MagicMock(), "owner": MagicMock(), "alert": MagicMock()}
-    monkeypatch.setattr(router_mod, "notify_admin_new_recipe", spies["admin"])
+    monkeypatch.setattr("app.services.recipe_writes.notify_admin_new_recipe", spies["admin"])
     monkeypatch.setattr(cn, "notify_recipe_approved", spies["owner"])
     monkeypatch.setattr(
         "app.services.content_publish._fire_new_recipe_alert", spies["alert"]

@@ -16,7 +16,7 @@
  *           used to be left to the server.
  */
 import { createTranslator } from "next-intl";
-import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { getOpeningSoonDate, getVacationReturnDate } from "@/lib/producer-format";
 import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation, visitsByArrangement } from "./availability.js";

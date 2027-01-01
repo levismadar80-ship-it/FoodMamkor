@@ -20,7 +20,7 @@ import SHARED from "@/lib/server-form-constants.json";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
 import { showToast } from "@/lib/toast";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import ExternalLink from "@/components/ui/ExternalLink";
 import CopyLabel from "@/components/ui/CopyLabel";
 

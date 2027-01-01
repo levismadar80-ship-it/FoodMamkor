@@ -50,7 +50,7 @@ def clock(monkeypatch):
         at = datetime(day.year, day.month, day.day, 8, tzinfo=timezone.utc)
         monkeypatch.setattr(billing_price_change, "utc_now", lambda: at)
         monkeypatch.setattr(billing_notice, "utc_now", lambda: at)
-        monkeypatch.setattr(billing_ledger, "_now", lambda: at)
+        monkeypatch.setattr(billing_ledger, "utc_now", lambda: at)
         for module in (billing_notice, billing_track, billing_ledger, billing_router):
             monkeypatch.setattr(module, "israel_today", lambda: day)
 

@@ -33,7 +33,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite://")
 
 import anthropic  # noqa: E402
 
-from app.routers import reviews  # noqa: E402
+from app.services import review_public_writes
 from app.services import experience_moderation, producer_recipe_moderation  # noqa: E402
 
 MODELS = {
@@ -398,18 +398,18 @@ def _parses(text: str) -> bool:
 
 def _run(model_key: str, base: anthropic.Anthropic) -> dict:
     rec = _Recorder(base, MODELS[model_key])
-    reviews._get_ai_client = lambda: rec
+    review_public_writes._get_ai_client = lambda: rec
     experience_moderation._get_client = lambda: rec
     producer_recipe_moderation._get_client = lambda: rec
 
     out = {}
     for i, (tag, body) in enumerate(REVIEWS):
-        status = reviews._moderate_review_body(body)
+        status = review_public_writes._moderate_review_body(body)
         out[f"review#{i:02d} {tag}"] = (
             status if rec.last == "ok" else f"FAILOPEN({rec.last})"
         )
     for i, (tag, body) in enumerate(REPLIES):
-        status = reviews._moderate_reply_text(body)
+        status = review_public_writes._moderate_reply_text(body)
         out[f"reply#{i:02d} {tag}"] = (
             status if rec.last == "ok" else f"FAILOPEN({rec.last})"
         )

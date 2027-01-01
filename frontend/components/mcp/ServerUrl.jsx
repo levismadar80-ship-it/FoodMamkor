@@ -17,18 +17,7 @@
  */
 import { Fragment } from "react";
 import CopyButton from "@/components/ui/CopyButton";
-
-/**
- * The address cut before each "/" of its path: the scheme and the host stay
- * one piece. "https://a.b/api/mcp" → ["https://a.b", "/api", "/mcp"].
- * @param {string} url
- * @returns {string[]}
- */
-export function urlParts(url) {
-  const hostEnd = url.indexOf("/", url.indexOf("//") + 2);
-  if (hostEnd === -1) return [url];
-  return [url.slice(0, hostEnd), ...url.slice(hostEnd).split(/(?=\/)/)];
-}
+import { urlParts } from "@/lib/url-parts";
 
 /**
  * @param {{

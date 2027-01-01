@@ -11,7 +11,7 @@ import uuid
 from conftest import auth_header, make_producer, make_user, verify_phone
 
 from app.models import AlertLog, FavoriteAlert, User
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 
 URL = "/producers/me/alert-reach"
@@ -107,7 +107,7 @@ def test_reach_equals_the_people_the_send_reaches(client, db, monkeypatch):
         lambda sub, **k: sent.__setitem__("push", sent["push"] + 1) or "sent",
     )
     monkeypatch.setattr(
-        "app.routers.alerts._send_whatsapp_alert",
+        "app.services.alert_sends._send_whatsapp_alert",
         lambda phone, *a, **k: sent.__setitem__("wa", sent["wa"] + 1) or True,
     )
     fire_alerts(

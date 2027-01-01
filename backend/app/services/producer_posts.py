@@ -108,7 +108,7 @@ def held_alert(db: Session, producer_id: Any) -> ProducerPost | None:
 
 
 def _reach_at(db: Session, post: ProducerPost) -> int:
-    from app.routers.alerts import alert_reach_now
+    from app.services.alert_sends import alert_reach_now
 
     return alert_reach_now(
         db,
@@ -237,7 +237,7 @@ def fire_new_post_alert(
 
 
 def _tell_now(db: Session, producer_id: UUID, content: Any) -> None:
-    from app.routers.alerts import fire_alerts
+    from app.services.alert_sends import fire_alerts
 
     if fire_alerts(db, producer_id, "new_post", content):
         _told_nobody(db, content.post_id)
@@ -262,8 +262,8 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
     update has no row and one past its end is not on the page: neither is
     announced. An alert cut short is not sent again: some may have it."""
     from app.models import Producer
-    from app.routers.alerts import fire_alerts
     from app.services.producer_listing import is_business_row
+    from app.services.alert_sends import fire_alerts
 
     moment = now or utc_now()
     due = (

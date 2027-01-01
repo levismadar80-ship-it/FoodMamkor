@@ -22,7 +22,8 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: (...a) => toast(...a), inf
 const saveCart = vi.fn();
 vi.mock("@/lib/order-cart-saved", () => ({ saveCart: (...a) => saveCart(...a), readSavedCart: () => null }));
 
-import RecentBusinesses, { pickRecent, RECENT_MAX } from "@/components/join/RecentBusinesses";
+import RecentBusinesses from "@/components/join/RecentBusinesses";
+import { pickRecent, RECENT_MAX } from "@/lib/join-recent";
 import JoinLiveDemo from "@/components/join/JoinLiveDemo";
 
 const row = (i, extra = {}) => ({

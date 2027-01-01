@@ -567,7 +567,7 @@ OTHER_ROWS = """
     booking_cancellations._cancel_and_queue booking_cancellations._retire_past_signups
     catalog_connections.revoke_catalog_connection
     catalog_connections.run_catalog_connection catalog_daily._update_one oauth_server.__init__
-    producer_me_writes._sync_active_offer registrations._signup_row social_publisher.close_stuck
+    producer_me_writes._sync_active_offer signup_writes._signup_row social_publisher.close_stuck
 """.split()
 
 

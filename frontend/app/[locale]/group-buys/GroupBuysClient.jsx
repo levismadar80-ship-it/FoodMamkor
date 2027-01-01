@@ -12,7 +12,7 @@ import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
-import { useScopedSearch } from "@/lib/use-scoped-search";
+import { useScopedSearch } from "@/components/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps

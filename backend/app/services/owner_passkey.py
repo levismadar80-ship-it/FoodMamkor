@@ -27,7 +27,7 @@ from webauthn.helpers.structs import (
 )
 
 from app.api_errors import api_error_detail
-from app.auth import require_producer
+from app.auth import account_under_lock, require_producer
 from app.models import User
 from app.models.admin_passkeys import AdminPasskey
 from app.services import admin_passkey as pk
@@ -61,14 +61,7 @@ def count(db: Session, user: User) -> int:
 def lock(db: Session, user: User) -> User:
     """The account's row, locked and read again: password guesses, the passkey
     cap and the role are then checked one request at a time."""
-    locked = (
-        db.query(User)
-        .filter(User.id == user.id)
-        .with_for_update()
-        .populate_existing()
-        .one()
-    )
-    return require_producer(locked)
+    return require_producer(account_under_lock(db, user))
 
 
 def proofs(user: User) -> list[str]:

@@ -164,7 +164,7 @@ def active_row(
 
 def missed_offer(row: Registration | None) -> TypeGuard[Registration]:
     """She waits, was offered a place and did not take it. Asking for the
-    list again puts her back in line (routers/registrations.py::_signup_row);
+    list again puts her back in line (services/signup_writes.py::_signup_row);
     the site's form and the assistant both ask this."""
     return bool(
         row is not None

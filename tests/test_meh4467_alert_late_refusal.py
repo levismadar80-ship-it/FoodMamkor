@@ -11,7 +11,7 @@ from conftest import make_producer
 
 from app.models import AlertLog, FavoriteAlert
 from app.models.models import OutboundMessage
-from app.routers.alerts import _recently_told, fire_alerts
+from app.services.alert_sends import _recently_told, fire_alerts
 from app.routers.whatsapp_webhook import _process_statuses
 from app.schemas.schemas import AlertContent
 from app.utils.clock import utc_now
@@ -45,7 +45,7 @@ def meta(db, monkeypatch):
         on_accepted(ids[-1])
         return True
 
-    monkeypatch.setattr("app.routers.alerts.send_template", send)
+    monkeypatch.setattr("app.services.alert_sends.send_template", send)
     return ids
 
 
@@ -149,7 +149,7 @@ def test_a_refusal_before_the_row_was_written_is_still_seen(db, monkeypatch, pus
         on_accepted(wamid)
         return True
 
-    monkeypatch.setattr("app.routers.alerts.send_template", send)
+    monkeypatch.setattr("app.services.alert_sends.send_template", send)
     shop = _shop(db)
     _follower(db, shop, push=True, whatsapp=True)
     fire_alerts(db, shop.id, "new_post", CONTENT)

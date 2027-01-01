@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Module:   order-status
+ * Module:   header-status
  * Purpose:  Pure mapper + formatters behind the producer page's SINGLE status
  *           element — resolves which of the five precedence branches wins and
  *           formats the Israel-local day/time the copy interpolates.
@@ -13,15 +13,14 @@
  *           into vitest, which does not resolve under this config.
  *           MEH-2383 — `israelTime` / `israelDayKey` derive from
  *           lib/order-window-status.js `israelNowParts` instead of carrying a second
- *           private Asia/Jerusalem formatter (israel-clock-guard.sh).
+ *           private Israel-time formatter (israel-clock-guard.sh).
  *           MEH-3961 — `takesSiteOrders`: the pre-order branch.
  */
 
 import { DAY_KEYS } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
+import { pad2 } from "@/lib/number-shape";
 import { humanTime } from "@/lib/time-format";
-
-const pad2 = (n) => String(n).padStart(2, "0");
 
 /**
  * Israel-local "HH:MM" for a Date — zero-padded, the stored/transported shape

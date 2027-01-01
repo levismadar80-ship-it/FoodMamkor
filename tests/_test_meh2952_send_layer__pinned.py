@@ -72,7 +72,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "thanks a visitor who suggested a lead — no business row yet",
     ),
-    ("routers/alerts.py", "_send_whatsapp_alert", "send_template"): (
+    ("services/alert_sends.py", "_send_whatsapp_alert", "send_template"): (
         1,
         CON,
         "wrapper param ← fire_alerts: alert.user.is_test or producer.is_test",
@@ -118,22 +118,22 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "public contact form",
     ),
     # --- MEH-3535: the email outbox ---
-    ("routers/registrations.py", "sign_up_for_event", "_queue_mail"): (
+    ("services/signup_writes.py", "sign_up_for_event", "_queue_mail"): (
         2,
         CON,
         "producer.is_test (visitor + owner emails)",
     ),
-    ("routers/registrations.py", "_queue_experience_visitor_mail", "_queue_mail"): (
+    ("services/signup_writes.py", "_queue_experience_visitor_mail", "_queue_mail"): (
         1,
         CON,
         "host_test_cause(host) (visitor email)",
     ),
-    ("routers/registrations.py", "_queue_host_mail", "_queue_mail"): (
+    ("services/signup_writes.py", "_queue_host_mail", "_queue_mail"): (
         1,
         CON,
         "host_test_cause(host) (owner email)",
     ),
-    ("routers/registrations.py", "_queue_mail", "enqueue_email"): (
+    ("services/signup_writes.py", "_queue_mail", "enqueue_email"): (
         1,
         CON,
         "wrapper param",

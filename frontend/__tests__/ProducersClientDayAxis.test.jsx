@@ -89,7 +89,7 @@ vi.mock("@phosphor-icons/react", () => ({
   DropSlash: (p) => <span {...p} />,
   FlowerTulip: (p) => <span {...p} />,
 }));
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},

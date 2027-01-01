@@ -171,9 +171,9 @@ def _staff_invite(db: Any) -> str:
     Try it before the claim links: an account that takes a business loses
     the staff invites that were waiting for it."""
     from app.models.producer_staff import ProducerStaff
-    from app.routers.producer_staff import _mint_staff_token, _staff_now
+    from app.routers.producer_staff import _mint_staff_token
 
-    biz, now = _biz(db), _staff_now()
+    biz, now = _biz(db), utc_now()
     db.query(ProducerStaff).filter(
         ProducerStaff.producer_id == biz.id, ProducerStaff.invited_email == INVITED
     ).delete()

@@ -277,7 +277,8 @@ def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its d
 
     # MEH-54: notify favoriting users who opted in for new-event alerts.
     # MEH-4082: one alert for a weekly repeat, about its first week.
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     producer_name = event.producer.name if event.producer else ""
     # MEH-4181: a draft's event (built by the admin before the business said

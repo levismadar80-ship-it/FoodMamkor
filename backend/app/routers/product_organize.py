@@ -21,11 +21,9 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.database import get_db
-from app.models import Producer, Product, User
+from app.models import Product, User
 from app.rate_limit import limiter
-from app.routers.product_describe import (  # REUSES: per-business daily key
-    _business_key,
-)
+from app.services.ai_helper_limits import _business_key
 from app.schemas.product_organize import (
     GroupMovesIn,
     GroupSuggestionsOut,
@@ -34,9 +32,9 @@ from app.schemas.product_organize import (
     ProductOrderIn,
 )
 from app.schemas.schemas import ProductGroupOut, ProductOut
-from app.services import approved_edit_moderation  # MEH-4242
 from app.services import product_organize as svc
 from app.services.producer_queries import get_producer_or_404
+from app.services.product_group_names import check_group_names
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 
@@ -68,24 +66,6 @@ def replace_my_product_groups(
     # Checked before replace_groups takes the producer row lock.
     check_group_names(background_tasks, producer, user, body)
     return svc.replace_groups(db, producer, body)
-
-
-def check_group_names(
-    background_tasks: BackgroundTasks,
-    producer: Producer,
-    user: User,
-    body: ProductGroupsIn,
-) -> None:
-    """MEH-4242: a group name is a public chip on the business page. The
-    owner's AI tools check here too (services/mcp_owner_sections.py)."""
-    approved_edit_moderation.check_list(
-        background_tasks,
-        producer,
-        [g["name"] for g in svc.groups_of(producer)],
-        [g.name for g in body.groups],
-        "product_groups",
-        bool(producer.is_test or getattr(user, "is_test", False)),
-    )
 
 
 @router.put("/product-order", response_model=list[ProductOut])

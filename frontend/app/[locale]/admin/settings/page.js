@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";

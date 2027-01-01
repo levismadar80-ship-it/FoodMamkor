@@ -53,7 +53,7 @@ from app.services.claim_phone_code import (
 )
 from app.services.email import send_email_result
 from app.services.invite_gate import assert_invitable_content
-from app.services.order_access import business_has_owner
+from app.services.business_owner import has_owner
 from app.services.producer_listing import is_business_row
 from app.services.product_order_menu import is_test_run
 from app.services.signup_race import canonical_email
@@ -161,7 +161,7 @@ def can_request_ownership(db: Session, producer: Any, viewer: User | None) -> bo
     return (
         is_business_row(producer, include_test=is_test_run(producer, viewer))
         and bool(_saved_contacts(producer))
-        and not business_has_owner(db, producer.id)
+        and not has_owner(db, producer.id)
     )
 
 

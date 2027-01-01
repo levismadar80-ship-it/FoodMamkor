@@ -17,7 +17,7 @@
 import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { getOpeningSoonDate, getVacationReturnDate } from "@/lib/producer-format";
 import HoursText from "@/components/HoursText";
 import { isOnVacation, visitsByArrangement } from "@/lib/availability";
 import { resolveStoreHours } from "@/lib/hours";

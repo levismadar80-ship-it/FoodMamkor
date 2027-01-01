@@ -89,7 +89,7 @@ def _on_refused(db: Session, message_id: str) -> None:
     row.channel = "push"  # type: ignore[assignment]  # an untyped Column
     row.push_fallback = null()  # type: ignore[assignment]  # an untyped Column
     db.commit()
-    from app.routers.alerts import push_alert
+    from app.services.alert_sends import push_alert
 
     if not push_alert(db, alert, alert_type, AlertContent(**kept), kept["body"]):
         db.query(AlertLog).filter(AlertLog.id == row_id).delete(
@@ -100,7 +100,7 @@ def _on_refused(db: Session, message_id: str) -> None:
 
 def _browser_of(db: Session, row: Any) -> FavoriteAlert | None:
     """Her row for this business, if it still wants this alert in a browser."""
-    from app.routers.alerts import _ALERT_COL
+    from app.services.alert_sends import _ALERT_COL
 
     alert = (
         db.query(FavoriteAlert)

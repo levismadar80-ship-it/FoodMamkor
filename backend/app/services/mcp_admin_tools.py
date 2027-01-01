@@ -39,7 +39,7 @@ from sqlalchemy.orm import Session
 from app.constants import PRODUCER_STATUSES
 from app.models import Event, Producer
 from app.models.admin_ops import OutreachLead
-from app.routers.admin_outreach import VALID_STATUSES, _with_matching_pages
+from app.services.outreach_leads import VALID_STATUSES, _with_matching_pages
 from app.services.admin_producer_reads import (
     admin_producer_list,
     admin_producer_or_404,

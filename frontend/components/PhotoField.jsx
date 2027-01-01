@@ -18,7 +18,7 @@
  */
 import { useId, useState } from "react";
 import { Camera, ImageSquare, Trash } from "@phosphor-icons/react";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import { buttonLook } from "@/components/ui/button-look";
 import IconButton from "@/components/ui/IconButton";
 import Button from "@/components/ui/Button";

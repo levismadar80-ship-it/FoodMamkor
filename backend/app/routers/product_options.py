@@ -33,7 +33,7 @@ from app.database import get_db
 from app.models.catalog import Product, ProductOptionGroup
 from app.models.models import Producer, User
 from app.rate_limit import limiter
-from app.routers.product_variants import _writable_product
+from app.services.product_variant_access import _writable_product
 from app.schemas.product_options import (
     OptionGroupProductsIn,
     OptionStockIn,

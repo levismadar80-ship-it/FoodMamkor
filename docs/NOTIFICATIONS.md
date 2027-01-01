@@ -21,7 +21,6 @@
 | `routers/admin_decisions.py` | `request_producer_changes` | מייל | בעלת העסק |
 | `routers/admin_kashrut.py` | `kashrut_expiry_reminders` | וואטסאפ | בעלת העסק |
 | `routers/admin_outreach.py` | `thank_suggester` | מייל | בלי שורת עסק |
-| `routers/alerts.py` | `push_alert` | push | לקוחה |
 | `routers/alerts.py` | `resume_from_tap` | וואטסאפ | לקוחה |
 | `routers/alerts.py` | `stop_from_tap` | וואטסאפ | לקוחה |
 | `routers/marketing.py` | `_send_contact_email` | מייל | בלי שורת עסק |
@@ -36,6 +35,7 @@
 | `services/access_request.py` | `request_access` | מייל | בעלת העסק |
 | `services/admin_digest.py` | `send_morning_digest` | מייל | בלי שורת עסק |
 | `services/alert_reply.py` | `point_to_business` | וואטסאפ | לקוחה |
+| `services/alert_sends.py` | `push_alert` | push | לקוחה |
 | `services/auth_emails.py` | `send_admin_access_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_admin_connection_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_deletion_email` | מייל | משתמשת (חשבון) |

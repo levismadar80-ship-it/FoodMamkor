@@ -71,9 +71,9 @@ from app.services.review_invite import review_invite_url
 from app.services.product_order_closed import closed_variant
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import (
-    held_for_night,
     business_news,
     change_reminder_at,
+    held_for_night,
     still_relevant,
 )
 from app.services.product_order_handover import agreed_end, agreed_start

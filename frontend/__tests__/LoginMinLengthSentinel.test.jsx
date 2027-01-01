@@ -63,7 +63,7 @@ vi.mock("@phosphor-icons/react", () => ({
 // Imported by LoginClient even when the OAuth block is hidden.
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 describe("MEH-844 sentinel — /login password input has no minLength floor", () => {
   it("renders a required password input with NO minLength (legacy <8-char accounts must sign in)", () => {

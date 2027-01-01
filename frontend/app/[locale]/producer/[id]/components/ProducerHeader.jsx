@@ -19,7 +19,7 @@ import { useUserLocation } from "@/lib/user-location";
 import { approxKm, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
 import { parseHasLocation } from "../lib/info-rows";
-import { getOpeningSoonDate, getVacationReturnDate } from "../lib/producer-format";
+import { getOpeningSoonDate, getVacationReturnDate } from "@/lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { israelToday } from "@/lib/israel-date";
 import { resolveCategoryGlyph, styleForProducer } from "@/lib/category-registry";
@@ -27,10 +27,10 @@ import { resolveCategoryGlyph, styleForProducer } from "@/lib/category-registry"
 import { categoryLabel } from "@/lib/category-label";
 // MEH-1546: the meta-line status is the page's ONLY order-status element, so
 // order_window feeds THAT branch rather than adding a second line — see
-// lib/order-status.js for the precedence and the contradiction it avoids.
+// lib/header-status.js for the precedence and the contradiction it avoids.
 // (Copy itself lives in messages/{he,en}.json; comments stay English per
 // docs/CLAUDE-REVIEW.md rule 5.)
-import { orderStatusLabel, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
+import { orderStatusLabel, resolveHeaderStatus, statusTagTone } from "@/lib/header-status";
 import { publicConfirmedDays } from "@/lib/availability-confirmed";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";

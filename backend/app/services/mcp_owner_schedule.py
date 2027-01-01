@@ -24,8 +24,8 @@ from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.models.product_orders import PRODUCT_ORDER_MAX_WINDOWS
-from app.routers.holiday_hours import holiday_business, save_holiday_choice
-from app.routers.product_order_offer import check_places, replace_week
+from app.services.holiday_hours_answer import holiday_business, save_holiday_choice
+from app.services.order_offer_week import check_places, replace_week
 from app.schemas.holiday_hours import HolidayHoursChoiceIn
 from app.schemas.product_order_offer import ZONE_NAME_MAX, Fulfilment, OrderWindowsIn
 from app.services.delivery_zones import zone_days_after

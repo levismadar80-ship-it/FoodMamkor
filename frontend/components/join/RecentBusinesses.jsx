@@ -5,9 +5,7 @@
  *           link to its live page: proof the site is alive and a real page to
  *           look at (QuickFood shows its newest stores the same way). Fully
  *           automatic, nobody marks anything (Sapir 14/12).
- * Touches:  GET /producers?sort=newest — the public list, which already holds
- *           only approved businesses and never a test one (is_business in
- *           backend/app/services/producer_listing.py).
+ * Touches:  nothing itself; lib/join-recent.js reads the list.
  * Does NOT: say «this week»: the public list carries no approval date, so the
  *           heading says «לאחרונה» and the row is never empty for want of a
  *           new business. A business without a logo is skipped, not drawn as
@@ -19,65 +17,17 @@
 
 import { getTranslations } from "next-intl/server";
 import BusinessLink from "@/components/BusinessLink";
-import { API_URL } from "@/lib/env";
-import { serverFetch } from "@/lib/server-fetch";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import { RECENT_MIN, fetchStrip } from "@/lib/join-recent";
 import { producerPath } from "@/lib/producer-path";
 
-export const RECENT_MAX = 6;
-// Fewer than 3 logos under a plural «בתי עסק» heading reads as an empty shop (cold read 21/12).
-export const RECENT_MIN = 3;
-// Read more than shown: some newest businesses have no logo yet.
-const FETCH_LIMIT = 24;
 const LOGO_PX = 112;
-const REVALIDATE_SECONDS = 3600;
-
-/**
- * The newest businesses that have a logo, at most RECENT_MAX.
- * @param {unknown} rows
- * @returns {Array<{ id: string, name: string, slug: string | null, logo_url: string }>}
- */
-export function pickRecent(rows) {
-  if (!Array.isArray(rows)) return [];
-  return rows
-    .filter((row) => row && typeof row === "object" && typeof row.logo_url === "string" && row.logo_url && typeof row.name === "string")
-    .filter((row) => (row.kind ?? "producer") === "producer")
-    .slice(0, RECENT_MAX)
-    .map((row) => ({ id: String(row.id), name: row.name, slug: row.slug ?? null, logo_url: row.logo_url }));
-}
-
-/**
- * The public list for `query`, fail-soft: [] when the API does not answer.
- * @param {string} query  e.g. "sort=newest" or "category=3&category=7"
- */
-async function fetchStrip(query) {
-  return (await fetchStripOrNull(query)) ?? [];
-}
-
-/**
- * The same read, null when it failed, so a caller can tell «none» from «unknown».
- * @param {string} query
- * @param {{ signal?: AbortSignal }} [options]
- */
-export async function fetchStripOrNull(query, { signal } = {}) {
-  try {
-    const res = await serverFetch(`${API_URL}/producers?${query}&limit=${FETCH_LIMIT}`, {
-      next: { revalidate: REVALIDATE_SECONDS },
-      signal,
-    });
-    if (!res.ok) return null;
-    return pickRecent(await res.json());
-  } catch {
-    // serverFetch reported a failed read; null leaves the strip out
-    return null;
-  }
-}
 
 /**
  * A row of business logos, each a link to its page. Renders nothing under
  * RECENT_MIN businesses. MEH-4619: also the «already here» row on each
  * /join/for/<type> page (rule of two: one strip, two callers).
- * @param {{ businesses: ReturnType<typeof pickRecent>, heading: string, testId: string }} props
+ * @param {{ businesses: ReturnType<typeof import("@/lib/join-recent").pickRecent>, heading: string, testId: string }} props
  */
 export function BusinessStrip({ businesses, heading, testId }) {
   if (businesses.length < RECENT_MIN) return null;

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import { formatEventDate } from "@/lib/format-date";
+import { shortDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
@@ -28,11 +28,6 @@ import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
-
-function shortDate(iso, locale) {
-  if (!iso) return "—";
-  return formatEventDate(iso, locale, { day: "2-digit", month: "2-digit", year: "2-digit" });
-}
 
 export default function AdminExperiencesPage() {
   const t = useTranslations("admin");

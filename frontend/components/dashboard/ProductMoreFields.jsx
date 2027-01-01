@@ -28,7 +28,8 @@ import { DIET } from "@/lib/owner-choice-lists";
 import { toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
 import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
-import ProductSeasonField, { seasonBackwards } from "@/components/dashboard/ProductSeasonField";
+import ProductSeasonField from "@/components/dashboard/ProductSeasonField";
+import { seasonBackwards } from "@/lib/product-season";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
@@ -37,7 +38,8 @@ import ToggleChips from "@/components/ui/ToggleChips";
 import AlcoholField from "@/components/dashboard/AlcoholField"; // MEH-3218
 import { alcoholPayload } from "@/lib/alcohol-name";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import ProductCostFields, { costFieldId } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import { hasCost, hasCostError, unitCostAgorot } from "@/lib/product-cost";
 import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";

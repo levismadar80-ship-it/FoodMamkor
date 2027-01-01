@@ -162,7 +162,8 @@ def create_group_buy_for(  # noqa: PLR0913 — the save, its actor, its tasks, i
     # toggle on) that it opened a group buy. Fired here only — on create, with
     # the row committed and open — never on edit, funded or cancel. Same
     # fan-out, channels and 24h cap as the other four alert types.
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     background_tasks.add_task(
         fire_alerts,

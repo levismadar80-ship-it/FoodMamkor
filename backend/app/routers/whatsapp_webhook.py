@@ -48,7 +48,7 @@ from app.models import FavoriteAlert, InboundMessage, User
 from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
-from app.routers.alerts import resume_from_tap, stop_from_tap
+from app.services.alert_sends import resume_from_tap, stop_from_tap
 from app.services import alert_late_refusal, alert_reply, order_destination_verify
 from app.services import product_order_arrival
 from app.services import product_order_auto_answer

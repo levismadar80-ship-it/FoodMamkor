@@ -340,7 +340,7 @@ def test_the_admin_list_does_not_flag_one_visitor_with_many_items(client, db):
 
 
 def test_a_recipe_of_a_business_without_a_slug_has_no_link():
-    from app.routers.reports import item_path
+    from app.services.report_items import item_path
 
     class _P:
         slug = None

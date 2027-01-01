@@ -129,7 +129,7 @@ def test_every_caller_must_say_how_long_a_person_waits() -> None:
 
 FACTORIES = [
     ("app.routers.chat", "_get_client", "_client"),
-    ("app.routers.reviews", "_get_ai_client", "_ai_client"),
+    ("app.services.review_public_writes", "_get_ai_client", "_ai_client"),
     ("app.services.approved_edit_moderation", "_get_client", "_client"),
     ("app.services.bio_generator", "_get_client", "_client"),
     ("app.services.menu_reader", "_get_client", "_client"),

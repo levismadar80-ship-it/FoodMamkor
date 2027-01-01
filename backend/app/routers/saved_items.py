@@ -26,7 +26,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import joinedload, Query, Session
+from sqlalchemy.orm import Query, Session
 
 from app.auth import get_current_user
 from app.database import get_db
@@ -34,7 +34,6 @@ from app.models import (
     SAVED_ITEM_TYPES,
     Event,
     Experience,
-    Producer,
     ProducerRecipe,
     SavedItem,
     User,
@@ -42,7 +41,7 @@ from app.models import (
 from app.rate_limit import limiter
 from app.services.event_views import _serialize as serialize_event
 from app.services.experience_views import _serialize_list
-from app.services.offer_supply import public_recipes_query, visible_experiences_query
+from app.services.offer_supply import visible_experiences_query
 from app.schemas.schemas import (
     SavedItemRefOut,
     SavedItemsOut,
@@ -50,23 +49,10 @@ from app.schemas.schemas import (
     SavedUndoIn,
 )
 from app.services.favorite_undo import saved_moment
-from app.services.producer_listing import not_test_producer
 from app.services.registrations import registered_counts
+from app.services.saved_visible import _visible_events, _visible_recipes
 
 router = APIRouter(prefix="/users/me/saved", tags=["saved"])
-
-
-def _visible_recipes(db: Session) -> Query[ProducerRecipe]:
-    return public_recipes_query(db).options(joinedload(ProducerRecipe.producer))
-
-
-def _visible_events(db: Session) -> Query[Event]:
-    return (
-        db.query(Event)
-        .options(joinedload(Event.producer))
-        .join(Producer, Event.producer_id == Producer.id)
-        .filter(Producer.status == "approved", not_test_producer())  # MEH-2952
-    )
 
 
 # type → (its one "public" query, its model). The model gives the id column.

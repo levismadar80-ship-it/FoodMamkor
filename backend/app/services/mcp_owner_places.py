@@ -35,7 +35,7 @@ from app.models.order_destinations import ProducerOrderDestination
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES
 from app.models.product_orders import ProducerOrderWindow, ProductOrder
-from app.routers.producer_me_locations import (
+from app.services.location_writes import (
     create_owner_location,
     delete_owner_location,
     drop_location,

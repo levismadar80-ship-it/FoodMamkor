@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
-import { useScopedSearch } from "@/lib/use-scoped-search";
+import { useScopedSearch } from "@/components/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
 import BagRow from "@/components/rescue/BagRow";

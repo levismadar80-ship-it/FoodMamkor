@@ -42,7 +42,7 @@ import { useProducerData } from "./hooks/useProducerData";
 import { useProducerActivities } from "./hooks/useProducerActivities";
 import { useNextHandover } from "./hooks/useNextHandover";
 import { useStickyBar } from "./hooks/useStickyBar";
-import { buildShareUrl, getRenderableImages } from "./lib/producer-format";
+import { buildShareUrl, getRenderableImages } from "@/lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { getSectionNavItems } from "./lib/section-nav";
 import { isOnVacation } from "@/lib/availability";

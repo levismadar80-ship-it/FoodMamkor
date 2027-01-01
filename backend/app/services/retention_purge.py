@@ -441,7 +441,7 @@ def _erase_old_second_suggestions(db: Session, today: date) -> int:
     Python. Returns the number of leads changed; rolls back and re-raises."""
     # Imported here: the router owns the prefix it writes, and importing it at
     # module level would load FastAPI routing into every purge import.
-    from app.routers.business_suggestions import SECOND_SUGGESTION_PREFIX
+    from app.services.suggestion_prefix import SECOND_SUGGESTION_PREFIX
 
     marker = f"{SECOND_SUGGESTION_PREFIX}: "
     cutoff = _israel_day_start_utc(today - timedelta(days=SUGGESTER_RETENTION_DAYS))

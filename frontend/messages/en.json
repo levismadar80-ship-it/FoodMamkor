@@ -561,6 +561,16 @@
       }
     },
     "api": {
+      "menu_import_file_type_unsupported": "You can upload JPG/PNG/WebP images or a PDF file",
+      "menu_import_files_too_large": "The files are too large. You can upload up to 5 files, up to 4MB each.",
+      "menu_import_pdf_too_many_pages": "{max_pages, plural, one {You can upload a PDF of one page} other {You can upload a PDF of up to # pages}}",
+      "location_forbidden": "You don't have permission for this location",
+      "recipe_products_not_owned": "All linked products must belong to the business",
+      "review_content_guidelines": "The review content doesn't meet our community guidelines",
+      "review_organizer_not_allowed": "You can't write a review about an organizer",
+      "review_own_business": "You can't write a review about a business owned by this account",
+      "review_reply_content_guidelines": "The reply content doesn't meet our community guidelines. You can rephrase and send again.",
+      "review_same_category_blocked": "You can't leave a review for a business in the same category. This is how we keep things fair.",
       "writing_help_unavailable": "We couldn't suggest wording this time. You can write it yourself.",
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",

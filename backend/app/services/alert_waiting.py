@@ -98,7 +98,7 @@ def send_waiting(db: Session, now: datetime | None = None) -> int:
 
 
 def _send_first(db: Session, user_id: UUID) -> int:
-    from app.routers.alerts import _recently_told, tell_one
+    from app.services.alert_sends import _recently_told, tell_one
 
     last_heard = (
         db.query(func.max(AlertLog.sent_at))
@@ -164,7 +164,7 @@ def _is_over(db: Session, url: str) -> bool:
 def _still_wanted(db: Session, row: WaitingAlert) -> FavoriteAlert | None:
     """Her settings for this business, if she still wants this alert and the
     page still shows what it is about."""
-    from app.routers.alerts import _ALERT_COL, opted_in_alerts
+    from app.services.alert_sends import _ALERT_COL, opted_in_alerts
     from app.services.producer_posts import _hidden_claim
 
     alert = next(

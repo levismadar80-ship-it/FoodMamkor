@@ -76,6 +76,7 @@ from app.services.producer_queries import (
 )
 from app.services.share_links import mint_share_code, resolve_share_code
 from app.utils.clock import israel_today
+from app.services.business_owner import has_owner
 
 logger = structlog.get_logger("producer_draft_preview")
 
@@ -88,10 +89,6 @@ _LINK_INVALID = "הקישור לא תקף או שפג תוקפו"
 _NOT_OWNERLESS_DRAFT = "אפשר רק לטיוטה שעוד אין לה בעלים"
 
 
-def _has_owner(db: Session, producer_id: UUID) -> bool:
-    return db.query(User.id).filter(User.producer_id == producer_id).first() is not None
-
-
 def _ownerless_draft(db: Session, producer: Producer) -> bool:
     # A draft with an owner is hers: she sees it in her dashboard preview and
     # she is the one who submits it. Neither route here is for that row.
@@ -100,7 +97,7 @@ def _ownerless_draft(db: Session, producer: Producer) -> bool:
     # not published as one.
     if producer.status != "draft" or producer.kind != "producer":
         return False
-    return not _has_owner(db, producer.id)  # type: ignore[arg-type]
+    return not has_owner(db, producer.id)
 
 
 @router.post(

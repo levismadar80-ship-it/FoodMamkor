@@ -12,7 +12,7 @@ import ActionButton from "@/components/ActionButton";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";

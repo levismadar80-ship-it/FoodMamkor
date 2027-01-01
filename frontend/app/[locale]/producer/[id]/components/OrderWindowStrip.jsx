@@ -50,7 +50,7 @@
  *           list without spending the vertical space by default.
  *           DO NOT add a live open/closed status line here — MEH-1917 asked for
  *           one and it was NOT built, deliberately. The header already renders
- *           that exact sentence (lib/order-status.js:84-97 →
+ *           that exact sentence (lib/header-status.js:84-97 →
  *           `header.status.orders_closed` = "ההזמנות סגורות עכשיו · נפתחות …"),
  *           so a second one is the duplicate MEH-1691 deleted, not a new
  *           feature. The "Does NOT" clause above and its guard test in

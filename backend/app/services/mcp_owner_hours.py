@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ProducerLocation
 from app.schemas.catalog import ProducerLocationUpdate
-from app.routers.producer_me_locations import update_owner_location
+from app.services.location_writes import update_owner_location
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page_writes import (
     _CONFIRM,

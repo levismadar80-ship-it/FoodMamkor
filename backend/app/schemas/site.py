@@ -296,7 +296,7 @@ class SearchOut(BaseModel):
 # MEH-460 Pkg 4: relocated from routers/alerts.py per ADR-006 R1.
 # AlertContent has cross-router callers (events.py, producer_me.py); the
 # router re-exports it via `from app.schemas.schemas import AlertContent`
-# so existing `from app.routers.alerts import AlertContent` paths keep
+# so existing `from app.services.alert_sends import AlertContent` paths keep
 # resolving without touching the callers (same pattern as Pkg 1).
 class AlertPrefsIn(BaseModel):
     notify_new_product: bool = True

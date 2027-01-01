@@ -1,4 +1,13 @@
 // @ts-check
+/**
+ * Module:   ButtonSpinner
+ * Purpose:  The loading sign inside a button while its action runs.
+ * Does NOT: disable the button or keep its label (the caller does).
+ * Related:  components/ui/Button.jsx, components/ui/Pressable.jsx,
+ *           components/ui/window-chunk.jsx.
+ * History:  Moved from components/ to ui/ (MEH-4467): ui/ parts used it, and a
+ *           ui/ part imports no feature component (import-direction.sh).
+ */
 import { SEED_PATH, SEED_ROTATIONS } from "@/lib/brand-seeds";
 
 /**

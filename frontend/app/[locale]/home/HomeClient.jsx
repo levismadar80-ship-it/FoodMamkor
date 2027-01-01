@@ -3,7 +3,7 @@
 
 import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModalLazy";
-import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
+import HomeFulfillmentChoice from "@/components/HomeFulfillmentChoice";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
 import HomeHolidayShelf from "./HomeHolidayShelf";

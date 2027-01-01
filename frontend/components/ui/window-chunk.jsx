@@ -24,7 +24,7 @@
  */
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { isChunkLoadError } from "@/lib/optional-chunk";
 import { errorMessage } from "@/lib/errors";

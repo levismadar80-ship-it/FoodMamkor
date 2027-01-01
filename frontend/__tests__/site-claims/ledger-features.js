@@ -134,7 +134,7 @@ export const FEATURE_CLAIMS = {
     claims: [
       { says: "new products, events, recipes and group buys each have an alert", check: () => {
         // Source text on purpose: the alert types are a Python table vitest cannot run.
-        const src = readFileSync(path.join(REPO, "backend/app/routers/alerts.py"), "utf8");
+        const src = readFileSync(path.join(REPO, "backend/app/services/alert_sends.py"), "utf8");
         return ["new_product", "new_event", "new_recipe", "new_group_buy"].every((t) => src.includes(`"${t}": "notify_${t}"`));
       } },
       { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },

@@ -31,7 +31,7 @@ import { NON_FOOD_CATEGORY_SLUGS } from "@/lib/server-lists";
  *
  * Does NOT: own the license field (RegisterProducerClient.jsx — MEH-530), the
  * taxonomy (backend/seed_data.py — 18 DB categories), or routing.
- * Related: components/CategoryIcons.jsx (glyph paths); lib/home-categories.js
+ * Related: components/icons/CategoryIcons.jsx (glyph paths); lib/home-categories.js
  * (the homepage marketing-group variant — intentionally a separate concept).
  * History: MEH-203 (S7 card re-skin; emoji-pill grid → card grid + dim-filter).
  */

@@ -19,7 +19,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
 
 import ShopOwnershipLine from "@/app/[locale]/producer/[id]/components/ShopOwnershipLine";
 import OwnershipRequestModal from "@/components/OwnershipRequestModal";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 const line = () => wrap(<ShopOwnershipLine producerId="b1" />);

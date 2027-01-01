@@ -49,7 +49,7 @@ vi.mock("@phosphor-icons/react", async (importOriginal) => ({
   ArrowRight: () => <span data-testid="arrow" />,
 }));
 
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span /> }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => <span /> }));
 // MEH-1918: the footer now asks GET /experiences/count to decide whether the
 // data-gated "חוויות" link appears. A promise that never settles keeps the gate
 // in its fail-closed state for this spec, so the link counts below stay about
