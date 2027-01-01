@@ -59,6 +59,7 @@ export function readMapViewState({ storage, now = Date.now() } = {}) {
   try {
     raw = store.getItem(MAP_VIEW_STATE_KEY);
   } catch {
+    // cannot read: the map opens at its default place
     return null;
   }
   if (!raw) return null;
@@ -66,6 +67,7 @@ export function readMapViewState({ storage, now = Date.now() } = {}) {
   try {
     parsed = JSON.parse(raw);
   } catch {
+    // garbled record: the map opens at its default place
     return null;
   }
   const { lat, lng, zoom, ts } = parsed || {};
@@ -88,6 +90,7 @@ function readRaw(store, now) {
     const age = now - record.ts;
     return age < 0 || age > MAP_VIEW_STATE_TTL_MS ? null : record;
   } catch {
+    // unreadable or garbled record: nothing saved
     return null;
   }
 }
@@ -111,6 +114,7 @@ export function writeMapViewState({ lat, lng, zoom }, { storage, now = Date.now(
     store.setItem(MAP_VIEW_STATE_KEY, JSON.stringify({ lat, lng, zoom, ts: now, ...keep }));
     return true;
   } catch {
+    // full quota: the map opens at its default place next time
     return false;
   }
 }
@@ -142,6 +146,7 @@ export function writeMapSelection(selectedId, selectedLocationId = null, { stora
     store.setItem(MAP_VIEW_STATE_KEY, JSON.stringify(next));
     return true;
   } catch {
+    // full quota: the picked business is not kept for Back
     return false;
   }
 }

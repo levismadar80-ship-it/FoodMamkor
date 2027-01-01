@@ -41,7 +41,11 @@ from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_clien
 from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
-from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
+from app.services.review_ordered_here import (
+    ordered_here_user_ids,
+    received_an_order,
+    signed_up_and_took_place,
+)
 from app.services.sanitization import sanitize_text
 from app.services import review_photos  # MEH-3034
 from app.cloudinary_utils import destroy_image, destroy_removed_images
@@ -549,7 +553,8 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
       3. First-time reviewers must have a click on ANY of this producer's
          contact channels — a WhatsApp click OR a contact click (MEH-2204) —
          or a review link (MEH-1428), or an order this business handed
-         over: a product order or a rescue bag (MEH-4242).
+         over: a product order or a rescue bag (MEH-4242), or a sign-up
+         to its event or workshop that took place (MEH-4467).
       4. Body is moderated by Haiku (fail-open).
     """
     _check_reviewable(db, producer_id, user)
@@ -705,6 +710,9 @@ def _contact_proof(
         # so the click and link paths keep their query count.
         if received_an_order(db, producer_id, user.id):  # type: ignore[arg-type]
             return "order"
+        # A sign-up on the site to an event or a workshop that took place.
+        if signed_up_and_took_place(db, producer_id, user):
+            return "signup"
         raise HTTPException(
             status_code=403,
             detail="אפשר לכתוב ביקורת עד 90 יום אחרי פנייה לבית העסק. צרו קשר דרך הכפתורים שבעמוד, ואז תוכלו לכתוב.",
@@ -907,12 +915,7 @@ def delete_review(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     # Locked: of two presses at once, one deletes and the other finds nothing.
-    review = (
-        db.query(ProducerReview)
-        .filter(ProducerReview.id == review_id)
-        .with_for_update()
-        .first()
-    )
+    review = db.get(ProducerReview, review_id, with_for_update=True)
     if not review:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
     is_owner = review.user_id == user.id
@@ -1216,7 +1219,7 @@ def admin_list_reviews(
             body=r.body,
             is_hidden=r.is_hidden,
             created_at=r.created_at.isoformat() if r.created_at else "",
-            # MEH-1428: "click" | "invite_link".
+            # MEH-1428: how she passed the contact gate.
             source=r.source,
             # MEH-2349: "APPROVED" | "FLAGGED" | None (no body / predates it).
             ai_moderation_status=r.ai_moderation_status,

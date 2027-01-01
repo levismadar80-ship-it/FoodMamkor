@@ -12,6 +12,7 @@ History:  MEH-3768 (creation)
 """
 
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -151,7 +152,7 @@ def test_owner_mail_lines(monkeypatch):
     bc.send_owner_delisted(
         "o@example.com",
         "מאפיית הגליל",
-        deleted=False,
+        producer_id=uuid4(), deleted=False,
         cancelled_any=True,
         orders_cancelled=True,
         orders_kept=True,
@@ -165,6 +166,6 @@ def test_owner_mail_lines(monkeypatch):
 
     out.clear()
     bc.send_owner_delisted(
-        "o@example.com", "מאפיית הגליל", deleted=False, cancelled_any=False
+        "o@example.com", "מאפיית הגליל", producer_id=uuid4(), deleted=False, cancelled_any=False
     )
     assert "הזמנות" not in out[0][2]

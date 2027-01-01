@@ -86,6 +86,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "page_freshness": False,
     "pending_nudge": False,
     "submit_nudge": False,
+    "changes_reminder": False,
     # A later rename makes either one untrue.
     "name_change_approved": False,
     "name_change_rejected": False,
@@ -173,6 +174,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "rescue_reserved": False,
     "rescue_cancelled": False,
     "rescue_no_show": True,
+    "rescue_released": True,
     "rescue_reminder": False,
     "rescue_reminder_eve": False,
     # group buys
@@ -193,6 +195,10 @@ EMAIL_KINDS: dict[str, bool] = {
     "group_buy_allergens_changed": True,
     "group_buy_pickup_reminder": False,
     "group_buy_no_show": True,
+    "group_buy_waitlist_closed": True,
+    "group_buy_left": True,
+    "group_buy_units_changed": False,  # as the two counts above
+    "group_buy_final_price_business": True,
     # events and workshops
     "visitor_confirmation": True,
     "waitlist_confirmation": True,
@@ -201,9 +207,14 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_cancelled": True,
     "registration_moved": False,
     "registration_dropped": True,
+    # The sign-ups may be back by the time it is sent again.
+    "waitlist_closed": False,
+    "signup_cancel_confirmed": True,
     "registration_updated": False,
     "pickup_updated": False,
     "registration_reminder": False,
+    "registration_review_request": False,
+    "workshop_below_minimum": False,
     "owner_new_interest": True,
     "interest_date_opened": False,
     # delivery waitlist, suggestions, newsletter
@@ -222,6 +233,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "admin_sensitive_edit": True,
     "admin_claim_link_request": True,
     "admin_shop_request": True,
+    "admin_shop_connected": True,
     "admin_ops_alert": False,
     "admin_stale_pages": False,
     "admin_digest": False,

@@ -178,7 +178,7 @@ def preview_product_prices(
     db: Session = Depends(get_db),
 ) -> Any:
     """Each price before and after; saves nothing."""
-    return product_bulk_price.preview(db, user.producer_id, body)  # type: ignore[arg-type]
+    return product_bulk_price.preview(db, user.producer_id, body)  # type: ignore[arg-type]  # a producer account's business id; with none, no product matches and the service answers 404; mypy sees Column[UUID]
 
 
 @router.put("/product-prices", response_model=list[OwnerProductOut])
@@ -190,4 +190,4 @@ def put_product_prices(
     db: Session = Depends(get_db),
 ) -> Any:
     """The products that changed. 409 when a price is not what `seen` showed."""
-    return product_bulk_price.save_prices(db, user.producer_id, body, body.seen)  # type: ignore[arg-type]
+    return product_bulk_price.save_prices(db, user.producer_id, body, body.seen)  # type: ignore[arg-type]  # a producer account's business id; with none, no product matches and the service answers 404; mypy sees Column[UUID]

@@ -12,15 +12,17 @@ import OwnerRow from "@/components/OwnerRow";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
-import RatingCompact from "@/components/ui/RatingCompact";
-import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
+import BusinessRating from "@/components/ui/BusinessRating";
+import BagRow from "@/components/rescue/BagRow";
+import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { bagDay, fetchOffer, pickupEnds } from "@/lib/rescue";
+import { bagDay, fetchBusinessOffers, fetchOffer, pickupEnds } from "@/lib/rescue";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
 import { producerPath } from "@/lib/producer-path";
+import useMoreFromBusiness from "@/lib/use-more-from-business";
 import useRescueReservation from "@/lib/use-rescue-reservation";
 
 import RescueOfferAction from "./RescueOfferAction";
@@ -50,7 +52,6 @@ import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
@@ -71,7 +72,7 @@ export default function RescueOfferPage({ offerId }) {
             row?.producer?.reviews_count > 0
               ? await readFirstReviewsPage(row.producer.id)
                   .then(excerptFromReviewsPage)
-                  .catch(() => undefined)
+                  .catch(() => /* undefined: the reviews line is left out; lib/api.js reported a 5xx */ undefined)
               : null;
           if (ticket !== latest.current) return;
           setOffer(row);
@@ -99,6 +100,8 @@ export default function RescueOfferPage({ offerId }) {
     onCancelled: () => load(true),
   });
 
+  const moreOffers = useMoreFromBusiness(offer?.producer?.id, offer?.id, fetchBusinessOffers);
+
   const retry = () => {
     setFailed(false);
     load();
@@ -107,7 +110,7 @@ export default function RescueOfferPage({ offerId }) {
     return (
       <Shell t={t}>
         <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-offer-load-error" />
-        <Link href="/rescue" className="mt-2 inline-block text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
+        <Link href="/rescue" className="mt-2 inline-flex min-h-touch items-center text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
       </Shell>
     );
   }
@@ -130,6 +133,7 @@ export default function RescueOfferPage({ offerId }) {
   const ends = pickupEnds(offer);
   const coverUrl = offer.item_image_url || producer.image_url;
   const eyebrow = itemName ? tHome("title") : t("offer_page.eyebrow");
+  const pickupLabel = (/** @type {string} */ date) => t(bagDay(date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
 
   return (
@@ -164,7 +168,7 @@ export default function RescueOfferPage({ offerId }) {
               first thing a buyer decides on, and on a phone the «where»
               section starts below the fold. */}
           <PickupLine
-            label={t(bagDay(offer.date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title")}
+            label={pickupLabel(offer.date)}
             text={ends ? `${ends.from}–${ends.until}` : ""}
             testId="rescue-offer-pickup"
             className="mb-4"
@@ -180,14 +184,7 @@ export default function RescueOfferPage({ offerId }) {
             <span className="flex items-center gap-2 text-sm text-fg-muted">
               {town && <span>{cityLabel(town)}</span>}
               {/* From 3 reviews, as on every card; one or two → how many, no average. */}
-              {hasCardRating(producer) && (
-                <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-offer-rating" />
-              )}
-              {cardReviewCountOnly(producer) > 0 && (
-                <span className="whitespace-nowrap" data-testid="rescue-offer-review-count">
-                  {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
-                </span>
-              )}
+              <BusinessRating business={producer} testId="rescue-offer" />
             </span>
           </OwnerRow>
           {/* Sapir 05/12 · 09/12: what buyers say, beside who packs the bag, as
@@ -208,6 +205,14 @@ export default function RescueOfferPage({ offerId }) {
           {/* A bag that can't be reserved has no cancel rule to read, except
               for the buyer who already holds one. */}
           <RescueOfferDetails offer={offer} showCancel={offer.state === "available" || Boolean(reservation.order)} />
+          <MoreFromBusiness
+            title={t("offer_page.more_from", { name: producer.name })}
+            items={moreOffers}
+            renderRow={(other) => <BagRow offer={other} pickupLabel={pickupLabel(other.date)} />}
+            headingId="rescue-offer-more-heading"
+            testId="rescue-offer-more"
+            className="mt-8"
+          />
         </div>
       </div>
     </div>

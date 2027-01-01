@@ -14,7 +14,7 @@ History:  MEH-3313 (creation) · MEH-3895 (a buyer's cancel of a bag the
           email says the money was asked for ahead, not «בקופה»)
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from fastapi import BackgroundTasks
@@ -24,6 +24,7 @@ from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.models.models import RescueOffer, RescueOrder
 from app.services.booking_cancellations import owner_emails
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.schemas.payment_link import refund_timing
 from app.services.prepay_copy import (
@@ -56,6 +57,7 @@ class BusinessReservation:
     late: bool = False
     # The buyer cancelled, so the business's own cancellation terms decide.
     by_customer: bool = False
+    about: str | None = None  # MEH-4467: the reservation, for a late send
 
 
 def _qty_line(qty: int) -> str:
@@ -89,7 +91,9 @@ def send_business_reservation_email(
         f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
         "צוות מהמקור"
     )
-    send_email(to, subject, body, test_cause=test_cause, kind="rescue_business")
+    send_email(
+        to, subject, body, test_cause=test_cause, kind="rescue_business", about=m.about
+    )
 
 
 def queue_business_reservation_email(
@@ -114,6 +118,7 @@ def queue_business_reservation_email(
         pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
         tomorrow=today is not None and day_word(offer.date, today) == "מחר",  # type: ignore[arg-type]
         prepay=prepay_from_info(producer.payment_info),  # MEH-3897
+        about=cause_ref("rescue_order", order.id),
     )
     recipients = owner_emails(db, producer)
     for to in recipients:
@@ -200,6 +205,62 @@ def send_business_refund_email(
     )
 
 
+def send_business_release_email(
+    to: str, m: BusinessReservation, test_cause: bool = False
+) -> None:
+    """MEH-4467: it was mailed that a bag is kept; now it is not. Nothing to
+    return: this bag is paid for at the pickup."""
+    name = " ".join(m.producer_name.split())
+    keep = "אותו" if m.qty == 1 else "אותם"
+    body = (
+        "שלום,\n\n"
+        f"שריון של {_bags(m.qty)} בוטל עכשיו (קוד האיסוף {m.pickup_code}). "
+        f"אין צורך לשמור {keep}.\n\n"
+        "לכל השריונים:\n"
+        f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
+        "צוות מהמקור"
+    )
+    send_email(
+        to,
+        f"בוטל שריון של {_surprise_bags(m.qty)} ב{name}",
+        body,
+        test_cause=test_cause,
+        kind="rescue_released",
+    )
+
+
+def queue_business_release_email(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    offer: RescueOffer,
+    order: RescueOrder,
+) -> int:
+    """For a bag nobody paid for ahead (queue_business_refund_email sent none)."""
+    producer = offer.location.producer if offer.location else None
+    if producer is None:
+        return 0
+    facts = _reservation_facts(offer, order, str(producer.name or ""))
+    recipients = owner_emails(db, producer)
+    for to in recipients:
+        background_tasks.add_task(
+            send_business_release_email, to, facts, test_cause=bool(producer.is_test)
+        )
+    return len(recipients)
+
+
+def _reservation_facts(
+    offer: RescueOffer, order: RescueOrder, name: str
+) -> BusinessReservation:
+    return BusinessReservation(
+        producer_name=name,
+        qty=int(order.qty),
+        pickup_code=str(order.pickup_code),
+        total_agorot=int(offer.price_agorot) * int(order.qty),
+        pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
+        pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+    )
+
+
 def queue_business_refund_email(  # noqa: PLR0913 — one mail, its parts
     background_tasks: BackgroundTasks,
     db: Session,
@@ -221,13 +282,8 @@ def queue_business_refund_email(  # noqa: PLR0913 — one mail, its parts
     timing = refund_timing(order.prepay_timing, producer.payment_info)  # type: ignore[arg-type]
     if timing is None and not paid:
         return 0
-    facts = BusinessReservation(
-        producer_name=str(producer.name or ""),
-        qty=int(order.qty),
-        pickup_code=str(order.pickup_code),
-        total_agorot=int(offer.price_agorot) * int(order.qty),
-        pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
-        pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+    facts = replace(
+        _reservation_facts(offer, order, str(producer.name or "")),
         late=late,
         by_customer=by_customer,
     )

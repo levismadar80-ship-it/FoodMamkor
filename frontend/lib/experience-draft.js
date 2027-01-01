@@ -20,7 +20,7 @@ import { EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
 import { applyPlaceDraft, placeDraftKeys } from "@/lib/form-draft";
 
 const KEYS = {
-  text: ["title", "description", "city", "address", "event_date", "event_time", "requirements"],
+  text: ["title", "description", "city", "address", "event_date", "event_time", "requirements", "included"],
   number: ["duration_minutes", "price_per_person", "max_participants"],
 };
 const SPEC = { keys: KEYS, categories: new Set(EXPERIENCE_CATEGORIES.map((c) => c.key)), place: ["address", "city"], price: "price_per_person" };
@@ -43,3 +43,13 @@ export function experienceDraftKeys(draft) {
 export function applyExperienceDraft(form, draft) {
   return applyPlaceDraft(form, draft, SPEC);
 }
+
+/**
+ * What the form sends: an empty field goes as null, and the page then says it
+ * was not declared.
+ * @param {{ included: string, allergens: string[] }} form
+ */
+export const foodPayload = (form) => ({
+  included: form.included || null,
+  allergens: form.allergens.length ? form.allergens : null,
+});

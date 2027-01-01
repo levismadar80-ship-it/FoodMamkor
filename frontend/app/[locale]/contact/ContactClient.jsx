@@ -28,7 +28,6 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import RequiredNote from "@/components/ui/RequiredNote";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import MarkedText from "@/components/ui/MarkedText";
@@ -204,8 +203,7 @@ export default function ContactClient() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("contact")} data-chat-hide="" noValidate className="space-y-4">
-            <RequiredNote />
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("contact")} onChange={() => startHumanCheck("contact")} data-chat-hide="" noValidate className="space-y-4">
             {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
                 boxed recipe; value/onChange/required pass through unchanged). */}
             <Input

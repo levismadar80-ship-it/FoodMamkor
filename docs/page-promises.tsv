@@ -1,0 +1,230 @@
+# What a page promises, and what makes it true (MEH-4467, Sapir 29/12/2026:
+# «אני לא רוצה עוד הפתעות כאלו בקוד», after a benefit that every page showed and
+# no order gave). Read by tests/test_page_promises.py, which fails when a field a
+# business fills has no row here.
+#
+# <SCHEMA>\t<FIELD[,FIELD…]>\t<KIND>\t<EVIDENCE>\t<WHY>
+#
+# KIND       what it says                                  EVIDENCE
+# held       the site keeps it when a customer orders,     tests/<file>.py::<test>[ …]; each
+#            signs up or reserves                          does that act, its file names the field
+# by-person  a person keeps it, and sees it where they     the file(s) that show it there; each
+#            need it                                       names the field
+# text       a description. Nobody can be refused,         -
+#            charged or late because of it
+# internal   customers never see it                        -
+# gap        shown, and not kept yet                       MEH-<N>
+# outside    not what a page states to a customer          -
+# same       another form that writes the same fields      <SCHEMA>[ …] or <SCHEMA>.<FIELD>
+#
+# A field whose name says a term (price, fee, minimum, days, until, limit…) cannot
+# be `text`. Adding a field: find what a customer would expect it to do, make that
+# happen, write the test, then the row. Never turn a red run green with `text`.
+# A field with fixed values (the types of a benefit) lists them in WHY as
+# values=a|b|c: a new value fails until somebody has asked the same question of it.
+ProducerUpdate	name,description,short_description,images,logo_url,owner_bio,owner_photo_url,established_year,address,city,lat,lng,cuisine_styles,category_ids,phone,secondary_phone,secondary_phone_label,facebook,instagram,tiktok,website,whatsapp_group,google_place_id,partner_stores,top_product_id,top_product_name,is_recommended,recommended_note,reservist_owned,sells_at_markets,has_physical_location,primary_contact_method,external_order_form,reservation_url,slug	text	-	who the business is, where, and links out
+ProducerUpdate	kosher,kashrut_dairy,organic_certified,grass_fed,gluten_free_facility,lactose_free_facility,vegan_scope,vegetarian_scope	text	-	a claim about the food; certificates are checked by a person in admin, and a verified badge has its own expiry
+ProducerUpdate	opening_hours,extra_hours	text	-	when a place or a service is open. Orders follow the order windows (OrderWindowsIn), which the business sets apart
+ProducerUpdate	order_window	text	-	when the business answers, not when it hands over (services/order_cutoffs.py); an order can be sent at any hour
+ProducerUpdate	price_range	text	-	a level (₪ to ₪₪₪), not an amount anyone is charged
+ProducerUpdate	active_offer	gap	MEH-4467	the benefit: shown on the page and the cards, unknown to the order. Being built in the thread «Check shared parts look the same»
+ProducerUpdate	admin_notes,coverage_cta_enabled,contact_email,contact_name,farmer_declaration_accepted,license_expires_at,producer_license_number,seen,status	internal	-	the team, the form or the approval
+ProducerUpdate	has_delivery,pickup_points,delivery_cities	internal	-	old columns a save ignores
+ProducerUpdate	offers_delivery	held	tests/test_meh3970_delivery_needs_fee.py::test_delivery_switched_off_offers_pickup_only	off = no delivery slot
+ProducerUpdate	delivery_areas,delivery_area_cities,delivery_zones	held	tests/test_meh3484_delivery_zones.py::test_an_order_to_a_zone_city_is_free_above_the_zone_threshold	
+ProducerUpdate	delivery_nationwide,delivery_excluded_cities	held	tests/test_meh4467_page_terms_hold_in_orders.py::test_a_city_left_out_of_the_whole_country_gets_no_delivery tests/test_meh4467_page_terms_hold_in_orders.py::test_a_city_left_out_of_the_whole_country_gets_no_parcel	
+ProducerUpdate	delivery_fee	held	tests/test_meh3216_order_quote.py::test_a_delivery_quote_carries_the_city_fee	
+ProducerUpdate	free_delivery_above	held	tests/test_meh3971_delivery_minimum_amounts.py::test_the_quote_route_carries_the_free_delivery_threshold	
+ProducerUpdate	delivery_min_order	held	tests/test_meh3971_delivery_minimum_amounts.py::test_a_business_wide_minimum_names_its_amount_too tests/test_meh4467_page_terms_hold_in_orders.py::test_a_parcel_under_the_page_minimum_is_refused	
+ProducerUpdate	delivery_days_min,delivery_days_max	by-person	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx	how long the road takes; the parcel's days in the order are copied from it on save (lib/order-delivery-terms.js)
+ProducerUpdate	order_lead_days	held	tests/test_meh4467_page_terms_hold_in_orders.py::test_an_order_for_next_week_is_refused_when_the_page_says_two	
+ProducerUpdate	opening_date	held	tests/test_meh4571_opening_date.py::test_no_site_orders_before_the_opening_day	
+ProducerUpdate	availability_state,vacation_until,special_hours	held	tests/test_meh3262_order_windows.py::test_the_menu_offers_nothing_on_a_date_the_owner_closed_or_on_vacation	a closed date takes no order. A date with other hours changes when the business answers, not the hand-over hours (Sapir's ruling, services/producer_listing.py)
+ProducerUpdate	by_arrangement	text	-	«בתיאום מראש»: the page says to talk first
+ProducerUpdate	payment_info	held	tests/test_meh4467_order_prepay_terms.py::test_the_order_keeps_the_terms_it_was_taken_on_under	
+ProducerUpdate	custom_questions	by-person	frontend/components/WhatsAppQuestionChips.jsx	sent with the customer's WhatsApp message; the business answers there
+ProductUpdate	name,description,image_url,ingredients,storage_info,packaging_stamp_url,packaging_supervisor,allergens,may_contain,gluten_detail,nuts_detail,no_allergens,is_gluten_free,is_lactose_free,is_low_carb,is_no_added_sugar,is_vegan,is_vegetarian	text	-	what the product is made of
+ProductUpdate	price_range	text	-	an old free-text price; the amount charged is price_min/price_max
+ProductUpdate	contains_alcohol	same	ProductOrderingIn.contains_alcohol	
+ProductUpdate	alcohol_strong	text	-	which of the two warnings the law asks for is shown under the product
+ProductUpdate	cost_labour_agorot,cost_materials_agorot,seen	internal	-	the business's own cost sheet, and the form
+ProductUpdate	price_min,price_max	held	tests/_test_meh3263_order_route__p01.py::test_a_price_range_is_stored_at_its_high_end_as_an_estimate	
+ProductUpdate	price_unit	held	tests/test_meh3962_weighed_lines.py::test_the_prep_list_carries_the_unit	the business weighs by the unit the customer read
+ProductUpdate	available_from,available_until	held	tests/test_product_season.py::test_an_order_outside_the_season_is_refused_by_name	
+ProductUpdate	available_weekdays	held	tests/test_meh3618_product_weekdays.py::test_one_limited_product_orders_on_its_day_and_not_on_another	
+ProductUpdate	min_order_qty,order_qty_step	held	tests/test_product_quantity_rule.py::test_a_buyers_quantity	
+ProductUpdate	pairs_with	text	-	«מתאים עם»: a suggestion
+ProductOrderingIn	is_orderable,in_stock	held	tests/_test_meh3263_order_route__p01.py::test_a_product_that_cannot_be_ordered_fails_the_whole_order	
+ProductOrderingIn	contains_alcohol	held	tests/test_meh4293_shipping.py::test_a_product_with_alcohol_never_ships	
+ProductOrderingIn	daily_limit,variant_limits	held	tests/test_daily_stock.py::test_limit_one_first_order_fills_the_day_second_is_refused	
+ProductOrderingIn	lead_days	held	tests/test_meh3932_product_lead_days.py::test_a_slot_sooner_than_the_lead_is_refused_with_the_name	
+ProductOrderingIn	ships	held	tests/test_meh4293_shipping.py::test_a_product_not_marked_to_ship_is_refused	
+ProductOrderingIn	min_order_qty,order_qty_step	held	tests/test_product_quantity_rule.py::test_a_buyers_quantity	
+ProductOrderingIn	price_unit	held	tests/test_meh3962_weighed_lines.py::test_the_prep_list_carries_the_unit	
+ProductOrderingIn	pairs_with	text	-	«מתאים עם»: a suggestion
+VariantLimitIn	id	internal	-	which size
+VariantLimitIn	daily_limit	held	tests/test_daily_stock.py::test_a_variant_limit_counts_that_variant_alone	
+ProductSaleIn	price_agorot	held	tests/test_product_sale_price.py::test_the_menu_and_the_order_charge_the_sale_price	
+ProductSaleIn	percent	held	tests/test_product_sale_price.py::test_a_percent_sale_costs_the_same_on_the_page_the_menu_and_the_order	
+ProductSaleIn	ends_at	held	tests/test_product_sale_price.py::test_after_a_percent_sale_ends_an_order_costs_the_regular_price	
+MultiBuyIn	qty,price_agorot	held	tests/test_product_multi_buy.py::test_the_menu_the_quote_and_the_order_charge_the_deal	
+QtyDiscountIn	steps	held	tests/test_product_multi_buy.py::test_percent_steps_reach_the_menu_the_quote_and_the_order	
+QtyDiscountStep	min_qty,percent	held	tests/test_product_multi_buy.py::test_percent_steps_reach_the_menu_the_quote_and_the_order	
+ProductOptionGroupIn	name	text	-	the question the customer is asked
+ProductOptionGroupIn	seen	internal	-	the form
+ProductOptionGroupIn	options,max_select	held	tests/test_meh4572_dish_options.py::test_more_than_the_group_allows_is_refused	
+ProductOptionGroupIn	min_select	held	tests/test_meh4572_dish_options.py::test_a_required_group_left_empty_is_refused	
+ProductOptionGroupIn	max_per_option	held	tests/test_meh4572_dish_options.py::test_twice_of_one_option_counts_twice_up_to_its_limit	
+ProductOptionIn	id,is_default,name	text	-	the answer, and the one marked in advance
+ProductOptionIn	price_agorot	held	tests/test_meh4572_dish_options.py::test_an_order_line_adds_the_option_prices_and_keeps_a_copy	
+ProductOptionIn	size_prices	held	tests/test_meh4572_dish_options.py::test_a_size_pays_its_own_option_price	
+ProductOptionIn	in_stock	held	tests/test_meh4572_dish_options.py::test_a_group_that_asks_more_picks_than_are_in_stock_shows_the_dish_out	
+ProductVariantsIn	seen	internal	-	the form
+ProductVariantsIn	variants	held	tests/test_meh3617_product_variants.py::test_many_variants_two_sizes_are_two_lines_each_at_its_price	
+ProductVariantIn	id,cost_agorot	internal	-	the business's own cost
+ProductVariantIn	name	text	-	the size
+ProductVariantIn	price_agorot	held	tests/test_meh3617_product_variants.py::test_many_variants_two_sizes_are_two_lines_each_at_its_price	
+ProductVariantIn	in_stock	held	tests/test_meh3617_product_variants.py::test_a_single_sold_out_variant_is_refused	
+ProductGroupsIn	groups,seen	internal	-	the list, and the form
+ProductGroupIn	id,icon,name	text	-	a heading on the page
+ProductGroupIn	hours	held	tests/test_meh4572_group_hours.py::test_an_order_outside_the_hours_is_refused_and_inside_goes_through	
+GroupHoursIn	start,end	held	tests/test_meh4572_group_hours.py::test_an_order_outside_the_hours_is_refused_and_inside_goes_through	
+ProducerLocationUpdate	address,city,is_primary,kind,label,lat,lng,location_precision,phone,pickup_note,place_features	text	-	where it is; the order names the place
+ProducerLocationUpdate	opening_hours	text	-	when the place is open; orders follow the order windows
+ProducerLocationUpdate	seen	internal	-	the form
+ProducerLocationUpdate	order_cutoff_day,order_cutoff_time	held	tests/test_order_cutoffs.py::test_a_point_closes_at_its_own_cutoff_and_the_other_point_does_not	
+ProducerLocationUpdate	pickup_days	held	tests/test_meh4198_point_schedule.py::test_one_point_shows_the_days_of_the_order_hours	once orders are on, the page shows the days of the order windows (services/producer_detail.py)
+DeliveryAreaCreate	city	held	tests/_test_meh3263_order_route__p01.py::test_a_delivery_order_stores_the_city_the_fee_and_the_address	
+DeliveryAreaCreate	delivery_day,delivery_days	held	tests/test_meh4207_zone_days.py::test_a_city_with_delivery_days_takes_shared_hours_on_those_days_only	
+DeliveryAreaCreate	delivery_fee	held	tests/test_meh3216_order_quote.py::test_a_delivery_quote_carries_the_city_fee	
+DeliveryAreaCreate	min_order	held	tests/test_meh3971_delivery_minimum_amounts.py::test_the_quote_route_carries_the_amounts	
+DeliveryZoneIn	name,previous_name	text	-	the zone's name
+DeliveryZoneIn	cities,delivery_fee,free_delivery_above	held	tests/test_meh3484_delivery_zones.py::test_an_order_to_a_zone_city_is_free_above_the_zone_threshold	
+DeliveryZoneIn	min_order	held	tests/test_meh3971_delivery_minimum_amounts.py::test_the_quote_route_carries_the_amounts	
+DeliveryZoneIn	delivery_days	held	tests/test_meh4207_zone_days.py::test_a_city_with_delivery_days_takes_shared_hours_on_those_days_only	
+DeliveryZoneIn	delivery_days_min,delivery_days_max	by-person	frontend/components/AreaTermsRow.jsx	how long the road takes; the day itself is the slot the customer picks in the order
+DeliveryZoneIn	order_cutoff_day,order_cutoff_time	held	tests/test_order_cutoffs.py::test_a_zone_with_its_own_hours_closes_at_its_cutoff	
+*	in_season_until	by-person	backend/app/services/cert_badges.py	the team marks it; the mark comes off by itself the day after
+*	repeat_weekly_until	internal	-	how many events one save creates; each is an event of its own
+CustomRequestIn	*	outside	-	the customer's own request; the terms it is checked against are above
+FreeLineIn	*	outside	-	the business's own order, at a price it types itself
+PracticeOrderIn	*	outside	-	a practice order
+OrderDestinationChange	*	outside	-	the business's own tools
+OrderDestinationCreate	*	outside	-	the business's own tools
+HandoverListIn	*	outside	-	the business's own tools
+SoldOutIn	*	outside	-	the business's own tools
+PricingNow	*	outside	-	the business's own tools
+BillingTrackIn	*	outside	-	the business's own tools
+AdminKashrutGrantIn	*	outside	-	the team's own work
+KashrutApproveIn	*	outside	-	the team's own work
+AdminOrdersOnBehalfIn	*	outside	-	the team's own work
+ExperienceModerationAction	*	outside	-	the team's own work
+ProducerRecipeModerationAction	*	outside	-	the team's own work
+RequestChangesIn	*	outside	-	the team's own work
+ProducerRecipeCreate	*	outside	-	a recipe: minutes in the kitchen
+ProducerRecipeUpdate	*	outside	-	a recipe: minutes in the kitchen
+ProducerPostCreate	*	outside	-	a post
+ProducerOrderSettingsIn	seen	internal	-	the form
+ProducerOrderSettingsIn	enabled	held	tests/_test_meh3263_order_route__p01.py::test_no_code_goes_out_for_a_business_that_does_not_take_orders	
+ProducerOrderSettingsIn	business_id_number	by-person	backend/app/services/product_order_views.py	the seller's number, on the customer's order
+ProducerOrderSettingsIn	seller_address	by-person	backend/app/services/product_order_views.py	the seller's address, on the customer's order
+ProducerOrderSettingsIn	auto_confirm,auto_confirm_slot_cap	held	tests/_test_meh3263_order_route__p01.py::test_auto_confirm_fills_a_slot_up_to_the_cap_and_no_further	
+ProducerOrderSettingsIn	auto_confirm_repeats	held	tests/test_auto_confirm_repeats.py::test_after_one_approval_the_next_weeks_go_on	
+ProducerOrderSettingsIn	cancel_cutoff_hours	held	tests/_test_meh3263_order_route__p01.py::test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after	
+ProducerOrderSettingsIn	custom_requests	held	tests/test_meh4390_custom_requests.py::test_a_business_without_the_switch_takes_no_custom_request	
+ProducerOrderSettingsIn	custom_lead_days	held	tests/test_meh4390_custom_requests.py::test_a_day_sooner_than_the_lead_is_refused_and_the_boundary_is_open	
+ProducerOrderSettingsIn	horizon_days	held	tests/test_meh4012_day_orders.py::test_the_menu_of_a_day_business_says_so_and_offers_days	
+ProducerOrderSettingsIn	lead_time_hours	held	tests/test_meh3262_order_windows.py::test_a_slot_closer_than_the_lead_time_is_not_offered	
+ProducerOrderSettingsIn	min_order_agorot	held	tests/_test_meh3263_order_route__p01.py::test_an_order_below_the_business_minimum_is_refused	
+ProducerOrderSettingsIn	shabbat_observant	held	tests/test_meh3262_order_windows.py::test_shabbat_hours_are_dropped_only_for_an_observant_business	
+ProducerOrderSettingsIn	shipping_enabled	held	tests/test_meh4293_shipping.py::test_shipping_is_refused_when_the_business_does_not_ship	
+ProducerOrderSettingsIn	shipping_fee_agorot	held	tests/test_meh4293_shipping.py::test_a_shipping_order_charges_the_fee_and_keeps_the_address	
+ProducerOrderSettingsIn	shipping_free_above_agorot	held	tests/test_meh4293_shipping.py::test_shipping_is_free_at_the_threshold	
+ProducerOrderSettingsIn	shipping_transit_days	by-person	backend/app/services/product_order_menu_view.py	the customer reads it beside the day the parcel leaves
+ProducerOrderSettingsIn	slot_minutes,time_mode	held	tests/test_meh4012_day_orders.py::test_two_windows_of_one_day_are_one_day_to_pick	
+OrderWindowsIn	seen	internal	-	the form
+OrderWindowsIn	windows	held	tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused	
+OrderWindowIn	weekday,start_time,end_time	held	tests/test_meh3262_order_windows.py::test_a_winter_window_becomes_hourly_slots_two_hours_ahead_of_utc	
+OrderWindowIn	fulfilment	held	tests/test_meh3970_delivery_needs_fee.py::test_delivery_switched_off_offers_pickup_only	
+OrderWindowIn	location_id	held	tests/test_meh4180_slot_places.py::test_a_point_with_no_slot_at_that_hour_is_refused	
+OrderWindowIn	zone_name	held	tests/test_order_cutoffs.py::test_a_zone_with_its_own_hours_closes_at_its_cutoff	
+PunchCardIn	active,needed	held	tests/test_punch_card.py::test_one_stamp_a_day_from_the_day_it_was_switched_on	
+PunchCardIn	reward	held	tests/test_punch_card.py::test_a_full_card_keeps_the_gift_it_was_promised	the business sees a gift is owed on the order itself (OrderPunchGift.jsx)
+ExperienceUpdate	title,description,category,city,address,image_url,lat,lng,location_type,duration_minutes,requirements,included,allergens	text	-	what the workshop is and where
+ExperienceUpdate	seen,cancels_people	internal	-	the form
+ExperienceUpdate	is_active	held	tests/test_meh3227_delist_cascade.py::test_cancelling_an_experience_cancels_its_signups	
+ExperienceUpdate	sessions	held	tests/test_meh3441_session_signups.py::test_a_date_not_on_the_list_is_closed	
+ExperienceUpdate	event_date,event_time,course_meetings	held	tests/test_meh3227_event_change_emails.py::test_a_course_with_a_new_meeting_and_place_sends_one_email	
+ExperienceUpdate	is_recurring,recurring_schedule,by_arrangement	text	-	«כל יום ג׳», «בתיאום»: no date to hold
+ExperienceUpdate	max_participants,participants_count	held	tests/test_meh2763_registrations.py::test_full_experience_answers_409_even_for_a_listed_email	
+ExperienceUpdate	min_participants	held	tests/test_workshop_minimum_notice.py::test_below_the_minimum_tells_the_business_once	Two evenings before, the business is told; the business decides
+ExperienceUpdate	price_per_person,price_on_request	by-person	backend/app/services/seller_details.py	paid to the business, not on the site; the sign-up email says to whom
+ExperienceUpdate	registration_method,registration_url	held	tests/test_meh2763_registrations.py::test_other_methods_take_no_site_signups	
+EventUpdate	title,description,category,city,location,image_url,lat,lng	text	-	what the event is and where
+EventUpdate	seen	internal	-	the form
+EventUpdate	is_active	held	tests/test_meh3227_delist_cascade.py::test_cancelling_an_event_cancels_its_signups	
+EventUpdate	event_date,event_time,end_time	held	tests/test_meh3227_delist_cascade.py::test_moving_an_event_keeps_signups_and_sends_the_new_date	
+EventUpdate	max_participants,participants_count	held	tests/test_meh2763_registrations.py::test_full_event_refuses_the_next_signup	
+EventUpdate	price,price_on_request	by-person	backend/app/services/event_views.py	paid at the event, not on the site
+EventUpdate	registration_method,registration_url	held	tests/test_meh4080_event_no_signup.py::test_no_signup_event_takes_no_site_signups	
+GroupBuyCreate	title,product_name,description,unit,city,allergens,price_per_unit_regular	text	-	what is sold, and the price without a group
+GroupBuyCreate	deadline	held	tests/_test_group_buys_api__p01.py::test_commit_rejected_after_deadline	
+GroupBuyCreate	min_participants	held	tests/_test_group_buys_api__p01.py::test_commit_happy_and_auto_fund	
+GroupBuyCreate	price_per_unit_group	held	tests/test_group_buy_pricing.py::test_ledger_without_tiers_is_unchanged	
+GroupBuyCreate	price_tiers	held	tests/test_group_buy_pricing.py::test_leave_before_a_tiered_price_is_frozen_owes_no_refund	
+GroupBuyCreate	bulk_min_units,bulk_price_per_unit	held	tests/test_group_buy_pricing.py::test_the_charge_is_what_the_join_form_shows	
+GroupBuyCreate	fulfillment_note,delivery_note,pickup_note	by-person	backend/app/services/group_buy_pickup_text.py	in the emails to who joined
+GroupBuyCreate	max_units	held	tests/test_meh3592_group_buy_capacity.py::test_units_cap_refuses_a_join_past_it_and_names_what_is_left	
+GroupBuyCreate	max_participants	held	tests/_test_group_buys_api__p01.py::test_commit_rejected_when_full	
+GroupBuyCreate	pickup_location_id	held	tests/test_meh4467_customer_emails.py::test_a_new_pickup_time_sent_with_a_new_branch_names_the_new_branch	
+GroupBuyCreate	pickup_starts_at,pickup_ends_at	held	tests/test_meh3597_group_buy_pickup_window.py::test_the_funded_send_carries_the_pickup	
+GroupBuySettingsUpdate	allergens	text	-	what is in it
+GroupBuySettingsUpdate	joins_open	held	tests/test_meh3592_group_buy_capacity.py::test_owner_can_stop_joins_and_a_join_is_then_refused	
+GroupBuySettingsUpdate	outside_participants,outside_units	held	tests/test_meh4802_group_buy_outside.py::test_off_site_units_fill_the_units_cap	
+GroupBuySettingsUpdate	max_units	held	tests/test_meh3592_group_buy_capacity.py::test_units_cap_refuses_a_join_past_it_and_names_what_is_left	
+GroupBuySettingsUpdate	max_participants	held	tests/_test_group_buys_api__p01.py::test_commit_rejected_when_full	
+GroupBuySettingsUpdate	pickup_location_id	held	tests/test_meh4467_customer_emails.py::test_a_new_pickup_time_sent_with_a_new_branch_names_the_new_branch	
+GroupBuySettingsUpdate	pickup_starts_at,pickup_ends_at	held	tests/test_meh3597_group_buy_pickup_window.py::test_the_funded_send_carries_the_pickup	
+PriceTierIn	min_units,price	held	tests/test_group_buy_pricing.py::test_ledger_reads_the_tier_the_group_reached	
+RescueOfferCreate	item_name,item_description,item_image_url,reason,product_id,producer_location_id	text	-	what the bag is, and where
+RescueOfferCreate	value_min_agorot,value_max_agorot	text	-	«בשווי»: what it would cost, not an amount anyone is charged
+RescueOfferCreate	price_agorot	held	tests/test_rescue.py::test_happy_path_returns_a_four_digit_code_and_decrements_stock	
+RescueOfferCreate	qty_total	held	tests/test_rescue.py::test_the_last_bag_cannot_be_sold_twice	
+RescueOfferCreate	date,pickup_start,pickup_end	held	tests/test_rescue.py::test_reservations_close_15_minutes_before_the_pickup_window_ends	
+RescueOfferCreate	cancel_until	held	tests/test_rescue.py::test_cancel_after_the_cutoff_is_refused	
+RescueScheduleEditIn	seen	internal	-	the form
+RescueScheduleEditIn	value_min_agorot,value_max_agorot	text	-	«בשווי»: what it would cost
+RescueScheduleEditIn	price_agorot,qty,cancel_minutes,pickup_start,pickup_end	held	tests/test_meh3703_rescue_schedule.py::test_today_and_tomorrow_publish_with_the_routine_values	the bag it puts up is an ordinary one
+RescueScheduleEditIn	weekdays	held	tests/test_meh3703_rescue_schedule.py::test_only_the_routine_days_publish	
+RescueScheduleEditIn	paused	held	tests/test_meh3703_rescue_schedule.py::test_a_paused_routine_publishes_nothing	
+RescueScheduleEditIn	day_hours	held	tests/test_rescue_day_hours.py::test_friday_publishes_its_own_hours_and_bags	
+RescueDayHours	weekday,pickup_start,pickup_end,qty	held	tests/test_rescue_day_hours.py::test_friday_publishes_its_own_hours_and_bags	
+RescueTypicalItemsIn	items,allergens	text	-	«לרוב יש בו»: says what is usual, not what will be
+RescueTypicalItemsIn	seen	internal	-	the form
+CourseMeetingIn	date,time	held	tests/test_meh3227_event_change_emails.py::test_a_course_with_a_new_meeting_and_place_sends_one_email	
+ExperienceSessionIn	date,time,participants_count	held	tests/test_meh3441_session_signups.py::test_the_owner_tally_of_one_date_fills_only_that_date	
+ProducerOfferCreate	offer_type,headline,threshold_value,threshold_unit,expires_at	gap	MEH-4467	values=free_delivery_above|gift_above|first_order|pickup_discount|custom. As ProducerUpdate.active_offer: when the order gives it, each type gets its own test here
+ProductCreate	*	same	ProductUpdate ProductOrderingIn	
+ProductDescribeIn	*	same	ProductUpdate ProductOrderingIn	
+MenuProductIn	*	same	ProductUpdate ProductOrderingIn	
+ProductsOrderingBulkIn	*	same	ProductOrderingIn	
+BulkPriceIn	percent	same	ProductUpdate.price_min	
+BulkPriceSaveIn	percent	same	ProductUpdate.price_min	
+HolidayEmailIn	*	outside	-	an email of the site's team, not a business's page
+HolidaySeasonIn	*	outside	-	an email of the site's team, not a business's page
+AdminProductPriceIn	*	same	ProductUpdate ProductOrderingIn	
+ProducerLocationCreate	*	same	ProducerLocationUpdate	
+AvailabilityStateUpdate	*	same	ProducerUpdate	
+ExperienceValidateRequest	*	same	ExperienceUpdate	
+ExperienceCreate	*	same	ExperienceUpdate	
+AdminExperienceCreate	*	same	ExperienceUpdate	
+AdminExperienceUpdate	*	same	ExperienceUpdate	
+EventCreate	*	same	EventUpdate *	
+AdminEventCreate	*	same	EventUpdate *	
+AdminEventUpdate	*	same	EventUpdate	
+ProducerAdminUpdate	*	same	ProducerUpdate *	
+ProducerAdminCreate	*	same	ProducerUpdate *	
+OptionStockIn	*	same	ProductOrderingIn	
+MarketStandIn	*	same	ProducerLocationUpdate	
+MenuSize-Input	price	same	ProductVariantIn.price_agorot	
+ProductImportRow	price	same	ProductUpdate.price_min	

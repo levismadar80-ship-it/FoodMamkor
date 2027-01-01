@@ -89,7 +89,7 @@ def valid_settings_payload() -> dict:
         "min_order_agorot": None,
         "slot_minutes": 60,
         "lead_time_hours": 24,
-        "business_id_number": "512345678",
+        "business_id_number": "512345679",
     }
 
 
@@ -383,6 +383,7 @@ def test_a_business_that_never_saved_has_ordering_off(client, db, flag_on):
         "custom_lead_days": 3,  # MEH-4390
         "alcohol_licensed": False,
         "business_id_number": None,
+        "seller_address": None,  # MEH-4467
         "slot_alerts_waiting": 0,  # MEH-3216 follow-up
         # MEH-4293: nationwide shipping is off until she turns it on.
         "shipping_enabled": False,

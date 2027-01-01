@@ -17,7 +17,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { STEP } from "../registerProducerShared";
 import { typedDir } from "@/lib/typed-dir";
-import RequiredNote from "@/components/ui/RequiredNote";
 import MissingCount from "./MissingCount";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -83,7 +82,6 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           key is repurposed as an example placeholder. required attr added.
           (F3): min-h-touch enforces the WCAG 2.5.5 touch-target floor,
           matching CitySearch.jsx:118. */}
-      <RequiredNote />
       <Input
         id="producer-account-name"
         {...serverTextLimit(SHARED.person_name_max)}

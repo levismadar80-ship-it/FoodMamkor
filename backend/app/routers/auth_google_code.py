@@ -21,10 +21,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _FAILURES = {
     ExchangeFailure.NOT_CONFIGURED: (
         503,
-        "התחברות עם Google לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+        "כניסה עם Google לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
     ),
     ExchangeFailure.UNREACHABLE: (502, "לא הצלחנו להתחבר ל-Google. נסו שוב בעוד רגע."),
-    ExchangeFailure.REFUSED: (401, "ההתחברות עם Google לא הושלמה. נסו שוב."),
+    ExchangeFailure.REFUSED: (401, "הכניסה עם Google לא הושלמה. נסו שוב."),
 }
 
 

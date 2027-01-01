@@ -27,9 +27,10 @@ from app.api_errors import detail_text
 @pytest.fixture
 def mail(monkeypatch):
     calls = []
-    monkeypatch.setattr(
-        capacity, "send_waitlist_place", lambda email, *a, **kw: calls.append(("place", email))
-    )
+    for name in ("send_waitlist_place", "notify_waitlist_place"):
+        monkeypatch.setattr(
+            capacity, name, lambda email, *a, **kw: calls.append(("place", email))
+        )
     monkeypatch.setattr(
         capacity,
         "send_late_joiner_to_producer",
@@ -278,6 +279,28 @@ def test_when_she_turns_the_offer_down_the_next_one_waiting_gets_it(client, db, 
     mail.clear()
     assert client.delete(f"/group-buys/{gb.id}/waitlist", headers=auth_header(first)).status_code == 200
     assert [m[1] for m in mail if m[0] == "place"] == [second.email]
+
+
+def test_a_place_nobody_took_goes_to_the_next_in_line(client, db, mail):
+    # MEH-4467: the first one said nothing, and the second never heard.
+    gb, _, a, (first, second) = _full_with_waitlist(db, client)
+
+    def offered():
+        return [m[1] for m in mail if m[0] == "place"]
+
+    def a_day_later(who):
+        row = db.query(GroupBuyWaitlist).filter_by(user_id=who.id).one()
+        row.offered_at = utc_now() - capacity.REOFFER_AFTER * 2
+        db.commit()
+
+    client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(a))
+    assert offered() == [first.email]
+    assert capacity.pass_on_missed_places(db) == 0  # her day is not over
+    a_day_later(first)
+    assert capacity.pass_on_missed_places(db) == 1
+    assert offered() == [first.email, second.email]
+    a_day_later(second)
+    assert capacity.pass_on_missed_places(db) == 0  # each of them once
 
 
 def test_admin_can_change_settings(client, db, mail):

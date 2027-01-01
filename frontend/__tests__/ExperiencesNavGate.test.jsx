@@ -20,7 +20,7 @@ const get = vi.fn();
 vi.mock("@/components/LanguageToggle", () => ({
   default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
 }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a), post: vi.fn() } }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));

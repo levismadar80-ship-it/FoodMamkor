@@ -9,7 +9,7 @@ import base from "./playwright.config";
 export default {
   ...base,
   testDir: "./e2e/gallery",
-  testMatch: "**/*.pictures.mts",
+  testMatch: "**/*.pictures.{ts,mts}",
   outputDir: "./gallery/test-results",
   // One page that does not open must not take the gallery with it, and a second try is only slower.
   retries: 0,

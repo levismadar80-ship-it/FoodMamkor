@@ -391,9 +391,9 @@ test.describe("business-name card", () => {
     await expect(input(page)).toBeFocused();
     await input(page).fill(BASE.name);
     await submit(page).click();
-    await expect(cardRoot(page).getByText("השם המבוקש זהה לשם הנוכחי.")).toBeVisible();
+    await expect(cardRoot(page).getByText("השם החדש זהה לשם הנוכחי.")).toBeVisible();
     await input(page).fill("מאפיית שקד ובנות");
-    await expect(cardRoot(page).getByText("השם המבוקש זהה לשם הנוכחי.")).toHaveCount(0);
+    await expect(cardRoot(page).getByText("השם החדש זהה לשם הנוכחי.")).toHaveCount(0);
     expect(writes.filter((w) => w.method === "POST"), "a refused name must not be sent").toHaveLength(0);
   });
 

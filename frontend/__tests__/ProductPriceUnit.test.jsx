@@ -14,6 +14,7 @@ import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 import { openMoreDetails } from "./helpers/product-more";
 import ProductPrice from "@/components/ProductPrice";
+import NameUnitPrice from "@/components/public/NameUnitPrice";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { clientMessagesFor } from "@/lib/client-messages";
 
@@ -153,5 +154,30 @@ describe("owner form", () => {
     render(withIntl(<ProductsSection />));
     await screen.findByText("שמן זית");
     expect(screen.getByTestId("product-price-unit").textContent.trim()).toBe("לבקבוק");
+  });
+});
+
+describe("the price per 100 grams from the product's own name (MEH-4467)", () => {
+  const honey = { name: "דבש הדרים 500 גרם", price_min: 45, price_max: null, price_unit: "jar" };
+  const shown = (/** @type {object} */ over) => {
+    const { unmount } = render(withIntl(<NameUnitPrice product={{ ...honey, ...over }} />));
+    const text = screen.queryByTestId("product-name-unit-price")?.textContent.replace(/\u00a0/g, " ") ?? null;
+    unmount();
+    return text;
+  };
+
+  it("one price: per 100 grams; during a sale, of the sale price", () => {
+    expect(shown({})).toBe(`9 ₪ ${U["100g"]}`);
+    const sale = { price_agorot: 4000, regular_agorot: 4500, ends_at: "2999-01-01T00:00:00Z" };
+    expect(shown({ sale })).toBe(`8 ₪ ${U["100g"]}`);
+  });
+
+  it("nothing for a range, no price, a product by weight, or one with sizes", () => {
+    expect(shown({ price_max: 60 })).toBeNull();
+    expect(shown({ price_min: null })).toBeNull();
+    for (const price_unit of PRICE_UNITS.filter((u) => !["unit", "bottle", "jar"].includes(u))) {
+      expect(shown({ price_unit }), price_unit).toBeNull();
+    }
+    expect(shown({ variants: [{ id: "a", name: "קטן", in_stock: true }] })).toBeNull();
   });
 });

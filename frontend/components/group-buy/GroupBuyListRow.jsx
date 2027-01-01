@@ -42,8 +42,8 @@ function stripGroupBuyPrefix(title) {
   return rest.trim();
 }
 
-/** @param {{ gb: any, lead?: boolean }} props */
-export default function GroupBuyListRow({ gb, lead = false }) {
+/** @param {{ gb: any, lead?: boolean, headingLevel?: 2 | 3 }} props */
+export default function GroupBuyListRow({ gb, lead = false, headingLevel = 2 }) {
   // The page already identifies the offer type; drop only a known prefix
   // with an explicit separator. Keep the seller’s stored title untouched.
   const title = stripGroupBuyPrefix(gb.title) || gb.title;
@@ -75,7 +75,7 @@ export default function GroupBuyListRow({ gb, lead = false }) {
       }
       below={<GroupBuyFacts gb={gb} />}
     >
-      <Heading level={2} size={3} className={`${OFFER_ROW_TITLE} md:text-2xl line-clamp-2`} lang={hebrewLang(title)}>
+      <Heading level={headingLevel} size={3} className={`${OFFER_ROW_TITLE} md:text-2xl line-clamp-2`} lang={hebrewLang(title)}>
         <bdi>{title}</bdi>
       </Heading>
       <p className="text-sm text-fg-muted mt-1 line-clamp-2">

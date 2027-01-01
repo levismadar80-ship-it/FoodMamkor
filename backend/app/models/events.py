@@ -209,6 +209,9 @@ class Experience(Base):
     # MEH-2665: optional minimum to run it; the page reads it against the
     # host-reported participants_count («נפתחת ב-N נרשמים לפחות»).
     min_participants = Column(Integer, nullable=True)
+    # MEH-4467: the day the business was last told was below that minimum
+    # (services/registration_reminders.py), so each day is told once.
+    min_notice_for = Column(Date, nullable=True)
     participants_count = Column(Integer, default=0)
     price_per_person = Column(Numeric(10, 2), nullable=True)  # NULL / 0 = free
     # MEH-4423: «מחיר בפנייה» — the price is agreed per request; the price is
@@ -219,6 +222,11 @@ class Experience(Base):
 
     # Prep
     requirements = Column(Text, nullable=True)
+    # MEH-4467: what the price covers, one item per line; NULL = not said.
+    included = Column(Text, nullable=True)
+    # MEH-4467: allergen codes in the food, as on a group buy (MEH-3610).
+    # NULL = not declared; [] never persists.
+    allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
 
     # MEH-2763: how a visitor signs up — the host picks it per experience (one
     # of REGISTRATION_METHODS). registration_url is used by "external_url" only.
@@ -370,10 +378,15 @@ class Registration(UpdatedAt, Base):
     waitlist_offered_at = Column(UtcDateTime, nullable=True)
     # MEH-3312: when the last evening-before reminder went out. NULL = never.
     reminder_sent_at = Column(UtcDateTime, nullable=True)
+    # MEH-4467: when she was asked for a review after it took place (once).
+    review_requested_at = Column(UtcDateTime, nullable=True)
     # MEH-4019: this interested visitor was emailed that a date opened (once).
     interest_notified_at = Column(UtcDateTime, nullable=True)
     # MEH-3315: places this sign-up takes (capacity sums it), and whether the
     # party came — the owner's note only, it blocks nothing.
+    # MEH-4467: what the visitor wants the business to know (an allergy, a child
+    # who comes along). Only the owner's list and her email show it.
+    note = Column(String(300), nullable=True)
     party_size = Column(
         SmallInteger, nullable=False, server_default=text("1"), default=1
     )
@@ -567,6 +580,9 @@ class GroupBuyCommit(UpdatedAt, Base):
     # MEH-3897: how this join is paid, as the business set it at join time
     # (models/rescue.RESERVATION_TIMINGS). NULL = before the column.
     prepay_timing = Column(String(10), nullable=True)
+    # MEH-4467: what she wants the business to know, shown beside her pickup
+    # code. Cleared 30 days after the group ended (services/retention_messages).
+    note = Column(String(300), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("group_buy_id", "user_id", name="uq_group_buy_user"),

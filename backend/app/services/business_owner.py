@@ -133,7 +133,7 @@ def _forget_where_the_money_goes(db: Session, producer_id: object) -> None:
     db.execute(
         update(ProducerOrderSettings)
         .where(ProducerOrderSettings.producer_id == producer_id)
-        .values(enabled=False, business_id_number=None)
+        .values(enabled=False, business_id_number=None, seller_address=None)
     )
     producer = db.get(Producer, producer_id)
     info = producer.payment_info if producer else None

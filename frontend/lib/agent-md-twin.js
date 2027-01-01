@@ -47,7 +47,7 @@ async function catalog() {
  */
 async function businessDetail(slug) {
   const url = `${API_URL}/producers/by-slug/${encodeURIComponent(slug)}`;
-  const res = await serverFetch(url, PRODUCER_CACHE).catch(() => null);
+  const res = await serverFetch(url, PRODUCER_CACHE).catch(() => /* serverFetch reported the failure; null makes the caller answer without the business details */ null);
   if (res && [404, 410].includes(res.status)) return null;
   if (!res?.ok) throw NO_CATALOG;
   return res.json();

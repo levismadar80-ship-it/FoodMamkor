@@ -83,6 +83,7 @@ function parseSavedCheck(raw) {
     const v = JSON.parse(raw);
     return v && typeof v.day === "string" && (v.verdicts || typeof v.failedAt === "number") ? v : null;
   } catch {
+    // garbled record: no saved check
     return null;
   }
 }

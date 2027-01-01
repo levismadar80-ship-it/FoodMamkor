@@ -41,6 +41,9 @@ def outbox(monkeypatch):
     monkeypatch.setattr(settings, "resend_api_key", "re_test")
     monkeypatch.setattr(settings, "env", "production")
     monkeypatch.setattr(resend.Emails, "send", staticmethod(send))
+    # A deleted account also leaves the newsletter list.
+    monkeypatch.setattr(resend.Contacts, "get", lambda **_: {})
+    monkeypatch.setattr(resend.Contacts, "remove", lambda **_: {})
     monkeypatch.setattr(
         resend.Emails,
         "get",
@@ -600,6 +603,11 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "visitor_confirmation",
         "waitlist_confirmation",
         "registration_dropped",
+        "rescue_released",
+        "signup_cancel_confirmed",
+        "group_buy_left",
+        "group_buy_waitlist_closed",
+        "group_buy_final_price_business",
         "suggester_thanks",
         "contact_message",
         "admin_report",
@@ -609,6 +617,7 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "admin_sensitive_edit",
         "admin_claim_link_request",
         "admin_shop_request",
+        "admin_shop_connected",
     }
 )
 

@@ -53,6 +53,20 @@ describe("DeliveryChecker «המיקום שלי» (MEH-4017)", () => {
     expect(String(global.fetch.mock.calls[0][0])).not.toContain("34.9983");
   });
 
+  // Sapir 31/12: «המיקום שלי» stood between the city and its answer.
+  it("leaves while an answer is on show, with focus on the answer, and is back once the field is edited", async () => {
+    stubGeo((ok) => granted(ok));
+    nominatim({ city: "חיפה" });
+    renderChecker();
+    button().focus();
+    fireEvent.click(button());
+    await waitFor(() => expect(result()).toHaveAttribute("data-result", "yes"));
+    expect(screen.queryByRole("button", { name: "המיקום שלי" })).toBeNull();
+    expect(result()).toHaveFocus();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+    expect(button()).toBeInTheDocument();
+  });
+
   it("a city outside the areas gets the honest no", async () => {
     stubGeo((ok) => granted(ok));
     nominatim({ town: "עכו" });

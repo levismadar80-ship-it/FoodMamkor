@@ -36,6 +36,7 @@ export function loadOwnerChat(userId) {
       .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
       .map(({ role, content }) => ({ role, content }));
   } catch {
+    // unreadable or garbled conversation: it starts empty
     return [];
   }
 }

@@ -18,7 +18,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 SCAN="$REPO_ROOT/scripts/checks/lib/silenced_places.py"
-BLOCK_FROM="2027-01-05"
+BLOCK_FROM="2026-12-31"
 # shellcheck source=lib/merge-queue-batch.sh
 . scripts/checks/lib/merge-queue-batch.sh
 # shellcheck source=lib/pr-base.sh
@@ -50,7 +50,7 @@ self_test() {
   for want in moved-ok added-red reason-ok 'backend/app/new.py:1:'; do
     grep -q "$want" <<<"$out" || { echo "self-test FAIL: no '$want' in: $out"; return 1; }
   done
-  judge x 2027-01-04 | grep -q '^WARNING ' || { echo "self-test FAIL: no warning the day before"; return 1; }
+  judge x 2026-12-30 | grep -q '^WARNING ' || { echo "self-test FAIL: no warning the day before"; return 1; }
   if judge x "$BLOCK_FROM" >/dev/null; then echo "self-test FAIL: passed on the blocking day"; return 1; fi
 }
 

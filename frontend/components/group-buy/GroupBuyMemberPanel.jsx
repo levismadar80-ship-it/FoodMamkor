@@ -13,6 +13,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyMyNote from "@/components/group-buy/GroupBuyMyNote";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { bloomOnShow } from "@/lib/bloom-on-show";
@@ -128,6 +129,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {t("pickup_code_line", { code: gb.user_commit.pickup_code })}
         </p>
       )}
+      {stillOn && gb.user_commit?.note && <GroupBuyMyNote note={gb.user_commit.note} />}
       {/* MEH-3734: the page's approved pay line, repeated where she now looks.
           MEH-3895: once the group is funded and the business asked to be paid
           ahead, «לא משלמים עכשיו» is no longer true — the pay button takes its

@@ -84,6 +84,7 @@ const DETAIL_ONLY = [
   "faqs", // MEH-3506
   // MEH-4467: detail-only, «עד מתי אפשר לבטל הזמנה?» in the page's questions.
   "order_cancel_cutoff_hours",
+  "can_request_ownership", // MEH-4590: detail-only, never on a list
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);

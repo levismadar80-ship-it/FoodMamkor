@@ -115,10 +115,10 @@ describe("our own Google button (MEH-3690)", () => {
 
   it("shows the server's Hebrew reason when the swap is refused", async () => {
     installFakeGoogle();
-    post.mockRejectedValue({ response: { status: 401, data: { detail: "ההתחברות עם Google לא הושלמה. נסו שוב." } } });
+    post.mockRejectedValue({ response: { status: 401, data: { detail: "הכניסה עם Google לא הושלמה. נסו שוב." } } });
     const { onSuccess, onError } = await mount();
     await act(async () => { await codeClient.config.callback({ code: "used" }); });
-    expect(onError).toHaveBeenCalledWith("ההתחברות עם Google לא הושלמה. נסו שוב.", expect.anything());
+    expect(onError).toHaveBeenCalledWith("הכניסה עם Google לא הושלמה. נסו שוב.", expect.anything());
     expect(loginWithGoogle).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
   });

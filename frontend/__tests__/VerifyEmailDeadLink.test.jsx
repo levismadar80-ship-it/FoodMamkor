@@ -65,4 +65,30 @@ describe("verify-email dead link", () => {
       query.current = "token=dead";
     }
   });
+
+  // A change of address (30/12/2026): the server says someone holds it by now.
+  it("the address was taken meanwhile: says so, with no «try again»", async () => {
+    authRef.current = { user: { email_verified: true }, loading: false };
+    apiPost.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 409, data: { detail: { code: "email_taken", message: "המייל כבר בשימוש", params: {} } } } }),
+    );
+    render(<VerifyEmailClient />);
+    expect(await screen.findByText("המייל כבר בשימוש")).toBeInTheDocument();
+    expect(screen.queryByTestId("verify-email-retry")).toBeNull();
+  });
+
+  it("uses the link once, and only when it is known who is signed in", async () => {
+    apiPost.mockClear();
+    authRef.current = { user: null, loading: true };
+    const { rerender } = render(<VerifyEmailClient />);
+    expect(apiPost).not.toHaveBeenCalled();
+    authRef.current = { user: null, loading: false };
+    rerender(<VerifyEmailClient />);
+    expect(await screen.findByTestId("verify-email-login")).toBeInTheDocument();
+    authRef.current = { user: null, loading: true };
+    rerender(<VerifyEmailClient />);
+    authRef.current = { user: null, loading: false };
+    rerender(<VerifyEmailClient />);
+    expect(apiPost).toHaveBeenCalledTimes(1);
+  });
 });

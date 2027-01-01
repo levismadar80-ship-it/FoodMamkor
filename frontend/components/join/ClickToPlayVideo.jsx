@@ -21,7 +21,7 @@ export default function ClickToPlayVideo({ src, poster, width, height, ariaLabel
   const start = () => {
     setStarted(true);
     // Refused or failed: the bar is there by now, with its own play button.
-    video.current?.play()?.catch(() => {});
+    video.current?.play()?.catch(() => { /* refused or failed: the bar is there by now, with its own play button */ });
     video.current?.focus();
   };
   return (

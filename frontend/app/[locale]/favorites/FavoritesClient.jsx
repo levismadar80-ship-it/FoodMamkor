@@ -299,7 +299,7 @@ export default function FavoritesClient() {
     );
     // cacheTick is the subscription's signal: isFavorited reads module state,
     // so nothing else here changes when a heart is tapped.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cacheTick stands for isFavorited, which reads module state
   }, [favorites, cacheKnownIds, cacheTick]);
 
   // MEH-2560: the same contract for saved items, through saved-cache — a heart
@@ -325,7 +325,7 @@ export default function FavoritesClient() {
       experiences: saved.experiences.filter(keep("experience")),
     };
     // savedTick: isSaved reads module state (see cacheTick above).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- savedTick stands for isSaved, which reads module state
   }, [saved, savedTick]);
 
   const { upcomingEvents, upcomingExperiences, past } = useMemo(

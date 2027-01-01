@@ -42,7 +42,7 @@ const baseAnalytics = {
   top_cities: [],
   coverage_requests: [],
 };
-const approvedProfile = { status: "approved", name: "מאפיית השדה" };
+const approvedProfile = { status: "approved", coverage_cta_enabled: true, name: "מאפיית השדה" };
 
 function mockApi(analytics) {
   api.get.mockImplementation((url) => {

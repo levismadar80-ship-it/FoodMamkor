@@ -26,10 +26,11 @@ from app.models import Producer, Registration, User
 from app.services import billing_ledger  # MEH-3179
 from app.services import experience_sessions as sessions_svc
 from app.services import registration_waitlist as waitlist
+from app.services.booking_cancellations import is_test_item, registrant_message
 from app.services.business_owner import owner_email
 from app.services.date_rules import has_started, is_over
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import OwnerCancelEmail
+from app.services.registration_emails import OwnerCancelEmail, RegistrantEmail
 from app.services.registrations import lock_item
 from app.utils.clock import utc_now
 
@@ -64,6 +65,8 @@ class CancelMails:
 
     owner: tuple[str, OwnerCancelEmail, bool] | None  # to, message, test_cause
     offers: list[Any]  # registration_waitlist.offer_places
+    # MEH-4467: her own record of it. An admin's block sends its own list.
+    hers: tuple[str, RegistrantEmail, bool] | None = None
 
 
 def _owner_mail(
@@ -98,6 +101,12 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     lock_item(db, item)
     was_active = reg.status == "registered"
     was_waiting = reg.status == "waitlisted"
+    # Read while she still holds the place: it says if she may have paid.
+    hers = (
+        (str(reg.email), registrant_message(reg, item), is_test_item(item))
+        if was_active and reg.email and signup_upcoming(reg, item)
+        else None
+    )
     # MEH-3314: a waitlisted visitor leaves the list with the same link.
     # MEH-4019: an interested one too («הסרה» in the date-opened email).
     if was_active or reg.status in ("waitlisted", "interested"):
@@ -131,4 +140,4 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     )
     # A late cancel of a past item changes nothing for the owner — no email.
     owner = _owner_mail(db, reg, item) if signup_upcoming(reg, item) else None
-    return CancelMails(owner, offers)
+    return CancelMails(owner, offers, hers)

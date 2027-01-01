@@ -103,7 +103,7 @@ def _capture(monkeypatch):
     sent = []
     monkeypatch.setattr(
         mod, "send_email",
-        lambda to, subject, body, html=None, test_cause=False, kind=None: sent.append(
+        lambda to, subject, body, html=None, test_cause=False, kind=None, about=None: sent.append(
             {"to": to, "subject": subject, "body": body}
         ),
     )
@@ -168,9 +168,11 @@ def test_a_failing_refund_email_leaves_the_cancel_done(client, db, shop, rescue_
     _reserve_and_cancel(client, db, shop, qty=1)  # asserts the cancel answered 200
 
 
-def test_no_link_no_refund_email(client, db, shop, rescue_on, monkeypatch):
+def test_no_link_no_word_of_a_refund(client, db, shop, rescue_on, monkeypatch):
     sent = _capture(monkeypatch)
     # Paying at pickup: nothing was paid ahead, so there is nothing to return.
     _pay(db, shop["producer"].id, {"methods": ["bit"], "timing": "on_pickup", "note": None})
     _reserve_and_cancel(client, db, shop, qty=1)
-    assert not [m for m in sent if m["subject"].startswith("בוטל שריון")]
+    [news] = [m for m in sent if m["subject"].startswith("בוטל שריון")]
+    assert "אין צורך לשמור" in news["body"]  # MEH-4467: the bag is free again
+    assert "החזר" not in news["body"] and "תשלום" not in news["body"]

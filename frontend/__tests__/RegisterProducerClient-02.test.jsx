@@ -50,7 +50,7 @@ vi.mock("next-intl", () => ({
 // MEH-4590: a test sets globalThis.__registerSearch to land with a query.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(globalThis.__registerSearch ?? ""),
+  useSearchParams: () => new URLSearchParams(globalThis.__registerSearch ?? "way=form"),
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation
@@ -75,6 +75,8 @@ vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authState.user, loading: authState.loading, refreshUser }),
 }));
 
+const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/analytics", async (original) => ({ ...(await original()), trackEvent }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 // CitySearch stub — emits a string via onChange (MEH-853 contract), so the test
@@ -250,7 +252,7 @@ beforeEach(() => {
   // the role-flipping refreshUser below would leak into every later test in
   // this file. Reset restores the inert default (returns undefined).
   refreshUser.mockReset();
-  globalThis.__registerSearch = "";
+  globalThis.__registerSearch = "way=form";
   try { localStorage.clear(); } catch { /* jsdom */ }
   try { sessionStorage.clear(); } catch { /* jsdom */ }
 });
@@ -1138,8 +1140,54 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
   });
 });
 
+describe("the opening screen: every way to sign up, one list (Sapir 31/12)", () => {
+  beforeEach(() => trackEvent.mockClear());
+  const events = () => trackEvent.mock.calls.map(([name, props]) => [name, props]);
+
+  it("a plain visit opens on the list, and the form is one tap away", async () => {
+    globalThis.__registerSearch = "";
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    await screen.findByTestId("import-opener");
+    expect(screen.queryByTestId("register-hero-heading")).toBeNull();
+    expect(screen.queryByTestId("register-draft-banner")).toBeNull();
+    // The form is not on screen, so no step of it was viewed.
+    expect(events().map(([n]) => n)).not.toContain("producer_register_step_viewed");
+    fireEvent.click(screen.getByTestId("import-way-self"));
+    await screen.findByTestId("register-hero-heading");
+    expect(events()).toContainEqual(["producer_register_way_chosen", { way: "self" }]);
+    expect(events()).toContainEqual(["producer_register_step_viewed", { step: "account" }]);
+  });
+
+  it("the phone's Back from the form shows the list again", async () => {
+    globalThis.__registerSearch = "";
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    fireEvent.click(await screen.findByTestId("import-way-self"));
+    await screen.findByTestId("register-hero-heading");
+    window.history.back();
+    expect(await screen.findByTestId("import-opener")).toBeInTheDocument();
+  });
+
+  it("a saved fill is offered on the list, and «כן» opens the form with it", async () => {
+    globalThis.__registerSearch = "";
+    localStorage.setItem("token", "tok-123");
+    authState.user = { role: "user" };
+    sessionStorage.setItem("producer_registration_contact", JSON.stringify({ phone: "0501234561" }));
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    await screen.findByTestId("import-opener");
+    fireEvent.click(await screen.findByTestId("register-draft-continue"));
+    await waitFor(() => expect(ph("phone").value).toBe("0501234561"));
+  });
+
+  it("a prefill link opens on the form", async () => {
+    globalThis.__registerSearch = "prefill=tok";
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    await screen.findByTestId("register-hero-heading");
+    expect(screen.queryByTestId("import-opener")).toBeNull();
+  });
+});
+
 describe("MEH-4590: /join's import link lands on the opener", () => {
-  it("?import=1 opens «כבר יש לכם אתר או תפריט?» with its four ways", async () => {
+  it("?import=1 opens the same list of ways", async () => {
     globalThis.__registerSearch = "import=1";
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     const opener = await screen.findByTestId("import-opener");
@@ -1182,7 +1230,7 @@ describe("MEH-4590: /join's import link lands on the opener", () => {
     await waitFor(() => expect(ph("producer_name").value).toBe("מאפיית הבוקר"));
   });
 
-  it("without it the form opens as before", async () => {
+  it("?way=form (a sign-in from the form, a reload) opens the form", async () => {
     await renderWizard();
     expect(screen.queryByTestId("import-opener")).toBeNull();
   });

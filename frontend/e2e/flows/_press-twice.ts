@@ -1,5 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 import { expectLoaded, openReads } from "./_every-page";
+import { readLabels } from "./_label-faults";
+import { openMenuCovered } from "./_state-checks";
 import { readTextScale, scaleText } from "./_text-scale";
 
 /**
@@ -46,6 +48,8 @@ export type PressReport = {
   measured: number;
   /** What a press opened that does not fit the screen with 200% text. */
   unfit: string[];
+  /** In a window or a menu a press opened: something drawn over the menu, a label in two lines, an odd one in a row. */
+  faults: string[];
 };
 
 type Answer = { status: number; contentType?: string; body: Buffer };
@@ -57,9 +61,9 @@ const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
  * Holds every write for good and lists it; answers a repeated read from the
  * first good answer (the 120-a-minute limit). Only the session's own refresh
  * goes through: a page whose token ran out would be pressed signed out.
- * `given` answers a read (by its path) without asking the server.
+ * `given` answers a read (by its path, whatever its query) without asking the server.
  */
-async function holdEveryWrite(page: Page, given: Record<string, string>): Promise<string[]> {
+export async function holdEveryWrite(page: Page, given: Record<string, string> = {}): Promise<string[]> {
   const sent: string[] = [];
   const reads = new Map<string, Answer>(Object.entries(given).map(([path, json]) => [path, { status: 200, contentType: "application/json", body: Buffer.from(json) }]));
   // A delete that waits for «ביטול» leaves when the page does (use-undo-delete.js),
@@ -86,7 +90,7 @@ async function holdEveryWrite(page: Page, given: Record<string, string>): Promis
       return; // never answered: the moment that matters is while the first one is out
     }
     const key = url.pathname + url.search;
-    let answer = reads.get(key) ?? null;
+    let answer = reads.get(key) ?? (url.pathname in given ? reads.get(url.pathname) : null) ?? null;
     if (!answer) {
       answer = await route
         .fetch()
@@ -182,7 +186,7 @@ async function settledNames(page: Page, n: number, skip: string): Promise<string
 }
 
 class Presser {
-  readonly report: PressReport = { pressed: [], writes: [], doubled: [], missed: [], windows: [], measured: 0, unfit: [] };
+  readonly report: PressReport = { pressed: [], writes: [], doubled: [], missed: [], windows: [], measured: 0, unfit: [], faults: [] };
   private readonly known = new Set<string>();
   private address = "";
   private readonly reads: () => string[];
@@ -281,6 +285,7 @@ class Presser {
    * that one, so what does not fit there is only remembered.
    */
   async measure(opener: string | null): Promise<void> {
+    if (opener !== null) await this.look(opener);
     const read = async () => {
       await scaleText(this.page, "200%");
       const r = await readTextScale(this.page);
@@ -312,6 +317,26 @@ class Presser {
       }
       if (opener !== null) this.report.measured += 1;
       await scaleText(this.page, "");
+    } catch (error) {
+      if (!/context was destroyed|navigation/i.test(String(error))) throw error;
+    }
+  }
+
+  /** What a press opened, at the normal text size. Read twice: a menu still moving is not judged. */
+  private async look(opener: string): Promise<void> {
+    const read = async () => [
+      ...(await this.page.evaluate(openMenuCovered)),
+      ...(await readLabels(this.page, "[role=dialog], dialog[open], [role=menu], [role=listbox]")).faults,
+    ];
+    try {
+      const first = await read();
+      if (first.length === 0) return;
+      await this.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+      const stays = await read();
+      for (const fault of first.filter((f) => stays.includes(f) && !this.known.has(f))) {
+        this.known.add(fault);
+        this.report.faults.push(`«${opener}» opened: ${fault}`);
+      }
     } catch (error) {
       if (!/context was destroyed|navigation/i.test(String(error))) throw error;
     }

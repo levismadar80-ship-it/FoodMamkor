@@ -16,6 +16,7 @@ function read() {
     // eslint-disable-next-line no-restricted-syntax -- the one reader for this key; structural/saved-city-render holds its callers
     return localStorage.getItem(STORAGE_KEY) || null;
   } catch {
+    // cannot read: no saved city
     return null;
   }
 }
@@ -46,6 +47,7 @@ export function seedCityFromProfile(profileCity) {
     if (localStorage.getItem(STORAGE_KEY)) return; // localStorage wins
     localStorage.setItem(STORAGE_KEY, profileCity);
   } catch {
+    // cannot read or write: the profile city is not copied to this device
     return;
   }
   window.dispatchEvent(new CustomEvent(EVENT_NAME));
@@ -79,7 +81,7 @@ export function useUserCity() {
       } else {
         localStorage.removeItem(STORAGE_KEY);
       }
-    } catch {}
+    } catch { /* refused or full: the choice is held in memory, as the next line says */ }
     // Storage took it → follow storage; blocked → hold the choice in memory.
     held = read() === (newCity || null) ? null : { city: newCity || null };
     window.dispatchEvent(new CustomEvent(EVENT_NAME));

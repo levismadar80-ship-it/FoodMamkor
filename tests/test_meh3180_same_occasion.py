@@ -20,6 +20,9 @@ from test_meh3180_void_after_redate import (  # noqa: F401 — fixture
     _no_emails,
 )
 
+pytestmark = pytest.mark.usefixtures("noon_in_israel")
+
+
 DANA = "dana@example.com"
 
 

@@ -11,12 +11,14 @@ const { auth } = vi.hoisted(() => ({ auth: { value: null } }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
+vi.mock("@/lib/analytics", async (original) => ({ ...(await original()), trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({
   useOptionalAuth: () => auth.value,
   useAuth: () => auth.value,
 }));
 
 import api from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { mirrorCart } from "@/lib/saved-cart-server";
 import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder";
 import CartReminderSetting from "@/components/CartReminderSetting";
@@ -29,6 +31,7 @@ beforeEach(() => {
   vi.mocked(api.put).mockReset().mockResolvedValue({ data: {} });
   vi.mocked(api.delete).mockReset().mockResolvedValue({ data: {} });
   vi.mocked(api.get).mockReset();
+  vi.mocked(trackEvent).mockClear();
 });
 afterEach(() => {
   localStorage.clear();
@@ -80,12 +83,12 @@ describe("mirrorCart", () => {
   });
 });
 
-function renderBox(on) {
+function renderBox(on, { carts = [{ producerId: PRODUCER, picks: { [BREAD]: 2 } }], place = "order_sheet" } = {}) {
   vi.mocked(api.get).mockResolvedValue({ data: { on } });
   return render(
     <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderSheetCartReminder producerId={PRODUCER} picks={{ [BREAD]: 2 }} />
+        <OrderSheetCartReminder carts={carts} place={place} />
       </NextIntlClientProvider>
     </SWRConfig>,
   );
@@ -122,6 +125,42 @@ describe("OrderSheetCartReminder", () => {
     expect(api.put).toHaveBeenCalledTimes(1);
     expect(api.delete).not.toHaveBeenCalled();
     expect(box).toBeChecked();
+  });
+
+  it("on /cart one tick sends every open cart, and is counted once it is saved", async () => {
+    auth.value = { user: { email_verified: true } };
+    const OTHER = "7e57a6f0-0000-4000-8000-000000000008";
+    renderBox(false, { carts: [{ producerId: PRODUCER, picks: { [BREAD]: 2 } }, { producerId: OTHER, picks: { [BREAD]: 1 } }], place: "cart" });
+    const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
+    localStorage.setItem("token", "x");
+    fireEvent.click(box);
+    expect(trackEvent).not.toHaveBeenCalled();
+    await waitFor(() => expect(trackEvent).toHaveBeenCalledWith("cart_reminder_ticked", { place: "cart" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, { picks: { [BREAD]: 2 } }), { timeout: 3000 });
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${OTHER}`, { picks: { [BREAD]: 1 } }), { timeout: 3000 });
+  });
+
+  it("on /cart a cart too old for the reminder is not sent to the server", async () => {
+    auth.value = { user: { email_verified: true } };
+    const OLD = "7e57a6f0-0000-4000-8000-000000000009";
+    const picks = { [BREAD]: 1 };
+    const now = Date.now(); // guard-ok: both ages are counted from the same moment, no calendar day involved
+    renderBox(false, { carts: [{ producerId: OLD, picks, at: now - 49 * 3600_000 }, { producerId: PRODUCER, picks, at: now - 47 * 3600_000 }], place: "cart" });
+    const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
+    localStorage.setItem("token", "x");
+    fireEvent.click(box);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, { picks }), { timeout: 3000 });
+    expect(api.put).not.toHaveBeenCalledWith(`/users/me/saved-carts/${OLD}`, expect.anything());
+  });
+
+  it("a save that failed is not counted", async () => {
+    auth.value = { user: { email_verified: true } };
+    renderBox(false);
+    const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
+    vi.mocked(api.put).mockRejectedValueOnce(new Error("500"));
+    fireEvent.click(box);
+    await screen.findByText(he.producer.detail.order_sheet.cart_reminder_error);
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 
   it("a tick turns it on, and a failed save unticks it with an error", async () => {

@@ -184,7 +184,7 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], seasonIds
       .then((next) => { if (alive) setResult(next); });
     return () => { alive = false; };
     // `holiday` changes only with `query` (the date or the admin override).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holiday changes only together with query
   }, [near, query]);
 
   // The first list holds: the grid grows as people scroll, and the shelf

@@ -7,7 +7,7 @@
  *           page. Saves immediately (one field, no form), like the alert
  *           switches in AlertPrefsPanel.
  * Touches:  PUT /producers/me { coverage_cta_enabled } — the column since
- *           MEH-1677; CoverageRequestCta.jsx already hides itself on false.
+ *           MEH-1677; CoverageRequestCta.jsx shows the button only on true.
  * Does NOT: decide where the CTA shows — CoverageRequestCta owns that. The
  *           switch only renders when the owner's page CAN show the CTA, read
  *           from the same gate (lib/delivery-coverage.js coverageCtaReachable).
@@ -24,8 +24,8 @@ import Switch from "@/components/ui/Switch";
 export default function CoverageCtaToggle({ producer, onSaved }) {
   const t = useTranslations("dashboard.producer.coverage_cta");
   const tErr = useTranslations("dashboard.producer.contact_channels");
-  // The column defaults true; an older payload without the key keeps the CTA.
-  const [on, setOn] = useState(producer?.coverage_cta_enabled !== false);
+  // Off until the owner turns it on (Sapir 31/12/2026), as on the public page.
+  const [on, setOn] = useState(producer?.coverage_cta_enabled === true);
   const [saving, setSaving] = useState(false);
 
   const toggle = async () => {

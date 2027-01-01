@@ -38,9 +38,11 @@ from app.models.product_orders import (
 from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
 from app.services import product_order_delivery as delivery
+from app.services.product_lead_days import lead_with_notice, site_lead_hours
 from app.services.product_order_slots import (
     SLOT_HORIZON_MAX_DAYS,
     Slot,
+    SlotRules,
     rules_of,
     windows_for,
     compute_slots,
@@ -71,7 +73,7 @@ def _slot_day(slot: Slot) -> date:
 def _site_order_rows(db: Session) -> list[tuple[ProducerOrderSettings, Producer]]:
     # Imported here: producer_listing → product_order_menu → indexnow →
     # producer_listing at import time (the same cycle site_orders_condition avoids).
-    from app.services.producer_listing import site_orders_condition  # noqa: PLC0415
+    from app.services.producer_listing import site_orders_condition
 
     producers = {p.id: p for p in db.query(Producer).filter(site_orders_condition())}
     if not producers:
@@ -179,9 +181,8 @@ def _may_open(
 
 
 def _slots_on(
-    row: ProducerOrderSettings, windows: list[Any], closed: Any, horizon: int, day: date
+    rules: SlotRules, windows: list[Any], closed: Any, horizon: int, day: date
 ) -> list[Slot]:
-    rules = rules_of(row)
     return [
         slot
         for slot in compute_slots(windows, rules, utc_now(), closed, horizon)
@@ -228,7 +229,7 @@ def slot_day_answers(
     """(open on `day`, not open yet): the second group hands over on that
     weekday, but `day` is past how far ahead it takes orders (MEH-4074)."""
     # Imported here for the same cycle as _site_order_rows.
-    from app.services.product_order_menu import closed_days  # noqa: PLC0415
+    from app.services.product_order_menu import closed_days
 
     candidates = _site_order_rows(db)
     if not candidates:
@@ -236,7 +237,7 @@ def slot_day_answers(
     ids = [row.producer_id for row, _ in candidates]
     windows = _windows_by_producer(db, ids)
     # Imported here: the same import cycle as in _site_order_rows.
-    from app.services.product_order_menu import longest_leads  # noqa: PLC0415
+    from app.services.product_order_menu import longest_leads
 
     leads = longest_leads(
         db, [(row.producer_id, bool(row.alcohol_licensed)) for row, _ in candidates]
@@ -249,7 +250,10 @@ def slot_day_answers(
         # MEH-4012: a day-mode business with no windows hands over any day.
         mine = windows_for(rules_of(row), windows.get(row.producer_id, []))
         closed = closed_days(producer)
-        horizon = horizon_days(leads.get(row.producer_id), int(row.horizon_days))
+        notice = site_lead_hours(producer, row)  # MEH-4467
+        horizon = horizon_days(
+            lead_with_notice(leads.get(row.producer_id), notice), int(row.horizon_days)
+        )
         if not _may_open(mine, closed, offset, horizon, day):
             asked = [w for w in mine if fulfilment in (None, w.fulfilment)]
             if offset >= horizon and _may_open(asked, closed, 0, 1, day):
@@ -257,7 +261,7 @@ def slot_day_answers(
             continue
         slots = [
             s
-            for s in _slots_on(row, mine, closed, horizon, day)
+            for s in _slots_on(rules_of(row, notice), mine, closed, horizon, day)
             if fulfilment is None or s.fulfilment == fulfilment
         ]
         slots = order_cutoffs.still_open(slots, cutoffs[row.producer_id], utc_now())

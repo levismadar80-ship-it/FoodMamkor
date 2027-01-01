@@ -487,7 +487,7 @@ asks. The public server above is untouched and stays anonymous.
 | `update_event` | `business:write` | change one event, or cancel it (`is_active=false`, people who signed up are told) or bring it back. No photo, no delete |
 | `list_my_workshops` | `business:read` | her workshops with review status, dates, sign-ups and each `workshop_id` |
 | `create_workshop` | `business:write` | add a workshop through the dashboard's submit path: Mehamakor's check runs, an approved one goes up at once, otherwise it waits for review. No photo, no home address |
-| `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, counts and cancelling are not. No photo, no address, no course meetings, no delete |
+| `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, price, allergens, counts and cancelling are not. No photo, no address, no course meetings, no delete |
 | `list_my_group_buys` | `business:read` | her group buys, every status, with how many joined, units ordered and each `group_buy_id` |
 | `create_group_buy` | `business:write` | open a group buy through the dashboard's create path (`create_group_buy_for`): same caps, price rule, AI text check and follower alert. No price tiers, bulk price or pickup branch |
 | `set_group_buy_status` | `business:write` | cancel an open or funded group buy (participants emailed, payments refunded) or mark a funded one handed over, through `change_group_buy_status`. The token binds the status and the number who joined |

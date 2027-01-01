@@ -196,7 +196,7 @@ export default function EditProducerPage() {
     api
       .get(`/admin/producers/${id}`)
       .then((r) => setProducer(r.data))
-      .catch(() => {});  // the panel that acted already reported its own success
+      .catch(() => { /* the panel that acted already reported its own success; lib/api.js reported a 5xx of this refresh */ });  // the panel that acted already reported its own success
   };
 
   // MEH-3818: the form's category list, read with the producer so the form

@@ -1,6 +1,7 @@
 /**
  * MEH-3128 — a /group-buys status tab with nothing in it (for the chosen city)
  * is not drawn; the selected tab always is; a failed count shows every tab.
+ * MEH-4821 — «פתוחות» alone is no choice: then the row is not drawn at all.
  * Counts come from GET /group-buys/counts (same query as the list, backend
  * tests/test_meh3128_group_buy_counts.py).
  */
@@ -74,7 +75,7 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_funded", "status_fulfilled"]));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
     fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
-    await waitFor(() => expect(tabs()).toEqual(["status_open"]));
+    await waitFor(() => expect(tabs()).toEqual([]));
     expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: { city: "חיפה" } });
   });
 
@@ -88,7 +89,7 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
   it("a failure after a good count shows every tab again (not the old city's set)", async () => {
     counts = { "": { open: 1, funded: 0, fulfilled: 0 }, "חיפה": "fail" };
     render(<GroupBuysClient />, { wrapper: FreshSwr });
-    await waitFor(() => expect(tabs()).toEqual(["status_open"]));
+    await waitFor(() => expect(tabs()).toEqual([]));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
     fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_funded", "status_fulfilled"]));
@@ -101,10 +102,10 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
     render(<GroupBuysClient />, { wrapper: FreshSwr });
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
     fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
-    await waitFor(() => expect(tabs()).toEqual(["status_open"]));
+    await waitFor(() => expect(tabs()).toEqual([]));
     releaseOld();
     await old;
     await new Promise((r) => setTimeout(r, 0));
-    expect(tabs()).toEqual(["status_open"]);
+    expect(tabs()).toEqual([]);
   });
 });

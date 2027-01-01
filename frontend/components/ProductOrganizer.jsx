@@ -263,7 +263,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
    */
   const saveGroups = (change, hoursFor = null, opened = undefined, onFail = fail) => {
     const done = groupSaves.current.then(() => putGroups(change, hoursFor, opened ?? groupsRef.current, onFail));
-    groupSaves.current = done.catch(() => null);
+    groupSaves.current = done.catch(() => /* keeps the save queue going; the failure itself reaches onFail through done */ null);
     return done;
   };
 

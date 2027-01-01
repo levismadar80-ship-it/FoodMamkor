@@ -283,7 +283,7 @@ export function useOrderCart(producer) {
       live = false;
     };
     // `t` is read, not reacted to: a locale switch must not re-read the menu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is read, not reacted to, a locale switch must not re-read the menu
   }, [producerId, takesOrders, preview, generation]);
 
   // MEH-3764: «להזמין שוב» to a business that stopped taking site orders.
@@ -294,7 +294,7 @@ export function useOrderCart(producer) {
     if (!producerId || takesOrders) return;
     takeOpenOrder(); // nothing to open: only clean the address
     if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(tApi("orders_not_taking"));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tApi is read, not reacted to, a locale switch must not toast again
   }, [producerId, takesOrders]);
 
   // MEH-4467: the same business open in two tabs is one cart. Without this the

@@ -28,7 +28,7 @@ from app.models import User
 from app.rate_limit import limiter
 from app.routers.billing import (
     _MONTH,  # noqa: PLC2701 — one shape for the month in every billing route
-    _month,  # noqa: PLC2701
+    _month,
 )
 from app.schemas.billing import (
     AdminBillingAnswerIn,

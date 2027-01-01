@@ -1,7 +1,7 @@
 import { it, expect, vi, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen, cleanup, act } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -37,7 +37,6 @@ const withIntl = (ui) => (
 );
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 

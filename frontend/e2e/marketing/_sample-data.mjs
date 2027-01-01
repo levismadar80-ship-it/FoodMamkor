@@ -68,7 +68,7 @@ function menu(body) {
   const slots = POINTS.flatMap(({ id }) => [SUNDAY, MONDAY].flatMap((day) =>
     [8, 9, 10, 11].map((h) => ({ start: at(day, h), end: at(day, h + 1), fulfilment: "pickup", alcohol_ok: true, location_id: id, zone_name: null }))));
   return {
-    ...body, min_order_agorot: null, slots, full_slots: [], stock: [], shipping: null, business_id_number: "512345678",
+    ...body, min_order_agorot: null, slots, full_slots: [], stock: [], shipping: null, business_id_number: "512345679",
     pickup_points: POINTS.map((p) => ({ ...p, address: null })), pickup_needs_place: false,
   };
 }
@@ -92,7 +92,7 @@ export const PATCHES = [
   // The map and the lists: staging also holds the rows of our automatic tests.
   [/\/producers$/, (b) => (Array.isArray(b) ? b.filter((row) => !TEST_MARKS.some((re) => re.test(JSON.stringify(row)))) : b)],
   [/\/producers\/me\/order-settings$/, (b) => ({
-    ...b, enabled: true, auto_confirm: false, custom_requests: false, shipping_enabled: false, business_id_number: "512345678", lead_time_hours: 24, time_mode: "slots",
+    ...b, enabled: true, auto_confirm: false, custom_requests: false, shipping_enabled: false, business_id_number: "512345679", lead_time_hours: 24, time_mode: "slots",
   })],
   [/\/producers\/me\/order-windows$/, (b) => ({
     ...b, delivery_priced: true, delivery_zones: [], pickup_points: POINTS,

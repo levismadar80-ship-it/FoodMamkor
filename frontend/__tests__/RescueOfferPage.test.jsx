@@ -13,7 +13,7 @@
  *                a reservation read back after reload
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 import { israelToday } from "@/lib/israel-date";
 import heMessages from "../messages/he.json";
@@ -68,9 +68,12 @@ vi.mock("@/components/LoginPromptModal", () => ({
   default: ({ open, title }) => (open ? <div data-testid="login-prompt">{title}</div> : null),
 }));
 
+vi.mock("@/components/CardHeart", () => ({ default: () => null }));
+
 const fetchOffer = vi.fn();
 const reserveBag = vi.fn();
 const fetchMyOrders = vi.fn();
+const fetchBusinessOffers = vi.fn();
 let authUser = null;
 
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: authUser, loading: false }) }));
@@ -82,6 +85,7 @@ vi.mock("@/lib/rescue", async (importOriginal) => {
     fetchOffer: (...a) => fetchOffer(...a),
     reserveBag: (...a) => reserveBag(...a),
     fetchMyOrders: (...a) => fetchMyOrders(...a),
+    fetchBusinessOffers: (...a) => fetchBusinessOffers(...a),
   };
 });
 
@@ -93,6 +97,7 @@ import RescueOfferPage from "@/app/[locale]/rescue/[offerId]/RescueOfferPage";
 
 const HOUR = 3_600_000;
 const iso = (ms) => new Date(Date.now() + ms).toISOString();
+const israelTomorrow = () => new Date(Date.parse(`${israelToday()}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
 
 function offer(over = {}) {
   return {
@@ -138,7 +143,35 @@ beforeEach(() => {
   authUser = null;
   inlineButtonInView = false;
   fetchMyOrders.mockResolvedValue([]);
+  fetchBusinessOffers.mockResolvedValue([]);
   readFirstReviewsPage.mockResolvedValue({ reviews: [] });
+});
+
+describe("RescueOfferPage — more of the same business (MEH-4467)", () => {
+  it("the only bag: no heading and no list", async () => {
+    fetchBusinessOffers.mockResolvedValue([offer()]);
+    await renderWith(offer());
+    await waitFor(() => expect(fetchBusinessOffers).toHaveBeenCalledWith("p1"));
+    expect(screen.queryByTestId("rescue-offer-more")).toBeNull();
+  });
+
+  it.each([[1, 1], [5, 3]])("%i others: %i rows, each to its own page", async (others, shown) => {
+    const rows = Array.from({ length: others }, (_, i) => offer({ id: `other-${i}` }));
+    fetchBusinessOffers.mockResolvedValue([offer(), ...rows]);
+    await renderWith(offer());
+    const more = await screen.findByTestId("rescue-offer-more");
+    const bags = within(more).getAllByTestId("rescue-bag-row");
+    expect(bags).toHaveLength(shown);
+    expect(within(more).getAllByRole("link")[0]).toHaveAttribute("href", expect.stringContaining("/rescue/other-0"));
+  });
+
+  it("each row says today or tomorrow: the list holds both days", async () => {
+    fetchBusinessOffers.mockResolvedValue([offer({ id: "a" }), offer({ id: "b", date: israelTomorrow() })]);
+    await renderWith(offer());
+    const rails = within(await screen.findByTestId("rescue-offer-more")).getAllByTestId("rescue-row-pickup");
+    expect(rails[0].textContent).toContain(lookup("rescue.offer_page.pickup_title"));
+    expect(rails[1].textContent).toContain(lookup("rescue.offer_page.pickup_title_tomorrow"));
+  });
 });
 
 describe("RescueOfferPage — an available bag", () => {
@@ -358,7 +391,7 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     ["sold_out", "rescue.offer_page.state_sold_out_tomorrow"],
     ["cancelled", "rescue.offer_page.state_cancelled_tomorrow"],
   ])("%s on tomorrow's bag says «מחר»", async (state, key) => {
-    const tomorrow = new Date(Date.parse(`${israelToday()}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
+    const tomorrow = israelTomorrow();
     await renderWith(offer({ state, date: tomorrow, qty_left: state === "sold_out" ? 0 : 2 }));
     expect(screen.getByTestId("rescue-offer-unavailable").textContent).toContain(lookup(key));
     expect(screen.getByTestId("rescue-offer-pickup").textContent.startsWith(`${lookup("rescue.offer_page.pickup_title_tomorrow")} `)).toBe(true);

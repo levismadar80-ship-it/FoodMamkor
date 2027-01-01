@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from collections.abc import Iterable
 from datetime import date, timedelta
 from typing import Any, Literal
@@ -52,17 +53,21 @@ TOP_TERMS = 10
 # MEH-4900: the beacon is open, so a business keeps at most this many different
 # terms a month. A new one takes the place of the one searched least.
 MAX_TERMS_PER_MONTH = 300
-_UNSAFE = re.compile(r"[0-9@/\\]")
+_UNSAFE = re.compile(r"[\d@/\\]")
 _SPACES = re.compile(r"\s+")
 
 
 def normalize_term(raw: Any) -> str | None:
     """The stored form of a search as typed, or None when it is not stored:
-    empty, one character, or holding a digit, «@», «/» or «\\»."""
+    empty, one character, or holding a digit, «@», «/» or «\\» anywhere in what
+    was typed, also past the part that is kept."""
     if not isinstance(raw, str):
         return None
+    # NFKC: full-width and superscript digits, «＠» and «／» read as plain ones.
+    if _UNSAFE.search(unicodedata.normalize("NFKC", raw)):
+        return None
     term = _SPACES.sub(" ", raw).strip().lower()[:TERM_MAX].strip()
-    if len(term) < 2 or _UNSAFE.search(term):
+    if len(term) < 2:
         return None
     return term
 

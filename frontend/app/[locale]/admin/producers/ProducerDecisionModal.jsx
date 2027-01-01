@@ -96,9 +96,9 @@ function ReasonGroup({ legend, helper, name, options, value, onChange, firstRadi
     <fieldset className="mb-4">
       <legend className="block text-sm font-medium text-text">{legend}</legend>
       <p className="text-fg-muted text-xs mb-2">{helper}</p>
-      <div className="space-y-1">
+      <div>
         {options.map((opt, index) => (
-          <label key={opt.value} className="flex items-start gap-2 text-sm text-text cursor-pointer">
+          <label key={opt.value} className="flex items-start gap-2 py-3 md:py-1.5 text-sm text-text cursor-pointer">
             <input
               ref={index === 0 ? firstRadioRef : undefined}
               type="radio"

@@ -34,10 +34,12 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, Producer, Registration
 from app.schemas.schemas import RegistrationCreatedOut
+from app.sentry import one_row
 from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services.date_rules import has_started
+from app.services.email import emails_owed_in
 from app.services.experience_interest import page_is_up
 from app.services.producer_listing import is_live_owner_row
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
@@ -50,7 +52,9 @@ WAITLIST_MAX = 50
 
 # How long an edit counts a place as offered to somebody. After it, or when a
 # stranger took the place meanwhile, the next in line is asked.
-OFFER_STANDS = timedelta(hours=24)
+# MEH-4467: an hour under a day, so that the evening job finds the offer it made
+# yesterday at the same hour already over.
+OFFER_STANDS = timedelta(hours=23)
 
 _WAITLIST_FULL = {"code": "waitlist_full", "message": "רשימת ההמתנה מלאה"}
 
@@ -247,7 +251,12 @@ def offer_next(
     return offer, int(reg.party_size or 1)
 
 
-def offer_open_places(db: Session, item: Event | Experience) -> list[Offer]:
+def takes_signups(db: Session, item: Event | Experience) -> bool:
+    """The page is up and its form signs people up."""
+    return bool(item.registration_method == "site_form" and _page_up(db, item))
+
+
+def offer_open_places(db: Session, item: Event | Experience, *only: Any) -> list[Offer]:
     """MEH-4801: offer the places an event or a workshop has open now to
     whoever is still waiting for them. A waitlist exists only because it was
     full, so an open place with somebody waiting means an edit opened it (a
@@ -255,8 +264,9 @@ def offer_open_places(db: Session, item: Event | Experience) -> list[Offer]:
     and no cancel will ever offer it. MEH-4467 (25): events too, through the
     same door. A place offered in the last day (OFFER_STANDS) is not offered
     again, so any edit may call this. Only while the page is up and takes
-    sign-ups. The caller commits, then `queue_offers`."""
-    if item.registration_method != "site_form" or not _page_up(db, item):
+    sign-ups. The caller commits, then `queue_offers`. `only`: conditions on
+    who may be offered."""
+    if not takes_signups(db, item):
         return []
     if paid_stopped(db, item):  # MEH-3180: the form would refuse her
         return []
@@ -265,8 +275,40 @@ def offer_open_places(db: Session, item: Event | Experience) -> list[Offer]:
     for scope, left in _open_places(db, item):
         # No cap any more: there is a place for the whole list.
         places = sys.maxsize if left is None else left
-        offers += offer_places(db, item, places - _on_offer(db, item, scope), *scope)
+        open_now = places - _on_offer(db, item, scope)
+        offers += offer_places(db, item, open_now, *scope, *only)
     return offers
+
+
+def pass_on_missed_offers(db: Session) -> int:
+    """MEH-4467: a place offered over a day ago that nobody took goes to the
+    next in line. Until now she heard only if something else happened to the
+    item, and the place could stay empty. Only whoever was never offered one,
+    so nobody is mailed every evening. Once a day, with the reminders
+    (registration_reminders.py). Returns how many were offered a place."""
+    never = Registration.waitlist_offered_at.is_(None)
+    missed = Registration.waitlist_offered_at < utc_now() - OFFER_STANDS
+    told = 0
+    model: Any
+    for model, column in (
+        (Event, Registration.event_id),
+        (Experience, Registration.experience_id),
+    ):
+        waiting = db.query(column).filter(Registration.status == "waitlisted")
+        ids = waiting.filter(missed).intersect(waiting.filter(never)).all()
+        for (item_id,) in ids:
+            with one_row(db, "waitlist_next_in_line", str(item_id)):
+                item = db.query(model).filter(model.id == item_id).with_for_update()
+                # An offer made since, by a cancel or by this job in a second
+                # process, is counted here, under the lock (_on_offer).
+                found = offer_open_places(db, item.populate_existing().one(), never)
+                with emails_owed_in(db):
+                    for to, message, url, test_cause in found:
+                        send_waitlist_offer(to, message, url, test_cause=test_cause)
+                db.flush()
+                told += len(found)
+    db.commit()
+    return told
 
 
 def queue_offers(background_tasks: BackgroundTasks, offers: list[Offer]) -> None:

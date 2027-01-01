@@ -24,7 +24,6 @@ import Pressable from "@/components/ui/Pressable";
 import { typedDir } from "@/lib/typed-dir";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
-import RequiredNote from "@/components/ui/RequiredNote";
 import MarkedText from "@/components/ui/MarkedText";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
@@ -68,7 +67,6 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
               {t("auth.register.producer.steps.business.subtitle")}
             </p>
 
-            <RequiredNote />
             <Input
               id="producer-business-name"
               label={t(words.name)}
@@ -302,7 +300,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
             {detailsAttempted && !bounceShown && <MissingCount count={marked} t={t} />}
             <div className="flex gap-3">
               {!isUpgrade && (
-                <Pressable data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+                <Pressable tapArea data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
               )}
               <Button
                 data-testid="register-details-next"

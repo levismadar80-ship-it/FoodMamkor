@@ -34,7 +34,7 @@ SITE_PAGES: Final[tuple[tuple[str, str, str], ...]] = (
     ("group_buys", "/group-buys", "קבוצות רכישה"),
     ("favorites", "/favorites", "המועדפים שלי"),
     ("register", "/register", "הרשמה ללקוחות"),
-    ("login", "/login", "התחברות"),
+    ("login", "/login", "כניסה"),
     ("join", "/join", "הצטרפות לבתי עסק"),
     ("register_business", "/register/producer", "טופס ההרשמה לבתי עסק"),
     ("pricing", "/join/pricing", "מחירון לבתי עסק"),

@@ -41,10 +41,12 @@ export const deleteOnItsWay = () => sending;
 
 /**
  * @typedef {{ key?: string, send: () => Promise<unknown>, restore: () => void, failed: (toast: { id?: string }) => void,
- *   message: string, label: string, focusBack?: () => void }} PendingDelete
+ *   message: string, label: string, focusBack?: () => void, keepFocus?: boolean }} PendingDelete
  *   key: which row this is; its earlier «not deleted» closes when it is deleted again
  *   send: the request; restore: put the row back; failed: say it was not deleted, in a toast with these options;
- *   focusBack: where the focus goes when the toast closes under it
+ *   focusBack: where the focus goes when the toast closes under it;
+ *   keepFocus: leave the focus where the screen put it (the approvals screen
+ *     moves it to the next item, and has Ctrl+Z for «ביטול»)
  */
 
 export function useUndoDelete() {
@@ -91,8 +93,12 @@ export function useUndoDelete() {
     });
     // The toast is last in the page, far from the row: without this a keyboard
     // could not reach it in time. A mouse shows no ring (focus-visible).
+    if (job.keepFocus) return;
     setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector(ACTION))?.focus({ preventScroll: true }), 0);
   }, [flush, take]);
+
+  /** «ביטול» from the keyboard: same as pressing it on the toast. */
+  const undo = useCallback(() => take()?.restore(), [take]);
 
   useEffect(() => {
     const onHide = () => {
@@ -107,5 +113,5 @@ export function useUndoDelete() {
     };
   }, [flush]);
 
-  return useMemo(() => ({ start, flush }), [start, flush]);
+  return useMemo(() => ({ start, flush, undo }), [start, flush, undo]);
 }

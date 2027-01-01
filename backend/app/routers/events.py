@@ -39,6 +39,7 @@ from app.schemas.schemas import (
     EventCreate,
     EventFilters,
     EventCreatedOut,
+    EventMineOut,
     EventOut,
     EventUpdate,
 )
@@ -52,6 +53,7 @@ from app.utils.clock import israel_today
 from app.services.event_feed import build_events_calendar
 from app.services.registration_waitlist import paid_stopped  # MEH-3180
 from app.services.event_views import _serialize, _serialize_many
+from app.services.registrations import owner_signup_rows
 from app.services.event_writes import (
     _check_owner_text,
     create_event_for,
@@ -167,11 +169,11 @@ def events_calendar(
 # dashboard — includes inactive (canceled) events, unlike the public feed which
 # filters is_active. Mirrors GET /experiences/mine (experiences.py:141). Declared
 # BEFORE /events/{event_id} so "mine" isn't captured as a UUID path param.
-@router.get("/events/mine", response_model=list[EventOut])
+@router.get("/events/mine", response_model=list[EventMineOut])
 def list_my_events(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
-) -> list[EventOut]:
+) -> list[EventMineOut]:
     events = (
         db.query(Event)
         .options(joinedload(Event.producer))
@@ -179,7 +181,11 @@ def list_my_events(
         .order_by(Event.event_date.desc(), Event.event_time.desc())
         .all()
     )
-    return _serialize_many(db, events)
+    signups = owner_signup_rows(db, event_ids=[ev.id for ev in events])  # type: ignore[misc]
+    return [
+        EventMineOut(**out.model_dump(), **signups.get(out.id, {}))
+        for out in _serialize_many(db, events)
+    ]
 
 
 @router.get("/events/{event_id}", response_model=EventOut)

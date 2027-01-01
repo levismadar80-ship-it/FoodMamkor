@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, act, within } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -56,7 +56,6 @@ function renderWidget(locale = "he") {
 }
 
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 

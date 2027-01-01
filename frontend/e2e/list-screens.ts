@@ -109,7 +109,7 @@ export const LIST_SCREENS: ListScreen[] = [
   { ...PAGE, feed: "/producers/ruach-hasadeh/recipes", name: "title", quiet: "a business page with no recipes leaves the section out" },
   { ...PAGE, feed: "/producers/*/reviews", key: "reviews", name: "user_name", quiet: "ReviewsSection.jsx (MEH-2634): with no reviews there is no heading and no empty line" },
   { ...INSIGHTS, key: "top_cities", name: "city", row: { city: "", count: 3 } },
-  { ...INSIGHTS, key: "coverage_requests", name: "city", row: { city: "", count: 3 } },
+  { ...INSIGHTS, key: "coverage_requests", name: "city", row: { city: "", count: 3 }, given: { feed: "/producers/me", change: { coverage_cta_enabled: true } } },
   { ...INSIGHTS, key: "pickup_hosts", name: "email", row: { email: "", city: "חיפה" }, quiet: "PickupHostsCard: shown only once somebody offered" },
   { ...CHARGED, feed: "/producers/me/billing/statements", counted: "billing-summary", own: { month: monthsAgo }, sample: { status: "sent" } },
   { ...CHARGED, feed: "/producers/me/billing/receipts", name: "number", sample: { document_url: "https://example.com/r" } },
@@ -117,7 +117,8 @@ export const LIST_SCREENS: ListScreen[] = [
   { role: "producer", example: true, flag: "/rescue", route: "/producer/dashboard/rescue/schedule", feed: "/producers/me/rescue/schedules", name: "label", own: { producer_location_id: uuid }, sample: { exact: true }, alone: "RescueScheduleForm.jsx: with one pickup point there is nothing to tell apart" },
   { role: "producer", route: "/producer/dashboard/tools", feed: "/producers/me/staff", key: "staff", name: "email", most: 10 },
   { role: "consumer", route: "/settings?tab=security", feed: "/oauth/connections", name: "app_name" },
-  { role: "admin", route: "/admin", feed: "/admin/dashboard", key: "pending_producers", name: "name", row: { city: "חיפה", created_at: "2026-01-05T10:00:00+00:00" } },
+  // What waits for a decision is one row for each kind (ApprovalsStart.jsx); the licences are the list here.
+  { role: "admin", route: "/admin", feed: "/admin/license-expiry-reminders", key: "rows", name: "name", own: { producer_id: uuid }, sample: { days_remaining: 9 }, quiet: "AdminLicenceExpiry.jsx: the home page lists only what needs a decision" },
   { ...TAB, feed: "/admin/producers/*/events", name: "title" },
   { ...TAB, feed: "/admin/producers/*/experiences", name: "title" },
   { ...TAB, feed: "/admin/producers/*/posts", name: "body" },
@@ -137,6 +138,7 @@ export const LIST_SCREENS: ListScreen[] = [
   { role: "admin", route: "/admin/kashrut", feed: "/admin/kashrut", name: "producer_name" },
   { role: "admin", route: "/admin/name-change-requests", feed: "/admin/name-change-requests", name: "requested_name" },
   { role: "admin", route: "/admin/category-requests", feed: "/admin/category-requests", name: "requested_name", row: { count: 1, examples: ["גבינות"], requests: [{ id: uuid(900), producer_id: null, producer_name: null, status: "pending", admin_notes: null, created_at: "2026-01-05T10:00:00+00:00", reviewed_at: null }] } },
+  { role: "admin", route: "/admin/requests", feed: "/admin/requests", name: "name", sample: { source: "contact", answered_at: null } },
   { role: "admin", route: "/admin/reports", feed: "/admin/reports", name: "producer_name", own: { producer_id: uuid } },
   { role: "admin", route: "/admin/audit-log", feed: "/admin/audit-log", key: "items", name: "actor_email", most: 60, row: { action: "POST /admin/producers/{producer_id}/approve", target_type: "producer", target_id: uuid(900), target_name: "בית עסק", details: null, created_at: "2026-01-05T10:00:00+00:00" } },
   { role: "admin", route: "/admin/emails", feed: "/admin/emails", key: "items", name: "business_name", most: 60 },
@@ -187,7 +189,7 @@ export const NO_LIST: string[] = [
   "/about/for-businesses/guides/self-check", "/about/for-businesses/guides/whatsapp-replies",
   "/join", "/join/pricing", "/join/orders", "/join/group-buys", "/join/tools", "/join/compare", "/join/check", "/join/rescue",
   "/join/for/[type]", "/join/check/s/[score]", "/accessibility", "/terms", "/terms/business", "/privacy", "/mcp",
-  "/forgot-password", "/reset-password", "/verify-email", "/register/producer", "/register/organizer", "/account-deleted",
+  "/forgot-password", "/reset-password", "/verify-email", "/register/producer", "/register/producer?way=form", "/register/organizer", "/account-deleted",
   "/business-gone", "/claim", "/claim/[token]", "/c/[token]", "/owner-invite", "/owner-invite/[token]", "/staff-invite",
   "/staff-invite/[token]", "/delivery-waitlist/host-confirm", "/delivery-waitlist/unsubscribe", "/freshness/confirm",
   "/holiday-hours/confirm", "/newsletter/confirm", "/newsletter/unsubscribe", "/oauth/authorize", "/order-destinations/verify",
@@ -199,4 +201,5 @@ export const NO_LIST: string[] = [
   "/producer/dashboard/offer", "/producer/dashboard/punch-card", "/producer/dashboard/qr-card", "/producer/dashboard/share",
   "/producer/dashboard/whats-new", "/producer/dashboard/rescue/counter-card",
   "/admin/copy", "/admin/help", "/admin/producers/new",
+  "/admin/approvals", // one item on the screen at a time
 ];

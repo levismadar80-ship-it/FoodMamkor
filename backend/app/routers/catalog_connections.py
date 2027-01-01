@@ -14,6 +14,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -36,6 +37,7 @@ from app.services.catalog_ingest import (
     IngestRefused,
     SourceItem,
     ingest_snapshot,
+    publish_approved_drafts_task,
     record_failure,
 )
 from app.services.producer_queries import business_not_found
@@ -252,6 +254,16 @@ def _ingest(
     )
 
 
+def _then_publish(
+    background_tasks: BackgroundTasks, out: CatalogRunOut
+) -> CatalogRunOut:
+    """New products go live after the response, once the AI read them: a full
+    list takes it longer than the owner should wait on a spinner."""
+    if out.outcome == "ok":
+        background_tasks.add_task(publish_approved_drafts_task, out.connection.id)
+    return out
+
+
 def _require_items(parsed: ParsedSource) -> None:
     # An empty first read would leave a paused connection holding a cap slot.
     if not parsed.items:
@@ -270,6 +282,7 @@ def list_catalog_connections(
 def connect_sheet(
     request: Request,  # required by slowapi
     body: SheetConnectionCreate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> CatalogRunOut:
@@ -285,13 +298,15 @@ def connect_sheet(
     _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("sheet", body.url.strip(), ref.source_key), now)
-    return _ingest(db, conn, parsed, now, confirm_shrink=False)
+    out = _ingest(db, conn, parsed, now, confirm_shrink=False)
+    return _then_publish(background_tasks, out)
 
 
 @router.post("/catalog-connections/csv", response_model=CatalogRunOut)
 @limiter.limit("20/hour")
 async def upload_catalog_csv(  # noqa: PLR0913 — FastAPI params: two form fields + file
     request: Request,  # required by slowapi
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     consent: bool = Form(...),
     confirm_shrink: bool = Form(False),
@@ -308,7 +323,8 @@ async def upload_catalog_csv(  # noqa: PLR0913 — FastAPI params: two form fiel
     name = (file.filename or "catalog.csv")[:300]
     # MEH-4715: parsing up to 5 MB and writing up to 2000 rows runs in the
     # thread pool, off the event loop; only the upload read is awaited.
-    return await run_db_worker_anyio(_ingest_csv, db, user, (raw, name), confirm_shrink)
+    out = await run_db_worker_anyio(_ingest_csv, db, user, (raw, name), confirm_shrink)
+    return _then_publish(background_tasks, out)
 
 
 def _ingest_csv(
@@ -327,9 +343,10 @@ def _ingest_csv(
 
 @router.post("/catalog-connections/{connection_id}/run", response_model=CatalogRunOut)
 @limiter.limit("30/hour")
-def run_catalog_connection(
+def run_catalog_connection(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,  # required by slowapi
     connection_id: UUID,
+    background_tasks: BackgroundTasks,
     confirm_shrink: bool = False,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
@@ -355,7 +372,9 @@ def run_catalog_connection(
     if conn.status == "revoked":  # disconnected while the sheet was read
         raise HTTPException(status_code=409, detail=CATALOG_CONNECTION_REVOKED)
     conn.status = "active"  # type: ignore[assignment]
-    return _ingest(db, conn, parsed, now, confirm_shrink)
+    return _then_publish(
+        background_tasks, _ingest(db, conn, parsed, now, confirm_shrink)
+    )
 
 
 @router.delete("/catalog-connections/{connection_id}", status_code=204)

@@ -17,6 +17,8 @@ type Toolbar = {
   filterLabel?: string;
   open?: boolean;
   onOpen?: () => void;
+  /** No «סינון» right now, but its place in the header stays, so the row does not move. */
+  keepFilterSlot?: boolean;
   searchQuery?: string;
   mapHref?: string;
   searchLabel?: string;
@@ -62,7 +64,7 @@ function subscribeToToolbar(listener: () => void) {
  * have the connected layout. Without it the first frame shows the fallback
  * row and hydration removes it, which shifts the page (MEH-3080, CLS 0.12
  * on /producers desktop). */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, onFilterIntent, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, onFilterIntent, keepFilterSlot, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const place = useRef(onLocation);
@@ -81,7 +83,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
     entries.set(route, {
       owner: key,
       data: {
-        route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, onFilterIntent,
+        route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, onFilterIntent, keepFilterSlot,
         onLocation: hasLocation ? () => place.current?.() : undefined,
         askBusiness: hasAsk ? (from) => ask.current?.(from) : undefined,
         scopedSearch: hasScope ? (actions) => scope.current?.(actions) : undefined,
@@ -101,7 +103,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
         publishToolbarState();
       }
     };
-  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, onFilterIntent, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
+  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, onFilterIntent, keepFilterSlot, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
   return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => enabled && connectedOnServer);
 }
 

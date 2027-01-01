@@ -209,3 +209,9 @@ def test_every_known_dynamic_expansion_still_has_its_caller():
     used = {(method, path) for method, path, *_ in cac.extract_frontend_calls()}
     stale = [key for key in cac.KNOWN_DYNAMIC_EXPANSIONS if key not in used]
     assert not stale, f"KNOWN_DYNAMIC_EXPANSIONS: no such call any more, delete: {stale}"
+
+
+def test_an_optional_chain_in_a_placeholder_is_not_a_query():
+    """`item.business?.id` cut the path at its «?» (1/1/2027, PR 8720)."""
+    path = "/admin/producers/${item.business?.id}/toggle-status?x=1"
+    assert cac.normalise(path) == "/admin/producers/{_}/toggle-status"

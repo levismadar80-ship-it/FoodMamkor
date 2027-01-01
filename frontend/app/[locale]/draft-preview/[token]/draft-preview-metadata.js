@@ -39,6 +39,7 @@ async function draftPreview(token) {
     const data = await res.json();
     return typeof data?.name === "string" && data.name.trim() ? data : null;
   } catch {
+    // serverFetch reported a failed read; the link preview uses the generic title
     return null;
   }
 }

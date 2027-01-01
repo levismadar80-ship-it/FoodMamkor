@@ -29,7 +29,7 @@ describe("ordering at a hidden test business", () => {
     const slot = { start: "2026-12-27T08:00:00Z", end: "2026-12-27T09:00:00Z", fulfilment: "pickup", full: false, alcohol_ok: false };
     apiGet.mockImplementation((url) =>
       url === "/producers/me/order-menu/preview"
-        ? Promise.resolve({ data: { producer_id: SHOP, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 24, business_id_number: "512345678", products: [], slots: [slot] } })
+        ? Promise.resolve({ data: { producer_id: SHOP, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 24, business_id_number: "512345679", products: [], slots: [slot] } })
         : Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } })),
     );
     const slots = await offeredSlots(SHOP);

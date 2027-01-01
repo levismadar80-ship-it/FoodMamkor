@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 // MEH-4452: MiniMapLazy's placeholder must take the very box MiniMap takes, or
 // the map's late arrival pushes the page below it (the fine print and footer
@@ -97,9 +97,9 @@ describe("MiniMapLazy placeholder takes MiniMap's box (MEH-4452)", () => {
   });
 
   it("a renderable map reserves the frame in the placeholder (not an empty box)", () => {
-    const { getByTestId } = render(<MiniMapLazy lat={BRANCH.lat} lng={BRANCH.lng} name="משק" />);
-    const frame = getByTestId("minimap-placeholder").firstElementChild;
+    render(<MiniMapLazy lat={BRANCH.lat} lng={BRANCH.lng} name="משק" />);
+    const frame = screen.getByTestId("minimap-placeholder").firstElementChild;
     expect(frame.style.height).toBe(`${MINI_MAP_HEIGHT}px`);
-    expect(getByTestId("minimap-placeholder").querySelector('a[href*="waze.com"]')).not.toBeNull();
+    expect(screen.getByTestId("minimap-placeholder").querySelector('a[href*="waze.com"]')).not.toBeNull();
   });
 });

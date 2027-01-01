@@ -34,10 +34,8 @@ export function carouselSlides(current, count) {
   return [...new Set([current, next, prev])];
 }
 
-/** The phone's small photos: four places, the last one «+N» when there are more. */
-const THUMBS_MAX = 4;
-/** @param {number} count */
-const thumbCount = (count) => (count > THUMBS_MAX ? THUMBS_MAX - 1 : count);
+/** How many small photos when there are more than places: the last place is «+N». @param {number} count @param {number} places */
+const thumbCount = (count, places) => (count > places ? places - 1 : count);
 
 /**
  * One small photo over the big one (Baymard; Sapir approved 28/12): a visitor sees that there are
@@ -149,6 +147,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // and screen readers know whose photo it is; no name → the numbered alt.
   const imageAlt = (n) =>
     producerName ? t("image_alt_named", { name: producerName, current: n }) : t("image_alt", { current: n });
+  // The phone's small photos: four places. With a video the row stands higher,
+  // over «סרטון», at the height of the photo's middle: three leave the middle
+  // free, where a tap opens the photo.
+  const places = video ? 3 : 4;
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [landing] = useState(() => photoLanding(producerId));
@@ -362,17 +364,17 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // 56px up: the business card covers the photo's last 44px on a phone.
       // The end corner: the logo has the start one. «סרטון» stands there too,
       // so with a video they are above it.
-      <div className={`absolute end-4 z-20 flex gap-1.5 md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`} data-testid="gallery-thumbs">
-        {images.slice(0, thumbCount(images.length)).map((src, i) => (
+      <div className={`absolute end-4 z-20 flex gap-1.5 md:hidden ${video ? "bottom-[6.75rem]" : "bottom-14"}`} data-testid="gallery-thumbs">
+        {images.slice(0, thumbCount(images.length, places)).map((src, i) => (
           <SmallPhoto key={src + i} src={src} label={t("thumb_aria", { n: i + 1 })} on={i === current} onClick={() => setCurrent(i)} />
         ))}
-        {images.length > THUMBS_MAX && (
+        {images.length > places && (
           <SmallPhoto
-            src={images[THUMBS_MAX - 1]}
+            src={images[places - 1]}
             label={t("view_all", { n: images.length })}
-            on={current >= THUMBS_MAX - 1}
-            more={images.length - THUMBS_MAX + 1}
-            onClick={(e) => openLightbox(Math.max(current, THUMBS_MAX - 1), e.currentTarget)}
+            on={current >= places - 1}
+            more={images.length - places + 1}
+            onClick={(e) => openLightbox(Math.max(current, places - 1), e.currentTarget)}
           />
         )}
       </div>

@@ -4,12 +4,13 @@ Purpose:  Build the reply of POST /auth/verify-email: the Hebrew ack, plus a
           session when the link is opened in the browser that registered.
           Also owns the "signup marker" cookie that proves that.
 Touches:  Response cookies (signup marker; refresh token + fingerprint
-          through the two setters the caller passes in). No DB writes.
-Does NOT: consume the token or flip email_verified — routers/auth.py
-          `verify_email` does both, and calls this only after the commit.
+          through the two setters the caller passes in). DB: only
+          `reset_link_proves_address` (users.email_verified, by a reset link).
+Does NOT: consume the verification token or flip email_verified for it —
+          routers/auth.py `verify_email` does both, before asking for a session.
 Related:  backend/app/routers/auth.py `_set_refresh_cookie`,
           `_set_fingerprint_cookie`, `login` (same session shape).
-History:  MEH-3087 (creation).
+History:  MEH-3087 (creation); MEH-4467 (a reset link proves the address).
 """
 
 import hashlib
@@ -20,6 +21,7 @@ from typing import cast
 from uuid import UUID
 
 from fastapi import Request, Response
+from sqlalchemy.orm import Session
 
 from app.auth import (
     create_access_token,
@@ -30,6 +32,7 @@ from app.auth import (
 from app.config import settings
 from app.models import User
 from app.logging_config import log_session_opened
+from app.services.staff_membership import end_staff_membership
 
 VERIFIED_DETAIL = "המייל אומת בהצלחה"
 SIGNUP_MARKER = "__Secure-SignupMarker"
@@ -132,3 +135,33 @@ def verify_email_session(
         ),
         "token_type": "bearer",
     }
+
+
+def reset_link_proves_address(db: Session, user: User, token_hash: str) -> None:
+    """MEH-4467 (Sapir 30/12/2026): only the inbox had this link, so it proves
+    the address as the verification link does; she is not asked to open a
+    second email. Caller commits.
+
+    DO NOT set `user.email_verified` instead: the row was read before the
+    awaits above, and an email changed since would be marked verified
+    unproven. The condition is judged on the committed row, under its lock."""
+    proved = (
+        db.query(User)
+        .filter(
+            User.id == user.id,
+            User.email == user.email,
+            User.reset_token == token_hash,
+            User.email_verified.is_(False),
+        )
+        .update(
+            {
+                User.email_verified: True,
+                User.email_verify_token: None,
+                User.email_verify_expires: None,
+            },
+            synchronize_session=False,
+        )
+    )
+    if proved and user.producer_id:
+        # As after the verification link (MEH-4138).
+        end_staff_membership(db, None, str(user.email))

@@ -28,6 +28,7 @@ afterEach(() => {
   document.documentElement.style.removeProperty("--chrome-top");
   delete Element.prototype.scrollIntoView;
   delete document.elementFromPoint;
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -110,7 +111,7 @@ describe("FocusedFieldInView", () => {
 
   // Safari has no scroll anchoring: a part that grows above pushes the focus away.
   describe("when the page grows above the control in focus", () => {
-    function growAround({ keyboard = true, scrolledAway = false, now = window.innerHeight + 100, markup = <Button data-testid="target">a</Button> }) {
+    function growAround({ keyboard = true, scrolledAway = false, now = window.innerHeight + 100, markup = <Button data-testid="target">a</Button>, onGrowth = () => {} }) {
       render(<><FocusedFieldInView />{markup}</>);
       const el = screen.getByTestId("target");
       let top = 300;
@@ -118,8 +119,15 @@ describe("FocusedFieldInView", () => {
       const matches = el.matches.bind(el);
       el.matches = (selector) => (selector === ":focus-visible" ? keyboard : matches(selector));
       act(() => el.focus());
-      if (scrolledAway) { top = -500; document.dispatchEvent(new Event("scroll")); }
+      if (scrolledAway) {
+        // By wheel at once, or by a screen reader (no wheel, no finger) later on.
+        if (scrolledAway === "later") vi.spyOn(performance, "now").mockReturnValue(performance.now() + 501);
+        else document.body.dispatchEvent(new Event(scrolledAway, { bubbles: true }));
+        top = -500;
+        document.dispatchEvent(new Event("scroll"));
+      }
       top = now;
+      onGrowth();
       pageResized();
     }
 
@@ -129,9 +137,56 @@ describe("FocusedFieldInView", () => {
       expect(watching).toBe(false);
     });
 
-    it.each([[true, {}], [false, { keyboard: false }], [false, { scrolledAway: true }]])("watching is %s for %o", (expected, how) => {
+    it.each([[true, {}], [false, { keyboard: false }], [false, { scrolledAway: "wheel" }]])("watching is %s for %o", (expected, how) => {
       growAround(how);
       expect(watching).toBe(expected);
+    });
+
+    // Safari, spec 88: the scroll event of the focus itself came after the growth.
+    it("brings the control back when a scroll event comes with the growth", () => {
+      growAround({ onGrowth: () => document.dispatchEvent(new Event("scroll")) });
+      // Once for the event and once for the growth: here nothing really scrolls, so it is still away.
+      expect(scrolled.mock.calls).toEqual(Array(2).fill([{ block: "nearest", behavior: "instant" }]));
+    });
+
+    // Safari, 1/1/2027: the page's own scroll took the link away after the growth was answered.
+    it("brings the control back when a scroll just after the growth takes it away", () => {
+      growAround({});
+      document.dispatchEvent(new Event("scroll"));
+      expect(scrolled).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([["Enter", false], ["PageDown", false], ["Shift", true], ["Tab", true]])("after the key %s the control is still followed: %s", (key, followed) => {
+      growAround({ now: 400 });
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      expect(watching).toBe(followed);
+    });
+
+    it("keeps a control the keyboard reached before the script ran", () => {
+      render(<Button data-testid="target">a</Button>);
+      const el = screen.getByTestId("target");
+      const matches = el.matches.bind(el);
+      el.matches = (selector) => selector === ":focus-visible" || matches(selector);
+      act(() => el.focus());
+      render(<FocusedFieldInView />);
+      expect(watching).toBe(true);
+    });
+
+    it("stops watching when the focus leaves for nowhere", () => {
+      growAround({ now: 400 });
+      act(() => screen.getByTestId("target").blur());
+      expect(watching).toBe(false);
+    });
+
+    it("stops watching when the control is taken off the page", () => {
+      growAround({ now: 400 });
+      const el = screen.getByTestId("target");
+      vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+      pageResized();
+      expect(el).not.toHaveFocus();
+      expect(watching).toBe(false);
+      expect(scrolled).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
     });
 
     it("brings the control back", () => {
@@ -142,7 +197,9 @@ describe("FocusedFieldInView", () => {
     it.each([
       ["a control still on screen", { now: 400 }],
       ["a control reached by mouse or finger", { keyboard: false }],
-      ["a control the visitor scrolled away from", { scrolledAway: true }],
+      ["a control the visitor scrolled away from by wheel", { scrolledAway: "wheel" }],
+      ["a control the visitor scrolled away from by finger", { scrolledAway: "touchmove" }],
+      ["a control a screen reader scrolled away from", { scrolledAway: "later" }],
       ["a control in a window", { markup: <div role="dialog"><Button data-testid="target">a</Button></div> }],
     ])("does not move the page for %s", (_name, how) => {
       growAround(how);

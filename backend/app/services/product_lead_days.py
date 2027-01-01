@@ -17,7 +17,8 @@ Does NOT: replace the business's `lead_time_hours` (product_order_slots
 Related:  backend/app/services/product_weekdays.py (the same shape, by day of
           week), frontend/lib/product-weekdays.js `slotsForProducts` (the same
           rule for the order sheet)
-History:  MEH-3932 (creation, 27/11/2026); MEH-4145 (the business's own days)
+History:  MEH-3932 (creation, 27/11/2026); MEH-4145 (the business's own days);
+          MEH-4467 (more than a week on the page holds on the site too)
 """
 
 from __future__ import annotations
@@ -84,8 +85,30 @@ _DAY_HOURS = 24
 
 
 def _hours_of(days: int) -> int:
-    """Her days as the site's notice, which stops at a week."""
+    """Her days as the stored notice, whose column stops at a week. What the
+    site holds buyers to is `site_lead_hours`."""
     return min(days * _DAY_HOURS, PRODUCT_ORDER_MAX_LEAD_HOURS)
+
+
+def site_lead_hours(producer: Producer, row: ProducerOrderSettings) -> int:
+    """The notice a buyer on the site is held to, in hours.
+
+    # MEH-4467: the page says «מזמינים לפחות שבועיים מראש» for up to 30 days,
+    # and lead_time_hours stops at 168. A page that states more than a week
+    # beside a full week of notice means her days, so an order for next week is
+    # not taken while the page says two weeks. Read `lead_time_hours` through
+    # this function wherever buyers are held to it."""
+    hours = int(row.lead_time_hours)
+    days = producer.order_lead_days
+    if days is None or hours < PRODUCT_ORDER_MAX_LEAD_HOURS:
+        return hours
+    return max(hours, int(days) * _DAY_HOURS)
+
+
+def lead_with_notice(product_lead: int | None, notice_hours: int) -> int:
+    """The longer of a product's days and the business's own, for how far
+    ahead the calendar opens (product_order_slots.horizon_days)."""
+    return max(product_lead or 0, -(-notice_hours // _DAY_HOURS))
 
 
 def starting_lead_hours(db: Session, producer_id: Any) -> int:
@@ -109,13 +132,48 @@ def order_settings_follow_page(db: Session, producer: Producer) -> None:
     ).update({"lead_time_hours": _hours_of(int(days))}, synchronize_session="fetch")
 
 
+def whole_days(hours: int) -> int | None:
+    """A notice in whole days, rounded up; None under a day."""
+    return -(-hours // _DAY_HOURS) if hours >= _DAY_HOURS else None
+
+
+def attach_site_order_days(db: Session, result: Any, producer_id: Any) -> None:
+    """MEH-4821: with site orders on, the notice is set on the orders page
+    only. A page that stated no days shows that notice, read each time and not
+    stored, so switching orders on is enough and switching them off undoes it."""
+    if result.order_lead_days is None:
+        result.order_lead_days = site_order_days(db, producer_id)
+
+
+def site_order_days(db: Session, producer_id: Any) -> int | None:
+    """The notice of site orders in whole days, for a page that stated none."""
+    hours = (
+        db.query(ProducerOrderSettings.lead_time_hours)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar()
+    )
+    return whole_days(int(hours or 0))
+
+
+def site_order_page(db: Session, producer_id: Any) -> dict[str, Any]:
+    """What site orders add to the page, for chat_business_context.facts: the
+    chat and the FAQ check say what the page shows (producer_detail)."""
+    from app.services import order_places  # heavy: emails and reservations
+
+    return {
+        "point_days": order_places.point_days(db, producer_id),
+        "delivery_hours": order_places.delivery_hour_days(db, producer_id),
+        "site_order_days": site_order_days(db, producer_id),
+    }
+
+
 def page_days_after(days: int | None, hours: int) -> int | None:
     """What a page that states `days` says once site orders ask for `hours`:
     the whole days, rounded up; nothing under a day, and nothing when it
     stated nothing. 14 days beside the one-week ceiling stay 14."""
     if days is None or hours == _hours_of(days):
         return days
-    return -(-hours // _DAY_HOURS) if hours >= _DAY_HOURS else None
+    return whole_days(hours)
 
 
 def page_follows_order_settings(db: Session, row: ProducerOrderSettings) -> None:

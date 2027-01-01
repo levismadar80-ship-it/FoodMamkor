@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, within, cleanup } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 
 // MEH-3019: on a phone the business page shows «→ חזרה» instead of the
@@ -58,7 +58,6 @@ function arrive({ canGoBack, search = "" }) {
 const classesOf = (el) => el.className.split(/\s+/);
 
 afterEach(() => {
-  cleanup();
   state.activitiesReady = true;
   delete window.navigation;
 });

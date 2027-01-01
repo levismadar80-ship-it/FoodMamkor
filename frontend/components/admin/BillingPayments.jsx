@@ -60,7 +60,7 @@ const paymentsTitle = () => document.getElementById(TITLE_ID);
  *   problem?: string | null, submit: () => Promise<unknown>, onClose: () => void, onDone: () => void }} props
  */
 function SendDialog({ title, confirm, done, failed, testId, children, problem, submit, onClose, onDone }) {
-  const tCommon = useTranslations("admin.common");
+  const tCommon = useTranslations("common");
   const titleId = useId();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -86,7 +86,7 @@ function SendDialog({ title, confirm, done, failed, testId, children, problem, s
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <ActionRow className="mt-5">
           <Button type="submit" loading={sending}>{confirm}</Button>
-          <Button variant="outlined" onClick={onClose} disabled={sending}>{tCommon("cancel")}</Button>
+          <Button variant="outlined" onClick={onClose} disabled={sending}>{tCommon("back")}</Button>
         </ActionRow>
       </form>
     </Dialog>

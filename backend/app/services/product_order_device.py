@@ -11,7 +11,7 @@ Does NOT: hold a phone, a name or an order in the cookie: only the id of the
           code row that was spent here, signed. The row is the proof, so
           deleting it ends the proof on every device.
           Does NOT serve a signed-in buyer: a code she types is kept on her
-          account (user_phone_verify.keep_order_proved_phone).
+          account (user_phone_verify.keep_proved_phone).
           Does NOT lift a limit: the open-order and no-show limits by phone
           run as before (product_order_create._check_phone_standing).
 Related:  services/product_order_create.py::_phone_proof (the one reader that

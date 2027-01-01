@@ -62,6 +62,13 @@ ARRIVAL_NOT_OPEN = (
     "Your order from {business_name} is no longer active. All the details: {link}"
 )
 
+AUTO_ANSWER = (
+    "Hello, this is an automatic reply. {business_name} doesn't see messages "
+    "sent here.\n"
+    "To contact them and for all the order details: {link}\n"
+    "Thank you, the Mehamakor team"
+)
+
 ADDRESS_LINE = "Pickup address: {address}\n"
 PICKUP_NOTE_LINE = "Pickup instructions: {note}\n"
 PICKUP_CODE_LINE = "The number to say at pickup: {code}\n"
@@ -199,6 +206,16 @@ SELLER_LINE = (
 )
 SELLER_LINE_NO_NUMBER = (
     "Seller: {name}{city}. Mehamakor is not the seller and not a party to the sale."
+)
+RETURN_TERMS = (
+    "Even after you receive the order, you can cancel the purchase of a "
+    "packaged product that keeps, by writing to the business, up to 14 days "
+    "after you receive the product or the written order details, whichever "
+    "is later. A person with a disability, a senior citizen and a new "
+    "immigrant have four months, if the purchase included a conversation "
+    "with the business, messages included. Fresh food or a made-for-you "
+    "product can't be returned once received, unless it arrived damaged or "
+    "different from what you ordered.\n"
 )
 
 REVIEW_REQUEST_SUBJECT = "How was your order from {business_name}?"

@@ -91,7 +91,7 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
     if existing:
         # MEH-773: 409 + Hebrew, unified with the IntegrityError race
         # backstop below so a duplicate report has one behavior.
-        raise HTTPException(status_code=409, detail="כבר דיווחת על בית עסק זה")
+        raise HTTPException(status_code=409, detail="כבר דיווחתם על בית עסק זה")
 
     report = Report(
         reporter_id=user.id if user is not None else None,
@@ -108,7 +108,7 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="כבר דיווחת על בית עסק זה")
+        raise HTTPException(status_code=409, detail="כבר דיווחתם על בית עסק זה")
 
     flagged = _open_reporters(db, producer_id) >= AUTO_FLAG_THRESHOLD
     count = _open_rows(db, producer_id)
@@ -193,13 +193,13 @@ _ITEM_KINDS: dict[str, tuple[Callable[[Session], Any], Any, str]] = {
 # Approved 02/12 (Sapir: «מאשרת הכל»); «קבוצת רכישה» is the locked term
 # (docs/features/group-buys.md).
 _DUPLICATE = {
-    "recipe": api_error_detail("report_duplicate_recipe", "כבר דיווחת על המתכון הזה"),
+    "recipe": api_error_detail("report_duplicate_recipe", "כבר דיווחתם על המתכון הזה"),
     "experience": api_error_detail(
-        "report_duplicate_experience", "כבר דיווחת על החוויה הזו"
+        "report_duplicate_experience", "כבר דיווחתם על החוויה הזו"
     ),
-    "event": api_error_detail("report_duplicate_event", "כבר דיווחת על האירוע הזה"),
+    "event": api_error_detail("report_duplicate_event", "כבר דיווחתם על האירוע הזה"),
     "group_buy": api_error_detail(
-        "report_duplicate_group_buy", "כבר דיווחת על קבוצת הרכישה הזו"
+        "report_duplicate_group_buy", "כבר דיווחתם על קבוצת הרכישה הזו"
     ),
 }
 _NOT_FOUND = api_error_detail("report_item_not_found", "לא מצאנו את הפריט הזה")
@@ -344,7 +344,8 @@ def _admin_row(r: Report, producer: Producer | None) -> dict[str, Any]:
         "reason": r.reason,
         "category": r.category,
         "guest": r.reporter_id is None,
-        "created_at": r.created_at.isoformat(),
+        # NULL on a report written without one (the column is nullable); the page prints none
+        "created_at": r.created_at.isoformat() if r.created_at else None,
         "target_kind": kind,
         "target_title": r.target_title,
         "target_path": item_path(kind, item_id, producer) if item_id else None,

@@ -116,10 +116,14 @@ from app.services.invite_gate import (  # MEH-3246
 from app.services import billing_track, indexnow  # MEH-3180, MEH-2852
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services import one_time_secret
+from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
 from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
-from app.services.auth_notifications import notify_admin_owner_invite_accepted
+from app.services.auth_notifications import (
+    notify_admin_owner_invite_accepted,
+    notify_admin_shop_connected,
+)
 from app.services.auth_emails import (
     send_owner_invite_code_email,
     send_owner_invite_email,
@@ -273,8 +277,9 @@ def _load_invitable(
     the one action that must never be gated on the state of the thing it
     protects. Found in review, not in production.
     """
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
+    # populate_existing: access_request.py read the row before the lock (MEH-4590).
+    producer = db.get(
+        Producer, producer_id, populate_existing=True, with_for_update=True
     )
     if not producer:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
@@ -291,12 +296,13 @@ def _load_invitable(
     return producer
 
 
-def _mint(producer: Producer, admin_id: UUID) -> tuple[str, datetime]:
+def _mint(producer: Producer, admin_id: UUID | None) -> tuple[str, datetime]:
     """Replace whatever token the row held with a fresh one.
 
     Replacement IS revocation — the previous link's hash is gone, so it can
     never match again. That is why resend needs no separate "revoke" step and
     why there is no invite history: one business, one live link.
+    `admin_id` is None when the shop's own contact asked (start_handover, MEH-4590).
     """
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
@@ -1029,6 +1035,7 @@ def _claim_and_create(
     # `admin_id`.
     p_id, p_name, p_slug = producer.id, producer.name, producer.slug
     p_is_test = bool(producer.is_test)
+    p_by_itself = producer.owner_invite_created_by is None  # MEH-4590
     # Computed here for the same reason the three lines above are: after the
     # commit this row is expired, and `producer_urls` reads slug, kind and
     # is_test. It returns [] by itself for a test row (MEH-2952).
@@ -1074,6 +1081,13 @@ def _claim_and_create(
         test_cause=p_test,
         missing=held_gaps,
     )
+    if p_by_itself:
+        background_tasks.add_task(
+            notify_admin_shop_connected,
+            p_name,  # type: ignore[arg-type]
+            user.email,  # type: ignore[arg-type]
+            test_cause=p_test,
+        )
 
     # The business is already approved, so the one email that is TRUE for her
     # is the one every other approved business's owner got — the same builders
@@ -1092,6 +1106,7 @@ def _claim_and_create(
             html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
             test_cause=p_test,
             kind="producer_approved",
+            about=cause_ref("producer", p_id),
         )
 
     # The same session login issues, so she lands in the dashboard signed in

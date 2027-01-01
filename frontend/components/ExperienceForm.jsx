@@ -64,7 +64,7 @@ import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
 import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { useChanged } from "@/lib/use-changed";
-import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
+import { applyExperienceDraft, experienceDraftKeys, foodPayload } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
@@ -75,7 +75,6 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 import Notice from "@/components/ui/Notice";
 import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
@@ -110,6 +109,8 @@ const EMPTY = {
   max_participants: "",
   min_participants: "",
   requirements: "",
+  included: "",
+  allergens: [],
   is_recurring: false,
   recurring_schedule: "",
   // MEH-4020: «בתיאום מראש» — no date; is_recurring rides along (the API sets it).
@@ -187,6 +188,8 @@ function seed(initial) {
     max_participants: str(initial.max_participants),
     min_participants: str(initial.min_participants),
     requirements: initial.requirements ?? "",
+    included: initial.included ?? "",
+    allergens: initial.allergens ?? [],
     is_recurring: Boolean(initial.is_recurring),
     recurring_schedule: initial.recurring_schedule ?? "",
     by_arrangement: Boolean(initial.by_arrangement),
@@ -264,6 +267,7 @@ function isUrl(value) {
   try {
     return ["http:", "https:"].includes(new URL(value).protocol);
   } catch {
+    // not a URL, so not an http one
     return false;
   }
 }
@@ -518,6 +522,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       max_participants: form.max_participants ? Number(form.max_participants) : null,
       min_participants: form.min_participants ? Number(form.min_participants) : null,
       requirements: form.requirements || null,
+      ...foodPayload(form),
       is_recurring: form.is_recurring,
       recurring_schedule: form.is_recurring ? form.recurring_schedule || null : null,
       // MEH-3447: only a recurring workshop has dates; a half-filled row is
@@ -580,7 +585,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <RequiredNote />
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
         <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
@@ -694,7 +698,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                   new key and the en twin already exists. EventForm.jsx has the
                   same alt="" gap; not touched from here, noted on the PR.
                   (CI reviewer, PR #2814.) */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
               <img
                 src={optimizeCloudinary(form.image_url, { width: 320 })}
                 alt={t("field_image")}
@@ -1003,6 +1007,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           businessUrl={adminProducerId ? `/admin/producers/${adminProducerId}` : undefined}
         />
         <ExperienceMoreFields
+          included={form.included}
+          onIncluded={setField("included")}
+          allergens={form.allergens}
+          onAllergens={(allergens) => setForm((f) => ({ ...f, allergens }))}
           requirements={form.requirements}
           onRequirements={setField("requirements")}
           minimum={form.min_participants}

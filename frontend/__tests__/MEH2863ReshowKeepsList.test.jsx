@@ -7,7 +7,7 @@
  */
 import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
@@ -70,7 +70,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
-  cleanup();
 });
 
 describe("/group-buys shown again (Back)", () => {

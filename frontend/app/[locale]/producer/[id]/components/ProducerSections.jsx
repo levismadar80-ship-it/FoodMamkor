@@ -10,6 +10,7 @@ import { useTranslations, useLocale } from "next-intl";
 import LeadMark from "@/components/public/LeadMark";
 import ProductListRow from "./ProductListRow";
 import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
+import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { hasNumericPrice } from "@/lib/product-price";
 import { isPriceLabel, priceLabelText } from "@/lib/utils";
@@ -91,6 +92,9 @@ function ProductsHeading({ namedByTab, producerId }) {
     </div>
   );
 }
+
+// MEH-4821: a chip that shows the very same products as «הכל» is no choice.
+const isPopularAChoice = (popular, all) => popular.length >= POPULAR_MIN && popular.length < all.length;
 
 /**
  * The middle of the main column. MEH-2592 set the order; since 22/12 (Sapir)
@@ -207,7 +211,7 @@ export default function ProducerSections({
   // only when 2+ of them are in the grid; it brings the chip row on its own.
   const popular = popularProducts(gridAll, producer.popular_product_ids);
   const mostOrdered = mostOrderedIds(producer.products ?? [], producer.popular_product_ids); // MEH-4863
-  const showPopular = popular.length >= POPULAR_MIN;
+  const showPopular = isPopularAChoice(popular, gridAll);
   const showChips = showGroupChips || showPopular;
   const showSearch = !finderEnabled && gridAll.length >= SEARCH_FROM;
   const filters = {
@@ -401,6 +405,7 @@ export default function ProducerSections({
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <ProductsHeading namedByTab={namedByTab} producerId={producer.id} />
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
+          <AlcoholWarning products={producer.products ?? []} className="mb-4" />
 
           {/* A leading product named in free text, or the business's «from» price:
               no product stands behind it, so nothing opens and nothing is
@@ -610,7 +615,11 @@ export default function ProducerSections({
           (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
           it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
           holds the order. */}
-      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
+      <BusinessQuestions
+        producer={producer}
+        signatureProduct={signatureProduct}
+        workshopsOnly={producer.products?.length === 0 && experiences?.length > 0}
+      />
 
       {/* The practical facts, before the business's own story (Sapir 23/12):
           delivery, pickup, hours and getting there as one list of rows. Until

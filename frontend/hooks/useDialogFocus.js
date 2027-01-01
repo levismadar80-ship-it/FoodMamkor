@@ -69,7 +69,7 @@ export default function useDialogFocus(ref, open, fallback) {
     };
     // fallback is read at close time only; leaving it out of the deps keeps an
     // inline arrow from re-running the trap (and re-focusing) on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fallback is read at close only, an inline arrow must not re-run the trap
   }, [ref, open]);
 }
 

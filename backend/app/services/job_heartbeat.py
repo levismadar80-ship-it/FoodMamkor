@@ -236,6 +236,8 @@ UNMONITORED_SLUGS = frozenset(
         "delivery-waitlist-daily",
         # MEH-4467: staff invites that lapsed. Same plan limit (MEH-3332).
         "staff-invite-expiry-daily",
+        # MEH-4467: the updates held for the morning. Same plan limit (MEH-3332).
+        "held-post-alerts-morning",
     }
 )
 

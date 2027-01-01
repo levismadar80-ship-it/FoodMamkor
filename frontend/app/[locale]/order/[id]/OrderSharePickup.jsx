@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import ShareCodeButton from "@/components/ui/ShareCodeButton";
 import { orderReadRecently } from "@/lib/order-read-age";
+import { hyphenBeforeLatin } from "@/lib/latin-prefix";
 import { dayLabel, handoverOf, rangeEnds, shekelsText } from "@/lib/product-orders";
 
 const COLLECTABLE = new Set(["confirmed", "ready"]);
@@ -36,7 +37,7 @@ function sharePickupText(order, t, tBag, locale) {
   // answer; without a recent one the message says no sum.
   const due = orderReadRecently(order) ? order.due_at_pickup_agorot : null;
   return [
-    t("share.line_code_at", { business: order.producer_name, code: order.pickup_code }),
+    hyphenBeforeLatin(t("share.line_code_at", { business: order.producer_name, code: order.pickup_code })),
     open ? day : `${day}, ${from}–${until}`,
     order.pickup_address,
     order.pickup_address && order.pickup_note ? t("pickup_note", { note: order.pickup_note }) : null,

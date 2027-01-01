@@ -26,6 +26,7 @@ from app.services.producer_queries import business_not_found
 from app.models import Producer, User
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
+from app.services.access_request import can_request_ownership  # MEH-4590
 from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
 from app.services.kashrut_claim_words import hide_kashrut_claims, kashrut_gated
@@ -36,6 +37,7 @@ from app.services import order_places  # MEH-4198
 from app.services.next_handover import attach_upcoming  # MEH-4166
 from app.utils.clock import israel_now
 from app.services.product_order_menu import attach_home_pickup, attach_takes_site_orders
+from app.services.product_lead_days import attach_site_order_days
 from app.services.product_order_custom import custom_request_lead_days  # MEH-4390
 from app.services.popular_products import popular_product_ids  # MEH-4572
 from app.services.producer_queries import (
@@ -126,11 +128,27 @@ def producer_by_id_for_viewer(
     return producer
 
 
+def _delivery_days_from_order_hours(
+    db: Session, result: Any, producer: Producer
+) -> None:
+    """MEH-4821: a city with no day of its own is delivered to on every day of
+    the shared delivery hours, and the order form offers those days
+    (order_delivery_days.fits), so the page names them instead of «בתיאום
+    מראש». A zone with hours of its own already has its days."""
+    hours = order_places.delivery_hour_days(db, producer.id)
+    for area in result.delivery_areas:
+        days = [] if area.delivery_days else hours.days_for(area)
+        if days:
+            area.delivery_days = days
+            area.delivery_day = days[0]  # the page's rows read both
+
+
 def _days_from_order_hours(db: Session, result: Any, producer: Producer) -> None:
     """MEH-4198: a pickup point shows the days of its order hours, so the
     page and the order form name the same days. The public row carries no
     id (ProducerLocationOut), so it is matched to the ORM row it was read
     from, in the same order; a point with no hours keeps its written days."""
+    _delivery_days_from_order_hours(db, result, producer)
     days = order_places.point_days(db, producer.id)
     if not days or len(producer.locations) != len(result.locations):
         return
@@ -159,6 +177,7 @@ def detail_payload(
     )
     if result.takes_site_orders:  # MEH-4198: one schedule per pickup point
         _days_from_order_hours(db, result, producer)
+        attach_site_order_days(db, result, producer.id)  # MEH-4821
         result.popular_product_ids = popular_product_ids(db, producer.id)
     attach_upcoming(result, producer, israel_now())  # MEH-4166
     # MEH-1672: badge codes only — the proxy owns the bytes and the URL.
@@ -168,6 +187,9 @@ def detail_payload(
     ]
     result.posts = public_posts(db, producer.id)  # MEH-4569
     result.faqs = faqs_of(db, producer.id)  # MEH-3506
+    result.can_request_ownership = can_request_ownership(  # MEH-4590
+        db, producer, viewer
+    )
     if kashrut_gated(producer):  # MEH-2572: both were set after the schema's gate
         hide_kashrut_claims(result)
     return result

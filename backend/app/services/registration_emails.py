@@ -29,11 +29,13 @@ from html import escape as html_escape
 from types import ModuleType
 from typing import NamedTuple
 
+from app.services.sanitization import unlinked
 from app.data.site_languages import DEFAULT_LANGUAGE
 from app.services.buyer_language import (
     booking_words,
     email_language,
     language_site_url,
+    words_in,
 )
 from app.services.email_branding import BRAND, MUTED
 from app.services.email import send_email
@@ -84,6 +86,7 @@ def linked_name(sentence: str, name: str, url: str) -> str:
 
 
 OWNER_LIST_LABEL = "לרשימת הנרשמים"
+OWNER_DATES_LABEL = "לעריכת המועדים"
 
 
 def _quiet_link(url: str, label: str) -> str:
@@ -141,22 +144,26 @@ class VisitorEmail:
     cancel_url: str
     # MEH-4467: who sells, on a paid sign-up only (seller_details.seller_line).
     seller: str = ""
+    price: str = ""  # MEH-4467: per person, on a paid sign-up only
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
+    about: str | None = None  # MEH-4467: the sign-up, for a late send
 
 
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
     words = booking_words(m.locale)
     subject = words.SIGNUP_RECEIVED_SUBJECT.format(title=_one_line(m.title))
-    rows = _rows(m, words)
+    rows = _rows(m, words) + _price_line(m, words)
+    pay = str(words.PAY_THE_HOST) if m.price else ""
     body = (
-        f"{subject}\n\n{words.GREETING}\n{_rows_text(rows)}\n\n"
-        f"{_event_page_line(m.item_url, words)}"
+        f"{subject}\n\n{words.GREETING}\n{_rows_text(rows)}\n"
+        + (f"{pay}\n\n" if pay else "\n")
+        + f"{_event_page_line(m.item_url, words)}"
         f"{words.SIGNUP_CANCEL}: {m.cancel_url}\n\n"
         + (f"{m.seller}\n\n" if m.seller else "")
         + words.TEAM
     )
-    rows_html = _rows_html(rows)
+    rows_html = _rows_html(rows) + (f"<br>\n{html_escape(pay)}" if pay else "")
     if m.seller:
         rows_html += f"<br><br>\n{html_escape(m.seller)}"
     html = customer_shell(
@@ -193,6 +200,8 @@ class OwnerNewEmail:
     manage_url: str
     party_size: int = 1  # MEH-3315: a «כמה אנשים» line when above 1
     session_text: str = ""  # MEH-3441: «המועד: 04.12.2026, 10:00», when booked by date
+    about: str | None = None  # MEH-4467: the sign-up, for a late send
+    note: str = ""  # MEH-4467: a «הערה» line, when she wrote one
 
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
@@ -203,6 +212,9 @@ def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
         lines.append(("כמה אנשים", str(m.party_size)))
     if m.session_text:
         lines.append(("המועד", m.session_text))
+    if m.note:
+        # One line, so her words cannot pose as another line of this email.
+        lines.append(("הערה", unlinked(_one_line(m.note))))
     spots = (
         ""
         if m.spots_left is None
@@ -277,6 +289,53 @@ def send_owner_cancellation(
     )
 
 
+# ---------- MEH-4467: a workshop below its minimum, two evenings before ----------
+
+
+def send_owner_below_minimum(  # noqa: PLR0913 — the facts of one email
+    to: str,
+    title: str,
+    when: str,
+    people: int,
+    minimum: int,
+    manage_url: str,
+    *,
+    dates_url: str = "",
+    test_cause: bool = False,
+) -> None:
+    """`dates_url`: where one date of several is taken off. The page says the workshop opens at `minimum` sign-ups; the business
+    decides whether it takes place. Copy approved by Sapir on 29/12/2026, word
+    for word: change it only with a new approval."""
+    title = _one_line(title)
+    url, label = (
+        (dates_url, OWNER_DATES_LABEL) if dates_url else (manage_url, OWNER_LIST_LABEL)
+    )
+    subject = f"«{title}»: עוד לא הגעתם למינימום"
+    facts = (
+        f"הסדנה «{title}» מתקיימת {when}. "
+        f"נרשמו {people}, והמינימום שקבעתם הוא {minimum}."
+    )
+    choice = (
+        "אם היא מתקיימת בכל זאת, אין צורך לעשות דבר. אם לא, אפשר לבטל אותה "
+        "בלוח הבקרה, ונשלח מייל למי שנרשמו באתר."
+    )
+    body = f"שלום,\n{facts}\n\n{choice}\n\n{label}: {url}\n\nצוות מהמקור"
+    e = html_escape
+    html = _shell(
+        e(subject),
+        f"{greeting_html('שלום,')}{e(facts)}<br><br>\n{e(choice)}",
+        _button(url, label),
+    )
+    send_email(
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind="workshop_below_minimum",
+    )
+
+
 # ---------- MEH-3227 (D1): the visitor's sign-up was cancelled or moved ----------
 # Copy approved by Sapir on 14/11/2026 (copy doc «קופי לאישור — ביטולים
 # והודעות ללקוחות», «מאשרת הכל»). Gender-neutral (ADR-037).
@@ -299,6 +358,14 @@ class RegistrantEmail:
     changes: tuple[tuple[str, str], ...] = ()
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
+    about: str | None = None  # MEH-4467: the sign-up, for a late send
+    price: str = ""  # MEH-4467: per person, on a paid sign-up only
+    may_have_paid: bool = False  # MEH-4467: a paid place, now cancelled
+
+
+def _paid_line(m: RegistrantEmail) -> str:
+    """The site holds no money and does not know who paid (terms 12.3)."""
+    return str(words_in(m.locale).paid_refund_line(m.host_name))
 
 
 def _with_day(sentence: str, day: str) -> str:
@@ -335,7 +402,10 @@ def _send_off_the_site(to: str, m: RegistrantEmail, why: str, test_cause: bool) 
             title=title,
             on_day=_with_day(words.SIGNUP_ON_DAY, m.date_text),
         ),
-        words.DELISTED_GO_ON,
+        # The page is gone, so she also gets our own address (as in a group buy).
+        f"{_paid_line(m)} {words.OFF_SITE_CONTACT}"
+        if m.may_have_paid
+        else words.DELISTED_GO_ON,
     ]
     _send_lines(
         to,
@@ -361,7 +431,7 @@ def send_registrant_cancelled(
             title=title,
             planned_for=_with_day(words.SIGNUP_PLANNED_FOR, m.date_text),
         ),
-        words.ASK_HOST.format(host=host),
+        _paid_line(m) if m.may_have_paid else words.ASK_HOST.format(host=host),
     ]
     _send_lines(
         to,
@@ -372,6 +442,45 @@ def send_registrant_cancelled(
         test_cause=test_cause,
         contact=(host, m.host_url),
         button=_more(m.item_url, m.locale),
+    )
+
+
+def send_waitlist_closed(to: str, m: RegistrantEmail, test_cause: bool = False) -> None:
+    """MEH-4467: she was promised an email when a place frees, and sign-ups
+    left the site, so none will come."""
+    words = booking_words(m.locale)
+    title, host = _one_line(m.title), _one_line(m.host_name)
+    _send_lines(
+        to,
+        words.WAITLIST_CLOSED_SUBJECT.format(title=title),
+        [words.WAITLIST_CLOSED.format(title=title), words.ASK_HOST.format(host=host)],
+        m.locale,
+        kind="waitlist_closed",
+        test_cause=test_cause,
+        contact=(host, m.host_url),
+        button=("", ""),
+        about=m.about,
+    )
+
+
+def send_own_cancel_confirmation(
+    to: str, m: RegistrantEmail, test_cause: bool = False
+) -> None:
+    """MEH-4467: she cancelled; the written record of it."""
+    words = booking_words(m.locale)
+    title, host = _one_line(m.title), _one_line(m.host_name)
+    done = words.SIGNUP_CANCELLED.format(
+        title=title, on_day=_with_day(words.SIGNUP_ON_DAY, m.date_text)
+    )
+    _send_lines(
+        to,
+        words.SIGNUP_CANCELLED_SUBJECT.format(title=title),
+        [done, _paid_line(m)] if m.may_have_paid else [done],
+        m.locale,
+        kind="signup_cancel_confirmed",
+        test_cause=test_cause,
+        contact=(host, m.host_url) if m.may_have_paid else ("", ""),
+        button=("", ""),
     )
 
 
@@ -440,7 +549,13 @@ def send_registrant_course_changed(
         lang=m.locale,
     )
     send_email(
-        to, subject, body, html=html, test_cause=test_cause, kind="registration_moved"
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind="registration_moved",
+        about=m.about,
     )
 
 
@@ -455,10 +570,31 @@ def send_registration_reminder(
         to,
         words.ITEM_TOMORROW_SUBJECT.format(title=title),
         m,
-        _rows(m, words),
+        _rows(m, words) + _price_line(m, words),
         intro=words.ITEM_TOMORROW.format(title=title),
+        outro=words.PAY_THE_HOST if m.price else "",
         kind="registration_reminder",
         test_cause=test_cause,
+    )
+
+
+def send_registration_review_request(
+    to: str, m: RegistrantEmail, review_url: str, test_cause: bool = False
+) -> None:
+    """MEH-4467: the evening after, «איך היה?» with the way to write a review."""
+    words = booking_words(m.locale)
+    title = _one_line(m.title)
+    _send_lines(
+        to,
+        words.HOW_WAS_IT_SUBJECT.format(title=title),
+        [
+            words.HOW_WAS_IT.format(title=title, host=_one_line(m.host_name)),
+            words.REVIEW_HELPS,
+        ],
+        m.locale,
+        kind="registration_review_request",
+        test_cause=test_cause,
+        button=(words.WRITE_REVIEW, review_url),
     )
 
 
@@ -485,6 +621,7 @@ def send_registrant_method_changed(
         contact=(host, m.host_url),
         button=(_page_label(m.item_url, words), m.item_url),
         cancel_url=m.cancel_url,
+        about=m.about,
     )
 
 
@@ -511,6 +648,7 @@ def send_registrant_details_changed(
         contact=(host, m.host_url),
         button=(_page_label(m.item_url, words), m.item_url),
         cancel_url=m.cancel_url,
+        about=m.about,
     )
 
 
@@ -566,7 +704,15 @@ def _send_rows(  # noqa: PLR0913 — the parts of one email, all by name
         + _quiet_link(m.cancel_url, words.SIGNUP_CANCEL),
         lang=m.locale,
     )
-    send_email(to, subject, body, html=html, test_cause=test_cause, kind=kind)
+    send_email(
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind=kind,
+        about=m.about,
+    )
 
 
 def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
@@ -580,6 +726,7 @@ def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
     button: tuple[str, str],
     contact: tuple[str, str] = ("", ""),
     cancel_url: str = "",
+    about: str | None = None,
 ) -> None:
     """Sentences, then one filled `button` (label, url) and a quiet cancel link.
     `contact` = (business, its page): the last line, which sends her to the
@@ -602,7 +749,9 @@ def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
         + (_quiet_link(cancel_url, words.SIGNUP_CANCEL) if cancel_url else ""),
         lang=locale,
     )
-    send_email(to, subject, body, html=html, test_cause=test_cause, kind=kind)
+    send_email(
+        to, subject, body, html=html, test_cause=test_cause, kind=kind, about=about
+    )
 
 
 def _event_when(m: VisitorEmail | RegistrantEmail) -> str:
@@ -616,6 +765,12 @@ def _rows(
     if host:
         rows.append((words.HOST, _one_line(m.host_name)))
     return [(k, v) for k, v in rows if v]
+
+
+def _price_line(
+    m: VisitorEmail | RegistrantEmail, words: ModuleType
+) -> list[tuple[str, str]]:
+    return [(words.PRICE_EACH, m.price)] if m.price else []
 
 
 def _rows_text(rows: list[tuple[str, str]]) -> str:
@@ -690,5 +845,11 @@ def send_waitlist_offer(
         lang=m.locale,
     )
     send_email(
-        to, subject, body, html=html, test_cause=test_cause, kind="waitlist_offer"
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind="waitlist_offer",
+        about=m.about,
     )

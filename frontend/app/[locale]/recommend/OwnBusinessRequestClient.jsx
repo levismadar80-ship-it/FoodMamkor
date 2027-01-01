@@ -32,12 +32,11 @@ import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check"; // MEH-4467
-import { fieldRefusal, isInstagramRefusal } from "@/lib/errors";
+import { fieldRefusal, isInstagramRefusal, refusalText } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
 import formServerConstants from "@/lib/server-form-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
 // The server's cap (backend services/request_photos.py), read, never copied.
@@ -90,7 +89,7 @@ export default function OwnBusinessRequestClient() {
       sentRef.current = true;
       setStatus("success");
     } catch (err) {
-      setRefusal(robotRefusal(err) || fieldRefusal(err));
+      setRefusal(refusalText(err) || robotRefusal(err) || fieldRefusal(err));
       if (isInstagramRefusal(err)) {
         setBadInstagram(true);
         const field = sentForm.querySelector('[data-channel="instagram"]');
@@ -124,8 +123,7 @@ export default function OwnBusinessRequestClient() {
           <RecommendTitle>{t("own.title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 
-          <form onSubmit={handleSubmit} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
-            <RequiredNote className="mb-3" />
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("business_suggestion")} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
             <Input
               id="own-name"
               label={t("field_name_label")}

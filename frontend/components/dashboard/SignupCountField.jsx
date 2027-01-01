@@ -45,6 +45,7 @@ export default function SignupCountField(props) {
   const [state, setState] = useState("idle"); // idle | saving | saved
 
   const save = async () => {
+    if (state === "saving") return;
     const n = Number(value);
     // Focus + leave without typing is not an edit — never let the clamp below
     // lower a stored tally that is above today's ceiling.
@@ -78,8 +79,9 @@ export default function SignupCountField(props) {
           max={max}
           value={value}
           aria-describedby={describedBy}
-          disabled={state === "saving"}
+          // Not disabled while saving: the focus would fall off the page, and a question the save asks has to give it back here.
           onChange={(/** @type {any} */ e) => {
+            if (state === "saving") return;
             setDraft(e.target.value);
             setState("idle");
           }}

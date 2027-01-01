@@ -45,7 +45,7 @@ set -uo pipefail
 
 BLOCK_FROM="2026-12-30"
 SIBLINGS_FROM="2026-12-30"
-PATTERN_FROM="2027-01-06"
+PATTERN_FROM="2026-12-31"
 here="$(dirname "${BASH_SOURCE[0]}")"
 source "$here/lib/exact-pr-diff.sh"
 . "$here/lib/merge-queue-batch.sh"
@@ -297,7 +297,7 @@ self_test() {
   run_case "Pattern: new, no words"          4 "fix: x" "$code" "$good"$'Pattern: new\n'
   run_case "Pattern: new, with words"        0 "fix: x" "$code" "$good"$'Pattern: new, two carts in one tab\n'
   run_case "a key in backticks, then words"  0 "fix: x" "$code" "$good"$'- **Pattern:** `state-gap` (a paused shop)\n'
-  day_case "no type, the day before"         warn  4 2027-01-05
+  day_case "no type, the day before"         warn  4 2026-12-30
   day_case "no type, the day itself"         block 4 "$PATTERN_FROM"
   run_case "a feature"                       0 "feat: x" "$code" ''
   run_case "a title that only starts alike"  0 "fixtures: x" "$code" ''

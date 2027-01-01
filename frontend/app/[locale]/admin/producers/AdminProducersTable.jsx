@@ -375,6 +375,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
       )}
       <Link href={`/admin/producers/${p.id}/edit`} className="inline-flex items-center justify-center min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
         {t("common.edit")}
+        <span className="sr-only">: {p.name}</span>
       </Link>
       <AdminViewLink producer={p} />
       {/* MEH-1027 Chunk A: secondary + destructive actions live in the kebab
@@ -383,7 +384,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
           Story-card behavior is unchanged (reposition only). MEH-2509 removed
           the ambassador item (it duplicated «בחירת העורכות»). */}
       <AdminRowMenu
-        ariaLabel={t("producers.table.actions.menu_aria")}
+        ariaLabel={`${t("producers.table.actions.menu_aria")}: ${p.name}`}
         items={[
           ...(p.status === "approved" || p.status === "inactive"
             ? [{
@@ -485,7 +486,7 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
         // MEH-1222 "https://bread.jpg" case). next/image rejects hosts absent
         // from remotePatterns instead of firing onError, which is exactly the
         // broken-image signal this admin thumb exists to show.
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- an admin thumbnail Cloudinary already sized; next/image would resize it a second time
         <img
           src={optimizeCloudinary(url, { width: PENDING_THUMB_CLOUDINARY_W })}
           alt={alt}
