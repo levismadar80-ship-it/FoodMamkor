@@ -519,7 +519,10 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "md:bg-background border-border md:py-3",
+            // No line under it from md either (MEH-4821), as on the phone: it cut the
+            // bar from the categories stuck below. The edge is .floating-fade-top in
+            // globals.css. The 1px stays, clear, so --chrome-top does not move.
+            "md:bg-background border-transparent md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →

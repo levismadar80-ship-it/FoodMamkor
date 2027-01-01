@@ -583,7 +583,7 @@ export function HomeProducersGrid({
             data-home-category-overlay=""
             data-shown={showCompactCategories ? "true" : "false"}
             inert={!showCompactCategories}
-            className="floating-fade-under absolute inset-x-0 bottom-0 bg-background py-1">
+            className="floating-fade-under floating-fade-under-md absolute inset-x-0 bottom-0 bg-background py-1">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
               activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />

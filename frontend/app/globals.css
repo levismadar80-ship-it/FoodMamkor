@@ -2274,6 +2274,30 @@ body:has([aria-modal="true"]:not(
     background: linear-gradient(to bottom, theme("colors.background / 97%") calc(100% - 32px), transparent);
   }
 }
+/* The same edge from md up (MEH-4821), where the bars stay solid: no line, the
+   page lets go just under the last bar. A row under the header (-under-md) is as
+   wide as the screen: in the page's own column, its flat colour ended on the
+   page's paper grain and its two sides showed as faint lines. border-image,
+   because an outset takes no layout width, so the page cannot scroll sideways.
+   With such a row on screen the fade is the row's, or the header's would veil
+   the top of its chips; none over the home photo either. Hidden pages and rows
+   do not count, as above. A page with a side menu sets --edge-bleed to 0px. */
+@media (min-width: 768px) {
+  .floating-fade-top:not([data-home-search-header])::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 16px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, theme("colors.background"), transparent);
+  }
+  body:has(:is([data-solid-under-header], .floating-fade-under-md):not(
+    [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
+  )) .floating-fade-top:not([data-home-search-header])::after { content: none; }
+  .floating-fade-under-md {
+    border-image: linear-gradient(to bottom, theme("colors.background") calc(100% - 16px), transparent) fill 0 / 0 / 0 var(--edge-bleed, 100vw) 16px;
+  }
+}
 
 /* Home search band (Sapir 15/12): the phone search bar opens as a floating
    card over the photo's edge, with nothing behind it. Once it docks at the
