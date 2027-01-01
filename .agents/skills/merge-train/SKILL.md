@@ -1,6 +1,6 @@
 ---
 name: merge-train
-description: "Land PRs on staging: queue the clean ones, join only conflicting ones, watch staging, release. Use for «תמזג», «רכבת», or a red staging. For CONFLICT markers: resolve-conflicts."
+description: "Land PRs on staging: queue the clean ones, join only conflicting ones, watch staging, release. Use for 'תמזג', 'רכבת', or a red staging. For CONFLICT markers: resolve-conflicts."
 ---
 
 # Merge train
@@ -60,7 +60,7 @@ two labelled PRs.
 
 1. What fixes a red staging, then security, then anything with a date.
 2. A PR that others stand on, before them.
-3. Migrations one at a time, in one written chain: «A → B → C». The next gets its
+3. Migrations one at a time, in one written chain: "A → B → C". The next gets its
    label only after the last one is on staging, with `down_revision` set to it. Two on
    one parent are each green alone, and failed a batch of ten on 30/12.
 4. Two that conflict: first the one others wait for, then the one with fewer checks
@@ -114,7 +114,7 @@ About 10 PRs at most. More than that: two branches, one after the other.
 - All guards: `bash scripts/checks/run-all.sh`, in the background. Then the full pytest
   and vitest, never two pytest runs on one database.
 - Look for conflict markers, and that every frontend file still parses.
-- Joins break lists of «every field / route / event has a row», tests that read a
+- Joins break lists of "every field / route / event has a row", tests that read a
   source file whose part moved, e2e literals of changed Hebrew, and size budgets.
 - Page weight adds up from many small PRs. Build staging and the branch, compare,
   and make what opens on a tap load on the tap. Never raise a baseline to pass.
@@ -139,8 +139,8 @@ time the run should end. No sleep loop, no repeated status reads.
 2. Both green: run `next-prs.py`, and check that a train's members were closed. Tell
    the threads that waited for this landing. Update only the branches that conflict or
    were put out, a few at a time: ten updates at once fill the machines.
-3. Red: step 6, now, without waiting for anyone to ask. The issues «CI alert: Staging
-   E2E failed» and «CI alert: Staging Deploy failed» open by themselves, but they only
+3. Red: step 6, now, without waiting for anyone to ask. The issues "CI alert: Staging
+   E2E failed" and "CI alert: Staging Deploy failed" open by themselves, but they only
    tell: this session fixes. On 29/12 Sapir was the one who asked.
 
 **At the start of every wait, look for more work, without being asked.** Run
