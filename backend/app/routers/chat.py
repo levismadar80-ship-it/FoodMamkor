@@ -544,6 +544,50 @@ COMPLETION_FAILURE_REPLY = (
 )
 
 
+UNCLEAR_REPLY = "לא הצלחתי להבין את השאלה. אפשר לנסות לנסח אותה מחדש?"
+
+# MEH-4821: the same three answers on the English site.
+_ENGLISH = {
+    OFFLINE_REPLY: (
+        "The assistant isn't available right now. Try again in a few moments, "
+        "or write to us with the contact form at /contact."
+    ),
+    COMPLETION_FAILURE_REPLY: (
+        "Something went wrong on our side. Try again in a moment. If it keeps "
+        "happening, let us know with the contact form."
+    ),
+    UNCLEAR_REPLY: "I couldn't understand the question. Could you put it another way?",
+}
+
+# Goes last, after the cached Hebrew knowledge, so both languages share one
+# cache entry. DO NOT translate the knowledge itself: two copies would drift.
+ENGLISH_PROMPT = (
+    "The visitor is on the English version of the site. Answer in simple, "
+    "everyday English, although the information above is in Hebrew and says to "
+    "answer in Hebrew. If their last message is in Hebrew, answer in Hebrew. "
+    "Every other rule above still holds. Write the names of businesses and "
+    "products exactly as they appear above, and page addresses such as /contact "
+    "unchanged."
+)
+
+
+def _live_prompt(
+    found: _LiveData | None, business: _BusinessContext | None, locale: str
+) -> str:
+    """What is added to the fixed knowledge for this one question."""
+    blocks = [part.prompt for part in (found, business) if part]
+    if business is None:
+        blocks.append(unanswered_topics.SITE_PROMPT)  # MEH-4821
+    if locale == "en":
+        blocks.append(ENGLISH_PROMPT)
+    return "\n\n".join(blocks)
+
+
+def _fixed_reply(reply: str, locale: str) -> ChatResponse:
+    """An answer written here, not by the model, in the page's language."""
+    return ChatResponse(reply=_ENGLISH[reply] if locale == "en" else reply)
+
+
 # ---------- endpoint ----------
 
 
@@ -558,7 +602,7 @@ def chat(
     client = _get_client()
     if client is None:
         # Fail-open friendly message — UI keeps working.
-        return ChatResponse(reply=OFFLINE_REPLY)
+        return _fixed_reply(OFFLINE_REPLY, body.locale)
     # MEH-3010: the chat's own site-wide daily cap; MEH-3498: the AI ceiling
     # shared with the owner tools (ai_budget logs its own refusal). This is
     # the unit for the reply call; the intent call spends a second one in
@@ -570,7 +614,7 @@ def chat(
         or not ai_budget.allow("fast")
     ):
         logger.warning("chat daily cap reached (chat %s)", GLOBAL_DAILY_LIMIT)
-        return ChatResponse(reply=OFFLINE_REPLY)
+        return _fixed_reply(OFFLINE_REPLY, body.locale)
 
     # Trim to the last MAX_HISTORY_TURNS turns. A "turn" here = one
     # message regardless of role (the API just wants alternation, and
@@ -600,10 +644,7 @@ def chat(
         # The type only: a database error can carry what the visitor typed.
         logger.warning("chat live-data hop failed: %s", type(e).__name__)
         found = None
-    blocks = [part.prompt for part in (found, business) if part]
-    if business is None:
-        blocks.append(unanswered_topics.SITE_PROMPT)  # MEH-4821
-    live = "\n\n".join(blocks)
+    live = _live_prompt(found, business, body.locale)
 
     try:
         response = client.messages.create(
@@ -614,7 +655,7 @@ def chat(
         )
     except Exception as e:  # pragma: no cover — network/quota
         logger.warning("chat completion failed: %s", e)
-        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
+        return _fixed_reply(COMPLETION_FAILURE_REPLY, body.locale)
     log_cache_usage("chat", response)
 
     reply = _reply_without_topic(db, request, response, business)
@@ -628,11 +669,11 @@ def chat(
     ):
         # A clipped answer without a usable complete prefix is a temporary
         # generation failure, not evidence the visitor's question was unclear.
-        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
+        return _fixed_reply(COMPLETION_FAILURE_REPLY, body.locale)
     if not reply:
         # Empty response (or one made only of emoji) is not expected but
         # handle it gracefully. Checked after stripping, so it can't be "".
-        reply = "לא הצלחתי להבין את השאלה. אפשר לנסות לנסח אותה מחדש?"
+        return _fixed_reply(UNCLEAR_REPLY, body.locale)
 
     pages = found.pages if found else {}  # MEH-4467
     links = [ChatLink(**link) for link in chat_public_tools.links(pages, reply)]

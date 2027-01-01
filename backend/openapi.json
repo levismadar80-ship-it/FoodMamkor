@@ -8141,6 +8141,15 @@
       },
       "ChatRequest": {
         "properties": {
+          "locale": {
+            "default": "he",
+            "enum": [
+              "he",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/ChatMessage"

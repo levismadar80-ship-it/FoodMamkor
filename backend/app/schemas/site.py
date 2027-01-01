@@ -409,6 +409,8 @@ class ChatRequest(BaseModel):
     # MEH-3489: the business page the visitor asked from. Optional; the
     # server reads it only as a public business (approved, not a test).
     producer_id: UUID | None = None
+    # MEH-4821: the language of the page the chat is open on.
+    locale: Literal["he", "en"] = "he"
 
 
 class ChatLink(BaseModel):
