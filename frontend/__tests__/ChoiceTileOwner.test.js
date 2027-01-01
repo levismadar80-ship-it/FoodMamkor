@@ -103,4 +103,16 @@ describe("a question with a few answers uses a shared part", () => {
     expect(tiled).toHaveLength(4);
     expect(tiled.every(([, strip]) => strip)).toBe(true);
   });
+
+  // Sapir, 1/1/2027: an answer that has a picture on the site shows it wherever
+  // it is asked (how the food is received, diet, allergens, payment, channel).
+  const PICTURED = /[`"'](?:diet_|allergen_|methods\.)|DIET_|t\(way\)|RECEIVE|receiveOptions|dietOptions|allergenOptions|"whatsapp"/;
+  const answers = (/** @type {string} */ code) => code.match(/<(?:PillChoice|ToggleChips)\b[\s\S]*?\/>/g) ?? [];
+  const bare = (/** @type {string} */ c) => PICTURED.test(c) && !/\btiles\b|\{\.\.\.choice\}/.test(c);
+
+  it("an answer that has a picture is asked with it", () => {
+    expect(bare("<PillChoice options={ways.map((way) => ({ value: way, label: t(way) }))} />")).toBe(true);
+    expect(bare('<PillChoice layout="tiles" options={dietOptions} />')).toBe(false);
+    expect(all.filter((f) => answers(fs.readFileSync(path.join(ROOT, f), "utf8")).some(bare))).toEqual([]);
+  });
 });

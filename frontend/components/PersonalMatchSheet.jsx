@@ -23,6 +23,8 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import PillChoice from "@/components/ui/PillChoice";
 import { allergenOptions } from "@/lib/allergen-icons";
+import { chipIcon } from "@/lib/chip-icons";
+import { wayIcon } from "@/lib/fulfillment-icons";
 import ToggleChips from "@/components/ui/ToggleChips";
 import WindowHead from "@/components/ui/WindowHead";
 import CitySearch from "@/components/CitySearch";
@@ -94,10 +96,12 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const dietOptions = DIET_OPTIONS.map((v) => ({
     value: v,
+    icon: v ? chipIcon(v) : allergenOptions(["none"], String)[0].icon,
     label: DIET_AXIS[v] ? tr(`filter_axes.${DIET_AXIS[v]}.label`) : t(`diet.${v || "none"}`),
   }));
   const receiveOptions = RECEIVE_OPTIONS.map((v) => ({
     value: v,
+    icon: wayIcon(v),
     label: v === "pickup" ? tr("map.producer_card.fulfillment.pickup") : t(`receive.${v}`),
   }));
 
@@ -117,6 +121,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
       <WindowHead id={titleId} title={t("title")} onClose={onClose} closeLabel={tr("producer.detail.order_sheet.close")} closeTestId="personal-match-close" className="mb-5">{t("intro")}</WindowHead>
       <div className="space-y-6">
         <PillChoice
+          layout="tiles"
           label={t("q_diet")}
           value={draft.diet}
           options={dietOptions}
@@ -142,6 +147,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
           suggestSavedCity
         />
         <PillChoice
+          layout="tiles"
           label={t("q_receive")}
           value={draft.receive}
           options={receiveOptions}
