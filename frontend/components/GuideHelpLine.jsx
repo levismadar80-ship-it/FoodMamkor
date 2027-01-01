@@ -13,6 +13,7 @@
  */
 import Link from "@/components/ui/Link";
 import { supportChatHref } from "@/lib/support-chat";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ text: string, linkText: string, newWindow: string }} props  guides.article.help_text / help_link, a11y.new_window */
 export default function GuideHelpLine({ text, linkText, newWindow }) {

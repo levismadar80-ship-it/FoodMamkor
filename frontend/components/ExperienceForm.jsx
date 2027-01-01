@@ -80,6 +80,7 @@ import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { uiNames } from "@/components/ui/UiNames";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 

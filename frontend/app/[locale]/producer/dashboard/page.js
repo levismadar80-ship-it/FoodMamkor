@@ -62,6 +62,7 @@ import Pressable from "@/components/ui/Pressable";
 import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 import MarkedText from "@/components/ui/MarkedText";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)

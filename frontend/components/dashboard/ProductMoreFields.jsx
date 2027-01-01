@@ -39,6 +39,7 @@ import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 

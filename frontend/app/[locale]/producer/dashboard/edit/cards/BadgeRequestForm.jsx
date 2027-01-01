@@ -27,6 +27,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatePill from "@/components/ui/StatePill";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,

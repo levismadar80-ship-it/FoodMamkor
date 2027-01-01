@@ -39,6 +39,7 @@ import {
   ReadPricingPhotoPricingAiFillImagePostResponse as PhotoOut,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-form-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // The server's 3–6,000 (schemas/form_fill.py PricingFillIn): a question or a
 // fix can be a few words. TEXT_MAX REUSES page_fill's ceiling.

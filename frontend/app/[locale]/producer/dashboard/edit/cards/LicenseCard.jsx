@@ -24,6 +24,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-form-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // MEH-1258: producer-facing license-number editor — closes the "נשאר להשלים:

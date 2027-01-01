@@ -16,6 +16,7 @@ import Link from "@/components/ui/Link";
 import { sameIlPhone } from "@/lib/order-sheet";
 import { localMobile } from "@/lib/phone";
 import { useLatestRef } from "@/lib/use-latest-ref";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * PhoneVerifyCard — producer-facing WhatsApp OTP flow.

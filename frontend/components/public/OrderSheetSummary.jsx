@@ -27,6 +27,7 @@ import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
 import DotFacts from "@/components/ui/DotFacts";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * How much is missing to the business's minimum, in the words and the bar of

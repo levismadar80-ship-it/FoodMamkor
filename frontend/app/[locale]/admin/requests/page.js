@@ -39,6 +39,7 @@ import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import PillChoice from "@/components/ui/PillChoice";
 import { buttonLook } from "@/components/ui/button-look";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @typedef {import("zod/mini").infer<typeof AdminRequestsSchema>[number]} Item */
 /** @typedef {"waiting" | "answered"} View */
@@ -151,7 +152,7 @@ export default function AdminRequestsPage() {
     <div className="space-y-6" dir="rtl">
       <div>
         <PageTitle kind="tool">{tc("layout.nav.requests")}</PageTitle>
-        <p className="mt-1 text-sm text-fg-muted">{t("hint")}</p>
+        <p className="mt-1 text-sm text-fg-muted">{uiNames(t("hint"))}</p>
       </div>
       <PillChoice
         label={tc("testimonials.view_label")}

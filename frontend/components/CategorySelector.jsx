@@ -15,6 +15,7 @@ import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
 import MarkedText from "@/components/ui/MarkedText";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).

@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { MARKET } from "@/lib/site-region";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   DraftProductsPanel

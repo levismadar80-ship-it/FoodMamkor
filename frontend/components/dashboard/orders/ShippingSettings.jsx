@@ -30,6 +30,7 @@ import Select from "@/components/ui/Select";
 import { pageTransit, shippingGap } from "@/lib/order-delivery-terms";
 import { sumDigits } from "@/lib/utils";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Within the server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX); empty = not said.
 const TRANSIT_CHOICES = [1, 2, 3, 4, 5, 7, 10, 14];

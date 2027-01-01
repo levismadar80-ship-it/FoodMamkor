@@ -25,6 +25,7 @@ import { isolate } from "@/lib/bidi";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { RESCUE_PATH, groupBuyHref } from "@/lib/owner-tool-items"; // one home for both links (MEH-4462: the codes are there)
 import { pickupWindow } from "@/lib/rescue";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ day: { group_buys?: any[], bags?: any[] } | null | undefined }} props */
 export function hasToolLines({ day }) {

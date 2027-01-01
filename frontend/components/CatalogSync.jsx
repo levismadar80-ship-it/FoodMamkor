@@ -353,8 +353,8 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
     <section data-testid="catalog-panel" className="border border-primary/30 rounded-lg p-4 mb-4 space-y-3">
       <p className="text-sm font-semibold text-text">{t("title")}</p>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <p className="text-sm text-fg-muted">{t("how")}</p>
-      <p className="text-sm text-fg-muted">{t("columns")}</p>
+      <p className="text-sm text-fg-muted">{uiNames(t("how"))}</p>
+      <p className="text-sm text-fg-muted">{uiNames(t("columns"))}</p>
       <Pressable type="button" tapArea onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template"
         className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
         {t("template")}
