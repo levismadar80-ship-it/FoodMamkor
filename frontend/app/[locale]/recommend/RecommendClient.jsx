@@ -261,22 +261,7 @@ export default function RecommendClient() {
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827: the standard page title (RecommendFormParts.jsx). */}
           <RecommendTitle>{t("title")}</RecommendTitle>
-          <p className="text-fg-muted text-start mb-0">{t("subtitle")}</p>
-          {/* MEH-2827 PR 5 — owner line (Too Good To Go: «recommend a store»
-              beside «sign up your store»). A text link, not a button, so the
-              form stays the primary action. BusinessCtaLink: a producer sees
-              «לוח הבקרה שלי», an admin sees no link. */}
-          <p className="mt-3 mb-8 flex flex-wrap items-baseline gap-x-2 text-base text-start" data-testid="recommend-owner-line">
-            <span className="text-fg-muted">{t("owner_line")}</span>{" "}
-            <BusinessCtaLink
-              href="/join"
-              data-testid="recommend-owner-link"
-              className="inline-flex items-center gap-1 min-h-touch font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {tJoin("cta")}
-              <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-            </BusinessCtaLink>
-          </p>
+          <p className="text-fg-muted text-start mb-8">{t("subtitle")}</p>
 
           {/* `noValidate` (24/12/2026): handleSubmit is the empty-field gate for
               the name and the city, so the two messages are ours and in Hebrew.
@@ -319,14 +304,17 @@ export default function RecommendClient() {
               )}
             </div>
 
+            {/* Screen review 1/1/2027: the three ways to reach the business are
+                one box, so they read as "one of these", not three more fields. */}
             <fieldset
-              className="mt-6"
+              className="mt-6 rounded-xl bg-background-alt p-4"
               aria-describedby={contactError ? "recommend-contact-error" : undefined}
             >
-              <legend className="block text-sm font-medium text-text">
+              {/* float: a legend otherwise sits on the box's top edge. */}
+              <legend className="float-start w-full text-sm font-medium text-text">
                 {t("field_contact_label")}
               </legend>
-              <p className="text-xs text-fg-muted mt-1 mb-2">{t("field_contact_hint")}</p>
+              <p className="clear-both pt-1 text-xs text-fg-muted mb-2">{t("field_contact_hint")}</p>
               <Input
                 id="recommend-instagram"
                 label={t("field_instagram_label")}
@@ -374,7 +362,8 @@ export default function RecommendClient() {
               )}
             </fieldset>
 
-            <div className="mt-6">
+            <p className="mt-8 mb-3 font-semibold text-text">{t("optional_heading")}</p>
+            <div>
               <Input
                 id="recommend-reason"
                 label={t("field_reason_label")}
@@ -449,6 +438,21 @@ export default function RecommendClient() {
             <PrivacyNotice />
           </form>
           </AutofillScope>
+          {/* MEH-2827 PR 5 — owner line (Too Good To Go: «recommend a store»
+              beside «sign up your store»). A text link, not a button, so the
+              form stays the primary action. BusinessCtaLink: a producer sees
+              «לוח הבקרה שלי», an admin sees no link. */}
+          <p className="mt-8 rounded-xl border border-border p-4 flex flex-wrap items-baseline gap-x-2 text-base text-start" data-testid="recommend-owner-line">
+            <span className="text-fg-muted">{t("owner_line")}</span>{" "}
+            <BusinessCtaLink
+              href="/join"
+              data-testid="recommend-owner-link"
+              className="inline-flex items-center gap-1 min-h-touch font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {tJoin("cta")}
+              <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
+            </BusinessCtaLink>
+          </p>
         </div>
         <ShareClient line />
       </div>

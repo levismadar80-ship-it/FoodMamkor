@@ -154,7 +154,8 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
           data-plain={picked === OTHER ? "" : undefined}
           className="group/steps list-none space-y-4 leading-relaxed text-text/90 [counter-reset:step]"
         >
-          <li className={STEP}>
+          {/* An assistant with a filled-in link needs no copying (PREFILL_LINK). */}
+          <li {...part(!assistants.find((a) => a.name === picked)?.prefill, STEP)}>
             <p className="mb-2">{labels.copy}</p>
             {GOALS.map((value) => (
               <div key={value} data-mcp-goal={value} {...part(value === goal)}>
@@ -173,7 +174,13 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
             <li key={a.name} {...part(a.name === picked, STEP)}>
               <NoScriptName>{a.name}</NoScriptName>
               {a.href && (
-                <OpenAssistant name={a.name} href={a.href} url={addresses[goal].url} label={a.openLabel} newWindow={labels.newWindow} />
+                <OpenAssistant
+                  name={a.name}
+                  href={a.prefill ? a.prefill[goal] : a.href}
+                  url={addresses[goal].url}
+                  label={a.openLabel}
+                  newWindow={labels.newWindow}
+                />
               )}
               <p>{a.paste}</p>
             </li>,

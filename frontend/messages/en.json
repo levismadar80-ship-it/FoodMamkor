@@ -1274,7 +1274,8 @@
       "loading_businesses": "Loading businesses"
     },
     "contents": "Contents",
-    "change": "Change"
+    "change": "Change",
+    "discover_nearby": "Discover businesses near you"
   },
   "category": {
     "cooking": "Cooking",
@@ -6601,12 +6602,12 @@
     "owner_line": "Have a business?",
     "field_name_label": "Business name",
     "field_city_label": "City",
-    "field_contact_label": "Instagram, phone or website",
-    "field_contact_hint": "One is enough, so we can reach them",
+    "field_contact_label": "How can we reach them?",
+    "field_contact_hint": "One is enough: Instagram, phone or website",
     "field_instagram_label": "Instagram",
     "field_website_label": "Website",
-    "field_reason_label": "What makes it special? (optional)",
-    "field_suggester_name_label": "Your name (optional)",
+    "field_reason_label": "What makes it special?",
+    "field_suggester_name_label": "Your name",
     "privacy_link": "Privacy Policy",
     "wants_update_label": "Let me know when the business joins",
     "submit": "Send recommendation",
@@ -6634,7 +6635,8 @@
       "submit": "Open me a shop",
       "success_title": "We got your details",
       "success": "We'll prepare the shop and send you a link on WhatsApp, usually within one working day."
-    }
+    },
+    "optional_heading": "More details, optional"
   },
   "search": {
     "offers": {
@@ -12364,7 +12366,7 @@
       "groupA_desc": "In these categories the law usually requires a production license from the Ministry of Health, or another approval of it. A business that showed us a valid license, which we checked, gets the \"verified\" badge. A business that hasn't shown one yet appears without the badge.",
       "groupA_doc": "A valid official license.",
       "groupB_title": "Other categories",
-      "groupB_desc": "In these categories the requirements depend on what the business does, and every business is responsible for checking what applies to it. A business that showed us a license, an exemption approval or a registration, which we checked, gets the \"Verified\" badge. \"Declared\" means the business declared that it is responsible for meeting the legal requirements, and that we checked no document.",
+      "groupB_desc": "In these categories the requirements depend on what the business does, and each business is responsible for checking what applies to it.",
       "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, <contact>talk to us</contact>, and we'll explain.",
       "catA": {
         "meat": "Meat",
@@ -12408,6 +12410,14 @@
           "label": "Candles & aroma",
           "note": "In this category there's no path to a badge. There's simply no document to verify, and that's perfectly fine."
         }
+      },
+      "groupB_verified": "The business showed us the document listed below, and we checked it.",
+      "groupB_declared": "The business declared that it meets the legal requirements. We did not check a document.",
+      "docB": {
+        "permit": "A manufacturing licence, or an official exemption from the business licensing department",
+        "local": "An exemption from the local authority",
+        "cosmetics": "Registration in the Ministry of Health cosmetics register",
+        "none": "There is no document to check, so there is no badge"
       }
     },
     "closing": {
@@ -12479,7 +12489,9 @@
         "heading": "Automatic",
         "intro": "The badge appears and disappears on its own, based on activity on the site."
       }
-    }
+    },
+    "season_body": "It is in season now. Ask the business what they have at the moment.",
+    "jump_label": "Badge groups"
   },
   "about_why_local": {
     "meta_title": "Why choose local food?",
@@ -15202,7 +15214,8 @@
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it.",
-      "open": "Open in <ui>{name}</ui>"
+      "open": "Open in <ui>{name}</ui>",
+      "add": "Add to <ui>{name}</ui>"
     },
     "goals": {
       "title": "What do you want to do?",
@@ -15276,7 +15289,8 @@
         "item_chatgpt": "On the <ui>Plugins</ui> page, select the plus button, choose <ui>Add custom MCP server</ui> and paste the address. Follow the steps on the screen up to <ui>Create as a plugin</ui>, then install the plugin you created.",
         "item_custom": "In Settings, add a <ui>custom connector</ui> and paste it.",
         "item_other": "In any other app, add a <code>streamable-http</code> server with this address.",
-        "sign_in": "Sign in with your Mehamakor account and approve."
+        "sign_in": "Sign in with your Mehamakor account and approve.",
+        "item_claude_prefill": "<ui>Claude</ui> opens a window with the name and address already filled in. Check them and press <ui>Add</ui>, then follow the steps on screen."
       },
       "tools": {
         "title": "What you can search",
@@ -15304,7 +15318,8 @@
         "title": "Questions and problems",
         "body": "<link>Something not working? Write to us</link>"
       }
-    }
+    },
+    "server_name": "Mehamakor"
   },
   "oauth_authorize": {
     "loading": "Checking the request…",
@@ -16015,7 +16030,9 @@
       "title": "Problem with an order?",
       "body": "Have an account? Go to “<link>My orders</link>”.",
       "guest": "Ordered without an account? The link comes on WhatsApp when the business answers. No link? <link>Write to us</link>.",
-      "words": "cancel refund did not arrive late missing change track status"
+      "words": "cancel refund did not arrive late missing change track status",
+      "orders_cta": "My orders",
+      "guest_short": "Ordered without an account? The order link comes on WhatsApp when the business replies."
     },
     "parts_aria": "Parts of this page",
     "customers": "For customers",

@@ -16,6 +16,7 @@
 import { useTranslations } from "next-intl";
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { Heart, ShareNetwork, Path, Receipt, BellRinging, MapPin, Wallet, DeviceMobile } from "@phosphor-icons/react";
 import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
 
 /** The anchor the footer link points at. */
@@ -23,6 +24,9 @@ export { WHAT_YOU_CAN_DO_ID };
 
 /** One key per line under about.consumer.can_do.items, in reading order. */
 export const WHAT_YOU_CAN_DO_ITEMS = ["alerts", "share_list", "route", "orders", "restock", "waitlist", "payment", "app"];
+
+/** The icon beside each line (screen review 1/1/2027: a wall of sentences). */
+const ICONS = { alerts: Heart, share_list: ShareNetwork, route: Path, orders: Receipt, restock: BellRinging, waitlist: MapPin, payment: Wallet, app: DeviceMobile };
 
 export default function WhatYouCanDo() {
   const t = useTranslations("about.consumer.can_do");
@@ -36,12 +40,16 @@ export default function WhatYouCanDo() {
     >
       <div className="max-w-3xl mx-auto px-4 md:px-12">
         <SectionHeading size="content" className="leading-tight mb-4">{t("heading")}</SectionHeading>
-        <ul className="grid sm:grid-cols-2 sm:gap-x-14 font-body-md text-base text-text/90 leading-relaxed">
-          {WHAT_YOU_CAN_DO_ITEMS.map((key) => (
-            <li key={key} className="border-t border-border py-3.5">
-              {t(`items.${key}`)}
-            </li>
-          ))}
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface-card px-4 md:px-6 font-body-md text-base text-text/90 leading-relaxed">
+          {WHAT_YOU_CAN_DO_ITEMS.map((key) => {
+            const Icon = ICONS[key];
+            return (
+              <li key={key} className="flex items-start gap-3 py-3.5">
+                <Icon size={22} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+                <span>{t(`items.${key}`)}</span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </FadeInSection>

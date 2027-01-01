@@ -56,18 +56,13 @@ const CATS_A = [
   { key: "chocolate", slug: "chocolate" },
   { key: "honey", slug: "honey" },
 ];
-// declared-only categories have no מאומת path; declare-line categories show the
-// extra "מוצהר: …" sub-line under the doc cell.
-const CATS_B = [
-  { key: "vegetables", slug: "veg", declare: true },
-  { key: "fruits", slug: "fruit", declare: true },
-  { key: "oils", slug: "oil" },
-  { key: "spices", slug: "spices" },
-  { key: "soaps", slug: "care" },
-  { key: "creams", slug: "cosmetics" },
-  // MEH-927: "herbal" (תכשירי צמחים) category merged into צמחי מרפא ותוספים;
-  // its license-matrix row removed in lockstep.
-  { key: "candles", slug: "candles", declaredOnly: true },
+// Group B, one row per document that earns «מאומת»; «none» has no document.
+const DOCS_B = [
+  { key: "permit", cats: [{ key: "oils", slug: "oil" }, { key: "spices", slug: "spices" }] },
+  { key: "local", cats: [{ key: "vegetables", slug: "veg" }, { key: "fruits", slug: "fruit" }] },
+  { key: "cosmetics", cats: [{ key: "soaps", slug: "care" }, { key: "creams", slug: "cosmetics" }] },
+  // MEH-927: "herbal" merged into צמחי מרפא ותוספים; its row removed in lockstep.
+  { key: "none", cats: [{ key: "candles", slug: "candles" }] },
 ];
 
 /** A category's name with its icon, as on /categories. @param {{ slug: string, children: import("react").ReactNode }} props */
@@ -99,12 +94,6 @@ export default function AboutProcessClient() {
   // background since the chip is now fully opaque.
   const verifiedTag = (
     <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
-      <SealCheck size={14} aria-hidden />
-      <span className="ms-[0.14em]">{t("tier.verified")}</span>
-    </span>
-  );
-  const OptVerifiedTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-transparent text-fg-muted border border-dashed border-border whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
     </span>
@@ -300,56 +289,38 @@ export default function AboutProcessClient() {
             </ul>
           </div>
 
-          {/* GROUP B — exempt */}
+          {/* GROUP B — by the document that earns the tag (screen review 1/1/2027):
+              one row per document, the categories it covers under it, as in
+              group A; the two tags are explained once, above the rows. */}
           <div data-testid="process-matrix-b" className="mt-9">
             <div className="mb-4">
               <div className="font-headline-md font-bold text-xl leading-tight text-text mb-1.5">
                 {t("matrix.groupB_title")}
               </div>
               <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
-                {t.rich("matrix.groupB_desc", {
-                  b: (chunks) => <b className="font-semibold text-primary-dark">{chunks}</b>,
-                })}
+                {t("matrix.groupB_desc")}
               </p>
             </div>
-            <div className="border-t border-border">
-              {CATS_B.map(({ key, slug, declare, declaredOnly }) => (
-                <div
-                  key={key}
-                  data-testid="process-matrix-row"
-                  className="flex flex-wrap items-center md:grid md:grid-cols-[minmax(180px,1.1fr)_minmax(150px,auto)_1.4fr] gap-x-3 gap-y-1 md:gap-6 py-3 md:py-4 border-b border-border"
-                >
-                  <div className="grow basis-0 min-w-min font-headline-md font-bold text-lg md:text-lg leading-tight text-text">
-                    <CategoryWithIcon slug={slug}>{t(`matrix.catB.${key}.label`)}</CategoryWithIcon>
-                  </div>
-                  <div className="flex items-center flex-wrap gap-2">
-                    <DeclaredTag />
-                    {!declaredOnly && (
-                      <>
-                        <span className="font-english italic text-fg-muted text-sm">
-                          {t("matrix.path_or")}
-                        </span>
-                        <OptVerifiedTag />
-                      </>
-                    )}
-                  </div>
-                  <div className="basis-full font-body-md text-sm leading-snug text-fg-muted">
-                    {declaredOnly ? (
-                      t(`matrix.catB.${key}.note`)
-                    ) : (
-                      <>
-                        {t(`matrix.catB.${key}.doc`)}
-                        {declare && (
-                          <span className="block font-english italic text-sm text-primary-dark mt-0.5 ms-[0.14em]">
-                            {t(`matrix.catB.${key}.declare`)}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
+            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 border-y border-border py-3 font-body-md text-sm leading-snug text-fg-muted">
+              <dt>{verifiedTag}</dt>
+              <dd>{t("matrix.groupB_verified")}</dd>
+              <dt><DeclaredTag /></dt>
+              <dd>{t("matrix.groupB_declared")}</dd>
+            </dl>
+            <ul className="divide-y divide-border border-b border-border">
+              {DOCS_B.map(({ key, cats }) => (
+                <li key={key} data-testid="process-matrix-row" className="py-4">
+                  <p className="font-body-md font-semibold text-base leading-snug text-text">{t(`matrix.docB.${key}`)}</p>
+                  <ul className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2">
+                    {cats.map(({ key: cat, slug }) => (
+                      <li key={cat} className="font-headline-md font-bold text-lg leading-tight text-text">
+                        <CategoryWithIcon slug={slug}>{t(`matrix.catB.${cat}.label`)}</CategoryWithIcon>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
           {/* personal-process caveat */}

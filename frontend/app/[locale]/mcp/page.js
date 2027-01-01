@@ -24,7 +24,7 @@ import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import DisclosureRow from "@/components/ui/DisclosureRow";
-import { AI_ASSISTANTS, CONNECTORS_SCREEN } from "@/lib/ai-assistants";
+import { AI_ASSISTANTS, CONNECTORS_SCREEN, PREFILL_LINK } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
 import McpGuide from "@/components/mcp/McpGuide";
@@ -167,14 +167,21 @@ function assistantSteps(tr) {
   const text = (key) => tr.rich(`sections.connect.${key}`, { ui: ltrLabel });
   /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode, signedIn?: import("react").ReactNode }>} */
   const own = {
-    Claude: { paste: text("item_claude") },
+    Claude: { paste: text("item_claude_prefill"), openKey: "install.add" },
     ChatGPT: { before: text("item_chatgpt_settings"), paste: text("item_chatgpt") },
     Antigravity: { paste: text("item_antigravity"), signedIn: text("item_antigravity_auth") },
   };
   return AI_ASSISTANTS.map((name) => ({
     name,
     href: CONNECTORS_SCREEN[name],
-    openLabel: tr.rich("install.open", { name, ui: ltrLabel }),
+    // Per goal, because each goal has its own address; plain strings, so they
+    // cross to the client component.
+    prefill: PREFILL_LINK[name] && {
+      search: PREFILL_LINK[name](MCP_URL, tr("server_name")),
+      order: PREFILL_LINK[name](MCP_CUSTOMER_URL, tr("server_name")),
+      manage: PREFILL_LINK[name](MCP_OWNER_URL, tr("server_name")),
+    },
+    openLabel: tr.rich(own[name]?.openKey ?? "install.open", { name, ui: ltrLabel }),
     ...(own[name] ?? { paste: text("item_custom") }),
   }));
 }
