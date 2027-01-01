@@ -28,7 +28,7 @@ afterEach(() => {
 
 /** The first amount in a price text, in agorot; null when it names none. */
 const firstAmount = (text) => {
-  const found = text.match(/\d[\d,]*(\.\d+)?/);
+  const found = text.match(/\d[\d,.]*/);
   return found ? Math.round(Number(found[0].replaceAll(",", "")) * 100) : null;
 };
 

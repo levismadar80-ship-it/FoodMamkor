@@ -570,7 +570,7 @@ function eventCapacity(item) {
   // MEH-3180: signup_closed = no sign-up now, so the places left are not on offer.
   // MEH-4821: nor once its day has passed.
   const hasOneDay = !item.is_recurring && !item.by_arrangement && !item.sessions?.length; // guard-ok: a workshop's own field
-  const over = hasOneDay && Boolean(item.event_date) && item.event_date.slice(0, 10) < israelToday();
+  const over = hasOneDay && Boolean(item.event_date) && item.event_date.slice(0, 10) < israelToday(new Date());
   if (typeof left === "number" && left >= 0 && item.is_active !== false && !item.signup_closed && !over) {
     out.remaining = left;
     out.availability = left === 0 ? "https://schema.org/SoldOut" : "https://schema.org/InStock";
