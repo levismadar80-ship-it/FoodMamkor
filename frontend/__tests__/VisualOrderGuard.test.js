@@ -46,7 +46,6 @@ const ALLOWED = {
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
   "components/ExperienceSessionsField.jsx": { count: 2, why: "one session row: on a phone the date sits above the capacity and remove button; controls inside one row, not a section (MEH-4467)" },
-  "components/BusinessListBar.jsx": { count: 1, why: "one line: on one row the order is the DOM order; only when large text wraps it does the count, plain text that takes no focus, go under the controls, so the closed map sheet still shows them (MEH-4821)" },
   "components/dashboard/ProductVariantsField.jsx": { count: 1, why: "one option row: from md «נשארים לכם» sits on a line of its own under the inputs; a status line inside one row, not a section (MEH-4467)" },
 };
 

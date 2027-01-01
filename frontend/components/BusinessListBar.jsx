@@ -56,7 +56,9 @@ function ListViewSwitch({ listHref }) {
       {onMap ? (
         <Link href={listHref} prefetch={false} data-testid="list-view-toggle" className={LIST_LOOK}>
           <ViewGlyphs />
-          {t("map.applied.list_view")}
+          {/* Enlarged text: the picture stays, the word is for screen readers,
+              and the count keeps its room. */}
+          <span className="[@container_list-bar_(max-width:16rem)]:sr-only">{t("map.applied.list_view")}</span>
         </Link>
       ) : (
         <Pressable type="button" aria-label={t(view === LARGE ? "list_view.two" : "list_view.large")} data-testid="list-view-toggle"
@@ -81,10 +83,10 @@ export default function BusinessListBar({ children, sort, className = "", mapHre
   useEffect(() => (ownMap ? offerListMap(ownMap) : undefined), [ownMap]);
   return (
     <>
-      {/* When large text leaves the count no room it takes a line of its own, under
-          the controls: the map's closed sheet shows only the first line. */}
-      <div data-testid={testId} {...attrs} className={`flex flex-wrap-reverse items-center gap-x-3 ${className}`}>
-        <div className="min-w-20 flex-1">{children}</div>
+      {/* The controls stay at the top when large text makes the count several
+          lines: the map's closed sheet shows only the top of this line. */}
+      <div data-testid={testId} {...attrs} className={`flex items-start gap-x-3 [container:list-bar/inline-size] ${className}`}>
+        <div className="min-w-0 flex-1 self-center">{children}</div>
         {/* On a phone the order and the view are one white pill. A border,
             as on the category chips, and no shadow: that is for what floats
             over the list (Sapir 31/12). */}
