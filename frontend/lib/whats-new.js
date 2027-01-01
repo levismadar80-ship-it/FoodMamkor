@@ -107,6 +107,10 @@ export const TOP_UPDATES = 3;
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.56 (1/1): i0 one price change for several products (PR 8640), i1 the
+  // story designs (PR 8398), i2 cart_reminder, the line of
+  // docs/release/whats-new-pending.md (PR 8720), moved here.
+  { version: "1.5.56", key: "v1_5_56", date: "2027-01-01", items: 3, areas: ["products", "page", "orders"], links: { 1: ["share"] } },
   // 1.5.55 (31/12): i0 a product started from an existing one (PR 8638),
   // i1 the wording suggestion (PR 8644).
   // Wording approved by Sapir on 30/12.

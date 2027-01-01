@@ -96,6 +96,18 @@ describe("one item at a time", () => {
     expect(screen.getByTestId("approval-history")).toHaveTextContent("שני דיווחים קודמים נסגרו כי הכול היה תקין.");
   });
 
+  it("the first item answers the moment it is drawn; the one after a press waits a little", async () => {
+    listed([BUSINESS, CERT]);
+    view = render(<HeIntl><AdminApprovalsPage /><Toaster /></HeIntl>, { wrapper: FreshSwr });
+    await tick();
+    fireEvent.click(screen.getByTestId("approval-skip"));
+    await tick();
+    expect(title()).toBe("חלב הרים");
+    fireEvent.click(screen.getByTestId("approval-skip"));
+    await tick();
+    expect(title()).toBe("חלב הרים");
+  });
+
   it("approving sends only after «ביטול» is gone, then the next item is on screen", async () => {
     await open([BUSINESS, CERT]);
     await press("approval-approve");

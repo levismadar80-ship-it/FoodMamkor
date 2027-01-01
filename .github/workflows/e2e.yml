@@ -282,7 +282,7 @@ jobs:
             echo "frontend files that are not unit tests: ${rest:-none} -> only=$only"
         # MEH-4467: the full staging and nightly runs record which pages each
         # spec opens (artifacts e2e-route-map-<shard>, frontend/e2e/flows/_route-map.ts).
-        # Take them from the newest staging run where ALL 3 shards uploaded one
+        # Take them from the newest staging run where ALL 4 shards uploaded one
         # (a shard uploads only when it passed, so the map is whole). Any error
         # leaves no map, and no map makes the selector choose the full suite.
         - name: Fetch the route map (MEH-4467)
@@ -302,10 +302,12 @@ jobs:
             }
             shard2=" $(runs_of e2e-route-map-2 | tr '\n' ' ') "
             shard3=" $(runs_of e2e-route-map-3 | tr '\n' ' ') "
+            shard4=" $(runs_of e2e-route-map-4 | tr '\n' ' ') "
             run_id=""
             for id in $(runs_of e2e-route-map-1); do
               case "$shard2" in *" $id "*) ;; *) continue ;; esac
-              case "$shard3" in *" $id "*) run_id="$id"; break ;; esac
+              case "$shard3" in *" $id "*) ;; *) continue ;; esac
+              case "$shard4" in *" $id "*) run_id="$id"; break ;; esac
             done
             [ -n "$run_id" ] || { echo "no whole route map on staging in the last 14 days"; exit 0; }
             mkdir -p "$RUNNER_TEMP/routemap"
@@ -362,7 +364,7 @@ jobs:
     # `needs.e2e.result`, which GitHub aggregates over the matrix: any red
     # shard is red.
     # « main paths» marks the short run after a landing: staging_health.py reads it.
-    name: Playwright E2E (Vercel preview)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }} ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+    name: Playwright E2E (Vercel preview)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }} ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || ((vars.CI_MODE == 'private' || github.event.repository.private) && 3 || 4) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # Was 30: on 25/12 a staging shard whose 1,010 tests had all passed was cut
     # at 30 minutes (run 51782950411), after 18 to 25 minutes earlier that day.
@@ -379,18 +381,22 @@ jobs:
         # 3 since 24/12 (MEH-3200): with 1,789 tests a half, both halves were
         # cut at the 30-minute cap on staging 31d2de97 after 24 to 30 minutes
         # on the runs before it, and a cut run says nothing about staging.
+        # 4 everywhere since 1/1/2027 (MEH-4467): with 2,512 tests a third,
+        # shard 3 was cut at its 45 minutes on staging 271d6bb61 with about
+        # 490 tests unrun, and the other two took 36 and 40.
         # MEH-4467: a PR that runs only its related specs gets 1, 2 or 4
         # shards by how many there are (e2e-select-specs.mjs shardsFor).
-        shard: ${{ fromJSON(needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shards || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && '[1, 2, 3, 4]' || '[1, 2, 3]')) }}
+        shard: ${{ fromJSON(needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shards || ((vars.CI_MODE == 'private' || github.event.repository.private) && '[1, 2, 3]' || '[1, 2, 3, 4]')) }}
     # MEH-2895: one queue PER SHARD, so the parts of one run go in
     # parallel. The shared-backend protection stays: at most one run's shard N
     # at a time, so at most three suites hit Railway staging together.
     # MEH-2973: a PR run brings its own backend + database (steps below), so
     # it shares nothing and needs no queue — its group is unique per run. So
     # does a push since MEH-4467. Only schedule / dispatch runs still hit
-    # Railway staging and keep the one-at-a-time queue per shard.
+    # Railway staging and keep the one-at-a-time queue per shard; the fourth
+    # shares the first one's queue, so the limit of three stays.
     concurrency:
-      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-own-backend-{0}-{1}', github.run_id, matrix.shard) || format('e2e-staging-backend-{0}', matrix.shard) }}
+      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-own-backend-{0}-{1}', github.run_id, matrix.shard) || format('e2e-staging-backend-{0}', matrix.shard == 4 && 1 || matrix.shard) }}
       cancel-in-progress: false
       queue: max
 
@@ -699,7 +705,7 @@ jobs:
         # the route map the next PRs select from.
         run: |
           read -r -a SPEC_ARGS <<< "${E2E_SPECS:-}"
-          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || ((vars.CI_MODE == 'private' || github.event.repository.private) && 3 || 4) }}
         working-directory: frontend
         env:
           E2E_SPECS: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_specs || '' }}
@@ -1709,7 +1715,7 @@ jobs:
         id: coverage-floor
         working-directory: frontend
         env:
-          SHARD_TOTAL: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+          SHARD_TOTAL: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || ((vars.CI_MODE == 'private' || github.event.repository.private) && 3 || 4) }}
         run: |
           mkdir -p playwright-report merged-blobs
           PARTIAL=""
