@@ -4,10 +4,11 @@
  * SocialConsentCheckbox — the optional opt-in to a post about the business on
  * Mehamakor's own Instagram and Facebook (MEH-3326, parent MEH-3324).
  *
- * Used by:  register/producer (ConsentSubmit) and claim (ClaimClient).
+ * Used by:  register/producer (ConsentSubmit) and the owner link (owner-invite/, claim/).
  * Does NOT: own state, or gate a submit. It is never `required`: unticked is
  *           a valid answer, and the server stores consent only when ticked.
- * Copy:     approved by Sapir 15/11 (box) and 09/12 (helper line, photo rights).
+ * Copy:     approved by Sapir 01/01/2027, both lines (the helper carries the
+ *           photo rights).
  * Related:  the owner turns it off later from ContactChannelsCard (dashboard).
  *
  * @param {{ checked: boolean, onChange: (on: boolean) => void, testId?: string }} props

@@ -2,7 +2,7 @@
  * MEH-3326 — consent to a post about the business on Mehamakor's Instagram
  * and Facebook: the optional box (register, claim), the owner's switch
  * (dashboard) and the admin's WhatsApp switch. Copy is Sapir's approved text
- * (15/11 box, 09/12 helper line); the tests pin it.
+ * (01/01/2027, both lines); the tests pin it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -17,9 +17,9 @@ import AdminSocialConsentToggle from "@/components/admin/AdminSocialConsentToggl
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 
-const BOX = "אפשר לפרסם את בית העסק שלי באינסטגרם ובפייסבוק של מהמקור, עם תיוג שלי";
+const BOX = "אפשר לפרסם ולתייג את בית העסק שלי באינסטגרם ובפייסבוק של מהמקור";
 const HELPER =
-  "נשתמש בתמונות מהחנות שלכם רק כדי לפרסם את בית העסק שלכם. בסימון אתם מאשרים שהתמונות הן שלכם, או שמותר לכם לפרסם אותן. אפשר לבטל בכל רגע בעריכת החנות.";
+  "בסימון אתם מאשרים שמותר לפרסם את התמונות מהחנות, כדי שעוד לקוחות יכירו אתכם. אפשר לבטל בכל רגע.";
 const TOGGLE = "פרסום באינסטגרם של מהמקור";
 
 function wrap(ui) {

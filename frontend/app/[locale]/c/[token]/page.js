@@ -1,5 +1,5 @@
 // @ts-check
-import ClaimClient from "../../claim/ClaimClient";
+import OwnerLinkClient from "../../claim/OwnerLinkClient";
 import { claimMetadata } from "../../claim/claim-metadata";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -11,7 +11,7 @@ export const instant = false;
  * Route:    /c/<code>
  * Purpose:  The SHORT owner-claim link (MEH-3896): mehamakor.co.il/c/<12
  *           characters> instead of /claim/<JWT>. Same flow as claim/[token]:
- *           ClaimClient stashes the code in this tab and swaps the address to
+ *           OwnerLinkClient stashes the code in this tab and swaps the address to
  *           /claim at once, so login, register and analytics never carry it.
  * Does NOT: resolve the code — the backend does (services/share_links.py).
  *           /claim/<jwt> stays for the links sent before MEH-3896.
@@ -24,5 +24,5 @@ export async function generateMetadata({ params }) {
 
 export default async function ShortClaimPage({ params }) {
   const { token } = await params;
-  return <ClaimClient tokenFromPath={token} />;
+  return <OwnerLinkClient tokenFromPath={token} />;
 }

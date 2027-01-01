@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { LinkBreak, Storefront, WarningCircle } from "@phosphor-icons/react";
+import { Storefront, WarningCircle } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -25,6 +25,7 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
+import DeadOwnerLink from "./DeadOwnerLink";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH, ContactUs } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
@@ -35,8 +36,10 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   ClaimClient
- * Purpose:  The page a business owner opens from the claim link (MEH-2321
- *           chunk B): see the draft we prepared, sign in with her OWN account,
+ * Purpose:  The claim of a /v/ preview code, and the answers for a link the
+ *           joined page does not take (./OwnerLinkClient.jsx, MEH-4821: a page
+ *           that has an owner, a dead link, an account that may not claim).
+ *           Until MEH-4821 every /c/ link opened it (MEH-2321 chunk B): see the draft we prepared, sign in with her OWN account,
  *           tick the same declarations as registration, and take the page.
  * Touches:  POST /producer-claim/preview {token} · POST /producer-claim
  *           (backend/app/routers/producer_claim.py). sessionStorage via
@@ -122,7 +125,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-3122: the link the server refused. Kept in memory only (storage is
   // cleared as before), so the owner can ask for a new one for THAT business.
   const [deadToken, setDeadToken] = useState(null);
-  const [newLink, setNewLink] = useState("idle"); // idle | sending | sent | failed
 
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
@@ -271,45 +273,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-2567: the three dead-end states share StatusPage (line icon, no
   // card, centred) with the 404 and the email pages. Copy unchanged.
   if (view === VIEW.INVALID) {
-    const contact = { href: "/contact?topic=business", label: t("invalid.contact") };
-    // MEH-3122: only when there is a link to speak for (not on a bare /claim),
-    // and only until the request went out.
-    const canAsk = Boolean(deadToken) && newLink !== "sent";
-    const askForNewLink = async () => {
-      if (newLink === "sending") return;
-      setNewLink("sending");
-      try {
-        await api.post("/producer-claim/new-link-request", { token: deadToken });
-        setNewLink("sent");
-      } catch {
-        setNewLink("failed");
-      }
-    };
-    return (
-      <StatusPage
-        testid="claim-invalid"
-        icon={LinkBreak}
-        title={t("invalid.title")}
-        body={t("invalid.body")}
-        primary={
-          canAsk
-            ? { label: t("invalid.new_link"), onClick: askForNewLink, testid: "claim-new-link" }
-            : contact
-        }
-        secondary={canAsk ? contact : null}
-      >
-        {newLink === "sent" && (
-          <p className="mt-4 text-lg font-medium text-text" role="status" data-testid="claim-new-link-sent">
-            {t("invalid.new_link_sent")}
-          </p>
-        )}
-        {newLink === "failed" && (
-          <div className="mt-4">
-            <InlineMessage data-testid="claim-new-link-error">{tErr("generic")}</InlineMessage>
-          </div>
-        )}
-      </StatusPage>
-    );
+    return <DeadOwnerLink token={deadToken} testid="claim-invalid" />;
   }
 
   // One predicate for both the claimed view and the signed-in form below.

@@ -12,7 +12,7 @@ import { layoutSettled } from "./_layout-settled";
  *               consent) each open below the button after something the visitor
  *               waits for: the answer to «שליחת קוד אימות» (+114 px), the render
  *               after the sixth digit (+232 px), the refusal line (+36 px).
- * Touches:  GET /auth/owner-invite/{token}, POST /auth/owner-invite/email-code,
+ * Touches:  POST /auth/owner-invite/open, POST /auth/owner-invite/email-code,
  *           all route-mocked. The two answers that matter are HELD by the test
  *           and released after the page has been still for a while, which is
  *           what a slow backend does, deterministically.
@@ -64,7 +64,7 @@ test.describe("MEH-4624 — /owner-invite: the steps below the button", () => {
     // Long enough that the content passes the screen: while main is held at
     // one screen's height (layout.js, min-h-svh) nothing below it moves.
     const longLine = "עסק בדיקה אוטומטי ".repeat(40);
-    await page.route(`**/api/auth/owner-invite/${TOKEN}`, (route: Route) =>
+    await page.route("**/api/auth/owner-invite/open", (route: Route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -72,6 +72,7 @@ test.describe("MEH-4624 — /owner-invite: the steps below the button", () => {
           producer_name: "מחלבת הבדיקה",
           email: null,
           will_publish: true,
+          state: "hidden",
           requires_farmer_declaration: false,
           preview: { name: "מחלבת הבדיקה", city: "תל אביב", short_description: longLine, image: null },
         }),

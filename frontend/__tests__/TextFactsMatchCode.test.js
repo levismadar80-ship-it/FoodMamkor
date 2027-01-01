@@ -46,7 +46,7 @@ const ROWS = [
   ["no_show_block_at", words(TWICE, server.no_show_block_at), NO_SHOW],
   ["no_show_window_days", days(server.no_show_window_days), NO_SHOW],
   ["review_link_days", days(server.review_link_days), ["admin.producers.review_link.intro", "guides.asking_for_reviews.body.s4"]],
-  ["claim_link_days", days(server.claim_link_days), ["claim.invalid.body", "admin.help.topics.draft_invite.steps.3"]],
+  ["claim_link_days", days(server.claim_link_days), ["admin.help.topics.draft_invite.steps.3"]],
   ["draft_preview_link_days", days(server.draft_preview_link_days), ["admin.producers.draft_preview.intro"]],
   ["new_rescue_alert_every_days", words(EVERY, server.new_rescue_alert_every_days), ["rescue_guide.customer_after"]],
   ["order_no_show_limit", words(TWICE, server.order_no_show_limit), ["dashboard.producer.orders.actions.no_show_lead"]],

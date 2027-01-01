@@ -12769,7 +12769,6 @@
     "explainer_live": "The shop is already live. Once it is yours, you can update it from the dashboard.",
     "invalid": {
       "title": "This link is no longer active",
-      "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
       "contact": "Contact us",
       "new_link": "Send me a new link",
       "new_link_sent": "We got your request. If we recognize the link, a new one will reach you."
@@ -12781,7 +12780,7 @@
       "contact": "Contact us"
     },
     "logged_out": {
-      "body": "To take this shop you need your own account. We never create a password for you.",
+      "body": "Open an account, and the shop is yours.",
       "email_signup": "Sign up with email",
       "have_account": "Already have an account?",
       "login": "Sign in",
@@ -14092,9 +14091,9 @@
     "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see its tools."
   },
   "owner_invite": {
-    "loading": "Loading the invite…",
     "title": "The shop for {business} is ready",
     "subtitle": "This is how customers will see it.",
+    "subtitle_live": "This is how customers see it.",
     "preview_note": "Something not right? Fix it in the dashboard after you approve.",
     "email_label": "Email",
     "email_required": "An email address is required.",
@@ -14104,7 +14103,6 @@
     "code_label": "Verification code",
     "password_label": "New password",
     "password_placeholder": "New password",
-    "submit": "Approve and go to the dashboard",
     "submit_publish": "Approve and publish the shop",
     "submitting": "Signing in…",
     "submit_error": "We could not complete the sign-up. Try again.",
@@ -14115,11 +14113,6 @@
       "login_link": "Sign in",
       "resend": "Send a new code",
       "sign_out": "Not the right account? Sign out"
-    },
-    "invalid": {
-      "title": "This link is no longer active",
-      "body": "Write to us and we'll send you a new one.",
-      "contact": "Contact us"
     }
   },
   "hub_alert_hint": {
@@ -15731,8 +15724,8 @@
     }
   },
   "social_consent": {
-    "checkbox": "Mehamakor may post about my business on its Instagram and Facebook, tagging me",
-    "helper": "We use photos from your shop only to promote your business. By ticking you confirm the photos are yours or that you may publish them. You can cancel any time in your shop settings.",
+    "checkbox": "Mehamakor may post about my business and tag it on its Instagram and Facebook",
+    "helper": "By ticking you confirm that the photos from your shop may be published, so more customers get to know you. You can cancel any time.",
     "toggle": "Post on Mehamakor's Instagram"
   },
   "option_groups": {

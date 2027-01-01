@@ -26,7 +26,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: null, loading: false, refreshUser: vi.fn() }),
 }));
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/lib/api", async () => (await import("./helpers/owner-link-api")).ownerLinkApi());
 vi.mock("@/components/GoogleAuthButton", () => ({
   default: () => <button type="button" data-testid="google-button" />,
 }));
@@ -63,23 +63,23 @@ describe("owner invite — token handling", () => {
     wrap(<OwnerInviteClient tokenFromPath={TOKEN} />);
     expect(window.sessionStorage.getItem(KEY)).toBe(TOKEN);
     expect(replace).toHaveBeenCalledWith("/owner-invite");
-    expect(api.get).not.toHaveBeenCalled();
+    expect(api.open).not.toHaveBeenCalled();
     expect(screen.queryByTestId("owner-invite-invalid")).toBeNull();
   });
 
   it("with nothing stored shows the dead-link view, without calling the server", () => {
     wrap(<OwnerInviteClient />);
     expect(screen.getByTestId("owner-invite-invalid")).toBeInTheDocument();
-    expect(api.get).not.toHaveBeenCalled();
+    expect(api.open).not.toHaveBeenCalled();
   });
 
   it("reads the stored token and loads the invite once", async () => {
     window.sessionStorage.setItem(KEY, TOKEN);
-    api.get.mockResolvedValue({ data: INVITE });
+    api.open.mockResolvedValue({ data: INVITE });
     wrap(<OwnerInviteClient />);
     expect(await screen.findByTestId("owner-invite-ready")).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledTimes(1);
-    expect(api.get).toHaveBeenCalledWith(`/auth/owner-invite/${TOKEN}`);
+    expect(api.open).toHaveBeenCalledTimes(1);
+    expect(api.open).toHaveBeenCalledWith({ token: TOKEN });
   });
 
   it("a tab that refuses storage keeps the path's token in memory and still loads", async () => {
@@ -87,11 +87,11 @@ describe("owner invite — token handling", () => {
       throw new Error("QuotaExceededError");
     });
     try {
-      api.get.mockResolvedValue({ data: INVITE });
+      api.open.mockResolvedValue({ data: INVITE });
       wrap(<OwnerInviteClient tokenFromPath={TOKEN} />);
       expect(await screen.findByTestId("owner-invite-ready")).toBeInTheDocument();
       expect(replace).not.toHaveBeenCalled();
-      expect(api.get).toHaveBeenCalledTimes(1);
+      expect(api.open).toHaveBeenCalledTimes(1);
     } finally {
       setItem.mockRestore();
     }
@@ -99,19 +99,19 @@ describe("owner invite — token handling", () => {
 
   it("a dead link (404) drops the stored token and stays on the dead-link view", async () => {
     window.sessionStorage.setItem(KEY, TOKEN);
-    api.get.mockRejectedValue(httpError(404));
+    api.open.mockRejectedValue(httpError(404));
     wrap(<OwnerInviteClient />);
     expect(await screen.findByTestId("owner-invite-invalid")).toBeInTheDocument();
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.open).toHaveBeenCalledTimes(1);
   });
 
   it("a server fault offers a retry, and the retry loads the invite", async () => {
     window.sessionStorage.setItem(KEY, TOKEN);
-    api.get.mockRejectedValueOnce(httpError(500)).mockResolvedValueOnce({ data: INVITE });
+    api.open.mockRejectedValueOnce(httpError(500)).mockResolvedValueOnce({ data: INVITE });
     wrap(<OwnerInviteClient />);
     fireEvent.click(await screen.findByTestId("owner-invite-retry"));
     expect(await screen.findByTestId("owner-invite-ready")).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.open).toHaveBeenCalledTimes(2);
   });
 });

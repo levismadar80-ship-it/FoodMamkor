@@ -12,6 +12,7 @@
  * Touches:  window.sessionStorage only.
  * Does NOT: validate the token — the server does (POST /producer-claim/preview).
  * Related:  app/[locale]/claim/ClaimClient.jsx ·
+ *           app/[locale]/claim/OwnerLinkClient.jsx ·
  *           app/[locale]/owner-invite/OwnerInviteClient.jsx ·
  *           sentry.*.config.js · components/SpeedInsightsRedacted.jsx ·
  *           backend producer_claim.py · backend producer_owner_invite.py.
@@ -233,6 +234,15 @@ export function stashOwnerInviteCodeSent(token, email) {
     );
   } catch {
     // Storage unavailable: a reload will ask her to send a code again.
+  }
+}
+
+/** The claim link (/c/, /claim) uses the note too, without the invite's key. */
+export function clearOwnerInviteCodeSent() {
+  try {
+    window.sessionStorage.removeItem(OWNER_INVITE_CODE_SENT_KEY);
+  } catch {
+    // Storage unavailable: nothing was stored.
   }
 }
 

@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { LinkBreak, WarningCircle } from "@phosphor-icons/react";
+import { WarningCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -33,6 +33,7 @@ import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
+import DeadOwnerLink from "../claim/DeadOwnerLink";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
@@ -42,13 +43,14 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   OwnerInviteClient
- * Purpose:  What a business owner opens from the invite link (MEH-2974): she
+ * Purpose:  What a business owner opens from the link we send, of either kind
+ *           (/owner-invite/, and since MEH-4821 /c/ through ../claim/OwnerLinkClient): she
  *           SEES the page we built for her, proves an address with a 6-digit
  *           code, chooses a password, accepts the terms and signs the
  *           licensing declaration. If the page was still hidden, her approval
  *           is what puts it in front of anyone. She then lands in her
  *           dashboard, signed in.
- * Touches:  GET /auth/owner-invite/{token} · POST /auth/owner-invite/email-code
+ * Touches:  POST /auth/owner-invite/open · POST /auth/owner-invite/email-code
  *           · POST /auth/owner-invite/accept
  *           (backend/app/routers/producer_owner_invite.py). sessionStorage via
  *           lib/claim-token.js.
@@ -97,9 +99,33 @@ const isSessionUnknown = (user, unreachable) => !user && unreachable;
 const isWaiting = (view, authLoading) =>
   view === VIEW.LOADING || (view === VIEW.READY && authLoading);
 
-export default function OwnerInviteClient({ tokenFromPath = null }) {
+// Where an invite link keeps its token, and the address that replaces it.
+const INVITE_LINK = Object.freeze({
+  address: "/owner-invite",
+  read: readOwnerInviteToken,
+  stash: stashOwnerInviteToken,
+  clear: clearOwnerInviteToken,
+});
+
+/** An account the server refuses. /claim explains both cases; on an invite the
+ * server's own reason is shown (OwnerInviteExistingAccount). @param {any} user */
+const mayNotTake = (user) =>
+  Boolean(user && (user.role === "admin" || user.producer_id || user.is_producer));
+
+/**
+ * `link` and `otherwise` are the claim link's (../claim/OwnerLinkClient.jsx):
+ * its storage and address, and what to show for a link this page does not take.
+ * @param {{
+ *   tokenFromPath?: string | null,
+ *   link?: typeof INVITE_LINK,
+ *   otherwise?: import("react").ReactNode,
+ * }} props
+ */
+export default function OwnerInviteClient({ tokenFromPath = null, link = INVITE_LINK, otherwise = null }) {
   const t = useTranslations("owner_invite");
   const tClaim = useTranslations("claim");
+  // `otherwise` is a new element on every render; only its presence counts.
+  const hasOtherwise = Boolean(otherwise);
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
   const tMissing = useTranslations("forms.missing");
@@ -125,7 +151,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   // MEH-4467: the token is read where it lives, not copied into state by an
   // effect. The tab's stored token: null when there is none, undefined on the
   // server and while hydrating (not read yet).
-  const storedToken = useStoredValue(readOwnerInviteToken, undefined);
+  const storedToken = useStoredValue(link.read, undefined);
   // This tab refused to store the path's token (see the effect below).
   const [stashRefused, setStashRefused] = useState(false);
   let liveToken = null;
@@ -166,8 +192,8 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   // Move the token out of the address bar before anything else happens.
   useEffect(() => {
     if (tokenFromPath) {
-      if (stashOwnerInviteToken(tokenFromPath)) {
-        routerRef.current.replace("/owner-invite");
+      if (link.stash(tokenFromPath)) {
+        routerRef.current.replace(link.address);
         return;
       }
       // Storage refused (some private modes): keep it in memory for this
@@ -177,7 +203,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the outcome of this effect's own write to sessionStorage; nothing in render can know it before the write
       setStashRefused(true);
     }
-  }, [tokenFromPath]);
+  }, [tokenFromPath, link]);
 
   const readKey = token ? `${attempt}|${token}` : null;
   useEffect(() => {
@@ -185,7 +211,8 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
     let cancelled = false;
     const settle = (next) => setLoaded({ key: readKey, view: next });
     api
-      .get(`/auth/owner-invite/${encodeURIComponent(token)}`)
+      // In the body, not the address: a /c/ code is the whole credential.
+      .post("/auth/owner-invite/open", { token })
       .then((response) => {
         if (cancelled) return;
         // Rule 19: a malformed payload is not an invite to accept.
@@ -215,7 +242,8 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         // replaced, cancelled, never existed — so there is one view for it.
         // Anything else is a fault on our side and keeps its own retry.
         if (error?.response?.status === 404) {
-          clearOwnerInviteToken();
+          // `otherwise` reads the same stored link and clears it itself.
+          if (!hasOtherwise) link.clear();
           settle(VIEW.INVALID);
         } else {
           settle(VIEW.LOAD_ERROR);
@@ -224,7 +252,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
     return () => {
       cancelled = true;
     };
-  }, [readKey, token]);
+  }, [readKey, token, link, hasOtherwise]);
 
   let view = VIEW.LOADING;
   if (forcedView) view = forcedView;
@@ -238,7 +266,6 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   // Two different promises, so two different strings: a hidden page goes live
   // when she presses the button, an already-live one does not. Both strings
   // are approved copy (<hebrew_copy> v3).
-  const state = invite?.preview?.phone_hint; // PROTOTYPE: "draft" | "live"
   const submitLabel = invite?.will_publish ? t("submit_publish") : tClaim("eligible.submit");
   const codeIsLive = Boolean(codeSentTo) && codeSentTo === trimmedEmail.toLowerCase();
   // MEH-3662: the rest of the form waits for a full code. Not a check that
@@ -250,6 +277,20 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   const askFor = (id, line) => {
     setValidation(line);
     document.getElementById(id)?.focus();
+  };
+
+  const linkDied = () => {
+    if (!hasOtherwise) link.clear();
+    setView(VIEW.INVALID);
+  };
+
+  // Hold the loading view until the dashboard opens: refreshUser returns her as
+  // an owner, and any intermediate view would flash in between. Written as this
+  // read's outcome, not a forced view: a page kept alive and shown again
+  // re-reads, and that answer must replace the loader.
+  const accepted = () => {
+    setLoaded({ key: readKey, view: VIEW.LOADING });
+    link.clear();
   };
 
   const sendCode = async () => {
@@ -272,11 +313,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       stashOwnerInviteCodeSent(token, trimmedEmail);
       setCode("");
     } catch (error) {
-      if (error?.response?.status === 404) {
-        clearOwnerInviteToken();
-        setView(VIEW.INVALID);
-        return;
-      }
+      if (error?.response?.status === 404) return linkDied();
       setSubmitError(formErrorMessage(error, tErr, tErr("generic")));
     } finally {
       setSendingCode(false);
@@ -308,13 +345,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         terms_accepted: consented,
         // MEH-3137: and on its own, so the server records it apart.
         ...(farmerRequired && { farmer_declaration_accepted: farmerConfirmed }),
+        social_consent: socialConsent,
       });
-      // Hold the loading view until the dashboard opens: refreshUser returns
-      // her as an owner, and any intermediate view would flash in between.
-      // Written as this read's outcome, not a forced view: a page kept alive
-      // and shown again re-reads, and that answer must replace the loader.
-      setLoaded({ key: readKey, view: VIEW.LOADING });
-      clearOwnerInviteToken();
+      accepted();
       // The accept answers with her access token. Without storing it she is
       // not signed in: refreshUser returns early on an empty token and the
       // dashboard guard sends her to /login — or, in a browser where another
@@ -329,9 +362,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       if (status === 404) {
         // The link died between load and submit (a resend, a cancel, or the
         // expiry passing while the form was open).
-        clearOwnerInviteToken();
-        setView(VIEW.INVALID);
-        return;
+        return linkDied();
       }
       if (status === 422 && detail && typeof detail === "object" && Array.isArray(detail.failures)) {
         // The server-only half of the password policy (deny-list, HIBP) — the
@@ -347,25 +378,19 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   // MEH-3256 (D8): wait for the session before choosing a form, or a
   // signed-in owner sees the new-account form flash first.
+  const refused = view === VIEW.INVALID || (view === VIEW.READY && !authLoading && mayNotTake(user));
+  if (refused && otherwise) return otherwise;
+
   if (isWaiting(view, authLoading)) {
     return (
       <Shell>
-        <BrandLoader label={t("loading")} testId="owner-invite-loading" className="min-h-0 py-8" />
+        <BrandLoader label={tClaim("loading")} testId="owner-invite-loading" className="min-h-0 py-8" />
       </Shell>
     );
   }
 
   if (view === VIEW.INVALID) {
-    return (
-      // The same title as every other link that stopped working.
-      <StatusPage
-        testid="owner-invite-invalid"
-        icon={LinkBreak}
-        title={t("invalid.title")}
-        primary={{ label: tClaim("invalid.new_link"), onClick: () => {} }}
-        secondary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
-      />
-    );
+    return <DeadOwnerLink token={token} testid="owner-invite-invalid" />;
   }
 
   if (view === VIEW.LOAD_ERROR) {
@@ -403,20 +428,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
             })
       }
     >
-      <p className="text-sm font-medium text-primary mb-2" data-testid="owner-invite-kicker">{tClaim("kicker")}</p>
-      <PageTitle kind="page" data-testid="owner-invite-title">
-        {t("title", { business: invite.producer_name })}
-      </PageTitle>
-      <p className="text-fg-muted mt-2 mb-6" data-testid="owner-invite-subtitle">
-        {state === "live" ? "ככה היא נראית ללקוחות." : t("subtitle")}
-      </p>
-
-      {invite.preview && <Preview preview={invite.preview} />}
-      {invite.preview && (
-        <p className="text-sm text-fg-muted mb-6" data-testid="owner-invite-preview-note">
-          {invite.will_publish ? t("preview_note") : tClaim(state === "draft" ? "explainer" : "explainer_live")}
-        </p>
-      )}
+      <Intro invite={invite} />
 
       {user ? (
         // MEH-3256 (D8): a signed-in account accepts as itself. The server
@@ -425,7 +437,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
           token={token}
           invite={invite}
           accountEmail={user.email || ""}
-          onInvalid={() => setView(VIEW.INVALID)}
+          submitLabel={submitLabel}
+          onInvalid={linkDied}
+          onAccepted={accepted}
           googleCredential={googleCredential}
           onGoogleExpired={() => setGoogleCredential(null)}
         />
@@ -563,15 +577,46 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   );
 }
 
+// What the line under the preview says, by what accepting does to the page.
+const NOTE_BY_STATE = Object.freeze({
+  draft: { from: "claim", key: "explainer" },
+  hidden: { from: "owner_invite", key: "preview_note" },
+  live: { from: "claim", key: "explainer_live" },
+});
+
+/** The top of the page: who is writing, what is ready, and what it looks like.
+ * @param {{ invite: any }} props */
+function Intro({ invite }) {
+  const t = useTranslations();
+  const note = NOTE_BY_STATE[invite.state];
+  return (
+    <>
+      <p className="text-sm font-medium text-primary mb-2" data-testid="owner-invite-kicker">
+        {t("claim.kicker")}
+      </p>
+      <PageTitle kind="page" data-testid="owner-invite-title">
+        {t("owner_invite.title", { business: invite.producer_name })}
+      </PageTitle>
+      <p className="text-fg-muted mt-2 mb-6" data-testid="owner-invite-subtitle">
+        {t(invite.state === "live" ? "owner_invite.subtitle_live" : "owner_invite.subtitle")}
+      </p>
+
+      {invite.preview && <Preview preview={invite.preview} />}
+      {invite.preview && (
+        <p className="text-sm text-fg-muted mb-6" data-testid="owner-invite-preview-note">
+          {t(`${note.from}.${note.key}`)}
+        </p>
+      )}
+    </>
+  );
+}
+
 /**
  * The preview, so she approves something she has SEEN.
  *
- * A near-twin of `ClaimClient`\'s `Preview` and deliberately not shared: that
- * one carries a kicker («הכנו לכם חנות אונליין במהמקור») because the claim page has no
- * heading of its own, while this page already says what the business is in its
- * `h1`. Extracting one component would mean a prop that exists to be absent
- * here. The parts worth sharing — the Cloudinary host guard and the ratio —
- * come from `lib/cloudinary.js`, which both use.
+ * A near-twin of `ClaimClient`'s `Preview`, not shared: there the business name
+ * is the page's heading, here the `h1` already says it. The parts worth sharing,
+ * the Cloudinary host guard and the ratio, come from `lib/cloudinary.js`.
  */
 function Preview({ preview }) {
   const cityLabel = useCityLabel();

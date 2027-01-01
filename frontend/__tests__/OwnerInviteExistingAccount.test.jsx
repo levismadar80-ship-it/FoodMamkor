@@ -38,9 +38,7 @@ vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authUser, loading: authLoading, refreshUser, logout }),
 }));
 
-vi.mock("@/lib/api", () => ({
-  default: { get: vi.fn(), post: vi.fn() },
-}));
+vi.mock("@/lib/api", async () => (await import("./helpers/owner-link-api")).ownerLinkApi());
 
 vi.mock("@/components/PasswordInput", () => ({
   default: ({ value, onChange }) => <input data-testid="pw" value={value} onChange={onChange} />,
@@ -72,7 +70,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   window.sessionStorage.setItem("mehamakor.ownerInviteToken", TOKEN);
-  api.get.mockResolvedValue({ data: INVITE });
+  api.open.mockResolvedValue({ data: INVITE });
   api.post.mockImplementation((url) =>
     url === "/auth/owner-invite/accept-existing"
       ? Promise.resolve({ data: { access_token: "owner-session", token_type: "bearer" } })
@@ -121,6 +119,7 @@ describe("owner invite — signed in", () => {
       code: "123456",
       terms_accepted: true,
       declaration_accepted: true,
+      social_consent: false,
     });
     expect(tokenSeenByRefresh).toBe("owner-session");
     expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
@@ -172,7 +171,7 @@ describe("owner invite — signed in, more cases", () => {
 
   it("sends the grower line when the page needs it", async () => {
     authUser = CONSUMER;
-    api.get.mockResolvedValue({ data: { ...INVITE, requires_farmer_declaration: true } });
+    api.open.mockResolvedValue({ data: { ...INVITE, requires_farmer_declaration: true } });
     wrap(<OwnerInviteClient />);
     fireEvent.click(await screen.findByTestId("owner-invite-farmer"));
     await acceptAsSignedIn();

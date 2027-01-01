@@ -52,7 +52,7 @@ describe("one contact form — link targets", () => {
     ["app/[locale]/about/badges/BadgesExplainer.jsx", '"self-declared": "/contact?topic=correction"'],
     // MEH-3122: the dead-link screen builds this action once and shows it as
     // primary or secondary; the target is the same.
-    ["app/[locale]/claim/ClaimClient.jsx", 'const contact = { href: "/contact?topic=business", label: t("invalid.contact") };'],
+    ["app/[locale]/claim/DeadOwnerLink.jsx", 'const contact = { href: "/contact?topic=business", label: t("invalid.contact") };'],
     ["app/[locale]/claim/ClaimClient.jsx", '{ href: "/contact?topic=business", label: t("claimed.contact") }'],
     ["app/[locale]/about/for-businesses/guides/page.js", '<Link href="/contact?topic=business"'],
     ["app/[locale]/error.js", 'href="/contact"'],

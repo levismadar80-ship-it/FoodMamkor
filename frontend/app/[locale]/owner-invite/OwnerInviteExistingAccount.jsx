@@ -7,10 +7,10 @@ import { Link, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formErrorMessage } from "@/lib/errors";
-import { clearOwnerInviteToken } from "@/lib/claim-token";
 import Button from "@/components/ui/Button";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
 
@@ -39,9 +39,11 @@ import Pressable from "@/components/ui/Pressable";
 /**
  * @param {{
  *   token: string,
- *   invite: { requires_farmer_declaration?: boolean, will_publish?: boolean },
+ *   invite: { requires_farmer_declaration?: boolean },
+ *   submitLabel: string,
  *   accountEmail: string,
  *   onInvalid: () => void,
+ *   onAccepted: () => void,
  *   googleCredential?: string|null,
  *   onGoogleExpired?: () => void,
  * }} props
@@ -49,8 +51,10 @@ import Pressable from "@/components/ui/Pressable";
 export default function OwnerInviteExistingAccount({
   token,
   invite,
+  submitLabel,
   accountEmail,
   onInvalid,
+  onAccepted,
   googleCredential = null,
   onGoogleExpired,
 }) {
@@ -66,6 +70,7 @@ export default function OwnerInviteExistingAccount({
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
   const [farmer, setFarmer] = useState(false);
+  const [socialConsent, setSocialConsent] = useState(false);
   const [message, setMessage] = useState(/** @type {string|null} */ (null));
   const [submitting, setSubmitting] = useState(false);
 
@@ -79,13 +84,11 @@ export default function OwnerInviteExistingAccount({
   // plain-text twin of <bdi>) keeps it from trading places with the words
   // around it.
   const isolated = `\u2068${accountEmail}\u2069`;
-  const submitLabel = t(invite?.will_publish ? "submit_publish" : "submit");
 
   /** @param {any} error @param {string} fallback */
   const fail = (error, fallback) => {
     // One 404 for every dead link, as on the new-account form.
     if (error?.response?.status === 404) {
-      clearOwnerInviteToken();
       onInvalid();
       return;
     }
@@ -127,8 +130,9 @@ export default function OwnerInviteExistingAccount({
         terms_accepted: consented,
         declaration_accepted: consented && (!farmerRequired || farmer),
         ...(farmerRequired && { farmer_declaration_accepted: farmer }),
+        social_consent: socialConsent,
       });
-      clearOwnerInviteToken();
+      onAccepted();
       // The accept retires every older session of this account (its
       // token_version is bumped), so the session it answers with is the only
       // one that still works. Store it before the refresh, as the new-account
@@ -219,6 +223,11 @@ export default function OwnerInviteExistingAccount({
         farmerRequired={farmerRequired}
         farmer={farmer}
         onFarmer={setFarmer}
+      />
+      <SocialConsentCheckbox
+        checked={socialConsent}
+        onChange={setSocialConsent}
+        testId="owner-invite-existing-social-consent"
       />
 
       {message && (

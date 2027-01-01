@@ -106,9 +106,9 @@ test.describe("outreach links: preview and claim (MEH-4130)", () => {
 
   test("valid claim link: the business sees its name and the sign-up action", async ({ page }) => {
     await page.goto(`/he${claimPath}`);
-    await expect(page.getByTestId("claim-ready")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByTestId("claim-name")).toContainText(TAG);
-    await expectSeen(page.getByTestId("claim-email-signup"), "the claim sign-up button");
+    await expect(page.getByTestId("owner-invite-ready")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("owner-invite-title")).toContainText(TAG);
+    await expectSeen(page.getByTestId("owner-invite-send-code"), "the button that sends the code");
   });
 
   test("unknown preview and claim codes show the invalid state", async ({ page }) => {

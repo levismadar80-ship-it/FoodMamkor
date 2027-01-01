@@ -75,7 +75,7 @@ const PAGES = [
     OwnerInviteClient,
     () => {
       stashOwnerInviteToken(TOKEN);
-      api.get.mockResolvedValue({
+      api.post.mockResolvedValue({
         data: { producer_name: "מאפיית הגליל", email: null, will_publish: false, requires_farmer_declaration: false, preview: null },
       });
     },
