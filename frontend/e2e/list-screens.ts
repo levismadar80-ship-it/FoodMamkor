@@ -25,6 +25,8 @@ export type ListScreen = {
   quiet?: string;
   /** Only in a run that opens EXAMPLE_PAGES (axe-routes.ts): the surprise bags are off in the others. */
   example?: true;
+  /** The server paints its own rows first (lib/server-first-json.js), and the check's rows replace them. */
+  serverFirst?: true;
   /** A public page that is there only with the same switch, when the screen itself never answers 404. */
   flag?: string;
   /** The path under /api of the read that brings the rows; «*» stands for an id. */
@@ -56,7 +58,7 @@ export type ListScreen = {
   given?: { feed: string; change: Record<string, unknown> };
   /** Only the read with these parameters is answered. */
   query?: Record<string, string>;
-  /** For a list the seed leaves empty: what to change in the row contract-row.ts makes. */
+  /** What to change in the row, the server's own or the one contract-row.ts makes, so that the screen draws it. */
   sample?: Record<string, unknown>;
   /** Other fields that keep two copies of one row from being the same row. */
   own?: Record<string, (n: number) => unknown>;
@@ -64,6 +66,8 @@ export type ListScreen = {
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 /** The seed's orders were added by the business, so no buyer has one. */
+/** An ended group buy is in the owner's closed «ended» section, so a run whose newest one has ended showed no row (staging, 1/1/2027). */
+const OPEN_GROUP_BUY = { status: "open", deadline: inHours(48) };
 const BUYER_ORDER = { status: "confirmed", slot_start: inHours(24), slot_end: inHours(26) };
 
 const LINES = SHARED.order_max_lines;
@@ -96,11 +100,11 @@ export const LIST_SCREENS: ListScreen[] = [
   // A town in the address: without one these lists come drawn by the server, where a test can't change the rows.
   { role: "guest", route: "/events?city=חיפה", feed: "/events", name: "title" },
   { role: "guest", route: "/experiences?city=חיפה", feed: "/experiences", name: "title" },
-  { role: "guest", route: "/group-buys?city=חיפה", feed: "/group-buys", name: "title" },
-  { role: "guest", example: true, route: "/rescue", feed: "/rescue/offers", name: "producer.name" },
+  { role: "guest", route: "/group-buys?city=חיפה", feed: "/group-buys", name: "title", serverFirst: true },
+  { role: "guest", example: true, route: "/rescue", feed: "/rescue/offers", name: "producer.name", serverFirst: true },
   { role: "producer", route: "/producer/dashboard/events", feed: "/events/mine", name: "title" },
   { role: "producer", route: "/producer/dashboard/experiences", feed: "/experiences/mine", name: "title" },
-  { role: "producer", route: "/producer/dashboard/group-buys", feed: "/producers/me/group-buys", name: "title" },
+  { role: "producer", route: "/producer/dashboard/group-buys", feed: "/producers/me/group-buys", name: "title", sample: OPEN_GROUP_BUY },
   { role: "producer", route: "/producer/dashboard/recipes", feed: "/producers/me/recipes", name: "title" },
   { role: "producer", route: "/producer/dashboard/reviews", feed: "/reviews", name: "user_name" },
   { role: "producer", route: "/producer/dashboard/edit?group=products#products", feed: "/producers/me/products", name: "name" },

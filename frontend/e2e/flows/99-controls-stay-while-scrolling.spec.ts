@@ -182,26 +182,33 @@ const bag = (n: number) => ({
 });
 
 const KINDS = ["bread", "dairy", "veg", "prepared"];
-for (const width of WIDTHS) {
-  test(`/rescue at ${width}: the city, the kinds of bag and «מיון» stay on screen, and the city is a button`, EXAMPLE, async ({ page, request }) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which this row cannot move; the nightly @example run has it on
-    test.skip(!(await buildHasFlagOn(request, "/rescue")), "surprise bags are off in this build");
-    await page.setViewportSize({ width, height: 700 });
-    await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (route) =>
-      route.fulfill({ json: Array.from({ length: 14 }, (_, i) => bag(i + 1)) }));
-    await page.goto("/rescue");
-    await expect(page.getByTestId("rescue-bag-row")).toHaveCount(14);
-    const bar = page.getByTestId("rescue-controls");
-    // The city is in the header's bar. «מיון» is on the page from lg, and below it inside the bar's «סינון».
-    // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter
-    const city = width < 768 ? "header-discovery-location" : "header-bar-location";
-    // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter
-    const sort = width < 768 ? "header-discovery-filters" : width < 1024 ? "header-filters-button" : "rescue-list-sort";
-    await hydrated(page.getByTestId(city).locator("visible=true").first(), "/rescue city button");
-    // A field to type a city in, under the header's search, read as two searches.
-    await expect(page.locator("main").locator("input:visible, [role=combobox]:not(select):visible")).toHaveCount(0);
-    await scrollPage(page, 700);
-    for (const id of [city, sort]) await expect(page.getByTestId(id).locator("visible=true").first()).toBeInViewport({ ratio: 1 });
-    await expect(bar.getByTestId("rescue-types").getByRole("button").first()).toBeInViewport({ ratio: 1 });
-  });
-}
+
+test.describe("the surprise bags", () => {
+  // The server paints its own two bags, of one kind, and the test's 14 of four kinds replace them:
+  // the row of kinds comes in over the list. With the server's own answer nothing moves.
+  test.use({ loadGuard: "errors" });
+
+  for (const width of WIDTHS) {
+    test(`/rescue at ${width}: the city, the kinds of bag and «מיון» stay on screen, and the city is a button`, EXAMPLE, async ({ page, request }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which this row cannot move; the nightly @example run has it on
+      test.skip(!(await buildHasFlagOn(request, "/rescue")), "surprise bags are off in this build");
+      await page.setViewportSize({ width, height: 700 });
+      await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (route) =>
+        route.fulfill({ json: Array.from({ length: 14 }, (_, i) => bag(i + 1)) }));
+      await page.goto("/rescue");
+      await expect(page.getByTestId("rescue-bag-row")).toHaveCount(14);
+      const bar = page.getByTestId("rescue-controls");
+      // The city is in the header's bar. «מיון» is on the page from lg, and below it inside the bar's «סינון».
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter
+      const city = width < 768 ? "header-discovery-location" : "header-bar-location";
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter
+      const sort = width < 768 ? "header-discovery-filters" : width < 1024 ? "header-filters-button" : "rescue-list-sort";
+      await hydrated(page.getByTestId(city).locator("visible=true").first(), "/rescue city button");
+      // A field to type a city in, under the header's search, read as two searches.
+      await expect(page.locator("main").locator("input:visible, [role=combobox]:not(select):visible")).toHaveCount(0);
+      await scrollPage(page, 700);
+      for (const id of [city, sort]) await expect(page.getByTestId(id).locator("visible=true").first()).toBeInViewport({ ratio: 1 });
+      await expect(bar.getByTestId("rescue-types").getByRole("button").first()).toBeInViewport({ ratio: 1 });
+    });
+  }
+});

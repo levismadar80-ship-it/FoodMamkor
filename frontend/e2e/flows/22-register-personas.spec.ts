@@ -4,6 +4,7 @@ import { pickCity } from "./_pick-city";
 import { authedContext } from "../auth-fixture";
 import { LOCAL_BACKEND, NO_LOCAL_BACKEND } from "./_delivery-days-shared";
 import { checkSettled } from "./_check-settled";
+import { postLogin } from "./_list-read";
 
 /**
  * Spec:     22-register-personas
@@ -129,9 +130,7 @@ test.describe("P1 — wizard → draft → login → dashboard (MEH-1274)", () =
       // ── 3) She signs in with what she just chose, and lands on a draft:
       //       her business, with the list of what is still missing. ──
       // Not a fixture: this account did not exist a few lines ago (MEH-1858).
-      const loginRes = await page.request.post("/api/auth/login", {
-        data: { email, password },
-      });
+      const loginRes = await postLogin(page.request, { email, password });
       expect(loginRes.ok(), `producer login failed (${loginRes.status()})`).toBeTruthy();
       const token = (await loginRes.json()).access_token as string;
       await page.goto("/");

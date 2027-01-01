@@ -230,6 +230,9 @@ test.describe("a list with nothing, one and many (MEH-4467)", () => {
   for (const screen of LIST_SCREENS.filter((s) => !s.owner)) {
     test.describe(screen.role, () => {
       if (screen.role !== "guest") test.use({ storageState: sessionOf(screen.role) });
+      // Another number of rows than the server painted moves the page, and the check makes that
+      // swap: with the server's own answer the same page moves by 0. Spec 12 opens it so, guarded.
+      if (screen.serverFirst) test.use({ loadGuard: "errors" });
 
       test(`${screen.role} ${screen.route}, ${screen.feed}${screen.key ? ` ${screen.key}` : ""}`, screen.example ? EXAMPLE : {}, async ({ page, request }) => {
         const why = await whyNotHere(screen, request);

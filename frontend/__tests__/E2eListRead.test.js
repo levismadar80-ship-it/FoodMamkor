@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // MEH-4467 — a test's own read of the business list waits out the runner's
@@ -6,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const info = { timeout: 45_000, annotations: [], setTimeout: vi.fn((ms) => void (info.timeout = ms)) };
 vi.mock("@playwright/test", () => ({ test: { info: () => info } }));
 
-const { readList, waitOutRefusals } = await import("../e2e/flows/_list-read");
+const { postLogin, readList, waitOutRefusals } = await import("../e2e/flows/_list-read");
 
 const res = (status, headers = {}) => ({ status: () => status, headers: () => headers });
 
@@ -56,6 +58,38 @@ describe("readList", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect((await read).status()).toBe(200);
     expect(info.timeout).toBe(0);
+  });
+});
+
+// 1/1/2027: the night's business sign-up walk was refused at its own sign-in (429), on both tries (run 53069776091).
+describe("postLogin", () => {
+  const data = { email: "a@example.com", password: "x" };
+  const signInOf = (...answers) => ({ post: vi.fn(async () => answers.shift()) });
+
+  it("waits out the limit, in time it adds to the test's, and signs in with the same details", async () => {
+    const request = signInOf(res(429, { "retry-after": "50" }), res(200));
+    const login = postLogin(request, data);
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect((await login).status()).toBe(200);
+    expect(request.post.mock.calls).toEqual(Array(2).fill(["/api/auth/login", { data }]));
+    expect(info.timeout).toBe(95_000);
+  });
+
+  it("returns a wrong password on the first try", async () => {
+    const request = signInOf(res(401), res(200));
+    expect((await postLogin(request, data)).status()).toBe(401);
+    expect(request.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("no browser test signs in without waiting", () => {
+    const root = path.join(__dirname, "../e2e");
+    const posts = fs.readdirSync(root, { recursive: true })
+      .filter((f) => /\.m?ts$/.test(f) && !f.includes("node_modules"))
+      .map((f) => [f, fs.readFileSync(path.join(root, f), "utf8")])
+      .filter(([, text]) => /\.post\(\s*["'`]\/api\/auth\/login["'`]/.test(text));
+    expect(posts.length, "control: the search finds the sign-ins there are").toBeGreaterThan(3);
+    const bare = posts.filter(([, text]) => !/withRateLimitRetry\(/.test(text)).map(([f]) => f);
+    expect(bare, "use postLogin (e2e/flows/_list-read.ts)").toEqual([]);
   });
 });
 

@@ -1370,7 +1370,7 @@ export async function repeatedFactChecks(page) {
  * is under 24px away AND nearer than the content below by a step (8px). One short line right
  * over the heading (an eyebrow) counts as part of it.
  *
- * Skipped: a photo above (it belongs to its heading), the name on a business
+ * Skipped: words for a screen reader only, which nobody sees pressed (1/1/2027), a photo above (it belongs to its heading), the name on a business
  * or product card (article, li), blocks outside the heading's own card, sticky and fixed bars, a closed <details>.
  * Not covered: a heading too close to plain text above it.
  * @param {import("@playwright/test").Page} page
@@ -1383,7 +1383,14 @@ export async function headingSpaceChecks(page) {
     const EYEBROW_HEIGHT = 28;
     const MIN_BLOCK = 8;
     const main = document.querySelector("main") || document.body;
-    const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true });
+    // Words for a screen reader are cut to 1px, but a Range measures them whole.
+    // By the drawn box and not by the class: `max-md:sr-only` shows from md up.
+    const shut = [...main.querySelectorAll("*")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width <= 1 && r.height <= 1 && getComputedStyle(el).overflow === "hidden";
+    });
+    const visible = (el) =>
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true }) && !shut.some((box) => box.contains(el));
     const floats = (el) => {
       for (let e = el; e && e !== document.body; e = e.parentElement) {
         if (/fixed|sticky/.test(getComputedStyle(e).position)) return true;
