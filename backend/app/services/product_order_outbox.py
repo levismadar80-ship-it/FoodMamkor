@@ -165,6 +165,9 @@ PICKUP_CANT_LIVE = True
 # MEH-4772: product_order_today_v1. While Meta has not approved it, it refuses
 # with a 4xx and nothing goes out instead (the buyer already had her reminder).
 PICKUP_TODAY_LIVE = True
+# The email to a buyer who cancelled her own order (Sapir 31/12/2026). Off until
+# the pause on new order features ends (10/1/2027).
+BUYER_CANCEL_EMAIL_OPEN = False
 # --- enqueue ---------------------------------------------------------------
 
 
@@ -288,8 +291,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
     elif to_status == "change_proposed":
         _owe_change(db, order, now)
     elif to_status == "cancelled" and actor_kind == "customer":
-        _owe(db, order, "buyer_cancelled", cancelled_channels(), now)
-        _destinations().owe_news(db, order, "buyer_cancelled", now)  # MEH-4424
+        _owe_buyer_cancelled(db, order, now)
     elif (
         to_status == "cancelled"
         and actor_kind == "system"
@@ -354,6 +356,15 @@ def _destinations() -> ModuleType:
     from app.services import order_destination_outbox
 
     return order_destination_outbox
+
+
+def _owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None:
+    """The buyer cancelled: the business hears, and she gets her own record."""
+    _owe(db, order, "buyer_cancelled", cancelled_channels(), now)
+    _destinations().owe_news(db, order, "buyer_cancelled", now)  # MEH-4424
+    if BUYER_CANCEL_EMAIL_OPEN and order.user_id is not None:
+        # A guest has no address on file.
+        _owe(db, order, "closed_email", ("email",), now)
 
 
 def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -762,7 +773,8 @@ def _change_proposal_email(
 
 def _closed_variant(db: Session, order: ProductOrder) -> str:
     """Which «closed» wording is true: the business declined or cancelled, the
-    business did not answer in time, or neither (see CLOSED_EMAIL["neutral"])."""
+    buyer cancelled, the business did not answer in time, or none of these (see
+    CLOSED_EMAIL["neutral"])."""
     status = str(order.status)
     event = (
         db.query(ProductOrderEvent)
@@ -778,6 +790,8 @@ def _closed_variant(db: Session, order: ProductOrder) -> str:
     if status == "expired" and event.from_status == "change_proposed":
         # the buyer was the one asked to answer
         return "price_unanswered" if order.is_custom else "change_unanswered"
+    if status == "cancelled" and event.actor == "customer":
+        return "by_buyer"
     if status == "cancelled" and event.actor not in ("business", "admin"):
         return "neutral"  # e.g. the business was taken off the site
     return status
@@ -786,7 +800,7 @@ def _closed_variant(db: Session, order: ProductOrder) -> str:
 def _closed_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
-    """MEH-4066: declined, cancelled by the business, or expired, by email —
+    """MEH-4066: declined, cancelled (by either side), or expired, by email —
     with the reason the business wrote, when it wrote one."""
     address, link = _buyer_address(buyer), buyer_link(order)
     if address is None or link is None:

@@ -188,6 +188,10 @@ CLOSED_EMAIL = {
         "There was no answer to the price the business proposed, so your request "
         "for {day} was cancelled." + NOT_CHARGED,
     ),
+    "by_buyer": (
+        "Your order from {business_name} was cancelled",
+        "You cancelled your order for {day}.",
+    ),
     "neutral": (
         "Your order from {business_name} was cancelled",
         "Your order from {business_name} for {day} was cancelled." + NOT_CHARGED,

@@ -166,6 +166,12 @@ MESSAGES: dict[str, Message] = {
          "next": No("the order is over"), "until": No("the order is over"), "details": LINK},
         actor="system", came_from="change_proposed",
     ),
+    "closed by email: the buyer cancelled": Message(
+        "closed_email", "email", "buyer", "cancelled",
+        {"why": "ביטלתם את ההזמנה", "money": "לגבי ההחזר",
+         "next": No("the order is over"), "until": No("the order is over"), "details": LINK},
+        order={"confirmed": True}, prepay=True, actor="customer", came_from="confirmed",
+    ),
     "running late": Message(
         "late_email", "email", "buyer", "confirmed",
         {"why": "מתעכבת", "money": NOT_LOST, "next": "אפשר לפנות לבית העסק", "until": "השעה החדשה", "details": LINK},
@@ -390,7 +396,8 @@ OWED_ON: dict[str, tuple[str, ...]] = {
     "ready": ("whatsapp",),
     "closed": ("whatsapp",),
     "ready_email": ("instead",),
-    "closed_email": ("instead",),
+    # «email»: the buyer's own cancel, off (BUYER_CANCEL_EMAIL_OPEN).
+    "closed_email": ("email", "instead"),
     "change_email": ("instead",),
     "late_email": ("email",),
     "items_removed": ("email",),
@@ -594,7 +601,7 @@ BY_HAND: dict[str, str | No | Gap] = {
     "the site blocks a buyer": "buyer_cancelled",
     # The hand-over (second list).
     "a buyer cancels her own order": Gap(
-        "a written record", "paid ahead, she has no message saying who returns it"
+        "closed_email", "written and switched off (BUYER_CANCEL_EMAIL_OPEN)"
     ),
     "a guest sends an order": "received",
     "a delivery leaves for her": No("the business phones; it has no courier screen"),
