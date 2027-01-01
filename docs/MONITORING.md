@@ -151,6 +151,14 @@ workflow closes it.
   production push closes a red weekly crawl of Post-deploy checks. Read the
   comment trail before trusting a close. Uptime has its own issue (label
   `uptime`, §1–§6 above and `uptime.yml`).
+- **A production fault open for over an hour (MEH-4467):** `uptime.yml` mentions
+  Sapir once in its issue, naming what has been failing, since when and the
+  answer it got (`scripts/ci/uptime_long_fault.py`). It counts each check by
+  itself, so a second fault during a long one gets its own mention. A tick that
+  has nothing new edits the issue body and adds no comment, because a mention
+  subscribes her and every later comment would be an email. Closing the issue
+  can send one more. The Cloudflare Worker's issue mentions nobody: it covers the
+  same checks, and GitHub sends no notification for what one's own token wrote.
 - **Linear:** the GitHub → Linear sync copies every `ci-alert` issue into the
   Mehamakor team (Triage), and closing the issue moves the card to Done.
   Measured 09/12/2026 with a deliberate drill: #6206 → MEH-4512 in the same
