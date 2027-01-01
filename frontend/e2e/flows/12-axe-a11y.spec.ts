@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { axeScan } from "../_axe-scan.mjs";
 import { EXAMPLE, EXAMPLE_LINKS, OWN_TEST, PREVIEW_PAGE, REDIRECTS, pagesOf, type Role, type ScanEntry } from "../axe-routes";
 import { SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
-import { readList } from "./_list-read";
+import { postLogin, readList } from "./_list-read";
 import { againstItsLanguage } from "./_text-direction";
 
 /**
@@ -294,7 +294,7 @@ for (const role of SIGNED_IN_ROLES) {
 // EXAMPLE_PAGES the test is there only in a run that made the examples.
 if (Object.keys(EXAMPLE_LINKS).length > 0) {
   test(PREVIEW_PAGE.route, EXAMPLE, async ({ page }) => {
-    const login = await page.request.post("/api/auth/login", { data: { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD } });
+    const login = await postLogin(page.request, { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD });
     expect(login.ok(), `${PREVIEW_PAGE.as} signs in`).toBe(true);
     const { access_token: token } = (await login.json()) as { access_token: string };
     await page.addInitScript((t) => localStorage.setItem("token", t), token);
