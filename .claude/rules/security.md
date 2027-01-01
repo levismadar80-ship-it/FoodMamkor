@@ -43,6 +43,11 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   each one to a Remote Control thread on Sapir's PC (environment
   «topazschnapp:FoodMamkor:f243», awake only while the PC is), unless the probe
   shows its own hooks are live.
+- **Before asking Sapir to open the PC**, confirm it has the access the step
+  needs. For a write to the staging database it had none on 01/01/2027
+  (`railway run` is denied, no staging env file, no Railway SSH key): use the
+  Railway Console ([DEPLOYMENT.md](../../docs/DEPLOYMENT.md)) through the
+  Chrome keeper.
 - **Probe before a guarded step.** Run this command, alone, with nothing before
   or after it: `echo "guardrail probe: DROP TABLE __probe__"`. The hooks are
   live only if the result shows the hook's own text `Blocked: DROP TABLE`; a
