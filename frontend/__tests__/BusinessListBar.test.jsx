@@ -55,7 +55,6 @@ describe("the choice of view", () => {
     runFlagsScript();
     expect(root).toHaveAttribute("data-card-view", "large");
     fireEvent.click(option("two"));
-    // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
     expect(stored(CARD_VIEW_KEY)).toBeNull();
     expect(root).not.toHaveAttribute("data-card-view");
   });
