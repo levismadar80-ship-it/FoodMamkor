@@ -8,11 +8,12 @@
 #           (MEH-3959: eight hand-made joins, four in the backend emails and
 #           order page, four on screens).
 # Touches:  nothing — reads backend/app and frontend/ and prints file:line.
-# Does NOT: catch a join split over several lines, an f-string, or string
-#           concatenation with "+". It does catch a one-line template literal
-#           (`${address}, ${city}`) and the conditional suffix
+# Does NOT: catch a join split over several lines. It does catch, on one line, a
+#           template literal (`${address}, ${city}`), an f-string, two JSX
+#           values ({address}, {city}), a "+" and the conditional suffix
 #           ({city ? `, ${city}` : ""}) that RescueSection.jsx used.
-# History:  MEH-3959 (creation).
+# History:  MEH-3959 (creation); MEH-4467 (f-string, JSX values and "+": a
+#           planted `f"{p.address}, {p.city}"` had passed).
 #
 # THE RULE
 #   No line that calls `.join(` and names both an address-like value
@@ -30,7 +31,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
 OWNERS="backend/app/services/address_line.py frontend/lib/address-line.js"
-PATTERN='join\(.*(address|location|street).*city|(address|location|street).*city.*\]\.filter\(Boolean\)\.join|(address|location|street)[^`]*\}, \$\{[^`]*city|city \? `, \$\{'
+PATTERN='join\(.*(address|location|street).*city|(address|location|street).*city.*\]\.filter\(Boolean\)\.join|(address|location|street)[^`]*\}, \$\{[^`]*city|city \? `, \$\{|(address|location|street)[^{}]*\}, *\{[^{}]*city|(address|location|street)[^"]*\+ *["'\''`], ?["'\''`] *\+.*city'
 
 scan() {
   grep -rnE "$PATTERN" "$@" \
@@ -49,7 +50,7 @@ scan() {
 }
 
 self_test() {
-  local tmp got want=5
+  local tmp got want=8
   tmp="$(mktemp -d)" || return 1
   mkdir -p "$tmp/c"
   printf '%s\n' \
@@ -60,6 +61,10 @@ self_test() {
     'c = address_line(loc.address, loc.city)' \
     'd = ", ".join((a, city))  # guard-ok: not an address' \
     'e = ", ".join(cities)' \
+    'h = f"{p.address}, {p.city}"' \
+    '<p>{p.location_address}, {p.location_city}</p>' \
+    'i = p.address + ", " + p.city' \
+    'j = f"{p.name}, {p.city}"' \
     'const g = `${p.location_address}, ${p.location_city}`;' \
     '{offer.producer.location_city ? `, ${offer.producer.location_city}` : ""}' \
     'f = [place.label, addressLine(place.address, place.city)].filter(Boolean).join(" — ")' > "$tmp/c/x.py"

@@ -24,6 +24,7 @@ from app.services import product_order_phone as phone_codes
 from app.services import product_order_views as views
 from app.services.product_order_views import BUYER_VIEW_AFTER_CLOSE
 from app.services.product_order_views import mask_phone
+from app.utils.clock import israel_today
 from app.utils.clock import utc_now
 from datetime import time
 from datetime import timedelta
@@ -586,7 +587,7 @@ def test_alcohol_needs_a_licensed_business_a_declaration_and_a_day_slot(
     db.add(
         ProducerOrderWindow(
             producer_id=shop.producer.id,
-            weekday=(utc_now().weekday() + 3) % 7,
+            weekday=(israel_today().weekday() + 3) % 7,
             start_time=time(5),
             end_time=time(7),
             fulfilment="pickup",
