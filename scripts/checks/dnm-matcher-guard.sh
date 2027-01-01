@@ -487,7 +487,7 @@ trips() {
     title) re="$TITLE_RE" ;;
     *)     re="$BODY_RE" ;;
   esac
-  printf '%s' "$2" | grep -Eiq "$re"
+  grep -Eiq "$re" < <(printf '%s' "$2")
 }
 
 echo "DNM matcher guard - mode: $MODE"

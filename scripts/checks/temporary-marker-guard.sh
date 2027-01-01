@@ -40,7 +40,7 @@ VALID_RE='LEGACY\([0-9]{4}-[0-9]{2}-[0-9]{2}, MEH-[0-9]+\)'
 near() {
   local file="$1" lineno="$2" re="$3" start
   start=$(( lineno > 1 ? lineno - 1 : 1 ))
-  sed -n "${start},$(( lineno + 1 ))p" "$file" 2>/dev/null | grep -qE "$re"
+  grep -qE "$re" < <(sed -n "${start},$(( lineno + 1 ))p" "$file" 2>/dev/null)
 }
 
 # Prints "file:line:text" for every marker with no expiry and no guard-ok.

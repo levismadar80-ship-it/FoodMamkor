@@ -132,12 +132,12 @@ replaces() {
     echo "This PR edits a sentence of the site, and the places listed above still carry its old words. Fix them too, or say why they stay."; return 1; fi
   if [ -z "$answer" ]; then
     echo "This PR changes $(printf '%s\n' "$rules" | wc -l) rule file(s) and its body has no «Replaces:» line."; return 1; fi
-  if printf '%s' "$answer" | grep -qiE '^nothing'; then
-    printf '%s' "$answer" | grep -qE '^[A-Za-z]+[[:space:]]*(—|–|-|:)[[:space:]]*[^[:space:]]' && return 0
+  if grep -qiE '^nothing' < <(printf '%s' "$answer"); then
+    grep -qE '^[A-Za-z]+[[:space:]]*(—|–|-|:)[[:space:]]*[^[:space:]]' < <(printf '%s' "$answer") && return 0
     echo "«Replaces: nothing» needs its reason: Replaces: nothing — <why>"; return 1; fi
   ids="$(printf '%s' "$answer" | tr ',;' '  ' | tr -d '\140')"
   for id in $ids; do
-    cut -f1 "$RULES" | grep -qxF -- "$id" || { echo "«Replaces:» names «$id», which is not a row id in retired-wording.tsv."; return 1; }
+    grep -qxF -- "$id" < <(cut -f1 "$RULES") || { echo "«Replaces:» names «$id», which is not a row id in retired-wording.tsv."; return 1; }
   done
   # A replaced sentence also lives where no scan reaches: Drive, project memory.
   grep -qE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Outside:(\*\*)?[[:space:]]*[^[:space:]]' <<<"$body" && return 0

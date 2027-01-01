@@ -70,7 +70,7 @@ suppressed() {
   local file="$1" line="$2" from to
   from=$(( line > 1 ? line - 1 : 1 ))
   to=$(( line + 1 ))
-  sed -n "${from},${to}p" "$file" 2>/dev/null | grep -q 'guard-ok:'
+  grep -q 'guard-ok:' < <(sed -n "${from},${to}p" "$file" 2>/dev/null)
 }
 
 report() {
@@ -141,7 +141,7 @@ while IFS=: read -r line content; do
   esac
   grep -Eq '"back(_link)?"[[:space:]]*:' <<<"$content" || continue
   grep -q '←\|→' <<<"$content" || continue
-  echo "$current_ns" | grep -Eq "$NAMESPACES" || continue
+  grep -Eq "$NAMESPACES" <<<"$current_ns" || continue
   suppressed "$HE_JSON" "$line" && continue
   report "$HE_JSON" "$line" 'text arrow in a BackLink-owned back key — the arrow is BackLinks icon, not part of the copy'
 done < <(grep -nE '"(manage_events|manage_experiences|dashboard|followers)"|"back(_link)?"[[:space:]]*:' "$HE_JSON")

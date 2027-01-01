@@ -190,7 +190,7 @@ scan() {
     window="$(sed -n "$(( n > 1 ? n - 1 : 1 )),$(( n + 1 ))p" "$repo/$f" 2>/dev/null || true)"
     while IFS= read -r m; do
       [ -n "$m" ] || continue
-      if printf '%s' "$window" | grep -qF "$m"; then ok=1; break; fi
+      if grep -qF "$m" < <(printf '%s' "$window"); then ok=1; break; fi
     done <<<"$markers"
     [ "$ok" -eq 1 ] && continue
     while IFS= read -r cls; do

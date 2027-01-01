@@ -117,7 +117,7 @@ suppressed() {
   [ -f "$file" ] || return 1
   start=$(( lineno > 1 ? lineno - 1 : 1 ))
   end=$(( lineno + 1 ))
-  sed -n "${start},${end}p" "$file" 2>/dev/null | grep -qE 'guard-ok:[[:space:]]*[^[:space:]]'
+  grep -qE 'guard-ok:[[:space:]]*[^[:space:]]' < <(sed -n "${start},${end}p" "$file" 2>/dev/null)
 }
 
 # ---------------------------------------------------------------------------
@@ -296,7 +296,7 @@ self_test() {
     echo "  [--] no marker-bearing file to shape-check (skipped)"
   else
     shape="$(printf '%s\0' "$one_file" | xargs -0 -r grep -HInE "$ANY_RE" 2>/dev/null | head -n 1)"
-    if printf '%s' "$shape" | grep -qE '^[^:]+/[^:]*:[0-9]+:'; then
+    if grep -qE '^[^:]+/[^:]*:[0-9]+:' < <(printf '%s' "$shape"); then
       echo "  [ok] single-file scan keeps the file:line: prefix"
     else
       echo "  [XX] single-file scan lost the filename prefix — got: $shape"

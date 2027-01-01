@@ -156,7 +156,7 @@ echo "== e2e.yml: a label's run publishes no «E2E gate» =="
 # adding a label skipped the suite and posted a newer green under this name.
 GATE_JOB="$(sed 's/#.*$//' "$WF_E2E" | sed -n '/^  e2e-gate:/,/^    needs:/p')"
 LABEL_RUN="github.event.action == 'labeled' && github.event.label.name != 'run-e2e'"
-if printf '%s' "$GATE_JOB" | grep '^    name: E2E gate' | grep -qF "$LABEL_RUN" &&
+if grep -qF "$LABEL_RUN" < <(printf '%s' "$GATE_JOB" | grep '^    name: E2E gate') &&
   grep -qF "!($LABEL_RUN) &&" <<<"$GATE_JOB"; then
   note "e2e.yml: another label's run skips the gate, under another name."
 else
