@@ -11,13 +11,12 @@ name: Recurring checks
 
 on:
   schedule:
-    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker, Monday 06:40 Israel (winter)
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker + pictures of our screens, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
     - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
     - cron: "37 1 * * 6"       # functions that do the same job in other words, Saturday 03:37 Israel (winter), up to 5 hours the first time
-    - cron: "50 1 * * *"       # daily: pictures of our screens, 03:50 Israel (winter)
     - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
     - cron: "37 3 * * 2"       # random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter)
   workflow_dispatch:
@@ -250,14 +249,14 @@ jobs:
             else await github.rest.issues.create({ owner, repo, title, body });
 
   # MEH-4407 (Sapir 24/12): the guides and /join/orders show pictures of our own
-  # screens. Taken again every night (Sapir 01/01/2027, was weekly); a PR opens only when a screen changed, and
+  # screens. Taken again every week; a PR opens only when a screen changed, and
   # a person looks at it before it merges.
   site_pictures:
     permissions:
       contents: read
     name: Pictures of our screens
-    if: github.event.schedule == '50 1 * * *' || inputs.job == 'site_pictures'
-    # One run at a time, the night's and a manual one alike, so only one PR opens.
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'site_pictures'
+    # One run at a time, Monday's and a manual one alike, so only one PR opens.
     concurrency:
       group: recurring-checks-site-pictures
       cancel-in-progress: false

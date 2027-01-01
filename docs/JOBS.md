@@ -89,13 +89,12 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |
 | `product-shots.yml` | Product pictures | `23 0 * * *` | — |
-| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance + traffic report reminder + checks tracker, Monday 06:40 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance + traffic report reminder + checks tracker + pictures of our screens, Monday 06:40 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `23 6 1 * *` | monthly: MCP version + reminder issue |
 | `recurring-checks.yml` | Recurring checks | `23 7 2 1,4,7,10 *` | quarterly reminder issue |
 | `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 22 3 * *` | monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `37 1 * * 6` | functions that do the same job in other words, Saturday 03:37 Israel (winter), up to 5 hours the first time |
-| `recurring-checks.yml` | Recurring checks | `50 1 * * *` | daily: pictures of our screens, 03:50 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 5 * * *` | daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `37 3 * * 2` | random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter) |
 | `release-check.yml` | Release check | `37 * * * *` | — |
