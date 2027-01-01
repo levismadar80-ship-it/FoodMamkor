@@ -9,7 +9,7 @@
  *           that day's hours («האיסוף הבא: יום שלישי 5.1, 17:00–19:00»), one
  *           quiet line with the point's name and the order cutoff, and the
  *           business's own words («הוראות איסוף», its WhatsApp group) behind
- *           «פרטי האיסוף מבית העסק».
+ *           «הוראות איסוף», the field's name on the rest of the site.
  * Does NOT: compute the next date (NextDeliveryLine / lib/next-delivery.js), the
  *           business page's pickup row (DeliveryBlock → PickupSchedule, all
  *           lines open), the open-now line (MapPickedCardExtras leaves it out
