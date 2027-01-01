@@ -16,7 +16,7 @@ import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import { isFridayMode, FRIDAY_OVERRIDE_SCRIPT } from "@/lib/friday-mode";
 
 const html = document.documentElement;
-const runScript = () => new Function(PREHYDRATION_FLAGS_SCRIPT)();
+const runScript = (script = PREHYDRATION_FLAGS_SCRIPT) => new Function(script)();
 
 /** A UTC instant for a wall-clock time in Israel (winter, UTC+2) in 2026. */
 const israelHour = (isoDate, hour, minute = 30, offset = "+02:00") =>
@@ -86,7 +86,7 @@ describe("the admin's override reaches a fresh browser", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(israelHour("2026-11-25", 10)); // Wednesday, outside the window
     expect(isFridayMode()).toBe(false);
-    new Function(FRIDAY_OVERRIDE_SCRIPT)();
+    runScript(FRIDAY_OVERRIDE_SCRIPT);
     expect([isFridayMode(), html.hasAttribute("data-friday-mode")]).toEqual([true, true]);
   });
 

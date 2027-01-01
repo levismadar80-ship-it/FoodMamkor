@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 // /login below keeps an English reader in English.
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
+import { localePrefix } from "@/i18n/languages";
 import {
   CaretDown,
   ChatsCircle,
@@ -191,7 +192,7 @@ function AdminShell({ children }) {
   useEffect(() => {
     if (!isUnauthenticated) return;
     const { search, hash } = window.location;
-    router.push(loginLinkFor(pathname + search + hash, locale === "en" ? "/en" : ""));
+    router.push(loginLinkFor(pathname + search + hash, localePrefix(locale)));
   }, [isUnauthenticated, pathname, router, locale]);
 
   // The phone menu sheet: holds the path it was opened on, so it is closed
