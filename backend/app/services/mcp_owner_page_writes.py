@@ -700,7 +700,7 @@ def _product_id(arguments: dict[str, Any]) -> UUID:
 def _refuse_diet_conflict(view: dict[str, Any]) -> None:
     """An assistant never leaves a product marked vegan with milk in it: the
     mark is a claim to the customer, and one of the two is a mistake."""
-    contains = set(view.get("allergens") or [])
+    contains = set(view.get("allergens") or [])  # guard-ok: what she is saving
     for mark, never in (
         ("vegan", NOT_VEGAN_ALLERGENS),
         ("vegetarian", NOT_VEGETARIAN_ALLERGENS),

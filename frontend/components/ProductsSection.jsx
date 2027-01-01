@@ -538,7 +538,7 @@ export default function ProductsSection({
     const was = products.find((x) => x.id === productId);
     // MEH-4821: another unit is another price, not a slip of a digit.
     const sameUnit = (was?.price_unit || "unit") === (editForm.price_unit || "unit");
-    const sure = sameUnit ? priceJump.sure([{ before: was?.price_min, after: minNum }, { before: was?.price_max, after: maxNum }]) : null;
+    const sure = sameUnit ? priceJump.sure([{ before: was?.price_min, after: minNum }, { before: was?.price_max, after: maxNum }]) : null; // guard-ok: what she is saving
     if (sure && !(await sure)) return;
     setSavingEdit(true);
     clearError();

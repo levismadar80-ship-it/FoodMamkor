@@ -780,7 +780,7 @@ def _rows(
     if host:
         rows.append((words.HOST, _one_line(m.host_name)))
     if m.party_size > 1:  # MEH-3315: as in the business's email
-        rows.append((words.PARTY_SIZE, str(m.party_size)))
+        rows.append((words.HOW_MANY_PEOPLE, str(m.party_size)))
     return [(k, v) for k, v in rows if v]
 
 

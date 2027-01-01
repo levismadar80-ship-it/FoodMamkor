@@ -80,7 +80,7 @@ backend/app/services/kashrut_supervision.py	kashrut	2
 backend/app/services/kashrut_text_claims.py	kashrut	2
 backend/app/services/lapsed_documents.py	kashrut	3
 backend/app/services/leads_sync.py	delivery	1
-backend/app/services/listing_extra_filters.py	delivery	5
+backend/app/services/listing_extra_filters.py	delivery	3
 backend/app/services/listing_extra_filters.py	delivery-terms	6
 backend/app/services/listing_extra_filters.py	offer	2
 backend/app/services/mcp_activities.py	by-arrangement	1
@@ -201,7 +201,6 @@ frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	order-hours	1
 frontend/app/[locale]/producer/[id]/lib/info-rows.js	delivery	5
 frontend/app/[locale]/producer/[id]/lib/info-rows.js	order-hours	5
 frontend/app/[locale]/register/producer/steps/ImportPreview.jsx	price	2
-frontend/app/[locale]/register/producer/steps/MarketStandsField.jsx	shop-hours	3
 frontend/components/AreaTermsRow.jsx	delivery-terms	1
 frontend/components/BadgeRow.jsx	kashrut	1
 frontend/components/CardFulfillmentLine.jsx	delivery	1

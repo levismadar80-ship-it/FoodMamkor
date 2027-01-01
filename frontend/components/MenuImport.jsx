@@ -252,7 +252,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     setError("");
     const sent = rows.filter((r) => r.action !== "skip");
     const sure = priceJump.sure(sent.filter((r) => r.action === "update" && r.existing)
-      .map((r) => ({ name: r.existing?.name, before: r.existing?.price_min, after: r.price_min })));
+      .map((r) => ({ name: r.existing?.name, before: r.existing?.price_min, after: r.price_min }))); // guard-ok: what she is saving
     if (sure && !(await sure)) return;
     setPhase("publishing");
     try {

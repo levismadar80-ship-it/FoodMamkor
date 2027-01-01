@@ -203,7 +203,7 @@ def test_the_owner_email_says_how_many_people(monkeypatch):
     assert "כמה אנשים" not in sent[1]
 
 
-@pytest.mark.parametrize("locale, label", [("he", "כמה אנשים"), ("en", "How many people")])
+@pytest.mark.parametrize("locale, label", [("he", "כמה אנשים"), ("en", "Number of people")])
 @pytest.mark.parametrize("path, make", [("events", _event), ("experiences", _experience)])
 def test_every_email_to_her_says_how_many_people_she_wrote(
     client, db, monkeypatch, path, make, locale, label
