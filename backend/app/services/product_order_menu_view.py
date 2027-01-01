@@ -104,7 +104,7 @@ def menu_products(
         Product.producer_id == producer_id,
         menu_product_clause(alcohol_licensed),
     )
-    return query.order_by(Product.position.asc().nullslast(), Product.name).all()
+    return query.order_by(*Product.shop_order()).all()
 
 
 def _slot_out(slot: Any) -> dict[str, Any]:

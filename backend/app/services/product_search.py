@@ -372,12 +372,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         )
         .exists()
     )
-    owners_order = (
-        Product.position.is_(None),
-        Product.position,
-        Product.created_at,
-        Product.id,
-    )
+    owners_order = Product.shop_order()
     ranked = (
         select(
             Product.id,

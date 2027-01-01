@@ -237,14 +237,7 @@ def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         Product.is_draft.is_(False),
     )
     total = query.count()
-    rows = (
-        query.order_by(
-            Product.position.asc().nullslast(), Product.name.asc(), Product.id
-        )
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
+    rows = query.order_by(*Product.shop_order()).offset(offset).limit(limit).all()
     products = [{**_product_view(row), "sizes": _product_sizes(row)} for row in rows]
     # A partner deleted since is not hers to name any more.
     named = {UUID(i) for view in products for i in view["goes_with"]}
