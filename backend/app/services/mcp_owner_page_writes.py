@@ -49,7 +49,7 @@ from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
 from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
 from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
-from app.services import product_restock, product_sale
+from app.services import price_jump, product_restock, product_sale
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled, _validated
 from app.services.mcp_owner_page import (
@@ -751,14 +751,15 @@ def _refuse_foreign_pairs(db: Session, product: Product, data: ProductUpdate) ->
         raise ToolInputError(_http_message(exc)) from None
 
 
-def _sale_note(product: Product, before: Any, after: Any) -> dict[str, str]:
-    """A note for the preview when a sale runs and this edit changes the
-    regular price under it."""
+def _price_notes(product: Product, before: Any, after: Any) -> dict[str, str]:
+    """A note for the preview when this edit changes the regular price under a
+    running sale, or moves a price so far that it may be a slip (MEH-4821)."""
     keys = (*_PRICE_ARGS, "price_unit")
     changed = any(before.get(key) != after.get(key) for key in keys)
-    if not changed or not product_sale.sale_running(product):
-        return {}
-    return {"note": _ENDS_SALE_NOTE}
+    ends_sale = changed and product_sale.sale_running(product)
+    far = price_jump.note_for((before.get(k), after.get(k)) for k in _PRICE_ARGS)
+    notes = [note for note in (_ENDS_SALE_NOTE if ends_sale else None, far) if note]
+    return {"note": " ".join(notes)} if notes else {}
 
 
 def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -801,7 +802,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         preview = _page_preview(
             ctx, tool, action, args, snapshot(), after, bound=_product_view(product)
         )
-        return {**preview, **_sale_note(product, preview["before"], after)}
+        return {**preview, **_price_notes(product, preview["before"], after)}
     # The save's own row lock, taken first (update_owner_product re-takes it).
     db.refresh(product, with_for_update=True)
     token = arguments.get("confirm_token")

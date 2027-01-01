@@ -45,7 +45,12 @@ from app.schemas.product_options import (
 )
 from app.schemas.product_order_offer import ProductsOrderingBulkIn, VariantLimitIn
 from app.schemas.product_variants import ProductVariantsIn
-from app.services import approved_edit_moderation, product_options, product_restock
+from app.services import (
+    approved_edit_moderation,
+    price_jump,
+    product_options,
+    product_restock,
+)
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import _READ, _require
@@ -598,6 +603,11 @@ def tool_set_product_sizes(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
             ctx, tool, action, args, {"sizes": before}, {"sizes": after}, bound=before
         )
         preview["effect"] = _sizes_effect(product, before, after)
+        was = {size["size_id"]: size["price_ils"] for size in before}
+        if note := price_jump.note_for(
+            (was.get(size["size_id"]), size["price_ils"]) for size in after
+        ):
+            preview["note"] = note  # MEH-4821
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, before, token):

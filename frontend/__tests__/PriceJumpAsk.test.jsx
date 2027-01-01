@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
+import AdminProductPriceButton from "@/components/admin/AdminProductPriceButton";
 import ProductsSection from "@/components/ProductsSection";
+import ProductDiscountField from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";
 import api from "@/lib/api";
 import { priceJumps } from "@/lib/price-jump";
+import { pickDiscount } from "./helpers/discount-choice";
 import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
@@ -101,5 +104,59 @@ describe("the prices of a product's choices", () => {
     save(["50", "95"]);
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("a discount that leaves a price far from today's", () => {
+  const sized = [
+    { id: "a", name: "קטנה", price_agorot: 4500, in_stock: true },
+    { id: "b", name: "גדולה", price_agorot: 9000, in_stock: true },
+  ];
+  /** @param {any[]} variants @param {string} kind @param {Record<string, string>} typed @param {string} save */
+  const discount = (variants, kind, typed, save) => {
+    const shown = { ...product, id: "p", variants, sale: null, sale_opens_at: null };
+    wrap(<ProductDiscountField cost={null} onAddCost={() => {}} product={shown} onSaved={() => {}} />);
+    pickDiscount(kind);
+    Object.entries(typed).forEach(([id, value]) => fireEvent.change(screen.getByTestId(id), { target: { value } }));
+    fireEvent.click(screen.getByTestId(save));
+  };
+  const SALE = ["product-sale-price-input", "product-sale-save"];
+  const SET = ["product-multi-buy-price-input", "product-multi-buy-save"];
+  const PERCENT = ["product-percent-value", "product-percent-save"];
+
+  it.each([
+    ["a sale at 7 instead of 70", [], "sale", SALE, "7", ["80₪", "7₪"]],
+    ["three for 20 instead of 200", [], "set", SET, "20", ["240₪", "20₪"]],
+    ["90 percent instead of 9", [], "percent", PERCENT, "90", ["80₪", "8₪"]],
+  ])("%s: asked, and saved only on yes", async (_name, variants, kind, [field, save], typed, both) => {
+    discount(variants, kind, { [field]: typed }, save);
+    const ask = await screen.findByRole("dialog");
+    expect(sums(ask.querySelector("#price-jump-title").textContent)).toEqual(both);
+    expect(api.put).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByTestId("price-jump-yes"));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+  });
+
+  it("a percent off sizes with prices of their own: each size is listed", async () => {
+    discount(sized, "sale", { [SALE[0]]: "90" }, SALE[1]);
+    expect(within(await screen.findByRole("dialog")).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("an ordinary sale is saved with no question", async () => {
+    discount([], "sale", { [SALE[0]]: "70" }, SALE[1]);
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the admin's price button", () => {
+  it("asks before it changes a business's price", async () => {
+    wrap(<AdminProductPriceButton producerId="b" product={{ ...product, id: "p" }} onSaved={() => {}} />);
+    fireEvent.click(screen.getByTestId("admin-product-price"));
+    fireEvent.change(document.getElementById("admin-price-min-p"), { target: { value: "8" } });
+    fireEvent.submit(screen.getByTestId("admin-product-price-form"));
+    fireEvent.click(await screen.findByTestId("price-jump-no"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.put).not.toHaveBeenCalled();
   });
 });

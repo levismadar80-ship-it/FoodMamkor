@@ -18,10 +18,12 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import PriceJumpAsk from "@/components/dashboard/PriceJumpAsk";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { afterPercent, wholeIn } from "@/lib/discount-margin";
 import { offerUndo } from "@/lib/offer-undo";
+import { discountChanges } from "@/lib/price-jump";
 import SHARED from "@/lib/server-form-constants.json";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 
@@ -83,7 +85,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const [rows, setRows] = useState(/** @type {Row[]} */ ([{ id: 0, qty: "5", percent: "10" }]));
-  const { busy, error, setError, send } = useDiscountRequest(onSaved);
+  const { busy, error, setError, send, ask } = useDiscountRequest(onSaved);
   const [badRow, setBadRow] = useState(/** @type {number | null} */ (null));
   useEffect(() => onBusy(busy), [busy, onBusy]);
   /** @param {number} id @param {Partial<Row>} change */
@@ -99,11 +101,14 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
     setBadRow(null);
   };
   const add = () => setRows((all) => [...all, { id: Math.max(...all.map((row) => row.id)) + 1, qty: "", percent: "" }]);
+  // The deepest discount typed: where the least is left.
+  const deepest = Math.max(0, ...rows.map((row) => wholeIn(row.percent, PERCENT) ?? 0));
   const save = async () => {
     const read = readRows(rows);
     setBadRow("problem" in read ? read.row : null);
     if ("problem" in read) return setError(t(read.problem));
-    await send(() => api.put(`/producers/me/products/${productId}/quantity-discounts`, { steps: read.steps }), t("save_failed"));
+    await send(() => api.put(`/producers/me/products/${productId}/quantity-discounts`, { steps: read.steps }), t("save_failed"),
+      discountChanges(margin, (regular) => afterPercent(regular, deepest)));
   };
   // Enter saves the discount, not the product form around it.
   const onEnter = (/** @type {import("react").KeyboardEvent} */ e) => {
@@ -111,8 +116,6 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
     e.preventDefault();
     save();
   };
-  // The deepest discount typed: where the least is left.
-  const deepest = Math.max(0, ...rows.map((row) => wholeIn(row.percent, PERCENT) ?? 0));
   return (
     <div className="space-y-2" data-testid="product-percent-form">
       <p className="text-xs text-fg-muted">{t("percent_helper")}</p>
@@ -145,6 +148,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
         <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      <PriceJumpAsk ask={ask} />
     </div>
   );
 }

@@ -18,6 +18,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk"; // MEH-4821
 import useAdminProductSave from "@/components/admin/useAdminProductSave";
 import { DraftProductSchema } from "@/lib/api-responses-admin";
 import { focusFirstError, priceErrors, pricePayload } from "@/lib/admin-product-price";
@@ -43,6 +44,7 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
   const [form, setForm] = useState({ price_min: "", price_max: "" });
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const { saving, error, setError, run } = useAdminProductSave();
+  const priceJump = usePriceJumpAsk();
 
   /** @param {{ price_min: string, price_max: string }} f */
   const send = async (f) => {
@@ -53,6 +55,11 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
       return;
     }
     const body = pricePayload(f);
+    const sure = priceJump.sure([
+      { name: product.name, before: asField(product.price_min), after: body.price_min },
+      { name: product.name, before: asField(product.price_max), after: body.price_max },
+    ]);
+    if (sure && !(await sure)) return;
     const saved = await run(async () => {
       const r = await api.put(`/admin/producers/${producerId}/products/${product.id}/price`, body);
       const parsed = DraftProductSchema.safeParse(r.data);
@@ -136,6 +143,7 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
           {tCommon("cancel")}
         </Button>
       </ActionRow>
+      <PriceJumpAsk ask={priceJump.ask} />
     </form>
   );
 }

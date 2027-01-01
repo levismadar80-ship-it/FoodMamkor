@@ -21,6 +21,7 @@ import Button from "@/components/ui/Button";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import PriceJumpAsk from "@/components/dashboard/PriceJumpAsk";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
@@ -28,6 +29,7 @@ import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { salePriceAfter, wholeIn } from "@/lib/discount-margin";
+import { discountChanges } from "@/lib/price-jump";
 import { agorotFromInput } from "@/lib/product-orders";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useDiscountRequest } from "@/lib/use-discount-request";
@@ -73,7 +75,7 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
   const today = useIsraelToday();
   const [price, setPrice] = useState("");
   const [picked, setPicked] = useState("");
-  const { busy, error, setError, send } = useDiscountRequest(onSaved);
+  const { busy, error, setError, send, ask } = useDiscountRequest(onSaved);
   useEffect(() => onBusy(busy), [busy, onBusy]);
   const lastDay = picked || addDays(today, DEFAULT_DAYS);
   const percent = wholeIn(price, PERCENT);
@@ -81,7 +83,8 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
     const agorot = agorotFromInput(price, MAX_SHEKELS);
     if (margin.sizes ? percent === null : agorot === null || !(agorot >= 1)) return setError(t(margin.sizes ? "percent_invalid" : "price_invalid"));
     const body = { ...(margin.sizes ? { percent } : { price_agorot: agorot }), ends_at: israelWallClockToIso(`${lastDay}T23:59`) };
-    return send(() => api.put(`/producers/me/products/${productId}/sale`, body), t("save_failed"));
+    return send(() => api.put(`/producers/me/products/${productId}/sale`, body), t("save_failed"),
+      discountChanges(margin, (regular) => (margin.sizes ? salePriceAfter(regular, percent ?? 0) : agorot ?? 0)));
   };
   return (
     <div className="space-y-2" data-testid="product-sale-form">
@@ -103,6 +106,7 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
         <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      <PriceJumpAsk ask={ask} />
     </div>
   );
 }
