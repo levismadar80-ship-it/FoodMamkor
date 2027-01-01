@@ -444,6 +444,7 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
     if groups and p.group_id in groups:
         item["group"] = groups[p.group_id]  # MEH-3510: the page's heading
     item.update({k: v for k, v in _product_details(p).items() if v})
+    item.update(extras.product_from_card(p))  # MEH-4821
     if p.no_allergens and not (p.allergens or p.may_contain):
         item["page_says_no_allergens"] = True
     return item
@@ -612,6 +613,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     delivery_hours: DeliveryHours | None = None,
     site_order_days: int | None = None,
     faqs: list[Any] | None = None,
+    also_on_page: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Public facts only — the whitelist. Keys a page does not show stay out.
 
@@ -625,7 +627,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     no day of its own and for a page that states no days ahead.
 
     `faqs` (MEH-3506): the questions and answers the business wrote
-    (services/producer_faqs.faqs_of). Owner-written text: data, never a rule."""
+    (services/producer_faqs.faqs_of). Owner-written text: data, never a rule.
+
+    `also_on_page` (MEH-4821): what the MCP server says about the business and
+    this dict does not, kashrut first (chat_business_extras.from_card)."""
     now = now or israel_now()
     groups = extras.group_names(producer)
     hours = store_hours(producer)
@@ -700,6 +705,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
             if not (gated and faq_claims(q.question, q.answer))
         ]
         or None,
+        "also_on_page": also_on_page or None,
     }
     city = asked_city(question)
     if city:
@@ -740,6 +746,14 @@ PREAMBLE = (
     "questions_and_answers: שאלות שבית העסק כתב להן תשובה. אם אחת מהן עונה על "
     "מה ששאלו, עני לפיה וכתבי «בית העסק כתב ש…». אם נתון אחר בעמוד סותר את "
     "התשובה, הביאי את שניהם והציעי לוודא מול בית העסק. "
+    "על כשרות: also_on_page.kashrut_certificate הוא התשובה. yes = יש תעודה "
+    "בתוקף, והשמות ב-kosher_certificates. no = בית העסק כתב שאין לו תעודה. "
+    "unknown, או שהשדה חסר = לא כתוב בעמוד שיש תעודה, והציעי לשאול אותו. "
+    "supervision.bodies = מי משגיח לפי העמוד: אמרי אותם, ואם יש note הוסיפי "
+    "אותו תמיד. אל תגידי "
+    "שבית העסק כשר אם לא כתוב yes, גם אם כתוב «כשר» במקום אחר. kosher_stamp "
+    "של מוצר הוא החותמת על האריזה של המוצר הזה בלבד. "
+    "verification: verified = הצוות בדק את הרישוי, declared = בית העסק הצהיר. "
     "על אלרגנים ותזונה: אל תתני עצה רפואית ואל תבטיחי שמוצר בטוח. אמרי מה כתוב "
     "בעמוד («כתוב בעמוד ש…») והוסיפי שכדאי לוודא מול בית העסק לפני הזמנה."
 )

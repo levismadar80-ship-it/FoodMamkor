@@ -251,7 +251,7 @@ def product_extra(p: Any) -> dict[str, Any]:
         "sale": {
             "price_ils": p.sale.price_agorot / AGOROT_PER_SHEKEL,
             "instead_of_ils": p.sale.regular_agorot / AGOROT_PER_SHEKEL,
-            "ends_at": p.sale.ends_at.isoformat(),
+            "ends_at": israel_iso(p.sale.ends_at),
             "percent": getattr(p.sale, "percent", None),
         }
         if getattr(p, "sale", None)
