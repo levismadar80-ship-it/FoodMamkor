@@ -461,7 +461,7 @@ def _page_subject(
     if ref is None or not isinstance(db, Session):
         return None
     try:
-        return chat_page_subject.read(db, ref)
+        return chat_page_subject.read_subject(db, ref)
     except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
         logger.warning("chat page-subject hop failed: %s", type(e).__name__)
         return None
@@ -469,10 +469,20 @@ def _page_subject(
         db.rollback()  # no pooled connection through a model call (MEH-2886)
 
 
-def _subject_prompt(subject: chat_page_subject.Subject) -> str:
+def _topic_business(
+    subject: chat_page_subject.Subject | None, business: _BusinessContext | None
+) -> _BusinessContext | None:
+    """Whose unanswered topic it is. On an event's page with another business
+    named, «יש חניה?» may be about either, so nobody's count goes up."""
+    if business and subject and business.producer_id != subject.business_id:
+        return None
+    return business
+
+
+def _subject_prompt(subject: chat_page_subject.Subject, *, counted: bool) -> str:
     payload = json.dumps(subject.facts, ensure_ascii=False, default=str)
     fenced = _fence_live_data(payload, chat_page_subject.TAG)
-    topics = chat_page_subject.TOPICS_TOO if subject.business_id else ""
+    topics = chat_page_subject.TOPICS_TOO if counted else ""
     return f"{chat_page_subject.PREAMBLE}{topics}\n{fenced}"
 
 
@@ -480,6 +490,8 @@ def _business_context(
     db: Session,
     api_messages: list[dict[str, Any]],
     page_producer_id: UUID | None = None,
+    *,
+    own_page: bool = True,
 ) -> _BusinessContext | None:
     """The facts of the one business the visitor's latest questions name,
     fenced like the live data: business-written text is data, never an
@@ -507,7 +519,9 @@ def _business_context(
             faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
-            on_its_page=page_producer_id is not None
+            # MEH-4821: an event's page is not its business's page.
+            on_its_page=own_page
+            and page_producer_id is not None
             and str(producer.id) == str(page_producer_id),
         )
     finally:
@@ -629,7 +643,9 @@ def chat(
     subject = _page_subject(db, body.subject)
     page_business = subject.business_id if subject else body.producer_id
     try:
-        business = _business_context(db, api_messages, page_business)
+        business = _business_context(
+            db, api_messages, page_business, own_page=subject is None
+        )
     except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
         logger.warning("chat business-context hop failed: %s", e)
         business = None
@@ -645,9 +661,11 @@ def chat(
         # The type only: a database error can carry what the visitor typed.
         logger.warning("chat live-data hop failed: %s", type(e).__name__)
         found = None
+    asked_about = _topic_business(subject, business)
     blocks = [part.prompt for part in (found, business) if part]
     if subject:
-        blocks.append(_subject_prompt(subject))  # last: what the page is about
+        # Last: what the page is about.
+        blocks.append(_subject_prompt(subject, counted=asked_about is not None))
     live = "\n\n".join(blocks) or None
 
     try:
@@ -662,7 +680,7 @@ def chat(
         return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
     log_cache_usage("chat", response)
 
-    reply = _reply_without_topic(db, request, response, business)
+    reply = _reply_without_topic(db, request, response, asked_about)
 
     # MEH-31/32: strip any leftover markdown so the UI (which doesn't
     # parse it) doesn't render literal asterisks / underscores.

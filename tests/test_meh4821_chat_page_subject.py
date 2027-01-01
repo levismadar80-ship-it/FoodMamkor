@@ -63,7 +63,7 @@ def _workshop(db, owner, **over):
 
 
 def _facts(db, kind, item):
-    found = chat_page_subject.read(db, ChatSubject(kind=kind, id=item.id))
+    found = chat_page_subject.read_subject(db, ChatSubject(kind=kind, id=item.id))
     return found.facts if found else None
 
 
@@ -89,20 +89,30 @@ def test_the_page_decides_what_the_question_is_about(db, monkeypatch):
         db, "נשארו מקומות?", monkeypatch, subject={"kind": "event", "id": event.id}
     )
     assert _block(system, "page_subject")["places_left"] == 20
-    assert _block(system, "business_page")["business"] == owner.name
+    business = _block(system, "business_page")
+    assert business["business"] == owner.name
+    # Its contact button is on the business's page, not on this one.
+    assert business["on_its_page"] is False
     assert chat_page_subject.TOPICS_TOO in system
 
 
 def test_another_business_named_in_the_question_keeps_the_page(db, monkeypatch):
     event = _event(db, _owner(db))
     make_producer(db, name="מאפיית הכפר", city="חיפה")
+    counted = []
+    monkeypatch.setattr(
+        chat, "_reply_without_topic", lambda *a: counted.append(a[3]) or "תשובה"
+    )
     system = _ask(
         db,
         "ומה עם מאפיית הכפר?",
         monkeypatch,
         subject={"kind": "event", "id": event.id},
     )
-    assert "מאפיית הכפר" in system
+    assert _block(system, "business_page")["business"] == "מאפיית הכפר"
+    # «יש חניה?» may be about either one, so it counts for neither.
+    assert counted == [None]
+    assert chat_page_subject.TOPICS_TOO not in system
     assert _block(system, "page_subject")["title"] == event.title
 
 
@@ -112,7 +122,7 @@ def test_a_home_workshop_never_gives_the_street_or_the_host(db, monkeypatch):
         db, "איפה זה?", monkeypatch, subject={"kind": "experience", "id": ex.id}
     )
     facts = _block(system, "page_subject")
-    assert facts["city"] == "תל אביב"
+    assert facts["city"] == ex.city
     assert facts["place"] == "בבית של המארחים"
     for private in (STREET, PHONE, "שם פרטי של המארחת", "32.1234", "34.9876"):
         assert private not in system, private
@@ -132,22 +142,19 @@ def test_a_workshop_waiting_for_approval_has_no_subject(db):
 
 
 def test_an_unknown_id_answers_without_a_subject(db, monkeypatch):
-    system = _ask(
-        db, "היי", monkeypatch, subject={"kind": "event", "id": uuid.uuid4()}
-    )
+    system = _ask(db, "היי", monkeypatch, subject={"kind": "event", "id": uuid.uuid4()})
     assert _block(system, "page_subject") is None
 
 
 @pytest.mark.parametrize("kind", ["event", "experience"])
 @pytest.mark.parametrize(
-    "over,status",
-    [
-        ({}, "upcoming"),
-        ({"is_active": False}, "cancelled"),
-        ({"event_date": israel_today() - timedelta(days=1)}, "over"),
-    ],
+    "days,active,status",
+    [(7, True, "upcoming"), (7, False, "cancelled"), (-1, True, "over")],
 )
-def test_cancelled_and_over_are_said_and_close_the_sign_up(db, kind, over, status):
+def test_cancelled_and_over_are_said_and_close_the_sign_up(
+    db, kind, days, active, status
+):
+    over = {"is_active": active, "event_date": israel_today() + timedelta(days=days)}
     item = (_event if kind == "event" else _workshop)(db, _owner(db), **over)
     facts = _facts(db, kind, item)
     assert facts["status"] == status
@@ -163,10 +170,99 @@ def test_places_are_said_only_when_the_site_counts_them(db):
         assert "places_left" not in _facts(db, "event", _event(db, owner, **over))
 
 
-def test_by_arrangement_gives_no_date(db):
-    facts = _facts(db, "experience", _workshop(db, _owner(db), by_arrangement=True))
-    assert facts["by_arrangement"] is True
+@pytest.mark.parametrize("kind", ["event", "experience"])
+def test_one_that_started_today_is_not_called_over(db, kind):
+    today = {"event_date": israel_today(), "event_time": time(0, 0)}
+    item = (_event if kind == "event" else _workshop)(db, _owner(db), **today)
+    facts = _facts(db, kind, item)
+    assert facts["status"] == "started_today"
+    assert facts["sign_up"]["open"] is False
+
+
+def test_a_full_one_offers_only_the_waitlist_of_the_form(db):
+    owner = _owner(db)
+    full = {"participants_count": 20}
+    here = _facts(db, "event", _event(db, owner, **full))
+    assert here["sign_up"] == {
+        "how": "site_form",
+        "open": False,
+        "full": True,
+        "waitlist": True,
+    }
+    assert here["can_ask_directly"] is True
+
+
+def test_no_sign_up_needed_is_neither_open_nor_asked(db):
+    facts = _facts(db, "event", _event(db, _owner(db), registration_method="none"))
+    assert facts["sign_up"]["how"] == "none"
+    assert facts["sign_up"]["open"] is False
+    # The «שאלה» button stands only beside the site's own form.
+    assert facts["can_ask_directly"] is False
+
+
+def test_a_paid_sign_up_that_is_stopped_is_closed(db, monkeypatch):
+    monkeypatch.setattr(chat_page_subject, "paid_stopped", lambda *a: True)
+    facts = _facts(db, "event", _event(db, _owner(db)))
+    assert facts["sign_up"]["open"] is False
+
+
+def _repeating(db, *left, **over):
+    """A workshop whose own date is long past, with one date per number of
+    places taken out of ten."""
+    return _workshop(
+        db,
+        _owner(db),
+        is_recurring=True,
+        event_date=israel_today() - timedelta(days=30),
+        sessions=[
+            {
+                "date": (israel_today() + timedelta(days=3 + n)).isoformat(),
+                "time": "10:00",
+                "participants_count": taken,
+            }
+            for n, taken in enumerate(left)
+        ],
+        **over,
+    )
+
+
+def test_a_workshop_with_dates_has_places_per_date(db):
+    facts = _facts(db, "experience", _repeating(db, 10, 4))
+    assert [d["spots_left"] for d in facts["dates"]] == [0, 6]
+    assert facts["status"] == "upcoming"
+    assert facts["sign_up"]["open"] is True
     assert "date" not in facts
+    assert "places_left" not in facts
+
+
+def test_a_workshop_with_every_date_full_is_full(db):
+    facts = _facts(db, "experience", _repeating(db, 10, 10))
+    assert facts["sign_up"]["full"] is True
+    assert facts["sign_up"]["open"] is False
+
+
+def test_by_arrangement_with_no_date_gives_neither_date_nor_places(db):
+    facts = _facts(db, "experience", _repeating(db, by_arrangement=True))
+    assert facts["by_arrangement"] is True
+    assert facts["sign_up"]["open"] is True
+    for unknown in ("date", "first_date", "dates", "places_left"):
+        assert unknown not in facts, unknown
+
+
+def test_a_date_opened_by_arrangement_is_an_ordinary_date(db):
+    facts = _facts(db, "experience", _repeating(db, 4, by_arrangement=True))
+    assert "by_arrangement" not in facts
+    assert [d["spots_left"] for d in facts["dates"]] == [6]
+
+
+def test_a_failed_read_answers_without_a_subject(db, monkeypatch):
+    def broken(*_args):
+        raise RuntimeError("db")
+
+    event = _event(db, _owner(db))
+    monkeypatch.setattr(chat_page_subject, "read_subject", broken)
+    system = _ask(db, "היי", monkeypatch, subject={"kind": "event", "id": event.id})
+    assert _block(system, "page_subject") is None
 
 
 def test_allergens_are_given_only_when_declared(db):
@@ -180,9 +276,7 @@ def test_allergens_are_given_only_when_declared(db):
 def test_an_organizer_has_no_business_page_but_has_other_events(db, monkeypatch):
     owner = _owner(db, kind="organizer")
     event, other = _event(db, owner), _event(db, owner, title="שוק הבא")
-    system = _ask(
-        db, "יש עוד?", monkeypatch, subject={"kind": "event", "id": event.id}
-    )
+    system = _ask(db, "יש עוד?", monkeypatch, subject={"kind": "event", "id": event.id})
     assert _block(system, "business_page") is None
     assert chat_page_subject.TOPICS_TOO not in system
     facts = _block(system, "page_subject")
