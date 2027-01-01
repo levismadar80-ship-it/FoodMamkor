@@ -13,7 +13,7 @@ import Heading from "@/components/ui/Heading";
 import { CalendarBlank, MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check, UsersThree } from "@phosphor-icons/react";
 import EntityCover from "@/components/EntityCover";
 import EntityHead from "@/components/business/EntityHead";
-import EntityTicket, { TicketFact, TicketFacts, TicketStub } from "@/components/business/EntityTicket";
+import EntityTicket, { TicketFact, TicketFacts, TicketNotices, TicketStub } from "@/components/business/EntityTicket";
 import DotFacts from "@/components/ui/DotFacts";
 import { isDefaultLocale } from "@/i18n/languages";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -582,7 +582,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             </div>
           </div>
         )}
-        <p className="mt-2.5 border-t border-accent/35 pt-2 flex w-full items-center gap-1 text-xs text-fg-muted">
+        <p className="mt-2.5 border-t border-accent/35 pt-2 hidden lg:flex w-full items-center gap-1 text-xs text-fg-muted">
           <Clock size={14} aria-hidden="true" />
           {t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale, "long") })}
         </p>
@@ -697,7 +697,16 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     formRef.current?.focus({ preventScroll: true });
   };
-  // Why there is no button. A cancelled group says so under the card, a
+  const offNotice = (/** @type {string} */ testId) => (
+    <OffNotice
+      data-testid={testId}
+      href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
+      linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
+    >
+      {t("cancelled")}
+    </OffNotice>
+  );
+  // Why there is no button. A cancelled group says so at the top of the card, a
   // completed one in the line above it.
   const phoneStatus = fulfilled ? null
     : expired ? t("deadline_passed")
@@ -705,6 +714,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     : joinable && full && !gb.user_committed ? t("full") : null;
   const phoneTicket = (
     <EntityTicket testId="group-buy-ticket" className="lg:hidden">
+      {cancelled && <TicketNotices>{offNotice("group-buy-ticket-off")}</TicketNotices>}
       <TicketFacts>
         {!cancelled && (
           <TicketFact icon={UsersThree} testId="group-buy-ticket-progress">
@@ -795,15 +805,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           {phoneTicket}
 
           <div className={`min-w-0 lg:col-start-1 ${cardFirst ? "max-lg:order-1" : ""}`}>
-            {cancelled && (
-              <OffNotice
-                data-testid="group-buy-off"
-                href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
-                linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
-              >
-                {t("cancelled")}
-              </OffNotice>
-            )}
+            {cancelled && <div className="mt-5 hidden lg:block">{offNotice("group-buy-off")}</div>}
             {gb.description && (
               <p className="mt-6 max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
             )}

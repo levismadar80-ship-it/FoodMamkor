@@ -49,7 +49,6 @@ function MiniMapPlaceholder() {
       >
         <SkeletonBlock as="div" tone="brand" className="w-full h-full" />
       </div>
-      <NavigateButton links={shell.navLinks} testId="map-nav" className="mt-3 w-full sm:w-auto" />
     </div>
   );
 }
@@ -65,9 +64,13 @@ const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "Min
  * @param {MiniMapProps & { hold?: boolean }} props
  */
 export default function MiniMapLazy({ hold = false, ...props }) {
+  // «ניווט» is drawn here, outside the part that swaps when the map's code
+  // arrives: a window opened from it stays open (MEH-4821).
+  const navLinks = miniMapShell(props)?.navLinks;
   return (
     <PropsContext.Provider value={props}>
-      {hold ? <MiniMapPlaceholder /> : <MiniMap {...props} />}
+      {hold ? <MiniMapPlaceholder /> : <MiniMap {...props} showNavigation={false} />}
+      <NavigateButton links={navLinks} testId="map-nav" className="mt-3 w-full sm:w-auto" />
     </PropsContext.Provider>
   );
 }

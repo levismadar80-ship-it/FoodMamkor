@@ -133,6 +133,7 @@ export default function RescueOfferPage({ offerId }) {
             testId="rescue-offer"
             photo={coverUrl}
             title={itemName || eyebrow}
+            kind={itemName ? { Icon: ShoppingBagOpen, label: eyebrow, href: "/rescue", testId: "rescue-offer-kind" } : null}
             facts={[
               <PickupLine key="pickup" label={pickupLabel(offer.date)} text={ends ? `${ends.from}–${ends.until}` : ""} testId="rescue-offer-pickup" className="" />,
             ]}

@@ -7,8 +7,9 @@ import { Basket, MapPin } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
-import EntityTicket, { TicketFact, TicketFacts, TicketStub } from "@/components/business/EntityTicket";
+import EntityTicket, { TicketFact, TicketFacts, TicketNotices, TicketStub } from "@/components/business/EntityTicket";
 import NavigateButton from "@/components/NavigateButton";
+import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { SellerAction } from "@/components/public/SellerDetails";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 import { addressNavLinks, coordsNavLinks } from "@/lib/nav-links";
@@ -113,7 +114,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const said = missed || (businessCancelled && off) || offSaid;
   const p = offer.producer;
   const address = addressLine(p?.location_address, p?.location_address ? p?.location_city : cityLabel(p?.location_city));
-  const nav = coordsNavLinks(offer.lat, offer.lng) ?? addressNavLinks(p?.location_address, p?.location_city);
+  const nav = bagNavLinks(offer);
 
   return (
     <EntityTicket testId="rescue-offer-action" className="lg:row-span-2">
@@ -126,12 +127,12 @@ export default function RescueOfferAction({ offer, reservation }) {
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
       {(cancelled || businessCancelled || missed || offSaid) && (
-        <div className="grid gap-3 px-4 pb-4 lg:pb-0 lg:pt-4">
+        <TicketNotices>
           {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
           {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
-          {offSaid && <Notice as="p" data-testid="rescue-offer-unavailable">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled)}</Notice>}
+          {offSaid && <Notice as="p" tone="warning" data-testid="rescue-offer-unavailable">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled)}</Notice>}
           {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
-        </div>
+        </TicketNotices>
       )}
       {/* A cancelled bag: the notice says not to come, so no address. */}
       {!off && (
@@ -160,6 +161,7 @@ export default function RescueOfferAction({ offer, reservation }) {
             <p className="text-sm text-fg-muted" data-testid="rescue-section-terms">
               {cutoffPassed ? t("offer_page.pay_no_cancel") : t("offer_page.pay_cancel_until", { time: cancelUntil })}
             </p>
+            <NotAPartyLine name={p?.name} testId="rescue-not-a-party" centred={false} />
           </>
         ) : (
           <NotForReserving state={offer.state} tomorrow={tomorrow} said={said} />
@@ -178,6 +180,11 @@ export default function RescueOfferAction({ offer, reservation }) {
   );
 }
 
+/** The way to the pickup place. @param {any} offer */
+function bagNavLinks(offer) {
+  return coordsNavLinks(offer.lat, offer.lng) ?? addressNavLinks(offer.producer?.location_address, offer.producer?.location_city);
+}
+
 /** The reserved bag: the confirmation and code, its calendar entry, and the review once it was handed.
  * @param {{ offer: any, order: any, busy: boolean, errorKey: any, reviewed: boolean, onReviewed: () => void, onCancel: () => any, justReserved: boolean }} props */
 function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCancel, justReserved }) {
@@ -194,7 +201,8 @@ function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCan
         prepay={{ link: offer.producer?.prepay_link ?? null, timing: offer.producer?.prepay_timing ?? null }} // MEH-3895
       >
         {order.status === "reserved" && offer.pickup_start && offer.pickup_end && (
-          <div className="mt-4 flex justify-center">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <NavigateButton links={bagNavLinks(offer)} testId="rescue-reserved-nav" />
             <AddToCalendarButton
               testId="rescue-offer-add-to-calendar"
               slot={{

@@ -161,10 +161,10 @@ describe("MEH-2548 — navigation from the address", () => {
     expect(google.hasAttribute("aria-label")).toBe(false);
   });
 
-  it("a map point → the map (with its own buttons), no address links", async () => {
+  it("a map point → the map, and one «ניווט» in the card", async () => {
     await renderEvent({ lat: 32.1, lng: 34.8 });
     expect(screen.getByTestId("minimap")).toBeTruthy();
-    expect(screen.queryByTestId("event-nav-links")).toBeNull();
+    expect(screen.getAllByTestId("event-nav")).toHaveLength(1);
   });
 });
 
@@ -196,11 +196,10 @@ describe("MEH-2548 — an event that already happened", () => {
       [other("e2", "2026-11-27"), other("e3", "2026-12-04")],
     );
     const notice = await screen.findByTestId("event-past-notice");
-    expect(await screen.findByTestId("event-past-next")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/events/e2"));
     expect(notice.querySelector("p").textContent).toBe(
       "events.detail.past_notice events.detail.past_next שוק גלם",
     );
-    expect(screen.getByTestId("event-past-next").querySelector("a").getAttribute("href")).toBe("/events/e2");
     // The next one is not repeated in «more events».
     expect([...screen.getByTestId("event-more").querySelectorAll("li a")].map((a) => a.getAttribute("href"))).toEqual([
       "/events/e3",
@@ -214,7 +213,6 @@ describe("MEH-2548 — an event that already happened", () => {
     await renderEvent({ event_date: "2026-10-20" }, []);
     const notice = screen.getByTestId("event-past-notice");
     expect(notice.querySelector("p").textContent).toBe("events.detail.past_notice");
-    expect(screen.queryByTestId("event-past-next")).toBeNull();
     expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/organizers/gelem");
   });
 });
@@ -345,6 +343,10 @@ describe("a cancelled event says so", () => {
   it("shows the notice and no add-to-calendar", async () => {
     await renderEvent({ is_active: false });
     expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
+    // Before the date, inside the card: the date alone reads as «come».
+    expect(screen.getByTestId("event-info")).toContainElement(screen.getByTestId("event-cancelled-notice"));
+    expect(screen.getByTestId("event-cancelled-notice").compareDocumentPosition(screen.getByTestId("event-date")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("event-when")).toBeNull();
     expect(screen.queryByTestId("event-past-notice")).toBeNull();
     expect(screen.queryByText("events.calendar.add")).toBeNull();
   });

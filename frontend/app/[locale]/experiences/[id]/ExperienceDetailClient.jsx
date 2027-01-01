@@ -44,7 +44,7 @@ import ItemPreviewBar from "@/components/ItemPreviewBar";
 import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import EntityHead from "@/components/business/EntityHead";
-import EntityTicket, { TicketAction, TicketFact, TicketFacts, TicketStub, TicketWhen, TICKET_DATE_OPTIONS } from "@/components/business/EntityTicket";
+import EntityTicket, { TicketAction, TicketFact, TicketFacts, TicketNotices, TicketStub, TicketWhen, TICKET_DATE_OPTIONS } from "@/components/business/EntityTicket";
 import NavigateButton from "@/components/NavigateButton";
 
 import ExperienceBody from "./ExperienceBody";
@@ -398,7 +398,19 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           />
         </div>
 
-        <EntityTicket testId="experience-info" className={over ? "lg:row-span-3" : "lg:row-span-2"}>
+        <EntityTicket testId="experience-info" className="lg:row-span-2">
+          {/* The page stays up after a cancel or the date, so it says which. */}
+          {over && (
+            <TicketNotices>
+              <OffNotice
+                data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
+                href={hostHref}
+                linkLabel={hostName ? tEv("owner_page", { name: hostName }) : ""}
+              >
+                {t(isCancelled ? "cancelled_notice" : "past_notice")}
+              </OffNotice>
+            </TicketNotices>
+          )}
           <TicketFacts>
             {/* MEH-2476: a recurring experience leads with its schedule, so the
                 date below reads as a start, not as the only occasion. */}
@@ -430,7 +442,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   </b>
                   {shownTime && ` · ${formatTime(shownTime)}`}
                 </span>
-                {when && when !== "past" && <TicketWhen testId="experience-when">{tEv(`when_${when}`)}</TicketWhen>}
+                {!over && when && when !== "past" && <TicketWhen testId="experience-when">{tEv(`when_${when}`)}</TicketWhen>}
               </TicketFact>
             )}
             <CourseMeetingsList meetings={meetings} />
@@ -488,19 +500,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             />
           ) : stub({})}
         </EntityTicket>
-
-        {/* The page stays up after a cancel or the date, so it says which. */}
-        {over && (
-          <div className="lg:col-start-1">
-            <OffNotice
-              data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
-              href={hostHref}
-              linkLabel={hostName ? tEv("owner_page", { name: hostName }) : ""}
-            >
-              {t(isCancelled ? "cancelled_notice" : "past_notice")}
-            </OffNotice>
-          </div>
-        )}
 
         <ExperienceBody ex={ex} hostBiz={hostBiz} today={today} canSignUp={showCta} interest={interest} paid={paid} />
       </div>

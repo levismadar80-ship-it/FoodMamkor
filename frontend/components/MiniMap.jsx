@@ -699,9 +699,8 @@ export default function MiniMap({
         </div>
       )}
 
-      {/* MEH-4821: one «ניווט», the site's own. The placeholder in MiniMapLazy
-          draws the same button, so the box keeps its height. A page whose card
-          already has «ניווט» passes `showNavigation={false}`. */}
+      {/* MEH-4821: one «ניווט», the site's own. MiniMapLazy draws it itself,
+          outside the part that loads late, and turns this one off. */}
       {showNavigation && !centerIsApproximate && (
         <NavigateButton links={navLinks} testId="map-nav" className="mt-3 w-full sm:w-auto" />
       )}

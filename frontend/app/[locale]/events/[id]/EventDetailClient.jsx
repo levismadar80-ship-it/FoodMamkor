@@ -40,7 +40,7 @@ import ItemPreviewBar from "@/components/ItemPreviewBar";
 import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import EntityHead from "@/components/business/EntityHead";
-import EntityTicket, { TicketAction, TicketFact, TicketFacts, TicketStub, TicketWhen, TICKET_DATE_OPTIONS } from "@/components/business/EntityTicket";
+import EntityTicket, { TicketAction, TicketFact, TicketFacts, TicketNotices, TicketStub, TicketWhen, TICKET_DATE_OPTIONS } from "@/components/business/EntityTicket";
 import NavigateButton from "@/components/NavigateButton";
 import DotFacts from "@/components/ui/DotFacts";
 import { SkeletonEventDetail } from "@/components/Skeleton";
@@ -287,7 +287,10 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         </div>
 
         {/* The same card on a phone, a sticky side card on a computer (Airbnb / Eventbrite). */}
-        <EntityTicket testId="event-info" className={isOver ? "lg:row-span-3" : "lg:row-span-2"}>
+        <EntityTicket testId="event-info" className="lg:row-span-2">
+          {/* MEH-2548: an old link to a finished event says so first, and points at
+              the owner's next one instead of a dead end. */}
+          {isOver && <TicketNotices><OverNotice cancelled={isCancelled} event={event} nextEvent={nextEvent} /></TicketNotices>}
           <TicketFacts>
             <TicketFact icon={CalendarBlank} testId="event-date">
               {/* MEH-2837: the date and the time range each stay whole, so a wrap
@@ -303,7 +306,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   </>
                 )}
               </span>
-              {when && when !== "past" && <TicketWhen testId="event-when">{t(`when_${when}`)}</TicketWhen>}
+              {when && when !== "past" && !isCancelled && <TicketWhen testId="event-when">{t(`when_${when}`)}</TicketWhen>}
             </TicketFact>
             {(event.location || event.city) && (
               <TicketFact icon={MapPin} testId="event-place">
@@ -332,14 +335,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             />
           )}
         </EntityTicket>
-
-        {/* MEH-2548: an old link (a share, a search result) to a finished
-            event points at the owner's next one instead of a dead end. */}
-        {isOver && (
-          <div className="lg:col-start-1">
-            <OverNotice cancelled={isCancelled} event={event} nextEvent={nextEvent} />
-          </div>
-        )}
 
         <div className="lg:col-start-1 mt-8 lg:mt-8 space-y-8">
           {/* MEH-2989: «about» before the map, as on Luma / Eventbrite / Meetup. */}
@@ -388,19 +383,15 @@ function ownerPage(event) {
  * @param {{ cancelled: boolean, event: any, nextEvent: any }} props */
 function OverNotice({ cancelled, event, nextEvent }) {
   const t = useTranslations("events.detail");
-  const today = useIsraelToday();
+  const locale = useLocale();
   const ownerName = event.producer_name;
+  // One line of text, not a card: the next event's own card would push this
+  // one's date off the screen.
+  const way = nextEvent
+    ? { href: `/events/${nextEvent.id}`, linkLabel: `${nextEvent.title} · ${formatEventDate(nextEvent.event_date, locale, TICKET_DATE_OPTIONS)}` }
+    : { href: ownerPage(event), linkLabel: ownerName ? t("owner_page", { name: ownerName }) : "" };
   return (
-    <OffNotice
-      data-testid={cancelled ? "event-cancelled-notice" : "event-past-notice"}
-      href={ownerPage(event)}
-      linkLabel={ownerName ? t("owner_page", { name: ownerName }) : ""}
-      next={nextEvent && (
-        <div data-testid="event-past-next">
-          <EventEntryRow entry={toEventEntry({ ...nextEvent, producer_name: null }, "events", t, today)} freeLabel={t("free")} />
-        </div>
-      )}
-    >
+    <OffNotice data-testid={cancelled ? "event-cancelled-notice" : "event-past-notice"} {...way}>
       {t(cancelled ? "cancelled_notice" : "past_notice")}
       {nextEvent && ownerName && <> {t("past_next", { name: ownerName })}</>}
     </OffNotice>

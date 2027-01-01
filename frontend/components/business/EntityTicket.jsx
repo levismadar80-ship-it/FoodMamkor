@@ -37,6 +37,11 @@ export default function EntityTicket({ testId, className = "", children }) {
   );
 }
 
+/** What comes before every fact: cancelled, over, your reservation was released. */
+export function TicketNotices({ children }) {
+  return <div className="grid gap-3 px-4 pb-4 lg:pb-0 lg:pt-4">{children}</div>;
+}
+
 /** The fact lines, in the order a visitor asks: when, where, what else. */
 export function TicketFacts({ children }) {
   return <div className="grid gap-1 px-4 pb-4 lg:pt-4">{children}</div>;

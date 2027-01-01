@@ -2398,7 +2398,8 @@ kind of thing it is, the business behind it.
   (`components/business/EntityTicket.jsx`): two or three facts, a dashed line with
   a half circle cut from each side, like a ticket, then the price beside the one
   green button, and a row of small actions (an icon over one word). One card, never
-  two with a gap. From lg this half is the side card.
+  two with a gap. What stops a visitor (cancelled, over) is the first thing in it,
+  before the facts (`TicketNotices`). From lg this half is the side card.
 - **The kind of thing** is an icon and a word, not a pill. A dark-gold icon is a
   fact, a green one can be pressed.
 - **The price on the card** is the body font, bold; the lists keep Frank Ruhl.

@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import NotAPartyLine from "@/components/public/NotAPartyLine";
 import { useTranslations } from "next-intl";
 import { Bread, Info, MapPin } from "@phosphor-icons/react";
 
@@ -152,9 +151,6 @@ export default function RescueOfferDetails({ offer, showCancel }) {
           <p className="text-sm text-fg-muted mt-1">{t("offer_page.no_show")}</p>
         </section>
       )}
-
-      {/* MEH-3570: who the buyer deals with, said before she reserves. */}
-      {offer.state === "available" && <NotAPartyLine name={p.name} testId="rescue-not-a-party" centred={false} className="px-5 py-3" />}
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
       <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5 md:py-3" />

@@ -261,6 +261,7 @@ describe("a workshop that is over says so", () => {
   ])("%o → %s", async (extra, testId, key) => {
     await renderWith(extra);
     expect(screen.getByTestId(testId).querySelector("p").textContent).toBe(he.experiences.detail[key]);
+    expect(screen.getByTestId("experience-info")).toContainElement(screen.getByTestId(testId));
     // An old link still leads somewhere: the business's own page.
     expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/ruach");
   });

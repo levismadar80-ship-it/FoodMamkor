@@ -55,11 +55,11 @@ function shellOf(container) {
   const root = container.firstElementChild;
   if (!root) return null;
   const frame = root.firstElementChild;
-  const nav = root.querySelector("div.flex.gap-3.mt-3");
+  // In the map's own box, or beside it in MiniMapLazy: the height is the same.
+  const nav = container.querySelector('[data-testid="map-nav"]');
   return {
     frameHeight: frame?.style.height,
     frameClass: frame?.className,
-    children: root.children.length,
     // useId() differs between two renders; the markup must not.
     nav: nav ? nav.outerHTML.replace(/_r_[0-9a-z]+_/g, "ID") : null,
   };
@@ -100,6 +100,8 @@ describe("MiniMapLazy placeholder takes MiniMap's box (MEH-4452)", () => {
     render(<MiniMapLazy lat={BRANCH.lat} lng={BRANCH.lng} name="משק" />);
     const frame = screen.getByTestId("minimap-placeholder").firstElementChild;
     expect(frame.style.height).toBe(`${MINI_MAP_HEIGHT}px`);
-    expect(within(screen.getByTestId("minimap-placeholder")).getByTestId("map-nav")).not.toBeNull();
+    // «ניווט» sits beside the placeholder, so the swap does not close its window.
+    expect(screen.getAllByTestId("map-nav")).toHaveLength(1);
+    expect(within(screen.getByTestId("minimap-placeholder")).queryByTestId("map-nav")).toBeNull();
   });
 });

@@ -223,6 +223,7 @@ describe("RescueOfferPage — an available bag", () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-not-a-party");
     expect(line.textContent).toBe("העסקה היא מול מאפיית ההצלה, לא מול מהמקור.");
+    expect(screen.getByTestId("rescue-offer-action")).toContainElement(line); // beside the button, not down the page
     // MEH-4467: who sells, before she reserves; a window she opens from the ticket.
     expect(screen.getByTestId("ticket-actions")).toContainElement(screen.getByTestId("rescue-seller"));
     expect(screen.queryByTestId("rescue-seller-details")).toBeNull();
@@ -306,7 +307,7 @@ describe("RescueOfferPage — the cover", () => {
     await renderWith(withPhoto);
     expect(screen.getByTestId("rescue-offer-cover")).toBeTruthy();
     expect(screen.getByTestId("rescue-offer-cover-actions")).toBeTruthy();
-    expect(screen.queryByTestId("rescue-offer-share-inline")).toBeNull();
+    expect(screen.queryByTestId("rescue-offer-no-cover")).toBeNull();
   });
 });
 
@@ -370,7 +371,8 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     expect(screen.queryByTestId("rescue-offer-cancel")).toBeNull();
     const box = screen.getByTestId("rescue-offer-unavailable");
     expect(box.textContent).toContain(lookup(key));
-    expect(box.querySelector("a").getAttribute("href")).toBe("/rescue");
+    // In the box, or under the line when the notice at the top of the card says why.
+    expect(screen.getByTestId("rescue-offer-action").querySelectorAll('a[href="/rescue"]')).toHaveLength(1);
     expect(screen.queryByTestId("rescue-reserve")).toBeNull();
     expect(screen.queryByTestId("sticky-bar")).toBeNull();
   });
@@ -448,6 +450,8 @@ describe("RescueOfferPage — reserving", () => {
     await renderWith(offer());
     const btn = await screen.findByTestId("rescue-offer-add-to-calendar");
     expect(btn.textContent).toBe(lookup("events.detail.add_to_calendar"));
+    // She has to get there: the same «ניווט» as on every other card (MEH-4821).
+    expect(screen.getByTestId("rescue-reserved-nav")).toBeTruthy();
   });
 
   it("no reservation → no calendar button", async () => {
