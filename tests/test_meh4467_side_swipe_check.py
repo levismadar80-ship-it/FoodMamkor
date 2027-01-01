@@ -77,3 +77,40 @@ def test_a_page_that_never_hears_a_touch_stops_the_run(monkeypatch):
     monkeypatch.setattr(side.time, "sleep", lambda _s: None)
     with pytest.raises(RuntimeError, match="nothing was checked"):
         side.Finger(_Phone(hears=99)).calibrate()
+
+
+def test_a_page_that_is_not_ours_is_never_read_as_checked(monkeypatch):
+    class SignIn:
+        title = "Log in to Vercel"
+
+        def get(self, _url):
+            pass
+
+        def execute_script(self, _script, *_):
+            return False
+
+    monkeypatch.setattr(side.time, "sleep", lambda _s: None)
+    with pytest.raises(RuntimeError, match="not a page of our site"):
+        side.check(SignIn(), "http://127.0.0.1:1")
+
+
+def test_one_page_that_answers_an_error_stops_the_pass(monkeypatch):
+    class Phone:
+        """Every page is ours but /events, which is the relay's error page."""
+
+        title, url = "מהמקור", ""
+
+        def get(self, url):
+            self.url = url
+
+        def execute_script(self, script, *_):
+            return not self.url.endswith("/events") if script == side.OURS_JS else None
+
+    row = {"page": "/", "name": "row", "seen": True, "faults": []}
+    monkeypatch.setattr(side.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(side.Finger, "calibrate", lambda _self: None)
+    monkeypatch.setattr(side, "business_pages", lambda _origin: [])
+    monkeypatch.setattr(side, "check_rows", lambda *_: [row])
+    results = side.check(Phone(), "http://127.0.0.1:1")
+    assert [r["page"] for r in results if "stopped" in r] == ["/events"]
+    assert side.report(results) == 2

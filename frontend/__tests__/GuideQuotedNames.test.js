@@ -88,14 +88,15 @@ describe("names quoted in the guides", () => {
 
 /** In the helper's instructions, and not a name on the site: examples of what a business writes. */
 const HELPER_EXAMPLES = new Set(["כל שלישי 11:00–18:00"]);
+const ANSWERS = "backend/app/data/chat_answers.json";
 /** «בחופשה» is shown as «בחופשה · חוזרים ב…», which starts with the word. */
 describe("buttons the AI helper names", () => {
   const shown = shownTexts(he);
   // The prompt is text inside Python, so it is read as text on purpose.
   const prompt = fs.readFileSync(path.resolve(__dirname, "../../backend/app/routers/chat.py"), "utf8");
-  // Answers that moved out of the prompt (chat_site_knowledge.answers_section).
-  const answers = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../backend/app/data/chat_answers.json"), "utf8")).items.map((i) => `${i.q} ${i.a}`).join("\n");
-  const sources = { "the helper's instructions": prompt + answers, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
+  // The help page's own answers need no row here: the helper gets them from he.json.
+  const written = fs.readFileSync(path.resolve(__dirname, "../..", ANSWERS), "utf8");
+  const sources = { [`chat.py and ${ANSWERS}`]: `${prompt}\n${written}`, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
 
   for (const [where, source] of Object.entries(sources)) {
     it(`${where}: every button is on the site`, () => {
@@ -107,7 +108,7 @@ describe("buttons the AI helper names", () => {
 
   it("every «name» in its facts is on the site", () => {
     // The facts only: the comments and the code around them quote other things.
-    const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).concat(answers).join("\n");
+    const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).concat(written).join("\n");
     const names = [...facts.matchAll(/«([^«»]+)»/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
     expect(names.length).toBeGreaterThan(10);
     expect(names.filter((n) => !isShown(n, shown))).toEqual([]);
