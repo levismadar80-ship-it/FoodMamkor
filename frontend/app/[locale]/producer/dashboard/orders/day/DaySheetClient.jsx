@@ -79,7 +79,7 @@ function useDayData() {
 }
 
 /** @param {{ days: string[], day: string, placeQuery?: string }} props */
-function DayChips({ days, day, placeQuery = "" }) {
+export function DayChips({ days, day, placeQuery = "" }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const router = useRouter();
