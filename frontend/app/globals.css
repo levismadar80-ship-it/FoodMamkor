@@ -401,8 +401,8 @@ html[dir="rtl"] {
    sticky header. Header.jsx measures it on mount and sets it inline; until
    then every `var(--chrome-top,82px)` used the 82px of the old floating pill,
    so on a phone (flat 61px bar: py-2 + 44 + 1px hairline) a sticky bar sat
-   21px low before hydration. md+ keeps 82, the height the desktop rules were
-   written against. */
+   21px low before hydration. From md the bar is 73px (MEH-4821; 82 was the pill
+   here too, and the page showed in the 9px between the bar and a row under it). */
 :root {
   --chrome-top: 61px;
   /* The section tabs' height (SectionAnchorNav BAR_HEIGHT), from the first
@@ -411,7 +411,7 @@ html[dir="rtl"] {
 }
 @media (min-width: 768px) {
   :root {
-    --chrome-top: 82px;
+    --chrome-top: 73px;
   }
 }
 :root[data-theme="system"] {
@@ -2275,25 +2275,22 @@ body:has([aria-modal="true"]:not(
   }
 }
 /* The same edge from md up (MEH-4821), where the bars stay solid: no line, the
-   page lets go just under the last bar. A row under the header (-under-md) is as
-   wide as the screen: in the page's own column, its flat colour ended on the
-   page's paper grain and its two sides showed as faint lines. border-image,
-   because an outset takes no layout width, so the page cannot scroll sideways.
-   With such a row on screen the fade is the row's, or the header's would veil
-   the top of its chips; none over the home photo either. Hidden pages and rows
-   do not count, as above. A page with a side menu sets --edge-bleed to 0px. */
+   page lets go just under the last bar. .header-edge-fade is a strip of its own
+   right after the header (Header.jsx), not a part of it: a row that sticks under
+   the header is over the strip, so it needs no list of such rows here.
+   A row under the header (-under-md) is as wide as the screen: in the page's own
+   column, its flat colour ended on the page's paper grain and its two sides
+   showed as faint lines. border-image, because an outset takes no layout width,
+   so the page cannot scroll sideways. A page with a side menu sets --edge-bleed
+   to 0px. */
+.header-edge-fade::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 16px;
+  background: linear-gradient(to bottom, theme("colors.background"), transparent);
+}
 @media (min-width: 768px) {
-  .floating-fade-top:not([data-home-search-header])::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 16px;
-    pointer-events: none;
-    background: linear-gradient(to bottom, theme("colors.background"), transparent);
-  }
-  body:has(:is([data-solid-under-header], .floating-fade-under-md):not(
-    [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
-  )) .floating-fade-top:not([data-home-search-header])::after { content: none; }
   .floating-fade-under-md {
     border-image: linear-gradient(to bottom, theme("colors.background") calc(100% - 16px), transparent) fill 0 / 0 / 0 var(--edge-bleed, 100vw) 16px;
   }

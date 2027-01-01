@@ -520,7 +520,7 @@ export default function Header() {
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
             // No line under it from md either (MEH-4821), as on the phone: it cut the
-            // bar from the categories stuck below. The edge is .floating-fade-top in
+            // bar from the categories stuck below. The edge is .header-edge-fade in
             // globals.css. The 1px stays, clear, so --chrome-top does not move.
             "md:bg-background border-transparent md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
@@ -687,6 +687,9 @@ export default function Header() {
         </nav>
       </div>
     </header>
+    {/* The bar's soft edge from md (MEH-4821). Under every row that sticks below
+        the header (z-10 and up, later in the page). Home's photo meets the bar sharp. */}
+    {!fromHome && <div aria-hidden="true" data-header-edge="" className="header-edge-fade pointer-events-none sticky top-[var(--chrome-top,82px)] z-10 h-0 max-md:hidden" />}
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
       <PageSearchSheet pathname={pathname} toolbar={mobileToolbar} homeSeed={homeSearchSeed}

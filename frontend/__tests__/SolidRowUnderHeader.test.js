@@ -62,7 +62,11 @@ describe("the same edge from md up", () => {
   });
 
   it("draws the fade in globals.css, and the header has no line", () => {
-    expect(css).toMatch(/\.floating-fade-top:not\(\[data-home-search-header\]\)::after/);
+    expect(css).toMatch(/\.header-edge-fade::before/);
+    // The bar's real height from md, before Header.jsx measures it: 82 left a 9px gap.
+    expect(css).toMatch(/min-width: 768px\) \{\s*:root \{\s*--chrome-top: 73px;/);
+    // Never over a row stuck below it: those are z-10 and up, later in the page.
+    expect(readFileSync("components/Header.jsx", "utf8")).toMatch(/header-edge-fade [^"]*\bz-10\b/);
     expect(css).toMatch(/\.floating-fade-under-md \{\s*border-image:/);
     expect(readFileSync("components/Header.jsx", "utf8")).toContain('"md:bg-background border-transparent md:py-3"');
   });
