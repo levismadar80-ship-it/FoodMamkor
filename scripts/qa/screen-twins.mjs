@@ -54,7 +54,7 @@ function each(node, visit) {
   if (!node || typeof node !== "object") return;
   if (Array.isArray(node)) return node.forEach((n) => each(n, visit));
   visit(node);
-  for (const k in node) if (k !== "loc") each(node[k], visit);
+  for (const k in node) if (k !== "loc" && typeof node[k] === "object") each(node[k], visit);
 }
 
 /** The nearest JSX elements under a node. @param {any} node @param {any[]} [out] @returns {any[]} */

@@ -68,6 +68,7 @@ vi.mock("@/lib/toast", () => {
 vi.mock("@phosphor-icons/react", () => ({
   HeartStraight: (props) => <span data-testid="heart-icon" {...props} />,
   X: (props) => <span data-testid="x-icon" {...props} />,
+  WhatsappLogo: (props) => <span data-testid="phosphor-icon" {...props} />,
   Bell: (props) => <span data-testid="phosphor-icon" {...props} />,
   BellSlash: (props) => <span data-testid="phosphor-icon" {...props} />,
   Check: (props) => <span data-testid="phosphor-icon" {...props} />,
