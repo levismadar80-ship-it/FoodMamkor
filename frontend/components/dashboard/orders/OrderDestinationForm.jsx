@@ -24,6 +24,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import ShareMessageActions from "@/components/ShareMessageActions";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
+import { iconOptions } from "@/lib/choice-icons";
 import { SITE_URL } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { addDestination, BACKUP_STEP } from "@/lib/order-destinations";
@@ -102,11 +104,12 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
     <form onSubmit={submit} className="space-y-3 rounded-md border border-border p-3" data-testid="destinations-form">
       <p className="text-sm text-fg-muted">{t("form.duty")}</p>
       <PillChoice
+        layout="tiles"
         label={t("form.channel")}
         value={channel}
         onChange={(v) => { setChannel(v === "email" ? "email" : "whatsapp"); setAddress(""); }}
         testId="destinations-channel"
-        options={[{ value: "whatsapp", label: tChannel("whatsapp") }, { value: "email", label: tChannel("email") }]}
+        options={iconOptions(["whatsapp", "email"], CHANNEL_ICONS, (c) => tChannel(c))}
       />
       <Input
         type={wa ? "tel" : "email"}

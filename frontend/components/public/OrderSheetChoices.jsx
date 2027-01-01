@@ -31,6 +31,7 @@ import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import AddNoteLink from "@/components/AddNoteLink";
+import { wayIcon } from "@/lib/fulfillment-icons";
 import { SERVED_CITIES_SHOWN } from "@/lib/order-sheet";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -43,10 +44,11 @@ export function WayChoice({ ways, value, onChange }) {
   if (ways.length < 2) return null;
   return (
     <PillChoice
+      layout="tiles"
       label={t("how")}
       hideLabel
       value={value}
-      options={ways.map((way) => ({ value: way, label: t(way) }))}
+      options={ways.map((way) => ({ value: way, label: t(way), icon: wayIcon(way) }))}
       onChange={onChange}
       testId="order-sheet-fulfilment"
     />

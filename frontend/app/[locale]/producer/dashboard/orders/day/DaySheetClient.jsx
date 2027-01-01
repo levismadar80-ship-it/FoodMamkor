@@ -38,6 +38,7 @@ import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
 import { useAuth } from "@/lib/auth-context";
 import { handoverListOf } from "@/lib/order-handover";
 import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, onlyPlace, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
+import useDayTile from "@/lib/use-day-tile";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
@@ -81,7 +82,7 @@ function useDayData() {
 /** @param {{ days: string[], day: string, placeQuery?: string }} props */
 export function DayChips({ days, day, placeQuery = "" }) {
   const t = useTranslations("dashboard.producer.orders");
-  const locale = useLocale();
+  const tile = useDayTile();
   const router = useRouter();
   if (days.length < 2) return null;
   return (
@@ -90,8 +91,9 @@ export function DayChips({ days, day, placeQuery = "" }) {
         hideLabel
         label={t("prep.days")}
         value={day}
-        options={days.map((d) => ({ value: d, label: prepDayName(d, locale, t) }))}
+        options={days.map((d) => ({ value: d, ...tile(d) }))}
         onChange={(d) => router.replace(`${ORDERS_PATH}/day?d=${d}${placeQuery}`, { scroll: false })}
+        layout="strip"
         testId="order-day-chips"
       />
     </div>

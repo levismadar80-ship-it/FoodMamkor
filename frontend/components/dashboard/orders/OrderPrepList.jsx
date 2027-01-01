@@ -30,6 +30,7 @@ import PillChoice from "@/components/ui/PillChoice";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
 import { soldOutForDay } from "@/lib/product-orders"; // MEH-4875
+import useDayTile from "@/lib/use-day-tile";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -96,6 +97,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
   const tWhat = useTranslations("whats_this"); // MEH-4462
   const tOrders = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
+  const tile = useDayTile();
   const [days, setDays] = useState(/** @type {any[] | null} */ (initial?.days ?? null));
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
@@ -168,8 +170,9 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
           hideLabel
           label={t("days")}
           value={day.day}
-          options={days.map((d) => ({ value: d.day, label: prepDayName(d.day, locale, tOrders) }))}
+          options={days.map((d) => ({ value: d.day, ...tile(d.day) }))}
           onChange={setPicked}
+          layout="strip"
           testId="orders-prep-days"
         />
       )}

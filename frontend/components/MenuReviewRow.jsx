@@ -27,6 +27,7 @@ import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
 import IconButton from "@/components/ui/IconButton";
 import ToggleChips from "@/components/ui/ToggleChips";
+import { chipIcon } from "@/lib/chip-icons";
 import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
 import MenuRowPhoto from "@/components/MenuRowPhoto";
 import MenuRowAllergens from "@/components/MenuRowAllergens";
@@ -113,8 +114,8 @@ function MenuRowDiet({ row, onToggle }) {
   return (
     <div data-testid="menu-row-diet">
       <p id={id} className="text-xs font-medium text-fg-muted mb-1">{tMenu("diet_found")}</p>
-      <ToggleChips labelledBy={id} testIdPrefix={`menu-diet-${row.key}`} value={row.diet ?? []}
-        options={offered.map((d) => ({ value: d, label: t(`diet_${d}`) }))} onToggle={onToggle} />
+      <ToggleChips tiles labelledBy={id} testIdPrefix={`menu-diet-${row.key}`} value={row.diet ?? []}
+        options={offered.map((d) => ({ value: d, label: t(`diet_${d}`), icon: chipIcon(d) }))} onToggle={onToggle} />
       <p className="text-xs text-fg-muted mt-1">{t("diet_helper")}</p>
     </div>
   );

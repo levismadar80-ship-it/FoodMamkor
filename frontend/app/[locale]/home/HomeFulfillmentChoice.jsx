@@ -4,7 +4,7 @@
 /**
  * Purpose: The delivery / pickup / both choice inside the home location dialog.
  */
-import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
+import { wayIcon } from "@/lib/fulfillment-icons";
 import { useTranslations } from "next-intl";
 import PillChoice from "@/components/ui/PillChoice";
 
@@ -17,16 +17,14 @@ import PillChoice from "@/components/ui/PillChoice";
  */
 export default function HomeFulfillmentChoice({ value, onChange }) {
   const t = useTranslations("home.location");
-  const truck = <DeliveryIcon key="truck" size={16} />;
-  const box = <PickupIcon key="box" size={16} />;
   const options = [
-    { value: "all", label: t("fulfillment_all"), icon: [truck, box] },
-    { value: "delivery", label: t("fulfillment_delivery_only"), icon: [truck] },
-    { value: "pickup", label: t("fulfillment_pickup_only"), icon: [box] },
+    { value: "all", label: t("fulfillment_all"), icon: wayIcon("both") },
+    { value: "delivery", label: t("fulfillment_delivery_only"), icon: wayIcon("delivery") },
+    { value: "pickup", label: t("fulfillment_pickup_only"), icon: wayIcon("pickup") },
   ];
   // Advanced filters can require both services. Preserve that existing
   // value until the user explicitly picks a different option here.
-  if (value === "both") options.push({ value: "both", label: [t("fulfillment_delivery"), t("fulfillment_pickup")].join(" + "), icon: [truck, box], wide: true });
+  if (value === "both") options.push({ value: "both", label: [t("fulfillment_delivery"), t("fulfillment_pickup")].join(" + "), icon: wayIcon("both"), wide: true });
   return (
     <PillChoice
       layout="tiles"

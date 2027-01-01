@@ -85,4 +85,34 @@ describe("a question with a few answers uses a shared part", () => {
     expect(found).toEqual(Object.fromEntries(Object.entries(OTHER_JOB).map(([f, [n]]) => [f, n])));
     for (const [f, [, why]] of Object.entries(OTHER_JOB)) expect(why.length, f).toBeGreaterThan(10);
   });
+
+  // Sapir, 1/1/2027: the dates of the order window and of the dashboard were
+  // the same part in two looks. The count above can't see that, so: dates are
+  // drawn by lib/use-day-tile.js in layout="strip", never as plain pills.
+  const DATE_PILL = /label: (?:prepDayName|dayLabel|name)\b/;
+  const choices = (/** @type {string} */ code) => code.match(/<PillChoice\b[\s\S]*?\n\s*\/>/g) ?? [];
+
+  it("self-test: sees dates drawn as plain pills", () => {
+    expect(choices("<PillChoice\n  options={days.map((d) => ({ value: d, label: prepDayName(d, locale, t) }))}\n/>").some((c) => DATE_PILL.test(c))).toBe(true);
+  });
+
+  it("a row of dates is a strip everywhere", () => {
+    const code = Object.fromEntries(all.map((f) => [f, choices(fs.readFileSync(path.join(ROOT, f), "utf8"))]));
+    const tiled = Object.entries(code).flatMap(([f, list]) => list.filter((c) => c.includes("...tile(")).map((c) => [f, /"strip"/.test(c)]));
+    expect(Object.entries(code).filter(([, list]) => list.some((c) => DATE_PILL.test(c))).map(([f]) => f)).toEqual([]);
+    expect(tiled).toHaveLength(4);
+    expect(tiled.every(([, strip]) => strip)).toBe(true);
+  });
+
+  // Sapir, 1/1/2027: an answer that has a picture on the site shows it wherever
+  // it is asked (how the food is received, diet, allergens, payment, channel).
+  const PICTURED = /[`"'](?:diet_|allergen_|methods\.)|DIET_|t\(way\)|RECEIVE|receiveOptions|dietOptions|allergenOptions|"whatsapp"/;
+  const answers = (/** @type {string} */ code) => code.match(/<(?:PillChoice|ToggleChips)\b[\s\S]*?\/>/g) ?? [];
+  const bare = (/** @type {string} */ c) => PICTURED.test(c) && !/\btiles\b|\{\.\.\.choice\}/.test(c);
+
+  it("an answer that has a picture is asked with it", () => {
+    expect(bare("<PillChoice options={ways.map((way) => ({ value: way, label: t(way) }))} />")).toBe(true);
+    expect(bare('<PillChoice layout="tiles" options={dietOptions} />')).toBe(false);
+    expect(all.filter((f) => answers(fs.readFileSync(path.join(ROOT, f), "utf8")).some(bare))).toEqual([]);
+  });
 });
