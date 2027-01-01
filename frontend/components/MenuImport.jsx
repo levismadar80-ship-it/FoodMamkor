@@ -35,7 +35,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import AiNotice from "@/components/AiNotice";
-import Button from "@/components/ui/Button";
+import ImportWay from "@/components/ImportWay";
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import MenuReview from "@/components/MenuReview";
@@ -51,10 +51,9 @@ import {
   readMyMenuProducersMeMenuImportReadPostResponseRowsItemPriceUnitDefault as DEFAULT_UNIT,
 } from "@/lib/generated/api.zod";
 
-// The ways to import are equal choices: one look, and on a phone each row of
-// them fills the width (Sapir 23/12/2026). The row ends with the same 8px, as
-// the next button of the group is CatalogSync's.
-const ENTRY_ROW = "grid gap-2 sm:grid-cols-[repeat(3,minmax(0,13rem))]";
+// The ways to import are equal choices, one under the other, with the gap
+// that CatalogSync's own row continues.
+const ENTRY_LIST = "space-y-3";
 export const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 /** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
@@ -169,6 +168,7 @@ async function readBatch(batch, source, tooBig) {
 export default function MenuImport({ productCount, onPublished, hidden = false, folded = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
+  const ts = useTranslations("screenshot_import");
   const tWait = useTranslations("long_wait");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [phase, setPhase] = useState(
@@ -268,31 +268,28 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const entry = (
     <>
       {/* Above the buttons: a picked file is sent at once. */}
-      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="col-span-full" />
+      <AiNotice kind="ai_fill_file" testId="menu-import-notice" />
       {/* Above the row: it touches the button that reads on every width. */}
-      {phase === "reading" && <LongWaitNote part={part} className="col-span-full" />}
-      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={readingText}
-        leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-        onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
-        {t("button")}
-      </Button>
+      {phase === "reading" && <LongWaitNote part={part} />}
+      <ImportWay testId="menu-entry" icon={<FileArrowUp size={24} />} title={ts("ways.menu_title")}
+        body={phase === "reading" ? readingText : ts("ways.menu_body")}
+        disabled={phase === "reading"} onClick={() => inputRef.current?.click()} />
       <ScreenshotEntries busy={phase === "reading"} busyText={readingText} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
         aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
-      {error && <InlineMessage size="sm" className="col-span-full">{error}</InlineMessage>}
+      {error && <InlineMessage size="sm">{error}</InlineMessage>}
     </>
   );
   return (
     <>
       {done && <MenuImportResult done={done} onOpenDelivery={onDelivery ? onOpenDelivery : null} />}
       {strip ? (
-        <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
-          <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
-          <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
-          <div className={ENTRY_ROW}>{entry}</div>
+        <section data-testid="menu-strip" className="mb-3">
+          <p className="mb-2 text-base font-semibold text-text">{tp("import_cta")}</p>
+          <div className={ENTRY_LIST}>{entry}</div>
         </section>
       ) : folded && phase === "idle" && !error ? null : (
-        <div data-testid="menu-button" className={`mb-2 ${ENTRY_ROW}`}>{entry}</div>
+        <div data-testid="menu-button" className={`mb-3 ${ENTRY_LIST}`}>{entry}</div>
       )}
     </>
   );

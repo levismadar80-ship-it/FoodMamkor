@@ -30,6 +30,7 @@ import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
+import ImportWay from "@/components/ImportWay";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -69,16 +70,14 @@ function toConnections(data) {
 /**
  * Not connected, panel closed: the entry button, or only the last result when
  * the host's import list is folded (no empty gap when there is none).
- * @param {{ folded: boolean, hasResult: boolean, label: string, onOpen: () => void, children: import("react").ReactNode }} props
+ * @param {{ folded: boolean, hasResult: boolean, onOpen: () => void, children: import("react").ReactNode }} props
  */
-function CatalogEntry({ folded, hasResult, label, onOpen, children }) {
+function CatalogEntry({ folded, hasResult, onOpen, children }) {
+  const ts = useTranslations("screenshot_import");
   if (folded) return <div className={hasResult ? "mb-4" : undefined}>{children}</div>;
   return (
     <div data-testid="catalog-button" className="mb-4">
-      <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
-        className="w-full sm:w-auto" onClick={onOpen}>
-        {label}
-      </Button>
+      <ImportWay testId="sheet-entry" icon={<Table size={24} />} title={ts("ways.sheet_title")} body={ts("ways.sheet_body")} onClick={onOpen} />
       {children}
     </div>
   );
@@ -341,7 +340,7 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
   if (!open) {
     if (hidden || connections === null) return null;
     return (
-      <CatalogEntry folded={folded} hasResult={result !== null} label={t("button")}
+      <CatalogEntry folded={folded} hasResult={result !== null}
         onOpen={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
         {resultBlock}
       </CatalogEntry>

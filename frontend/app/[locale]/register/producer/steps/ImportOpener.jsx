@@ -50,13 +50,13 @@ import {
   ReadForSignupRegisterProducerImportReadPostResponse as ReadOut,
 } from "@/lib/generated/api.zod";
 import AiNotice from "@/components/AiNotice";
+import ImportWay from "@/components/ImportWay";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
-import Pressable from "@/components/ui/Pressable";
 import PageTitle from "@/components/ui/PageTitle";
 import ImportPreview from "./ImportPreview";
 import { useMissingFields } from "@/lib/use-missing-fields";
@@ -99,25 +99,6 @@ async function menuForm(files, source = null) {
   }
   fd.append("owner_confirmed", "true");
   return total > MAX_UPLOAD_BYTES ? null : fd;
-}
-
-/**
- * One way in: a big tappable row with an icon, a title and a line.
- * @param {{ icon: import("react").ReactNode, title: string, body?: string, testId: string, onClick?: () => void, href?: string }} props
- */
-function Way({ icon, title, body, testId, onClick, href }) {
-  const inner = (
-    <span className="flex items-center gap-3 text-start">
-      <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary-dark flex items-center justify-center" aria-hidden="true">{icon}</span>
-      <span className="flex flex-col">
-        <span className="font-semibold text-text">{title}</span>
-        {body && <span className="text-sm text-fg-muted">{body}</span>}
-      </span>
-    </span>
-  );
-  const look = "block w-full rounded-md border border-primary/30 bg-surface px-4 py-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-  if (href) return <Link href={href} onClick={onClick} data-testid={testId} className={look}>{inner}</Link>;
-  return <Pressable data-testid={testId} onClick={onClick} className={look}>{inner}</Pressable>;
 }
 
 export const NOTHING_TYPED = { url: "", consentedAt: "" };
@@ -352,8 +333,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (screen === "menu") {
     return (
       <section ref={screenRef} data-testid="import-menu" className="space-y-4">
-        <PageTitle kind="page" className="text-center">{t("menu_title")}</PageTitle>
-        <p className="text-fg-muted text-center">{t("menu_body")}</p>
+        <PageTitle kind="page" className="text-center">{ts("ways.menu_title")}</PageTitle>
+        <p className="text-fg-muted text-center">{ts("ways.menu_body")}</p>
         {ownerBox}
         {aiNotice}
         {message}
@@ -375,7 +356,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (screen === "wolt") {
     return (
       <section ref={screenRef} data-testid="import-wolt" className="space-y-4">
-        <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
+        <PageTitle kind="page" className="text-center">{ts("ways.wolt_title")}</PageTitle>
         {/* Other companies are named here only, never on the opener (Sapir 31/12/2026, MEH-4590). */}
         <p className="text-fg-muted text-center" data-testid="import-wolt-apps">{t("wolt_apps")}</p>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
@@ -401,11 +382,11 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     <section data-testid="import-opener" className="space-y-3">
       <PageTitle kind="page" className="text-center">{t("title")}</PageTitle>
       <p className="text-fg-muted text-center mb-2">{t("body")}</p>
-      <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => choose("link")} />
-      <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => choose("menu")} />
-      <Way testId="import-way-wolt" icon={<Storefront size={24} />} title={t("wolt_title")} body={t("wolt_body")} onClick={() => choose("wolt")} />
-      <Way testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} onClick={() => choose("draft")} />
-      <Way testId="import-way-self" icon={<NotePencil size={24} />} title={t("self_title")} body={t("self_body")} onClick={() => choose("self")} />
+      <ImportWay testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => choose("link")} />
+      <ImportWay testId="import-way-menu" icon={<FileArrowUp size={24} />} title={ts("ways.menu_title")} body={ts("ways.menu_body")} onClick={() => choose("menu")} />
+      <ImportWay testId="import-way-wolt" icon={<Storefront size={24} />} title={ts("ways.wolt_title")} body={ts("ways.wolt_body")} onClick={() => choose("wolt")} />
+      <ImportWay testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} onClick={() => choose("draft")} />
+      <ImportWay testId="import-way-self" icon={<NotePencil size={24} />} title={t("self_title")} body={t("self_body")} onClick={() => choose("self")} />
       <p className="pt-3 text-center text-sm" data-testid="register-organizer-door">
         <Link href="/register/organizer" data-testid="register-preflight-organizer-link"
           className="tap-area text-primary text-link hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
