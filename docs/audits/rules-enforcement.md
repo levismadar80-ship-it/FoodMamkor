@@ -66,7 +66,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | Hebrew copy approved, skills, cold read (22, 43) | `pr-evidence-guard.sh`, `hebrew-copy-skills-guard.sh` | Blocks (line) |
 | Skills line (43) | `skills-line-guard.sh` | Blocks (line) |
 | Skills that the changed files need | `required-skills-guard.sh` | Warns, by an earlier decision; `Visual review` runs the visual ones |
-| Reuse line (43) | `reuse-line-guard.sh` | Warns |
+| Reuse line (43) | `reuse-line-guard.sh` | Blocks |
 | Big sites, existing solution, real data, business types, announced (37, 45, 47, 48) | the guard of each name | Blocks (line) |
 | Bug fix is proven (50) | `fix-proof-guard.sh` | Blocks since 30/12; the `Pattern:` line since 31/12/2026 |
 | A test is not skipped, hollow or misplaced | `test-honesty-guard.sh`, `e2e-self-skip-guard.sh`, `test-location-guard.sh` | Blocks |

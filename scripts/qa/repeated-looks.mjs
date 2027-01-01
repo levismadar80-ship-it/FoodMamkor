@@ -61,10 +61,11 @@ export function repeatedLooks(sources) {
  */
 export function writtenAgain(now, before, min) {
   const old = repeatedLooks(before);
+  const allowed = new Set(now.filter(([, text]) => /look-ok: \S.{9,}/.test(text)).map(([f]) => f));
   const changed = new Set(before.map(([f]) => f));
   return [...repeatedLooks(now)]
     .filter(([look, r]) => r.files.size >= min && /(^| )border/.test(look))
-    .map(([look, r]) => ({ look, files: [...r.files], added: [...r.files].filter((f) => changed.has(f) && !old.get(look)?.files.has(f)) }))
+    .map(([look, r]) => ({ look, files: [...r.files], added: [...r.files].filter((f) => changed.has(f) && !allowed.has(f) && !old.get(look)?.files.has(f)) }))
     .filter((row) => row.added.length > 0);
 }
 

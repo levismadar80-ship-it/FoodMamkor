@@ -21,7 +21,7 @@ exists: [docs/rules-history/](../../docs/rules-history/README.md).
 
 ## Three questions before a new test file (MEH-4467)
 
-Answer them in the PR body (`New tests:`; `reuse-line-guard.sh` warns when the
+Answer them in the PR body (`New tests:`; `reuse-line-guard.sh` fails when the
 line is missing). Why: [notes](../../docs/rules-notes/testing-specs.md).
 
 1. **Which existing test file covers this code?** Search for the function,
@@ -57,7 +57,7 @@ most lines. The thread that takes the issue goes through that list, in its own P
   fail. Delete, break again: the one that stays still fails. Not proven → it
   stays. A test whose code is gone needs no proof.
 - **The PR body says it:** `Removed tests: <file> — <what was broken, which test
-  failed>` (`reuse-line-guard.sh` warns when a deleted test file has no such line).
+  failed>` (`reuse-line-guard.sh` fails when a deleted test file has no such line).
 
 ---
 

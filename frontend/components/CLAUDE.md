@@ -187,7 +187,7 @@ copies to fold the next time one of them is touched:
 **Say what you checked.** A PR that adds a file under `frontend/components`,
 `frontend/lib`, `frontend/hooks` or `backend/app/services` carries
 `Reuse: <what it reused or extended>` or `Reuse: none fit — <what was searched>`
-(this table, `python3 scripts/code_index.py <words>`). `scripts/checks/reuse-line-guard.sh` warns
+(this table, `python3 scripts/code_index.py <words>`). `scripts/checks/reuse-line-guard.sh` fails
 when the line is missing.
 
 ## Conventions specific to this dir

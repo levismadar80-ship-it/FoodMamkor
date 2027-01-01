@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Module:   reuse-line-guard.sh
-# Purpose:  WARN when a pull request ADDS a component, hook or helper module
+# Purpose:  Fail when a pull request ADDS a component, hook or helper module
 #           and its body has no `Reuse:` line saying what existing code was
 #           checked first (MEH-3612, Sapir 21/11: «תמיד עדיף לבדוק לפני אם
 #           משהו קיים לפני שעושים חדש»). The same for a new TEST file and a
@@ -13,10 +13,10 @@
 #           different words (no tool can). Near-verbatim copies are
 #           clone-ratchet.sh's job. The question it forces is answered by the
 #           author and checked by the rule-5a reviewer.
-#           Never exits non-zero for a finding; only a failing self-test does.
 # Related:  skills-line-guard.sh (same body reader), big-sites-guard.sh (same
 #           diff reader), docs/CODE_INDEX.md, frontend/components/CLAUDE.md.
-# History:  MEH-3612 (creation); MEH-4467 (test files).
+# History:  MEH-3612 (creation); MEH-4467 (test files); MEH-4821 (blocks
+#           instead of warning, Sapir 01/01/2027: «אז תחסום איפה שצריך»).
 #
 # Overrides for local runs and the self-test: REUSE_LINE_PR_BODY, REUSE_LINE_ADDED,
 # REUSE_LINE_DELETED.
@@ -100,7 +100,7 @@ has_line() {
   grep -qiE "^[[:space:]]*([-*][[:space:]]+)?(\\*\\*)?$1:(\\*\\*)?[[:space:]]*(\\*\\*)?[[:space:]]*[^[:space:]*]"
 }
 
-# check — 0 clean, 1 warned, 2 no PR context.
+# check — 0 clean, 1 a line is missing, 2 no PR context.
 check() {
   local files gone modules="" tests="" removed="" f body rc status=0
   if ! files="$(changed_files A)" || ! gone="$(changed_files D)"; then
@@ -129,15 +129,15 @@ check() {
     return 2
   fi
   if [ -n "$modules" ] && ! has_line reuse <<<"$body"; then
-    echo "::warning::reuse-line-guard: this PR adds ${modules}but its body has no 'Reuse:' line. Search with python3 scripts/code_index.py <words> and the catalog in frontend/components/CLAUDE.md first, then write 'Reuse: <what you reused or extended>' or 'Reuse: none fit — <what you searched>' (MEH-3612)."
+    echo "::error::reuse-line-guard: this PR adds ${modules}but its body has no 'Reuse:' line. Search with python3 scripts/code_index.py <words> and the catalog in frontend/components/CLAUDE.md first, then write 'Reuse: <what you reused or extended>' or 'Reuse: none fit — <what you searched>' (MEH-3612)."
     status=1
   fi
   if [ -n "$tests" ] && ! has_line "new tests" <<<"$body"; then
-    echo "::warning::reuse-line-guard: this PR adds ${tests}but its body has no 'New tests:' line. First look for a test file that already covers this code and add the case there; then write 'New tests: <why no existing file fits> — <the real failure it catches>' (testing-specs.md «Three questions before a new test file», MEH-4467)."
+    echo "::error::reuse-line-guard: this PR adds ${tests}but its body has no 'New tests:' line. First look for a test file that already covers this code and add the case there; then write 'New tests: <why no existing file fits> — <the real failure it catches>' (testing-specs.md «Three questions before a new test file», MEH-4467)."
     status=1
   fi
   if [ -n "$removed" ] && ! has_line "removed tests" <<<"$body"; then
-    echo "::warning::reuse-line-guard: this PR deletes ${removed}but its body has no 'Removed tests:' line. Write what still catches each failure the file caught, or that its code is gone: 'Removed tests: <what you broke on purpose, and the test that failed>' (testing-specs.md «Monthly clean-up of tests», MEH-4467)."
+    echo "::error::reuse-line-guard: this PR deletes ${removed}but its body has no 'Removed tests:' line. Write what still catches each failure the file caught, or that its code is gone: 'Removed tests: <what you broke on purpose, and the test that failed>' (testing-specs.md «Monthly clean-up of tests», MEH-4467)."
     status=1
   fi
   [ "$status" -eq 0 ] && echo "reuse-line-guard: OK — the PR body answers for ${modules}${tests}${removed}"
@@ -150,34 +150,34 @@ self_test() {
     local name="$1" expect="$2" added="$3" body="$4" deleted="${5:-}" got rc
     cases=$(( cases + 1 ))
     REUSE_LINE_ADDED="$added" REUSE_LINE_DELETED="$deleted" REUSE_LINE_PR_BODY="$body" check >/dev/null 2>&1; rc=$?
-    got=CLEAN; [ "$rc" -eq 1 ] && got=WARN
+    got=CLEAN; [ "$rc" -eq 1 ] && got=FAIL
     if [ "$got" = "$expect" ]; then echo "  [ok] $name → $got"
     else echo "  [XX] $name → $got, expected $expect"; status=1; fi
   }
   echo "reuse-line-guard --self-test"
   run_case "new component, line present"   CLEAN "frontend/components/ui/OfferCard.jsx" $'Reuse: extended RescueCard\n'
   run_case "new helper, bold none-fit"     CLEAN "frontend/lib/pickup.js" $'- **Reuse:** none fit — searched CODE_INDEX\n'
-  run_case "new service, no line"          WARN  "backend/app/services/digest.py" $'Skills: none fit\n'
-  run_case "new hook, empty answer"        WARN  "frontend/hooks/useThing.js" $'Reuse:\n'
-  run_case "word inside a sentence"        WARN  "frontend/lib/a.js" $'We did not reuse: anything.\n'
-  run_case "new vitest file, no line"      WARN  "frontend/__tests__/a.test.js" ''
-  run_case "new pytest file, no line"      WARN  "tests/test_refunds.py" $'Skills: none fit\n'
+  run_case "new service, no line"          FAIL  "backend/app/services/digest.py" $'Skills: none fit\n'
+  run_case "new hook, empty answer"        FAIL  "frontend/hooks/useThing.js" $'Reuse:\n'
+  run_case "word inside a sentence"        FAIL  "frontend/lib/a.js" $'We did not reuse: anything.\n'
+  run_case "new vitest file, no line"      FAIL  "frontend/__tests__/a.test.js" ''
+  run_case "new pytest file, no line"      FAIL  "tests/test_refunds.py" $'Skills: none fit\n'
   run_case "new pytest file, answered"     CLEAN "tests/test_refunds.py" $'New tests: no file covers refunds — a double refund\n'
-  run_case "new split part, no line"       WARN  "tests/_test_api__p99.py" ''
-  run_case "new e2e spec, Reuse: only"     WARN  "frontend/e2e/flows/x.spec.ts" $'Reuse: none fit\n'
-  run_case "helper and test, one line"     WARN  $'frontend/lib/a.js\nfrontend/__tests__/a.test.js' $'Reuse: none fit\n'
+  run_case "new split part, no line"       FAIL  "tests/_test_api__p99.py" ''
+  run_case "new e2e spec, Reuse: only"     FAIL  "frontend/e2e/flows/x.spec.ts" $'Reuse: none fit\n'
+  run_case "helper and test, one line"     FAIL  $'frontend/lib/a.js\nfrontend/__tests__/a.test.js' $'Reuse: none fit\n'
   run_case "test helper, not collected"    CLEAN "tests/_db_loop_guard.py" ''
   run_case "only a page added"             CLEAN "frontend/app/[locale]/x/page.jsx" ''
   run_case "generated lib file"            CLEAN "frontend/lib/generated/routes.js" ''
   run_case "package __init__"              CLEAN "backend/app/services/__init__.py" ''
   run_case "nothing added"                 CLEAN "" ''
-  run_case "test deleted, no line"         WARN  "" $'New tests: none\n' "tests/test_refunds.py"
+  run_case "test deleted, no line"         FAIL  "" $'New tests: none\n' "tests/test_refunds.py"
   run_case "test deleted, answered"        CLEAN "" $'Removed tests: its code is gone\n' "tests/test_refunds.py"
   run_case "page deleted"                  CLEAN "" '' "frontend/app/[locale]/x/page.jsx"
   # Anchored to a real repo file: highlight-match.js is the kind of module this
   # exists for (MEH-3608 deleted its unused twin). A missing anchor fails loudly.
   if [ -r frontend/lib/highlight-match.js ]; then
-    run_case "real helper, empty Reuse:" WARN  "frontend/lib/highlight-match.js" $'Skills: none fit\n**Reuse:**\n'
+    run_case "real helper, empty Reuse:" FAIL  "frontend/lib/highlight-match.js" $'Skills: none fit\n**Reuse:**\n'
     run_case "real helper, answered"     CLEAN "frontend/lib/highlight-match.js" $'Reuse: none fit — searched CODE_INDEX\n'
   else
     cases=$(( cases + 1 )); echo "  [XX] anchor frontend/lib/highlight-match.js is gone — pick another real helper"; status=1
@@ -216,7 +216,7 @@ main() {
   rm -f "$log"
   release_or_bot && { echo "reuse-line-guard: skipped — release or dependabot PR"; exit 0; }
   check
-  exit 0
+  [ "$?" -ne 1 ]
 }
 
 main "$@"

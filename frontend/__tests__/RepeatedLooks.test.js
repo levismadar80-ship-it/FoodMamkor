@@ -22,6 +22,8 @@ describe("repeated-looks", () => {
     expect(report(box, "")).toEqual([{ look: "bg-surface border rounded-lg", added: ["a.jsx"], files: ["a.jsx", "b.jsx", "c.jsx"] }]);
     expect(report(box, box)).toEqual([]); // it was there before
     expect(report(box, "", 4)).toEqual([]); // not in enough files yet
+    expect(report(`// look-ok: a ticket, not a card\n${box}`, "")).toEqual([]); // with its reason
+    expect(report(`// look-ok:\n${box}`, "")).toHaveLength(1); // a reason is not optional
     expect(writtenAgain([["a.jsx", box], ...rest], [["b.jsx", box]], 3)).toEqual([]); // another file changed
   });
   it("does not report a text style", () => {

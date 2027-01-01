@@ -435,7 +435,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
       `clarify` and a `Cold read:` line (testing.md «Rule 5a»;
       `hebrew-copy-skills-guard.sh`).
     - A new component, hook or helper module needs a `Reuse:` line: what
-      existing code was checked first (`reuse-line-guard.sh` warns), and a new test file
+      existing code was checked first (`reuse-line-guard.sh` fails), and a new test file
       a `New tests:` line (testing-specs.md «Three questions»). A new
       primitive (overlay, positioning, form handling, date or calendar, email
       rendering, auth glue) also names the maintained open-source library it
