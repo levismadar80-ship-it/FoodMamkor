@@ -173,6 +173,7 @@ def test_business_page_carries_the_dates_without_the_closed_one(
     user = make_user(db, role="producer")
     user.producer_id = producer.id
     producer.special_hours = {"2026-12-01": {"ranges": []}}
+    producer.offers_delivery = True
     db.add(
         DeliveryArea(
             producer_id=producer.id,

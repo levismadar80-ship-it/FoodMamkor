@@ -401,7 +401,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         db.query(Product)
         .options(
             selectinload(Product.variants),
-            lazyload(Product.option_links),
+            selectinload(Product.option_links),  # is_in_stock reads them
             lazyload(Product.source_producer),
         )
         .join(ranked, ranked.c.id == Product.id)
