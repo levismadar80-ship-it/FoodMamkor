@@ -3,7 +3,7 @@
 The drafts list tells the admin, per draft, whether its owner has already
 claimed it («נקלט, בהשלמה») or is still to be sent the link («מחכה לבעלים»).
 "Claimed" = at least one `users` row with `producer_id` = the draft
-(producer_claim.py `_has_owner`, the same predicate the claim-link 409 uses).
+(business_owner.py `has_owner`, the same predicate the claim-link 409 uses).
 
 Each test is named for the input it covers. The guards were shown red against
 a construction that removes exactly that guard — see the PR body.

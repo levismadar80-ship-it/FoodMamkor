@@ -13,7 +13,7 @@ from typing import Any
 from fastapi import HTTPException, UploadFile
 
 from app.api_errors import api_error_detail
-from app.routers.upload import _sniff_image_type
+from app.services.image_type import _sniff_image_type
 from app.services.pdf_pages import count_pages
 
 logger = logging.getLogger(__name__)

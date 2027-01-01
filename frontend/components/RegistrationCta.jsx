@@ -198,7 +198,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, t(own[f])])));
       // A full waiting list takes nobody: the form has nothing left to do.
       // With dates, only the chosen date's list is full: keep the form.
-      else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detail.message);
+      else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detailToMessage(detail) ?? detail.message);
       else setBanner(tooLong || robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detailToMessage(detail)) || t("generic"));
       if (detail?.code === "registration_not_enough") setCanWait(true);
       // MEH-3447: a date that passed or was removed since the page loaded.

@@ -19,6 +19,7 @@
  *           — and sameWeeklyHours decides when two sets are one fact).
  */
 
+import { pad2 } from "@/lib/number-shape";
 import { israelNowParts } from "@/lib/order-window-status";
 
 // Day name constants. DAY_ABBR (English) is the API axis — used to parse
@@ -68,8 +69,6 @@ const HE_RANGE_RE = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/g;
 const HEBREW_LETTER_RE = /[\u05D0-\u05EA]/;
 const MAX_HOUR = 24;
 const MINUTES_PER_HOUR = 60;
-
-const pad2 = (n) => String(n).padStart(2, "0");
 
 /** Strict clock validation for map status. Midnight is allowed as a close only. */
 function validMapRange(open, close) {

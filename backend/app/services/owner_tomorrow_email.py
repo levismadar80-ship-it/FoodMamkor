@@ -50,11 +50,8 @@ from app.services.product_order_facts import (
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
 )
 from app.services.product_order_paid import is_owed
-from app.services.product_order_payments import (
-    left_agorot,
-    paid_by_order,
-    to_pay_agorot,
-)
+from app.services.product_order_facts import to_pay_agorot
+from app.services.product_order_payments import left_agorot, paid_by_order
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
 )

@@ -33,6 +33,7 @@ from app.services.listing_delivery_filters import _city_matches
 from app.services.producer_duplicates import phone_key
 from app.utils.clock import utc_now
 from app.services.suggestion_prefix import SECOND_SUGGESTION_PREFIX
+from app.services.outreach_leads import _norm
 
 log = logging.getLogger(__name__)
 
@@ -59,18 +60,6 @@ PHOTOS_NOTE = "תמונות"
 # used as storage. Beyond it the line is dropped — the admin ping still fires,
 # so the signal is not lost with it.
 NOTES_MAX_LEN = 10_000
-
-
-def _norm(s: str | None) -> str:
-    """Trim + lowercase for the soft uniqueness check.
-
-    REUSES: backend/app/routers/admin_outreach.py:38 — the same normalisation
-    the admin create path uses, so a community suggestion and an admin-typed
-    lead collide on exactly the same name and town. Copied
-    rather than imported to keep this public router free of any dependency on
-    a require_admin module.
-    """
-    return (s or "").strip().lower()
 
 
 def _find_existing_lead(db: Session, name: str, city: str) -> OutreachLead | None:

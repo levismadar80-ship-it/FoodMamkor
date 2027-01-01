@@ -31,6 +31,7 @@ from app.models.product_order_payments import (
 )
 from app.models.product_orders import ProductOrder
 from app.services.product_order_actions import NOT_FOUND_DETAIL
+from app.services.product_order_facts import to_pay_agorot
 from app.services.product_order_paid import NOT_PAYABLE_DETAIL, PAYABLE_STATUSES
 from app.utils.clock import israel_today, utc_now
 
@@ -42,15 +43,6 @@ TOO_MANY_DETAIL = api_error_detail(
 FUTURE_DAY_DETAIL = api_error_detail(
     "order_payment_future_day", "תאריך התשלום לא יכול להיות אחרי היום"
 )
-
-
-def to_pay_agorot(order: ProductOrder) -> int:
-    """What the buyer owes in all: the final price, else the estimate, plus
-    delivery. REUSES: services/product_order_outbox.py:413 (_to_pay)."""
-    goods = order.final_total_agorot
-    if goods is None:
-        goods = order.estimated_total_agorot
-    return int(goods) + int(order.delivery_fee_agorot or 0)
 
 
 def left_agorot(order: ProductOrder, paid: int) -> int:

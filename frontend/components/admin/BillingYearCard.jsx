@@ -2,7 +2,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatAgorot } from "@/lib/money";
+import { amountOf } from "@/components/admin/amount-of";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 
@@ -17,12 +17,6 @@ import Heading from "@/components/ui/Heading";
  * States:   launch (would-have) · billing (charged) · 0 / under / 70 / 90 ·
  *           a ceiling amount set for an earlier year (shown as stale).
  */
-
-/** @param {number} agorot */
-const amountOf = (agorot) =>
-  function Amount() {
-    return <span>{formatAgorot(agorot)}</span>;
-  };
 
 const FULL = 100;
 

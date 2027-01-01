@@ -422,6 +422,19 @@ describe("RegistrationCta — the on-site form", () => {
     });
   });
 
+  it("a refusal with a code → the page's own language, not the server's Hebrew", async () => {
+    registerApiErrorResolver((code) => (code === "event_not_found" ? "Event not found." : null));
+    try {
+      api.post.mockRejectedValue({ response: { status: 404, data: { detail: { code: "event_not_found", message: "האירוע לא נמצא" } } } });
+      openForm();
+      fill("נועה כהן", "050-1112233", "noa@example.com");
+      send();
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Event not found."));
+    } finally {
+      registerApiErrorResolver(undefined);
+    }
+  });
+
   it("409 → the server's own message in the banner", async () => {
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_full", message: "אין יותר מקומות" } } } });
     openForm();

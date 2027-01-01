@@ -90,6 +90,7 @@ from app.services.course_meeting_changes import meeting_changes
 from app.services.producer_listing import is_business_row
 from app.services.signup_price import costs_money, price_each, price_text
 from app.services.social_post_queue import cancel_queued  # MEH-3327
+from app.services.group_buy_delist import _not_own
 
 
 def _time_text(t: time | None) -> str:
@@ -303,11 +304,6 @@ def _upcoming_items(
         [e for e in events_query.all() if _signups_live(e)],
         [x for x in experiences_query.all() if _signups_live(x)],
     )
-
-
-def _not_own(producer: Producer) -> Any:
-    """A user outside ``producer`` — the people a delist mails as customers."""
-    return (User.producer_id.is_(None)) | (User.producer_id != producer.id)
 
 
 def count_open_bookings(db: Session, producer: Producer) -> int:

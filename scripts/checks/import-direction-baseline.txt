@@ -14,7 +14,6 @@ backend/app/routers/chat_owner_photo.py -> backend/app/routers/upload
 backend/app/routers/owner_passkey.py -> backend/app/routers/admin_passkey
 backend/app/routers/owner_passkey.py -> backend/app/routers/auth
 backend/app/routers/producer_claim.py -> backend/app/routers/admin_product_organize
-backend/app/routers/producer_google_profile.py -> backend/app/routers/producer_me
 backend/app/routers/producer_me_review.py -> backend/app/routers/producer_me
 backend/app/routers/producer_owner_invite.py -> backend/app/routers/auth
 backend/app/routers/producer_owner_invite_existing.py -> backend/app/routers/auth
@@ -28,11 +27,9 @@ backend/app/routers/users_me.py -> backend/app/routers/producer_me_review
 backend/app/services/claim_phone_code.py -> backend/app/routers/producer_me_review
 backend/app/services/mcp_admin_draft_sections.py -> backend/app/routers/producer_claim
 backend/app/services/mcp_admin_draft_sections.py -> backend/app/routers/upload
-backend/app/services/mcp_admin_outward.py -> backend/app/routers/producer_claim
 backend/app/services/mcp_admin_outward.py -> backend/app/routers/producer_draft_preview
 backend/app/services/mcp_admin_outward.py -> backend/app/routers/producer_owner_invite
 backend/app/services/mcp_admin_writes.py -> backend/app/routers/admin_outreach
-backend/app/services/mcp_admin_writes.py -> backend/app/routers/producer_draft_preview
 backend/app/services/mcp_owner_reviews.py -> backend/app/routers/producer_me_analytics
 frontend/components/admin/AdminDeliveryPaymentPanel.jsx -> frontend/app/[locale]/producer/dashboard/edit/ExtraHoursEditor
 frontend/components/admin/AdminDeliveryPaymentPanel.jsx -> frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor

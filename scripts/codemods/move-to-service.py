@@ -194,7 +194,7 @@ def main(argv: list[str]) -> int:
         return 2
     src, dst, *names = argv
     move, only_there, both = split_service_file(ROUTERS / f"{src}.py", SERVICES / f"{dst}.py", names, purpose)
-    files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "backend/app", "tests", "scripts"], capture_output=True, text=True, check=True).stdout.split("\n")
+    files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "backend/app", "backend/scripts", "tests", "scripts"], capture_output=True, text=True, check=True).stdout.split("\n")
     changed = [f for f in files if f.endswith(".py") and f != f"{ROUTERS}/{src}.py" and Path(f).is_file()
                and not f.startswith("scripts/codemods/") and follow(Path(f), src, dst, move, only_there, both)]
     print(f"move-to-service: {src} -> services/{dst}: {len(move)} moved ({', '.join(sorted(move))}); {len(changed)} file(s) follow.")

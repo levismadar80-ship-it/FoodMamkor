@@ -17,6 +17,7 @@ import BillingSignals from "@/components/admin/BillingSignals";
 import BillingPayments from "@/components/admin/BillingPayments";
 import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
+import { amountOf } from "@/components/admin/amount-of";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
@@ -46,12 +47,6 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * States (5-state rule): loading · error · 0 businesses · 1 · many. A row is
  * a card, not a table, so the list reads the same on a phone.
  */
-
-/** An amount inside a sentence, kept left-to-right. @param {number} agorot */
-const amountOf = (agorot) =>
-  function Amount() {
-    return <span>{formatAgorot(agorot)}</span>;
-  };
 
 const CARD = "rounded-lg border border-border bg-surface p-4";
 
