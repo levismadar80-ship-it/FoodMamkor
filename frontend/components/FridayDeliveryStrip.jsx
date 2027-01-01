@@ -35,17 +35,18 @@ function ProducerMiniCard({ producer }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const imgError = failedSrc !== null && failedSrc === img;
 
+  // No aria-label: it hid "today" and the town from a screen reader, and a name
+  // must hold the words on the card (WCAG 2.5.3). The photo adds nothing to it.
   return (
     <BusinessLink
       href={producerPath(producer)}
       className="flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface transition group"
-      aria-label={producer.name}
     >
       <div className="relative h-24 bg-green-50">
         {img && !imgError ? (
-          <Image src={img} alt={producer.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="144px" onError={() => setFailedSrc(img)} />
+          <Image src={img} alt="" fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="144px" onError={() => setFailedSrc(img)} />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-2xl text-primary/40 font-headline-md">
+          <div aria-hidden="true" className="w-full h-full flex items-center justify-center text-2xl text-primary/40 font-headline-md">
             {(producer.name || "?")[0]}
           </div>
         )}

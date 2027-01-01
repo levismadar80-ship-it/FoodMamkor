@@ -92,6 +92,8 @@ PRODUCERS: list[dict[str, Any]] = [
             {"city": "צפת", "min_order": 200, "delivery_day": "שלישי"},
             {"city": "עפולה", "min_order": 200, "delivery_day": "שלישי"},
         ],
+        # The checker shows only for a business that says it delivers.
+        "offers_delivery": True,
     },
     {
         "name": "גבינות הר הגולן",
@@ -439,6 +441,7 @@ def _seed_demo_producers(db: Session) -> None:
             # MEH-1772 chunk 3: .get() so the producers that state no rate
             # keep NULL ("cost not stated") rather than becoming 0 ("free").
             delivery_fee=p_data.get("delivery_fee"),
+            offers_delivery=p_data.get("offers_delivery", False),
             status="approved",
             # MEH-766 ch3: seed no longer sets is_verified (column default False).
         )

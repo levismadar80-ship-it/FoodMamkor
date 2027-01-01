@@ -48,7 +48,7 @@ function button(page: Page, id: string, locale = "") {
   };
 }
 
-const ASSISTANT = new RegExp(`^(${he.chat.launcher_open_label}|${en.chat.launcher_open_label})$`);
+const ASSISTANT = new RegExp(`^(${he.chat.launcher_word}|${en.chat.launcher_word})$`);
 
 /** On the screen, and a press in its middle reaches it and nothing over it. */
 async function pressable(target: Locator) {

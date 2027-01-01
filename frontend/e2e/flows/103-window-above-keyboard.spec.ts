@@ -41,7 +41,7 @@ test.describe("a window above the phone's keyboard", () => {
     await keyboard(page, KEYS);
     for (const step of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
       await page.keyboard.press(step);
-      expect(await focused(page), `after ${step}`).toEqual({ inSight: true, covered: false });
+      expect(await focused(page), `after ${step}`).toEqual({ inSight: true, over: [] });
       await expect(page.getByTestId("order-sheet-send")).toBeVisible();
       expect(await bottomOf(page, "order-sheet-send")).toBeLessThanOrEqual(645 - KEYS);
     }
@@ -57,7 +57,7 @@ test.describe("a window above the phone's keyboard", () => {
     await keyboard(page, KEYS);
     await page.getByTestId("order-sheet-send").click();
     await expect(page.getByTestId("order-sheet-name")).toBeFocused(); // empty, so the browser goes back up to it
-    expect(await focused(page)).toEqual({ inSight: true, covered: false });
+    expect(await focused(page)).toEqual({ inSight: true, over: [] });
   });
 
   test("turned on its side, the field is still in sight", async ({ page }) => {
@@ -65,9 +65,9 @@ test.describe("a window above the phone's keyboard", () => {
     await keyboard(page, KEYS);
     await page.setViewportSize({ width: 780, height: 360 });
     await keyboard(page, 200);
-    expect(await focused(page)).toEqual({ inSight: true, covered: false });
+    expect(await focused(page)).toEqual({ inSight: true, over: [] });
     await page.keyboard.press("Tab");
-    expect(await focused(page)).toEqual({ inSight: true, covered: false });
+    expect(await focused(page)).toEqual({ inSight: true, over: [] });
     await page.setViewportSize({ width: 360, height: 645 });
     await keyboard(page, 0);
     await expect.poll(() => bottomOf(page, "order-sheet"), "back at the screen's edge, once its slide ends").toBe(645);
@@ -85,13 +85,19 @@ async function keyboard(page: Page, keys: number): Promise<void> {
 
 const bottomOf = (page: Page, id: string) => page.getByTestId(id).evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
 
-/** Where the control with focus is: above the keys, and with nothing drawn over its two edges. */
+/**
+ * Where the control with focus is: above the keys, and with nothing drawn over
+ * its two edges. Line by line: a link inside a sentence can break over two
+ * lines, and the middle of the box around both is the sentence, not the link.
+ * `over` names what covers it, so a red run says which two elements meet.
+ */
 const focused = (page: Page) => page.evaluate(() => {
   const field = document.activeElement!;
   const box = field.getBoundingClientRect();
-  const over = [box.top + 3, box.bottom - 3].map((y) => document.elementFromPoint(box.left + box.width / 2, y));
-  return {
-    inSight: box.top >= 0 && box.bottom <= window.visualViewport!.height + 1,
-    covered: over.some((el) => !el || !(field.contains(el) || el.contains(field))),
-  };
+  const called = (el: Element | null) => el?.getAttribute("data-testid") ?? el?.outerHTML.slice(0, 80) ?? "nothing";
+  const over = [...field.getClientRects()]
+    .flatMap((line) => [line.top + 3, line.bottom - 3].map((y) => document.elementFromPoint(line.left + line.width / 2, y)))
+    .filter((el) => !el || !(field.contains(el) || el.contains(field)))
+    .map((el) => `${called(el)} over ${called(field)}`);
+  return { inSight: box.top >= 0 && box.bottom <= window.visualViewport!.height + 1, over };
 });
