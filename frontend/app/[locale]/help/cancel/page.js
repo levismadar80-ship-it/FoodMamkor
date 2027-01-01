@@ -17,6 +17,7 @@ import { Link } from "@/i18n/navigation";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const LINK = "text-primary text-link";
 
@@ -59,7 +60,7 @@ export default async function CancelPage({ params }) {
       id: "other",
       title: t("other_title"),
       body: t.rich("other_body", {
-        link: (chunks) => <Link href="/contact" className={LINK}>{chunks}</Link>,
+        link: (chunks) => <ContactUsLink>{chunks}</ContactUsLink>,
       }),
     },
   ];

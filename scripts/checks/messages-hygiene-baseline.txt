@@ -76,6 +76,7 @@ duplicate	2	ברוכים הבאים למהמקור
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע {noticeDays} יום מראש, בכתב. <link>המחירון המלא</link>.
 duplicate	2	גיל 18 ומעלה, והסכמה
+duplicate	2	דברו איתנו
 duplicate	2	דיווח על בית עסק
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
@@ -346,6 +347,7 @@ duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
 duplicate	2	צפייה בחנות שלכם
+duplicate	2	צרו קשר
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה לא נמצאה
 duplicate	2	קבוצת וואטסאפ
@@ -427,7 +429,6 @@ duplicate	3	בביטול…
 duplicate	3	בחירת עיר
 duplicate	3	ביצים
 duplicate	3	בית עסק מאומת
-duplicate	3	דברו איתנו
 duplicate	3	דירוג
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
@@ -599,4 +600,3 @@ duplicate	9	בתי עסק
 duplicate	9	לכל בתי העסק
 duplicate	9	מחיקה
 duplicate	9	פעולות
-duplicate	9	צרו קשר

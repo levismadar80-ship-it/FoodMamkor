@@ -38,6 +38,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * Module:   OwnerInviteClient
@@ -101,6 +102,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
   const tMissing = useTranslations("forms.missing");
+  const contact = useContactUs("business");
   const tOauth = useTranslations("auth.oauth");
   // MEH-628's scoped translator for password-policy failure copy — the same
   // one ResetPasswordClient hands to `firstFailureMessage`. Separate from
@@ -359,7 +361,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         icon={LinkBreak}
         title={t("invalid.title")}
         body={t("invalid.body")}
-        primary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
+        primary={contact}
       />
     );
   }

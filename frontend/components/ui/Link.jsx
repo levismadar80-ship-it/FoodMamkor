@@ -13,7 +13,8 @@ import { Link as NextLink } from "@/i18n/navigation";
  * History:  MEH-602 (creation).
  *
  * variant : default (primary ink, hover underline) | muted (fg-muted → text) |
- *           accent (gold) | nav (header link; pass `active` for the gold
+ *           accent (gold) | inherit (the ink around it: a dark band, a red message) |
+ *           nav (header link; pass `active` for the gold
  *           underline + aria-current="page")
  *
  * Keyboard-accessible: native <a> from next/link keeps focus order; a
@@ -27,6 +28,7 @@ const VARIANT_CLASSES = {
   default: "text-primary hover:text-primary-dark text-link",
   muted: "text-fg-muted hover:text-text",
   accent: "text-accent hover:text-accent text-link",
+  inherit: "text-link",
   nav: "text-text hover:text-primary font-medium",
 };
 

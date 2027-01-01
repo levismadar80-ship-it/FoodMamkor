@@ -22,7 +22,6 @@ import {
   Cursor,
 } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
@@ -31,6 +30,7 @@ import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
+import ContactUsLink from "@/components/ContactUsLink";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
 const STEP_COUNT = 3;
@@ -357,7 +357,7 @@ export default function AboutProcessClient() {
             <HandHeart size={20} className="text-primary mt-0.5 shrink-0" aria-hidden />
             <p className="font-body-md text-sm leading-relaxed text-text max-w-read">
               {t.rich("matrix.caveat", {
-                contact: (chunks) => <Link href="/contact" className="text-primary-dark">{chunks}</Link>,
+                contact: (chunks) => <ContactUsLink variant="inherit" className="text-primary-dark">{chunks}</ContactUsLink>,
               })}
             </p>
           </div>

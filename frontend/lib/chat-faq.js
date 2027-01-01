@@ -15,6 +15,7 @@
  * History:  Refs MEH-4467 (creation; Sapir 26/12/2026: «more things to give
  *           the assistant»).
  */
+import { contactPageHref } from "./contact-topics";
 import { businessHelp } from "./help-topics";
 import { HUB_FAQ } from "./hub-faq";
 import { SITE_PAGES } from "./site-pages";
@@ -49,7 +50,7 @@ function cancelTopics(messages) {
     { id: "cancel.registration", ...entry(copy.registration_title, copy.registration_body, messages.registration.cancel.confirm) },
     { id: "cancel.group_buy", ...entry(kinds.group_buy, copy.group_buy_body, messages.group_buys.detail.cancel_cta) },
     { id: "cancel.rescue", ...entry(kinds.rescue, copy.rescue_body, messages.rescue.confirm.cancel), flag: "rescue_bags" },
-    { id: "cancel.other", ...entry(copy.other_title, copy.other_body), path: "/contact" },
+    { id: "cancel.other", ...entry(copy.other_title, copy.other_body), path: contactPageHref() },
   ];
 }
 

@@ -32,6 +32,7 @@ import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import MarkedText from "@/components/ui/MarkedText";
+import { useContactUs } from "@/components/ContactUsLink";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -47,6 +48,7 @@ const EMPTY_FORM = { name: "", email: "", message: "", topic: DEFAULT_CONTACT_TO
 
 export default function ContactClient() {
   const t = useTranslations("contact");
+  const contact = useContactUs();
   // MEH-1981: same namespace pair CategoryRequestModal.jsx:17-18 uses — one
   // privacy-link label site-wide, not a new string.
   const tNotice = useTranslations("privacy.collection_notice");
@@ -156,7 +158,7 @@ export default function ContactClient() {
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827 (FinalContact): the standard page title, start-aligned. */}
           <PageTitle kind="page" className="mb-3 text-start">
-            {t("title")}
+            {contact.label}
           </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
               response_sla row in the box below — said once now, in the box. */}

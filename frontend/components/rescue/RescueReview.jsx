@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
 import { formErrorMessage } from "@/lib/errors";
 import { submitReview } from "@/lib/rescue";
 import SHARED from "@/lib/server-constants.json";
@@ -19,6 +18,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import ToggleChips from "@/components/ui/ToggleChips";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /**
  * Module:   RescueReview
@@ -146,9 +146,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       <p className="font-body-sm text-sm text-fg-muted mt-4" data-testid="rescue-review-problem">
         {t.rich("review.problem", {
           contact: (chunks) => (
-            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary text-link focus-ring" data-testid="rescue-review-contact">
-              {chunks}
-            </Link>
+            <ContactUsLink topic="order" className="tap-area font-semibold" data-testid="rescue-review-contact">{chunks}</ContactUsLink>
           ),
         })}
       </p>

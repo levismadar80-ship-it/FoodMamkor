@@ -20,7 +20,6 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
@@ -30,6 +29,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import UiLink from "@/components/ui/Link";
+import ContactUsLink, { useContactUs } from "@/components/ContactUsLink";
 
 // REUSES: components/PhoneVerifyCard.jsx — its timing constants and its
 // `phone_verify.*` strings.
@@ -44,7 +44,6 @@ import UiLink from "@/components/ui/Link";
 export default function ClaimPhoneCode({ token, hint, code, codeRefused = false, onCode, onSent, onUnverified }) {
   const t = useTranslations("claim.phone");
   const tPhone = useTranslations("phone_verify");
-  const tClaim = useTranslations("claim");
   const tApi = useTranslations("error.api");
   const tErr = useTranslations("error");
   const [sent, setSent] = useState(false);
@@ -62,7 +61,7 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
     return (
       <div data-testid="claim-phone-none" className="space-y-2">
         <p className="text-sm text-text">{tApi("claim_no_phone")}</p>
-        <ContactUs label={tClaim("invalid.contact")} />
+        <ContactUs />
       </div>
     );
   }
@@ -107,7 +106,7 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
       )}
       <p className="text-xs text-fg-muted" data-testid="claim-phone-not-mine">
         {t("not_mine")}{" "}
-        <ContactUs label={tClaim("invalid.contact")} />
+        <ContactUs />
       </p>
       {sent && (
         <div>
@@ -161,19 +160,18 @@ const LINK_LOOK =
   "text-primary font-medium text-link";
 
 /**
- * «צרו קשר» opens a WhatsApp chat with Mehamakor's support number, so the
+ * «כתבו לנו» here opens a WhatsApp chat with Mehamakor's support number, so the
  * business can type to Sapir at once (Sapir 06/12/2026). Without the number
  * configured it falls back to the contact page.
  * REUSES: components/SupportContactSheet.jsx — the same number and helper.
- * @param {{ label: import("react").ReactNode, testid?: string }} props
+ * @param {{ children?: import("react").ReactNode, testid?: string }} props
  */
-export function ContactUs({ label, testid = "claim-phone-contact" }) {
+export function ContactUs({ children, testid = "claim-phone-contact" }) {
+  const { label } = useContactUs();
   const support = env.NEXT_PUBLIC_SUPPORT_PHONE;
   if (!support) {
     return (
-      <Link href="/contact?topic=business" className={LINK_LOOK} data-testid={testid}>
-        {label}
-      </Link>
+      <ContactUsLink topic="business" className="font-medium" data-testid={testid}>{children}</ContactUsLink>
     );
   }
   return (
@@ -184,7 +182,7 @@ export function ContactUs({ label, testid = "claim-phone-contact" }) {
       className={LINK_LOOK}
       data-testid={testid}
     >
-      {label}
+      {children ?? label}
     </UiLink>
   );
 }

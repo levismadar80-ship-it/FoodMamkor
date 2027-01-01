@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { Link } from "@/i18n/navigation";
 import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentMailScreen from "@/components/auth/SentMailScreen";
 import { useTranslations } from "next-intl";
@@ -13,14 +12,13 @@ import { formErrorMessage } from "@/lib/errors";
 import { humanCheck, startHumanCheck } from "@/lib/human-check";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import EmailField from "@/components/ui/EmailField";
-import EmailAddress from "@/components/ui/EmailAddress";
 import CollectionNotice from "@/components/CollectionNotice";
-import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import ContactUsLink from "@/components/ContactUsLink";
 
 export default function ForgotPasswordClient() {
   const t = useTranslations();
@@ -78,18 +76,9 @@ export default function ForgotPasswordClient() {
         email={email}
         onEdit={editAddress}
         help={
-          <>
-            {t("auth.passwordRecovery.forgot.success_contact_prefix")}{" "}
-            {/* MEH-2832: the way to reach us is the /contact form, not a
-                mailto. The visible address stays as the link text. */}
-            <Link
-              href="/contact"
-              className="inline-block text-primary text-link"
-              dir="ltr"
-            >
-              <EmailAddress email={CONTACT_EMAIL} />
-            </Link>
-          </>
+          t.rich("auth.passwordRecovery.forgot.success_contact", {
+            contact: (chunks) => <ContactUsLink>{chunks}</ContactUsLink>,
+          })
         }
         next={{
           href: "/login",

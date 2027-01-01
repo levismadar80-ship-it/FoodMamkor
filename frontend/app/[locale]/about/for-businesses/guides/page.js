@@ -12,7 +12,6 @@
  *           MEH-475 PR-C4b/chunk-5 (i18n, 2026-05-20) — GUIDES + chrome
  *           wired to `guides.index.*` + per-guide title keys.
  */
-import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
 import { linkPreview } from "@/lib/share-card-metadata";
@@ -22,6 +21,7 @@ import SampleScreen from "@/components/join/SampleScreen";
 import GuideCard from "@/components/GuideCard";
 import PageTitle from "@/components/ui/PageTitle";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
+import ContactUsLink from "@/components/ContactUsLink";
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -125,9 +125,7 @@ export default async function GuidesIndexPage({ params }) {
         <p className={`${WRAP} py-8 text-base text-text/90`} data-testid="guides-footer-question">
           {ti.rich("footer_prefix", {
             link: (chunks) => (
-              <Link href="/contact?topic=business" className="text-link text-primary">
-                {chunks}
-              </Link>
+              <ContactUsLink topic="business">{chunks}</ContactUsLink>
             ),
           })}
         </p>

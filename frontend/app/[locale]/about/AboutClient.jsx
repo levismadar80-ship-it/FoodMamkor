@@ -35,6 +35,8 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
+import ContactUsLink from "@/components/ContactUsLink";
+import { contactPageHref } from "@/lib/contact-topics";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -101,13 +103,11 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
 
 /** A link on the green closing band: a 44px row of its own on every width.
  * @param {{ href: string, testId?: string, children: import("react").ReactNode }} props */
+const CLOSE_LINK = "inline-flex items-center min-h-touch font-body-md font-semibold text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark";
+
 function CloseLink({ href, testId, children }) {
   return (
-    <Link
-      href={href}
-      data-testid={testId}
-      className="inline-flex items-center min-h-touch font-body-md font-semibold text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-    >
+    <Link href={href} data-testid={testId} className={CLOSE_LINK}>
       {children}
     </Link>
   );
@@ -141,7 +141,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
   const tBadgeCopy = useTranslations("badges");
   const tTier = useTranslations("producer.badge");
   const tTrust = useTranslations("trust");
-  // MEH-2832: the label of the one contact link (the footer's «צרו קשר»).
+  // MEH-2832: the label of the one contact link (the footer's «כתבו לנו»).
   const tNav = useTranslations("nav.footer");
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -441,7 +441,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                 {t("testimonials.subtitle")}
               </p>
               <Link
-                href="/contact"
+                href={contactPageHref()}
                 className="inline-flex items-center gap-2 mt-6 text-primary font-semibold hover:underline"
               >
                 {t("testimonials.cta")}
@@ -474,7 +474,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           <div id="contact" data-chat-hide="" className="mt-5 scroll-mt-24">
             <SectionHeading size="content" className="text-background leading-snug">{t("contact.heading")}</SectionHeading>
             <div className="mt-1 flex flex-wrap gap-x-5">
-              <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
+              <ContactUsLink variant="inherit" data-testid="about-contact-link" className={CLOSE_LINK} />
               <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
               <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
             </div>

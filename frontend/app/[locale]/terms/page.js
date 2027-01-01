@@ -10,6 +10,7 @@ import { pageUpdated } from "@/lib/page-dates";
 import MailLink from "@/components/legal/TermsMailLink";
 import TermsOperatorBlock from "@/components/legal/TermsOperatorBlock";
 import Heading from "@/components/ui/Heading";
+import ContactUsLink from "@/components/ContactUsLink";
 
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
@@ -114,9 +115,7 @@ function renderBody(id, t) {
             <li>
               {t.rich("sections.report.item_form", {
                 contactlink: (chunks) => (
-                  <Link href="/contact" className="tap-area text-primary text-link">
-                    {chunks}
-                  </Link>
+                  <ContactUsLink className="tap-area">{chunks}</ContactUsLink>
                 ),
               })}
             </li>

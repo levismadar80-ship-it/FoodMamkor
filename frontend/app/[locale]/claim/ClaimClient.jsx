@@ -32,6 +32,7 @@ import Pressable from "@/components/ui/Pressable";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * Module:   ClaimClient
@@ -90,6 +91,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   const t = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
+  const contact = useContactUs("business");
   const locale = useLocale();
   const router = useRouter();
   // The token effect must run once per token, not once per router identity:
@@ -271,7 +273,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-2567: the three dead-end states share StatusPage (line icon, no
   // card, centred) with the 404 and the email pages. Copy unchanged.
   if (view === VIEW.INVALID) {
-    const contact = { href: "/contact?topic=business", label: t("invalid.contact") };
     // MEH-3122: only when there is a link to speak for (not on a bare /claim),
     // and only until the request went out.
     const canAsk = Boolean(deadToken) && newLink !== "sent";
@@ -329,7 +330,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
   }
 
   if (view === VIEW.CLAIMED) {
-    const contact = { href: "/contact?topic=business", label: t("claimed.contact") };
     // MEH-4103: the body tells the owner to find the page in the dashboard, so
     // a signed-in owner gets that door first. Usually she is reopening her own
     // link (1/12, «טעם של בית»); for anyone else it opens their own business.
@@ -408,7 +408,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         <div data-testid="claim-has-business" className="space-y-4">
           <p className="text-text">
             {t.rich("has_business.body", {
-              contact: (chunks) => <ContactUs label={chunks} testid="claim-has-business-contact" />,
+              contact: (chunks) => <ContactUs testid="claim-has-business-contact">{chunks}</ContactUs>,
             })}
           </p>
           <ActionRow className="gap-3">

@@ -22,6 +22,7 @@ import { NameCheckResponseSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useCityLabel } from "@/lib/place-names-context";
 import SHARED from "@/lib/server-constants.json";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const DEBOUNCE_MS = 600;
 const MIN_NAME_LEN = SHARED.register_name_check_min;
@@ -95,9 +96,7 @@ export default function RegisterNameCheck({ name }) {
       </ul>
       <p className="mt-2 text-fg-muted">
         {t("body")}{" "}
-        <Link href="/contact" data-testid="register-name-check-contact" className="inline-block py-1 text-link focus-ring">
-          {t("contact_cta")}
-        </Link>
+        <ContactUsLink variant="inherit" data-testid="register-name-check-contact" className="inline-block py-1" />
       </p>
     </div>
   );

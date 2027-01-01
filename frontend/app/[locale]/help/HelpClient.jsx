@@ -28,6 +28,7 @@ import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { offersMatching } from "@/lib/offer-search";
+import ContactUsLink, { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * @typedef {{ id: string, question: string, answer: string, words: string, link: { href: string, label: string } | null }} Topic
@@ -47,6 +48,7 @@ const size = (groups) => groups.reduce((n, g) => n + g.topics.length, 0);
 export default function HelpClient({ customers, business, guides, guidesTitle }) {
   const t = useTranslations("help");
   const tNav = useTranslations("nav.footer");
+  const contact = useContactUs();
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
   const shownCustomers = matching(customers, query);
@@ -84,7 +86,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
               {t.rich("order_problem.body", { link: (chunks) => <Link href="/my-orders">{chunks}</Link> })}
             </p>
             <p className="mt-1 text-base">
-              {t.rich("order_problem.guest", { link: (chunks) => <Link href="/contact" className="whitespace-nowrap">{chunks}</Link> })}
+              {t.rich("order_problem.guest", { link: (chunks) => <ContactUsLink className="whitespace-nowrap">{chunks}</ContactUsLink> })}
             </p>
           </Card>
         )}
@@ -101,8 +103,8 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
             headingLevel={2}
             title={t("empty_title")}
             description={t("empty_body")}
-            ctaLabel={tNav("contact")}
-            ctaHref="/contact"
+            ctaLabel={contact.label}
+            ctaHref={contact.href}
           />
         ) : (
           <>
@@ -124,7 +126,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
               </Part>
             )}
             <p className="mt-10 rounded-lg bg-background-alt p-5 text-base">
-              {t.rich("ask", { link: (chunks) => <Link href="/contact" className="text-primary-dark">{chunks}</Link> })}
+              {t.rich("ask", { link: (chunks) => <ContactUsLink variant="inherit" className="text-primary-dark">{chunks}</ContactUsLink> })}
             </p>
           </>
         )}

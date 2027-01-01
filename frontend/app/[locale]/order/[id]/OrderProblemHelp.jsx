@@ -21,10 +21,10 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import ShowMore from "@/components/ui/ShowMore";
 import { isolate } from "@/lib/bidi";
+import ContactUsLink from "@/components/ContactUsLink";
 
 import { useOrderBusiness } from "./OrderBusinessLinks";
 
@@ -34,7 +34,6 @@ import { useOrderBusiness } from "./OrderBusinessLinks";
 export default function OrderProblemHelp({ producerId, customerName = null, day = null }) {
   const t = useTranslations("order_status.problem");
   // «כתבו לנו» is one string site-wide (messages-hygiene): the error page's.
-  const tContact = useTranslations("errors.boundary");
   const { data: producer } = useOrderBusiness(producerId);
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -62,9 +61,7 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
           )}
           <p className="text-fg-muted">
             {t(producer ? "then_us" : "us_only")}{" "}
-            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary text-link focus-ring" data-testid="order-problem-contact">
-              {tContact("contact_link")}
-            </Link>
+            <ContactUsLink topic="order" className="tap-area font-semibold" data-testid="order-problem-contact" />
           </p>
         </div>
       )}

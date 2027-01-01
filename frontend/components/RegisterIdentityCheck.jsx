@@ -37,6 +37,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { AccessRequestResponseSchema, IdentityCheckResponseSchema } from "@/lib/api-responses";
 import { validateIsraeliPhone } from "@/lib/validators";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const DEBOUNCE_MS = 600;
 
@@ -222,9 +223,7 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
             {t("consumer.login_link")}
           </Link>
         )}
-        <Link href="/contact" data-testid="register-identity-check-contact" className="inline-flex min-h-11 items-center text-link focus-ring md:min-h-8">
-          {t("producer.name_check.contact_cta")}
-        </Link>
+        <ContactUsLink variant="inherit" data-testid="register-identity-check-contact" className="inline-flex min-h-11 items-center md:min-h-8" />
       </p>
     </div>
     </>

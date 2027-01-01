@@ -12,6 +12,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { isLostCode, useComeBack } from "@/lib/lost-connection";
 import PageTitle from "@/components/ui/PageTitle";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /**
  * `retry` asks the server for the page again; `reset` only draws the same data
@@ -74,9 +75,7 @@ export default function GlobalError({ error, retry }) {
         </p>
         <p className="mt-6 text-sm text-fg-muted">
           {t("contact_prefix")}{" "}
-          <Link href="/contact" className="text-primary text-link hover:text-primary-dark transition">
-            {t("contact_link")}
-          </Link>
+          <ContactUsLink />
         </p>
         {process.env.NODE_ENV === "development" && error?.message && (
           // rtl-ok — dev-only dump of an English error message: physical left IS its start.

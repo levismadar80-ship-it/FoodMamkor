@@ -484,7 +484,7 @@ export const CORE_SUBTREES = {
     "producers.days_chip_more",
     "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
-  join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
+  join: ["closing.question", "cta", "draft.title", "faq.a_cost", "guide_link"],
   // MEH-4467: «משלוח לכל הארץ» of the «סינון» panel, the business card's own words.
   map: ["producer_card.fulfillment.delivery_nationwide"],
   // MEH-4300: the header's search on a business page (BusinessQuickFind) is

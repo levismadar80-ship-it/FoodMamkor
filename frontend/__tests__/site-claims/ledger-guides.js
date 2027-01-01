@@ -1299,7 +1299,18 @@ export const GUIDE_CLAIMS = {
   "guides.business_story.body.s6.i2": { sha: "d18b7be54130", noClaim: "writing advice; it says nothing about the site" },
   "guides.product_pricing.body.s0.i2": { sha: "5a5f0024e846", noClaim: "arithmetic for the owner's own price (hourly wage / 60 x minutes); it says nothing about the site" },
   "help.cancel.after_receiving_title": { sha: "07fe7456737d", noClaim: "a heading; the body under it is the law's return terms, held by test_meh4008_seller_details" },
-  "help.cancel.other_body": { sha: "6020a1cf962a", noClaim: "what to write and to whom; a person here passes the request on, no code does" },
+  "about_business.footer_questions_prefix": { sha: "b992a0b8a1cd", noClaim: "a question; the link after it is components/ContactUsLink.jsx" },
+  "help.empty_body": { sha: "da86497105d5", claims: [{ says: "the contact link is there when nothing matches", check: "vitest:__tests__/HelpPage.test.jsx::zero matches: says so and offers the contact form" }] },
+  "mcp_docs.sections.contact.body": { sha: "9a3d52baf082", noClaim: "a question and the contact link" },
+  "seo.contact.title": { sha: "903d1dfafa5d", noClaim: "the name of the page" },
+  "seo.contact.og_title": { sha: "0d32213f2f7b", noClaim: "the name of the page" },
+  "seo.contact.description": {
+    sha: "6eb925b3bf87",
+    claims: [
+      { says: "an answer within as many days as the page itself says", check: () => he.seo.contact.description.match(/\d+ ימי עסקים/)?.[0] === he.contact.response_sla.match(/\d+ ימי עסקים/)?.[0] },
+    ],
+  },
+  "help.cancel.other_body": { sha: "8247fa266fd9", noClaim: "what to write and to whom; a person here passes the request on, no code does" },
   "kashrut.badges.mehadrin.tooltip": { sha: "979813bed4dc", noClaim: "what the word means; it says nothing about the site" },
   "guides.product_pricing.body.s5": { sha: "ac8d70e075ad", noClaim: "a heading" },
   "guides.product_pricing.body.s6": {

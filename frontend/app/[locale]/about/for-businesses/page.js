@@ -24,6 +24,7 @@ import MarkedText from "@/components/ui/MarkedText";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import { JOIN_CTA } from "@/components/join/join-cta";
+import ContactUsLink from "@/components/ContactUsLink";
 
 // MEH-475 PR-C4b/chunk-4: for-businesses FAQ i18n. First production
 // pattern for JSON-LD that consumes translation keys via a t() pass.
@@ -251,12 +252,7 @@ export default async function FaqForBusinessesPage({ params }) {
               voice per ADR-024. Site-wide footer Instagram link is untouched. */}
           <p className="text-base mb-4 text-text/90">
             {t("footer_questions_prefix")}{" "}
-            <Link
-              href="/contact?topic=business"
-              className="text-link text-primary"
-            >
-              {t("footer_form_link")}
-            </Link>{" "}
+            <ContactUsLink topic="business" />{" "}
             {t("footer_or_email")}{" "}
             <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}

@@ -29,6 +29,7 @@ import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
 import McpGuide from "@/components/mcp/McpGuide";
 import { MCP_GOAL_SCRIPT } from "@/lib/mcp-goal-inline";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const MCP_URL = `https://${MARKET.siteDomain}/api/mcp`;
 // The owner server (OAuth): a business connects its own assistant to its account.
@@ -255,9 +256,7 @@ export default async function McpDocsPage({ params }) {
         <p>
           {tr.rich("sections.contact.body", {
             link: (chunks) => (
-              <Link href="/contact" data-testid="mcp-contact-link" className="inline-flex items-center min-h-touch">
-                {chunks}
-              </Link>
+              <ContactUsLink data-testid="mcp-contact-link" className="inline-flex items-center min-h-touch">{chunks}</ContactUsLink>
             ),
           })}
         </p>

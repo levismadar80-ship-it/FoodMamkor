@@ -21,6 +21,7 @@ import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
+import { contactPageHref } from "@/lib/contact-topics";
 
 // Target of the <link> tag inside a group's intro, when it has one. The link
 // text lives inside the sentence (t.rich), so no locale is left with a
@@ -28,7 +29,7 @@ import PageTitle from "@/components/ui/PageTitle";
 const GROUP_LINKS = {
   "admin-verified": "/about/process",
   // MEH-2832: a self-declared badge that looks wrong is a correction.
-  "self-declared": "/contact?topic=correction",
+  "self-declared": contactPageHref("correction"),
 };
 
 // Plain rows with a line between them, no box around a group: the badge at the

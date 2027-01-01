@@ -131,6 +131,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Page about one thing: photo | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
 | · its card: title, business, price | `business/EntityHead.jsx`; `business/EntityTicket.jsx` | `EntityCard` |
 | «ניווט» (Waze, Google Maps) · button with short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
+| «כתבו לנו» on a public page, to /contact (`useContactUs` gives { href, label }); in the owner dashboard: `dashboard/ContactUsButton.jsx`, a window | `ContactUsLink.jsx` | `ContactUsWording` |
 | End of a hub list: «add yours» | `HostAddCta.jsx` | — |
 | A page's contact channels (primary button + named circles; a business that takes site orders leads with «להזמנה» and its contact as a round icon) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |

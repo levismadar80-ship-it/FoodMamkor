@@ -30,6 +30,7 @@ import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
+import ContactUsLink from "@/components/ContactUsLink";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 export const GUIDE_LINK = "tap-area font-medium text-action-primary text-link focus-ring rounded-sm";
@@ -278,7 +279,7 @@ function GuideFooter({ ctx, tOrders }) {
   return (
     <div className="flex flex-col items-start gap-x-8 gap-y-4 md:flex-row md:items-center">
       <Link href={ctaHref} className={JOIN_CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
-      <p className="text-text/85">{tOrders.rich("contact_line", { link: linkTo("/contact", `${testId}-contact`) })}</p>
+      <p className="text-text/85">{tOrders.rich("contact_line", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid={`${testId}-contact`}>{words}</ContactUsLink> })}</p>
       <p className="md:ms-auto"><BackLink href="/join" label={tOrders("back_link")} data-testid={`${testId}-back`} /></p>
     </div>
   );
