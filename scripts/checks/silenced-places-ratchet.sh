@@ -50,7 +50,7 @@ self_test() {
   for want in moved-ok added-red reason-ok 'backend/app/new.py:1:'; do
     grep -q "$want" <<<"$out" || { echo "self-test FAIL: no '$want' in: $out"; return 1; }
   done
-  grep -q '^WARNING ' < <(judge x 2026-12-30) || { echo "self-test FAIL: no warning the day before"; return 1; }
+  { out="$(judge x 2026-12-30)" && grep -q '^WARNING ' <<<"$out"; } || { echo "self-test FAIL: no warning the day before"; return 1; }
   if judge x "$BLOCK_FROM" >/dev/null; then echo "self-test FAIL: passed on the blocking day"; return 1; fi
 }
 
