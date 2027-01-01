@@ -167,15 +167,22 @@ for (const { what, dialog, unfit } of [
 
 test("self-test: a given read is never asked of the server, whatever its query", async ({ page }) => {
   const asked: string[] = [];
-  await page.route(`${ORIGIN}/**`, (r) => {
-    const { pathname, search } = new URL(r.request().url());
-    if (pathname !== "/") asked.push(pathname + search);
-    const read = (q: string) => `<button onclick="fetch('/api/${q}?q=1').then((a) => a.text()).then((x) => { this.textContent = x; })">${q}</button>`;
-    return r.fulfill(pathname === "/" ? { contentType: "text/html", body: `<main>${read("given")}${read("other")}</main>` } : { body: "server" });
+  const read = (q: string) => `<button value="/api/${q}?q=1" onclick="fetch(this.value).then((a) => a.text()).then((x) => { this.textContent = x; })">${q}</button>`;
+  // A real server: what the check asks for itself (route.fetch) does not pass page.route.
+  const server = createServer((req, res) => {
+    if (req.url?.startsWith("/api/")) asked.push(req.url);
+    res.setHeader("Content-Type", "text/html").end(req.url === "/" ? `<main>${read("given")}${read("other")}</main>` : "server");
   });
-  const report = await pressEveryButtonTwice(page, `${ORIGIN}/`, { given: { "/api/given": "ours" } });
-  expect(report.pressed).toContain("||ours");
-  expect(asked, "control: the other read reached the server").toEqual(["/api/other?q=1"]);
+  await new Promise<void>((ready) => { server.listen(0, "127.0.0.1", ready); });
+  try {
+    const { port } = server.address() as AddressInfo;
+    const report = await pressEveryButtonTwice(page, `http://127.0.0.1:${port}/`, { given: { "/api/given": "ours" } });
+    expect(report.pressed).toContain("||ours");
+    expect(asked, "control: the other read reached the server").toEqual(["/api/other?q=1"]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });
 
 for (const { what, bar, label, faults } of [
