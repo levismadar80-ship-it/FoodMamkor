@@ -732,7 +732,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "Confirm a pending order. Preview first (no confirm), show it to "
             "the owner, then call again with confirm=true and the "
             "confirm_token. When a line is an estimate (weighed goods), pass "
-            "final_total_agorot (1 ₪ = 100 agorot). For a day order "
+            f"final_total_agorot (1 {MARKET.currency_symbol} = 100 agorot). For a day order "
             "(time_coordinated true) ask her for the hour and pass "
             "handover_from."
         ),

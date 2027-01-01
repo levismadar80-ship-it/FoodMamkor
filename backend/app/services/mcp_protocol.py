@@ -63,7 +63,7 @@ SERVER_ICONS: list[dict[str, Any]] = [
     },
 ]
 INSTRUCTIONS = (
-    "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
+    f"Mehamakor ({MARKET.site_domain}) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens, "
     "cheese makers, honey, olive oil and more. Every business was approved by "
     "a person. Besides the businesses it lists their upcoming events, open "
