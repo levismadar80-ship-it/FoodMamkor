@@ -6,9 +6,12 @@ import { rootClientMessages } from "@/lib/client-messages";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 
-const knowledge = ["routers/chat.py", "services/chat_site_knowledge.py"]
-  .map((file) => readFileSync(join(process.cwd(), "../backend/app", file), "utf8"))
-  .join("\n");
+const read = (file) => readFileSync(join(process.cwd(), "../backend/app", file), "utf8");
+const knowledge = ["routers/chat.py", "services/chat_site_knowledge.py"].map(read).join("\n");
+// MEH-4821: the written answers and the help page's are data files.
+const answers = ["chat_answers.json", "chat_faq.json"].flatMap((file) => JSON.parse(read(`data/${file}`)).items);
+// Answered by a question of the help page that is worded another way.
+const ANSWERED_BY = { approval_time: "business.time", group_buy: "groupBuys.what" };
 
 const words = (messages, id) => sitePromptKey(id).split(".").reduce((node, key) => node?.[key], messages);
 
@@ -36,7 +39,9 @@ describe("the site assistant's suggested questions", () => {
   it("only offers what the assistant can answer", () => {
     for (const id of SITE_PROMPT_IDS) {
       if (he.chat.answers[id]) continue; // answered from the messages file
-      expect(knowledge, id).toContain(`**${words(he, id).replace(/\?$/, "")}`);
+      const question = words(he, id).replace(/\?$/, "");
+      const answered = answers.some((item) => item.id === ANSWERED_BY[id] || item.q.replace(/\?$/, "") === question);
+      if (!answered) expect(knowledge, id).toContain(`**${question}`);
     }
   });
 });
