@@ -173,7 +173,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                       </>
                     ) : (
                       <>
-                        {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
+                        {tiles && option.icon && <span className="inline-flex gap-1 [&>svg]:size-6" aria-hidden="true">{option.icon}</span>}
                         {option.label}
                         {option.sub && <span className="text-xs font-medium leading-tight">{option.sub}</span>}
                       </>
