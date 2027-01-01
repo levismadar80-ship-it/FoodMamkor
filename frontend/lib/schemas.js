@@ -867,7 +867,7 @@ export const LocationInputSchema = z.object({
     .nullable()
     .optional(),
   opening_hours: z.string().trim().max(2000).nullable().optional(),
-  phone: z.string().trim().max(20).nullable().optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
   is_primary: z.boolean().optional(),
   location_precision: z.enum(["exact", "approximate"]).optional(),
   // MEH-3512: the server whitelists the days and the HH:MM (Hebrew 422).

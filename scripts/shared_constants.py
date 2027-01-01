@@ -285,6 +285,7 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        "order_max_line_options": product_order_buy.MAX_LINE_OPTIONS,
         # MEH-4518: a line the owner adds that is not on her menu.
         "order_free_name_max": product_order_owner_add.FREE_NAME_MAX,
         "order_free_price_max_agorot": product_order_owner_add.MAX_MIN_ORDER_AGOROT,
