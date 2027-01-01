@@ -144,11 +144,11 @@ from app.services.owner_link import (  # MEH-4821
     claim_link_page,
     claim_link_usable,
     clear_email_code,
+    end_claim_link,
     page_preview,
     page_state,
     farmer_line_needed,
 )
-from app.services.share_links import revoke_share_codes
 from app.services.social_consent import consent_if_ticked
 
 logger = structlog.get_logger(__name__)
@@ -335,10 +335,7 @@ def create_owner_invite(  # noqa: PLR0913 — six FastAPI-injected parameters, n
     if body.email and _email_taken(db, body.email):
         raise HTTPException(status_code=409, detail=_EMAIL_TAKEN)
 
-    # MEH-4821: one link at a time. A /c/ link sent before the page was
-    # published could still take it, whoever holds it. Expired, not forgotten:
-    # its page still offers «שלחו לי קישור חדש».
-    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
+    end_claim_link(db, producer)
     producer.owner_invite_email = body.email  # type: ignore[assignment]
     producer.owner_invite_name = body.name  # type: ignore[assignment]
     producer.owner_invite_consent_note = body.consent_note  # type: ignore[assignment]
@@ -422,10 +419,8 @@ def resend_owner_invite(
         )
         producer.owner_invite_email = None  # type: ignore[assignment]
 
-    # MEH-4821: an invite the site sent by itself (access_request) leaves a
-    # /c/ link alive, and its holder may have typed the address on the row. The
-    # new link must not be mailed there, and the /c/ link ends here.
-    if revoke_share_codes(db, producer_id=producer.id, scope="producer_claim"):  # type: ignore[arg-type]
+    # Its holder may have typed the address on the row: never mail it there.
+    if end_claim_link(db, producer):
         producer.owner_invite_email = None  # type: ignore[assignment]
 
     token, expires_at = _mint(producer, user.id)  # type: ignore[arg-type]
@@ -1050,9 +1045,12 @@ def _claim_and_create(
         published=published,
     )
 
+    if by_claim_link:
+        # The admin hears who took it and the risk score runs, as on /claim,
+        # also when she published the page while the link was out (MEH-3945).
+        queue_draft_claimed(background_tasks, producer, user)
     if page_state(producer) == "draft":
         # Still waits for the admin's approval, so no «approved» email.
-        queue_draft_claimed(background_tasks, producer, user)
         return Token(access_token=issue_session(response, user))
 
     # MEH-2852: the page became public in this request, so the search engines

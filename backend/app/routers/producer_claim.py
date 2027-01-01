@@ -421,8 +421,9 @@ def request_new_claim_link(
         if producer_id
         else None
     )
-    can_claim = producer is not None and _link_can_claim(
-        db, producer, via_preview=via_preview
+    can_claim = producer is not None and (
+        _link_can_claim(db, producer, via_preview=via_preview)
+        or (not via_preview and _awaits_owner_after_consent(db, producer))
     )
     if producer is None:
         # MEH-4821: the same button on a lapsed owner invite.
@@ -467,6 +468,17 @@ def _claim_target(db: Session, token: str) -> tuple[UUID | None, bool]:
         return producer_id, False
     producer_id = resolve_share_code(db, token, "draft_preview")
     return producer_id, producer_id is not None
+
+
+def _awaits_owner_after_consent(db: Session, producer: Producer) -> bool:
+    """A page the business agreed to, still with no owner, whose /c/ link died
+    because the page was hidden (MEH-4821). The link opens nothing any more,
+    but «שלחו לי קישור חדש» on it must reach the admin."""
+    return bool(
+        producer.status in ("approved", "inactive")
+        and producer.owner_invite_consent_note
+        and not has_owner(db, producer.id)
+    )
 
 
 def _link_can_claim(db: Session, producer: Producer, *, via_preview: bool) -> bool:

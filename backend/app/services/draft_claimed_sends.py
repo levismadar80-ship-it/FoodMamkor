@@ -45,6 +45,9 @@ def queue_draft_claimed(
     background_tasks.add_task(score_producer, producer.id)  # type: ignore[arg-type]
     if producer.status != "draft":
         return
+    # An account opened from the link carries the business's name, not hers:
+    # «היי מאפיית» is no greeting.
+    greet = "" if user.name == producer.name else user.name
     background_tasks.add_task(
         notify_producer_registered,
         producer.name,  # type: ignore[arg-type]
@@ -54,7 +57,7 @@ def queue_draft_claimed(
     background_tasks.add_task(
         send_welcome_email,
         user.email,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
+        greet,  # type: ignore[arg-type]
         "producer",
         test_cause=test,
     )

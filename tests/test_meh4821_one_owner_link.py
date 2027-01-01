@@ -252,9 +252,37 @@ class TestPublishedMeanwhile:
         _publish_with_consent(db, p)
         r = client.post(ACCEPT, json=valid_accept_payload(token, code))
         assert r.status_code == 200, r.text
-        assert set(sends) == LIVE_SENDS
+        # And what /claim sends for such a page: the admin hears of it and the
+        # risk score runs. No welcome: «ממתין לאישור» would be false.
+        assert set(sends) == LIVE_SENDS | {"notify_admin_draft_claimed", "score_producer"}
         row = _row(db, p)
         assert row.status == "approved" and row.owner_invite_accepted_at is not None
+
+
+    def test_a_signed_in_owner_of_such_a_page_gets_the_same(self, client, db, sends):
+        p = _draft(db)
+        token = _link(client, db, p)
+        user = _consumer(db)
+        code = _arm(client, token, user)[2]
+        _publish_with_consent(db, p)
+        r = _accept(client, token, user, code)
+        assert r.status_code == 200, r.text
+        assert set(sends) == LIVE_SENDS | {"notify_admin_draft_claimed", "score_producer"}
+
+
+def test_the_welcome_never_greets_her_by_the_business_name(client, db, monkeypatch):
+    """An account opened from the link is named after the business; a signed-in
+    one keeps the name she typed."""
+    greeted = []
+    monkeypatch.setattr(
+        "app.services.draft_claimed_sends.send_welcome_email",
+        lambda email, name, role, **k: greeted.append(name),
+    )
+    assert accept_invite(client, _link(client, db, _draft(db))).status_code == 200
+    token = _link(client, db, _draft(db))
+    user = _consumer(db)
+    assert _accept(client, token, user, _arm(client, token, user)[2]).status_code == 200
+    assert greeted == ["", user.name]
 
 
 class TestDeadLinks:
@@ -376,6 +404,20 @@ class TestAnInviteReplacesTheDraftLink:
 
 
 class TestNewLinkRequest:
+    def test_the_old_link_of_a_page_hidden_after_consent_tells_the_admin(
+        self, client, db, sends
+    ):
+        p = _draft(db)
+        token = _link(client, db, p)
+        _publish_with_consent(db, p)
+        row = _row(db, p)
+        row.status, row.claim_link_sent_at = "inactive", None
+        db.commit()
+        r = client.post(NEW_LINK, json={"token": token})
+        assert r.status_code == 200 and r.json() == {"ok": True}
+        assert sends == ["notify_admin_claim_link_requested"]
+        assert client.post(OPEN, json={"token": token}).status_code == 404
+
     def test_a_lapsed_invite_tells_the_admin_once(self, client, db, sends):
         p = approved(db)
         _, token = invite(client, db, p)

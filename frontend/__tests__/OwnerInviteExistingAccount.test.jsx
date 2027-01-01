@@ -108,6 +108,32 @@ describe("owner invite — signed in", () => {
     );
   });
 
+  it("an unverified address gets the verification mail's own button, not a dead end (MEH-4821)", async () => {
+    authUser = CONSUMER;
+    api.post.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
+    wrap(<OwnerInviteClient />);
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-send-code"));
+    const notice = await screen.findByTestId("unverified-email-notice");
+    expect(notice).toHaveTextContent(he.claim.verify_gate);
+    expect(notice).toHaveTextContent(he.auth.verify.resend);
+    expect(screen.queryByTestId("owner-invite-existing-error")).toBeNull();
+  });
+
+  it("a reload keeps the code she was sent, for this account only (MEH-4821)", async () => {
+    authUser = CONSUMER;
+    const first = wrap(<OwnerInviteClient />);
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-send-code"));
+    await screen.findByTestId("owner-invite-existing-code-sent");
+    first.unmount();
+    const second = wrap(<OwnerInviteClient />);
+    expect(await screen.findByTestId("owner-invite-existing-code-sent")).toBeInTheDocument();
+    second.unmount();
+    authUser = { ...CONSUMER, id: "u2", email: "other@example.com" };
+    wrap(<OwnerInviteClient />);
+    await screen.findByTestId("owner-invite-existing-send-code");
+    expect(screen.queryByTestId("owner-invite-existing-code-sent")).toBeNull();
+  });
+
   it("accepts, stores the new session before refreshing, and opens the dashboard", async () => {
     authUser = CONSUMER;
     window.localStorage.setItem("token", "old-consumer-session");

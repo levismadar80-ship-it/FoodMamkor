@@ -6,11 +6,13 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formErrorMessage } from "@/lib/errors";
+import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { readOwnerInviteCodeSent, stashOwnerInviteCodeSent } from "@/lib/claim-token";
 import Button from "@/components/ui/Button";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
 
@@ -34,6 +36,7 @@ import Pressable from "@/components/ui/Pressable";
  * History:  MEH-3256 (creation); MEH-3675 (a fresh Google sign-in on this page
  *           stands in for the code — the server checks it is fresh and is
  *           this account's Google identity; a refusal falls back to the code).
+ *           MEH-4821 (drafts too; a code already sent survives a reload).
  */
 
 /**
@@ -59,12 +62,15 @@ export default function OwnerInviteExistingAccount({
   onGoogleExpired,
 }) {
   const t = useTranslations("owner_invite");
+  const tClaim = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
   const router = useRouter();
   const { refreshUser, logout } = useAuth();
 
-  const [codeSent, setCodeSent] = useState(false);
+  // A reload (back from the mail app) keeps the code she was sent, as the
+  // new-account form does (MEH-3025).
+  const [codeSent, setCodeSent] = useState(() => readOwnerInviteCodeSent(token) === accountEmail);
   const [sendingCode, setSendingCode] = useState(false);
   const [code, setCode] = useState("");
   // MEH-3662: one box carries both the terms and the declaration.
@@ -73,6 +79,8 @@ export default function OwnerInviteExistingAccount({
   const [socialConsent, setSocialConsent] = useState(false);
   const [message, setMessage] = useState(/** @type {string|null} */ (null));
   const [submitting, setSubmitting] = useState(false);
+  // Counts the refusals: each one re-mounts the notice, so the press answers.
+  const [unverifiedHits, setUnverifiedHits] = useState(0);
 
   const farmerRequired = Boolean(invite?.requires_farmer_declaration);
   // MEH-3675: she signed in with Google on this page a moment ago, so that
@@ -92,6 +100,10 @@ export default function OwnerInviteExistingAccount({
       onInvalid();
       return;
     }
+    if (isUnverifiedEmailError(error)) {
+      setUnverifiedHits((hits) => hits + 1);
+      return;
+    }
     setMessage(formErrorMessage(error, tErr, fallback));
   };
 
@@ -101,6 +113,8 @@ export default function OwnerInviteExistingAccount({
     try {
       await api.post("/auth/owner-invite/email-code-existing", { token });
       setCodeSent(true);
+      setUnverifiedHits(0);
+      stashOwnerInviteCodeSent(token, accountEmail);
       setCode("");
     } catch (error) {
       fail(error, tErr("generic"));
@@ -204,6 +218,10 @@ export default function OwnerInviteExistingAccount({
             </p>
           )}
         </div>
+      )}
+
+      {unverifiedHits > 0 && (
+        <UnverifiedEmailNotice key={unverifiedHits} focusOnMount text={tClaim("verify_gate")} />
       )}
 
       {!viaGoogle && (

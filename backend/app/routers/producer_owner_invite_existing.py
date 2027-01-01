@@ -299,9 +299,11 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
         user_id=str(u_id),
         published=published,
     )
+    if by_claim_link:
+        # As in `/accept`: also for a page published while the link was out.
+        queue_draft_claimed(background_tasks, producer, locked)
     if page_state(producer) == "draft":
         # Still waits for the admin's approval, so no «approved» email.
-        queue_draft_claimed(background_tasks, producer, locked)
         return Token(
             access_token=issue_session(
                 response, locked, auth_time=signed_in_at(request)

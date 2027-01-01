@@ -33,7 +33,7 @@ from app.schemas.schemas import ProducerClaimPreviewOut
 from app.services import one_time_secret
 from app.services.business_owner import has_owner
 from app.services.producer_images import first_image  # MEH-3894
-from app.services.share_links import link_producer_id
+from app.services.share_links import link_producer_id, revoke_share_codes
 
 _CLAIM_SCOPE = "producer_claim"
 _INVITE_TOKEN_MIN = 16
@@ -159,6 +159,15 @@ def spend_hand_over_links(producer: Producer, now: datetime, *, live: bool) -> N
     clear_email_code(producer)
     if live:
         producer.owner_invite_accepted_at = now  # type: ignore[assignment]
+
+
+def end_claim_link(db: Session, producer: Producer) -> int:
+    """One link at a time: an invite the admin sends ends the /c/ link sent
+    before, which could still take a page published meanwhile, whoever holds
+    it. Returns how many were alive: an invite the site sent by itself
+    (access_request) leaves one, and a resend meets it. Expired, not forgotten:
+    its page still offers «שלחו לי קישור חדש»."""
+    return revoke_share_codes(db, producer_id=producer.id, scope=_CLAIM_SCOPE)  # type: ignore[arg-type]
 
 
 def lapsed_invite_page(db: Session, token: str) -> Producer | None:
