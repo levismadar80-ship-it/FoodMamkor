@@ -3369,6 +3369,10 @@ GET    /admin/reports                          admin — producer reports inbox
 ```
 GET    /webhook/whatsapp     public — Meta subscription challenge, verify_token gate
 POST   /webhook/whatsapp     public — Meta inbound events, HMAC-SHA256 signature gate
+                             A message without `from` (a WhatsApp username hides the
+                             number) takes it from the message of ours it answers;
+                             with none it is not stored, and a «הסר» is an ERROR in
+                             the log (services/whatsapp_sender.py, MEH-4467)
 ```
 
 ### Leads sheet sync (`app/routers/leads_sync.py`) — MEH-4310

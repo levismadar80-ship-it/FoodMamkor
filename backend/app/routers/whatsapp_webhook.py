@@ -51,6 +51,7 @@ from app.services.whatsapp import send_text
 from app.services import order_destination_verify
 from app.services import product_order_arrival
 from app.services import product_order_auto_answer
+from app.services import whatsapp_sender
 from app.services import whatsapp_template_alerts
 from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
@@ -383,6 +384,7 @@ def _process_messages(
             )
             counters["failed"] += 1
             continue
+        message = whatsapp_sender.with_phone(db, message)
         result = _persist_message(db, message)
         if result == "persisted":
             counters["persisted"] += 1
