@@ -76,7 +76,7 @@ function sentences(node, values) {
     const asked = [...node.matchAll(/\{(\w+)[,}]/g)].map(([, name]) => name);
     if (asked.some((name) => !(name in values))) return [];
     // The formatter also reads a plural, «{noShowLimit, plural, …}» (MEH-4821).
-    const text = new IntlMessageFormat(node, "he", undefined, { ignoreTag: true }).format(values);
+    const text = new IntlMessageFormat(node, "he", undefined, { ignoreTag: true }).format(/** @type {any} */ (values));
     return [withoutMarks(String(text))];
   }
   return Object.entries(node).flatMap(([key, value]) =>
