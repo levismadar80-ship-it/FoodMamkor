@@ -59,13 +59,13 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank", "CalendarPlus",
       "CalendarX", "UsersThree", "ShoppingBagOpen", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 vi.mock("@/lib/api", () => ({
   default: {

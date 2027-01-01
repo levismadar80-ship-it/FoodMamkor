@@ -21,11 +21,12 @@
  *           group); MEH-3478 («הצעת קבוצות», ProductGroupSuggest.jsx);
  *           an icon per group (28/12, ProductGroupIconPicker.jsx)
  */
+import { RowAction } from "@/components/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useRef, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, DotsSixVertical, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, DotsSixVertical } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { rangePair } from "@/lib/bidi";
 import { withSeen } from "@/lib/use-seen";
@@ -866,16 +867,13 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
               >
                 <ArrowDown size={18} aria-hidden="true" />
               </IconButton>
-              <IconButton
-                type="button"
+              <RowAction
+                action="delete"
                 data-testid="product-group-delete"
                 label={t("group_delete_aria", { name: g.name })}
                 onClick={() => onDelete(g.id)}
-                // Apart from the arrows, which are pressed again and again (29/12).
-                className={`${ICON_BTN} ms-6`}
-              >
-                <Trash size={18} aria-hidden="true" />
-              </IconButton>
+                className="ms-6"
+              />
               </GroupHours>
               </div>
               {iconsFor === g.id && <GroupIconSet group={g} onPick={(icon) => setIcon(g.id, icon)} t={t} />}

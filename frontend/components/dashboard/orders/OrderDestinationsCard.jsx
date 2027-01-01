@@ -18,9 +18,9 @@
  *           unanswered, 26/12)
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
 
 import { PrivateName } from "@/components/PrivateScreen";
 import Card from "@/components/ui/Card";
@@ -227,9 +227,9 @@ export default function OrderDestinationsCard({ active, groups = orderGroups({})
       {adding ? (
         <OrderDestinationForm groups={groups} onAdded={onAdded} onCancel={() => setAdding(false)} />
       ) : (
-        <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)} data-testid="destinations-open">
+        <AddButton onClick={() => setAdding(true)} data-testid="destinations-open">
           {t("open")}
-        </Button>
+        </AddButton>
       )}
     </Card>
   );

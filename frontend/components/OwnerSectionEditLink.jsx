@@ -18,9 +18,8 @@
  * History:  MEH-1306 (creation).
  */
 
-import { Link as LocaleLink } from "@/i18n/navigation";
+import { RowAction } from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
-import { PencilSimple } from "@phosphor-icons/react";
 
 import { useAuth } from "@/lib/auth-context";
 
@@ -42,15 +41,12 @@ export default function OwnerSectionEditLink({
   if (!isOwner) return null;
 
   return (
-    <LocaleLink
+    <RowAction
+      action="edit"
       href={`/producer/dashboard/edit#${anchor}`}
-      aria-label={t("aria", { section: t(`labels.${sectionKey}`) })}
+      label={t("aria", { section: t(`labels.${sectionKey}`) })}
       data-testid={`section-edit-${sectionKey}`}
-      // Calm idiom (ADR-019): muted glyph, never a primary CTA. min-h/w 44px
-      // keeps the tap target ≥44px (MEH-813) around the small pencil.
-      className={`inline-flex items-center justify-center min-h-touch min-w-touch text-fg-muted hover:text-accent focus-visible:text-accent transition-colors shrink-0 ${className}`}
-    >
-      <PencilSimple size={18} weight="regular" aria-hidden="true" />
-    </LocaleLink>
+      className={className}
+    />
   );
 }

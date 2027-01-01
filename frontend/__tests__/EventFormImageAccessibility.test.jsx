@@ -132,7 +132,7 @@ describe("MEH-2031 — EventForm upload control accessibility", () => {
     await selectFile(fileInput());
     await waitFor(() => expect(preview()).toBeInTheDocument());
 
-    expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 320 }));
+    expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 900 }));
     expect(preview()).toHaveAttribute("alt", T.image_label);
   });
 

@@ -5,6 +5,7 @@
  * reads from the wizard arrives as a prop of the same name. The form lives in
  * RegisterProducerClient.jsx.
  */
+import ActionButton from "@/components/ActionButton";
 import { useRef } from "react";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
@@ -288,7 +289,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
             {detailsAttempted && !bounceShown && <MissingCount count={marked} t={t} />}
             <div className="flex gap-3">
               {!isUpgrade && (
-                <Pressable tapArea data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+                <ActionButton action="back" size="md" data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }}>{t("auth.register.producer.actions.back")}</ActionButton>
               )}
               <Button
                 data-testid="register-details-next"

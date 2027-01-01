@@ -41,9 +41,10 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = (props) => <span {...props} />;
   return {
+  ...(await importOriginal()),
     WhatsappLogo: Stub,
     LinkSimple: Stub,
     ShareNetwork: Stub,

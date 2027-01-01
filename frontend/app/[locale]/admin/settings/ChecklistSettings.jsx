@@ -26,11 +26,12 @@
  * is local state plus one save, not a per-row API call.
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { withSeen } from "@/lib/use-seen";
@@ -377,10 +378,9 @@ export default function ChecklistSettings({ preload } = {}) {
         <Button type="button" onClick={save} disabled={saving || !canSave} variant="primary" size="sm">
           {saving ? t("saving") : t("save")}
         </Button>
-        <Button type="button" onClick={addItem} variant="outlined" size="sm">
-          <Plus size={ICON} weight="bold" aria-hidden="true" />
+        <AddButton onClick={addItem}>
           {t("add")}
-        </Button>
+        </AddButton>
       </ActionRow>
     </Card>
   );

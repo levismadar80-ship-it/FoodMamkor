@@ -19,16 +19,15 @@
  *           (ten wide buttons became a checklist, Sapir 26/12/2026).
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import useCopied from "@/lib/use-copied";
 import { badgeSnippet, SITE_BADGE_PATH, SITE_BADGE_SIZE, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
-import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
-import CopyLabel from "@/components/ui/CopyLabel";
 
 /** The places, in the order a business usually fills them. `website` copies
  *  the badge's HTML instead of a bare link (MEH-2854). */
@@ -78,9 +77,9 @@ function PlaceRow({ place, slug, done, onToggle }) {
         <Checkbox className="min-w-0 flex-1" checked={done} onChange={onToggle} data-testid={`link-done-${place}`}>
           <span className={`font-semibold ${done ? "text-fg-muted" : "text-text"}`}>{t(`${place}.label`)}</span>
         </Checkbox>
-        <Button variant="text" size="sm" className="shrink-0" onClick={copy} aria-label={`${t(copied ? "copied" : "copy")}: ${t(`${place}.label`)}`} data-testid={`link-copy-${place}`}>
-          <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
-        </Button>
+        <ActionButton action="copy" done={copied} className="shrink-0" onClick={copy} aria-label={`${t(copied ? "copied" : "copy")}: ${t(`${place}.label`)}`} data-testid={`link-copy-${place}`}>
+          {copied ? t("copied") : t("copy")}
+        </ActionButton>
       </div>
       <p className="ps-7 text-sm text-fg-muted">{t(`${place}.how`)}</p>
       {isSite && (

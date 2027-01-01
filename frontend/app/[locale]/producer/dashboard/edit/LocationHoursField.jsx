@@ -30,9 +30,10 @@
  * «closed» below, and the first edit would save it so.
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Warning, X } from "@phosphor-icons/react";
+import { Warning, X } from "@phosphor-icons/react";
 
 import { isolate } from "@/lib/bidi";
 import { DAY_KEYS } from "@/lib/hours";
@@ -217,15 +218,9 @@ export default function LocationHoursField({
                     </InlineMessage>
                   )}
                   {canAddRange(day) && (
-                    <Pressable
-                      type="button"
-                      onClick={() => addRange(i)}
-                      data-testid={`location-hours-add-${i}`}
-                      className="inline-flex min-h-touch items-center gap-1 self-start text-xs font-medium text-primary transition hover:text-primary-dark"
-                    >
-                      <Plus size={12} weight="bold" aria-hidden="true" />
+                    <AddButton size="small" onClick={() => addRange(i)} data-testid={`location-hours-add-${i}`} className="self-start">
                       {t("add_range")}
-                    </Pressable>
+                    </AddButton>
                   )}
                   {i === sourceIdx && (
                     <Pressable

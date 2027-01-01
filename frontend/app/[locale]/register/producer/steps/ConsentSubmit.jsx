@@ -8,6 +8,7 @@
  * Every value arrives as a prop from RegisterProducerClient.jsx; only «was the
  * button pressed here» lives in this file.
  */
+import ActionButton from "@/components/ActionButton";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
@@ -19,7 +20,6 @@ import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
 import Checkbox from "@/components/ui/Checkbox";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
-import Pressable from "@/components/ui/Pressable";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import MissingCount from "./MissingCount";
 
@@ -213,7 +213,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       </p>
 
       <div className="flex gap-3">
-        <Pressable data-testid={backTestId} onClick={onBack} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+        <ActionButton action="back" size="md" data-testid={backTestId} onClick={onBack}>{t("auth.register.producer.actions.back")}</ActionButton>
         <Button
           data-testid={submitTestId}
           onClick={submit}

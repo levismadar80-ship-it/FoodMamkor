@@ -43,7 +43,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
-import { Warning, Lightbulb, X, XCircle } from "@phosphor-icons/react";
+import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
@@ -68,7 +68,6 @@ import { applyExperienceDraft, experienceDraftKeys, foodPayload } from "@/lib/ex
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -80,6 +79,7 @@ import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import PhotoField from "@/components/PhotoField";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -343,6 +343,7 @@ function validateExperienceForm(f, t, tReg, isEdit) {
 // up front; a 403 still shows it (and re-mounts it focused) when the prop is stale.
 export default function ExperienceForm({ mode = "create", initial = null, onSuccess, cancelHref = "/experiences", emailUnverified = false, adminProducerId = null, onCancel = undefined }) {
   const t = useTranslations("experiences.new");
+  const tPhoto = useTranslations("settings.products.form"); // "image_replace", one key for every form
   const tReg = useTranslations("registration.form");
   const tApi = useTranslations("error.api");
   const tCat = useTranslations("experiences.categories");
@@ -666,93 +667,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             Preview seeds from initial.image_url in edit mode for free, because
             `seed()` already puts it in form state. */}
         <div>
-          {/* The field name is a <label htmlFor> only while the input it names is
-              on screen. In the preview branch there is no `experience-image`
-              element, so a `htmlFor` there would point at nothing — a dangling
-              association reads to AT as a labelled control that does not exist.
-              A <span> carries the same visible copy with no such claim.
-              (CI reviewer, PR #2814.) */}
-          {form.image_url ? (
-            <span className="block text-sm font-medium text-text mb-1">
-              {t("field_image")}
-            </span>
-          ) : (
-            <label
-              htmlFor="experience-image"
-              className="block text-sm font-medium text-text mb-1"
-            >
-              {t("field_image")}
-            </label>
-          )}
-          {form.image_url ? (
-            <div className="flex items-center gap-3">
-              {/* raw img: upload preview. `form.image_url` is whatever POST
-                  /upload/image returned — a Cloudinary secure_url OR the local
-                  /placeholder-image.png fallback (upload.py:115). Mixed
-                  provenance, authenticated form chrome, 96px. */}
-              {/* NOT alt="" (decorative). A successful upload has no live region,
-                  so this preview appearing IS the success state — and with an
-                  empty alt a screen-reader user is told nothing at all, inferring
-                  it only from a "הסרת תמונה" button materialising nearby. The
-                  field label is reused rather than inventing copy, so there is no
-                  new key and the en twin already exists. EventForm.jsx has the
-                  same alt="" gap; not touched from here, noted on the PR.
-                  (CI reviewer, PR #2814.) */}
-              {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
-              <img
-                src={optimizeCloudinary(form.image_url, { width: 320 })}
-                alt={t("field_image")}
-                className="w-24 h-24 object-cover rounded-sm border border-border"
-              />
-              {/* No aria-label: it carried "הסרת התמונה" while the visible text
-                  is "הסרת תמונה", and WCAG 2.5.3 (Label in Name) requires the
-                  accessible name to CONTAIN the visible text — the definite ה
-                  breaks the substring, so a voice-control user saying what she
-                  reads would not match the control. The visible text is already
-                  a complete description, so the fix is to delete the override
-                  rather than to reword it. (EventForm.jsx:380 has the same
-                  mismatch; not touched from here — noted on the PR.)
-                  data-testid, not the Hebrew string, is what the QA harness
-                  targets, so a copy change cannot silently unhook it. */}
-              <Pressable
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                data-testid="experience-image-remove"
-                className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
-              >
-                <X size={14} weight="bold" aria-hidden="true" />
-                {t("field_image_remove")}
-              </Pressable>
-            </div>
-          ) : (
-            /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the
-               input from the tab order — and the wrapping <label> is not natively
-               focusable, so the whole upload control became unreachable by
-               keyboard. That is a regression this PR would have introduced: the
-               field it replaces was a text <Input>, which was reachable. sr-only
-               keeps the input focusable while invisible, and `focus-within` on the
-               wrapper renders the focus ring the sighted keyboard user needs —
-               the same idiom as AddressSearch.jsx:196 / CitiesAutocomplete.jsx:206.
-               EventForm.jsx has the original `hidden`; not touched from here, noted
-               on the PR. (CI reviewer, PR #2814.) */
-            <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-              <input
-                id="experience-image"
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                disabled={uploading}
-                onChange={handleImageUpload}
-                aria-invalid={fieldErrors.image_url ? true : undefined}
-                aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
-              />
-              {uploading ? (
-                <span>{t("field_image_uploading")}</span>
-              ) : (
-                <span>{t("field_image_upload_hint")}</span>
-              )}
-            </label>
-          )}
+          <label htmlFor="experience-image" className="block text-sm font-medium text-text mb-1">{t("field_image")}</label>
+          {/* alt is the field's name: the preview appearing is the success state (MEH-2012). */}
+          <PhotoField
+            url={form.image_url} alt={t("field_image")} id="experience-image"
+            words={{ add: t("field_image_upload_hint"), replace: tPhoto("image_replace"), busy: t("field_image_uploading"), remove: t("field_image_remove") }}
+            onPick={handleImageUpload} onRemove={() => setForm((f) => ({ ...f, image_url: "" }))} busy={uploading}
+            removeTestId="experience-image-remove"
+            aria-invalid={fieldErrors.image_url ? true : undefined}
+            aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
+          />
           {fieldErrors.image_url && (
             <span id="experience-image-error" role="alert" className="mt-1 block text-sm text-danger-600">
               {fieldErrors.image_url}

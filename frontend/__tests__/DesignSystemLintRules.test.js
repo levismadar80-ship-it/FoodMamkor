@@ -80,6 +80,11 @@ tester.run("no-html-radio", rule("no-html-radio"), {
   invalid: [bad("<input type='radio' name='a' />")],
 });
 
+tester.run("no-html-file", rule("no-html-file"), {
+  valid: ["<PhotoField onPick={f} />", "<input type='text' />"],
+  invalid: [bad("<input type='file' accept='image/*' />")],
+});
+
 // The shapes the ten screens used before ui/StatePill.
 tester.run("no-html-status-pill", rule("no-html-status-pill"), {
   valid: [

@@ -167,8 +167,8 @@ describe("location rows (MEH-2429 §16)", () => {
     expect(name.className).not.toMatch(/\btruncate\b/);
     const targets = [...screen.getAllByLabelText(he.settings.locations.edit_aria), ...screen.getAllByRole("button", { name: /^אפשרויות עבור/ })];
     for (const b of targets) {
-      expect(b.className).toMatch(/min-h-(touch|11)/);
-      expect(b.className).toMatch(/min-w-(touch|11)/);
+      expect(b.className).toMatch(/\b(min-h-(touch|11)|size-touch)\b/); // size-touch: 44 by 44
+      expect(b.className).toMatch(/\b(min-w-(touch|11)|size-touch)\b/);
     }
     expect(screen.queryByLabelText(he.settings.locations.delete_aria)).toBeNull();
   });

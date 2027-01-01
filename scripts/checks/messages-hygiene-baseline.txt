@@ -76,7 +76,6 @@ duplicate	2	ברוכים הבאים למהמקור
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע {noticeDays} יום מראש, בכתב. <link>המחירון המלא</link>.
 duplicate	2	גיל 18 ומעלה, והסכמה
-duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
 duplicate	2	דיווח על בית עסק
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
@@ -103,6 +102,7 @@ duplicate	2	החזון שלנו | על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
 duplicate	2	החלפה
+duplicate	2	החלפת תמונה
 duplicate	2	היי, אני רוצה להירשם ל-"{title}"
 duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
@@ -116,7 +116,6 @@ duplicate	2	הסרת התאריך
 duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת התמונה לא הצליחה. נסו שוב.
-duplicate	2	העלאת תמונה
 duplicate	2	העלאת תפריט
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
@@ -434,6 +433,7 @@ duplicate	3	היכנסו
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
 duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
+duplicate	3	הסרה
 duplicate	3	הסתירו סיסמה
 duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
@@ -478,7 +478,6 @@ duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
 duplicate	3	מספר רישיון ייצור (משרד הבריאות)
-duplicate	3	מעלה תמונה…
 duplicate	3	מקסימום משתתפים
 duplicate	3	משלוח לכל הארץ
 duplicate	3	משלוחים לכל הארץ
@@ -525,8 +524,6 @@ duplicate	4	הגדרות
 duplicate	4	הוסיפו את העסק שלכם
 duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
-duplicate	4	הסרה
-duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חינם
@@ -575,11 +572,12 @@ duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אודות
 duplicate	6	אשרי
-duplicate	6	בהעלאה…
 duplicate	6	בוטלה
 duplicate	6	הזמנות
 duplicate	6	הזמנת מקום
 duplicate	6	היום
+duplicate	6	הסרת תמונה
+duplicate	6	העלאת תמונה
 duplicate	6	כניסה
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סיסמה
@@ -589,6 +587,7 @@ duplicate	7	חיפוש
 duplicate	7	מאומת
 duplicate	7	שם מלא
 duplicate	8	אירועים
+duplicate	8	בהעלאה…
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	נסו שוב

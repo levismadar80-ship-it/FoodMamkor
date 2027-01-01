@@ -59,6 +59,7 @@ import ProducerLicenseField from "@/components/admin/ProducerLicenseField";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
 import DisclosureRow from "@/components/ui/DisclosureRow";
+import { PhotoPickButton } from "@/components/PhotoField";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -1198,19 +1199,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       <Section title={t("producers.form.sections.images")}>
         <AdminLogoField url={form.logo_url} onChange={(v) => update("logo_url", v)} candidate={logoCandidate} />
         {/* MEH-4467: the native control read «Choose Files» in a Hebrew page. */}
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleImageUpload}
-            disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
-            className="peer sr-only"
-          />
-          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm peer-disabled:cursor-default peer-disabled:opacity-50">
-            {t("producers.form.fields.add_images")}
-          </span>
-        </label>
+        <PhotoPickButton multiple onPick={handleImageUpload} disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}>
+          {t("producers.form.fields.add_images")}
+        </PhotoPickButton>
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
         {gallery.failure && (
           <InlineMessage className="mt-2" data-testid="gallery-upload-error">

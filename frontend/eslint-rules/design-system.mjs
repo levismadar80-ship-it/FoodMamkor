@@ -29,6 +29,7 @@
  *           MEH-4480: `dashboard-page-template`.
  *           27/12/2026 (MEH-4467): `no-side-stripe`.
  *           30/12/2026 (MEH-4467): `no-label-pill`.
+ *           01/01/2027 (MEH-4821): `no-html-file`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -529,6 +530,7 @@ const plugin = {
     "no-html-textarea": elementRule("A hand-written <textarea>", "ui/Textarea", (n) => tagName(n) === "textarea"),
     "no-html-checkbox": elementRule("A hand-written checkbox <input>", "ui/Checkbox (ui/Switch for an on/off setting)", inputOfType(new Set(["checkbox"]))),
     "no-html-radio": elementRule("A hand-written radio <input>", "a shared radio group (none yet, MEH-3826) — keep the count from growing", inputOfType(new Set(["radio"]))),
+    "no-html-file": elementRule("A hand-written file <input>", "components/PhotoField (PhotoPickButton for the button alone); a customer's row of photos: ReviewPhotoPicker. A file the AI reads, a drop zone and the account photo keep their own, counted in the ratchet", inputOfType(new Set(["file"]))),
     "no-html-heading": elementRule("A hand-written <h1>–<h3>", "ui/PageTitle for the page's h1 (ui/PageHeader on a dashboard page), ui/SectionHeading for a section", (n) => HEADINGS.has(tagName(n))),
     "no-html-anchor": elementRule("A hand-written <a>", "ui/Link for a page of ours, ui/ExternalLink for another site, mailto: or tel: (codemod: scripts/codemods/external-link.mjs)", (n) => tagName(n) === "a"),
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),

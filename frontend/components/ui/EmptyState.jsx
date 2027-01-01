@@ -1,4 +1,5 @@
 // @ts-check
+import MarkedText from "@/components/ui/MarkedText";
 import { Link } from "@/i18n/navigation";
 
 // MEH-1630 chunk 1 (decision 1): disc geometry per `size`. Class strings are
@@ -9,6 +10,10 @@ const CIRCLE_SIZES = {
   md: { disc: "w-20 h-20", icon: 32 },
   lg: { disc: "w-24 h-24", icon: 40 },
 };
+
+/** The way home leaves the page, so it has the arrow of every other way back.
+ * @param {string | undefined} href @param {import("react").ReactNode} label */
+const homeMarked = (href, label) => (href === "/" ? <MarkedText mark="back">{label}</MarkedText> : label);
 
 /** @param {{ icon?: import("react").ElementType, emoji?: string, title?: import("react").ReactNode, description?: import("react").ReactNode, ctaLabel?: import("react").ReactNode, ctaHref?: string, ctaOnClick?: (e: import("react").MouseEvent) => void, secondaryLabel?: import("react").ReactNode, secondaryHref?: string, example?: import("react").ReactNode, circle?: boolean, size?: "sm"|"md"|"lg", gated?: boolean, unblockLabel?: import("react").ReactNode, unblockHref?: string, headingLevel?: 2|3, quiet?: boolean, action?: import("react").ReactNode, compact?: boolean }} props */
 export default function EmptyState({
@@ -139,7 +144,7 @@ export default function EmptyState({
               href={ctaHref}
               className="inline-block bg-primary text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-primary-dark transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
-              {ctaLabel}
+              {homeMarked(ctaHref, ctaLabel)}
             </Link>
           ) : (
             <button
@@ -154,7 +159,7 @@ export default function EmptyState({
               href={secondaryHref}
               className="inline-block border border-transparent quiet-fill text-text rounded-full px-6 py-3 text-sm font-medium transition"
             >
-              {secondaryLabel}
+              {homeMarked(secondaryHref, secondaryLabel)}
             </Link>
           )}
         </div>
