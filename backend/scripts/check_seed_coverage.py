@@ -451,6 +451,8 @@ EXEMPT_TABLES = {
     "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",
     "producer_customer_notes": "MEH-4038 a business's private notes on its customers — written only by an owner at runtime, about a customer who ordered through the site; the demo seed has no orders",
     "producer_staff": "MEH-3526 order staff — written only when an owner invites by email; a seeded invite would be a live token, and a seeded member would give a demo account access to another business's orders",
+    "marketing_whatsapp_days": "MEH-4467 which phone already got a marketing message today, hashed — written only when one goes out, runtime only",
+    "waiting_alerts": "MEH-4467 updates that wait for the morning or for a phone's next day — written at runtime only; a seed row would be sent to a real phone by the dispatcher",
     "email_outbox": "MEH-3535 durable email queue — an email the site owes, written at runtime only; a seed row would be sent to a real address by the dispatcher",
     "oauth_grants": "owner MCP connections of an AI app — created only when an owner approves on the consent page; tokens are stored as hashes, so a seeded row could never be used",
     "share_links": "MEH-3896 short preview / claim links — minted only by an admin button at runtime, and a code is never stored, so a seeded row could not be opened",

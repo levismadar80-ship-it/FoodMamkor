@@ -15,16 +15,16 @@ describe("CardRail", () => {
   it("a card is as wide alone as among many, and is never stretched", () => {
     const widths = [1, 2, 3, 4, 6].map((n) => {
       const { unmount } = render(<CardRail>{cards(n)}</CardRail>);
-      const found = screen.getByRole("list").className.match(/\S*auto-cols-\S+/g);
+      const found = screen.getByRole("list").className.split(" ").filter((name) => name.includes("auto-cols-"));
       unmount();
-      return found?.join(" ");
+      return found.join(" ");
     });
     expect(new Set(widths)).toEqual(new Set(["auto-cols-[74%] sm:auto-cols-[min(18.375rem,100%)]"]));
   });
 
   it("the small size changes the phone only", () => {
     render(<CardRail size="small">{cards(2)}</CardRail>);
-    expect(screen.getByRole("list").className.match(/\S*auto-cols-\S+/g)).toEqual(["auto-cols-[43%]", "sm:auto-cols-[min(18.375rem,100%)]"]);
+    expect(screen.getByRole("list").className.split(" ").filter((name) => name.includes("auto-cols-"))).toEqual(["auto-cols-[43%]", "sm:auto-cols-[min(18.375rem,100%)]"]);
   });
 
   describe("with a mouse", () => {
