@@ -67,7 +67,7 @@ from app.services.email_one_a_day import put_off
 from app.services.email_quota_wait import hold_order_email
 from app.services.review_asked import asked_after_another_order, asked_after_signup
 from app.services.review_invite import review_invite_url
-from app.services.product_order_closed import closed_variant
+from app.services.product_order_closed import can_order_again, closed_variant
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import (
     held_for_night,
@@ -165,9 +165,9 @@ PICKUP_CANT_LIVE = True
 # MEH-4772: product_order_today_v1. While Meta has not approved it, it refuses
 # with a 4xx and nothing goes out instead (the buyer already had her reminder).
 PICKUP_TODAY_LIVE = True
-# The email to a buyer who cancelled her own order (Sapir 31/12/2026). Off until
-# the pause on new order features ends (10/1/2027).
-BUYER_CANCEL_EMAIL_OPEN = False
+# The email to a buyer who cancelled her own order (Sapir 31/12/2026), on by her
+# word of 1/1/2027, before the pause on new order features ends. False stops it.
+BUYER_CANCEL_EMAIL_OPEN = True
 # --- enqueue ---------------------------------------------------------------
 
 
@@ -797,6 +797,8 @@ def _closed_email(
     note = _no_links(note) if note else None
     if note:
         lines.append(words.CLOSED_NOTE_LINE.format(note=note))
+    if variant == "by_buyer" and can_order_again(order):
+        lines.append(words.CLOSED_AGAIN_LINE)
     lines.append(words.CLOSED_LINK_LINE.format(link=link))
     if variant in ("declined", "expired"):
         # This business did not take the order, so the way on is another one.

@@ -7,8 +7,7 @@ Purpose:  A confirmed order whose time passed a day ago and that the business
           asked for a review (Sapir's card, 31/12/2026).
 Touches:  reads product_orders, producers and email_outbox; writes one
           email_outbox row per order, sent by the outbox's own tick.
-Does NOT: run while OPEN is False: new order features wait until after
-          10/1/2027. Does NOT move the order. Does NOT write to a business
+Does NOT: run while OPEN is False. Does NOT move the order. Does NOT write to a business
           that the billing reminder writes to (billing_unmarked_orders.py), nor
           about a parcel (it cannot be marked «הלקוח לא הגיע», and its day is
           the day it was sent) or an order the business typed in itself.
@@ -47,13 +46,18 @@ from app.services.product_order_copy import (
     MARK_REMINDER_SUBJECT,
     _no_links,  # noqa: PLC2701 — one rule for links in every order message
 )
-from app.services.product_order_facts import business_link, wa_param
+from app.services.product_order_facts import (
+    _day,  # noqa: PLC2701 — one way to write a day in every order message
+    business_link,
+    wa_param,
+)
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 logger = logging.getLogger(__name__)
 
-# The switch. True only after the pause on new order features (3-10/1/2027).
-OPEN = False
+# The switch. On by Sapir's word of 1/1/2027, before the pause on new order
+# features (3-10/1/2027) ends. False stops it.
+OPEN = True
 
 WAIT = timedelta(hours=24)
 # How far back an order is looked at. Under the 30 days a finished email_outbox
@@ -71,11 +75,13 @@ def row_id(order_id: Any) -> uuid.UUID:
 def build_mark_reminder(order: Any) -> tuple[str, str]:
     """(subject, body), with the category's stop link as the last line."""
     customer = _no_links(wa_param(str(order.customer_name))) or "—"
+    day = _day(order.handover_start or order.slot_start)
     stop, _headers = prefs.stop_footer(order.producer_id, prefs.ORDER_REMINDERS)
     return (
         MARK_REMINDER_SUBJECT.format(customer=customer),
         # The sign-off puts the stop link in the small print, not on a button.
-        f"{MARK_REMINDER_BODY.format(link=business_link())}\n\nצוות מהמקור\n\n{stop}",
+        f"{MARK_REMINDER_BODY.format(day=day, link=business_link())}"
+        f"\n\nצוות מהמקור\n\n{stop}",
     )
 
 

@@ -223,17 +223,8 @@ def test_a_guests_declined_order_owes_only_the_whatsapp(db):
     assert ("closed", "whatsapp") in owed(db, order.id)
 
 
-def test_a_buyer_who_cancelled_herself_gets_no_closed_email(db):
-    buyer = _buyer(db, "self-cancel-4066@example.com")
-    order = due_order(db, Shop(db), "pending", user_id=buyer.id)
-    apply_transition(db, order, "cancelled", CUSTOMER)
-    db.commit()
-    assert ("closed_email", "email") not in owed(db, order.id)
-
-
 @pytest.mark.parametrize("account", [True, False])
-def test_her_own_cancel_owes_the_email_once_the_switch_is_on(db, monkeypatch, account):
-    monkeypatch.setattr(outbox, "BUYER_CANCEL_EMAIL_OPEN", True)
+def test_her_own_cancel_owes_the_email_to_an_account_only(db, account):
     buyer = _buyer(db, f"own-cancel-{account}-4066@example.com")
     order = due_order(db, Shop(db), "pending", user_id=buyer.id if account else None)
     apply_transition(db, order, "cancelled", CUSTOMER)
@@ -252,6 +243,7 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     start=None,
     actor=None,
     payment_info=None,
+    item=None,
     **over,
 ):
     # MEH-4345: the email goes out only when the WhatsApp cannot reach her.
@@ -264,6 +256,12 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     # stored_order writes the status alone; the real move stamps the time.
     agreed = {"confirmed_at": outbox.utc_now()} if start == "confirmed" else {}
     order = due_order(db, shop, start, user_id=buyer.id, **agreed, **over)
+    if item is not None:
+        line = {"name": "חלה", "qty": 1, "unit_price_agorot": 2800, **item}
+        if line.pop("sold", False):
+            line["product_id"] = shop.bread.id
+        db.add(ProductOrderItem(order_id=order.id, **line))
+        db.commit()
     actor = actor or (SYSTEM if status == "expired" else BUSINESS)
     apply_transition(db, order, status, actor, note)
     db.commit()
@@ -315,17 +313,37 @@ def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):
 def test_her_own_cancel_email_says_she_cancelled_and_whom_to_ask(
     db, monkeypatch, start
 ):
-    monkeypatch.setattr(outbox, "BUYER_CANCEL_EMAIL_OPEN", True)
     name, (_, subject, body, _) = _closed_mail(
         db, monkeypatch, "cancelled", start=start, actor=CUSTOMER, payment_info=PREPAY
     )
     assert subject == f"ההזמנה מ{name} בוטלה"
-    assert body.startswith("ביטלתם את ההזמנה שלכם ליום ")
+    assert body.startswith(f"ביטלתם את ההזמנה מ{name} ליום ")
     assert "ביטל את" not in body and "חויבתם" not in body
     # Nothing was payable before the business said yes.
     refund = f"\nאם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר.\n"
     assert (refund in body) is (start == "confirmed")
     assert "\nלפרטי ההזמנה: http" in body
+
+
+AGAIN = "\nרוצים מועד אחר? אפשר להזמין שוב מעמוד ההזמנה.\n"
+
+
+@pytest.mark.parametrize(
+    ("actor", "item", "offered"),
+    [
+        (CUSTOMER, {"sold": True}, True),
+        (CUSTOMER, {}, False),  # the product was deleted: the page has no button
+        (CUSTOMER, {"sold": True, "variant_name": "גדול"}, False),  # its size was
+        (BUSINESS, {"sold": True}, False),
+    ],
+)
+def test_ordering_again_is_offered_only_when_the_order_page_offers_it(
+    db, monkeypatch, actor, item, offered
+):
+    _name, (_, _s, body, _) = _closed_mail(
+        db, monkeypatch, "cancelled", actor=actor, item=item
+    )
+    assert (AGAIN in body) is offered
 
 
 PREPAY = {

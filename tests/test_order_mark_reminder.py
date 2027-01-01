@@ -19,11 +19,6 @@ NOW = datetime(2027, 1, 12, 10, tzinfo=UTC)  # a Tuesday, the daily tick's hour
 SATURDAY = datetime(2027, 1, 16, 10, tzinfo=UTC)
 
 
-@pytest.fixture(autouse=True)
-def switched_on(monkeypatch):
-    monkeypatch.setattr(reminder, "OPEN", True)
-
-
 def _order(db, shop, status="confirmed", ended=timedelta(hours=30), **over):
     end = NOW - ended
     return stored_order(
@@ -46,7 +41,7 @@ def _mails(db):
     return db.query(EmailOutbox).filter_by(kind="order_mark_reminder").all()
 
 
-def test_it_is_off_until_the_switch_moves(db, monkeypatch):
+def test_the_switch_stops_it(db, monkeypatch):
     monkeypatch.setattr(reminder, "OPEN", False)
     _order(db, Shop(db))
     assert _run(db) == 0
@@ -68,11 +63,12 @@ def test_the_owner_gets_the_approved_words_and_a_stop_link(db):
     assert _run(db) == 1
     (mail,) = _mails(db)
     assert mail.to_email == shop.owner.email
-    assert mail.subject == "ההזמנה של דנה לוי עדיין פתוחה"
+    assert mail.subject == "ההזמנה של דנה לוי נמסרה?"
     assert mail.body.startswith(
-        'המועד של ההזמנה עבר. סמנו "נמסרה ללקוח" או "הלקוח לא הגיע". '
-        "אחרי מסירה, לקוחות עם חשבון מקבלים מייל עם בקשה לביקורת.\n"
-        "לפרטי ההזמנה: http"
+        "ההזמנה נקבעה ליום שני 11.1, ועדיין לא סומן אם נמסרה.\n"
+        'סמנו "נמסרה ללקוח" או "הלקוח לא הגיע", וההזמנה תיסגר.\n'
+        "אחרי שתסמנו שנמסרה, נזמין לקוחות עם חשבון לכתוב עליכם ביקורת.\n"
+        "לסימון ההזמנה: http"
     )
     last = mail.body.splitlines()[-1]
     assert last.startswith(prefs.STOP_LINE[prefs.ORDER_REMINDERS])
