@@ -8,7 +8,7 @@ import he from "@/messages/he.json";
 
 const { auth, manual } = vi.hoisted(() => ({ auth: { user: null }, manual: { on: false } }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn((url) => (url === "/cities" ? Promise.resolve({ data: ["חיפה"] }) : undefined)) } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth, useAuth: () => auth }));
 vi.mock("@/lib/preview-mode", async (orig) => ({ ...(await orig()), useManualOrder: () => manual.on }));
 vi.mock("@/lib/use-user-city", async (orig) => ({ ...(await orig()), readUserCity: () => "חיפה" }));

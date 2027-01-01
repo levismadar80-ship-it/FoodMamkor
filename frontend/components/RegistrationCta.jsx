@@ -37,7 +37,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
+import { Phone, WhatsappLogo, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { detailToMessage, tooLongRefusal } from "@/lib/errors";
@@ -73,6 +73,7 @@ import { validateEmail } from "@/lib/validators";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import MarkedText from "@/components/ui/MarkedText";
+import { TicketAction, TicketStub } from "@/components/business/EntityTicket";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -448,6 +449,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string|null} [props.producerId] the business a WhatsApp / call tap is counted for (MEH-2991)
  * @param {string|null} [props.producerName] the business the customer deals with, named under the sign-up button (MEH-3570)
  * @param {string} [props.waitlistLabel]
+ * @param {(slots: { action?: any, status?: any, under?: any, question?: any }) => import("react").ReactNode} [props.frame] draws the card's stub around what this block offers
  * @param {string} [props.barNote]     the date line beside the button on the phone bar
  * @param {{ day: string, month: string, when: string } | null} [props.date] the one date, for the window's summary
  * @param {Array<{date: string, time: string, spots_left?: number | null}>} [props.sessions] MEH-3447: a recurring workshop's upcoming dates
@@ -461,7 +463,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * side card, under a heading with ×.
  */
 export default function RegistrationCta(props) {
-  const { kind, itemId, title, waitlistLabel, onWaitlistClick, barNote } = props;
+  const { kind, itemId, title, waitlistLabel, onWaitlistClick, barNote, frame = bareStub } = props;
   const t = useTranslations("registration.cta");
   const tEvents = useTranslations("events"); // one key with the list rows (MEH-4467)
   const tSignup = useTranslations("registration.signup");
@@ -470,7 +472,6 @@ export default function RegistrationCta(props) {
   const [open, setOpen] = useState(null);
   // false = not sent · "registered" | "waitlisted" | "interested" = what the server answered
   const [done, setDone] = useState(/** @type {false | string} */ (false));
-  const openBtnRef = useRef(null);
   const inlineRef = useRef(null);
   const action = actionFor({ ...props, t });
   const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
@@ -511,10 +512,10 @@ export default function RegistrationCta(props) {
     // without scrolling: a sheet opened from the sticky bar must close onto
     // the same reading position. After a sign-up the button is gone and the
     // confirmation that replaced it takes focus by itself (DoneMessage).
-    requestAnimationFrame(() => openBtnRef.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => inlineRef.current?.querySelector("[data-inline-cta]")?.focus({ preventScroll: true }));
   }, []);
 
-  if (!action) return null;
+  if (!action) return frame({});
 
   const label = {
     waitlist: waitlistLabel,
@@ -556,46 +557,38 @@ export default function RegistrationCta(props) {
   // Open, the heading names the list, not the button that opened it.
   const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
   const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
-  const question = formAction && action.questionHref && (
-    <ContactLink
-      href={action.questionHref}
-      external={action.questionExternal}
-      onClick={() => {
-        trackChannelClick(props.producerId, action.questionExternal ? "whatsapp" : "phone");
-        if (action.questionExternal) trackOffSite("question");
-      }}
-      className="block text-center text-sm text-primary text-link min-h-touch leading-[44px]"
-      data-testid="registration-question"
-    >
-      {t("question")}
-    </ContactLink>
+  const countQuestion = () => trackQuestion(action, props.producerId, trackOffSite);
+  const asks = formAction && action.questionHref;
+  const openButton = (
+    <Pressable type="button" className={BTN} onClick={openForm} data-testid="registration-open" data-inline-cta="">
+      {signupLabel}
+    </Pressable>
   );
+  const closeButton = (
+    <IconButton
+      type="button"
+      onClick={closeForm}
+      label={tCommon("close")}
+      className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
+      data-testid="registration-close"
+    >
+      <X size={20} aria-hidden="true" />
+    </IconButton>
+  );
+  const slots = stubSlots({
+    action, label, done, open, form, formHeading, openButton, closeButton, onActionClick, success, whenText, t,
+    fullText: tEvents("no_places"),
+    interestNote: interest ? t("interest_note") : null,
+  });
 
   return (
     <>
-      <div ref={inlineRef}>
-        <InlineBlock
-          action={action}
-          label={label}
-          done={done}
-          open={open}
-          form={form}
-          question={question}
-          signupLabel={signupLabel}
-          formHeading={formHeading}
-          closeLabel={tCommon("close")}
-          onOpen={openForm}
-          onClose={closeForm}
-          openBtnRef={openBtnRef}
-          onActionClick={onActionClick}
-          fullText={tEvents("no_places")}
-          noneText={t("none")}
-          closedText={t("closed")}
-          success={success}
-          whenText={whenText}
-          interestNote={interest ? t("interest_note") : null}
-        />
-      </div>
+      {frame({
+        ...slots,
+        action: slots.action && <div ref={inlineRef}>{slots.action}</div>,
+        // One short word in the card's row of actions; the open sheet says it in full.
+        question: asks && <QuestionAction key="question" action={action} onClick={countQuestion} />,
+      })}
       {showBar && (
         <StickyRegistrationBar note={barNote}>
           {formAction ? (
@@ -611,107 +604,87 @@ export default function RegistrationCta(props) {
         <RegistrationSheet title={formHeading} closeLabel={tCommon("close")} onClose={closeForm}>
           <SignupSummary title={title} host={props.producerName} date={props.date} />
           <div id="registration-form-panel">{form}</div>
-          {question}
+          {asks && (
+            <ContactLink
+              href={action.questionHref}
+              external={action.questionExternal}
+              onClick={countQuestion}
+              className="block text-center text-sm text-primary text-link min-h-touch leading-[44px]"
+              data-testid="registration-sheet-question"
+            >
+              {t("question")}
+            </ContactLink>
+          )}
         </RegistrationSheet>
       )}
     </>
   );
 }
 
-function InlineBlock({ action, label, done, open, form, question, signupLabel, formHeading, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, closedText, success, whenText = "", interestNote = null }) {
-  if (action.kind === "none") {
-    return (
-      <p className="text-center font-semibold text-text" data-testid="registration-none">
-        {noneText}
-      </p>
-    );
-  }
-  if (action.kind === "closed") {
-    return (
-      <p className="text-center font-semibold text-text" data-testid="registration-closed">
-        {closedText}
-      </p>
-    );
-  }
-  if (action.kind === "full") {
-    return (
-      <p className="text-center font-semibold text-text" data-testid="registration-full">
-        {fullText}
-      </p>
-    );
-  }
-  if (action.kind !== "form") {
-    const testId = { waitlist: "registration-waitlist", external: "registration-external", whatsapp: "registration-whatsapp", phone: "registration-phone" }[action.kind];
-    const link = <ActionLink action={action} label={label} testId={testId} onClick={onActionClick} />;
-    if (action.kind !== "waitlist") return link;
-    // Full is said once, above the button, as on the site's own form below.
-    return (
-      <div className="space-y-3">
-        <p className="text-center font-semibold text-text" data-testid="registration-full">
-          {fullText}
-        </p>
-        {link}
-      </div>
-    );
-  }
-  // MEH-4020: what happens after «אני רוצה להשתתף», under the button.
-  const note = interestNote && (
-    <p className="text-sm text-fg-muted text-center" data-testid="registration-interest-note">
-      {interestNote}
-    </p>
-  );
+/** The stub with nothing of the page's in it. @param {any} slots */
+const bareStub = ({ question, ...slots }) => <TicketStub {...slots} actions={[question]} />;
 
-  if (done) {
-    return (
-      <DoneMessage heading="panel" testId="registration-success" title={done === "registered" ? <span ref={bloomOnShow}>{success.title}</span> : success.title} body={success.body}>
-        {/* GOV.UK: a confirmation repeats what was booked. */}
-        {whenText && <p className="font-semibold text-text" data-testid="registration-success-when">{whenText}</p>}
-      </DoneMessage>
-    );
-  }
-
+/** «שאלה» in the card's row of actions: to the business's WhatsApp, or a call. */
+function QuestionAction({ action, onClick }) {
+  const t = useTranslations("ticket");
+  const isPreview = usePreviewMode();
   return (
-    <div className="space-y-3" data-testid="registration-site-form">
-      {/* MEH-3314: on a full item the form is the waitlist — say why first. */}
-      {action.waitlist && (
-        <p className="text-center font-semibold text-text" data-testid="registration-full">
-          {fullText}
-        </p>
-      )}
-      {open === "inline" ? (
-        <div id="registration-form-panel">
-          {/* MEH-3043: the heading names what is open, × closes it. RTL: the
-              × mirrors to the inline END and the heading reserves its width
-              (rtl.md, MEH-2038). */}
+    <TicketAction
+      icon={action.questionExternal ? WhatsappLogo : Phone}
+      label={t("ask")}
+      newTab={action.questionExternal}
+      testId="registration-question"
+      href={isPreview ? undefined : action.questionHref}
+      {...(isPreview ? { ...PREVIEW_INERT, onClick: holdForm } : { onClick })}
+    />
+  );
+}
+
+/** A question is a contact with the business, by WhatsApp or by phone. */
+function trackQuestion(action, producerId, trackOffSite) {
+  trackChannelClick(producerId, action.questionExternal ? "whatsapp" : "phone");
+  if (action.questionExternal) trackOffSite("question");
+}
+
+/** What stands beside the price, under it and under the button, by the state of the sign-up. */
+function stubSlots({ action, label, done, open, form, formHeading, openButton, closeButton, onActionClick, fullText, success, whenText, interestNote, t }) {
+  const words = { none: t("none"), closed: t("closed"), full: fullText }[action.kind];
+  if (words) return { status: <span data-testid={`registration-${action.kind}`}>{words}</span> };
+  const full = (action.kind === "waitlist" || action.waitlist) && <span data-testid="registration-full">{fullText}</span>;
+  if (action.kind !== "form") {
+    return { status: full, action: <ActionLink action={action} label={label} testId={`registration-${action.kind}`} onClick={onActionClick} /> };
+  }
+  if (done) {
+    return {
+      under: (
+        <DoneMessage heading="panel" testId="registration-success" title={done === "registered" ? <span ref={bloomOnShow}>{success.title}</span> : success.title} body={success.body}>
+          {/* GOV.UK: a confirmation repeats what was booked. */}
+          {whenText && <p className="font-semibold text-text" data-testid="registration-success-when">{whenText}</p>}
+        </DoneMessage>
+      ),
+    };
+  }
+  if (open === "inline") {
+    return {
+      status: full,
+      under: (
+        <div id="registration-form-panel" data-testid="registration-site-form">
+          {/* MEH-3043: the heading names what is open, × closes it. */}
           <div className="relative mb-1">
             <Heading level={3} size={4} className="pe-12 min-h-touch flex items-center">{formHeading}</Heading>
-            <IconButton
-              type="button"
-              onClick={onClose}
-              label={closeLabel}
-              className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
-              data-testid="registration-close"
-            >
-              <X size={20} aria-hidden="true" />
-            </IconButton>
+            {closeButton}
           </div>
           {form}
         </div>
-      ) : (
-        <Pressable
-          ref={openBtnRef}
-          type="button"
-          className={BTN}
-          onClick={onOpen}
-          data-testid="registration-open"
-          data-inline-cta=""
-        >
-          {signupLabel}
-        </Pressable>
-      )}
-      {open !== "inline" && note}
-      {/* While the phone sheet is open it carries the question link. */}
-      {open !== "sheet" && question}
-    </div>
-  );
+      ),
+    };
+  }
+  return {
+    status: full,
+    action: (
+      <div data-testid="registration-site-form">{openButton}</div>
+    ),
+    // MEH-4020: what happens after «אני רוצה להשתתף», under the button.
+    under: interestNote && <p className="text-sm text-fg-muted" data-testid="registration-interest-note">{interestNote}</p>,
+  };
 }

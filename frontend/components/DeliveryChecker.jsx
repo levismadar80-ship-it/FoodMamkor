@@ -13,7 +13,7 @@ import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import { formatPrice } from "@/lib/utils";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
-import { findByTown, townKey, townKeys } from "@/lib/town-key";
+import { townKey, townKeys } from "@/lib/town-key";
 import CitySearch from "@/components/CitySearch";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -83,23 +83,22 @@ import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
  * echoes the producer's own spelling rather than the visitor's casing.
  */
 export function matchDeliveryCity({ city, nationwide, excluded = [], areas = [] }) {
-  if (townKeys(city).length === 0) return null;
+  const keys = townKeys(city);
+  if (keys.length === 0) return null;
   const typed = (city || "").trim();
 
   // MEH-1255: nationwide is an EXCLUSION model — everywhere except the list.
-  if (nationwide) {
-    // Her own town first, then the town it is part of.
-    for (const key of townKeys(city)) {
-      const hit = excluded.find((name) => townKey(name) === key);
-      if (hit) return { status: "no", city: hit };
-      // MEH-3511: a zone city gets its zone's terms; any other city «כל הארץ».
-      if (areas.some((a) => a?.zone_name && townKey(a.city) === key)) break;
-    }
-    if (!findByTown(areas.filter((a) => a?.zone_name), (a) => a.city, city)) return { status: "yes_nationwide", city: typed };
+  // MEH-3511: a city with a row gets the row's terms, the ones its order is
+  // charged by, in a zone or not; any other city «כל הארץ».
+  // Her own town first, then the town it is part of («יפו»).
+  let area;
+  for (const key of keys) {
+    const hit = nationwide && excluded.find((name) => townKey(name) === key);
+    if (hit) return { status: "no", city: hit };
+    area = areas.find((a) => townKey(a?.city) === key);
+    if (area) break;
   }
-
-  const area = findByTown(areas, (a) => a?.city, city);
-  if (!area) return { status: "no", city: typed };
+  if (!area) return { status: nationwide ? "yes_nationwide" : "no", city: typed };
   return {
     status: "yes",
     city: area.city,

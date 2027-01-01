@@ -20,8 +20,8 @@
  *           its badge, guests, request text and photo, no «0 ₪»);
  *           MEH-4518 (Sapir 09/12, «לבנות כמו בהדמיה»: the total beside the
  *           name, one status pill and a muted meta line in place of a row of
- *           look-alike badges, the lines in a cream block with a 40px photo of
- *           the first product that has one, the contact as two round icons,
+ *           look-alike badges, the lines in a cream block with a 40px photo
+ *           of each product, the contact as two round icons,
  *           and quick replies / private note / history as one footer bar);
  *           MEH-4858 (a pending card on screen tells the buyer it was seen)
  */
@@ -37,6 +37,7 @@ import Card from "@/components/ui/Card";
 
 import Link from "@/components/ui/Link";
 import ImageWithFallback from "@/components/ImageWithFallback";
+import ProductThumb from "@/components/ui/ProductThumb";
 import { getWhatsAppHref } from "@/lib/utils";
 import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
@@ -68,7 +69,7 @@ import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
-const LINE_THUMB_PX = 40;  // MEH-4518: the first product photo beside the lines
+const LINE_THUMB_PX = 40;  // MEH-4821: each line's product photo (Sapir 01/01/2027)
 
 /**
  * MEH-4389: a custom request has no lines: what was asked, for how many, and
@@ -123,16 +124,8 @@ function OrderLines({ order, onChanged }) {
 /** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
 const historyKey = (order) => [order.status, order.handover_start, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
 
-/**
- * MEH-4518: the photo of the first line whose product has one (https only).
- * A free line or a product with no photo adds nothing: no empty box.
- * @public — exported for OrderCardLayout.test.jsx
- * @param {any[]} items
- */
-export function firstLinePhoto(items) {
-  const line = (items ?? []).find((item) => HTTPS.test(item?.image_url ?? ""));
-  return line ? line.image_url : null;
-}
+/** Whether any line has a product photo: a text-only order gets no empty boxes. @param {any[]} items */
+const anyPhoto = (items) => items.some((item) => HTTPS.test(item?.image_url ?? ""));
 
 /**
  * `onEdit`: «לשנות» in the block's corner, on the thing it changes.
@@ -143,26 +136,17 @@ function ItemLines({ order, onEdit }) {
   const tCommon = useTranslations("common");
   const lineText = useLineText();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
-  const photo = firstLinePhoto(order.items);
+  const photos = anyPhoto(order.items);
   return (
     // Wraps, so with enlarged text «לשנות» goes under the list instead of squeezing it.
     <div className="flex flex-wrap items-start gap-3 rounded-lg bg-background-alt p-3">
-      {photo && (
-        <ImageWithFallback
-          src={photo}
-          alt=""
-          width={LINE_THUMB_PX}
-          height={LINE_THUMB_PX}
-          optimizeWidth={LINE_THUMB_PX * 2}
-          className="h-10 w-10 shrink-0 rounded-md object-cover"
-          data-testid="order-line-photo"
-        />
-      )}
       <ul className="min-w-0 flex-1 basis-24 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
-          <li key={`${line.name}-${index}`}>
-            {lineText(line)}
+          <li key={`${line.name}-${index}`} className={photos ? "flex items-center gap-3 py-1" : ""}>
+            {photos && <ProductThumb src={HTTPS.test(line.image_url ?? "") ? line.image_url : null} name={line.name} px={LINE_THUMB_PX} className="h-10 w-10 rounded-md border border-border" initialClassName="text-base" decorative />}
+            <span className="min-w-0">{lineText(line)}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+            </span>
           </li>
         ))}
       </ul>

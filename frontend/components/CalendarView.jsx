@@ -12,11 +12,11 @@ import { itemsByDay } from "@/lib/items-by-day";
 import { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
 // A busy day shows at most this many dots; the count is in the aria-label.
 const MAX_DOTS = 3;
 
-const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 function dateKey(date) {
   const y = date.getFullYear();

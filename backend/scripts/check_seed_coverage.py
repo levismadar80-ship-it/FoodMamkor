@@ -466,6 +466,7 @@ EXEMPT_TABLES = {
     # empty in a real environment; that is an operational gap, not a code-drift
     # one, so it is out of this gate's reach (see the scope limit above).
     "cities": "owned by seed_cities.py, not the demo seed — see MEH-1349",
+    "prep_done_marks": "MEH-4821 «הוכן» on a line of «מה להכין» — written only by a tap on the dashboard, deleted after its day, runtime only",
     "product_order_no_show_tombstones": "MEH-4467 hashed no-shows of orders that lost their buyer — written only when an account is deleted, runtime only",
     "rescue_no_show_tombstones": "MEH-3225 hashed no-shows of a deleted account — written only when an account is deleted, runtime only",
     "catalog_connections": "MEH-4422 catalog sync (ADR-044) — a link to a business's outside catalog, written only when an owner connects one; a seeded row would make the sync job fetch a real address",

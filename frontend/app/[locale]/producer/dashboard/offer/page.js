@@ -6,7 +6,7 @@
  * Purpose:  «עדכונים והטבות» — the updates a business writes on its page
  *           (PostsCard, MEH-4569) on top, and its one offer to customers
  *           (OffersCard) below, on a page of its own reached from «כלים» ›
- *           «להציע ללקוחות», beside events, group buys and surprise bags.
+ *           «מבצעים והטבות», beside the punch card.
  * Touches:  GET /producers/me (the profile the cards read); OffersCard
  *           saves `active_offer` on PUT /producers/me; PostsCard reads and
  *           writes /producers/me/posts itself.

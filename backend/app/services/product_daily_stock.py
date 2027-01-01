@@ -33,15 +33,18 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProductVariant
 from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
     PRODUCT_ORDER_OPEN_STATUSES,
+    PRODUCT_ORDER_WAITING_STATUSES,
     ProductOrder,
     ProductOrderItem,
 )
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services.kashrut_claim_words import public_product_name  # MEH-2572
+from app.services import prep_done  # MEH-4821
 from app.services import prep_other_tools  # MEH-4462
-from app.utils.clock import ISRAEL_TZ
+from app.utils.clock import ISRAEL_TZ, utc_now
 from app.models.utc_datetime import as_utc
 
 # Every order that still holds its units: waiting, confirmed, ready, or
@@ -50,8 +53,8 @@ COUNTED_STATUSES: tuple[str, ...] = (*PRODUCT_ORDER_OPEN_STATUSES, "handed")
 # The two halves of the prep list: confirmed by the business, and waiting.
 # A handed order still holds its units (COUNTED_STATUSES) but is not on the
 # prep list: it was already made and given.
-CONFIRMED_STATUSES = ("confirmed", "ready")
-WAITING_STATUSES = ("pending", "change_proposed")
+CONFIRMED_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
+WAITING_STATUSES = PRODUCT_ORDER_WAITING_STATUSES
 PREP_STATUSES = (*WAITING_STATUSES, *CONFIRMED_STATUSES)
 # The buyer sees «נשארו N» at or below this (Shopify / Amazon show a low-stock
 # line only near the end).
@@ -439,6 +442,7 @@ def prep_list(
     rows = scope.narrow(
         db.query(
             ProductOrder.slot_start,
+            ProductOrder.slot_end,
             ProductOrder.status,
             ProductOrderItem.product_id,
             ProductOrderItem.variant_id,
@@ -466,9 +470,15 @@ def prep_list(
         tuple[date, Any, Any, str, str | None, str],
         dict[tuple[str, str], dict[str, int]],
     ] = {}
-    for start, state, pid, vid, name, vname, qty, options, unit in rows:
+    # The first pickup or delivery of each line that is not over yet.
+    now = utc_now()
+    next_at: dict[tuple[date, Any, Any, str, str | None, str], datetime] = {}
+    for start, end, state, pid, vid, name, vname, qty, options, unit in rows:
         key = (israel_day(start), pid, vid, str(name), vname, str(unit or "unit"))
         cell = lines.setdefault(key, {"confirmed": 0, "waiting": 0})
+        ahead = prep_other_tools.still_ahead(start, end, now)
+        if ahead is not None:
+            next_at[key] = min(next_at.get(key, ahead), ahead)
         cell["confirmed" if state in CONFIRMED_STATUSES else "waiting"] += int(qty)
         bucket = "confirmed" if state in CONFIRMED_STATUSES else "waiting"
         _count_options(picked.setdefault(key, {}), options, int(qty), bucket)
@@ -486,6 +496,7 @@ def prep_list(
                 "confirmed": cell["confirmed"],
                 "waiting": cell["waiting"],
                 "price_unit": unit,
+                "next_at": next_at.get((day, pid, vid, name, vname, unit)),
                 # The variant's own limit on a variant line, else the
                 # product's; product_limit always (the screen sums variants).
                 "limit": limits.get(vid) if vid is not None else limits.get(pid),
@@ -503,11 +514,11 @@ def prep_list(
     # MEH-4462: the day's group buys and surprise bags beside its products,
     # so a day with only those still shows.
     group_buys = prep_other_tools.group_buys_by_day(
-        db, producer_id, days, lo, hi, scope
+        db, producer_id, days, lo, hi, scope, now
     )
-    bags = prep_other_tools.bags_by_day(db, producer_id, days, scope)
+    bags = prep_other_tools.bags_by_day(db, producer_id, days, scope, now)
     every_day = set(by_day) | set(group_buys) | set(bags)
-    return [
+    out = [
         {
             "day": day,
             "lines": by_day.get(day, []),
@@ -516,6 +527,8 @@ def prep_list(
         }
         for day in sorted(every_day)
     ]
+    prep_done.add_marks(db, producer_id, out, scope)
+    return out
 
 
 def _limits(db: Session, product_ids: set[Any]) -> dict[Any, int | None]:

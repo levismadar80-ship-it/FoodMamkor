@@ -16,7 +16,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import { CaretDown } from "@phosphor-icons/react";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 
 /** One row in the section: a line above it, no box of its own. */
 export const ENDED_ROW = "border-t border-border py-4 scroll-mt-40 focus-ring";
@@ -29,15 +29,11 @@ function EndedSection({ count, hasPast, hasCancelled, children }) {
   if (count === 0) return null;
   const label = hasPast && hasCancelled ? "both" : hasCancelled ? "cancelled" : "past";
   return (
-    // Named group: a bare `group` would also turn the caret of the sign-ups
-    // list inside a row (RegistrationsList).
-    <details data-testid="ended-section" className="group/ended mt-4 rounded-lg border border-border bg-surface">
-      <summary className="flex items-center justify-between gap-3 min-h-touch px-4 py-3 cursor-pointer list-none focus-ring rounded-lg [&::-webkit-details-marker]:hidden">
-        <span className="font-medium text-text numeric">{t(label, { count })}</span>
-        <CaretDown size={18} aria-hidden="true" className="shrink-0 text-fg-muted transition-transform group-open/ended:rotate-180 motion-reduce:transition-none" />
-      </summary>
+    // The caret turns by its own row only, so the sign-ups list inside a row
+    // (RegistrationsList) keeps its own (ui/DisclosureRow).
+    <DisclosureRow look="box" testId="ended-section" className="mt-4" label={<span className="font-medium numeric">{t(label, { count })}</span>}>
       <div className="px-4 pb-2">{children}</div>
-    </details>
+    </DisclosureRow>
   );
 }
 

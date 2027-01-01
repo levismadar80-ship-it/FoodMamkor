@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductPrice from "@/components/ProductPrice";
 import { buildBusinessMd } from "@/lib/agent-twins";
 import { visitsByArrangement } from "@/lib/availability";
+import { factsToConfirm } from "@/lib/business-twin-facts";
 import { extraOpenAt } from "@/lib/extra-hours";
 import { openNowChipVisible } from "@/lib/producer-filters";
 import { buildEventJsonLd, buildJsonLd } from "@/lib/seo";
@@ -52,6 +53,7 @@ const PRICE_PLACES = {
   "the product row": (product) => firstAmount(renderHe(<ProductPrice product={product} />).container.textContent),
   "the share post": (product) => firstAmount(priceLabel(product, "")),
   "the text page for AI agents": (product) => firstAmount(buildBusinessMd({ ...BASE, products: [product] }, "he", NOW).split("מוצר: ")[1].split(" · ")[0]),
+  "the owner's check screen": (product) => firstAmount(factsToConfirm({ ...BASE, products: [product] }, "he", NOW).flatMap((group) => group.lines).find((line) => line.startsWith("מוצר: ")) ?? ""),
   "Google's structured data": offeredToGoogle,
 };
 
@@ -134,8 +136,12 @@ describe.each(businessCases.map((c) => [c.name, c]))("a business now: %s", (_nam
   }
 });
 
-describe("a product that is out of stock", () => {
-  const product = { ...productOfCase(priceCases[0]), sold_out: true };
+describe.each([
+  ["with no sizes", []],
+  ["with one size", [{ price: 100, in_stock: false }]],
+  ["with two sizes", [{ price: 100, in_stock: false }, { price: 120, in_stock: false }]],
+])("a product that is out of stock, %s", (_name, sizes) => {
+  const product = { ...productOfCase({ price_min: 100, sizes }), sold_out: true };
 
   it("is «אזל» on the text page for AI agents", () => {
     expect(buildBusinessMd({ ...BASE, products: [product] }, "he", NOW)).toContain("אזל");

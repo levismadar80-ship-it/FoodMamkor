@@ -117,7 +117,8 @@ export default function ExperienceBody({ ex, hostBiz, today, canSignUp, interest
       )}
 
       {/* MEH-1404 / MEH-1417: the server nulls the pin of a home workshop. */}
-      {hasCoords && <MiniMap lat={ex.lat} lng={ex.lng} name={ex.title} />}
+      {/* «ניווט» is in the card at the top of the page. */}
+      {hasCoords && <MiniMap lat={ex.lat} lng={ex.lng} name={ex.title} showNavigation={false} />}
 
       {/* A date still to arrange is no booking, so there is nothing to cancel. */}
       {canSignUp && !interest && (

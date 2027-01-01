@@ -23,13 +23,14 @@ import { MAX_LINES, MAX_QTY_PER_ITEM, pickedLine } from "@/lib/order-cart";
 import { forgetGift, forgetRepeat, noteGift, noteRepeat } from "@/lib/repeat-mark";
 import { lineKey, orderLineName, splitKey } from "@/lib/product-variants";
 import { groupsOf } from "@/lib/dish-choice"; // MEH-4572
+import SHARED from "@/lib/server-constants.json";
 import { ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
 
 const KEY = "meh_order_again";
 // A stash older than this is from another visit: ignore it.
 const MAX_AGE_MS = 30 * 60 * 1000;
 // MEH-4572: the most option ids one order line may carry (OrderLineIn.option_ids).
-const MAX_OPTIONS_PER_LINE = 40;
+const MAX_OPTIONS_PER_LINE = SHARED.order_max_line_options;
 
 /**
  * @typedef {{ group: string, name: string, qty?: number }} PickedOption  MEH-4572: as copied on the order line

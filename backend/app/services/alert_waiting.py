@@ -26,6 +26,7 @@ from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.constants import GROUP_BUY_LIVE_STATUSES
 from app.models import AlertLog, FavoriteAlert
 from app.models.alert_waiting import WaitingAlert
 from app.models.events import Event, GroupBuy
@@ -153,7 +154,7 @@ def _is_over(db: Session, url: str) -> bool:
         buy = db.get(GroupBuy, UUID(found))
         return bool(
             buy is None
-            or buy.status not in ("open", "funded")
+            or buy.status not in GROUP_BUY_LIVE_STATUSES
             or buy.joins_closed_at is not None
             or buy.deadline <= utc_now()
         )

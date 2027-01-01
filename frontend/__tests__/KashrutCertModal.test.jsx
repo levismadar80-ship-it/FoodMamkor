@@ -201,7 +201,7 @@ describe("CertModal dialog contract (MEH-2039)", () => {
   it("traps Tab inside the panel", () => {
     setup();
     fireEvent.click(screen.getByTestId("kashrut-cert-trigger-badatz"));
-    const panel = screen.getByTestId("kashrut-cert-close").closest("div");
+    const panel = screen.getByTestId("kashrut-cert-modal");
     const focusables = panel.querySelectorAll(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     );

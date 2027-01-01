@@ -6,6 +6,8 @@ import { render, screen } from "@testing-library/react";
 // a consumer: 0/1 image, free/paid, the experience branch, and `compact`.
 vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (/** @type {string} */ key) => key }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...props }) => (
     <a href={href} {...props}>
       {children}
@@ -59,7 +61,8 @@ describe("EventEntryRow", () => {
     expect(tile.querySelector("svg")).toBeTruthy();
     expect(container.querySelector("a").className).toContain("grid-cols-[64px_1fr_auto]");
     expect(screen.getByText("חינם")).toBeTruthy();
-    expect(container.textContent).toContain("מארגן: שוק גלם · חיפה");
+    expect(screen.getByText("מארגן: שוק גלם")).toBeTruthy();
+    expect(screen.getByText("חיפה")).toBeTruthy();
     expect(container.querySelector("a").getAttribute("href")).toBe("/events/7");
   });
 
@@ -69,7 +72,7 @@ describe("EventEntryRow", () => {
     );
     const img = screen.getByTestId("event-row-image");
     expect(img.className).not.toContain("lg:hidden");
-    expect(container.textContent).toContain("משק ברק · קצרין · כל יום שישי");
+    for (const fact of ["משק ברק", "קצרין", "כל יום שישי"]) expect(screen.getByText(fact)).toBeTruthy();
     expect(screen.queryByText("חינם")).toBeNull();
     expect(container.querySelector("a").getAttribute("href")).toBe("/experiences/9");
     expect(container.querySelector("a").className).not.toContain("lg:grid-cols-[104px_1fr]");
@@ -195,7 +198,9 @@ describe("EventEntryRow", () => {
     for (const [part, classes] of Object.entries(FILL)) {
       for (const cls of classes) expect(parts[part].classList.contains(cls), `${part} lacks ${cls}`).toBe(false);
     }
-    expect(parts.wrapper.className).toBe("relative [container:event-row/inline-size]");
+    expect(parts.wrapper.className).toBe(
+      "relative [container:event-row/inline-size] max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card",
+    );
     // The container-query classes make the title go around the heart at enlarged text.
     const classes = parts.title.className.split(" ");
     expect(classes.filter((c) => c.startsWith("[@container_event-row_(max-width:14rem)]:before:"))).toHaveLength(3);

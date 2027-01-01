@@ -20,6 +20,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3970 (the fee
           town_keys, and a town nobody knows is refused by name)
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -119,18 +120,27 @@ def quote(
     return fee * AGOROT_PER_SHEKEL
 
 
+def delivers_to(facts: DeliveryFacts, city: str) -> bool:
+    """Nationwide means every town but the excluded ones; otherwise the towns
+    that have a row. The page's checker (DeliveryChecker.jsx) and the assistant
+    (chat_business_context) answer the same: tests/fixtures/delivery_town_cases.json."""
+    if not facts.offers_delivery:
+        return False
+    keys = town_keys(city)
+    excluded = {town_key(name) for name in facts.excluded_cities}
+    # Her own town on the exclusion list wins over a row of the town around it.
+    if facts.nationwide and excluded.intersection(keys[:1]):
+        return False
+    return facts.has_area or (facts.nationwide and excluded.isdisjoint(keys))
+
+
 def refuse_unserved(facts: DeliveryFacts, city: str) -> None:
     """DeliveryRefused unless the business delivers to `city`.
     The first half of `quote`; a custom request (MEH-4390), priced later by
     the business, needs only this half."""
     if not facts.offers_delivery:
         raise DeliveryRefused(NO_DELIVERY_DETAIL)
-    excluded = {town_key(name) for name in facts.excluded_cities}
-    keys = town_keys(city)
-    # Her own town on the exclusion list wins over a row of the town around it.
-    left_out = facts.nationwide and bool(keys) and keys[0] in excluded
-    reached = facts.nationwide and excluded.isdisjoint(keys)
-    if not (reached or (facts.has_area and not left_out)):
+    if not delivers_to(facts, city):
         raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
 
 
@@ -228,11 +238,20 @@ def _delivery_rows(db: Session, producer: Producer) -> list[DeliveryArea]:
     return db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
 
 
-def area_of(areas: list[DeliveryArea], city: str | None) -> DeliveryArea | None:
+def area_of(
+    areas: list[DeliveryArea], city: str | None, excluded: Iterable[str] = ()
+) -> DeliveryArea | None:
     """The row that reaches the buyer's town: the town's own, else that of the
-    town it is part of («יפו» → «תל אביב-יפו»)."""
+    town it is part of («יפו» → «תל אביב-יפו»). An excluded town has none, even
+    when a row was left on it."""
+    left_out = {town_key(name) for name in excluded}
     by_key = {town_key(str(area.city)): area for area in reversed(areas)}
-    return next((by_key[key] for key in town_keys(city) if key in by_key), None)
+    for key in town_keys(city):
+        if key in left_out:
+            return None
+        if key in by_key:
+            return by_key[key]
+    return None
 
 
 def buyer_city(db: Session, producer: Producer, typed: str | None) -> str:
@@ -249,11 +268,12 @@ def buyer_city(db: Session, producer: Producer, typed: str | None) -> str:
 
 
 def facts_for(db: Session, producer: Producer, city: str) -> DeliveryFacts:
-    area = area_of(_delivery_rows(db, producer), city)
+    excluded = frozenset(producer.delivery_excluded_cities or [])
+    area = area_of(_delivery_rows(db, producer), city, excluded)
     return DeliveryFacts(
         offers_delivery=bool(producer.offers_delivery),
         nationwide=bool(producer.delivery_nationwide),
-        excluded_cities=frozenset(producer.delivery_excluded_cities or []),
+        excluded_cities=excluded,
         fee=producer.delivery_fee,  # type: ignore[arg-type]
         free_above=_free_above(area, producer),
         has_area=area is not None,

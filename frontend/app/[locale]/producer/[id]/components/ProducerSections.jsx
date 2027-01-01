@@ -27,6 +27,7 @@ import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 // MEH-1334 chunk 3: "מאחורי העסק" — data-gated owner card (Z4).
 import AboutSection from "./AboutSection";
+import FactLine from "@/components/ui/FactLine";
 import BusinessInfo from "./BusinessInfo";
 import OwnerCard from "./OwnerCard";
 import { infoRowsOf } from "../lib/info-rows";
@@ -35,6 +36,7 @@ import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
 import { MenuFailed } from "@/components/public/OrderErrors";
+import ShopOwnershipLine from "./ShopOwnershipLine";
 import ProducerPosts from "./ProducerPosts"; // MEH-4569
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
@@ -79,15 +81,15 @@ const PRODUCTS_PREVIEW_DESKTOP = 8;
 
 // Right under its tab, 12px of the gap are inside the section (ProductsHeading),
 // so «להזמנה» does not scroll the first card up against the tab line.
-const productsGap = (namedByTab) => (namedByTab ? "mt-2 lg:mt-3" : "mt-6 lg:mt-12");
+const PRODUCTS_GAP = "mt-2 lg:mt-3";
 
 // Sapir 28/12: the tab right above already says «מוצרים», so the heading is
 // for screen readers only.
-function ProductsHeading({ namedByTab, producerId }) {
+function ProductsHeading({ producerId }) {
   const t = useTranslations();
   return (
-    <div className={`flex items-center gap-2 ${namedByTab ? "pt-3" : "mb-4"}`}>
-      <SectionHeading size="content" className={namedByTab ? "sr-only" : ""}>{t("producer.detail.sections.products.heading")}</SectionHeading>
+    <div className="flex items-center gap-2 pt-3">
+      <SectionHeading size="content" className="sr-only">{t("producer.detail.sections.products.heading")}</SectionHeading>
       <OwnerSectionEditLink producerId={producerId} anchor="products" sectionKey="products" />
     </div>
   );
@@ -381,8 +383,6 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
-  // With an update between the tabs and the products, the heading is seen again.
-  const namedByTab = !producer.posts?.length;
   // Said once when two or more share it (Sapir 28/12), and after the list:
   // nothing to read stands between «מוצרים» and the products (27/12).
   const sharedEstimates = sharedEstimateKeys(
@@ -401,9 +401,9 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className={`${productsGap(namedByTab)} focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] ${showChips ? "[--list-bar-h:4.5rem]" : ""}`} ref={productsSectionRef}>
+        <section id="section-products" className={`${PRODUCTS_GAP} focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] ${showChips ? "[--list-bar-h:4.5rem]" : ""}`} ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
-          <ProductsHeading namedByTab={namedByTab} producerId={producer.id} />
+          <ProductsHeading producerId={producer.id} />
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
           <AlcoholWarning products={producer.products ?? []} className="mb-4" />
 
@@ -540,9 +540,9 @@ export default function ProducerSections({
               under the heading: nothing stands between «מוצרים» and the
               products (ProducerSectionsMeh3585.test.jsx). */}
           {producer.products?.some((p) => !allergensDeclared(p)) && (
-            <p className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="products-allergens-note">
+            <FactLine icon={Info} className="text-xs text-fg-muted leading-relaxed mt-3" data-testid="products-allergens-note">
               {t("producer.detail.sections.products.allergens_note")}
-            </p>
+            </FactLine>
           )}
           {/* PR #3974: the gluten production-facility sentence lives with the
               products it qualifies (was in the header, under the kashrut chip,
@@ -628,7 +628,7 @@ export default function ProducerSections({
       <BusinessInfo
         producer={producer}
         underTabs={
-          namedByTab && !(producer.products?.length > 0 || hasSignature) &&
+          !(producer.products?.length > 0 || hasSignature) &&
           producer.custom_request_lead_days == null && !producer.testimonial_images?.length
         }
       />
@@ -766,6 +766,7 @@ export default function ProducerSections({
               with a dot alone (Sapir 29/12/2026). */}
           <ReportButton producerId={producer.id} quiet />
         </div>
+        {producer.can_request_ownership === true && <ShopOwnershipLine producerId={producer.id} />}
       </div>
 
       {reportOpen && (

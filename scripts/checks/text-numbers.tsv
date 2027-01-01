@@ -80,7 +80,6 @@ dashboard.producer.analytics.item_interest.intro	30 הימים	backend/app/servi
 dashboard.producer.analytics.coverage_requests.scope	30 הימים	backend/app/routers/producer_me_analytics.py::/clicked_at >= utc_now\(\) - timedelta\(days=(\d+)/
 dashboard.producer.analytics.*	30 הימים	note: the window this screen offers, named by its own key
 dashboard.producer.analytics.*	7 הימים	note: the window this screen offers, named by its own key
-dashboard.producer.pulse.window_7d	7 הימים	note: the window this screen offers, named by its own key
 dashboard.producer.insights_period.*	7 ימים	note: the window this screen offers, named by its own key
 dashboard.producer.insights_period.*	30 ימים	note: the window this screen offers, named by its own key
 dashboard.producer.insights_period.*	7 הימים	note: the window this screen offers, named by its own key
@@ -91,6 +90,8 @@ business_features.*	10%	note: an example or advice, not a rule
 dashboard.producer.kashrut.upload_label	4MB	frontend/lib/upload-limits.js::MAX_UPLOAD_BYTES
 settings.*.upload_size*	4MB	frontend/lib/upload-limits.js::MAX_UPLOAD_BYTES
 dashboard.producer.orders.style.coordinated_hint	יומיים	note: an example or advice, not a rule
+dashboard.producer.orders.windows.row_many	יומיים	note: a word of the count, chosen by the code
+dashboard.producer.orders.windows.row_many_both	יומיים	note: a word of the count, chosen by the code
 dashboard.producer.orders.settings.slot_*	שעתיים	note: the label of a choice; the value sits beside it in the form
 dashboard.producer.orders.settings.horizon_*	שבועיים	note: the label of a choice; the value sits beside it in the form
 dashboard.producer.orders.settings.horizon_*	3 שבועות	note: the label of a choice; the value sits beside it in the form

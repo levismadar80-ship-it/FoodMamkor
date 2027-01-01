@@ -20,15 +20,16 @@ import { addDays } from "@/lib/order-date";
 import { leftAgorot } from "@/lib/order-payments";
 import { handoverOf, israelDay, toPayAgorot } from "@/lib/product-orders";
 import { isOwed } from "@/lib/order-paid";
+import { ORDER_CALLED_OFF_STATUSES, ORDER_OPEN_STATUSES, ORDER_STATUSES } from "@/lib/server-lists";
 
 export const VIEWS = /** @type {const} */ (["day", "week", "month"]);
 const WEEK_DAYS = 7;
 const MONTHS = 12;
 
 /** Orders that happen (or happened): a refused, cancelled or expired one is not on the calendar. */
-const ON_CALENDAR = new Set(["pending", "change_proposed", "confirmed", "ready", "handed", "no_show"]);
+const ON_CALENDAR = new Set(ORDER_STATUSES.filter((status) => !ORDER_CALLED_OFF_STATUSES.includes(status)));
 /** What counts in the sums: an order the business took and did not lose. */
-const COUNTED = new Set(["pending", "change_proposed", "confirmed", "ready", "handed"]);
+const COUNTED = new Set([...ORDER_OPEN_STATUSES, "handed"]);
 /** Still to collect: an accepted order not marked paid. */
 
 /** 0 = Sunday, the first day of the Israeli week. @param {string} day */

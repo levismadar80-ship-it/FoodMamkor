@@ -23,7 +23,7 @@ import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import RowOrderControl from "@/components/public/RowOrderControl"; // MEH-3617
 import ProductPrice from "@/components/ProductPrice"; // MEH-2936
-import Pressable from "@/components/ui/Pressable";
+import ProductTrigger from "@/components/business/ProductTrigger";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
 import { badgeIcon } from "@/lib/chip-icons";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -112,7 +112,8 @@ function RowOrderFacts({ orderable, sharedEstimates }) {
  *   photoFailed: boolean,
  *   onPhotoFail: () => void,
  *   orderCart: any,
- *   onOpen: (product: any) => void,
+ *   onOpen?: (product: any) => void,
+ *   hrefFor?: (product: any) => string,
  *   producerId: string,
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
@@ -121,7 +122,7 @@ function RowOrderFacts({ orderable, sharedEstimates }) {
  */
 export default function ProductListRow({
   product, lead = false, marked = false, fallbackPrice = null, desktopOnly = false, canOrder, anyPhoto,
-  photoFailed, onPhotoFail, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates,
+  photoFailed, onPhotoFail, orderCart, onOpen, hrefFor, producerId, inPreview, mostOrdered, sharedEstimates,
 }) {
   const t = useTranslations();
   // MEH-3216 stage 5b: the product as the order menu has it, or undefined when
@@ -134,9 +135,9 @@ export default function ProductListRow({
     // <button>, not a div with a click handler. MEH-3271: no aria-label — its
     // accessible name is its visible text, so a voice-control user can say what
     // they see (WCAG 2.5.3).
-    <Pressable
-      type="button"
-      onClick={() => onOpen(product)}
+    <ProductTrigger
+      href={hrefFor?.(product)}
+      onClick={() => onOpen?.(product)}
       data-testid={lead ? "signature-product-trigger" : "product-row"}
       className={`${rowLayoutClass({ orderable, photo, desktopOnly })} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-ring-inset`}
     >
@@ -171,7 +172,7 @@ export default function ProductListRow({
           list with no photo at all and no «הוספה»: beside photos it would
           stand in their column. */}
       {!orderable && !anyPhoto && <CaretLeft size={14} className="ltr:rotate-180 shrink-0 text-fg-muted" aria-hidden="true" />}
-    </Pressable>
+    </ProductTrigger>
   );
   if (!orderable) return row;
   // The stepper is the row button's sibling, laid over its inline end (pe-32
@@ -187,7 +188,7 @@ export default function ProductListRow({
             orderable={orderable}
             picks={orderCart.picks}
             onChange={orderCart.change}
-            onChoose={() => onOpen(product)}
+            onChoose={() => onOpen?.(product)}
             producerId={producerId}
             onPhoto={Boolean(photo)}
           />

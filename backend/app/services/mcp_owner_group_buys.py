@@ -44,6 +44,7 @@ from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 _GROUP_BUYS_URL = "producer/dashboard/group-buys"
 _SHOWN = (
@@ -195,7 +196,7 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             db.query(GroupBuy)
             .filter(
                 GroupBuy.producer_id == producer.id,
-                GroupBuy.status.in_(("open", "funded")),
+                GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
             )
             .count()
         )

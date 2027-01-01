@@ -5,7 +5,8 @@
  * Module:   OrderMonthCard
  * Purpose:  «סיכום החודש» on the owner's orders tab: one month's orders, what
  *           they come to, what was received, the cost and what is left, with
- *           the files to download (OrderFiles).
+ *           the files to download (OrderFiles). One closed row under the
+ *           orders, with the month, its orders and their sum (MEH-4821).
  * Touches:  GET /producers/me/product-orders/month via lib/order-month.js.
  * Does NOT: show to order staff (the page mounts it for the owner only, and
  *           the route refuses staff: the cost is hers), or issue a receipt.
@@ -21,10 +22,11 @@ import { useLocale, useTranslations } from "next-intl";
 import OrderFiles from "@/components/dashboard/orders/OrderFiles";
 import PeriodStepper from "@/components/dashboard/orders/PeriodStepper";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { ChartLineUp } from "@phosphor-icons/react";
 import { formatDate } from "@/lib/format-date";
 import { loadMonth, shiftMonth } from "@/lib/order-month";
 import { ORDERS_CHANGED_EVENT, shekelsText } from "@/lib/product-orders";
@@ -181,13 +183,20 @@ export default function OrderMonthCard({ filesOnly = false }) {
   const shown = data?.month === month ? data : null;
   if (data === null && failed === null) return null; // first load: the card appears with its numbers
   if (filesOnly && !data?.has_reservations) return null;
+  const monthName = formatDate(`${month}-01`, locale, "monthYear");
+  const sub = shown?.orders
+    ? t("fold_sub", { month: monthName, count: shown.orders, total: shekelsText(shown.total_agorot) })
+    : monthName;
   return (
-    <Card as="section"
-      className="space-y-3"
-      aria-labelledby="orders-month-title"
-      data-testid="orders-month"
+    <DisclosureRow
+      look="box"
+      testId="orders-month"
+      summaryTestId="orders-month-open"
+      icon={<ChartLineUp size={20} aria-hidden="true" className="shrink-0 text-primary" />}
+      label={<Heading level={2} size={4}>{t(filesOnly ? "files.title" : "fold_title")}</Heading>}
+      sub={filesOnly ? undefined : sub}
     >
-      <Heading level={2} size={4} id="orders-month-title">{t(filesOnly ? "files.title" : "title")}</Heading>
+      <div className="space-y-3 px-4 pb-4">
       {!filesOnly && (
         <div className="flex items-center gap-2 sm:max-w-xs">
           <PeriodStepper
@@ -197,12 +206,13 @@ export default function OrderMonthCard({ filesOnly = false }) {
             onNext={back > 0 ? () => setBack(back - 1) : undefined}
             testId="orders-month-label"
           >
-            {formatDate(`${month}-01`, locale, "monthYear")}
+            {monthName}
           </PeriodStepper>
         </div>
       )}
       {!filesOnly && <MonthBody shown={shown} failed={failed === month} retry={() => { setFailed(null); setAttempt(attempt + 1); }} />}
       <OrderFiles month={month} current={current} alone={filesOnly} />
-    </Card>
+      </div>
+    </DisclosureRow>
   );
 }

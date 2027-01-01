@@ -27,17 +27,21 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.market import MARKET
 from app.models.product_order_feeds import ProducerOrderFeed
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_TAKEN_STATUSES,
+    ProductOrder,
+)
 from app.services.product_order_gift import for_recipient  # MEH-4876
 from app.services.one_time_secret import new_token, token_hash
 
 from app.services.product_order_copy import _no_links, order_item_text
 from app.models.utc_datetime import as_utc
+from app.services.product_order_handover import agreed_end, agreed_start
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 # Orders the owner is going to hand over or has handed: a pending order is
 # not hers yet, and a refused or cancelled one is off her day.
-FEED_STATUSES = ("confirmed", "ready", "handed")
+FEED_STATUSES = PRODUCT_ORDER_TAKEN_STATUSES
 DAYS_BACK = 7
 DAYS_AHEAD = 90
 MAX_EVENTS = 1000
@@ -132,10 +136,7 @@ def items_text(order: ProductOrder, seller: Any = None) -> str:
 def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
     # MEH-4012: a day order whose hour was agreed shows that hour; MEH-4035:
     # so does any order whose business said it runs late.
-    if order.handover_start is not None:
-        end = order.handover_end or order.handover_start
-        return order.handover_start, end  # type: ignore[return-value]
-    return order.slot_start, order.slot_end
+    return agreed_start(order), agreed_end(order)
 
 
 def _event_times(order: ProductOrder) -> list[str]:

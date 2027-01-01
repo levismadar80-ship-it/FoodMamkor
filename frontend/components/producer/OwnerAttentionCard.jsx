@@ -23,21 +23,27 @@
  *           where the page contradicts itself, with «אין כאן טעות» under the ⋮,
  *           and a kashrut certificate about to end); MEH-4823 (products
  *           with no photo, last row, hidden and returning like allergens);
- *           MEH-4467 (a sale with no seller number yet).
+ *           MEH-4467 (a sale with no seller number yet); MEH-4821 (three
+ *           rows, then «הצגת עוד»).
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Heading from "@/components/ui/Heading";
+import ShowMore from "@/components/ui/ShowMore";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import { formatDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
 import { formatPrice } from "@/lib/utils";
 
+// Sapir 01/01/2027: three rows, the rest behind «הצגת עוד»; the order of
+// attentionRows keeps what waits for an answer in the three.
+const ROWS_SHOWN = 3;
+const LIST_ID = "owner-attention-list";
 const ALLERGENS_HINT = "attention:allergens:";
 const PHOTOS_HINT = "attention:photos:";
 // Rows hidden with the count they had; each comes back when the count grows.
@@ -270,7 +276,9 @@ function AttentionRow({ row, onHide, slot }) {
 export default function OwnerAttentionCard({ attention, producer = null, isOrganizer = false, hasWorkshops = false }) {
   const t = useTranslations("dashboard.producer.attention");
   const tSave = useTranslations("settings.profile");
+  const tList = useTranslations("group_buys.delivery");
   const locale = useLocale();
+  const [all, setAll] = useState(false);
   const dh = useDismissedHints(producer);
   const { hints, sync } = dh;
   // Once per visit, from the counts the page loaded with.
@@ -279,6 +287,7 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a hide made on this screen already holds today's count
   }, [attention]);
   const rows = attentionRows(attention, { isOrganizer, hasWorkshops, locale }).filter((row) => !isHidden(dh.hints, row.hideKey));
+  const shown = all ? rows : rows.slice(0, ROWS_SHOWN);
   const justHid = dh.lastHidden?.startsWith("attention:") ? dh.lastHidden : null;
   // The «ביטול» line keeps the card up even when the hide took its last row.
   if (rows.length === 0 && !justHid) return null;
@@ -292,11 +301,23 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
         {t("title")}
       </Heading>
       {rows.length > 0 && (
-        <ul className="divide-y divide-border">
-          {rows.map((row) => (
-            <AttentionRow key={row.key} row={row} onHide={dh.hide} slot={rows.some((other) => other.hideKey)} />
+        <ul id={LIST_ID} className="divide-y divide-border">
+          {shown.map((row) => (
+            <AttentionRow key={row.key} row={row} onHide={dh.hide} slot={shown.some((other) => other.hideKey)} />
           ))}
         </ul>
+      )}
+      {rows.length > ROWS_SHOWN && (
+        <div className="flex justify-center border-t border-border">
+          <ShowMore
+            size="inline"
+            expanded={all}
+            aria-controls={LIST_ID}
+            label={all ? tList("show_less") : t("show_more", { count: rows.length - ROWS_SHOWN })}
+            onClick={() => setAll((now) => !now)}
+            data-testid="owner-attention-more"
+          />
+        </div>
       )}
       {justHid && (
         <DismissHintNotice

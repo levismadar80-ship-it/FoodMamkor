@@ -27,11 +27,10 @@ from typing import Any, Literal
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session, selectinload
 
-from app.data.cities import city_variants
+from app.data.cities import city_variants, town_key
 from app.models import Producer
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services.chat_business_context import _parse_hours
 from app.services.hebrew_calendar import festival_days
 from app.services.next_handover import Cutoff, offered_on, row_cutoff, window_cutoff
 from app.services.order_date_filter import (
@@ -45,6 +44,7 @@ from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
 from app.services.product_order_slots import israel_weekday
 from app.services.store_condition import visits_by_arrangement
+from app.services.store_hours import read_week
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 Answer = Literal["yes", "no", "ask"]
@@ -112,15 +112,17 @@ def _by_days(
 
 
 def _by_hours(raw: str, ask: _Ask) -> Answer:
-    hours = _parse_hours(raw)
-    if hours is None or ask.day in festival_days(ask.day.year):
+    week = read_week(raw)
+    if week is None or ask.day in festival_days(ask.day.year):
         return "ask"
-    ranges = hours.get(israel_weekday(ask.day), [])
+    ranges = week.hours.get(israel_weekday(ask.day), [])
     local = ask.now.astimezone(ISRAEL_TZ)
     if ask.day == local.date():
         minute = local.hour * 60 + local.minute
         ranges = [r for r in ranges if r[1] > minute]
-    return "yes" if ranges else "no"
+    if ranges:
+        return "yes"
+    return "no" if week.whole else "ask"
 
 
 def _delivery_answers(
@@ -128,7 +130,14 @@ def _delivery_answers(
 ) -> list[Answer]:
     if not producer.offers_delivery:
         return []
-    rows = [a for a in producer.delivery_areas if ask.in_scope(a.city)]
+    # An excluded town beats a row of its own, as in product_order_delivery.delivers_to.
+    left_out = producer.delivery_excluded_cities or []  # guard-ok: rows carry the days
+    excluded = {town_key(c) for c in left_out}
+    rows = [
+        a
+        for a in producer.delivery_areas
+        if ask.in_scope(a.city) and town_key(a.city) not in excluded
+    ]
     if not rows:
         # Nationwide, or «משלוחים» with no cities listed: no day was stated.
         # With rows for other cities only, it does not reach this one.

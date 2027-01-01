@@ -122,7 +122,6 @@ import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
 import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useCityLabel } from "@/lib/place-names-context";
 import CitySearch from "@/components/CitySearch";
-import { serverTextLimit } from "@/lib/server-text-limit";
 import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 const QUOTE_DELAY_MS = 400;
@@ -483,7 +482,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {!below && <OrderMinimum picks={picks} menu={menu} manual={manual} />}
       <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: timesLeft({ cityFirst, place, open: openSlots, reach: remaining }), slot, shipping, manual, now })} />
       {!manual && <OrderSheetAllergy producer={producer} />}
-      {manual && <FreeLines lines={free} />}
+      {manual && <FreeLines lines={free} products={menu.products} picks={picks} onChange={onChange} />}
       <div className="space-y-4 mt-4">
         {!manual && productCount(picks) > 1 && <OrderSheetRunsOut value={form.runsOut} onChange={(runsOut) => set({ runsOut })} />}
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />

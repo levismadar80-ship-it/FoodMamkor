@@ -3,7 +3,7 @@
 // deadline reads «the deadline passed», not «cancelled».
 // Harness copied from GroupBuyGuestLogin.test.jsx; the group buy is mutable.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -94,19 +94,22 @@ describe("the count past the minimum (MEH-3289)", () => {
 });
 
 describe("a cancelled group", () => {
+  // One place per width: in the card on a phone, above the text from lg (CSS).
+  const offOnPhone = () => within(screen.getByTestId("group-buy-ticket-off"));
   // The row keeps no cause: the daily job, the business and an admin all write
   // the same status, so the page says it is off and never why.
   it.each([["below the minimum", 1], ["with the minimum reached", 5]])("cancelled, seen after the deadline, %s: says cancelled once", async (_name, commits_count) => {
     await show({ status: "cancelled", deadline: PAST, commits_count });
-    expect(screen.getAllByText("cancelled")).toHaveLength(1);
+    expect(offOnPhone().getAllByText("cancelled")).toHaveLength(1);
+    expect(screen.getByTestId("group-buy-off").parentElement).toHaveClass("hidden", "lg:block");
+    expect(screen.getAllByText("cancelled")).toHaveLength(2);
     expect(screen.queryByText("deadline_passed")).toBeNull();
   });
 
   it("cancelled by the business before the deadline still says cancelled, and leads to its page", async () => {
     await show({ status: "cancelled", producer_id: "p9", producer_name: "מאפיית רוח השדה" });
-    expect(screen.getByText("cancelled")).not.toBeNull();
-    expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/producer/p9").length).toBeGreaterThan(0);
-    expect(screen.queryByTestId("off-notice-link")).toBeNull();
+    expect(offOnPhone().getByText("cancelled")).not.toBeNull();
+    expect(offOnPhone().getByTestId("off-notice-link").getAttribute("href")).toBe("/producer/p9");
     expect(screen.queryByText("deadline_passed")).toBeNull();
   });
 });

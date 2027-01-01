@@ -24,8 +24,8 @@ import NextDeliveryLine, { useDayNamedByNext } from "@/components/NextDeliveryLi
 import { daysText } from "@/lib/delivery-days";
 import { cutoffOfRow } from "@/lib/next-delivery";
 import { TERMS_LINE } from "@/components/AreaTermsRow";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
-const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
  * @param {{ loc: { pickup_days?: string[] | null, order_cutoff_day?: string | null,
@@ -57,7 +57,7 @@ export default function PickupSchedule({ loc, producer = null, hours = null, hou
           )}
           {cutoff && (
             <span data-testid="pickup-cutoff">
-              {t("order_cutoff", { day: tWeekdays(WEEKDAY_KEYS[cutoff.dayIndex]), time: cutoff.close })}
+              {t("order_cutoff", { day: tWeekdays(DAY_KEYS[cutoff.dayIndex]), time: cutoff.close })}
             </span>
           )}
         </p>

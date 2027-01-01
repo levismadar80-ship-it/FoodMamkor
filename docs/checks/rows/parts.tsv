@@ -98,3 +98,4 @@ part	ui/PhoneField	look	2	unchecked
 part	ui/WindowHead	look	2	unchecked					
 part	ui/NewWindowHint	look	2	unchecked					
 part	ui/TextCount	look	2	unchecked					
+part	ui/ProgressBar	look	2	unchecked					

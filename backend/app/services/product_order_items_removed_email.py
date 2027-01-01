@@ -21,11 +21,16 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.models import Producer, User
-from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    ProductOrder,
+    ProductOrderNotification,
+)
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_paid import to_pay_agorot
 from app.services.buyer_language import buyer_words
 from app.utils.clock import utc_now
 from app.utils.money import shekels_text
@@ -38,7 +43,10 @@ ITEMS_REMOVED_AFTER = timedelta(minutes=5)
 def owe_items_removed(db: Session, order: ProductOrder) -> bool:
     """True when the buyer will be emailed. The email lists all that came off
     so far, so one that already went out is owed again with the new list."""
-    if str(order.status) not in ("confirmed", "ready") or order.source == "owner":
+    if (
+        str(order.status) not in PRODUCT_ORDER_ACCEPTED_STATUSES
+        or order.source == "owner"
+    ):
         return False
     buyer = db.get(User, order.user_id) if order.user_id is not None else None
     if outbox._buyer_address(buyer) is None or scheduled_send_blocked():
@@ -82,7 +90,7 @@ def write_items_removed(
     )
     total = words.ITEMS_REMOVED_TOTAL.format(
         approx=words.ITEMS_REMOVED_UP_TO if guessed else "",
-        total=shekels_text(facts._to_pay(order)),
+        total=shekels_text(to_pay_agorot(order)),
     )
     body = words.ITEMS_REMOVED_BODY.format(
         business_name=name,

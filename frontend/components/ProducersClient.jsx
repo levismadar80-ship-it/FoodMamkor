@@ -56,7 +56,7 @@ import { withChipIcons } from "@/lib/chip-icons";
 import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
-import { cityMatchKey } from "@/lib/order-delivery-days";
+import { cityMatchKey } from "@/lib/city-key";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";

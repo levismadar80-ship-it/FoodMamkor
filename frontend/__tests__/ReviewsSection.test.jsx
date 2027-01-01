@@ -1051,10 +1051,10 @@ describe("ReviewsSection — rating distribution (MEH-1337)", () => {
     mockPage(5, asStr({ 5: 3, 4: 1, 2: 1 }));
     render(<ReviewsSection producerId="p-1" avgRating={4.2} reviewCount={5} />);
     const dist = await screen.findByTestId("rating-distribution");
-    const fill = (n) => within(dist).getByTestId(`rating-bar-fill-${n}`).style.width;
-    expect(fill(5)).toBe("60%");
-    expect(fill(4)).toBe("20%");
-    expect(fill(3)).toBe("0%");
+    const fill = (n) => within(dist).getByTestId(`rating-bar-fill-${n}`).style.transform;
+    expect(fill(5)).toBe("scaleX(0.6)");
+    expect(fill(4)).toBe("scaleX(0.2)");
+    expect(fill(3)).toBe("scaleX(0)");
   });
 
   it("counts cover every page: 12 reviews with only 10 on screen still read 12 in the bars", async () => {

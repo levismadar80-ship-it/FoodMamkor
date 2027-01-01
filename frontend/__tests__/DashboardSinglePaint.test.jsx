@@ -28,7 +28,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
-vi.mock("@/components/ProfileCompletenessCard", () => ({ default: () => null }));
+vi.mock("@/components/ProfileCompletenessCard", () => ({ default: () => null, draftIsReady: () => false }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 vi.mock("@/components/HolidayIcon", () => ({ default: () => null }));
 vi.mock("@/lib/producer-completeness", () => ({ producerCompleteness: () => ({ missing: [], priority: "green" }) }));

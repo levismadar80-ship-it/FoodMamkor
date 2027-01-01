@@ -67,6 +67,7 @@ from app.services.group_buy_writes import (
     create_group_buy_for,
     change_group_buy_status,
 )
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
@@ -248,7 +249,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         )
     # MEH-3289: a funded group keeps taking joins until full or past deadline.
     was_funded = gb.status == "funded"
-    if gb.status not in ("open", "funded"):
+    if gb.status not in GROUP_BUY_LIVE_STATUSES:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
@@ -359,7 +360,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     gb = group_or_404(db, group_buy_id, lock=True)
     # MEH-2436: the owner can now close a group buy before its deadline; after
     # that, the list of who took part is a record, not something to edit.
-    if gb.status not in ("open", "funded"):
+    if gb.status not in GROUP_BUY_LIVE_STATUSES:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail("group_buy_closed", "קבוצת הרכישה כבר נסגרה"),

@@ -399,7 +399,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     await expect(page.getByRole("button", { name: "יש לי רישיון ייצור ↓" })).toHaveCount(0);
     // «לחמים ואפייה» is licence-required, so the label carries the suffix too.
     await expect(page.getByText("מספר רישיון ייצור (מומלץ)")).toBeVisible();
-    await expect(page.getByRole("button", { name: "שמרו שינויים" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "שמירת השינויים" })).toBeEnabled();
   });
 });
 

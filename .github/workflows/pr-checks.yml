@@ -368,6 +368,9 @@ jobs:
               - 'frontend/lib/business-features.js'     # test_meh3012_chat_feature_coverage, test_action_map_complete
               - 'frontend/lib/dashboard-edit-anchors.js'  # test_owner_assistant
               - 'frontend/lib/dietary-scope-conflict.js'  # test_meh3982_dietary_scope_conflict
+              - 'frontend/data/place-names-en.json'       # test_english_places
+              - 'frontend/lib/towns-holding-a-town.json'  # test_meh3959_address_line
+              - 'frontend/data/*-from-server.js'          # generated from the backend's towns (test_shared_constants)
               - 'frontend/lib/server-lists.js'            # generated from the backend's lists (2936, 3474, 3982, 4423, 4821)
               - 'frontend/lib/owner-pages.js'           # test_owner_assistant
               - 'frontend/lib/pricing.js'               # test_meh3179_pricing_mirror
@@ -1120,12 +1123,12 @@ jobs:
 
   # ─────────────────────────────────────────────
   # JOB 2a: pytest-frontend-readers (MEH-3694, Sapir 18/12)
-  # Ten pytest files read frontend/ source (new npm deps, outside
+  # Eleven pytest files read frontend/ source (new npm deps, outside
   # hosts, env vars, ?from= tags, analytics events, module headers, test
   # honesty …), so any UI PR can break them, while the `backend` filter keeps
-  # the full suite skipped on such a PR. This leg runs only those ten, with
+  # the full suite skipped on such a PR. This leg runs only those eleven, with
   # no Postgres: `--noconftest` skips tests/conftest.py, whose autouse
-  # fixtures build the schema; none of the ten uses a conftest fixture
+  # fixtures build the schema; none of the eleven uses a conftest fixture
   # (measured 18/12: 61 passed in ~25 s with DATABASE_URL pointing at a
   # closed port). When backend or workflows match, the full pytest leg runs
   # these files anyway, so this one skips. The list and the reason:
@@ -1169,6 +1172,7 @@ jobs:
             tests/test_one_line_lists_guard.py \
             tests/test_meh3295_test_honesty.py \
             tests/test_meh4821_server_lists.py \
+            tests/test_meh4821_status_groups.py \
             --tb=long --timeout=60
         env:
           PYTHONPATH: backend
@@ -1978,7 +1982,7 @@ jobs:
           fi
 
           # MEH-3694: mirror the leg's own `if:`. On a frontend-only stack the
-          # full pytest leg is skipped, so the ten tests that read
+          # full pytest leg is skipped, so the eleven tests that read
           # frontend/ must have run here. With backend or workflows touched
           # the full suite ran them and this leg is `skipped` — not read.
           if [ "$FRONTEND_TOUCHED" = "true" ] && [ "$BACKEND_TOUCHED" != "true" ] && [ "$WORKFLOWS_TOUCHED" != "true" ]; then

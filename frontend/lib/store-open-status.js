@@ -10,7 +10,7 @@
  *           (lib/hours.js resolveStoreHours), or say anything about ORDERS —
  *           the order window is ProducerCard's line (resolveHeaderStatus),
  *           a different fact: a shop can be open while orders are closed.
- * States:   no readable hours, no physical place, on vacation, a date marked
+ * States:   no readable hours, outside the hours read while part of the text was not, no physical place, on vacation, a date marked
  *           closed («סגורים בחג», MEH-4821), or not open yet (opening_date ahead) → null, and the card shows no line, rather than a guess.
  *           A range past midnight («18:00-02:00», «-00:00») counts into the
  *           next day, and a 24/7 week is open with no closing time (review
@@ -18,7 +18,7 @@
  *           pickup point or market stand reads its own hours, never the shop's.
  */
 import { closedDates, closedToday } from "@/lib/extra-hours";
-import { DAY_KEYS, parseHours, resolveStoreHours, clockToMinutes } from "@/lib/hours";
+import { DAY_KEYS, parseHours, readsWholeWeek, resolveStoreHours, clockToMinutes } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
 import { isOnVacation, isOpeningSoon } from "@/lib/availability";
 import { israelToday } from "@/lib/israel-date";
@@ -147,5 +147,8 @@ export function storeOpenStatus(producer, now = new Date(), location = null) {
     const end = nowW >= open[0] && nowW < open[1] ? open[1] : open[1] - WEEK_MIN;
     return { kind: end - nowW <= CLOSING_SOON_MIN ? "closing_soon" : "open", until: clock(end) };
   }
+  // «Fri by phone» was skipped: inside a time it read, open is a fact; outside,
+  // «closed» would be a guess. The assistant answers the same (store_hours.py).
+  if (!readsWholeWeek(raw, { allowOvernight: true })) return null;
   return nextOpening(producer, now, spans, nowW);
 }

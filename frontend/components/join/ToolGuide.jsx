@@ -19,7 +19,7 @@
  */
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import { CaretDown } from "@phosphor-icons/react/ssr";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { JOIN_CTA } from "@/components/join/join-cta";
@@ -260,15 +260,11 @@ function Faq({ ctx, faq }) {
   const { t, testId } = ctx;
   return (
     <SideSection title={t("faq_title")} testId={`${testId}-faq`}>
-      <div className="divide-y divide-border border-y border-border">
+      <div className="border-b border-border">
         {faq.map((key) => (
-          <details key={key} className="group" data-testid={`${testId}-faq-item`}>
-            <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-semibold text-text focus-ring [&::-webkit-details-marker]:hidden">
-              {t(`faq_${key}_q`)}
-              <CaretDown size={18} className="shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
+          <DisclosureRow key={key} look="list" testId={`${testId}-faq-item`} label={t(`faq_${key}_q`)}>
             <p className="max-w-[31em] pb-5 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
-          </details>
+          </DisclosureRow>
         ))}
       </div>
     </SideSection>

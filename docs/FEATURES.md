@@ -117,7 +117,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard` | Dashboard home: status, next steps, availability, daily actions |
 | `/producer/dashboard/edit` | Edit the business page (details, photos, products, locations, delivery, payment methods, hours) |
 | `/producer/dashboard/preview` | See the page before approval |
-| `/producer/dashboard/orders/preview` | «איך זה נראה ללקוחות»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending makes a practice order with no WhatsApp code (MEH-3746, MEH-4882) |
+| `/producer/dashboard/orders/preview` | «צפייה בטופס ההזמנה»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending makes a practice order with no WhatsApp code (MEH-3746, MEH-4882) |
 | `/producer/dashboard/orders/practice` | «הזמנת ניסיון»: the order the owner sent from her own preview, on her side and on the customer's, up to «נמסרה» or a decline; nothing is saved and nothing is sent; a reload goes back to the form (MEH-4882) |
 | `/producer/dashboard/orders/day` | The day sheet: one order day (`?d=YYYY-MM-DD`) with what to pack, the pickups by place and the deliveries in driving order with Waze and a call button; prints on its own. Entry: «כל ההזמנות של …» under «מה להכין» (MEH-4201) |
 | `/producer/dashboard/orders/new` | «הוספת הזמנה»: a compact list of the products open for ordering with the same order form (MEH-3816; was the whole business page), where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
@@ -130,8 +130,8 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/share` | «שיתוף»: three tabs, «קישור ו־QR» · «פוסטים מוכנים» · «ביקורות» (`?tab=` opens one, MEH-4467); approved business only, opened from «כלים» (MEH-3749) |
 | `/producer/dashboard/qr-card` | Printable QR kit: A6 counter card, A4 poster, folded table sign, sheet of 12 stickers (MEH-3557) |
 | `/producer/dashboard/billing` | «המסלול שלכם»: before a billing notice it says everything is free; while one runs the business chooses a track and approves the payment terms (a launch joiner only approves); after it, the track that runs, or, with no approval, that paid orders stopped and the form that opens them again. Opened from the home's «מה ממתין לטיפול» row and the notice email (MEH-3180) |
-| `/producer/dashboard/offer` | «הטבה»: the business's one offer to customers, from «כלים» › «להציע ללקוחות» (MEH-3785; was a card in the edit tab) |
-| `/producer/dashboard/punch-card` | «כרטיסייה ללקוחות»: a gift for a customer after a number of handed site orders, from «כלים» › «להציע ללקוחות» |
+| `/producer/dashboard/offer` | «הטבה»: the business's one offer to customers, from «כלים» › «מבצעים והטבות» (MEH-3785; was a card in the edit tab) |
+| `/producer/dashboard/punch-card` | «כרטיסייה ללקוחות»: a gift for a customer after a number of handed site orders, from «כלים» › «מבצעים והטבות» |
 | `/producer/dashboard/google-profile` | «הפרופיל שלכם בגוגל»: Google Business Profile guide, owner self-link of the profile, live check that name, phone and website match (MEH-3641) |
 | `/producer/dashboard/events` | Manage events |
 | `/producer/dashboard/events/new` | Create an event |

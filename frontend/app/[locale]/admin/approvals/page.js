@@ -25,6 +25,7 @@ import ItemScreen from "./ItemScreen";
 import { versionOf } from "./decisions";
 import { useApprovalQueue } from "./use-approval-queue";
 import { useApprovalWords } from "./words";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 /** @param {{ tally: { approved: number, rejected: number, returned: number }, done: number }} props */
 function TheEnd({ tally, done }) {
@@ -67,12 +68,7 @@ function Walk({ queue }) {
           </Link>
           <span className="text-sm text-fg-muted" data-testid="approvals-left">{t("left", { count: left })}</span>
         </div>
-        <div
-          role="progressbar" aria-label={t("progress")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
-          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border"
-        >
-          <div className="h-full bg-primary transition-[width] duration-fast motion-reduce:transition-none" style={{ width: `${(done / total) * 100}%` }} />
-        </div>
+        <ProgressBar className="mt-1.5" label={t("progress")} share={done / total} />
       </div>
       <ItemScreen
         key={`${current.key}@${versionOf(current)}`}

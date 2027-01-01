@@ -195,7 +195,7 @@ export default function ProducerActivities({ producerId, events = [], experience
           data-testid="producer-events"
         >
           <SectionHeading size="content" className="mb-4">{t("events.heading")}</SectionHeading>
-          <div className="border-t border-border">
+          <div className="md:border-t border-border">
             {entries.slice(0, eventsFold.shown).map((entry) => (
               <EventEntryRow key={`${entry.accent}-${entry.id}`} entry={entry} freeLabel={t("events.free")} />
             ))}

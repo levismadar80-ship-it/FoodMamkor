@@ -58,6 +58,7 @@ import Select from "@/components/ui/Select";
 import ProducerLicenseField from "@/components/admin/ProducerLicenseField";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -756,10 +757,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 </span>
               </p>
             )}
-            <details className="mt-3">
-              <summary className="-my-3.5 md:-my-2 py-3.5 md:py-2 min-w-touch md:min-w-0 text-xs text-primary text-link cursor-pointer w-fit">
-                {t("common.edit")}
-              </summary>
+            <DisclosureRow look="fields" className="mt-3" label={t("common.edit")}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
                 <Input
                   type="number"
@@ -776,7 +774,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   onChange={(e) => update("lng", e.target.value)}
                 />
               </div>
-            </details>
+            </DisclosureRow>
           </div>
         </div>
       </Section>

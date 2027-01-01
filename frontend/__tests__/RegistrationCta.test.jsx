@@ -70,10 +70,10 @@ describe("RegistrationCta — by method", () => {
     expect(anyCta()).toBeNull();
   });
 
-  it("site_form → the sign-up button + «או שאלה למארגנים» via WhatsApp", () => {
+  it("site_form → the sign-up button + «שאלה» via WhatsApp", () => {
     cta({ method: "site_form", phone: "050-1234567" });
     expect(screen.getByTestId("registration-open").textContent).toBe(C.signup_experience);
-    expect(screen.getByTestId("registration-question").textContent).toBe(C.question);
+    expect(screen.getByTestId("registration-question").textContent).toBe(he.ticket.ask);
     expect(screen.getByTestId("registration-question").getAttribute("href")).toMatch(/wa\.me\/972501234567/);
     expect(screen.queryByTestId("registration-form")).toBeNull();
   });
@@ -515,7 +515,7 @@ describe("MEH-3043 — open and close", () => {
     expect(sheet.getAttribute("role")).toBe("dialog");
     expect(sheet.getAttribute("aria-modal")).toBe("true");
     expect(sheet.querySelector('[data-testid="registration-form"]')).not.toBeNull();
-    expect(sheet.querySelector('[data-testid="registration-question"]')).not.toBeNull();
+    expect(sheet.querySelector('[data-testid="registration-sheet-question"]')).not.toBeNull();
     expect(document.body.style.overflow).toBe("hidden");
     fireEvent.click(screen.getByTestId("registration-sheet-close"));
     expect(screen.queryByTestId("registration-sheet")).toBeNull();
@@ -538,7 +538,7 @@ describe("MEH-3043 — open and close", () => {
     fireEvent.click(screen.getByTestId("registration-open"));
     const sheet = screen.getByTestId("registration-sheet");
     const close = screen.getByTestId("registration-sheet-close");
-    const last = screen.getByTestId("registration-question");
+    const last = screen.getByTestId("registration-sheet-question");
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
     expect(close).toHaveFocus();

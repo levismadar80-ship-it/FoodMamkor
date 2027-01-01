@@ -17,6 +17,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -151,12 +152,7 @@ export default function AdminAnalyticsPage() {
                     <span>{c.name}</span>
                     <span className="text-muted">{c.count}</span>
                   </div>
-                  <div className="bg-border rounded-full h-2">
-                    <div
-                      className="bg-primary rounded-full h-2 transition-[width]"
-                      style={{ width: `${(c.count / maxCat) * 100}%` }}
-                    />
-                  </div>
+                  <ProgressBar share={c.count / maxCat} />
                 </li>
               ))}
             </ul>

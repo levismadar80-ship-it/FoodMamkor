@@ -211,11 +211,11 @@ describe("products", () => {
       products: [product({ price_min: "60.00", price_unit: "bottle", description: "כתית\nמעולה", is_vegan: true, allergens: ["gluten"], gluten_detail: "כוסמין", may_contain: ["milk"] })],
     });
     expect(body).toMatch(/## מוצרים\n\n- שמן זית: 60 ₪ לבקבוק · כתית מעולה · טבעוני · מכיל: גלוטן \(כוסמין\) · עלול להכיל: [^\n]+\n/);
-    expect(body).not.toContain("יש לכם רגישות למזון?");
+    expect(body).not.toContain("רגישות למזון?");
   });
   it("asks about allergies only while a product has no allergen answer", () => {
     const body = md({ products: [product({ no_allergens: true }), product({ name: "ממרח" })] });
-    expect(body).toMatch(/- ממרח: [^\n]+\n\nיש לכם רגישות למזון\?/);
+    expect(body).toMatch(/- ממרח: [^\n]+\n\nרגישות למזון\?/);
   });
   it("says what the kitchen handles beside a gluten-free product, and with no products", () => {
     const glutenFree = product({ is_gluten_free: true, no_allergens: true });

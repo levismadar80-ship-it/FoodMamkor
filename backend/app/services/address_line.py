@@ -27,7 +27,8 @@ from app.data.cities import town_key
 from app.services.city_centroid import bundled_city_names
 
 # MEH-4467: joined towns that people call by the first name. The screens' list
-# is frontend/lib/towns-holding-a-town.json; the test holds the two equal.
+# (frontend/lib/towns-holding-a-town.json) is written from this one by
+# scripts/shared_constants.py.
 CALLED_BY_FIRST_NAME = frozenset(
     {
         "בית יצחק-שער חפר",

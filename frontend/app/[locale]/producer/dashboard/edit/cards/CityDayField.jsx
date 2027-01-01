@@ -22,7 +22,7 @@ import { dayChoices, onlyDeliveryDay } from "@/lib/order-delivery-terms";
 import Select from "@/components/ui/Select";
 
 /** The options of a day select: no day first, then the days.
- * @param {{ days: string[], fromHours: boolean }} props */
+ * @param {{ days: readonly string[], fromHours: boolean }} props */
 export function DayOptions({ days, fromHours }) {
   const t = useTranslations("dashboard.producer.delivery");
   const namesLocale = useNamesLocale();

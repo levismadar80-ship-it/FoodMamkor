@@ -37,7 +37,12 @@ from sqlalchemy.orm import Session
 
 from app.models import Experience, Producer
 from app.models.events import Registration
-from app.models.rescue import RESCUE_MAX_QTY_PER_ORDER, RescueOffer, RescueOrder
+from app.models.rescue import (
+    RESCUE_MAX_QTY_PER_ORDER,
+    RESCUE_ORDER_HELD_STATUSES,
+    RescueOffer,
+    RescueOrder,
+)
 from app.schemas.payment_link import reservation_timing
 from app.schemas.experiences import RegistrationCreate
 from app.schemas.rescue import RescueOrderCreate
@@ -531,7 +536,7 @@ def _held(db: Session, user_id: Any, offer_id: uuid.UUID) -> tuple[int, int]:
         .filter(RescueOrder.offer_id == offer_id, RescueOrder.user_id == user_id)
         .all()
     )
-    holding = sum(int(q) for q, status in rows if status in ("reserved", "handed"))
+    holding = sum(int(q) for q, status in rows if status in RESCUE_ORDER_HELD_STATUSES)
     return holding, len(rows)
 
 
@@ -667,7 +672,7 @@ def _reserved(ctx: Any, offer_id: uuid.UUID, *, again: bool) -> dict[str, Any]:
         .filter(
             RescueOrder.offer_id == offer_id,
             RescueOrder.user_id == ctx.session.user.id,
-            RescueOrder.status.in_(("reserved", "handed")),
+            RescueOrder.status.in_(RESCUE_ORDER_HELD_STATUSES),
         )
         .order_by(RescueOrder.created_at.desc())
         .first()

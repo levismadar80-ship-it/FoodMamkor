@@ -70,6 +70,7 @@ const KEYS = {
  */
 export default function ExperienceSessionsField({ sessions, onChange, invalid = false, kind = "sessions", error }) {
   const t = useTranslations("experiences.new");
+  const tBack = useTranslations("common");
   const keys = KEYS[kind];
   const course = kind === "course";
   // The approved «בחרו מועד.» (MEH-3264 copy table) — one owner for the line.
@@ -183,7 +184,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
               {t("sessions_remove")}
             </Button>
             <Button variant="outlined" onClick={() => setAsking(null)} data-autofocus>
-              {t("cancel")}
+              {tBack("back")}
             </Button>
           </ActionRow>
         </Dialog>

@@ -11,7 +11,8 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import { PreviewModeProvider } from "@/lib/preview-mode";
-import { cityDays, cityMatchKey, deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days";
+import { cityMatchKey } from "@/lib/city-key";
+import { cityDays, deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";

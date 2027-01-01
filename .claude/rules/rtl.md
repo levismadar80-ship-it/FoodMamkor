@@ -128,6 +128,7 @@ phantom owner. Why a tier is where it is:
 | `map-sheet` | 600 | 1 | `components/MapBottomSheet.jsx` | map bottom sheet |
 | `sticky-bar` | 598 | 5 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` · `home/HomeOrderAgain.jsx` | sticky contact bar — just under the sheet; MEH-3043 the event / workshop sign-up bar, same tier (it sits above the BottomNav pill spatially, not by z); MEH-3216 the order bar, which takes the contact bar's place once a product is picked; MEH-4697 the home page's «הזמנה פעילה» bar, same tier and the same place above the pill; `app/globals.css` lifts the cart above whichever of these shows |
 | `map-picked-card` | 598 | 1 | `map/components/MobileSheetSelectedCard.jsx` | phone map: picked-business card above the sheet's top edge — under the sheet (600) so a dragged sheet covers it, above the markers (400) (MEH-3119) |
+| `orders-lists` | 9 | 1 | `components/dashboard/orders/OrdersBoard.jsx` | the pinned row of lists on the orders screen, under the dashboard tabs |
 | `decor` | 1 | 4 | `PolicyNotice.jsx` · `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` · `globals.css` (photo shade under business actions) | decorative overlay, or one step above a photo |
 
 Counts are occurrence counts, not file counts; the number of rows is derived by

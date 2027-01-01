@@ -79,6 +79,7 @@ from app.services.owner_products import (
 )
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
+from app.utils.weekdays import DAY_KEYS
 
 logger = logging.getLogger(__name__)
 
@@ -932,7 +933,6 @@ _RANGES = {
         "additionalProperties": False,
     },
 }
-_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _SHEKELS = {"type": "integer", "minimum": 0, "maximum": 100000}
 _PRICE = {"type": "number", "minimum": 1, "maximum": 10000}
 _ALLERGENS = {
@@ -1047,7 +1047,7 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "order_window": {
                     "type": "object",
-                    "properties": {day: _RANGES for day in _DAYS},
+                    "properties": {day: _RANGES for day in DAY_KEYS},
                     "additionalProperties": False,
                     "description": "Days she takes orders; a day left out = no orders that day.",
                 },

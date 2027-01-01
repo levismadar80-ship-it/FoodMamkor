@@ -3,10 +3,18 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Basket, MapPin } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
-import Card from "@/components/ui/Card";
+import EntityTicket, { TicketFact, TicketFacts, TicketNotices, TicketStub } from "@/components/business/EntityTicket";
+import NavigateButton from "@/components/NavigateButton";
+import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
+import { SellerAction } from "@/components/public/SellerDetails";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import { addressNavLinks, coordsNavLinks } from "@/lib/nav-links";
+import { hebrewLang } from "@/lib/hebrew-lang";
+import { useCityLabel } from "@/lib/place-names-context";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import RefundNote from "@/components/ui/RefundNote";
@@ -15,7 +23,6 @@ import { StickyRegistrationBar, useInView } from "@/components/RegistrationOverl
 import RescueConfirmation from "@/components/rescue/RescueConfirmation";
 import RescueErrorLine from "@/components/rescue/RescueErrorLine";
 import RescueReview from "@/components/rescue/RescueReview";
-import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadBagSeller } from "@/lib/seller-details"; // MEH-4467
 import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
@@ -41,7 +48,7 @@ const STATE_KEY_TOMORROW = {
 
 // MEH-4421: «לשריין», not «לשריין סל», when the offer is one item.
 const ITEM_WORDS = { own: "offer_page.own_item", cta: "offer_page.item_bar_cta", barCta: "offer_page.item_bar_cta" };
-const BAG_WORDS = { own: "offer_page.own_bag", cta: "section.cta", barCta: "offer_page.bar_cta" };
+const BAG_WORDS = { own: "offer_page.own_bag", cta: "offer_page.cta", barCta: "offer_page.bar_cta" };
 
 /**
  * Module:   RescueOfferAction
@@ -60,10 +67,9 @@ const BAG_WORDS = { own: "offer_page.own_bag", cta: "section.cta", barCta: "offe
  * @param {{ offer: any, reservation: ReturnType<typeof import("@/lib/use-rescue-reservation").default> }} props
  */
 export default function RescueOfferAction({ offer, reservation }) {
-  const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, missed, businessCancelled, businessCancelledDay, mayHavePaid, reserve, cancel } = reservation;
+  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, missed, businessCancelled, mayHavePaid, reserve, cancel } = reservation;
   const tomorrow = bagDay(offer.date, day) === "tomorrow";
   const words = offer.item_name ? ITEM_WORDS : BAG_WORDS;
   // REUSES: components/RegistrationOverlays.jsx useInView — the phone bar
@@ -79,7 +85,11 @@ export default function RescueOfferAction({ offer, reservation }) {
   const buttonInView = useInView(buttonRef, available);
 
   if (order) {
-    return <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} justReserved={asked} />;
+    return (
+      <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
+        <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} justReserved={asked} />
+      </aside>
+    );
   }
 
   const price = shekels(offer.price_agorot);
@@ -87,16 +97,22 @@ export default function RescueOfferAction({ offer, reservation }) {
   // or the link itself for a bag reserved in this visit.
   const refund = mayHavePaid || offer.producer?.prepay_link ? <RefundNote name={offer.producer?.name} className="mt-1" testId="rescue-refund-note" /> : null;
   const until = israelTime(offer.pickup_end);
-  const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
-  const cutoffPassed = new Date(offer.cancel_until) <= now;
   const button = (label, testId) => (
     <Button type="button" onClick={() => { setAsked(true); reserve(offer.id); }} busy={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
       {label}
     </Button>
   );
 
+  const off = offer.state === "cancelled";
+  // No address on a cancelled bag, so a visitor with no notice of her own reads
+  // the state above the dashed line: the line never opens the card.
+  const offSaid = off && !(cancelled || businessCancelled || missed);
+  const said = missed || (businessCancelled && off) || offSaid;
+  const p = offer.producer;
+  const nav = bagNavLinks(offer);
+
   return (
-    <Card className="grid gap-3 lg:shadow-lg" data-testid="rescue-offer-action">
+    <EntityTicket testId="rescue-offer-action" className="lg:row-span-2">
       <LoginPromptModal
         open={loginOpen}
         reason="rescue"
@@ -105,37 +121,93 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
+      <BagNotices reservation={reservation} refund={refund} offKey={offSaid ? (tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled : null} />
+      {/* A cancelled bag: the notice says not to come, so no address. */}
+      {!off && <BagFacts offer={offer} />}
+      <TicketStub
+        price={t("row.price", { price })}
+        priceTestId="rescue-offer-price"
+        note={<Worth offer={offer} t={t} />}
+        action={available && <div ref={buttonRef}>{button(t(words.cta), "rescue-reserve")}</div>}
+        under={ownBag ? (
+          <p className="text-sm text-fg-muted" data-testid="rescue-own-bag">
+            {t(words.own)}{" "}
+            <Link href="/producer/dashboard/rescue" className="text-primary font-semibold text-link">{t("offer_page.own_bag_link")}</Link>
+          </p>
+        ) : available ? (
+          <ReserveTerms offer={offer} errorKey={errorKey} />
+        ) : (
+          <NotForReserving state={offer.state} tomorrow={tomorrow} said={said} />
+        )}
+        actions={[
+          !off && nav && <NavigateButton key="nav" look="action" links={nav} testId="rescue-ticket-nav" />,
+          available && offer.price_agorot > 0 && <SellerAction key="seller" load={() => loadBagSeller(offer.id)} testId="rescue-seller" />,
+        ]}
+      />
+      {available && buttonInView === false && (
+        <StickyRegistrationBar note={t("offer_page.bar_note", { price, until })}>
+          {button(t(words.barCta), "rescue-reserve-bar")}
+        </StickyRegistrationBar>
+      )}
+    </EntityTicket>
+  );
+}
+
+/** When she pays, until when she may cancel, and who the seller is.
+ * @param {{ offer: any, errorKey: any }} props */
+function ReserveTerms({ offer, errorKey }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
+  const day = useIsraelToday();
+  const t = useTranslations("rescue");
+  const cutoffPassed = new Date(offer.cancel_until) <= now;
+  return (
+    <>
+      <RescueErrorLine errorKey={errorKey} />
+      <p className="text-sm text-fg-muted" data-testid="rescue-section-terms">
+        {cutoffPassed ? t("offer_page.pay_no_cancel") : t("offer_page.pay_cancel_until", { time: rescueCancelText(offer.cancel_until, t, day) /* MEH-3702 */ })}
+      </p>
+      <NotAPartyLine name={offer.producer?.name} testId="rescue-not-a-party" centred={false} />
+    </>
+  );
+}
+
+/** What happened to her reservation, or to the bag.
+ * @param {{ reservation: any, refund: import("react").ReactNode, offKey: string | null }} props */
+function BagNotices({ reservation, refund, offKey }) {
+  const t = useTranslations("rescue");
+  const { cancelled, missed, businessCancelled, businessCancelledDay } = reservation;
+  if (!(cancelled || businessCancelled || missed || offKey)) return null;
+  return (
+    <TicketNotices>
       {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
       {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
-
+      {offKey && <Notice as="p" tone="warning" data-testid="rescue-offer-unavailable">{t(offKey)}</Notice>}
       {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
-
-      <PriceRow offer={offer} price={price} t={t} />
-
-      {ownBag ? (
-        <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-own-bag">
-          {t(words.own)}{" "}
-          <Link href="/producer/dashboard/rescue" className="text-primary font-semibold text-link">{t("offer_page.own_bag_link")}</Link>
-        </p>
-      ) : available ? (
-        <>
-          <RescueErrorLine errorKey={errorKey} />
-          <div ref={buttonRef}>{button(t(words.cta), "rescue-reserve")}</div>
-          <NotAPartyLine name={offer.producer?.name} loadSeller={offer.price_agorot ? () => loadBagSeller(offer.id) : null} testId="rescue-not-a-party" />
-          <p className="font-body-sm text-sm text-fg-muted text-center" data-testid="rescue-section-terms">
-            {cutoffPassed ? t("section.no_cancel") : t("section.cancel_until", { time: cancelUntil })}
-          </p>
-          {buttonInView === false && (
-            <StickyRegistrationBar note={t("offer_page.bar_note", { price, until })}>
-              {button(t(words.barCta), "rescue-reserve-bar")}
-            </StickyRegistrationBar>
-          )}
-        </>
-      ) : (
-        <NotForReserving state={offer.state} tomorrow={tomorrow} said={missed || (businessCancelled && offer.state === "cancelled")} />
-      )}
-    </Card>
+    </TicketNotices>
   );
+}
+
+/** How many are left, and where. @param {{ offer: any }} props */
+function BagFacts({ offer }) {
+  const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
+  const p = offer.producer;
+  const address = addressLine(p?.location_address, p?.location_address ? p?.location_city : cityLabel(p?.location_city));
+  return (
+    <TicketFacts>
+      {offer.state === "available" && (
+        <TicketFact icon={Basket} testId="rescue-offer-stock">
+          <b className="font-semibold">{t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}</b>
+        </TicketFact>
+      )}
+      {address && <TicketFact icon={MapPin} testId="rescue-offer-ticket-address"><span lang={hebrewLang(address)}>{address}</span></TicketFact>}
+    </TicketFacts>
+  );
+}
+
+/** The way to the pickup place. @param {any} offer */
+function bagNavLinks(offer) {
+  return coordsNavLinks(offer.lat, offer.lng) ?? addressNavLinks(offer.producer?.location_address, offer.producer?.location_city);
 }
 
 /** The reserved bag: the confirmation and code, its calendar entry, and the review once it was handed.
@@ -152,24 +224,22 @@ function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCan
         cancelling={busy}
         place={{ name: offer.producer?.name, address: pickupLine }} // MEH-3704
         prepay={{ link: offer.producer?.prepay_link ?? null, timing: offer.producer?.prepay_timing ?? null }} // MEH-3895
-      >
-        {order.status === "reserved" && offer.pickup_start && offer.pickup_end && (
-          <div className="mt-4 flex justify-center">
-            <AddToCalendarButton
-              testId="rescue-offer-add-to-calendar"
-              slot={{
-                uid: `bag-${order.id}`,
-                start: offer.pickup_start,
-                end: offer.pickup_end,
-                title: t("offer_page.calendar_title", { business_name: offer.producer?.name ?? "" }),
-                location: pickupLine,
-                // The bag page is public, but the pickup code is not: no URL,
-                // so the calendar entry never carries anything secret.
-              }}
-            />
-          </div>
+        nav={<NavigateButton links={bagNavLinks(offer)} testId="rescue-reserved-nav" />}
+        calendar={offer.pickup_start && offer.pickup_end && (
+          <AddToCalendarButton
+            testId="rescue-offer-add-to-calendar"
+            slot={{
+              uid: `bag-${order.id}`,
+              start: offer.pickup_start,
+              end: offer.pickup_end,
+              title: t("offer_page.calendar_title", { business_name: offer.producer?.name ?? "" }),
+              location: pickupLine,
+              // The bag page is public, but the pickup code is not: no URL,
+              // so the calendar entry never carries anything secret.
+            }}
+          />
         )}
-      </RescueConfirmation>
+      />
       <RescueErrorLine errorKey={errorKey} />
       {/* The review only once the business marked it handed (409 before). */}
       {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} goesPublic={order.review_goes_public} onDone={onReviewed} />}
@@ -199,38 +269,23 @@ function NotForReserving({ state, tomorrow, said }) {
   );
 }
 
-/** Price, the worth (a range when the business gave one), and the stock. */
-function PriceRow({ offer, price, t }) {
+/** What it is worth beside what she pays: a range when the business gave one. */
+function Worth({ offer, t }) {
   const low = worthAgorot(offer);
+  if (low === null) return null;
   // An item has a real regular price: struck. A bag's worth is an estimate that
   // was never a price, so it is a line of words (MEH-4467).
-  const struck = low !== null && Boolean(offer.item_name);
-  const high = typeof offer.value_max_agorot === "number" && low !== null && offer.value_max_agorot > low ? offer.value_max_agorot : null;
+  const struck = Boolean(offer.item_name);
+  const high = typeof offer.value_max_agorot === "number" && offer.value_max_agorot > low ? offer.value_max_agorot : null;
   const [min, max] = rangePair(shekels(low), shekels(high));
   return (
-    <div className="flex flex-wrap items-start gap-3">
-      <div className="leading-tight">
-        <b className="block font-headline-display font-bold text-3xl text-text numeric" data-testid="rescue-offer-price">
-          {t("row.price", { price })}
-        </b>
-        {struck && (
-          <StruckPrice className="block text-sm numeric" testId="rescue-offer-worth">
-            {t("row.price", { price: shekels(low) })}
-          </StruckPrice>
-        )}
-        {low !== null && (
-          <span className={struck ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
-            {high === null
-              ? t(offer.item_name ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
-              : t("offer_page.worth_range", { min, max })}
-          </span>
-        )}
-      </div>
-      {offer.state === "available" && (
-        <span className="ms-auto text-xs font-bold text-gold-deep bg-gold-deep/10 rounded-full px-2.5 py-0.5 whitespace-nowrap" data-testid="rescue-offer-stock">
-          {t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}
-        </span>
-      )}
-    </div>
+    <>
+      {struck && <StruckPrice className="numeric" testId="rescue-offer-worth">{t("row.price", { price: shekels(low) })}</StruckPrice>}
+      <span className={struck ? "sr-only" : ""} data-testid="rescue-offer-worth-text">
+        {high === null
+          ? t(struck ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
+          : t("offer_page.worth_range", { min, max })}
+      </span>
+    </>
   );
 }

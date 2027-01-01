@@ -39,7 +39,9 @@ export function plainTownKey(value) {
     .replace(/[׳’‘`´ʼ′]/g, "'")
     .replace(/[״”“„″]|''/g, '"')
     .replace(/[-־–—]/g, " ")
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    // «יקנעם )מושבה(»: the official list stored some names with the brackets turned.
+    .replace(/ ?\)([^()]*)\(/g, (_all, inner) => ` (${inner.trim()})`);
   return withoutEdgeMarks(text)
     .replace(/(^|\s)(קרי)י(ת)(?=\s|$)/g, "$1$2$3") // drop the double yod: a regex, not copy (MEH-1687)
     .toLowerCase();

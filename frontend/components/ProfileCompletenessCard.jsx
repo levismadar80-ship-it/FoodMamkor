@@ -438,6 +438,9 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
   );
 }
 
+/** A draft with every step done: the card says «הכול מוכן» and offers to send. @param {any} producer */
+export const draftIsReady = (producer) => producer?.status === "draft" && buildDraftRows(producer).every((row) => row.done);
+
 /** Title + «N מתוך M» — the one heading both modes share. */
 function CardHead({ title, done, total, t, embedded = false }) {
   // MEH-4467: inside the welcome card the checklist is a sub-section (h3).

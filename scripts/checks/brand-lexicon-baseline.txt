@@ -173,7 +173,5 @@ frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
-frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
-frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
 frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ
 frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ

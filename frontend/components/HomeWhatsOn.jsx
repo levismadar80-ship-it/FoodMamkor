@@ -32,6 +32,7 @@
  *           MEH-2962 (cards with pictures, three rows; Sapir 12/11).
  */
 
+import DateTile from "@/components/DateTile";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { z } from "zod";
@@ -472,7 +473,7 @@ function CardPicture({ entry, children, show }) {
       {image ? (
         <div
           data-testid="whats-on-image"
-          className="absolute inset-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-[1.02]"
+          className="absolute inset-0 bg-cover bg-center transition-transform duration-base ease-quart group-hover:scale-[1.02]"
           style={{ backgroundImage: cssUrl(image) }}
         />
       ) : (
@@ -515,8 +516,8 @@ function CardPicture({ entry, children, show }) {
   );
 }
 
-/** Month over day, as on the event page's own tile (EventDetailClient). */
-function DateTile({ at, locale }) {
+/** The day of a card, on its photo. */
+function CardDate({ at, locale }) {
   // guard-ok: a timeZone option on the shared formatter — see `ddmm` above.
   const part = (options) =>
     formatEventDate(at.toISOString(), locale, {
@@ -524,17 +525,7 @@ function DateTile({ at, locale }) {
       // guard-ok: a timeZone option on the shared formatter, not a private one.
       timeZone: MARKET_TIME_ZONE,
     });
-  return (
-    <div
-      data-testid="whats-on-date-tile"
-      className="absolute top-2 start-2 w-12 overflow-hidden rounded-sm border border-border bg-surface-card text-center"
-    >
-      <span className="block bg-primary py-0.5 text-2xs font-bold text-white">{part({ month: "short" })}</span>
-      <span className="block font-headline-display text-xl font-bold leading-tight text-text numeric">
-        {part({ day: "numeric" })}
-      </span>
-    </div>
-  );
+  return <DateTile month={part({ month: "short" })} day={part({ day: "numeric" })} className="absolute top-2 start-2" testId="whats-on-date-tile" />;
 }
 
 function WhatsOnCard({ entry, labels, labelled = false }) {
@@ -556,7 +547,7 @@ function WhatsOnCard({ entry, labels, labelled = false }) {
         href={entry.href}
         className={`group relative flex h-full flex-col ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
       >
-        <CardPicture entry={entry} show={labels.pictures}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
+        <CardPicture entry={entry} show={labels.pictures}>{dated ? <CardDate at={entry.at} locale={labels.locale} /> : null}</CardPicture>
         <div className="flex flex-1 flex-col p-3">
           <span className="flex flex-1 flex-col pb-2">
             {label && (

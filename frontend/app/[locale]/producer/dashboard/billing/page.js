@@ -39,6 +39,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import BillingTrackChoice, { ThresholdNote, TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import BillingReceiptDetails from "@/components/producer/BillingReceiptDetails";
 import BillingReceipts from "@/components/producer/BillingReceipts";
@@ -133,8 +134,10 @@ function StoppedState({ account, onSaved }) {
   );
 }
 
-/** @param {{ account: BillingAccount, track: import("@/components/producer/BillingTrackChoice").Track, startsOn: string | null }} props */
-function TrackCard({ account, track, startsOn }) {
+/** `fold`: once the track runs, how it is counted opens on a tap. Before an
+ * approval the same words stay in sight: they are what the owner agrees to.
+ * @param {{ account: BillingAccount, track: import("@/components/producer/BillingTrackChoice").Track, startsOn: string | null, fold?: boolean }} props */
+function TrackCard({ account, track, startsOn, fold = false }) {
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
   return (
@@ -147,9 +150,18 @@ function TrackCard({ account, track, startsOn }) {
       <Heading level={2} size={3} className="mt-1">
         <TrackLabel account={account} track={track} />
       </Heading>
-      <p className="mt-1 text-sm text-text">
-        <TrackHint account={account} track={track} />
-      </p>
+      {fold ? (
+        <DisclosureRow label={t("how_counted")} testId="billing-how-counted" className="mt-3">
+          <p className="text-sm text-text">
+            <TrackHint account={account} track={track} />
+          </p>
+          <ThresholdNote account={account} track={track} />
+        </DisclosureRow>
+      ) : (
+        <p className="mt-1 text-sm text-text">
+          <TrackHint account={account} track={track} />
+        </p>
+      )}
     </Card>
   );
 }
@@ -186,12 +198,7 @@ function AccountState({ account, onSaved }) {
       />
     );
   else if (charged && account.track)
-    body = (
-      <>
-        <TrackCard account={account} track={account.track} startsOn={account.track_starts_on} />
-        <ThresholdNote account={account} track={account.track} />
-      </>
-    );
+    body = <TrackCard account={account} track={account.track} startsOn={account.track_starts_on} fold />;
   return (
     <div data-testid="billing-content">
       {reopened && (

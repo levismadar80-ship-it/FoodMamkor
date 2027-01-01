@@ -4,7 +4,7 @@
  * backend owner of each list). Do not edit: change the backend, then run
  * `python scripts/shared_constants.py`. Import a list; never type it again.
  */
-// sha256: e6e4fead2cbb962efa487c3a82e86e90a3424d0254a30fdedc9b1c3a78eb1866
+// sha256: f31a46bf4f59d96964b034fdab4b2ee652783733676a03bc1b390f75a06f7f33
 
 /** What an assistant could not find on a page. */
 export const AGENT_GAP_KEYS = /** @type {readonly string[]} */ (["hours", "delivery", "products", "prices", "kashrut", "story"]);
@@ -30,6 +30,9 @@ export const CONTACT_METHODS = /** @type {readonly string[]} */ (["whatsapp", "p
 /** What customers ask that a page can answer. */
 export const CUSTOMER_QUESTION_KEYS = /** @type {readonly string[]} */ (["kosher", "prices", "delivery_fee", "delivery_day", "pickup_day", "payment", "allergens", "vegan", "ingredients", "storage"]);
 
+/** The days as a delivery row stores them, Sunday first. */
+export const DELIVERY_DAYS = /** @type {readonly string[]} */ (["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]);
+
 /** Delivery fields saved together. */
 export const DELIVERY_LINKED_FIELDS = /** @type {readonly string[]} */ (["offers_delivery", "delivery_nationwide", "delivery_area_cities", "delivery_areas", "delivery_zones", "delivery_excluded_cities"]);
 
@@ -53,6 +56,15 @@ export const GOOGLE_PROFILE_FIELDS = /** @type {const} */ (["name", "phone", "we
 
 /** How a detail compares with Google. */
 export const GOOGLE_PROFILE_VERDICTS = /** @type {readonly string[]} */ (["same", "different", "missing"]);
+
+/** A group buy that is over. */
+export const GROUP_BUY_ENDED_STATUSES = /** @type {readonly string[]} */ (["fulfilled", "cancelled"]);
+
+/** A group buy that still runs. */
+export const GROUP_BUY_LIVE_STATUSES = /** @type {readonly string[]} */ (["open", "funded"]);
+
+/** A group buy that reached its goal. */
+export const GROUP_BUY_REACHED_STATUSES = /** @type {readonly string[]} */ (["funded", "fulfilled"]);
 
 /** Every status of a group buy. */
 export const GROUP_BUY_STATUSES = /** @type {readonly string[]} */ (["open", "funded", "cancelled", "fulfilled"]);
@@ -98,6 +110,12 @@ export const OFFER_THRESHOLD_UNITS = /** @type {readonly string[]} */ (["ils", "
 
 /** The kinds of an offer. */
 export const OFFER_TYPES = /** @type {readonly string[]} */ (["free_delivery_above", "gift_above", "first_order", "pickup_discount", "custom"]);
+
+/** The business said yes and the order was not handed over yet. */
+export const ORDER_ACCEPTED_STATUSES = /** @type {readonly string[]} */ (["confirmed", "ready"]);
+
+/** Refused, cancelled or lapsed: nothing was sold. */
+export const ORDER_CALLED_OFF_STATUSES = /** @type {readonly string[]} */ (["declined", "cancelled", "expired"]);
 
 /** Where an order came from. */
 export const ORDER_CHANNELS = /** @type {readonly string[]} */ (["qr", "wa", "ig", "fb"]);
@@ -159,6 +177,9 @@ export const REPORT_ITEM_KINDS = /** @type {readonly string[]} */ (["recipe", "e
 /** The types of a surprise bag. */
 export const RESCUE_BAG_TYPES = /** @type {readonly string[]} */ (["meal", "bakery", "deli", "produce"]);
 
+/** A bag that is the buyer's: kept for them, or already collected. */
+export const RESCUE_ORDER_HELD_STATUSES = /** @type {readonly string[]} */ (["reserved", "handed"]);
+
 /** Why a review is reported. */
 export const REVIEW_REPORT_REASONS = /** @type {readonly string[]} */ (["fake", "abusive", "personal", "irrelevant", "other"]);
 
@@ -168,6 +189,9 @@ export const RUNS_OUT_CHOICES = /** @type {const} */ (["remove", "replace", "ask
 /** The kinds of an offer in the search. */
 export const SEARCH_OFFER_KINDS = /** @type {readonly string[]} */ (["event", "experience", "group_buy", "rescue"]);
 
+/** A sign-up that holds a place or waits for one. */
+export const SIGNUP_ACTIVE_STATUSES = /** @type {readonly string[]} */ (["registered", "waitlisted"]);
+
 /** Where a live sign-up to a workshop or event stands. */
 export const SIGNUP_STATUSES = /** @type {readonly string[]} */ (["registered", "waitlisted", "interested"]);
 
@@ -176,6 +200,9 @@ export const UNORDERED_FIELDS = /** @type {readonly string[]} */ (["category_ids
 
 /** The papers that earn the verified badge. */
 export const VERIFICATION_DOC_TYPES = /** @type {const} */ (["license", "exemption", "cosmetics"]);
+
+/** The days as order_window and the opening hours are keyed, Sunday first. */
+export const WEEKDAYS = /** @type {readonly string[]} */ (["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]);
 
 /** The date shortcuts. */
 export const WHEN_KEYS = /** @type {const} */ (["today", "tomorrow", "weekend"]);

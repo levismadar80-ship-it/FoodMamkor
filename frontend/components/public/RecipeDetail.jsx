@@ -9,8 +9,8 @@
  *   1. Hero image — edge to edge on a phone, framed on desktop; share +
  *      save circles in its corner, as on the business page (MEH-2558)
  *   2. Breadcrumb: «בית › business» on a computer (the recipe itself for screen readers), nothing on a phone
- *   3. Eyebrow + title + description, then the business as an OwnerRow
- *   4. Prep / cook / servings as icon tiles
+ *   3. The shared head (EntityHead): title, description, the business,
+ *   4. and prep / cook / servings as icon tiles at its end
  *   5. Ingredients (tap to cross off) beside the steps from lg — the
  *      ingredients card is sticky so it stays in view while cooking
  *   6. Steps with large numerals
@@ -30,12 +30,12 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Leaf, Clock, CookingPot, Users, Check, CaretLeft, Minus, Plus } from "@phosphor-icons/react";
+import { Clock, CookingPot, Users, Check } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation"; // MEH-2543: next/link dropped the /en prefix
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
-import ImageWithFallback from "@/components/ImageWithFallback";
-import OwnerRow from "@/components/OwnerRow";
+import { optimizeCloudinary } from "@/lib/cloudinary";
+import BusinessProducts from "@/components/business/BusinessProducts";
+import EntityHead from "@/components/business/EntityHead";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import { ContactCircle, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4692
 import { buttonLook } from "@/components/ui/Button";
@@ -47,20 +47,13 @@ import Breadcrumb from "@/components/Breadcrumb"; // MEH-3080: one trail owner
 import { seedColorFor } from "@/lib/brand-seeds";
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540
 import { MAX_SERVINGS, MIN_SERVINGS, clampServings, scaleRecipeLine } from "@/lib/recipe-scale"; // MEH-3121
-import { hasNumericPrice } from "@/lib/product-price";
-import { priceLabelText } from "@/lib/utils";
-import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import SectionHeading from "@/components/ui/SectionHeading";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
-import IconButton from "@/components/ui/IconButton";
-import PageTitle from "@/components/ui/PageTitle";
+import QuantityStepper from "@/components/public/QuantityStepper";
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { toggleInSet } from "@/lib/toggle-in-set";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
-
-const LINK_FOCUS =
-  "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 // Tailwind needs the literal class names — never build `grid-cols-${n}`.
 const FACT_COLS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
@@ -84,39 +77,25 @@ function FactTile({ icon: Icon, label, value }) {
 function ServingsStepper({ value, onChange, t }) {
   const btn =
     "w-11 h-11 grid place-items-center rounded-full border border-border text-text hover:border-primary focus-ring aria-disabled:opacity-50 aria-disabled:hover:border-border aria-disabled:cursor-default";
-  // aria-disabled, not disabled: a button that disables itself under the
-  // finger drops keyboard focus to the page.
-  const step = (next, blocked) => () => !blocked && onChange(clampServings(next));
+  // keepFocus: aria-disabled, not disabled: a button that disables itself
+  // under the finger drops keyboard focus to the page.
   const atMin = value <= MIN_SERVINGS;
   const atMax = value >= MAX_SERVINGS;
   return (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-3" data-testid="servings-stepper">
       <span className="text-base font-medium text-text">{t("servings_stepper_label")}</span>
-      <div className="flex items-center gap-2">
-        <IconButton
-          className={btn}
-          label={t("servings_less")}
-          aria-disabled={atMin}
-          onClick={step(value - 1, atMin)}
-        >
-          <Minus size={18} weight="bold" aria-hidden="true" />
-        </IconButton>
-        <span
-          className="min-w-8 text-center text-lg font-bold text-text tabular-nums"
-          aria-live="polite"
-          data-testid="servings-value"
-        >
-          {value}
-        </span>
-        <IconButton
-          className={btn}
-          label={t("servings_more")}
-          aria-disabled={atMax}
-          onClick={step(value + 1, atMax)}
-        >
-          <Plus size={18} weight="bold" aria-hidden="true" />
-        </IconButton>
-      </div>
+      <QuantityStepper
+        value={value}
+        label={t("servings_stepper_label")}
+        className="flex items-center gap-2"
+        buttonClassName={btn}
+        valueClassName="min-w-8 text-center text-lg font-bold text-text tabular-nums"
+        valueTestId="servings-value"
+        iconSize={18}
+        keepFocus
+        less={{ label: t("servings_less"), disabled: atMin, onPress: () => onChange(clampServings(value - 1)) }}
+        more={{ label: t("servings_more"), disabled: atMax, onPress: () => onChange(clampServings(value + 1)) }}
+      />
     </div>
   );
 }
@@ -197,7 +176,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
           />
         </div>
         {showPhoto ? (
-          <div className="relative aspect-[4/3] md:aspect-[21/9] bg-green-50 md:rounded-lg overflow-hidden">
+          <div data-entity-photo="" className="relative aspect-[4/3] md:aspect-[21/9] bg-green-50 md:rounded-lg overflow-hidden">
             <Image
               src={heroSrc}
               alt={recipe.title}
@@ -233,24 +212,18 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
         />
 
         <header className="max-w-3xl">
-          <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <PageTitle kind="page" className="mt-1" lang={hebrewLang(recipe.title)}>
-            {recipe.title}
-          </PageTitle>
-          {recipe.description && (
-            <p className="mt-3 text-lg text-text/85 leading-relaxed whitespace-pre-line" lang={hebrewLang(recipe.description)}>
-              {recipe.description}
-            </p>
-          )}
-          <div className="mt-5 max-w-md">
-            <OwnerRow href={`/${producer.slug}`} name={producer.name} testId="recipe-owner-row">
-              <span className="block text-sm text-fg-muted">{t("by_label")}</span>
-              <span className="block font-medium">{producer.name}</span>
-            </OwnerRow>
-          </div>
+          <div className="mt-5 lg:mt-4">
+            <EntityHead
+              testId="recipe"
+              photo={Boolean(showPhoto)}
+              title={recipe.title}
+              lead={recipe.description}
+              kind={{ Icon: CookingPot, label: t("eyebrow") }}
+              business={{ ...producer, href: `/${producer.slug}` }}
+            >
           {facts.length > 0 && (
             <div
-              className={`mt-5 grid ${FACT_COLS[facts.length]} border-y border-border [&>*+*]:border-s [&>*+*]:border-border`}
+              className={`mt-4 grid max-lg:-mx-4 max-lg:-mb-4 ${FACT_COLS[facts.length]} border-t lg:border-b border-border [&>*+*]:border-s [&>*+*]:border-border`}
               data-testid="recipe-facts"
             >
               {facts.map((f) => (
@@ -258,6 +231,8 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
               ))}
             </div>
           )}
+            </EntityHead>
+          </div>
         </header>
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
@@ -329,99 +304,30 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
               </section>
             )}
 
-            {/* Related products — silent when empty per spec. */}
             {relatedProducts && relatedProducts.length > 0 && (
               <section className="mt-10">
                 <SectionHeading size="content" className="mb-3">
                   {t("related_products_heading")}
                 </SectionHeading>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* PR #3972 (Sapir 31/10: «קישור לרכישת המוצרים»): each row
-                      opens that product's sheet on the business page, where the
-                      price, photos and the per-product contact button live.
-                      Before, the row was a dead <li> and the price read only the
-                      legacy price_range, so any product priced via price_min
-                      showed no price at all. */}
-                  {relatedProducts.map((p) => {
-                    const numericPrice = hasNumericPrice(p);
-                    return (
-                    <li key={p.id}>
-                    <Link
-                      href={`/${producer.slug}?product=${encodeURIComponent(p.id)}`}
-                      data-testid="recipe-product-link"
-                      className={`bg-surface rounded-md border border-border p-3 flex items-center gap-3 min-h-11 hover:border-primary transition-colors ${LINK_FOCUS}`}
-                    >
-                      {p.image_url ? (
-                        // MEH-1229: helper-routed square crop + graceful fallback.
-                        <ImageWithFallback
-                          src={p.image_url}
-                          alt=""
-                          aspectRatio={IMAGE_RATIOS.square}
-                          optimizeWidth={112}
-                          width={56}
-                          height={56}
-                          className="w-14 h-14 object-cover rounded-sm"
-                        />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="w-14 h-14 rounded-sm bg-green-50 flex items-center justify-center"
-                        >
-                          <Leaf size={24} weight="fill" className="text-primary" />
-                        </span>
-                      )}
-                      <div className="min-w-0">
-                        <p className="font-medium text-text truncate own-direction">{p.name}</p>
-                        {numericPrice ? (
-                          <p className="text-sm text-text font-medium"><ProductPrice product={p} /></p>
-                        ) : p.price_range ? (
-                          <p className="text-xs text-fg-muted">{priceLabelText(p.price_range)}</p>
-                        ) : null}
-                      </div>
-                      <CaretLeft size={14} className="ltr:rotate-180 ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
-                    </Link>
-                    </li>
-                    );
-                  })}
-                </ul>
+                <BusinessProducts
+                  products={relatedProducts}
+                  producerId={producer.id}
+                  hrefFor={(p) => `/${producer.slug}?product=${encodeURIComponent(p.id)}`}
+                />
               </section>
             )}
 
-            {/* Producer contact CTA (MEH-1149; audit MEH-1144 G7).
-                PrimaryContactButton self-collapses to null for a contactless
-                producer, so the profile link renders alone. */}
-            <section className="mt-10 rounded-lg bg-green-50 p-5 md:p-6">
-              <SectionHeading size="content" className="mb-4">
-                {t("producer_cta_heading", { name: producer.name })}
-              </SectionHeading>
-              <div className="flex flex-col items-start gap-2 w-full sm:max-w-xs">
-                {/* MEH-4692 (Sapir 21/12): a business that takes orders on the
-                    site leads with «להזמנה», which opens its products; the
-                    contact steps into the round icon beside it, as on the
-                    business page (MEH-4001). */}
-                {takesSiteOrdersFirst(producer) ? (
-                  <div className="flex flex-wrap items-center gap-3 w-full" data-testid="recipe-site-order-row">
-                    <ContactCircle producer={producer} testId="recipe-site-order-contact" />
-                    <Link
-                      href={`/${producer.slug}#section-products`}
-                      className={`${buttonLook("primary", "lg")} flex-1`}
-                      data-testid="recipe-site-order-cta"
-                    >
-                      {tRoot("producer.detail.order_cart.cta")}
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="w-full">
-                    <PrimaryContactButton producer={producer} />
-                  </div>
-                )}
-                <Link
-                  href={`/${producer.slug}`}
-                  className={`inline-flex items-center min-h-touch md:min-h-8 text-sm text-primary text-link ${LINK_FOCUS}`}
-                >
-                  {t("producer_cta_link", { name: producer.name })}
-                </Link>
-              </div>
+            <section className="mt-6">
+              {takesSiteOrdersFirst(producer) ? (
+                <div className="flex items-center gap-3" data-testid="recipe-site-order-row">
+                  <ContactCircle producer={producer} testId="recipe-site-order-contact" />
+                  <Link href={`/${producer.slug}#section-products`} className={`${buttonLook("primary", "lg")} flex-1`} data-testid="recipe-site-order-cta">
+                    {tRoot("producer.detail.order_cart.cta")}
+                  </Link>
+                </div>
+              ) : (
+                <PrimaryContactButton producer={producer} />
+              )}
             </section>
 
             {/* MEH-4182: last, small and grey. Signed-in only. */}

@@ -67,6 +67,7 @@ export default function CatalogSync({ onSynced, hidden = false, connectRef = und
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
   const tList = useTranslations("screenshot_import");
+  const tBack = useTranslations("common");
   const tErr = useTranslations("error");
   const locale = useLocale();
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -270,7 +271,7 @@ export default function CatalogSync({ onSynced, hidden = false, connectRef = und
                   <Button type="button" size="sm" variant="danger" busy={busy}
                     onClick={() => disconnect(c.id)}>{t("disconnect")}</Button>
                   <Button type="button" size="sm" variant="outlined" onClick={() => setConfirmingId(null)}>
-                    {tp("cancel_edit_cta")}
+                    {tBack("back")}
                   </Button>
                 </ActionRow>
               </div>

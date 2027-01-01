@@ -215,7 +215,7 @@ describe("the words", () => {
     ["by arrangement", { opening_hours: "Sun-Sat 09:00-17:00", by_arrangement: true, has_physical_location: true }, "בתיאום מראש"],
     ["text nobody can read by machine", { opening_hours: "לפי מזג האוויר" }, null],
     ["overnight hours are not «closed»", { opening_hours: "Sun-Sat 22:00-02:00" }, null],
-    ["a day the parser skipped is not «closed»", { opening_hours: "Sun-Tue 09:00-17:00, Wed 9:00-13:00" }, null],
+    ["a day the parser skipped is not «closed»", { opening_hours: "Sun-Tue 09:00-17:00, Wed by phone" }, null],
     ["a span over Saturday is not «closed» on its later days", { opening_hours: "Tue-Sun 09:00-17:00" }, null],
     ["not open yet", { opening_hours: "Sun-Sat 07:00-14:00", opening_date: "2027-01-10" }, null],
     ["on vacation", { opening_hours: "Sun-Sat 07:00-14:00", availability_state: "on_vacation" }, null],

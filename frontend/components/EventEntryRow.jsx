@@ -59,9 +59,8 @@ export const CATEGORY_ICON = {
 };
 
 // MEH-2804 / ADR-039: the price token, shared by free and paid. PRICE_BASE is
-// the token itself and is imported by the event page (EventDetailClient), so
-// both read one string, colour included (a price is always the dark text
-// colour, docs/DESIGN.md «Prices»).
+// the token itself, shared with the home page's row (HomeWhatsOn), colour
+// included (a price is always the dark text colour, docs/DESIGN.md «Prices»).
 export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric text-text";
 // The chip opens the row and the price closes it; a price alone on its row
 // (no chip, or no room beside it) opens it, under the text above (MEH-4821).
@@ -135,6 +134,12 @@ function EntryRowCategory({ category, isExp, Icon, className }) {
   );
 }
 
+/** On a phone a row of the list is a card of its own; the home page's compact row keeps its line. */
+const rowFrame = (/** @type {boolean} */ compact) =>
+  compact
+    ? { card: "", line: "border-b" }
+    : { card: " max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card", line: "md:border-b" };
+
 // The date-rail row — the page's signature gesture. Date leads (Frank
 // Ruhl day numeral); the type is said by its chip, not by a colour bar down
 // the edge (MEH-4467); the time and
@@ -166,6 +171,8 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
   const footer = footerClasses(compact);
+  const frame = rowFrame(compact);
+  const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean);
   const isFree = !(entry.price > 0);
 
   // MEH-2546: every row has a picture — the event photo, else the owner's
@@ -238,11 +245,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // MEH-2559: the heart sits on the picture's corner as a SIBLING of the row
   // link — a button inside an <a> is invalid and would follow the link.
   return (
-    <div className={`relative [container:event-row/inline-size]${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
+    <div className={`relative [container:event-row/inline-size]${frame.card}${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
       {/* MEH-4181: no href (a draft's event on its preview) → the same row, not a link. */}
       <RowShell
         href={entry.href}
-        className={`relative grid ${cols}${fill.link} border-b border-border transition${entry.href ? " hover:bg-surface-card" : ""}`}
+        className={`relative grid ${cols}${fill.link} ${frame.line} border-border transition${entry.href ? " hover:bg-surface-card focus-ring-inset" : ""}`}
       >
         {/* MEH-4417: the desktop photo band is the grid's first child in the
             DOM, so it takes the top row by source order. With `order-first`
@@ -301,7 +308,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
               several lines into a 375px row. */}
-          <DotFacts className="text-sm text-fg-muted mt-1" facts={[entry.who, cityLabel(entry.city), entry.schedule]} />
+          <DotFacts className="mt-1 text-sm text-fg-muted" facts={meta.map((m) => <span key={m} className="line-clamp-2">{keepNumbersWhole(m)}</span>)} />
           {/* A description that only repeats the title is not said twice. */}
           {distinctFrom(entry.description, entry.title) && (
             <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}><bdi>{keepNumbersWhole(entry.description)}</bdi></p>

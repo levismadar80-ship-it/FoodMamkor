@@ -50,6 +50,8 @@ from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
+    PRODUCT_ORDER_AGREED_STATUSES,
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
     ProducerOrderSettings,
     ProductOrder,
     ProductOrderEvent,
@@ -119,10 +121,10 @@ ALCOHOL_DETAIL = api_error_detail(
 # A week the business declined or let expire did not work either (review M3).
 _FAILED_WEEK_STATUSES = ("declined", "expired")
 # An order that is not going to happen, whoever closed it.
-_CLOSED_WITHOUT_ORDER = (*_FAILED_WEEK_STATUSES, "cancelled")
+_CLOSED_WITHOUT_ORDER = PRODUCT_ORDER_CALLED_OFF_STATUSES
 # The weeks the business approved, at the price they had (price_change). A few
 # are enough: an older one is read only for a line the newer ones do not hold.
-_APPROVED_WEEK_STATUSES = ("confirmed", "ready", "handed", "no_show")
+_APPROVED_WEEK_STATUSES = PRODUCT_ORDER_AGREED_STATUSES
 _WEEKS_COMPARED = 5
 _NOT_TAKING_REASON = "בית העסק לא מקבל כרגע הזמנות באתר"
 

@@ -31,7 +31,8 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CaretDown, DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimple } from "@phosphor-icons/react";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import api from "@/lib/api";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -45,7 +46,7 @@ import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builde
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { SIGNUP_STATUSES } from "@/lib/server-lists";
+import { SIGNUP_ACTIVE_STATUSES, SIGNUP_STATUSES } from "@/lib/server-lists";
 
 /**
  * @param {object} props
@@ -86,15 +87,13 @@ export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0
   }
 
   return (
-    <details
-      className="group mt-3 pt-3 border-t border-border text-sm"
-      data-testid="registrations-list"
+    <DisclosureRow
+      look="list"
+      className="mt-3 text-sm"
+      testId="registrations-list"
       onToggle={onToggle}
+      label={<span className="numeric font-medium">{count === 0 && waiting > 0 ? t("summary_waiting", { count: waiting }) : t("summary", { count })}</span>}
     >
-      <summary className="cursor-pointer min-h-touch flex items-center gap-2 font-medium text-text list-none [&::-webkit-details-marker]:hidden">
-        <span className="numeric">{count === 0 && waiting > 0 ? t("summary_waiting", { count: waiting }) : t("summary", { count })}</span>
-        <CaretDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
-      </summary>
       <div className="mt-2">
         {failed ? (
           <ListLoadError inline message={t("load_error")} onRetry={load} testId="registrations-load-error" />
@@ -127,7 +126,7 @@ export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0
           </>
         )}
       </div>
-    </details>
+    </DisclosureRow>
   );
 }
 
@@ -194,7 +193,7 @@ function groupBySession(rows) {
 /** A date is always named; «בלי תאריך» only beside dates, and only for people
  * who signed up or wait (the interested have a heading of their own). */
 const titled = (g, groups) =>
-  g.date || (groups.length > 1 && g.rows.some((r) => r.status === "registered" || r.status === "waitlisted"));
+  g.date || (groups.length > 1 && g.rows.some((r) => SIGNUP_ACTIVE_STATUSES.includes(r.status)));
 
 /** People holding a place: registered rows, by party size (MEH-3315). */
 const placesTaken = (rows) => rows.filter((r) => r.status === "registered").reduce((n, r) => n + (r.party_size ?? 1), 0);

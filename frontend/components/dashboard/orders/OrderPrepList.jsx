@@ -17,7 +17,8 @@
  *           requests apart, limits, sizes); MEH-4201 (a link to the day's
  *           whole sheet, orders/day); MEH-4462 (the day's group buys and
  *           surprise bags under the products, PrepToolLines.jsx); MEH-4296
- *           («נגמר» on a product's first row, PrepSoldOut.jsx)
+ *           («נגמר» on a product's first row, PrepSoldOut.jsx); 01/01/2027
+ *           (by the hour it is needed, not by name and kind: prepByHour)
  */
 
 import { useEffect, useState } from "react";
@@ -28,31 +29,35 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import PillChoice from "@/components/ui/PillChoice";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
+import { addOnsText, isPrepDone, loadPrepList, markable, prepByHour, prepDayName, savePrepDone, withPrepDone } from "@/lib/daily-stock-owner";
 import { soldOutForDay } from "@/lib/product-orders"; // MEH-4875
 import useDayTile from "@/lib/use-day-tile";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
+import { showErrorToast } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { Link } from "@/i18n/navigation";  // MEH-4201
-import PrepToolLines from "./PrepToolLines"; // MEH-4462
+import { PrepToolLine } from "./PrepToolLines"; // MEH-4462
 import WhatsThis from "@/components/WhatsThis"; // MEH-4462
+import PrepDone, { PrepAdded } from "./PrepDone"; // MEH-4821
 import PrepSoldOut, { SoldOutResult } from "./PrepSoldOut"; // MEH-4296
 
-/** @param {{ line: any, soldOut?: import("react").ReactNode }} props */
-function PrepLine({ line, soldOut = null }) {
+/** @param {{ line: any, soldOut?: import("react").ReactNode, onMark: (item: any, qty: number) => void }} props */
+function PrepLine({ line, soldOut = null, onMark }) {
   const t = useTranslations("dashboard.producer.orders.prep");
   const weighed = useWeighedLine();
   const total = line.confirmed + line.waiting;
   return (
     <li className="flex flex-wrap items-center gap-x-3" data-testid="orders-prep-line">
+      <PrepDone item={line} name={orderLineName(line)} onMark={onMark} />
       <div className="flex min-w-0 flex-1 basis-28 flex-wrap items-baseline justify-between gap-x-3">
-        <span className="text-text">
+        <span className={isPrepDone(line) ? "text-fg-muted line-through" : "text-text"}>
           {weighed({ price_unit: line.price_unit, qty: total, name: isolate(orderLineName(line)) }) ?? t("line", { count: total, name: isolate(orderLineName(line)) })}
           {line.all && <span className="text-fg-muted"> {t("all_kinds")}</span>}
           {addOnsText(line, "all") && (
             <span className="block text-xs text-fg-muted" data-testid="orders-prep-add-ons">{addOnsText(line, "all")}</span>
           )}
+          <PrepAdded item={line} />
         </span>
         <span className="text-xs text-fg-muted">
           {line.waiting > 0 && t("waiting", { count: line.waiting })}
@@ -96,6 +101,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
   const t = useTranslations("dashboard.producer.orders.prep");
   const tWhat = useTranslations("whats_this"); // MEH-4462
   const tOrders = useTranslations("dashboard.producer.orders");
+  const tError = useTranslations("error");
   const locale = useLocale();
   const tile = useDayTile();
   const [days, setDays] = useState(/** @type {any[] | null} */ (initial?.days ?? null));
@@ -155,12 +161,26 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
   );
   if (!days || days.length === 0) return soldOut ? soldOutBox : null;
   const day = days.find((d) => d.day === picked) ?? days[0];
-  const rows = prepRows(day.lines);
-  const first = firstRows(rows);
+  const dayName = prepDayName(day.day, locale, tOrders);
+  const rows = markable(day);
+  const ready = rows.filter(isPrepDone).length;
+  // Shown at once; a mark that was not saved goes back, and says so.
+  async function mark(/** @type {any} */ item, /** @type {number} */ qty) {
+    const put = (/** @type {number} */ done) => setDays((now) => now && withPrepDone(now, day.day, item.key, done));
+    put(qty);
+    try {
+      await savePrepDone(day.day, item.key, qty);
+    } catch (err) {
+      put(item.done);
+      showErrorToast(err, tError);
+    }
+  }
+  const dated = [...(day.lines ?? []), ...(day.group_buys ?? []), ...(day.bags ?? [])].some((item) => item.next_at !== undefined);
   return (
     <Card as="details" open className="group space-y-3" data-testid="orders-prep">
-      <summary className="cursor-pointer list-none min-h-touch flex items-center focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer list-none min-h-touch flex items-center justify-between gap-3 focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
         <Heading level={2} variant="sans" id="orders-prep-title" className="font-bold text-lg text-text">{t("title")}</Heading>
+        {ready > 0 && <span className="text-sm text-fg-muted" data-testid="orders-prep-progress">{t("progress", { done: ready, total: rows.length })}</span>}
       </summary>
       {/* MEH-4462 (Sapir 8/12): what the list sums up, for an owner who
           doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
@@ -176,38 +196,47 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
           testId="orders-prep-days"
         />
       )}
-      {days.length === 1 && <p className="text-sm text-fg-muted">{prepDayName(day.day, locale, tOrders)}</p>}
+      {days.length === 1 && <p className="text-sm text-fg-muted">{dayName}</p>}
       {soldOutBox}
-      <ul className="max-w-xl text-sm space-y-1" aria-labelledby="orders-prep-title">
-        {rows.map((/** @type {any} */ line) => (
-          <PrepLine
-            key={`${line.product_id}-${line.variant_id}-${line.name}`}
-            line={line}
-            soldOut={first.has(line) && (
-              <PrepSoldOut
-                key={day.day}
-                productId={line.product_id}
-                name={line.name}
-                day={day.day}
-                dayName={prepDayName(day.day, locale, tOrders)}
-                onDone={(/** @type {any} */ result) => {
-                  [...result.changed, ...result.closed].forEach((/** @type {any} */ order) => onChanged?.(order));
-                  setSoldOut({ result, name: line.name, dayName: prepDayName(day.day, locale, tOrders), productId: line.product_id, day: day.day });
-                }}
-              />
-            )}
-          />
-        ))}
-        {/* MEH-4462: the day's group buys and surprise bags, under the products. */}
-        <PrepToolLines day={day} />
-      </ul>
+      {prepByHour(day).map(({ at, items }) => (
+        <div key={at ?? "over"} className="max-w-xl border-t border-border-subtle pt-2" data-testid="orders-prep-hour">
+          {/* Only what has an hour, or had one: an older answer of the server has none. */}
+          {(at || dated) && <Heading level={3} variant="sans" className="text-sm font-bold text-primary">{at ? t("from_hour", { time: isolate(at) }) : t("over")}</Heading>}
+          <ul className="text-sm space-y-1">
+            {items.map(({ kind, rows }) => {
+              if (kind !== "product") return <PrepToolLine key={`${kind}-${rows[0].id}`} kind={kind} item={rows[0]} onMark={mark} />;
+              const first = firstRows(rows);
+              return rows.map((line) => (
+                <PrepLine
+                  key={`${line.product_id}-${line.variant_id}-${line.name}-${line.price_unit}`}
+                  line={line}
+                  onMark={mark}
+                  soldOut={first.has(line) && (
+                    <PrepSoldOut
+                      key={day.day}
+                      productId={line.product_id}
+                      name={line.name}
+                      day={day.day}
+                      dayName={dayName}
+                      onDone={(/** @type {any} */ result) => {
+                        [...result.changed, ...result.closed].forEach((/** @type {any} */ order) => onChanged?.(order));
+                        setSoldOut({ result, name: line.name, dayName, productId: line.product_id, day: day.day });
+                      }}
+                    />
+                  )}
+                />
+              ));
+            })}
+          </ul>
+        </div>
+      ))}
       {/* MEH-4201: the whole day — by place, the deliveries, to print. */}
       <Link
         href={`/producer/dashboard/orders/day?d=${day.day}`}
         className="inline-flex items-center min-h-touch text-sm font-semibold text-primary hover:underline focus-ring rounded-sm"
         data-testid="orders-prep-day-link"
       >
-        {t("day_link", { day: prepDayName(day.day, locale, tOrders) })}
+        {t("day_link", { day: dayName })}
       </Link>
     </Card>
   );

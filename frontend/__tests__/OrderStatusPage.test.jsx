@@ -633,7 +633,8 @@ describe("the page around it", () => {
     }) });
     await act(async () => mount(`#t=${TOKEN}`));
     expect(screen.getByTestId("order-headline").textContent).toBe(he.order_status.ready);
-    const nav = screen.getByTestId("order-nav");
+    fireEvent.click(screen.getByTestId("order-nav"));
+    const nav = screen.getByTestId("order-nav-links");
     const links = Array.from(nav.querySelectorAll("a")).map((a) => decodeURIComponent(a.href));
     expect(links.some((href) => href.includes("הרצל"))).toBe(true);
     expect(links.every((href) => !href.includes(TOKEN))).toBe(true);

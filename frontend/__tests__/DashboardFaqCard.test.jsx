@@ -182,8 +182,8 @@ describe("FaqCard (MEH-3506)", () => {
     api.delete.mockResolvedValue({ data: {} });
     openCard(many(2));
     fireEvent.click(screen.getAllByTestId("faq-delete")[1]);
-    expect(screen.getByRole("button", { name: he.experiences.new.cancel })).toHaveFocus();
-    fireEvent.click(screen.getByRole("button", { name: he.experiences.new.cancel }));
+    expect(screen.getByRole("button", { name: he.common.back })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: he.common.back }));
     expect(screen.getAllByTestId("faq-delete")[1]).toHaveFocus();
 
     fireEvent.click(screen.getAllByTestId("faq-edit")[1]);

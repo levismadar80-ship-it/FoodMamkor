@@ -1197,6 +1197,16 @@ erDiagram
         timestamp updated_at
     }
 
+    prep_done_marks {
+        uuid id PK "MEH-4821"
+        uuid producer_id FK "CASCADE"
+        date day "UNIQUE (producer_id, day, line_key)"
+        string line_key "SHA-256 of the prep line and the reader's scope"
+        int qty "how many were ready"
+        timestamp created_at
+        timestamp updated_at
+    }
+
     retired_slugs {
         string slug PK "MEH-2528 tombstone"
         uuid producer_id FK "SET NULL — owner of a renamed slug"

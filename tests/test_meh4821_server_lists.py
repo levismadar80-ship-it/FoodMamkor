@@ -50,7 +50,6 @@ KEYED_MAPS = [
     ("lib/use-badge-code-label.js", "CERT_CODE_TO_KEY", "CERTIFICATE_CODES"),
     ("components/producer/PagePayoffsCard.jsx", "HREF", "PAGE_PAYOFF_KEYS"),
     ("components/SearchOffers.jsx", "KINDS", "SEARCH_OFFER_KINDS"),
-    ("lib/offer-search.js", "KIND_WORDS", "SEARCH_OFFER_KINDS"),
     (
         "app/[locale]/registration/[token]/CancelRegistrationClient.jsx",
         "WORDS",
@@ -131,6 +130,12 @@ def test_a_list_in_its_own_order_has_every_value(
     # \w+ skips "" (the diet question's «none of these»).
     shown = re.findall(r'"(\w+)"', found.group(1))
     assert sorted(shown) == sorted(server_lists.lists()[owner][1])
+
+
+def test_every_offer_kind_has_its_words() -> None:
+    from app.services.offer_search import KIND_WORDS
+
+    assert sorted(KIND_WORDS) == sorted(server_lists.lists()["SEARCH_OFFER_KINDS"][1])
 
 
 def test_no_list_is_empty_or_repeats_a_value() -> None:

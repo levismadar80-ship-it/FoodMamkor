@@ -7,7 +7,7 @@ Does NOT: Serve seeded environments — there the canonical source is the
           cities TABLE (models.City, ~1,270 official data.gov.il
           localities via scripts/seed_cities.py / POST /admin/seed-cities);
           see routers/cities.py.
-Related:  frontend/data/cities.js (ISRAEL_CITIES — the sibling copy),
+Related:  frontend/data/cities-from-server.js (written from this file),
           backend/app/routers/cities.py, backend/scripts/seed_cities.py
 History:  MEH-1349 (creation — GET /cities empty on fresh DB);
           MEH-1343 (demoted to unseeded-env fallback);
@@ -16,17 +16,15 @@ History:  MEH-1349 (creation — GET /cities empty on fresh DB);
           Refs MEH-4467 (town_key also reads every quote form, a trailing dot
           and English names; town_keys for a neighbourhood of a town).
 
-SYNC DUTY: this list is a byte-for-byte copy of ISRAEL_CITIES in
-frontend/data/cities.js, same order. Enforced by
-frontend/__tests__/IsraelCitiesParity.test.js (MEH-3337), which fails when
-the two differ.
+The site's copy of ISRAEL_CITIES, CITY_ALIASES and _TOWN_OF_PART is generated:
+change a list here, then run `python scripts/shared_constants.py` (MEH-4467).
 """
 
 import re
 
 from app.utils.text_marks import fold_marks, mark_forms
 
-# MEH-1349: keep ordering identical to frontend/data/cities.js for easy diffing.
+# The site's pick list shows them in this order.
 ISRAEL_CITIES = [
     # Major cities
     "ירושלים",

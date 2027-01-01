@@ -13,10 +13,10 @@
 
 import { plainTownKey, townKey } from "@/lib/town-key";
 
-export { plainTownKey as cityKey };
+export { plainTownKey as cityKey, townKey as cityMatchKey };
 
 /** Two names of one town, an old or a short one included («תל אביב» and
- * «תל אביב-יפו»), as town_key does on the server.
+ * «תל אביב-יפו»).
  * @param {string | null | undefined} one @param {string | null | undefined} other */
 export function sameTown(one, other) {
   return townKey(one) === townKey(other);

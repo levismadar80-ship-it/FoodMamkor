@@ -1,10 +1,10 @@
 /**
  * MEH-2884 (dashboard placement audit item 5): ONE card for the week's
  * numbers on the Overview. Replaces the MEH-964 1C ActivityPulse tests — the
- * separate «פעילות אחרונה» card is gone; its WhatsApp nudge lives in the strip.
+ * separate «פעילות אחרונה» card is gone.
  *
- * Kept rulings (Sapir 03/07): the nudge + wa.me CTA appear ONLY when
- * whatsapp_clicks.last_7d > 0 (never .total). No presence rows, no reviews row.
+ * Sapir 01/01/2027: no WhatsApp nudge under the numbers; the clicks are one of
+ * them. No presence rows, no reviews row.
  * Zero activity → ONE empty state, with a «שתפו» button once the business has
  * a public page. One click per file, in the LAST test (see
  * DashboardInsightsFollowersShare.test.jsx — the MEH-2876 hang).
@@ -151,13 +151,11 @@ describe("the week card (MEH-2884 item 5)", () => {
     completeRef.current = true;
   });
 
-  it("WhatsApp clicks this week: the nudge + wa.me CTA sit inside the strip; no second card", async () => {
+  it("WhatsApp clicks this week: the strip alone, no nudge under it and no second card", async () => {
     analyticsRef.current = week(3, 5);
     render(<ProducerDashboardPage />);
     const strip = await screen.findByTestId("overview-kpi-strip");
-    const nudge = screen.getByTestId("week-whatsapp-nudge");
-    expect(nudge.parentElement, "the nudge and the strip share one block").toBe(strip.parentElement);
-    expect(screen.getByTestId("week-whatsapp-cta").getAttribute("href")).toBe("https://wa.me/");
+    expect(screen.queryByTestId("week-whatsapp-nudge")).toBeNull();
     expect(screen.queryByTestId("overview-zero-state")).toBeNull();
     // MEH-2882 (5): the week card leads to the insights tab.
     const all = screen.getByTestId("week-all-insights");
@@ -174,15 +172,7 @@ describe("the week card (MEH-2884 item 5)", () => {
     expect(screen.queryByTestId("week-all-insights")).toBeNull();
   });
 
-  it("views only this week: the strip, no nudge (truthful-new ruling)", async () => {
-    analyticsRef.current = week(0, 4);
-    render(<ProducerDashboardPage />);
-    await screen.findByTestId("overview-kpi-strip");
-    expect(screen.queryByTestId("week-whatsapp-nudge")).toBeNull();
-    expect(screen.queryByTestId("week-whatsapp-cta")).toBeNull();
-  });
-
-  it("lifetime clicks but none this week: the strip with zeros, no nudge (never .total)", async () => {
+  it("lifetime clicks but none this week: the strip with zeros (never .total)", async () => {
     analyticsRef.current = week(0, 0, { totalWa: 7, totalViews: 12 });
     render(<ProducerDashboardPage />);
     await screen.findByTestId("overview-kpi-strip");

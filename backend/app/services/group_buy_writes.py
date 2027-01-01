@@ -41,6 +41,7 @@ from app.utils.clock import utc_now
 from app.utils.money import format_price
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 
 def create_group_buy_for(  # noqa: PLR0913 — the save, its actor, its tasks, its dry run
@@ -85,7 +86,7 @@ def create_group_buy_for(  # noqa: PLR0913 — the save, its actor, its tasks, i
         db.query(GroupBuy)
         .filter(
             GroupBuy.producer_id == producer.id,
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
         )
         .count(),
         "group_buys",

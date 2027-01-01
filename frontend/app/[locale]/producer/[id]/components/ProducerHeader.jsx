@@ -133,6 +133,9 @@ function KosherTag({ producer, supervision, now }) {
 const TITLE_ON_PHOTO =
   "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/70 md:via-black/55 md:via-55% md:to-transparent md:pb-7 md:pt-28";
 
+/** The clock's own line already says until when a preorder can be sent. */
+const showsStatus = (/** @type {any} */ status, /** @type {any} */ clockLine) => Boolean(status) && !(status.branch === "preorder" && clockLine);
+
 /**
  * Main-column header block for the producer detail page.
  *
@@ -495,22 +498,10 @@ export default function ProducerHeader({
           something — vacation, closed, or open until a time. The always-open
           default renders no line, like Wolt / Google Maps. */}
       <div className="mt-3 flex flex-col items-start gap-1.5 empty:hidden" data-testid="producer-header-when">
-      {status && (
-        <p className="text-sm" data-testid="producer-header-status-line">
-          <span
-            className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
-            data-testid={status.testid}
-          >
-            <span
-              className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-              aria-hidden="true"
-            />
-            {/* The two halves wrap whole, so an hour is not left alone on a
-                second row; the dot is clipped at a row's start, as in the
-                facts line above. */}
-            <DotFacts as="span" className="text-balance" facts={statusLabel?.split(" · ") ?? []} />
-          </span>
-        </p>
+      {showsStatus(status, clockLine) && (
+        <FactLine icon={Clock} className={`text-sm ${statusTagTone(status.tone)}`} data-testid="producer-header-status-line">
+          <span data-testid={status.testid}>{statusLabel}</span>
+        </FactLine>
       )}
       {/* MEH-4145: «מזמינים לפחות 3 ימים מראש», in the header and not in the delivery
           section: a business that only hands over by arrangement has no such

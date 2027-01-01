@@ -18,13 +18,12 @@
  */
 
 import { useId, useRef, useState } from "react";
-import { Minus, Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import WasPrice from "@/components/WasPrice";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
-import IconButton from "@/components/ui/IconButton";
+import QuantityStepper from "@/components/public/QuantityStepper";
 import { variantCap } from "@/lib/daily-stock";
 import { ANY_QUANTITY, quantityRule, tooFewLeft } from "@/lib/order-quantity";
 import { MAX_LINES, MAX_QTY_PER_ITEM, unitPriceAgorot } from "@/lib/order-cart";
@@ -165,25 +164,16 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
                 return (
                   <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price} priceId={priceId}>
                     <span className="flex-1">{o.name}</span>
-                    <span role="group" aria-label={o.name} aria-describedby={priceId} className="flex items-center gap-1" data-testid="dish-option-stepper">
-                      <IconButton
-                        className={`${ROUND} text-text`}
-                        label={tCart("remove_one", { name: o.name })}
-                        disabled={n === 0}
-                        onClick={() => setCounts(tapOption(g, counts, { id: o.id, step: -1 }))}
-                      >
-                        <Minus size={16} weight="bold" aria-hidden="true" />
-                      </IconButton>
-                      <span className="w-5 text-center tabular-nums" aria-live="polite">{n}</span>
-                      <IconButton
-                        className={`${ROUND} text-text`}
-                        label={tCart("add_one", { name: o.name })}
-                        disabled={!o.in_stock || full || n >= (g.max_per_option ?? 1)}
-                        onClick={() => setCounts(tapOption(g, counts, { id: o.id, step: 1 }))}
-                      >
-                        <Plus size={16} weight="bold" aria-hidden="true" />
-                      </IconButton>
-                    </span>
+                    <QuantityStepper
+                      value={n}
+                      label={o.name}
+                      describedBy={priceId}
+                      testId="dish-option-stepper"
+                      buttonClassName={`${ROUND} text-text`}
+                      valueClassName="w-5 text-center tabular-nums"
+                      less={{ label: tCart("remove_one", { name: o.name }), disabled: n === 0, onPress: () => setCounts(tapOption(g, counts, { id: o.id, step: -1 })) }}
+                      more={{ label: tCart("add_one", { name: o.name }), disabled: !o.in_stock || full || n >= (g.max_per_option ?? 1), onPress: () => setCounts(tapOption(g, counts, { id: o.id, step: 1 })) }}
+                    />
                   </ChoiceRow>
                 );
               }
@@ -233,15 +223,16 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
         </p>
       ) : (
         <div className="flex items-center gap-3">
-          <span role="group" aria-label={t("qty")} className="flex items-center gap-1 rounded-full border border-border" data-testid="dish-qty">
-            <IconButton className={`${ROUND} text-text`} label={t("qty_less")} disabled={qty <= 1} onClick={() => setQty(qty - 1)}>
-              <Minus size={16} weight="bold" aria-hidden="true" />
-            </IconButton>
-            <span className="w-6 text-center tabular-nums">{qty}</span>
-            <IconButton className={`${ROUND} text-text`} label={t("qty_more")} disabled={qty >= maxQty} onClick={() => setQty(qty + 1)}>
-              <Plus size={16} weight="bold" aria-hidden="true" />
-            </IconButton>
-          </span>
+          <QuantityStepper
+            value={qty}
+            label={t("qty")}
+            testId="dish-qty"
+            className="flex items-center gap-1 rounded-full border border-border"
+            buttonClassName={`${ROUND} text-text`}
+            valueClassName="w-6 text-center tabular-nums"
+            less={{ label: t("qty_less"), disabled: qty <= 1, onPress: () => setQty(qty - 1) }}
+            more={{ label: t("qty_more"), disabled: qty >= maxQty, onPress: () => setQty(qty + 1) }}
+          />
           <Button className="flex-1" onClick={add} data-testid="dish-add">
             {t("add", { price: shekelsText(unit * qty) })}
           </Button>

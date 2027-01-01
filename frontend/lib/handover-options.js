@@ -110,8 +110,16 @@ function deliveryOptions(producer, ctx) {
   const loose = areas.filter((a) => !a.zone_name);
   const outsideZones = loose.length > 0 || zones.size === 0 || producer?.delivery_nationwide;
   if (!outsideZones) return out;
-  // Same city match as DeliveryChecker: the town's own rows, else its whole town's.
-  const mine = townKeys(ctx.city).map((key) => loose.filter((a) => townKey(a.city) === key)).find((rows) => rows.length > 0) ?? [];
+  // Same city match as DeliveryChecker: the town's own rows, else its whole
+  // town's, and none for a town the business left out.
+  /** @type {any[]} */
+  let mine = [];
+  for (const key of townKeys(ctx.city)) {
+    const leftOut = producer?.delivery_excluded_cities || []; // guard-ok: the date comes from the matching row
+    if (leftOut.some((/** @type {string} */ c) => townKey(c) === key)) return out;
+    mine = loose.filter((a) => townKey(a.city) === key);
+    if (mine.length > 0) break;
+  }
   if (mine.length > 0) {
     out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: mine[0].city, placeKind: "city", ...nextForRows(producer, mine, ctx) });
   } else if (sameDays(loose)) {

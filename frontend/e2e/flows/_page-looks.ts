@@ -25,6 +25,7 @@ import { LOOKS, opens, sweepPages } from "../sweep-pages";
 import { axeScan } from "../_axe-scan.mjs";
 import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { entityCardChecks } from "../_entity-card-check.mjs";
 import { headingSpaceChecks, repeatedCardChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
 import { blockCounts, repeats, textStill } from "./_repeated-copy";
@@ -60,6 +61,8 @@ export type Looks = {
   loneButtons: string[];
   /** The page's own colour between two full-width bands of one colour (Sapir 29/12, the home page). */
   "empty-strip": string[];
+  /** The head of a page about one thing, against its one shape (Sapir 31/12). */
+  "entity-card": string[];
 };
 
 /** The new width is laid out and painted. */
@@ -121,6 +124,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
   const spaces = (await headingSpaceChecks(page)).out.map((f) => f.detail);
   const cards = (await repeatedCardChecks(page)).out.map((f) => f.detail);
   const strips = (await emptyStripChecks(page)).out.map((f) => f.detail);
+  const card = (await entityCardChecks(page)).out.map((f) => f.detail);
   const uneven = (await page.evaluate(unevenFields)).uneven;
   const { alone } = await page.evaluate(iconAlone);
   const loneButtons = (await loneButtonPlaceChecks(page)).out.map((f) => `${f.checkName}: ${f.detail}`);
@@ -131,6 +135,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
   await textStill(page);
   const saidWide = repeats(await blockCounts(page));
   const cardsWide = (await repeatedCardChecks(page)).out.map((f) => f.detail);
+  const cardWide = (await entityCardChecks(page)).out.map((f) => f.detail);
   const unevenWide = (await page.evaluate(unevenFields)).uneven;
   await dark(page, true);
   const desk = await darkContrast(page);
@@ -149,6 +154,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
     "icon-alone": alone,
     loneButtons,
     "empty-strip": strips,
+    "entity-card": [...card, ...cardWide.map((s) => `${COMPUTER.width}px: ${s}`)],
     "uneven-fields": [...uneven, ...unevenWide.map((s) => `${COMPUTER.width}px: ${s}`)],
   };
 }

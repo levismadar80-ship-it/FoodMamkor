@@ -22,7 +22,10 @@ from typing import Any, Callable
 
 from sqlalchemy.orm import Session
 
-from app.constants import PLACE_FEATURES
+from app.constants import (
+    GROUP_BUY_LIVE_STATUSES,
+    PLACE_FEATURES,
+)
 from app.data.cities import town_key
 from app.limits import enforce_cap
 from fastapi import BackgroundTasks
@@ -51,7 +54,7 @@ from app.services.city_centroid import city_centroid
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_hours import _HOURS_MAX, _LOCATIONS_URL
 from app.services.mcp_owner_hours import _own_place, _owner_places, _place_hours
-from app.services.mcp_owner_order_settings import _WEEKDAYS
+from app.utils.weekdays import DAY_KEYS
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
@@ -73,7 +76,7 @@ _FIELDS = {"kind", "city", "opening_hours", *_CLEARABLE}
 
 
 def _day_en(day: Any) -> str | None:
-    return _WEEKDAYS[DELIVERY_DAYS.index(day)] if day in DELIVERY_DAYS else None
+    return DAY_KEYS[DELIVERY_DAYS.index(day)] if day in DELIVERY_DAYS else None
 
 
 def _shows_street(loc: Any) -> bool:
@@ -133,9 +136,9 @@ def _pinned_state(loc: Any) -> list[Any]:
 
 
 def _day_he(day: Any) -> str:
-    if day not in _WEEKDAYS:
+    if day not in DAY_KEYS:
         raise ToolInputError("days are weekdays in English, such as sunday")
-    return DELIVERY_DAYS[_WEEKDAYS.index(day)]
+    return DELIVERY_DAYS[DAY_KEYS.index(day)]
 
 
 def _patch(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
@@ -478,7 +481,7 @@ def _goes_with(db: Session, loc: Any) -> dict[str, int]:
         "group_buys": db.query(GroupBuy)
         .filter(
             GroupBuy.pickup_location_id == loc.id,
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
         )
         .count(),
     }
@@ -558,7 +561,7 @@ def tool_delete_location(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 # ------------------------------------------------------ tool list
 
-_DAY = {"type": "string", "enum": list(_WEEKDAYS)}
+_DAY = {"type": "string", "enum": list(DAY_KEYS)}
 
 PLACE_TOOLS: list[dict[str, Any]] = [
     {

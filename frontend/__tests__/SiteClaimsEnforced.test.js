@@ -66,7 +66,7 @@ export const OUTSIDE_SCOPE = {
     "hub_alert_hint", "empty_pages", "account_deleted", "order_status",
     "order_again", "product_price", "product_price_filter", "my_orders", "prepay", "order_repeat",
     "hub_faq", "time_of_day", "oauth_authorize", "dish_choice", "cart",
-    "choice_disclosure", "punch_card", "list_view",
+    "choice_disclosure", "punch_card", "list_view", "ticket",
   ],
   "the public business page: its badge lines and notices do make claims, and are not covered yet": [
     "producer",
@@ -91,7 +91,7 @@ function claimKeys(messages) {
 const valueAt = (key) => key.split(".").reduce((o, k) => o?.[k], he);
 const sha12 = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 12);
 
-const UNBACKED_MAX = 1427;
+const UNBACKED_MAX = 1426;
 
 function readUnbacked() {
   const file = path.join(__dirname, "site-claims", "unbacked.txt");

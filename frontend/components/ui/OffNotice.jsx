@@ -2,9 +2,9 @@
 /**
  * Module:   OffNotice
  * Purpose:  The one line that says an event, a workshop or a group buy is
- *           cancelled or already over, under the page's title. The page stays
- *           up for old links, so it also carries the way on: `next` (what the
- *           owner has instead) or a link to the owner's page.
+ *           cancelled or already over, before the facts of its card (TicketNotices). The page stays
+ *           up for old links, so it also carries the way on: a link to
+ *           what the owner has instead, or to the owner's page.
  * Does NOT: report a failed or a successful action (InlineMessage does), or
  *           decide what counts as over: that is the caller's.
  * Related:  app/[locale]/events/[id]/EventDetailClient.jsx ·
@@ -15,27 +15,24 @@
 import { Link } from "@/i18n/navigation";
 
 /**
- * @param {{ children: import("react").ReactNode, href?: string | null, linkLabel?: string, next?: import("react").ReactNode, "data-testid"?: string }} props
- *   next   a row of its own under the line, edge to edge
- *   href   shown only when there is no `next`
+ * @param {{ children: import("react").ReactNode, href?: string | null, linkLabel?: string, "data-testid"?: string }} props
  */
-export default function OffNotice({ children, href = null, linkLabel, next = null, "data-testid": testId }) {
+export default function OffNotice({ children, href = null, linkLabel, "data-testid": testId }) {
+  const linked = Boolean(href && linkLabel);
   return (
     // bg-border: the darkest quiet surface we have, so the box does not read
     // as one more white or cream card.
-    <div className="mt-5 rounded-md bg-border overflow-hidden text-start text-text" data-testid={testId}>
-      <p className={`px-4 pt-3 font-medium ${next || (href && linkLabel) ? "" : "pb-3"}`}>{children}</p>
-      {next ? (
-        <div className="mt-3 bg-surface">{next}</div>
-      ) : href && linkLabel ? (
+    <div className="rounded-md bg-border px-4 text-start text-text" data-testid={testId}>
+      <p className={`pt-3 font-medium ${linked ? "" : "pb-3"}`}>{children}</p>
+      {linked && (
         <Link
           href={href}
           data-testid="off-notice-link"
-          className="mx-4 mb-1 inline-flex items-center min-h-touch font-semibold text-primary-dark text-link rounded focus-ring"
+          className="mb-1 py-2 inline-flex items-center min-h-touch font-semibold text-primary-dark text-link rounded focus-ring"
         >
           {linkLabel}
         </Link>
-      ) : null}
+      )}
     </div>
   );
 }

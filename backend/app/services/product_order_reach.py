@@ -17,13 +17,13 @@ History:  MEH-4467 (creation, 27/12/2026)
 
 from collections.abc import Iterable
 from datetime import datetime
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.models.utc_datetime import as_utc
-from app.services.product_order_facts import _ends
+from app.services.product_order_handover import agreed_end
 from app.services.product_order_outbox import KINDS, UNREACHABLE
 
 # Why a message was dropped and never went out. A test order, another
@@ -54,7 +54,7 @@ def buyers_not_reached(
     status_of = {
         order.id: str(order.status)
         for order in orders
-        if str(order.status) in _NEWS and as_utc(cast(datetime, _ends(order))) > now
+        if str(order.status) in _NEWS and as_utc(agreed_end(order)) > now
     }
     if not status_of:
         return set()

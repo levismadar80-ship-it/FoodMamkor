@@ -78,6 +78,7 @@ from app.services.product_order_create import (
     create_order,
 )
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -149,9 +150,7 @@ def _order_out(
     each `view` from buyer_views (MEH-4126)."""
     if view is None:
         view = buyer_view(db, order)
-    total = view["final_total_agorot"]
-    if total is None:
-        total = view["estimated_total_agorot"]
+    total, fee = to_pay_agorot(order), int(order.delivery_fee_agorot or 0)
     proposal = view.get("proposal")
     return {
         "id": str(order.id),
@@ -201,12 +200,17 @@ def _order_out(
         else {
             "slot_start": _iso_time(proposal["slot_start"]),
             "slot_end": _iso_time(proposal["slot_end"]),
-            "total": _shekels(proposal["total_agorot"]),
-            "total_agorot": proposal["total_agorot"],
+            **_offered_total(proposal["total_agorot"], fee),
             "note": proposal["note"],
         },
         "orders_url": site_url(_MY_ORDERS),
     }
+
+
+def _offered_total(goods: int | None, fee: int) -> dict[str, Any]:
+    """The change's new sum with the delivery, as her order page adds it up."""
+    total = None if goods is None else int(goods) + fee
+    return {"total": _shekels(total), "total_agorot": total}
 
 
 def _her_order_id(arguments: dict[str, Any]) -> uuid.UUID:

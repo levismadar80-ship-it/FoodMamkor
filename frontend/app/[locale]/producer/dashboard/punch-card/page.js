@@ -5,7 +5,7 @@
  * Module:   producer/dashboard/punch-card/page
  * Purpose:  «כרטיסייה ללקוחות» — the owner switches the card on, says after
  *           how many orders and what the gift is, and sees the card as her
- *           customers do. Reached from «כלים» › «להציע ללקוחות».
+ *           customers do. Reached from «כלים» › «מבצעים והטבות».
  * Touches:  GET / PUT /producers/me/punch-card; GET /producers/me/order-settings
  *           (only to say when customers cannot order yet).
  * Does NOT: hold the rules (the server refuses a raise while the card is on)

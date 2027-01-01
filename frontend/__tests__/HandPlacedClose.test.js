@@ -20,22 +20,23 @@ const OWN_X = /<X[\s/>]/;
 // dark ground, and the product window, which opens with the product's photo.
 const NO_TITLE = ["components/Lightbox.jsx", "components/VideoChip.jsx", "components/public/ProductSheet.jsx"];
 
+// Their X is not the top of a window, or the top holds more than a title. The
+// line says which, and the same X (20, thin, 44px to the finger) is drawn by hand.
+const REASONED = {
+  "app/[locale]/map/components/MapPickedCardPanel.jsx": "a business card on the map, with its save button beside the X",
+  "app/[locale]/map/components/VisitRouteDialog.jsx": "the window uses WindowHead; this X takes a stop off the list",
+  "components/ChatWidget.jsx": "the chat's top: the seed mark, the name and the X",
+  "components/ExperienceSessionsField.jsx": "the X takes a date off the form",
+  "components/FilterSheet.jsx": "a side panel on a computer, where it has no X at all",
+  "components/HeaderSearchSheet.jsx": "the top is the search field itself",
+  "components/MiniMap.jsx": "a full-screen map, its X is one of the map's buttons",
+  "components/ProductsSection.jsx": "the X closes a product form inside the page",
+  "components/owner-assistant/OwnerAssistantPanel.jsx": "the chat's top: the name, a new chat and the X",
+};
+
 // Each moves to WindowHead once Sapir has seen how it will look.
-const STILL_OWN = [
-  "app/[locale]/admin/AdminLayoutClient.jsx",
-  "app/[locale]/map/components/MapPickedCardPanel.jsx",
-  "app/[locale]/map/components/VisitRouteDialog.jsx",
-  "components/CategoryDirectoryDialog.jsx",
-  "components/ChatWidget.jsx",
-  "components/ExperienceSessionsField.jsx",
-  "components/FilterSheet.jsx",
-  "components/HeaderSearchSheet.jsx",
-  "components/KashrutBadgeStrip.jsx",
-  "components/LoginPromptModal.jsx",
-  "components/MiniMap.jsx",
-  "components/ProductsSection.jsx",
-  "components/owner-assistant/OwnerAssistantPanel.jsx",
-];
+/** @type {string[]} */
+const STILL_OWN = [];
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -61,6 +62,6 @@ describe("the X of a window comes from ui/WindowHead", () => {
   });
 
   it("no new window places its own X, and a file that moved leaves the list", () => {
-    expect(found).toEqual(STILL_OWN);
+    expect(found).toEqual([...STILL_OWN, ...Object.keys(REASONED)].sort());
   });
 });

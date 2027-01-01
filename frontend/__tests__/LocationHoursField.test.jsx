@@ -98,7 +98,7 @@ describe("LocationHoursField — prefill (MEH-2805 AC 3)", () => {
   });
 
   it.each([
-    ["a day the parser skips", "Sun-Thu 09:00-18:00, Fri 9:00-14:00", 5],
+    ["a day the parser skips", "Sun-Thu 09:00-18:00, Fri by phone", 5],
     ["a span across Saturday", "Thu-Sun 09:00-18:00", 0],
   ])("%s looks closed below, so the stored text is shown", (_, value, closedDay) => {
     const { onChange } = renderField(value);

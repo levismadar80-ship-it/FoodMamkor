@@ -31,9 +31,10 @@ from app.schemas.product_order_offer import ZONE_NAME_MAX, Fulfilment, OrderWind
 from app.services.delivery_zones import zone_days_after
 from app.services.holiday_hours import _weekday_ranges, question_for
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.mcp_owner_order_settings import _ORDERS_URL, _WEEKDAYS
+from app.services.mcp_owner_order_settings import _ORDERS_URL
 from app.services.mcp_owner_order_settings import _ensure_orders, _windows
 from app.services.mcp_owner_page import _EDIT_URL, holiday_days
+from app.utils.weekdays import DAY_KEYS
 
 # One line per few names, so no import block repeats another owner module's.
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
@@ -65,10 +66,10 @@ def _window_in(raw: Any) -> dict[str, Any]:
         raise ToolInputError(
             "each time takes day, start, end, fulfilment, location_id, zone_name"
         )
-    if raw.get("day") not in _WEEKDAYS:
+    if raw.get("day") not in DAY_KEYS:
         raise ToolInputError("day must be a weekday in English, such as sunday")
     return {
-        "weekday": _WEEKDAYS.index(raw["day"]),
+        "weekday": DAY_KEYS.index(raw["day"]),
         "start_time": raw.get("start"),
         "end_time": raw.get("end"),
         "fulfilment": raw.get("fulfilment"),
@@ -82,7 +83,7 @@ def _week_after(body: OrderWindowsIn) -> list[dict[str, Any]]:
     rows = sorted(body.windows, key=lambda w: (w.weekday, w.start_time))
     return [
         {
-            "day": _WEEKDAYS[w.weekday],
+            "day": DAY_KEYS[w.weekday],
             "start": w.start_time.strftime("%H:%M"),
             "end": w.end_time.strftime("%H:%M"),
             "fulfilment": w.fulfilment,
@@ -170,7 +171,7 @@ def _week_effect(ctx: Any, now: list[Any], after: list[Any]) -> str | None:
             f"«{names.get(place, place)}» will have only the times set for it, "
             "not the shared ones."
         )
-    zone_times = [(r["zone_name"], _WEEKDAYS.index(r["day"])) for r in after]
+    zone_times = [(r["zone_name"], DAY_KEYS.index(r["day"])) for r in after]
     for zone, days in zone_days_after(db, producer, zone_times).items():
         notes.append(
             f"Her page will show these delivery days for «{zone}»: {', '.join(days)}."
@@ -268,7 +269,7 @@ SCHEDULE_TOOLS: list[dict[str, Any]] = [
                     "items": {
                         "type": "object",
                         "properties": {
-                            "day": {"type": "string", "enum": list(_WEEKDAYS)},
+                            "day": {"type": "string", "enum": list(DAY_KEYS)},
                             "start": _CLOCK,
                             "end": _CLOCK,
                             "fulfilment": {

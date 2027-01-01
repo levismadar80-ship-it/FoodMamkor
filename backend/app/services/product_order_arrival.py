@@ -32,7 +32,10 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models import InboundMessage
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    ProductOrder,
+)
 from app.services import whatsapp
 from app.services.buyer_language import buyer_words
 from app.utils.clock import utc_now
@@ -44,7 +47,7 @@ PAYLOAD_PREFIX = "arrive:"
 CANT_PREFIX = "cant:"
 _PREFIXES = {PAYLOAD_PREFIX: "arrive", CANT_PREFIX: "cant"}
 # An order the buyer can still come for: taken on, not yet handed or closed.
-_OPEN = ("confirmed", "ready")
+_OPEN = PRODUCT_ORDER_ACCEPTED_STATUSES
 
 
 def payload_for(order: ProductOrder) -> str:

@@ -7,9 +7,8 @@ import { ISRAEL_CITIES } from "@/data/cities";
 /**
  * MEH-3337 — ISRAEL_CITIES matches the backend copy, mechanically.
  *
- * `frontend/data/cities.js` and `backend/app/data/cities.py` both carry the
- * list, and both promise "byte-for-byte … same order". Until this test that
- * promise was prose only (Smell #2 in workflow.md). Same shape as
+ * The site's copy is written from `backend/app/data/cities.py` by
+ * scripts/shared_constants.py; this test checks what it wrote. Same shape as
  * CityAliasParity.test.js (MEH-2797): read the PYTHON source, compare both
  * directions and the order.
  *
@@ -44,7 +43,7 @@ describe("ISRAEL_CITIES parity with the backend", () => {
   it("every backend city is on the frontend", () => {
     const front = new Set(ISRAEL_CITIES);
     const missing = backendCities().filter((c) => !front.has(c));
-    expect(missing, "add these to frontend/data/cities.js").toEqual([]);
+    expect(missing, "run python scripts/shared_constants.py").toEqual([]);
   });
 
   it("no frontend-only city", () => {

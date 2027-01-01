@@ -128,3 +128,4 @@ product_order_items	anonymize:the buyer's note on a dish, together with its orde
 producer_customer_notes	purge:with the last order at that business that carries the phone (guest orders 730d after closed_at), and with the account	backend/app/services/retention_purge.py
 marketing_whatsapp_days	purge:2d after day; deleted with an account of that phone	backend/app/services/marketing_whatsapp.py
 waiting_alerts	purge:4d after created_at; deleted when sent	backend/app/services/alert_waiting.py
+prep_done_marks	purge:the business's marks of past days go when it marks a line on a later day, and all with the business (ON DELETE CASCADE); counts only, no personal data	backend/app/services/prep_done.py

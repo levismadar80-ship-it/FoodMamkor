@@ -62,6 +62,7 @@ from app.services.registrations import lock_item
 from app.services.signup_race import canonical_email
 from app.services.user_deletion import release_reserved_bags
 from app.utils.clock import utc_now
+from app.constants import SIGNUP_ACTIVE_STATUSES
 
 BUSINESS_SUBJECT_ONE = "{business}: הזמנה של {customer} בוטלה"
 BUSINESS_SUBJECT_MANY = "{business}: הזמנות של {customer} בוטלו"
@@ -116,7 +117,7 @@ def _signups(db: Session, user: User, *, lock: bool = False) -> list[Registratio
         return []
     query = db.query(Registration).filter(
         func.lower(Registration.email) == email,
-        Registration.status.in_(("registered", "waitlisted")),
+        Registration.status.in_(SIGNUP_ACTIVE_STATUSES),
     )
     query = query.order_by(Registration.id)
     if lock:

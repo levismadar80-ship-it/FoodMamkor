@@ -1074,7 +1074,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.asking_for_reviews.body.s0.i0": {
-    sha: "ae49130cd701",
+    sha: "40e687081564",
     claims: [
       {
         says: "the card and its button carry the names the guide quotes",
@@ -1084,7 +1084,23 @@ export const GUIDE_CLAIMS = {
           return quoted.includes(`«${card.title}»`) && quoted.includes(`«${card.cta}»`);
         },
       },
-      { says: "the card is on the tools tab", check: "vitest:__tests__/RequestReviewCard.test.jsx::approved business → the card is on the tools tab" },
+      { says: "«ביקורות» is a row of the tools tab", check: "vitest:__tests__/ToolsGroups.test.jsx::«להביא לקוחות» holds reviews, the share tile and recipes (many)" },
+      { says: "the card is on the reviews page", check: "vitest:__tests__/DashboardReviewsRequestCard.test.jsx::approved, 0 reviews: the card sits above the empty state" },
+    ],
+  },
+  "orders_guide.setup_5_body": {
+    sha: "33d51a2f1d1c",
+    claims: [
+      { says: "the button carries the name the guide quotes", check: () => he.orders_guide.setup_5_body.includes(`«${he.dashboard.producer.orders.preview_link}»`) },
+      { says: "the form asks for no WhatsApp code", check: "vitest:__tests__/OrderMenuPreview.test.jsx::sends no WhatsApp code, even with a valid phone" },
+      { says: "a practice order from there is kept nowhere and sends nothing", check: "pytest:tests/test_meh4882_practice_order.py::test_the_whole_walk_leaves_no_row_in_any_table" },
+    ],
+  },
+  "guides.delivery_days.body.s16": {
+    sha: "d0b9091b10e5",
+    claims: [
+      { says: "the link is under «הגדרות» of the orders tab", check: "vitest:__tests__/OrdersPageTabs.test.jsx::«צפייה בטופס ההזמנה» and «איך זה עובד?» open the settings tab" },
+      { says: "nothing is sent from the preview", check: "vitest:__tests__/OrderMenuPreview.test.jsx::a submit of the form (Enter in a field) posts no order" },
     ],
   },
   // moved here for room: the tool list and the shared favorites list

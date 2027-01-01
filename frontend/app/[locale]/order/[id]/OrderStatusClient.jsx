@@ -98,7 +98,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Notice from "@/components/ui/Notice";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
-import { ORDER_TAKEN_STATUSES } from "@/lib/server-lists";
+import { ORDER_ACCEPTED_STATUSES, ORDER_TAKEN_STATUSES } from "@/lib/server-lists";
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
  *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only.
@@ -538,7 +538,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       {(view.when || (view.code && order.fulfilment !== "shipping")) && (
         <Card className="space-y-3" data-testid="order-handover">
           {/* First: the time under it is the one she said she can't make. */}
-          {order.cant_come && order.fulfilment === "pickup" && ["confirmed", "ready"].includes(order.status) && (
+          {order.cant_come && order.fulfilment === "pickup" && ORDER_ACCEPTED_STATUSES.includes(order.status) && (
             <p className="font-semibold text-text" data-testid="order-cant-come">{t("cant_come")}</p>
           )}
           {view.when && (

@@ -30,7 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
-import { Eye, MagnifyingGlass, ChatCircle, Phone, HeartStraight, Star } from "@phosphor-icons/react";
+import { Eye, MagnifyingGlass, Phone, HeartStraight, Star, WhatsappLogo } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
@@ -64,6 +64,7 @@ import { formatDate } from "@/lib/format-date";
 import { INSIGHTS_PERIODS } from "@/lib/server-lists";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -280,7 +281,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <WindowedMetricCard
           label={t("windowed.whatsapp_clicks")}
           corner={METRIC_CORNERS[2]}
-          icon={ChatCircle}
+          icon={WhatsappLogo}
           windows={whatsapp_clicks}
           previous={previous["whatsapp_clicks"]}
           period={period}
@@ -300,7 +301,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
 
       {/* MEH-4614: next steps worked out from the numbers above; hidden when none applies. */}
-      <SuggestionsCard analytics={analytics} onShare={shareUrl ? shareFollowersPage : null} />
+      <SuggestionsCard analytics={analytics} producer={profile} onShare={shareUrl ? shareFollowersPage : null} />
 
       {/* MEH-4609: where the visits came from, for the same period (30 days
           under «הכל»: raw views are kept 90 days). Under the numbers, above
@@ -732,19 +733,13 @@ function TopCitiesBarChart({ data }) {
   return (
     <ul className="space-y-2">
       {data.map((row) => {
-        const pct = (row.count / maxV) * 100;
         return (
           <li key={row.city} className="text-sm">
             <div className="flex items-center justify-between mb-1">
               <span className="text-text"><CityName city={row.city} /></span>
               <span className="text-fg-muted">{row.count}</span>
             </div>
-            <div data-testid="city-bar" className="h-2 bg-green-50 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <ProgressBar testId="city-bar" share={row.count / maxV} />
           </li>
         );
       })}

@@ -154,6 +154,7 @@ describe("OwnerAttentionCard page checks (MEH-4467)", () => {
       ...none,
       page_checks: [price, delivery, { ...delivery, kind: "delivery_off", key: "c" }, { ...delivery, kind: "pickup", key: "d" }],
     });
+    fireEvent.click(screen.getByTestId("owner-attention-more"));
     const hrefs = ["price", "delivery_on", "delivery_off", "pickup"].map((k) => within(checkRow(k)).getByRole("link").getAttribute("href"));
     expect(hrefs).toEqual(["pricing", "delivery", "delivery", "locations"].map((a) => `/producer/dashboard/edit#${a}`));
   });

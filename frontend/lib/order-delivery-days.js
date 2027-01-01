@@ -18,9 +18,6 @@ import { cutoffMoment, cutoffOfRow, cutoffPassed } from "./next-delivery";
 import { israelWeekday } from "./product-weekdays";
 import { findByTown } from "./town-key";
 
-/** The form a city is compared in, the same as the server's (lib/town-key.js). */
-export { townKey as cityMatchKey } from "./town-key";
-
 /**
  * The buyer's city as the delivery rules see it.
  * @param {any[] | null | undefined} areas  producer.delivery_areas

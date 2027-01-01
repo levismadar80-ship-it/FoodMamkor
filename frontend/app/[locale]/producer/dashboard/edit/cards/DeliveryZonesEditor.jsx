@@ -317,7 +317,7 @@ function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
 }
 
 /**
- * @param {{ legend: string, items: string[], nameOf: (item: string) => string, checked: string[], disabled?: boolean, onToggle: (v: string) => void, testid: string }} props
+ * @param {{ legend: string, items: readonly string[], nameOf: (item: string) => string, checked: string[], disabled?: boolean, onToggle: (v: string) => void, testid: string }} props
  */
 function CheckGroup({ legend, items, nameOf, checked, disabled = false, onToggle, testid }) {
   return (

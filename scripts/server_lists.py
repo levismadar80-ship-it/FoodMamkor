@@ -58,7 +58,7 @@ def lists() -> dict[str, tuple[str, list[str]]]:
     """{export name: (what it is, values in the owner's order)}."""
     from app import allergens, constants, diet_tags, listing_filters
     from app.models import ai_visibility as ai_visibility_model
-    from app.models import engagement
+    from app.models import engagement, rescue
     from app.models import product_orders as orders
     from app.routers import admin_outreach, reports
     from app.schemas import (
@@ -76,6 +76,7 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         site,
     )
     from app.schemas import producer as producer_schema
+    from app.utils import weekdays
     from app.services import (
         admin_dashboard,
         agent_gaps,
@@ -107,6 +108,14 @@ def lists() -> dict[str, tuple[str, list[str]]]:
             "nothing more will happen to the order",
             orders.PRODUCT_ORDER_CLOSED_STATUSES,
         ),
+        "ORDER_ACCEPTED_STATUSES": (
+            "the business said yes and the order was not handed over yet",
+            orders.PRODUCT_ORDER_ACCEPTED_STATUSES,
+        ),
+        "ORDER_CALLED_OFF_STATUSES": (
+            "refused, cancelled or lapsed: nothing was sold",
+            orders.PRODUCT_ORDER_CALLED_OFF_STATUSES,
+        ),
         "ORDER_TAKEN_STATUSES": (
             "the business took the order",
             orders.PRODUCT_ORDER_TAKEN_STATUSES,
@@ -131,6 +140,18 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         "GROUP_BUY_STATUSES": (
             "every status of a group buy",
             get_args(group_buys_requests.GroupBuyStatus),
+        ),
+        "GROUP_BUY_LIVE_STATUSES": (
+            "a group buy that still runs",
+            constants.GROUP_BUY_LIVE_STATUSES,
+        ),
+        "GROUP_BUY_ENDED_STATUSES": (
+            "a group buy that is over",
+            constants.GROUP_BUY_ENDED_STATUSES,
+        ),
+        "GROUP_BUY_REACHED_STATUSES": (
+            "a group buy that reached its goal",
+            constants.GROUP_BUY_REACHED_STATUSES,
         ),
         "PRODUCER_STATUSES": (
             "every status of a business",
@@ -273,6 +294,14 @@ def lists() -> dict[str, tuple[str, list[str]]]:
             "where a live sign-up to a workshop or event stands",
             get_args(experiences.SignupStatus),
         ),
+        "SIGNUP_ACTIVE_STATUSES": (
+            "a sign-up that holds a place or waits for one",
+            constants.SIGNUP_ACTIVE_STATUSES,
+        ),
+        "RESCUE_ORDER_HELD_STATUSES": (
+            "a bag that is the buyer's: kept for them, or already collected",
+            rescue.RESCUE_ORDER_HELD_STATUSES,
+        ),
         "RUNS_OUT_CHOICES": (
             "what to do when a product runs out",
             get_args(product_order_buy.RunsOutChoice),
@@ -301,6 +330,14 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         "CUSTOMER_QUESTION_KEYS": (
             "what customers ask that a page can answer",
             list(customer_questions._ANSWERED),
+        ),
+        "WEEKDAYS": (
+            "the days as order_window and the opening hours are keyed, Sunday first",
+            weekdays.DAY_KEYS,
+        ),
+        "DELIVERY_DAYS": (
+            "the days as a delivery row stores them, Sunday first",
+            schemas.DELIVERY_DAYS,
         ),
         "OUTREACH_OPEN_STATUSES": (
             "a lead still worth matching",

@@ -8,7 +8,8 @@ Purpose:  Writes frontend/lib/server-constants.json,
           the backend modules that own them. The frontend imports the JSON
           instead of keeping its own copy, so a cap changed on the server
           reaches the form with no second edit.
-Touches:  the three files above (writes them).
+          scripts/server_places.py does the same for the towns.
+Touches:  the files above and those server_places names (writes them).
 Does NOT: hold any value of its own — each entry names its owner below.
 Related:  tests/test_shared_constants.py (fails when the JSON is stale) ·
           scripts/site_route_names.py (the same pattern, the other direction).
@@ -41,6 +42,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import server_lists  # noqa: E402
+import server_places  # noqa: E402
 
 OUT = ROOT / "frontend/lib/server-constants.json"
 # What only a form or an opened window reads: no public list loads it.
@@ -115,6 +117,7 @@ def build() -> dict[str, object]:
     from app.schemas import product_orders as order_settings
     from app.schemas import rescue_schedule, schemas
     from app.services import (
+        offer_search,
         listing_extra_filters,
         cart_reminder,
         category_slug,
@@ -286,6 +289,7 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        "order_max_line_options": product_order_buy.MAX_LINE_OPTIONS,
         # MEH-4518: a line the owner adds that is not on her menu.
         "order_free_name_max": product_order_owner_add.FREE_NAME_MAX,
         "order_free_price_max_agorot": product_order_owner_add.MAX_MIN_ORDER_AGOROT,
@@ -350,7 +354,6 @@ def build() -> dict[str, object]:
         "max_producer_categories": schemas.MAX_PRODUCER_CATEGORIES,
         "delivery_min_business_days": delivery_time.MIN_BUSINESS_DAYS,
         "delivery_max_business_days": delivery_time.MAX_BUSINESS_DAYS,
-        "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
         "location_ways": list(partner_stores.LOCATION_WAYS),  # MEH-4467
@@ -435,6 +438,11 @@ def build() -> dict[str, object]:
         "phone_min_national_digits": phone._MIN_NATIONAL_LEN,
         "search_stem_min_letters": hebrew_search._MIN_LEN,
         "search_max_variants": hebrew_search.MAX_VARIANTS,
+        "search_irregular_forms": hebrew_search._IRREGULAR_FORMS,
+        # A set has no order of its own: sorted, so the file is the same each run.
+        "offer_kind_words": {
+            kind: sorted(words) for kind, words in offer_search.KIND_WORDS.items()
+        },
         "product_price_min": int(limits.PRODUCT_PRICE_MIN),
         "product_price_max": int(limits.PRODUCT_PRICE_MAX),
         # {"<Schema>": {"<field>": {"min": n, "max": n}}}: the bounds of a request
@@ -686,6 +694,11 @@ def verify_hash() -> int:
             f"{OUT_LISTS.relative_to(ROOT)} was edited by hand — change the backend list and run: python scripts/shared_constants.py"
         )
         return 1
+    for path in server_places.edited_by_hand():
+        print(
+            f"{path.relative_to(ROOT)} was edited by hand — change the backend list and run: python scripts/shared_constants.py"
+        )
+        return 1
     print("server-constants: digest OK")
     return 0
 
@@ -700,7 +713,7 @@ def render() -> dict[Path, str]:
         + "\n"
         for out, body in _files().items()
     }
-    return {**texts, OUT_LISTS: server_lists.render()}
+    return {**texts, OUT_LISTS: server_lists.render(), **server_places.render()}
 
 
 def main(argv: list[str]) -> int:

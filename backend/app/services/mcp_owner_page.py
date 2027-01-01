@@ -32,9 +32,9 @@ from app.services.holiday_hours import HOLIDAY_NAMES, question_for
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.utils.clock import ISRAEL_TZ, israel_iso
+from app.utils.weekdays import DAY_KEYS
 
 PRODUCTS_MAX = 50
-_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _EDIT_URL = "producer/dashboard/edit"
 
 
@@ -58,7 +58,7 @@ def _day_ranges(value: Any) -> list[dict[str, str]]:
 def _order_window(raw: Any) -> dict[str, list[dict[str, str]]] | None:
     if not isinstance(raw, dict):
         return None
-    return {day: _day_ranges(raw[day]) for day in _DAYS if day in raw}
+    return {day: _day_ranges(raw[day]) for day in DAY_KEYS if day in raw}
 
 
 def holiday_days(asked: dict[str, Any] | None) -> list[dict[str, str]]:

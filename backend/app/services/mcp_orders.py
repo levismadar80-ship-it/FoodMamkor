@@ -46,6 +46,7 @@ from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_quote import quote_order
 from app.utils.clock import ISRAEL_TZ, israel_iso, utc_now
+from app.utils.weekdays import DAY_KEYS
 from app.utils.weekdays import days_of
 
 # A week of slots is what the order sheet offers at a glance; the agent asks
@@ -228,22 +229,11 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-_DAY_NAMES = (
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-)
-
-
 def _day_names(mask: Any) -> list[str] | None:
     """The days a product is made, by name; None = every day."""
     if mask is None:
         return None
-    return [_DAY_NAMES[d] for d in days_of(int(mask))]
+    return [DAY_KEYS[d] for d in days_of(int(mask))]
 
 
 def _menu_group(group: dict[str, Any]) -> dict[str, Any]:

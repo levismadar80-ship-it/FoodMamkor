@@ -14,9 +14,11 @@ import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 import { loneButtonPlaceChecks } from "./_lone-button-check.mjs";
 import { emptyStripChecks } from "./_empty-strip-check.mjs";
 import { lineChecks } from "./_line-checks.mjs";
+import { imageChecks } from "./_image-checks.mjs";
+import { entityCardChecks } from "./_entity-card-check.mjs";
 import { noticeStackChecks } from "./_notice-stack-check.mjs";
 
-export { looseBetweenCardsChecks, noticeStackChecks };
+export { imageChecks, looseBetweenCardsChecks, noticeStackChecks };
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
  * below reports it, and waitForLoadedState() waits for it to go. */
@@ -394,23 +396,6 @@ export async function runLayoutChecks(page, viewportName) {
 
     return { docW, W, H, viewport: vp, out };
   }, { vp: viewportName, loadingSource: LOADING_SOURCE });
-}
-
-/**
- * Images that were asked for and did not load, and images with no alt.
- * @param {import("@playwright/test").Page} page
- */
-export async function imageChecks(page) {
-  return page.evaluate(() => {
-    const broken = [];
-    const noAlt = [];
-    document.querySelectorAll("img").forEach((img) => {
-      const src = (img.currentSrc || img.getAttribute("src") || "").slice(0, 80);
-      if (img.complete && img.naturalWidth === 0 && src) broken.push(src);
-      if (!img.hasAttribute("alt")) noAlt.push(src || "(no src)");
-    });
-    return { broken, noAlt };
-  });
 }
 
 /**
@@ -1488,13 +1473,14 @@ export async function screenChecks(page, label = "") {
   const looseParts = await looseBetweenCardsChecks(page);
   const noticeStack = await noticeStackChecks(page);
   const lineFaults = await lineChecks(page);
+  const entityCard = await entityCardChecks(page);
   const lines = (checks) => checks.flatMap((c) => c.out).map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`);
   const problems = [
     ...lines([layout]),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
     ...images.noAlt.map((s) => `[HIGH] Image without alt: ${s}`),
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
-    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, lineFaults]),
+    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, lineFaults, entityCard]),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, lines: lineFaults };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, lines: lineFaults, entityCard };
 }

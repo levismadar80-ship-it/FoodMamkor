@@ -66,6 +66,7 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   ShareNetwork: (p) => <span {...p} />, // MEH-4821: the share button
+  PaperPlaneTilt: () => <span />,
   CheckCircle: (p) => <span {...p} />, // StepMark
   Circle: (p) => <span {...p} />, // StepMark
   CalendarBlank: (p) => <span {...p} />, // the availability card of a business on a break

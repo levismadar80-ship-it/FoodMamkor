@@ -587,6 +587,13 @@ phone_otp_tokens.phone	technical	a one-time code that verifies a business phone
 phone_otp_tokens.producer_id	technical	a one-time code that verifies a business phone
 phone_otp_tokens.used	technical	a one-time code that verifies a business phone
 phone_otp_tokens.updated_at	technical	a one-time code that verifies a business phone
+prep_done_marks.created_at	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.day	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.id	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.line_key	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.producer_id	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.qty	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.updated_at	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
 producer_analytics_daily.day	not-personal	anonymous daily counts per business page
 producer_analytics_daily.id	not-personal	anonymous daily counts per business page
 producer_analytics_daily.producer_id	not-personal	anonymous daily counts per business page

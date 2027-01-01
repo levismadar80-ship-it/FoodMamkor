@@ -93,11 +93,12 @@ const EVENT = {
 describe("on the screen", () => {
   it("an event row: town and tag in English on /en, as stored on /he", () => {
     const { unmount } = show(<EventEntryRow entry={EVENT} freeLabel="free" />, "en");
-    expect(document.body.textContent).toContain("Dana · Haifa");
+    expect(screen.getByText("Dana")).toBeInTheDocument();
+    expect(screen.getByText("Haifa")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(HEBREW);
     unmount();
     show(<EventEntryRow entry={EVENT} freeLabel="free" />, "he");
-    expect(document.body.textContent).toContain("Dana · חיפה");
+    expect(screen.getByText("חיפה")).toBeInTheDocument();
     expect(screen.getByText("שוק")).toBeInTheDocument();
   });
 

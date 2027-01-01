@@ -9,8 +9,7 @@ Touches:  producers (read: opening_hours, order_window), producer_locations
           (read: opening_hours).
 Does NOT: ask the business anything new, or guess: no hours and no order
           window = no match. A day with no time («שבת סגור») is not a match.
-Related:  app/services/chat_business_context.py (_parse_hours, the same week
-          the chat reads), app/services/cuisine_filter.py
+Related:  app/services/store_hours.py (the same week, read whole), app/services/cuisine_filter.py
           (apply_declared_filters calls this), frontend/lib/filter-taxonomy.js
           (open_saturday axis).
 History:  MEH-4475 (creation; Sapir 08/12/2026, Easy's «פתוח בשבת» filter).

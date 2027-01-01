@@ -10,8 +10,6 @@ import { Link } from "@/i18n/navigation";
 import {
   CalendarBlank,
   CalendarPlus,
-  CaretLeft,
-  Coins,
   MapPin,
   Users,
 } from "@phosphor-icons/react";
@@ -27,25 +25,26 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
-import DateTile from "@/components/DateTile";
 import EntityCover from "@/components/EntityCover";
 import OffNotice from "@/components/ui/OffNotice";
-import EventEntryRow, { CATEGORY_ICON, PRICE_BASE } from "@/components/EventEntryRow";
+import EventEntryRow, { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { FEW_SPOTS, toEventEntry } from "@/lib/event-entry";
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { EVENT_CATEGORIES, OTHER_CATEGORY, eventCategoryLabel } from "@/lib/event-categories";
 import { downloadIcs } from "@/lib/event-ics";
-import Button from "@/components/ui/Button";
+import { coordsNavLinks } from "@/lib/nav-links";
 import RegistrationCta from "@/components/RegistrationCta";
+import { isDefaultLocale } from "@/i18n/languages";
 import ItemPreviewBar from "@/components/ItemPreviewBar";
 import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
 import { PreviewModeProvider } from "@/lib/preview-mode";
-import Avatar from "@/components/ui/Avatar";
+import EntityHead from "@/components/business/EntityHead";
+import EntityTicket, { TicketAction, TicketFact, TicketFacts, TicketNotices, TicketStub, TicketWhen, TICKET_DATE_OPTIONS } from "@/components/business/EntityTicket";
+import NavigateButton from "@/components/NavigateButton";
+import DotFacts from "@/components/ui/DotFacts";
 import { SkeletonEventDetail } from "@/components/Skeleton";
-import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on events
 // that carry coords. ssr:false — leaflet touches window at module eval.
@@ -55,19 +54,13 @@ import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
-import { isDefaultLocale } from "@/i18n/languages";
-import KindLine from "@/components/public/KindLine";
-import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 import MarkedText from "@/components/ui/MarkedText";
 
+/** @type {Intl.DateTimeFormatOptions} */
+const DETAIL_DATE_OPTIONS = { weekday: "long" };
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
 const BAR_DATE_OPTIONS = { weekday: "short", day: "numeric", month: "numeric" };
-// MEH-3057: the tile beside it already says month + day, so the row's text
-// is the weekday only («יום שישי · 17:00») — the full date read twice.
-/** @type {Intl.DateTimeFormatOptions} */
-const DETAIL_DATE_OPTIONS = { weekday: "long" };
-
 // MEH-476 PR 3b2: extracted from app/[locale]/events/[id]/page.js so the
 // route can export generateMetadata (Client Components cannot). page.js
 // renders this component; logic + state unchanged from pre-3b2 behavior.
@@ -87,18 +80,10 @@ function placesOf(event) {
   return { isFull, few: !isFull && event.spots_left != null && event.spots_left <= FEW_SPOTS };
 }
 
-/** As on a workshop page: the free places are named only when few are left. */
-function PlacesLine({ event, fewLeft }) {
-  const t = useTranslations("events.detail");
-  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
-  if (fewLeft) return <p className="font-semibold text-text">{tWorkshop("spots_left_few", { n: event.spots_left })}</p>;
-  return <p className="text-text">{t("participants_limit", { n: event.max_participants })}</p>;
-}
-
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
+  const tTicket = useTranslations("ticket");
   const tEvents = useTranslations("events");
-  const cityLabel = useCityLabel();
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -185,11 +170,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const isPast = when === "past";
   const CatIcon = CATEGORY_ICON[event.category] ?? CalendarBlank;
   const hasCoords = event.lat != null && event.lng != null;
-  // Waze / Google from the address when there is no map point (organizer
-  // events have none) — MiniMap carries its own buttons when there is one.
-  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
-  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city); // guard-ok: asks if the page shows the town as stored or translated
-  const nav = hasCoords ? null : addressNavLinks(event.location, event.city);
   // Upcoming events of the same owner, this one excluded. On a past event the
   // first of them is «the next one» (shown under the notice, not repeated).
   const others = moreEvents.filter((e) => String(e.id) !== String(event.id));
@@ -199,10 +179,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const isOver = isPast || isCancelled;
   const nextEvent = isOver ? others[0] : null;
   const moreList = (isOver ? others.slice(1) : others).slice(0, 3);
-
-  const day = formatEventDate(event.event_date, locale, { day: "numeric" });
-  // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(event.event_date, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
 
   // MEH-2768: the CTA follows the owner's «איך נרשמים?» choice. The old
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
@@ -214,32 +190,34 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     formatEventDate(event.event_date, locale, BAR_DATE_OPTIONS),
     formatTimeRange(event.event_time) || null,
   ].filter(Boolean).join(" · ");
-  const cta =
-    isOver ? null : (
-      <RegistrationCta
-        kind="events"
-        itemId={event.id}
-        title={event.title}
-        method={event.registration_method}
-        phone={event.producer_phone}
-        producerId={event.producer_id}
-        producerName={event.producer_name}
-        url={event.registration_url}
-        isFull={isFull}
-        closed={Boolean(event.signup_closed)}
-        paid={Boolean(event.price_on_request || event.price > 0)}
-        barNote={barNote}
-        date={{
-          day,
-          month,
-          when: [formatEventDate(event.event_date, locale, DETAIL_DATE_OPTIONS), formatTimeRange(event.event_time)].filter(Boolean).join(", "),
-        }}
-      />
-    );
-
+  const day = formatEventDate(event.event_date, locale, { day: "numeric" });
+  const month = formatEventDate(event.event_date, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
   const canCalendar = !preview && !isOver;
-  const infoRow = "flex items-center gap-3 px-4 py-3";
-  const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-green-50 text-primary grid place-items-center";
+  // By the address when there is no map point: organizer events have none.
+  const cardNav = coordsNavLinks(event.lat, event.lng) ?? addressNavLinks(event.location, event.city);
+  /** The card after the dashed line; the sign-up fills its slots (RegistrationCta). @param {any} slots */
+  const stub = ({ question, ...slots }) => (
+    <TicketStub
+      price={<EventPrice event={event} />}
+      priceIsText={event.price_on_request || !(event.price > 0)}
+      priceTestId="event-detail-price"
+      {...slots}
+      actions={[
+        !isOver && cardNav && <NavigateButton key="nav" look="action" links={cardNav} testId="event-nav" />,
+        canCalendar && (
+          <TicketAction
+            key="calendar"
+            icon={CalendarPlus}
+            label={tTicket("calendar")}
+            aria-label={t("add_to_calendar")}
+            onClick={() => downloadIcs(event, { url: pageUrl })}
+            testId="event-add-to-calendar"
+          />
+        ),
+        question,
+      ]}
+    />
+  );
 
   return (
     <PreviewModeProvider active={inert}>
@@ -275,7 +253,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         testIdPrefix="event"
       />
 
-      <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
+      <div className={`max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] ${isOver ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"} lg:gap-x-12 lg:items-start`}>
         <div className="lg:col-start-1">
           <Breadcrumb
             items={[
@@ -288,97 +266,51 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               (?category= deep link, EventsClient.jsx); a legacy value outside
               EVENT_CATEGORIES would filter to nothing, so it stays plain. */}
           {/* MEH-2989: «אחר» tells the visitor nothing — no chip for it. */}
-          <EventKind category={event.category} Icon={CatIcon} />
-          <PageTitle kind="page" className="mb-3" lang={hebrewLang(event.title)}>
-            {event.title}
-          </PageTitle>
-          {/* MEH-2548: who runs it, right under the title (Eventbrite / Luma
-              byline) — since MEH-2989 the only owner link on the page. */}
-          <Byline event={event} />
-
-          {/* MEH-2548: an old link (a share, a search result) to a finished
-              event points at the owner's next one instead of a dead end. */}
-          {isOver && <OverNotice cancelled={isCancelled} event={event} nextEvent={nextEvent} />}
+          <EntityHead
+            joined
+            testId="event"
+            photo={event.image_url || event.owner_image_url}
+            title={event.title}
+            kind={event.category && event.category !== OTHER_CATEGORY ? {
+              Icon: CatIcon,
+              label: eventCategoryLabel(tEvents, event.category, "event", locale),
+              href: EVENT_CATEGORIES.some((c) => c.key === event.category) ? `/events?category=${encodeURIComponent(event.category)}` : undefined,
+              testId: "event-category",
+            } : null}
+            business={event.producer_name ? { name: event.producer_name, href: ownerPage(event) } : null}
+            role={event.owner_kind === "organizer" ? "organizer" : null}
+          />
         </div>
 
-        {/* Details card: below the title on mobile, a sticky side card on
-            desktop (Airbnb / Eventbrite). */}
-        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY} space-y-4`}>
-          <div className="bg-surface border border-border rounded-lg overflow-hidden lg:shadow-lg" data-testid="event-info">
-            <div className={infoRow}>
-              {/* MEH-2989: the date tile is this row's icon (Luma) — the
-                  date used to repeat on the cover and in a desktop header. */}
-              <DateTile month={month} day={day} testId="event-date-tile" />
-              <p className="flex-1 min-w-0 font-semibold text-text">
-                {/* MEH-2837: the date and the time range each stay whole, so a
-                    wrap can only happen at «·» (the year used to drop to the
-                    hours' line). */}
-                <span className="whitespace-nowrap">{formatEventDate(event.event_date, locale, DETAIL_DATE_OPTIONS)}</span>
-                {event.event_time && (
-                  // MEH-2469: «09:30–15:00» when there is an end time. The «·»
-                  // stays outside the LTR isolate so it keeps following the date.
-                  <>
-                    {" · "}
-                    <span dir="ltr" className="whitespace-nowrap">{formatTimeRange(event.event_time, event.end_time)}</span>
-                  </>
-                )}
-              </p>
-              {when && when !== "past" && (
-                <span data-testid="event-when" className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-surface-card text-accent">
-                  {t(`when_${when}`)}
-                </span>
-              )}
-            </div>
-            {(event.location || event.city) && (
-              <div className="border-t border-border">
-                <div className={infoRow}>
-                  <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-text">{event.location || cityLabel(event.city)}</p>
-                    {event.location && event.city && !placeSaysCity && <p className="text-sm text-fg-muted">{cityLabel(event.city)}</p>}
-                  </div>
-                </div>
-                {nav && <AddressNavLinks links={nav} testId="event-nav-links" />}
-              </div>
-            )}
-            <div className={`${infoRow} border-t border-border`}>
-              <span className={infoIcon}><Coins size={18} aria-hidden="true" /></span>
-              {/* MEH-1031: bidi-isolate the price (currency+number) so it can't flip in RTL.
-                  MEH-2804 / ADR-039: the same display-numeral token as the event
-                  row (Frank Ruhl bold, dark text) for free and paid alike — minus
-                  ms-auto, since here it sits beside its icon, not at the row end. */}
-              <p className={PRICE_BASE} data-testid="event-detail-price">
-                {/* MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית». */}
-                <EventPrice event={event} />
-              </p>
-            </div>
-            {event.max_participants && (
-              <div className={`${infoRow} border-t border-border`}>
-                <span className={infoIcon}><Users size={18} aria-hidden="true" /></span>
-                <PlacesLine event={event} fewLeft={fewLeft} />
-              </div>
-            )}
-            {/* MEH-2468: add-to-calendar under the sign-up. Share is on the cover (29/12). */}
-            {(cta || canCalendar) && (
-            <div className="border-t border-border p-4 space-y-3" data-chat-hide={cta ? "" : undefined}>
-              {cta}
-              {canCalendar && (
-                <div className="flex" data-testid="event-actions">
-                  <Button
-                    type="button"
-                    onClick={() => downloadIcs(event, { url: pageUrl })}
-                    data-testid="event-add-to-calendar"
-                    variant="outlined" size="lg" className="flex-1"
-                  >
-                    <CalendarPlus size={18} aria-hidden="true" />
-                    {t("add_to_calendar")}
-                  </Button>
-                </div>
-              )}
-            </div>
-            )}
-          </div>
-        </aside>
+        {/* The same card on a phone, a sticky side card on a computer (Airbnb / Eventbrite). */}
+        <EntityTicket testId="event-info" className="lg:row-span-2">
+          {/* MEH-2548: an old link to a finished event says so first, and points at
+              the owner's next one instead of a dead end. */}
+          {isOver && <TicketNotices><OverNotice cancelled={isCancelled} event={event} nextEvent={nextEvent} /></TicketNotices>}
+          <EventFacts event={event} when={when} isOver={isOver} fewLeft={fewLeft} />
+          {isOver ? stub({}) : (
+            <RegistrationCta
+              frame={stub}
+              kind="events"
+              itemId={event.id}
+              title={event.title}
+              method={event.registration_method}
+              phone={event.producer_phone}
+              producerId={event.producer_id}
+              producerName={event.producer_name}
+              url={event.registration_url}
+              isFull={isFull}
+              closed={Boolean(event.signup_closed)}
+              paid={Boolean(event.price_on_request || event.price > 0)}
+              barNote={barNote}
+              date={{
+                day,
+                month,
+                when: [formatEventDate(event.event_date, locale, DETAIL_DATE_OPTIONS), formatTimeRange(event.event_time)].filter(Boolean).join(", "),
+              }}
+            />
+          )}
+        </EntityTicket>
 
         <div className="lg:col-start-1 mt-8 lg:mt-8 space-y-8">
           {/* MEH-2989: «about» before the map, as on Luma / Eventbrite / Meetup. */}
@@ -389,7 +321,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
           )}
 
           {/* MEH-1404: map + navigation buttons when the event has coordinates. */}
-          {hasCoords && <MiniMap lat={event.lat} lng={event.lng} name={event.title} />}
+          {/* «ניווט» is in the card at the top of the page. */}
+          {hasCoords && <MiniMap lat={event.lat} lng={event.lng} name={event.title} showNavigation={false} />}
 
           {/* MEH-2548: the owner's other upcoming events (Meetup «more events
               from this group»). Absent when there are none. */}
@@ -416,55 +349,51 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   );
 }
 
-/** The event's category, as a way to more of its kind.
- * @param {{ category?: string | null, Icon: any }} props */
-function EventKind({ category, Icon }) {
-  const tEvents = useTranslations("events");
-  const locale = useLocale();
-  if (!category || category === OTHER_CATEGORY) return null;
-  const known = EVENT_CATEGORIES.some((c) => c.key === category);
-  return (
-    <KindLine
-      Icon={Icon}
-      href={known ? `/events?category=${encodeURIComponent(category)}` : undefined}
-      data-testid="event-category"
-      className="mb-3 md:mt-2"
-    >
-      {eventCategoryLabel(tEvents, category, "event", locale)}
-    </KindLine>
-  );
-}
-
 /** The page of whoever holds the event; null for an organizer with no page. @param {any} event */
 function ownerPage(event) {
   if (event.owner_kind !== "organizer") return `/producer/${event.producer_id}`;
   return event.owner_slug ? `/organizers/${event.owner_slug}` : null;
 }
 
-/** MEH-2461: who owns this event, a business or an organizer (ADR-036).
- * @param {{ event: any }} props */
-function Byline({ event }) {
+/** When, where and how many places.
+ * @param {{ event: any, when: string | null, isOver: boolean, fewLeft: boolean }} props */
+function EventFacts({ event, when, isOver, fewLeft }) {
   const t = useTranslations("events.detail");
-  if (!event.producer_name) return null;
-  const isOrganizerEvent = event.owner_kind === "organizer";
-  const ownerLabel = isOrganizerEvent
-    ? t("organizer_line", { name: event.producer_name })
-    : `${t("organized_by")} ${event.producer_name}`;
-  if (isOrganizerEvent && !event.owner_slug) {
-    return <p data-testid="event-byline" className="text-base text-text">{ownerLabel}</p>;
-  }
-  const ownerHref = ownerPage(event);
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
+  const cityLabel = useCityLabel();
+  const locale = useLocale();
+  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
+  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city); // guard-ok: asks if the page shows the town as stored or translated
+  const places = event.max_participants && (fewLeft
+    ? tWorkshop("spots_left_few", { n: event.spots_left })
+    : t("participants_limit", { n: event.max_participants }));
   return (
-    <Link
-      href={ownerHref}
-      data-testid="event-byline"
-      className="inline-flex items-center gap-2 min-h-touch text-base text-text hover:text-primary rounded transition focus-ring"
-    >
-      {/* MEH-3461: the shared Avatar (was a hand-drawn circle). */}
-      <Avatar name={event.producer_name} fallback="" size={28} tone="soft" aria-hidden="true" letterClassName="text-sm font-bold" />
-      <span>{ownerLabel}</span>
-      <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
-    </Link>
+    <TicketFacts>
+      <TicketFact icon={CalendarBlank} testId="event-date">
+        {/* MEH-2837: the date and the time range each stay whole, so a wrap
+            can only happen at «·». */}
+        <span>
+          <b className="whitespace-nowrap font-semibold">{formatEventDate(event.event_date, locale, TICKET_DATE_OPTIONS)}</b>
+          {event.event_time && (
+            // MEH-2469: «09:30–15:00» when there is an end time. The «·»
+            // stays outside the LTR isolate so it keeps following the date.
+            <>
+              {" · "}
+              <span dir="ltr" className="whitespace-nowrap">{formatTimeRange(event.event_time, event.end_time)}</span>
+            </>
+          )}
+        </span>
+        {when && !isOver && <TicketWhen testId="event-when">{t(`when_${when}`)}</TicketWhen>}
+      </TicketFact>
+      {(event.location || event.city) && (
+        <TicketFact icon={MapPin} testId="event-place">
+          <DotFacts as="div" facts={[event.location, !placeSaysCity && cityLabel(event.city)]} />
+        </TicketFact>
+      )}
+      {places && (
+        <TicketFact icon={Users} testId="event-places"><span className={fewLeft ? "font-semibold" : ""}>{places}</span></TicketFact>
+      )}
+    </TicketFacts>
   );
 }
 
@@ -472,19 +401,15 @@ function Byline({ event }) {
  * @param {{ cancelled: boolean, event: any, nextEvent: any }} props */
 function OverNotice({ cancelled, event, nextEvent }) {
   const t = useTranslations("events.detail");
-  const today = useIsraelToday();
+  const locale = useLocale();
   const ownerName = event.producer_name;
+  // One line of text, not a card: the next event's own card would push this
+  // one's date off the screen.
+  const way = nextEvent
+    ? { href: `/events/${nextEvent.id}`, linkLabel: `${nextEvent.title} · ${formatEventDate(nextEvent.event_date, locale, TICKET_DATE_OPTIONS)}` }
+    : { href: ownerPage(event), linkLabel: ownerName ? t("owner_page", { name: ownerName }) : "" };
   return (
-    <OffNotice
-      data-testid={cancelled ? "event-cancelled-notice" : "event-past-notice"}
-      href={ownerPage(event)}
-      linkLabel={ownerName ? t("owner_page", { name: ownerName }) : ""}
-      next={nextEvent && (
-        <div data-testid="event-past-next">
-          <EventEntryRow entry={toEventEntry({ ...nextEvent, producer_name: null }, "events", t, today)} freeLabel={t("free")} />
-        </div>
-      )}
-    >
+    <OffNotice data-testid={cancelled ? "event-cancelled-notice" : "event-past-notice"} {...way}>
       {t(cancelled ? "cancelled_notice" : "past_notice")}
       {nextEvent && ownerName && <> {t("past_next", { name: ownerName })}</>}
     </OffNotice>
