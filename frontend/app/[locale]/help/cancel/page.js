@@ -17,11 +17,14 @@ import { Link } from "@/i18n/navigation";
 import { Receipt, CalendarCheck, UsersThree, Basket } from "@phosphor-icons/react/ssr";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { buttonLook } from "@/components/ui/button-look";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { rescueBagsEnabled } from "@/lib/rescue";
 
 const LINK = "text-primary text-link";
+// One card, one title size and one text size for every part of the page.
+const CARD = "rounded-2xl border border-border bg-surface-card px-4 sm:px-5";
+const TITLE = "text-lg";
+const BODY = "mt-1 max-w-read text-text/85 leading-relaxed";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -33,7 +36,7 @@ export default async function CancelPage({ params }) {
   setRequestLocale(locale);
   // Each kind names the button of the screen that owns it. One namespace per
   // call: a server read, so none of them is shipped to the browser.
-  const [t, order, registration, groupBuys, rescue, kinds, orders, myOrders] = await Promise.all([
+  const [t, order, registration, groupBuys, rescue, kinds, orders] = await Promise.all([
     getTranslations({ locale, namespace: "help.cancel" }),
     getTranslations({ locale, namespace: "order_status" }),
     getTranslations({ locale, namespace: "registration.cancel" }),
@@ -41,12 +44,10 @@ export default async function CancelPage({ params }) {
     getTranslations({ locale, namespace: "rescue.confirm" }),
     getTranslations({ locale, namespace: "home.whats_on.type" }),
     getTranslations({ locale, namespace: "my_orders.kind" }),
-    getTranslations({ locale, namespace: "my_orders" }),
   ]);
-  // Screen review 1/1/2027 ("לסדר ולעצב"): one card per kind, in the order
-  // people look for it, with the place and the button on it; the order card
-  // carries the way there. What the law says after receiving, and what to do
-  // when nothing works, come after the cards.
+  // Screen review 1/1/2027: one row per kind, in the order people look for it,
+  // all in one card, then what the law says after receiving and what to do
+  // when nothing works, in cards of the same look.
   const kindsList = [
     {
       id: "order",
@@ -54,10 +55,8 @@ export default async function CancelPage({ params }) {
       title: orders("order"),
       body: t.rich("order_body", {
         button: order("cancel"),
-        // The button under the text is the way there; the words stay plain.
-        link: (chunks) => chunks,
+        link: (chunks) => <Link href="/my-orders" className={LINK}>{chunks}</Link>,
       }),
-      action: { href: "/my-orders", label: myOrders("title") },
     },
     { id: "registration", Icon: CalendarCheck, title: t("registration_title"), body: t("registration_body", { button: registration("confirm") }) },
     { id: "group-buy", Icon: UsersThree, title: kinds("group_buy"), body: t("group_buy_body", { button: groupBuys("cancel_cta") }) },
@@ -70,33 +69,30 @@ export default async function CancelPage({ params }) {
       <div className="read-lines mx-auto max-w-read-page px-4 py-16">
         <PageTitle kind="page" className="mb-2">{t("meta_title")}</PageTitle>
         <p className="mb-8 text-fg-muted">{t("intro")}</p>
-        <ul className="space-y-3">
-          {kindsList.map(({ id, Icon, title, body, action }) => (
-            <li key={id} id={id} className="scroll-mt-24 rounded-2xl border border-border bg-surface-card p-4 sm:p-5">
-              <div className="flex items-start gap-3">
+        <div className="space-y-4">
+          <ul className={`${CARD} divide-y divide-border`}>
+            {kindsList.map(({ id, Icon, title, body }) => (
+              <li key={id} id={id} className="flex scroll-mt-24 items-start gap-3 py-5">
                 <Icon size={24} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
                 <div className="min-w-0">
-                  <SectionHeading size="content" className="text-lg">{title}</SectionHeading>
-                  <p className="mt-1 text-text/85 leading-relaxed">{body}</p>
-                  {action && (
-                    <Link href={action.href} className={`${buttonLook("outlined", "md")} mt-3`}>{action.label}</Link>
-                  )}
+                  <SectionHeading size="content" className={TITLE}>{title}</SectionHeading>
+                  <p className={BODY}>{body}</p>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {/* The words of the order page and the confirmation email: one text for one right. */}
-        <section id="after-receiving" className="scroll-mt-24 mt-10">
-          <SectionHeading size="content" className="mb-2">{t("after_receiving_title")}</SectionHeading>
-          <p className="max-w-read text-text/85 leading-relaxed">{order("return_terms")}</p>
-        </section>
-        <section id="other" className="scroll-mt-24 mt-10 rounded-2xl bg-background-alt p-4 sm:p-5">
-          <SectionHeading size="content" className="mb-2 text-lg">{t("other_title")}</SectionHeading>
-          <p className="max-w-read text-text/85 leading-relaxed">
-            {t.rich("other_body", { link: (chunks) => <Link href="/contact" className={LINK}>{chunks}</Link> })}
-          </p>
-        </section>
+              </li>
+            ))}
+          </ul>
+          {/* The words of the order page and the confirmation email: one text for one right. */}
+          <section id="after-receiving" className={`${CARD} scroll-mt-24 py-5`}>
+            <SectionHeading size="content" className={TITLE}>{t("after_receiving_title")}</SectionHeading>
+            <p className={BODY}>{order("return_terms")}</p>
+          </section>
+          <section id="other" className={`${CARD} scroll-mt-24 py-5`}>
+            <SectionHeading size="content" className={TITLE}>{t("other_title")}</SectionHeading>
+            <p className={BODY}>
+              {t.rich("other_body", { link: (chunks) => <Link href="/contact" className={LINK}>{chunks}</Link> })}
+            </p>
+          </section>
+        </div>
       </div>
     </section>
   );
