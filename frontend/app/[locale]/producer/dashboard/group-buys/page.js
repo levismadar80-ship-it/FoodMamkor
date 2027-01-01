@@ -64,6 +64,7 @@ import { countLetters } from "@/lib/count-letters";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-form-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
+import { GROUP_BUY_LIVE_STATUSES, GROUP_BUY_REACHED_STATUSES } from "@/lib/server-lists";
 
 const STATUS_TONE = {
   open: "info",
@@ -733,7 +734,7 @@ export default function ProducerGroupBuysPage() {
     ];
     const showSettings = isRunning(gb, now);
     const showPickups =
-      (gb.status === "funded" || gb.status === "fulfilled") &&
+      GROUP_BUY_REACHED_STATUSES.includes(gb.status) &&
       !(Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note);
     return (
       <div
@@ -782,7 +783,7 @@ export default function ProducerGroupBuysPage() {
               </p>
               <div className="w-full bg-border rounded-full h-2 overflow-hidden">
                 <div
-                  className={`h-2 rounded-full ${gb.status === "funded" || gb.status === "fulfilled" ? "bg-primary" : "bg-primary/40"}`}
+                  className={`h-2 rounded-full ${GROUP_BUY_REACHED_STATUSES.includes(gb.status) ? "bg-primary" : "bg-primary/40"}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -965,7 +966,7 @@ export default function ProducerGroupBuysPage() {
 /** Still takes people: its card has the fields and the settings.
  * @param {{ status: string, deadline: string }} gb @param {Date} now */
 function isRunning(gb, now) {
-  return (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= now;
+  return GROUP_BUY_LIVE_STATUSES.includes(gb.status) && parseNaiveUtc(gb.deadline) >= now;
 }
 
 /** MEH-3254 (D7): the units line under the progress bar on the owner's card.

@@ -41,7 +41,10 @@ from app.models.models import (
     ProducerRecipe,
 )
 
-from app.models.product_orders import NOT_A_SALE
+from app.models.product_orders import (
+    NOT_A_SALE,
+    PRODUCT_ORDER_OPEN_STATUSES,
+)
 from app.services import agent_usage, product_multi_buy, product_sale
 from app.services.admin_waiting import queue_counts
 from app.services.analytics import (
@@ -231,7 +234,7 @@ def build_analytics(db: Session) -> dict[str, Any]:
 # אמיתיות דרך האתר?» and no card answered it.
 SITE_ORDERS_DAYS = 30
 _HANDED = ("handed",)
-_OPEN = ("pending", "confirmed", "change_proposed", "ready")
+_OPEN = PRODUCT_ORDER_OPEN_STATUSES
 
 
 def site_orders(db: Session, now: datetime) -> dict[str, Any]:

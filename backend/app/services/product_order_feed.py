@@ -26,7 +26,10 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.market import MARKET
 from app.models.product_order_feeds import ProducerOrderFeed
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_TAKEN_STATUSES,
+    ProductOrder,
+)
 from app.services.product_order_gift import for_recipient  # MEH-4876
 from app.services.one_time_secret import new_token, token_hash
 
@@ -36,7 +39,7 @@ from app.utils.clock import ISRAEL_TZ, utc_now
 
 # Orders the owner is going to hand over or has handed: a pending order is
 # not hers yet, and a refused or cancelled one is off her day.
-FEED_STATUSES = ("confirmed", "ready", "handed")
+FEED_STATUSES = PRODUCT_ORDER_TAKEN_STATUSES
 DAYS_BACK = 7
 DAYS_AHEAD = 90
 MAX_EVENTS = 1000

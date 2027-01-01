@@ -24,7 +24,11 @@ from sqlalchemy.orm import Query, Session
 
 from app.api_errors import api_error_detail
 from app.models.product_order_payments import ProductOrderPayment
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    PRODUCT_ORDER_AGREED_STATUSES,
+    ProductOrder,
+)
 from app.models.utc_datetime import as_utc
 from app.schemas.payment_link import refund_timing
 from app.utils.clock import utc_now
@@ -33,8 +37,8 @@ from app.utils.clock import utc_now
 # nothing is owed yet; after a decline, cancellation or expiry nothing is owed.
 # no_show may be marked (a buyer who paid ahead and did not come) but is not
 # owed: nobody is going to pay for it.
-PAYABLE_STATUSES = ("confirmed", "ready", "handed", "no_show")
-OPEN_OWED_STATUSES = ("confirmed", "ready")
+PAYABLE_STATUSES = PRODUCT_ORDER_AGREED_STATUSES
+OPEN_OWED_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
 # DO NOT drop this cutoff — every order handed over before the mark existed has
 # paid_at NULL, and without it a business would open the tab to «לא שולמו» on
 # orders paid weeks ago (MEH-3962 review). 28/11/2026 00:00 Israel, aware UTC

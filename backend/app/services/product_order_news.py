@@ -18,7 +18,13 @@ History:  MEH-4467 (moved out of product_order_outbox, unchanged; «אושרה»
 from datetime import UTC, datetime, time, timedelta
 from typing import cast
 
-from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
+    PRODUCT_ORDER_TAKEN_STATUSES,
+    ProductOrder,
+    ProductOrderNotification,
+)
 from app.models.utc_datetime import as_utc
 from app.services.product_order_clock import active_deadline
 from app.utils.clock import ISRAEL_TZ
@@ -50,12 +56,12 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
     # MEH-4008: closed before it went out. MEH-4467: the WhatsApp too, which a
     # Shabbat hold can keep for a day: «אושרה» after a cancellation is false.
-    "confirmed": ("confirmed", "ready", "handed"),
+    "confirmed": PRODUCT_ORDER_TAKEN_STATUSES,
     "change_proposed": ("change_proposed",),
     "change_email": ("change_proposed",),
     "change_waiting": ("change_proposed",),
     # MEH-4467: cancelled again before it went out — that news goes instead.
-    "change_accepted": ("confirmed", "ready", "handed"),
+    "change_accepted": PRODUCT_ORDER_TAKEN_STATUSES,
     # MEH-4113: handed over (or closed) before it went out — not news.
     "ready": ("ready",),
     "ready_email": ("ready",),
@@ -63,10 +69,10 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "late_email": ("confirmed",),
     "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
     # MEH-4467: cancelled before it went out, and that news goes instead.
-    "buyer_cant_come": ("confirmed", "ready"),
+    "buyer_cant_come": PRODUCT_ORDER_ACCEPTED_STATUSES,
     "buyer_thanks": ("handed",),  # MEH-4867
     # MEH-4467: cancelled before it went out, and that news goes instead.
-    "items_removed": ("confirmed", "ready"),
+    "items_removed": PRODUCT_ORDER_ACCEPTED_STATUSES,
 }
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email", "late_email")
@@ -161,7 +167,7 @@ def still_relevant(
         # business was taken off the site, the buyer cancelled at once) is not
         # news to the business. Auto-confirmed stays relevant: the email still
         # tells her about it, the WhatsApp is skipped in _compose.
-        return str(order.status) not in ("cancelled", "declined", "expired")
+        return str(order.status) not in PRODUCT_ORDER_CALLED_OFF_STATUSES
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
         in_state = in_state and _nothing_newer(row, order, now)

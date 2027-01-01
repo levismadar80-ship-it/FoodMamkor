@@ -90,6 +90,7 @@ from app.services.course_meeting_changes import meeting_changes
 from app.services.producer_listing import is_business_row
 from app.services.signup_price import costs_money, price_each, price_text
 from app.services.social_post_queue import cancel_queued  # MEH-3327
+from app.constants import SIGNUP_ACTIVE_STATUSES
 
 
 def _time_text(t: time | None) -> str:
@@ -175,7 +176,7 @@ def _kind_path(item: Event | Experience) -> str:
 
 
 # MEH-3314: a waitlisted visitor is told the item is off too.
-_ACTIVE_SIGNUP = ("registered", "waitlisted")
+_ACTIVE_SIGNUP = SIGNUP_ACTIVE_STATUSES
 
 
 def _not_past_date() -> Any:
@@ -697,7 +698,7 @@ def cancel_session_signups(
             db.query(Registration)
             .filter(
                 Registration.experience_id == ex.id,
-                Registration.status.in_(("registered", "waitlisted")),
+                Registration.status.in_(SIGNUP_ACTIVE_STATUSES),
                 or_(
                     *(
                         (Registration.session_date == d)

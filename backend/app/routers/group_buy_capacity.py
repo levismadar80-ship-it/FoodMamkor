@@ -70,6 +70,7 @@ from app.services.group_buy_no_show import group_or_404
 from app.services.registration_emails import send_pickup_updated  # MEH-4467
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 
@@ -129,7 +130,7 @@ def _room_grew(before: tuple[Any, Any, bool, tuple[int, int]], gb: GroupBuy) -> 
 
 
 def _refuse_unless_running(gb: GroupBuy) -> None:
-    if gb.status not in ("open", "funded"):
+    if gb.status not in GROUP_BUY_LIVE_STATUSES:
         raise HTTPException(
             status_code=400, detail=api_error_detail("group_buy_not_open", _NOT_OPEN)
         )
@@ -593,7 +594,7 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     # MEH-3597: the pickup time can still change once joining has closed —
     # that is when a business most needs to move it. Everything else waits
     # for a running group.
-    if not (sent <= _AFTER_CLOSE_FIELDS and gb.status in ("open", "funded")):
+    if not (sent <= _AFTER_CLOSE_FIELDS and gb.status in GROUP_BUY_LIVE_STATUSES):
         _refuse_unless_running(gb)
     before = _room(gb)
     people, units = capacity.counts(db, gb.id)

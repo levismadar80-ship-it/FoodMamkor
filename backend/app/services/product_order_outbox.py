@@ -47,6 +47,7 @@ from app.models.engagement import ProducerReview
 from app.models.utc_datetime import as_utc
 from app.models.models import Producer, User
 from app.models.product_orders import (
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
     ProducerOrderSettings,
     ProductOrder,
     ProductOrderEvent,
@@ -300,7 +301,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         if note == CUSTOMER_BLOCKED_NOTE:
             # The buyer gets one email about all of it (blocked_customer_orders).
             _destinations().owe_news(db, order, "buyer_cancelled", now)
-    elif to_status in ("cancelled", "declined", "expired"):
+    elif to_status in PRODUCT_ORDER_CALLED_OFF_STATUSES:
         _owe_closed(db, order, now)
 
 

@@ -15,6 +15,7 @@ import {
   reserveBag,
   reserveErrorKey,
 } from "@/lib/rescue";
+import { RESCUE_ORDER_HELD_STATUSES } from "@/lib/server-lists";
 
 export const UNVERIFIED_KEY = "errors.unverified";
 
@@ -84,7 +85,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
         const here = mine.filter(
           (row) => row.producer_id === producerId && (!offerId || row.offer_id === offerId),
         );
-        const live = here.filter((row) => row.status === "reserved" || row.status === "handed");
+        const live = here.filter((row) => RESCUE_ORDER_HELD_STATUSES.includes(row.status));
         const hit = live.find((row) => row.status === "reserved") || live[live.length - 1];
         const byBusiness = here.find((row) => row.cancelled_by_business);
         if (!hit && here.some((row) => row.status === "no_show")) {

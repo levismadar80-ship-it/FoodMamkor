@@ -14,6 +14,7 @@ import { bagDay, rescueCancelText, pickupEnds, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
 import { bloomOnShow } from "@/lib/bloom-on-show";
+import { RESCUE_ORDER_HELD_STATUSES } from "@/lib/server-lists";
 
 /**
  * Module:   RescueConfirmation
@@ -46,7 +47,7 @@ function rescuePaymentLines(order, prepay) {
   // MEH-3897: once the business marked the payment received, the pay button
   // gives way to a line saying so — paying twice is the mistake to prevent.
   // Only on a live order: a cancelled or no-show one is a refund, not a payment.
-  const paidConfirmed = Boolean(order.paid_at) && ["reserved", "handed"].includes(order.status);
+  const paidConfirmed = Boolean(order.paid_at) && RESCUE_ORDER_HELD_STATUSES.includes(order.status);
   const hasPrepay = Boolean(prepay?.link) && order.status === "reserved";
   const showPrepay = hasPrepay && !paidConfirmed;
   // A deposit is part of the price; the rest is still paid at the counter,

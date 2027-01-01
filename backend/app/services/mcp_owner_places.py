@@ -22,7 +22,10 @@ from typing import Any, Callable
 
 from sqlalchemy.orm import Session
 
-from app.constants import PLACE_FEATURES
+from app.constants import (
+    GROUP_BUY_LIVE_STATUSES,
+    PLACE_FEATURES,
+)
 from app.data.cities import town_key
 from app.limits import enforce_cap
 from fastapi import BackgroundTasks
@@ -478,7 +481,7 @@ def _goes_with(db: Session, loc: Any) -> dict[str, int]:
         "group_buys": db.query(GroupBuy)
         .filter(
             GroupBuy.pickup_location_id == loc.id,
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
         )
         .count(),
     }

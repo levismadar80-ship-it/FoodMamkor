@@ -57,6 +57,7 @@ from app import pricing
 from app.services import capabilities
 from app.services.listing_delivery_filters import _city_matches
 from app.utils.clock import israel_today, utc_now
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 # The axis keys, in the order the filter sheet shows them.
 OFFER_KEYS = ("rescue_today", "group_buy", "event", "experience")
@@ -363,7 +364,7 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
         _taking_orders(public_group_buys_query(db))
         .filter(
             GroupBuy.producer_id.in_([p.id for p in producers]),
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
             GroupBuy.deadline >= utc_now(),
             GroupBuy.bulk_min_units.isnot(None),
             GroupBuy.joins_closed_at.is_(None),

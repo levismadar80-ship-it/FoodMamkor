@@ -26,6 +26,7 @@ from app.models.catalog import ProducerLocation
 from app.models.models import Producer
 from app.schemas.payment_link import prepay_link as stored_prepay_link  # MEH-4199
 from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_CODE_STATUSES,
     ProducerOrderSettings,
     ProductOrder,
@@ -397,7 +398,7 @@ class _BuyerFacts:
         """
         if (
             order.fulfilment != "pickup"
-            or order.status not in ("confirmed", "ready")
+            or order.status not in PRODUCT_ORDER_ACCEPTED_STATUSES
             or not is_business_row(self.producers.get(order.producer_id))
         ):
             return None

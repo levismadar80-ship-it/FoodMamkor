@@ -45,7 +45,7 @@ import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builde
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
-import { SIGNUP_STATUSES } from "@/lib/server-lists";
+import { SIGNUP_ACTIVE_STATUSES, SIGNUP_STATUSES } from "@/lib/server-lists";
 
 /**
  * @param {object} props
@@ -193,7 +193,7 @@ function groupBySession(rows) {
 /** A date is always named; «בלי תאריך» only beside dates, and only for people
  * who signed up or wait (the interested have a heading of their own). */
 const titled = (g, groups) =>
-  g.date || (groups.length > 1 && g.rows.some((r) => r.status === "registered" || r.status === "waitlisted"));
+  g.date || (groups.length > 1 && g.rows.some((r) => SIGNUP_ACTIVE_STATUSES.includes(r.status)));
 
 /** People holding a place: registered rows, by party size (MEH-3315). */
 const placesTaken = (rows) => rows.filter((r) => r.status === "registered").reduce((n, r) => n + (r.party_size ?? 1), 0);

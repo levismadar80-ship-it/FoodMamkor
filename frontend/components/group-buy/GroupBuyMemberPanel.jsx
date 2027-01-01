@@ -25,6 +25,7 @@ import { Link } from "@/i18n/navigation";
 import PrepayButton from "@/components/ui/PrepayButton";
 import RefundNote from "@/components/ui/RefundNote";
 import { isolate } from "@/lib/bidi";
+import { GROUP_BUY_LIVE_STATUSES } from "@/lib/server-lists";
 
 const QTY_MIN = 1;
 const QTY_MAX = 100;
@@ -72,7 +73,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   const changed = Number(qty) !== current;
   const next = nextLine({ gb, joinable, cancelUntil, locale }, t);
   // A cancelled or closed group has nothing left to pay for (edge-case audit).
-  const stillOn = gb.status === "open" || gb.status === "funded";
+  const stillOn = GROUP_BUY_LIVE_STATUSES.includes(gb.status);
 
   // A cancelled group is not one she «joined» any more: say so, and keep the
   // way to her other groups.

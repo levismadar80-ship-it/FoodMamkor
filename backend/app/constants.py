@@ -347,3 +347,12 @@ PRODUCER_STATUSES: tuple[str, ...] = (
     "rejected",
     "inactive",
 )
+
+# MEH-4821: groups of statuses that several screens and jobs ask about. Every
+# status of a group buy is live or ended (tests/test_meh4821_status_groups.py).
+GROUP_BUY_LIVE_STATUSES = ("open", "funded")
+GROUP_BUY_ENDED_STATUSES = ("fulfilled", "cancelled")
+# The goal was reached.
+GROUP_BUY_REACHED_STATUSES = ("funded", "fulfilled")
+# A sign-up that holds a place or waits for one.
+SIGNUP_ACTIVE_STATUSES = ("registered", "waitlisted")

@@ -24,7 +24,7 @@ import {
   ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-form-constants.json";
-import { ORDER_OPEN_STATUSES } from "@/lib/server-lists";
+import { ORDER_ACCEPTED_STATUSES, ORDER_OPEN_STATUSES } from "@/lib/server-lists";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
 const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;
@@ -157,7 +157,7 @@ function headlineOf(order) {
 function checkLine(order) {
   if (order.cant_come || order.answer_options?.length) return null;
   if (order.fulfilment === "pickup") return order.status === "ready" ? "check_pickup" : null;
-  return order.status === "confirmed" || order.status === "ready" ? "check_delivery" : null;
+  return ORDER_ACCEPTED_STATUSES.includes(order.status) ? "check_delivery" : null;
 }
 
 /**
@@ -169,7 +169,7 @@ function checkLine(order) {
  */
 export function statusView(order) {
   const open = isOpenOrder(order.status);
-  const committed = order.status === "confirmed" || order.status === "ready";
+  const committed = ORDER_ACCEPTED_STATUSES.includes(order.status);
   let cancel = null;
   if (open) cancel = order.can_cancel ? "cancel" : "too_late";
   return {

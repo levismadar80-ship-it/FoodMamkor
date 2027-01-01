@@ -4,7 +4,7 @@
  * backend owner of each list). Do not edit: change the backend, then run
  * `python scripts/shared_constants.py`. Import a list; never type it again.
  */
-// sha256: ed1ba94e3bf1d20f3f9dfc50ea4b9da7cc27905681dc323a41d8397f77a84bfb
+// sha256: 8c18f2ff60f31327a7e3ffbf2e244ad7d76f233e0e8b166b6e37aa96f6702c88
 
 /** What an assistant could not find on a page. */
 export const AGENT_GAP_KEYS = /** @type {readonly string[]} */ (["hours", "delivery", "products", "prices", "kashrut", "story"]);
@@ -51,6 +51,15 @@ export const GOOGLE_PROFILE_FIELDS = /** @type {const} */ (["name", "phone", "we
 /** How a detail compares with Google. */
 export const GOOGLE_PROFILE_VERDICTS = /** @type {readonly string[]} */ (["same", "different", "missing"]);
 
+/** A group buy that is over. */
+export const GROUP_BUY_ENDED_STATUSES = /** @type {readonly string[]} */ (["fulfilled", "cancelled"]);
+
+/** A group buy that still runs. */
+export const GROUP_BUY_LIVE_STATUSES = /** @type {readonly string[]} */ (["open", "funded"]);
+
+/** A group buy that reached its goal. */
+export const GROUP_BUY_REACHED_STATUSES = /** @type {readonly string[]} */ (["funded", "fulfilled"]);
+
 /** Every status of a group buy. */
 export const GROUP_BUY_STATUSES = /** @type {readonly string[]} */ (["open", "funded", "cancelled", "fulfilled"]);
 
@@ -86,6 +95,12 @@ export const OFFER_THRESHOLD_UNITS = /** @type {readonly string[]} */ (["ils", "
 
 /** The kinds of an offer. */
 export const OFFER_TYPES = /** @type {readonly string[]} */ (["free_delivery_above", "gift_above", "first_order", "pickup_discount", "custom"]);
+
+/** The business said yes and the order was not handed over yet. */
+export const ORDER_ACCEPTED_STATUSES = /** @type {readonly string[]} */ (["confirmed", "ready"]);
+
+/** Refused, cancelled or lapsed: nothing was sold. */
+export const ORDER_CALLED_OFF_STATUSES = /** @type {readonly string[]} */ (["declined", "cancelled", "expired"]);
 
 /** Where an order came from. */
 export const ORDER_CHANNELS = /** @type {readonly string[]} */ (["qr", "wa", "ig", "fb"]);
@@ -138,6 +153,9 @@ export const REPORT_ITEM_KINDS = /** @type {readonly string[]} */ (["recipe", "e
 /** The types of a surprise bag. */
 export const RESCUE_BAG_TYPES = /** @type {readonly string[]} */ (["meal", "bakery", "deli", "produce"]);
 
+/** A bag that is the buyer's: kept for them, or already collected. */
+export const RESCUE_ORDER_HELD_STATUSES = /** @type {readonly string[]} */ (["reserved", "handed"]);
+
 /** Why a review is reported. */
 export const REVIEW_REPORT_REASONS = /** @type {readonly string[]} */ (["fake", "abusive", "personal", "irrelevant", "other"]);
 
@@ -146,6 +164,9 @@ export const RUNS_OUT_CHOICES = /** @type {const} */ (["remove", "replace", "ask
 
 /** The kinds of an offer in the search. */
 export const SEARCH_OFFER_KINDS = /** @type {readonly string[]} */ (["event", "experience", "group_buy", "rescue"]);
+
+/** A sign-up that holds a place or waits for one. */
+export const SIGNUP_ACTIVE_STATUSES = /** @type {readonly string[]} */ (["registered", "waitlisted"]);
 
 /** Where a live sign-up to a workshop or event stands. */
 export const SIGNUP_STATUSES = /** @type {readonly string[]} */ (["registered", "waitlisted", "interested"]);

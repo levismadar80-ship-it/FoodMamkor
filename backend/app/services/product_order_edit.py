@@ -40,6 +40,7 @@ from app.api_errors import api_error_detail
 from app.market import MARKET
 from app.models.catalog import Product
 from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_MAX_LINES,
     ProductOrder,
     ProductOrderEvent,
@@ -64,7 +65,7 @@ from app.utils.money import shekels_text
 
 # Taken on and not handed over. Not a waiting order: «להציע שינוי» changes it
 # and asks the buyer, and an edit would pass over that.
-EDITABLE_STATUSES = ("confirmed", "ready")
+EDITABLE_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
 MAX_EDITS_PER_ORDER = 20  # one event row each; the history shows them all
 NOTE_MAX = 500  # product_order_events.note (ck_product_order_events_note_len)
 

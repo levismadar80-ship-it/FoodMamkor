@@ -26,10 +26,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.models import GroupBuy, ProducerLocation, RescueOffer
 from app.services.order_scope import OrderScope
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 # A group buy still collecting people may yet reach its goal, so it is shown
 # apart («עוד לא הגיעה ליעד»); a cancelled or delivered one is not work.
-GROUP_BUY_PREP_STATUSES = ("open", "funded")
+GROUP_BUY_PREP_STATUSES = GROUP_BUY_LIVE_STATUSES
 
 
 def group_buys_by_day(  # noqa: PLR0913 — the week as days and as bounds

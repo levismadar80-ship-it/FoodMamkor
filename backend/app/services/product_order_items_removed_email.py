@@ -21,7 +21,11 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.models import Producer, User
-from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    ProductOrder,
+    ProductOrderNotification,
+)
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.outbound_guard import scheduled_send_blocked
@@ -38,7 +42,10 @@ ITEMS_REMOVED_AFTER = timedelta(minutes=5)
 def owe_items_removed(db: Session, order: ProductOrder) -> bool:
     """True when the buyer will be emailed. The email lists all that came off
     so far, so one that already went out is owed again with the new list."""
-    if str(order.status) not in ("confirmed", "ready") or order.source == "owner":
+    if (
+        str(order.status) not in PRODUCT_ORDER_ACCEPTED_STATUSES
+        or order.source == "owner"
+    ):
         return False
     buyer = db.get(User, order.user_id) if order.user_id is not None else None
     if outbox._buyer_address(buyer) is None or scheduled_send_blocked():

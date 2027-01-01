@@ -33,8 +33,10 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProductVariant
 from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
     PRODUCT_ORDER_OPEN_STATUSES,
+    PRODUCT_ORDER_WAITING_STATUSES,
     ProductOrder,
     ProductOrderItem,
 )
@@ -49,8 +51,8 @@ COUNTED_STATUSES: tuple[str, ...] = (*PRODUCT_ORDER_OPEN_STATUSES, "handed")
 # The two halves of the prep list: confirmed by the business, and waiting.
 # A handed order still holds its units (COUNTED_STATUSES) but is not on the
 # prep list: it was already made and given.
-CONFIRMED_STATUSES = ("confirmed", "ready")
-WAITING_STATUSES = ("pending", "change_proposed")
+CONFIRMED_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
+WAITING_STATUSES = PRODUCT_ORDER_WAITING_STATUSES
 PREP_STATUSES = (*WAITING_STATUSES, *CONFIRMED_STATUSES)
 # The buyer sees «נשארו N» at or below this (Shopify / Amazon show a low-stock
 # line only near the end).

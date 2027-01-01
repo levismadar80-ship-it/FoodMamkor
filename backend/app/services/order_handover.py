@@ -31,7 +31,10 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.models import Producer
 from app.models.order_handover_links import OrderHandoverLink
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    ProductOrder,
+)
 from app.models.utc_datetime import as_utc
 from app.schemas.order_handover import HandoverListIn
 from app.services import order_places
@@ -47,7 +50,7 @@ from app.utils.clock import utc_now
 
 # The day sheet's own statuses (frontend loadAcceptedOrders): taken on and not
 # yet handed over.
-LIST_STATUSES = ("confirmed", "ready")
+LIST_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
 # A parcel goes with the deliveries, as on the day sheet (MEH-4293).
 KINDS = {"pickup": ("pickup",), "delivery": ("delivery", "shipping")}
 LIVE_AFTER_LAST_HANDOVER = timedelta(hours=24)

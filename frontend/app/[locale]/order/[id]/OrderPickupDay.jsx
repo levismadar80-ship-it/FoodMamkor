@@ -29,6 +29,7 @@ import { handoverOf, israelDay } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
 
 import { useOrderBusiness } from "./OrderBusinessLinks";
+import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
 
 const MESSAGES = /** @type {const} */ (["here", "late"]);
 
@@ -42,7 +43,7 @@ const MESSAGES = /** @type {const} */ (["here", "late"]);
 export function isPickupToday(order, now = new Date()) {
   return (
     order.fulfilment === "pickup" &&
-    ["confirmed", "ready"].includes(order.status) &&
+    ORDER_ACCEPTED_STATUSES.includes(order.status) &&
     !order.cant_come &&
     Boolean(order.slot_start) &&
     israelDay(handoverOf(order).start) === israelDay(now.toISOString())

@@ -40,7 +40,10 @@ from sqlalchemy.orm import Session, object_session, selectinload
 from app.validation_messages import client_hint
 from app.market import MARKET  # MEH-4443
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProductOrder,
+)
 from app.schemas.product_order_buy import (
     ORDER_NOTE_MAX,
     ConfirmIn,
@@ -62,7 +65,7 @@ from app.api_errors import detail_text
 
 logger = logging.getLogger(__name__)
 
-OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
+OPEN_STATUSES = PRODUCT_ORDER_OPEN_STATUSES
 ALL_STATUSES = (
     *OPEN_STATUSES,
     "handed",
