@@ -396,7 +396,7 @@ OWED_ON: dict[str, tuple[str, ...]] = {
     "ready": ("whatsapp",),
     "closed": ("whatsapp",),
     "ready_email": ("instead",),
-    # «email»: the buyer's own cancel, off (BUYER_CANCEL_EMAIL_OPEN).
+    # «email»: the buyer's own cancel (BUYER_CANCEL_EMAIL_OPEN).
     "closed_email": ("email", "instead"),
     "change_email": ("instead",),
     "late_email": ("email",),
@@ -440,7 +440,7 @@ OUTSIDE: dict[str, str] = {
     "reads her open orders to leave that answer to them",
     "whatsapp_webhook": "answers «הסר» and unknown writers",
     "billing_unmarked_orders": "asks the business to mark orders whose day passed",
-    "order_mark_reminder": "asks the business to mark one order, a day after its time; off",
+    "order_mark_reminder": "asks the business to mark one order, a day after its time",
     "blocked_customer_orders": "one email about everything the block cancelled",
     "booking_cancellations": "events and workshops; tells a business that left "
     "the site which orders stay open",
@@ -600,9 +600,7 @@ BY_HAND: dict[str, str | No | Gap] = {
     ),
     "the site blocks a buyer": "buyer_cancelled",
     # The hand-over (second list).
-    "a buyer cancels her own order": Gap(
-        "closed_email", "written and switched off (BUYER_CANCEL_EMAIL_OPEN)"
-    ),
+    "a buyer cancels her own order": "closed_email",
     "a guest sends an order": "received",
     "a delivery leaves for her": No("the business phones; it has no courier screen"),
     "a buyer says «לא מסתדר לי» and the business does not answer": Gap(

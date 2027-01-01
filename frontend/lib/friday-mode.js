@@ -11,7 +11,7 @@ import { dateTimeFormat } from "@/lib/intl-cache";  // MEH-4167: one formatter p
  * before the page is drawn (FRIDAY_OVERRIDE_SCRIPT), so every visitor gets it.
  * It used to be a localStorage key, which only the admin's own browser had.
  */
-export const FRIDAY_OVERRIDE_FLAG = "__mehFridayOverride";
+const FRIDAY_OVERRIDE_FLAG = "__mehFridayOverride";
 
 /** The inline script the home page renders when the override is on. */
 export const FRIDAY_OVERRIDE_SCRIPT = `window.${FRIDAY_OVERRIDE_FLAG}=true;document.documentElement.setAttribute("data-friday-mode","")`;

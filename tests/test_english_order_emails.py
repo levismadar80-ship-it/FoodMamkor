@@ -306,6 +306,8 @@ def test_no_buyer_text_is_missing(locale):
         "NEW_ORDER_AUTO_OPENING",
         "BUSINESS_ITEMS_HEADING",
         "BUSINESS_SUBJECT",
+        "MARK_REMINDER_SUBJECT",
+        "MARK_REMINDER_BODY",
         "REPEAT_PRICE_BUSINESS",
         "REPEAT_PRICE_WHY_WAITING",
         "CUSTOM_NEW_SUBJECT",

@@ -495,6 +495,7 @@ def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the mini
     body: OrderCreateIn,
     subtotal: int,
     owner: Actor | None,
+    repeat_id: Any,
 ) -> tuple[int, str | None, str | None]:
     """(fee in agorot, city as stored, address) — all empty for a pickup."""
     if body.fulfilment == "shipping":
@@ -506,7 +507,12 @@ def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the mini
     if body.fulfilment != "delivery":
         return 0, None, None
     try:
-        city = delivery.buyer_city(db, producer, body.delivery_city)
+        city = delivery.buyer_city(
+            db,
+            producer,
+            body.delivery_city,
+            as_typed=owner is not None or repeat_id is not None,
+        )
         fee = delivery.quote(
             delivery.facts_for(db, producer, city),
             city,
@@ -961,7 +967,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)
-    fee, city, address = _delivery_fee(db, producer, row, body, subtotal, owner)
+    fee, city, address = _delivery_fee(
+        db, producer, row, body, subtotal, owner, repeat_id
+    )
     _refuse_changed_price(body, subtotal + fee)
     if agreed not in (None, (subtotal, fee)):
         raise _conflict(PRICE_MOVED_DETAIL)

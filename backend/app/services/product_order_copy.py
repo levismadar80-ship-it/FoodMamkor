@@ -158,12 +158,13 @@ ORDER_NEWS = {
     "buyer_thanks": {"order": _THANKS, "custom": _THANKS},  # MEH-4867
 }
 # A day after an order's time, when the business never marked it
-# (order_mark_reminder.py; approved by Sapir 31/12/2026).
-MARK_REMINDER_SUBJECT = "ההזמנה של {customer} עדיין פתוחה"
+# (order_mark_reminder.py; approved by Sapir 1/1/2027).
+MARK_REMINDER_SUBJECT = "ההזמנה של {customer} נמסרה?"
 MARK_REMINDER_BODY = (
-    'המועד של ההזמנה עבר. סמנו "נמסרה ללקוח" או "הלקוח לא הגיע". '
-    "אחרי מסירה, לקוחות עם חשבון מקבלים מייל עם בקשה לביקורת.\n"
-    "לפרטי ההזמנה: {link}"
+    "ההזמנה נקבעה ל{day}, ועדיין לא סומן אם נמסרה.\n"
+    'סמנו "נמסרה ללקוח" או "הלקוח לא הגיע", וההזמנה תיסגר.\n'
+    "אחרי שתסמנו שנמסרה, נזמין לקוחות עם חשבון לכתוב עליכם ביקורת.\n"
+    "לסימון ההזמנה: {link}"
 )
 # The buyer's email when the «change» WhatsApp cannot reach her (same approval).
 CHANGE_EMAIL = {
@@ -358,10 +359,10 @@ CLOSED_EMAIL = {
         "הבקשה מ{business_name} בוטלה",
         "לא התקבלה תשובה על המחיר שבית העסק הציע, ולכן הבקשה ל{day} בוטלה. לא חויבתם.",
     ),
-    # The buyer's own cancel, for her record (approved by Sapir 31/12/2026).
+    # The buyer's own cancel, for her record (approved by Sapir 1/1/2027).
     "by_buyer": (
         "ההזמנה מ{business_name} בוטלה",
-        "ביטלתם את ההזמנה שלכם ל{day}.",
+        "ביטלתם את ההזמנה מ{business_name} ל{day}.",
     ),
     # Neither the business's decline nor anyone's silence: the site took the
     # business off (a system cancel). The same words as the «closed» WhatsApp.
@@ -399,6 +400,8 @@ CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
 # The business said no or did not answer (approved by Sapir 31/12/2026).
 CLOSED_OTHERS_LINE = "לבתי עסק אחרים: {link}"
+# Her own cancel, while the order page offers «להזמין שוב» (Sapir 1/1/2027).
+CLOSED_AGAIN_LINE = "רוצים מועד אחר? אפשר להזמין שוב מעמוד ההזמנה."
 # MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
 # block's own numbers (product_order_no_show.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
 NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"

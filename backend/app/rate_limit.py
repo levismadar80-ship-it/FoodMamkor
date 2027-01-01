@@ -299,23 +299,7 @@ def email_from_body(request: Request) -> str:
         return _no_email_fallback(request, "decode_error")
 
 
-def _resolve_storage_uri() -> str:
-    """Where slowapi keeps its counters.
-
-    Default `safememory://` — the in-process store (rate_limit_storage.py).
-    In one process that is correct, but counters then live per process: with
-    several web containers each enforces the limit on its own, so the true
-    ceiling is multiplied by the fleet size. Set `RATELIMIT_STORAGE_URI` to a
-    shared backend (e.g. `redis://…`) so every container counts into one
-    window. Enabling a redis:// URI needs the `redis` package installed and a
-    Redis service provisioned (its own docs/ACCESS.md row). Unset or blank →
-    the safe in-memory default, so nothing changes until it is deliberately
-    turned on.
-    """
-    return os.getenv("RATELIMIT_STORAGE_URI", "").strip() or "safememory://"
-
-
-limiter = Limiter(key_func=get_real_client_ip, storage_uri=_resolve_storage_uri())
+limiter = Limiter(key_func=get_real_client_ip, storage_uri="safememory://")
 
 
 def refused_wait(request: Request, window: int) -> int:
