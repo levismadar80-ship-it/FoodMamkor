@@ -139,8 +139,8 @@ while IFS=: read -r line content; do
     *'"dashboard"'*)           current_ns="${current_ns}.dashboard" ;;
     *'"followers"'*)           current_ns="sweep_tail.followers" ;;
   esac
-  printf '%s' "$content" | grep -Eq '"back(_link)?"[[:space:]]*:' || continue
-  printf '%s' "$content" | grep -q '←\|→' || continue
+  grep -Eq '"back(_link)?"[[:space:]]*:' <<<"$content" || continue
+  grep -q '←\|→' <<<"$content" || continue
   echo "$current_ns" | grep -Eq "$NAMESPACES" || continue
   suppressed "$HE_JSON" "$line" && continue
   report "$HE_JSON" "$line" 'text arrow in a BackLink-owned back key — the arrow is BackLinks icon, not part of the copy'
