@@ -189,9 +189,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     ),
     "backend/app/routers/organizers.py": (1, "adds not_test_producer()"),
     "backend/app/routers/producer_claim.py": (
-        3,
+        4,
         "MEH-3945: which mail the claim sends; MEH-3947: the preview's is_live "
-        "line and the admin's new-link notice; not a public read",
+        "line and the admin's new-link notice; MEH-4821: whether that notice is "
+        "due for an ownerless page its business agreed to; not a public read",
     ),
     "backend/app/routers/producer_name_requests.py": (
         2,

@@ -182,19 +182,28 @@ describe("a control's name holds the words on it, across the site (WCAG 2.5.3)",
     expect(namesWithoutTheirWords(src, [{ x: { name: "לשינוי המספר", seen: "שינוי" } }]).hits).toHaveLength(1);
   });
 
-  it("no control in app/ or components/ is announced without them", () => {
-    const files = ["app", "components"].flatMap((dir) =>
+  // Only a name that is a plain call, aria-label={t("…")}, can be compared
+  // (messageId), so only those files are parsed. One test for each file: all of
+  // them in one test shared one 5 s limit, and a busy runner passed it.
+  const files = ["app", "components"]
+    .flatMap((dir) =>
       fs
         .readdirSync(path.join(ROOT, dir), { recursive: true })
         .filter((f) => /\.jsx?$/.test(f))
         .map((f) => path.join(dir, f)),
-    );
-    const results = files
-      .map((file) => ({ file, src: fs.readFileSync(path.join(ROOT, file), "utf8") }))
-      .filter(({ src }) => src.includes("aria-label={")) // parsing every file took half of the 5 s limit
-      .map(({ file, src }) => ({ file, ...namesWithoutTheirWords(src, [he, en]) }));
-    expect(results.flatMap(({ file, hits }) => hits.map((hit) => `${file}: ${hit}`))).toEqual([]);
-    // The scan read something: an empty list alone could mean it matched nothing.
-    expect(results.reduce((sum, r) => sum + r.compared, 0)).toBeGreaterThan(0);
+    )
+    .map((file) => ({ file, src: fs.readFileSync(path.join(ROOT, file), "utf8") }))
+    .filter(({ src }) => /aria-label=\{\s*\w+\(\s*["']/.test(src));
+  let comparedInAll = 0;
+
+  it.each(files)("no control in $file is announced without them", ({ src }) => {
+    const { hits, compared } = namesWithoutTheirWords(src, [he, en]);
+    comparedInAll += compared;
+    expect(hits).toEqual([]);
+  });
+
+  it("the scan read something", () => {
+    // Every file clean could also mean that the scan matched nothing.
+    expect(comparedInAll).toBeGreaterThan(0);
   });
 });
