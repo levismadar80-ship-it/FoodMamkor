@@ -60,6 +60,8 @@ import {
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
+import { infoRowsOf } from "@/app/[locale]/producer/[id]/lib/info-rows";
+import useIsraelToday from "@/lib/use-israel-today";
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
@@ -233,6 +235,7 @@ function EditPageInner() {
   const tName = useTranslations("dashboard.producer.name_change");
   const tProducts = useTranslations("settings.products");
   const tLoc = useTranslations("settings.locations");
+  const today = useIsraelToday();
   const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
@@ -492,6 +495,8 @@ function EditPageInner() {
   // MEH-2937: the live list from LocationsEditor, else the mount-time profile.
   const currentLocations = liveLocations ?? profile.locations ?? [];
   const locationCount = currentLocations.length;
+  // The page's own gate: a link to a part the page does not draw leads nowhere.
+  const onPage = new Set(infoRowsOf({ ...profile, locations: currentLocations }, today).map((row) => row.id));
   const nextStepKey =
     (profile.images?.length ?? 0) === 0
       ? "images"
@@ -1097,7 +1102,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
-          {locationCount > 0 && profile.has_physical_location !== false ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" /> : null}
+          {onPage.has("section-location") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" /> : null}
           <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
@@ -1124,7 +1129,7 @@ function EditPageInner() {
           open={openKey === "delivery"}
           onToggle={() => toggleKey("delivery")}
         >
-          {(profile.offers_delivery || locationCount > 0 || (profile.partner_stores || []).length > 0) ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" /> : null}
+          {onPage.has("section-delivery") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" /> : null}
           <DeliveryCard
             profile={profile}
             catalog={catalogDelivery}
