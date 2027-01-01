@@ -355,6 +355,14 @@
           "note": "a minus sign in the about page's comparison, not a stepper"
         }
       ]
+    },
+    {
+      "id": "order-total-rows",
+      "what": "the rows that close an order's sum: the quantity deal's saving and the total",
+      "owner": "frontend/components/public/OrderTotalRows.jsx",
+      "instead": "Use public/OrderTotalRows inside your <dl>",
+      "signal": "[\"'`]deal_saving_(label|amount)[\"'`]|<dt[^>]*>\\{t\\([\"'`]total_label[\"'`]\\)",
+      "known": []
     }
   ]
 }
