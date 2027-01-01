@@ -42,7 +42,6 @@ import { loadOrderSeller } from "@/lib/seller-details";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Dialog from "@/components/ui/Dialog";
-import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import NoOpenTimes from "@/components/public/NoOpenTimes";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
@@ -124,12 +123,13 @@ import { useNow } from "@/lib/use-israel-today";
 import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
 import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useCityLabel } from "@/lib/place-names-context";
-import { serverTextLimit } from "@/lib/server-text-limit";
+import CitySearch from "@/components/CitySearch";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
 // (product_order_create.SLOT_GONE_DETAIL), read from the generated constants.
 const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
+const CITY_REFUSALS = new Set(["city_not_served", "city_unknown"]);
 
 // MEH-3640 (Nielsen #3, user control): closing the sheet used to throw away
 // her name, phone and address. Kept here, per business, for this page visit
@@ -377,10 +377,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const confirmationKey = inert ? null : afterSendKey(menu, quote, manual);
   // Only a city refusal is dropped when the form moved on: another refusal
   // (a product sold out since the page loaded) still explains the change.
-  const quoteError = quoteErrorAt && (quoteErrorAt.code !== "city_not_served" || quoteErrorAt.body === body) ? quoteErrorAt : null;
-  // MEH-4231: the server said the business does not deliver to her city.
+  const quoteError = quoteErrorAt && (!CITY_REFUSALS.has(quoteErrorAt.code) || quoteErrorAt.body === body) ? quoteErrorAt : null;
+  // MEH-4231: the server said the business does not deliver to her city, or
+  // that no list knows it.
   // Not for the business adding an order: she knows where she delivers.
-  const cityRefused = delivery && !manual && !needsCity && quoteError?.code === "city_not_served";
+  const cityRefused = delivery && !manual && !needsCity && CITY_REFUSALS.has(quoteError?.code);
 
   // Born confirmed, so a day order the owner adds needs its hour (a parcel has none).
   const asksHour = manual && menu.time_mode === "day" && !shipping;
@@ -507,7 +508,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && !gift && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} {...serverTextLimit(SHARED.max_city_name)} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} autoCorrect="off" spellCheck={false} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            <CitySearch id="order-delivery-city" label={t("city")} labelVisible required nativeRequired value={form.city} onChange={(city) => { setSaveChoice(""); set({ city, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
             <OrderAddressFields address={form.address} details={form.details} autoComplete={fills.address} testId="order-sheet-address" parcel={shipping} describedBy={shipping ? undefined : "order-delivery-city-only"}

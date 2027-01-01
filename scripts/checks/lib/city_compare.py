@@ -13,7 +13,7 @@ Does NOT: read towns inside raw SQL text, a comparison made after the town was
           notation only (ONE_NOTATION).
 Related:  backend/app/data/cities.py (town_key, city_variants),
           backend/app/services/listing_delivery_filters.py (_city_matches),
-          frontend/lib/order-delivery-days.js (cityMatchKey),
+          frontend/lib/city-key.js (cityMatchKey),
           backend/app/services/producer_duplicates.py (phone_key),
           backend/app/utils/phone.py, frontend/lib/phone.js (marketNational).
 History:  MEH-4467 (creation).

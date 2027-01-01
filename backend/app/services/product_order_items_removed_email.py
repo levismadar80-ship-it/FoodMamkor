@@ -26,6 +26,7 @@ from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_paid import to_pay_agorot
 from app.services.buyer_language import buyer_words
 from app.utils.clock import utc_now
 from app.utils.money import shekels_text
@@ -82,7 +83,7 @@ def write_items_removed(
     )
     total = words.ITEMS_REMOVED_TOTAL.format(
         approx=words.ITEMS_REMOVED_UP_TO if guessed else "",
-        total=shekels_text(facts._to_pay(order)),
+        total=shekels_text(to_pay_agorot(order)),
     )
     body = words.ITEMS_REMOVED_BODY.format(
         business_name=name,

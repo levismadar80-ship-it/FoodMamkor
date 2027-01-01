@@ -46,6 +46,11 @@ import { cityKey } from "@/lib/city-key";
  *     let it be programmatically associated. Omitted -> absent, byte-identical
  *     markup for every caller that does not pass them. aria-invalid also
  *     turns the box's border red, as ui/Input does (MEH-4467).)
+ *   - autoComplete — the browser's own autofill token («address-level2» in an
+ *     order's address). Default "off", as every search field here.
+ *   - nativeRequired — the browser itself stops a form sent with the field
+ *     empty, for a form with no check of its own.
+ *   - data-testid — on the <input>.
  *
  * Shows dropdown after 2 characters. Keyboard navigation: ArrowUp/Down/Enter/Escape.
  *
@@ -87,7 +92,7 @@ const isLatinQuery = (/** @type {string} */ typed) => /[a-z]/i.test(typed) && !/
 const englishKey = (name) => cityKey(name.replace(/['’‘]/g, ""));
 const STATIC_KEYS = new Set(STATIC_CITIES_SORTED.map(cityKey));
 
-/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onClear?: () => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestSavedCity?: boolean, openOnFocus?: boolean, inlineSuggestions?: boolean }} props */
+/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onClear?: () => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, autoComplete?: string, nativeRequired?: boolean, "data-testid"?: string, suggestSavedCity?: boolean, openOnFocus?: boolean, inlineSuggestions?: boolean }} props */
 export default function CitySearch({
   value,
   onChange,
@@ -113,6 +118,9 @@ export default function CitySearch({
   // two-mechanisms smell, MEH-271); this just points the input at it.
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
+  autoComplete = "off",
+  nativeRequired = false,
+  "data-testid": testId,
   // MEH-3857: the visitor's saved city, offered as the one option of an
   // empty field when it is focused. Offered, never filled in: a value written
   // after the first paint changed the page under her eyes (/group-buys, the
@@ -358,13 +366,19 @@ export default function CitySearch({
           id={id}
           type="text"
           aria-required={required || undefined}
+          required={nativeRequired}
           aria-describedby={ariaDescribedBy}
           aria-invalid={ariaInvalid}
           value={text}
           dir={typedDir(text)}
+          // A phone would 'correct' a town to a word.
+          autoCorrect="off"
+          spellCheck={false}
           onChange={(e) => {
             type(e.target.value);
-            setIsOpen(true);
+            // The browser fills this field while she stands in another one:
+            // no list over the form then.
+            setIsOpen(autoComplete === "off" || document.activeElement === e.target);
             setHighlight(0);
           }}
           onFocus={openOnFocus ? () => setIsOpen(true) : undefined}
@@ -373,7 +387,9 @@ export default function CitySearch({
           onBlur={settleEnglish}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-muted text-start"
+          data-testid={testId}
           {...inputProps}
+          autoComplete={autoComplete}
         />
         {text && (
           <Pressable

@@ -27,7 +27,7 @@ from typing import Any, Literal
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session, selectinload
 
-from app.data.cities import city_variants
+from app.data.cities import city_variants, town_key
 from app.models import Producer
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import DELIVERY_DAYS
@@ -127,7 +127,13 @@ def _delivery_answers(
 ) -> list[Answer]:
     if not producer.offers_delivery:
         return []
-    rows = [a for a in producer.delivery_areas if ask.in_scope(a.city)]
+    # An excluded town beats a row of its own, as in product_order_delivery.delivers_to.
+    excluded = {town_key(c) for c in producer.delivery_excluded_cities or []}
+    rows = [
+        a
+        for a in producer.delivery_areas
+        if ask.in_scope(a.city) and town_key(a.city) not in excluded
+    ]
     if not rows:
         # Nationwide, or «משלוחים» with no cities listed: no day was stated.
         # With rows for other cities only, it does not reach this one.

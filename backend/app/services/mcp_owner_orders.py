@@ -55,6 +55,7 @@ from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -153,11 +154,7 @@ def _agorot(value: Any) -> int | None:
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
-    total = (
-        order.final_total_agorot
-        if order.final_total_agorot is not None
-        else order.estimated_total_agorot
-    )
+    total, fee = to_pay_agorot(order), int(order.delivery_fee_agorot or 0)
     return {
         "id": str(order.id),
         "status": order.status,
@@ -173,7 +170,12 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         # MEH-4876: at the door is this person, and nothing is collected there.
         "gift_recipient_name": order.gift_recipient_name,
         "total": _shekels(total),
-        "total_agorot": _agorot(total),
+        "total_agorot": total,
+        # What final_total_agorot replaces: the fee is added to it.
+        "goods": _shekels(total - fee),
+        "goods_agorot": total - fee,
+        "delivery_fee": _shekels(order.delivery_fee_agorot),
+        "delivery_fee_agorot": _agorot(order.delivery_fee_agorot),
         "is_custom": bool(order.is_custom),
         "paid": order.paid_at is not None,
         # MEH-3962: a weighed line as its weight, as the order card shows it.
@@ -220,11 +222,14 @@ def _town(order: ProductOrder) -> str | None:
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
+        offered: Any = order.proposed_total_agorot
+        if offered is not None:
+            offered = int(offered) + int(order.delivery_fee_agorot or 0)
         proposal = {
             "slot_start": _iso_time(order.proposed_slot_start),
             "slot_end": _iso_time(order.proposed_slot_end),
-            "total": _shekels(order.proposed_total_agorot),
-            "total_agorot": _agorot(order.proposed_total_agorot),
+            "total": _shekels(offered),
+            "total_agorot": _agorot(offered),
             "note": order.proposal_note,
         }
     return {
@@ -249,8 +254,6 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         "estimated_total_agorot": _agorot(order.estimated_total_agorot),
         "final_total": _shekels(order.final_total_agorot),
         "final_total_agorot": _agorot(order.final_total_agorot),
-        "delivery_fee": _shekels(order.delivery_fee_agorot),
-        "delivery_fee_agorot": _agorot(order.delivery_fee_agorot),
         "guests": order.guests,
         # The code itself is the customer's proof at the hand-over; the
         # dashboard does not show it to the business either.
@@ -367,6 +370,22 @@ def _after(
         trial.rollback()
 
 
+def _pays_after(order: ProductOrder, args: dict[str, Any]) -> dict[str, Any]:
+    """What the customer will pay once a price given for the products is in,
+    so the owner says yes to that sum and not to one without the delivery."""
+    goods = args.get("final_total_agorot", args.get("total_agorot"))
+    if goods is None:
+        return {}
+    if "final_total_agorot" in args and order.status == "pending":
+        estimate = any(line.price_is_estimate for line in order.items)
+        try:
+            actions.check_final_total(order, estimate, int(goods))
+        except HTTPException as exc:
+            raise ToolInputError(detail_text(exc.detail)) from None
+    pays = int(goods) + int(order.delivery_fee_agorot or 0)
+    return {"customer_pays": _shekels(pays), "customer_pays_agorot": pays}
+
+
 def _run(  # noqa: PLR0913 — a write tool's whole shape
     ctx: Any,
     arguments: dict[str, Any],
@@ -420,6 +439,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
             "action": describe,
             "will_apply": will_apply,
             **would_be,
+            **({} if try_first else _pays_after(order, args)),
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
             "next_step": NEXT_STEP + effect,
@@ -732,7 +752,8 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "Confirm a pending order. Preview first (no confirm), show it to "
             "the owner, then call again with confirm=true and the "
             "confirm_token. When a line is an estimate (weighed goods), pass "
-            "final_total_agorot (1 ₪ = 100 agorot). For a day order "
+            "final_total_agorot (1 ₪ = 100 agorot): the products alone, the "
+            "delivery fee is added to it. For a day order "
             "(time_coordinated true) ask her for the hour and pass "
             "handover_from."
         ),
@@ -744,6 +765,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 **_HANDOVER,
                 **_CONFIRM,
@@ -789,6 +814,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 "note": _NOTE,
                 **_HANDOVER,

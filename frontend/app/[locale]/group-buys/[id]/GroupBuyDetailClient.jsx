@@ -55,7 +55,11 @@ import BusinessRating from "@/components/ui/BusinessRating";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
-import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597 · MEH-3610
+import {
+  cancelUntilText,
+  isDeliveryOnlyGroup,
+  pickupWindowText,
+} from "@/lib/group-buy-pickup"; // MEH-3597 · MEH-3610
 import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButton"; // MEH-3597
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
@@ -138,9 +142,6 @@ function clearDrafts(gbId) {
   } catch { /* cannot remove: a stale draft may refill the field once */ }
 }
 
-/** @param {any} gb No pickup at all, so no pickup code either. */
-const broughtOnly = (gb) => Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
-
 /**
  * MEH-4847: where and when to collect, out of the component so it stays
  * readable (sonarjs/cognitive-complexity). Pure: the same group, business and
@@ -167,7 +168,7 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
       : [];
   // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
   // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
-  const deliveryOnly = broughtOnly(gb);
+  const deliveryOnly = isDeliveryOnlyGroup(gb);
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
@@ -181,7 +182,7 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
     : producer && typeof producer.lat === "number" && typeof producer.lng === "number" && !deliveryOnly
       ? { lat: producer.lat, lng: producer.lng, name: producer.name, locations: producer.locations, producer }
       : null;
-  return { whereRows, whereMap, pickupWhen };
+  return { whereRows, whereMap, pickupWhen, placeText };
 }
 
 /**
@@ -452,7 +453,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   }
 
   const funded = gb.status === "funded";
-  const { whereRows, whereMap, pickupWhen } = groupBuyWhere(gb, producer, { t, locale, cityLabel });
+  const { whereRows, whereMap, pickupWhen, placeText } = groupBuyWhere(gb, producer, { t, locale, cityLabel });
   const cancelUntil = cancelUntilText(gb.deadline, locale);
   const showWhere = whereRows.length > 0 || Boolean(whereMap);
   const fulfilled = gb.status === "fulfilled";
@@ -618,7 +619,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
             {/* MEH-4467: the business reads the note beside the pickup code. A
                 delivery-only group has no code, so a note there had no reader. */}
-            {!broughtOnly(gb) && (
+            {!isDeliveryOnlyGroup(gb) && (
               <>
                 <Textarea label={tCommon("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="group-buy-note" />
                 <CollectionNotice message={t("note_privacy")} linkLabel={tPrivacyLink("privacy_link")} testId="group-buy-note-notice" />
@@ -823,7 +824,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
                   map={whereMap}
                   testId="group-buy-fulfillment"
                 >
-                  {gb.user_committed && pickupWhen && <GroupBuyCalendarButton gb={gb} />}
+                  {gb.user_committed && pickupWhen && <GroupBuyCalendarButton gb={gb} place={placeText} />}
                 </WhereSection>
               )}
 

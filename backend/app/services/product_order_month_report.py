@@ -14,7 +14,7 @@ Related:  services/product_order_margin.py (order_margin, one order's figure),
           services/billing_summary.py:55 (Month, the Israel month),
           services/product_order_month.py (a different count: handed site
           orders for the «דרך האתר» line),
-          services/product_order_payments.py:47 (to_pay_agorot, the price)
+          services/product_order_paid.py (to_pay_agorot, the price)
 History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products, 10/12/2026) ·
           MEH-4575 (channels, 10/12/2026) · MEH-3180 (cancellations, 24/12/2026)
 """
@@ -45,7 +45,7 @@ from app.services.product_order_margin import order_margin
 # REUSES: services/product_order_month.py:32 — an Israel month edge as the
 # naive UTC the order columns store.
 from app.services.product_order_month import _utc_naive
-from app.services.product_order_payments import to_pay_agorot
+from app.services.product_order_paid import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
 
