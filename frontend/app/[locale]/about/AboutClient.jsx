@@ -100,17 +100,20 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
-/** A link on the green closing band: a 44px row of its own on every width.
+/** A row of the «questions» card before the close: the whole row is the link.
  * @param {{ href: string, testId?: string, children: import("react").ReactNode }} props */
 function CloseLink({ href, testId, children }) {
   return (
-    <Link
-      href={href}
-      data-testid={testId}
-      className="inline-flex items-center min-h-touch font-body-md font-semibold text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-    >
-      {children}
-    </Link>
+    <li>
+      <LocaleLink
+        href={href}
+        data-testid={testId}
+        className="flex items-center justify-between gap-3 min-h-touch py-3 font-body-md font-semibold text-text hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        {children}
+        <ArrowLeft size={18} aria-hidden="true" className="shrink-0 text-text-muted ltr:rotate-180" />
+      </LocaleLink>
+    </li>
   );
 }
 
@@ -459,22 +462,32 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           the first heading it read as part of «a business that deserves a home».
           id="contact" stays for old /about#contact links (MEH-1113); the
           form itself is on /contact. */}
+      {/* Questions and ideas: a card on the page colour, like the ones above it. */}
+      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pb-9 md:pb-14">
+        <div id="contact" data-chat-hide="" className="max-w-3xl mx-auto px-4 md:px-12 scroll-mt-24">
+          <SectionHeading size="content" className="leading-snug">{t("contact.heading")}</SectionHeading>
+          <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-surface-card px-4 md:px-6">
+            <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
+            <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
+            <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
+          </ul>
+        </div>
+      </FadeInSection>
+
+      {/* ======== The close: one band, one button ========
+          The green band speaks to businesses only (MEH-2439): one heading, one
+          button, one quiet link. The map button is in the hero. */}
       <FadeInSection as="section" data-testid="about-close" data-meets-footer="" {...REVEAL_PRESET} className="bg-primary text-background py-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
           <SectionHeading size="content" className="text-background leading-snug">{t("cta.heading")}</SectionHeading>
-          <div className="mt-1 flex flex-wrap gap-x-5">
-            <CloseLink href="/join" testId="about-close-join-link">{t("cta.register")}</CloseLink>
-            <CloseLink href="/about/for-businesses" testId="about-biz-strip">{tAbout("biz_strip")}</CloseLink>
+          <LocaleLink href="/join" data-testid="about-close-join-link" className={`${buttonLook("onDark", "lg")} mt-5 w-full sm:w-auto font-semibold`}>
+            {t("cta.register")}
+          </LocaleLink>
+          <div className="mt-3">
+            <LocaleLink href="/about/for-businesses" data-testid="about-biz-strip" className="inline-flex items-center min-h-touch font-body-md font-semibold text-background underline underline-offset-4 decoration-background/50 hover:decoration-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark">
+              {tAbout("biz_strip")}
+            </LocaleLink>
           </div>
-          <div id="contact" data-chat-hide="" className="mt-5 scroll-mt-24">
-            <SectionHeading size="content" className="text-background leading-snug">{t("contact.heading")}</SectionHeading>
-            <div className="mt-1 flex flex-wrap gap-x-5">
-              <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
-              <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
-              <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
-            </div>
-          </div>
-          <DiscoverNearbyLink onDark className="mt-7" />
         </div>
       </FadeInSection>
 

@@ -12366,7 +12366,7 @@
       "groupA_desc": "In these categories the law usually requires a production license from the Ministry of Health, or another approval of it. A business that showed us a valid license, which we checked, gets the \"verified\" badge. A business that hasn't shown one yet appears without the badge.",
       "groupA_doc": "A valid official license.",
       "groupB_title": "Other categories",
-      "groupB_desc": "In these categories the requirements depend on what the business does, and each business is responsible for checking what applies to it.",
+      "groupB_desc": "In these categories the requirements depend on what the business does, and each business is responsible for checking what applies to it. A business that has not shown a document yet appears without the tag.",
       "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, <contact>talk to us</contact>, and we'll explain.",
       "catA": {
         "meat": "Meat",
@@ -12411,8 +12411,7 @@
           "note": "In this category there's no path to a badge. There's simply no document to verify, and that's perfectly fine."
         }
       },
-      "groupB_verified": "The business showed us the document listed below, and we checked it.",
-      "groupB_declared": "The business declared that it meets the legal requirements. We did not check a document.",
+      "groupB_doc": "The document written under the category, once we have checked it.",
       "docB": {
         "permit": "A manufacturing licence, or an official exemption from the business licensing department",
         "local": "An exemption from the local authority",

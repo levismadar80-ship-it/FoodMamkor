@@ -57,12 +57,15 @@ const CATS_A = [
   { key: "honey", slug: "honey" },
 ];
 // Group B, one row per document that earns «מאומת»; «none» has no document.
-const DOCS_B = [
-  { key: "permit", cats: [{ key: "oils", slug: "oil" }, { key: "spices", slug: "spices" }] },
-  { key: "local", cats: [{ key: "vegetables", slug: "veg" }, { key: "fruits", slug: "fruit" }] },
-  { key: "cosmetics", cats: [{ key: "soaps", slug: "care" }, { key: "creams", slug: "cosmetics" }] },
+const CATS_B = [
+  { key: "vegetables", slug: "veg", doc: "local" },
+  { key: "fruits", slug: "fruit", doc: "local" },
+  { key: "oils", slug: "oil", doc: "permit" },
+  { key: "spices", slug: "spices", doc: "permit" },
+  { key: "soaps", slug: "care", doc: "cosmetics" },
+  { key: "creams", slug: "cosmetics", doc: "cosmetics" },
   // MEH-927: "herbal" merged into צמחי מרפא ותוספים; its row removed in lockstep.
-  { key: "none", cats: [{ key: "candles", slug: "candles" }] },
+  { key: "candles", slug: "candles", doc: "none" },
 ];
 
 /** A category's name with its icon, as on /categories. @param {{ slug: string, children: import("react").ReactNode }} props */
@@ -289,9 +292,8 @@ export default function AboutProcessClient() {
             </ul>
           </div>
 
-          {/* GROUP B — by the document that earns the tag (screen review 1/1/2027):
-              one row per document, the categories it covers under it, as in
-              group A; the two tags are explained once, above the rows. */}
+          {/* GROUP B — same shape as group A (screen review 1/1/2027): the tag
+              once, then a category and its document, and nothing else. */}
           <div data-testid="process-matrix-b" className="mt-9">
             <div className="mb-4">
               <div className="font-headline-md font-bold text-xl leading-tight text-text mb-1.5">
@@ -301,23 +303,17 @@ export default function AboutProcessClient() {
                 {t("matrix.groupB_desc")}
               </p>
             </div>
-            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 border-y border-border py-3 font-body-md text-sm leading-snug text-fg-muted">
-              <dt>{verifiedTag}</dt>
-              <dd>{t("matrix.groupB_verified")}</dd>
-              <dt><DeclaredTag /></dt>
-              <dd>{t("matrix.groupB_declared")}</dd>
-            </dl>
+            <div data-testid="process-matrix-b-rule" className="flex items-center gap-3 border-y border-border py-3">
+              {verifiedTag}
+              <span className="font-body-md text-sm leading-snug text-fg-muted">{t("matrix.groupB_doc")}</span>
+            </div>
             <ul className="divide-y divide-border border-b border-border">
-              {DOCS_B.map(({ key, cats }) => (
-                <li key={key} data-testid="process-matrix-row" className="py-4">
-                  <p className="font-body-md font-semibold text-base leading-snug text-text">{t(`matrix.docB.${key}`)}</p>
-                  <ul className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2">
-                    {cats.map(({ key: cat, slug }) => (
-                      <li key={cat} className="font-headline-md font-bold text-lg leading-tight text-text">
-                        <CategoryWithIcon slug={slug}>{t(`matrix.catB.${cat}.label`)}</CategoryWithIcon>
-                      </li>
-                    ))}
-                  </ul>
+              {CATS_B.map(({ key, slug, doc }) => (
+                <li key={key} data-testid="process-matrix-row" className="py-3">
+                  <span className="font-headline-md font-bold text-lg leading-tight text-text">
+                    <CategoryWithIcon slug={slug}>{t(`matrix.catB.${key}.label`)}</CategoryWithIcon>
+                  </span>
+                  <p className="mt-1 ps-8 font-body-md text-sm leading-snug text-fg-muted">{t(`matrix.docB.${doc}`)}</p>
                 </li>
               ))}
             </ul>
