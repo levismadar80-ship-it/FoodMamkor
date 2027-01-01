@@ -8161,6 +8161,16 @@
               }
             ],
             "title": "Producer Id"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatSubject"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -8188,6 +8198,30 @@
           "reply"
         ],
         "title": "ChatResponse",
+        "type": "object"
+      },
+      "ChatSubject": {
+        "description": "MEH-4821: the event or workshop page the chat was opened on. The id\nonly: the server reads the facts (services/chat_page_subject.py).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "experience"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "ChatSubject",
         "type": "object"
       },
       "CheckPasswordRequest": {

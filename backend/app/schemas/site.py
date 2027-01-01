@@ -402,6 +402,14 @@ class ChatMessage(BaseModel):
         return self
 
 
+class ChatSubject(BaseModel):
+    """MEH-4821: the event or workshop page the chat was opened on. The id
+    only: the server reads the facts (services/chat_page_subject.py)."""
+
+    kind: Literal["event", "experience"]
+    id: UUID
+
+
 class ChatRequest(BaseModel):
     # Full conversation history. Client tracks the state and re-sends
     # each turn — the API is stateless. We trim server-side as a backstop.
@@ -409,6 +417,9 @@ class ChatRequest(BaseModel):
     # MEH-3489: the business page the visitor asked from. Optional; the
     # server reads it only as a public business (approved, not a test).
     producer_id: UUID | None = None
+    # MEH-4821: an event or workshop page. Its business is found from it, so
+    # it wins over producer_id.
+    subject: ChatSubject | None = None
 
 
 class ChatLink(BaseModel):

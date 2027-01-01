@@ -41,12 +41,13 @@ from app.rate_limit import limiter
 
 # MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
 from app.schemas.schemas import ChatRequest, ChatResponse
-from app.schemas.site import ChatLink
+from app.schemas.site import ChatLink, ChatSubject
 from app.services import (
     ai_budget,
     ai_text,
     chat_business_context,
     chat_intent_router,
+    chat_page_subject,  # MEH-4821
     chat_public_tools,
     chat_site_knowledge,
     producer_faqs,  # MEH-3506
@@ -452,6 +453,29 @@ class _BusinessContext(NamedTuple):
     prompt: str
 
 
+def _page_subject(
+    db: Session, ref: ChatSubject | None
+) -> chat_page_subject.Subject | None:
+    """MEH-4821: the event or workshop whose page the chat was opened on.
+    Never 500s the widget: on a failure it answers as on any other page."""
+    if ref is None or not isinstance(db, Session):
+        return None
+    try:
+        return chat_page_subject.read(db, ref)
+    except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
+        logger.warning("chat page-subject hop failed: %s", type(e).__name__)
+        return None
+    finally:
+        db.rollback()  # no pooled connection through a model call (MEH-2886)
+
+
+def _subject_prompt(subject: chat_page_subject.Subject) -> str:
+    payload = json.dumps(subject.facts, ensure_ascii=False, default=str)
+    fenced = _fence_live_data(payload, chat_page_subject.TAG)
+    topics = chat_page_subject.TOPICS_TOO if subject.business_id else ""
+    return f"{chat_page_subject.PREAMBLE}{topics}\n{fenced}"
+
+
 def _business_context(
     db: Session,
     api_messages: list[dict[str, Any]],
@@ -602,20 +626,28 @@ def chat(
     # MEH-3481: a question that names one business gets that business's public
     # facts beside the live block. Read first, so the DB connection is back in
     # the pool before any model call. Never 500s the widget.
+    subject = _page_subject(db, body.subject)
+    page_business = subject.business_id if subject else body.producer_id
     try:
-        business = _business_context(db, api_messages, body.producer_id)
+        business = _business_context(db, api_messages, page_business)
     except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
         logger.warning("chat business-context hop failed: %s", e)
         business = None
     try:
         found = _live_data_context(
-            client, request, api_messages, db, one_business=business is not None
+            client,
+            request,
+            api_messages,
+            db,
+            one_business=business is not None or subject is not None,
         )
     except Exception as e:  # noqa: BLE001 — the hybrid hop never 500s the widget
         # The type only: a database error can carry what the visitor typed.
         logger.warning("chat live-data hop failed: %s", type(e).__name__)
         found = None
     blocks = [part.prompt for part in (found, business) if part]
+    if subject:
+        blocks.append(_subject_prompt(subject))  # last: what the page is about
     live = "\n\n".join(blocks) or None
 
     try:
