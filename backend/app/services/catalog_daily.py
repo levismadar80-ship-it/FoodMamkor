@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 RETRY_DAYS = 30
 
 
-def _due(db: Session, now: datetime) -> list[UUID]:
+def _sheets_to_read(db: Session, now: datetime) -> list[UUID]:
     """Live sheets that write products, of a business whose page is live or
     paused. Oldest read first."""
     worked = func.coalesce(CatalogConnection.last_ok_at, CatalogConnection.created_at)
@@ -70,7 +70,7 @@ def _due(db: Session, now: datetime) -> list[UUID]:
     return [row[0] for row in rows]
 
 
-def _readable(db: Session, connection_id: UUID) -> CatalogConnection | None:
+def _still_connected(db: Session, connection_id: UUID) -> CatalogConnection | None:
     conn = db.get(CatalogConnection, connection_id, populate_existing=True)
     if conn is None or conn.status not in ("active", "error"):
         return None
@@ -79,7 +79,7 @@ def _readable(db: Session, connection_id: UUID) -> CatalogConnection | None:
 
 def _update_one(db: Session, connection_id: UUID, now: datetime) -> bool:
     """Read one sheet and apply it. True when its products are up to date."""
-    conn = _readable(db, connection_id)
+    conn = _still_connected(db, connection_id)
     if conn is None:
         return False
     url = str(conn.source_url)
@@ -87,11 +87,13 @@ def _update_one(db: Session, connection_id: UUID, now: datetime) -> bool:
     try:
         parsed = read_sheet(url)
     except SourceError as exc:
-        conn = _readable(db, connection_id)
+        conn = _still_connected(db, connection_id)
         if conn is not None:
             record_failure(db, conn, f"{exc.code}: {exc}", now)
         return False
-    conn = _readable(db, connection_id)  # it may have been disconnected meanwhile
+    conn = _still_connected(
+        db, connection_id
+    )  # it may have been disconnected meanwhile
     if conn is None:
         return False
     conn.status = "active"  # type: ignore[assignment]  # status is a Column() string on the model; a read that worked makes the source active
@@ -120,7 +122,7 @@ def update_connected_sheets(db: Session, now: datetime | None = None) -> int:
     from app.sentry import capture_background_exception
 
     now = now or utc_now()
-    due = _due(db, now)
+    due = _sheets_to_read(db, now)
     done = 0
     for connection_id in due:
         try:
