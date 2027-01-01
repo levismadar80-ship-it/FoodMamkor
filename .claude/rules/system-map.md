@@ -28,7 +28,10 @@ What is checked, and what is not:
 
 - `tests/test_state_machines_doc_sync.py` fails when a status column in the
   models has no row in STATE_MACHINES, or a row names a column that is gone.
-- Nothing checks transitions, services or stores. The fresh reviewer (rule 5a)
+- `scripts/checks/system-map-hosts-guard.sh` fails when the code names an outside
+  address (a server constant, a CSP host, a Worker's fetch) that SYSTEM_MAP
+  «Outside addresses in the code» has no row for, or a row the code no longer names.
+- Nothing checks transitions, stores, or a service reached only through an SDK. The fresh reviewer (rule 5a)
   is asked which docs describe the diff; these two are on that list.
 
 A machine that is explicit in code (a transition table, a CHECK constraint) is
