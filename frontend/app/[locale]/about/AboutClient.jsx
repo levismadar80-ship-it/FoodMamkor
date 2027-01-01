@@ -340,7 +340,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           <p className="mt-2">{t("values.intro")}</p>
           {/* Screen review 1/1/2027: one card, one row per value and the badges
               as its last row, as on /about/badges; no beige band of its own. */}
-          <div className="mt-4 divide-y divide-border rounded-2xl border border-border bg-surface-card px-4 md:px-6">
+          <div className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6">
             {VALUES.map(({ key }) => (
               <article key={key} className="py-3.5">
                 <h3 className="font-headline-md font-bold text-text text-lg">
@@ -462,7 +462,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pb-9 md:pb-14">
         <div id="contact" data-chat-hide="" className="max-w-3xl mx-auto px-4 md:px-12 scroll-mt-24">
           <SectionHeading size="content" className="leading-snug">{t("contact.heading")}</SectionHeading>
-          <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-surface-card px-4 md:px-6">
+          <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6">
             <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
             <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
             <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
@@ -481,7 +481,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
             <LocaleLink href="/join" data-testid="about-close-join-link" className={`${buttonLook("onDark", "lg")} w-full sm:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}>
               {t("cta.register")}
             </LocaleLink>
-            <LocaleLink href="/about/for-businesses" data-testid="about-biz-strip" className="inline-flex items-center min-h-touch font-body-md font-semibold text-background underline underline-offset-4 decoration-background/50 hover:decoration-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark">
+            <LocaleLink href="/about/for-businesses" data-testid="about-biz-strip" className="inline-flex items-center min-h-touch font-body-md font-semibold text-background text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark">
               {tAbout("biz_strip")}
             </LocaleLink>
           </div>

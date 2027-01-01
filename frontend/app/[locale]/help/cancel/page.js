@@ -22,7 +22,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 
 const LINK = "text-primary text-link";
 // One card, one title size and one text size for every part of the page.
-const CARD = "rounded-2xl border border-border bg-surface-card px-4 sm:px-5";
+const CARD = "rounded-lg border border-border bg-surface-card px-4 sm:px-5";
 const TITLE = "text-lg";
 const BODY = "mt-1 max-w-read text-text/85 leading-relaxed";
 
@@ -45,8 +45,9 @@ export default async function CancelPage({ params }) {
     getTranslations({ locale, namespace: "home.whats_on.type" }),
   ]);
   // Screen review 1/1/2027: one row per kind, in the order people look for it,
-  // each with the same three lines (what, where, which button), all in one card, then what the law says after receiving and what to do
-  // when nothing works, in cards of the same look.
+  // each with the same three lines (what, where, which button), all in one
+  // card, then what the law says after receiving and what to do when nothing
+  // works, in cards of the same look.
   const kindsList = [
     {
       id: "order",

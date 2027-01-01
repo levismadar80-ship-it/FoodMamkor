@@ -48,6 +48,8 @@ const { default: ProducerSections } = await import("@/app/[locale]/producer/[id]
 const { default: EventsClient } = await import("@/app/[locale]/events/EventsClient");
 const { default: GroupBuysClient } = await import("@/app/[locale]/group-buys/GroupBuysClient");
 
+const { default: HelpClient } = await import("@/app/[locale]/help/HelpClient");
+
 const uuid = (i) => `0a000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
 const some = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const inDays = (days, hour = 8) => new Date(Date.parse(`${TODAY}T00:00:00Z`) + days * 86_400_000 + hour * 3_600_000).toISOString();
@@ -78,6 +80,16 @@ const dish = (props) => show(<DishChoiceBlock product={{ id: "p1", name: "כרי
  * files     the source files this row checks.
  */
 const LISTS = {
+  "help topics": {
+    files: ["app/[locale]/help/HelpClient.jsx"],
+    counts: [1, 3, 10], // written in the code, never empty
+    draw: (n) => {
+      const part = (word) => [{ key: word, title: "נושא", topics: some(n, (i) => ({ id: `${word}${i}`, question: `${word} ${i}`, answer: "תשובה", words: "", link: null })) }];
+      show(<HelpClient customers={part("לקוחה")} business={part("עסק")} guides={[]} guidesTitle="מדריכים" />);
+    },
+    items: () => named("לקוחה"),
+    controls: { "[role=tab]": 1 }, // always the two parts
+  },
   "workshop dates": {
     files: ["components/RegistrationCta.jsx", "components/RegistrationSessionSelect.jsx"],
     draw: (n) => workshop({ sessions: some(n, (i) => ({ date: inDays(i + 1).slice(0, 10), time: "10:00", spots_left: 5 })) }),

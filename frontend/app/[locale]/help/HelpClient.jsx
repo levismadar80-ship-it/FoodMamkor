@@ -99,8 +99,8 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
         )}
 
         {!searching && (
-          // One part at a time: the tab is the
-          // part's title, so the name is not written again under it.
+          // One part at a time: the tab is the part's title, so the name is
+          // not written again under it.
           <PillTabs
             idPrefix="help"
             label={t("parts_aria")}

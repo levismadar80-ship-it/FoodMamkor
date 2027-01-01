@@ -3,7 +3,7 @@
  * Module:   DiscoverNearbyLink
  * Purpose:  The one "discover businesses near you" button of the content
  *           pages: the same words, the same look and the same arrow
- *           wherever it shows (/about top and close, /about/why-local, the
+ *           wherever it shows (the top of /about, /about/why-local, the
  *           404 page's words). Screen review 1/1/2027: the same link had
  *           four labels and three looks.
  * Does NOT: choose where the page puts it; decide a list link such as

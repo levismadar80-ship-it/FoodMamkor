@@ -87,7 +87,7 @@ describe("the window", () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith("/producers/b1/ownership-request", { name: "תמר כהן", email: "tamar@example.com" }));
     answer({ data: { sent: true } });
     const done = await screen.findByTestId("ownership-request-sent");
-    expect(done).toHaveTextContent("קיבלנו את הבקשה.");
+    expect(done).toHaveTextContent("קיבלנו את הבקשה");
     expect(done).toHaveTextContent("נחזור אליכם לפי הטלפון או המייל של העסק ששמורים אצלנו.");
     expect(screen.queryByRole("button", { name: "שליחת הבקשה" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "סגרו" }));
@@ -163,7 +163,7 @@ describe("when the server can check by itself", () => {
     openWindow();
     fill();
     send();
-    expect(await screen.findByTestId("ownership-request-sent")).toHaveTextContent("שלחנו קישור.");
+    expect(await screen.findByTestId("ownership-request-sent")).toHaveTextContent("שלחנו קישור");
     expect(screen.queryByLabelText(/^קוד אימות/)).toBeNull();
   });
 });

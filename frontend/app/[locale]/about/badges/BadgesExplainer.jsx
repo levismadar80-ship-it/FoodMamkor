@@ -34,7 +34,7 @@ const GROUP_LINKS = {
 // Each group is one card (screen review 1/1/2027, "cleaner"): the rows inside
 // it with a line between them, the badge at the start and what it says beside
 // it, under it on a phone.
-const LIST_CLASS = "divide-y divide-border rounded-2xl border border-border bg-surface-card px-4 sm:px-6";
+const LIST_CLASS = "divide-y divide-border rounded-lg border border-border bg-surface-card px-4 sm:px-6";
 const ITEM_CLASS = "grid gap-x-6 gap-y-1.5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:[&>*:not(:first-child)]:col-start-2";
 // The four «בעונה» badges say the same thing for four products: one row.
 const SEASON = ["in_season_oil", "in_season_honey", "in_season_fruit", "in_season_veg"];
