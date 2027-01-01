@@ -21,6 +21,7 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
@@ -56,9 +57,10 @@ function TopicRow({ topic, asked, onAnswer, disabled, onHide }) {
           disabled={disabled}
           data-focus={`topic-${topic}`}
           aria-label={t("answer_topic_aria", { topic: name })}
-          className="shrink-0 text-sm text-primary text-link min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 shrink-0 text-sm text-primary text-link min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
           data-testid="unanswered-answer"
         >
+          <Plus size={14} aria-hidden="true" />
           {t("answer_topic")}
         </Pressable>
       )}
