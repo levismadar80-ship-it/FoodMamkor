@@ -12,12 +12,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
 import { expectBackCloses, expectBackLeavesPage, screenWidth, standOnPage } from "./helpers/phone-back";
 import { GetMyProducerProducersMeGetResponse } from "@/lib/generated/api.zod";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
-import { ownerSectionFor, splitOwnerLinks } from "@/lib/owner-pages";
+import { OWNER_ANCHORS, ownerSectionFor, splitOwnerLinks } from "@/lib/owner-pages";
 
 let pathname = "/producer/dashboard/edit";
 vi.mock("@/i18n/navigation", () => ({
@@ -121,6 +122,14 @@ describe("splitOwnerLinks", () => {
       ["site", "/join/pricing"],
     ]);
     expect(parts.map((p) => (p.type === "text" ? p.value : "")).join("")).toContain("/producer/dashboard/nope");
+  });
+
+  it("every card has words in both languages (MEH-4821)", () => {
+    const words = (messages, key) => key.split(".").reduce((at, part) => at?.[part], messages);
+    for (const key of Object.values(OWNER_ANCHORS)) {
+      expect(words(he, key), key).toEqual(expect.any(String));
+      expect(words(en, key), key).toEqual(expect.any(String));
+    }
   });
 
   it("an anchor that is not a real card is not a link", () => {

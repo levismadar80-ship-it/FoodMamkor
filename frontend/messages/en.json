@@ -12596,6 +12596,7 @@
         "signature": "What goes into the {product}?",
         "diet_gluten_free": "Which products are gluten-free?",
         "diet_vegan": "Which products are vegan?",
+        "diet_vegetarian": "Which products are vegetarian?",
         "diet_lactose_free": "Which products are lactose-free?",
         "diet_no_added_sugar": "Which products have no added sugar?"
       }

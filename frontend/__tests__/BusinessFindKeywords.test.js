@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { matchBusinessFind, normalizeBusinessText } from "@/lib/business-find-keywords";
+import { DIET_WORDS, matchBusinessFind, normalizeBusinessText } from "@/lib/business-find-keywords";
+import { DIET_FLAGS } from "@/lib/product-diet-keys";
 
 const flour = { id: "spelt", name: "לֶחֶם־כּוּסְמִין מחמצת", description: "לחם בעבודת יד" };
 const buckwheat = { id: "buckwheat", name: "לחם כוסמת", description: "מכיל גלוטן, לא מתאים למי שמחפש לחם ללא גלוטן" };
@@ -41,6 +42,19 @@ describe("business search: Hebrew words backed by the business page", () => {
     expect(matchBusinessFind("משלוח ביום שישי", [{name: "מארז", description: "משלוח ביום שישי אינו זמין"}], [delivery])).toEqual({ products: [], topics: [] });
     expect(matchBusinessFind("משלוח חיפה", all, [delivery, city])).toEqual({ products: [], topics: [] });
     expect(matchBusinessFind("איסוף", all, [delivery, city]).topics).toEqual([]);
+  });
+
+  it("knows a word for every diet flag a product can carry (MEH-4821)", () => {
+    expect(DIET_WORDS.map(([key]) => key).sort()).toEqual(DIET_FLAGS.map((f) => f.key).sort());
+  });
+
+  it("«צמחוני» finds the vegetarian and the vegan products, not the rest", () => {
+    const cheese = { id: "cheese", name: "גבינה", is_vegetarian: true };
+    const tofu = { id: "tofu", name: "טופו", is_vegan: true };
+    const meat = { id: "meat", name: "נקניק" };
+    expect(matchBusinessFind("צמחוני", [cheese, tofu, meat], []).products).toEqual([cheese, tofu]);
+    expect(matchBusinessFind("טבעוני", [cheese, tofu, meat], []).products).toEqual([tofu]);
+    expect(matchBusinessFind("vegetarian", [meat], []).products).toEqual([]);
   });
 
   it("does not create a result for punctuation-only text", () => {
