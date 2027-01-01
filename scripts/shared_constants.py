@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 Module:   shared_constants
-Purpose:  Writes frontend/lib/server-constants.json and
-          frontend/lib/server-form-constants.json: every limit, list
+Purpose:  Writes frontend/lib/server-constants.json,
+          frontend/lib/server-form-constants.json and (from scripts/server_lists.py)
+          frontend/lib/server-lists.js: every limit, list
           and status the site's forms must agree on with the server, read from
           the backend modules that own them. The frontend imports the JSON
           instead of keeping its own copy, so a cap changed on the server
           reaches the form with no second edit.
-Touches:  the two files above (writes them).
+Touches:  the three files above (writes them).
 Does NOT: hold any value of its own — each entry names its owner below.
 Related:  tests/test_shared_constants.py (fails when the JSON is stale) ·
           scripts/site_route_names.py (the same pattern, the other direction).
@@ -37,9 +38,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import server_lists  # noqa: E402
+
 OUT = ROOT / "frontend/lib/server-constants.json"
 # What only a form or an opened window reads: no public list loads it.
 OUT_FORMS = ROOT / "frontend/lib/server-form-constants.json"
+# MEH-4821: closed lists, a module so that a page ships only what it imports.
+OUT_LISTS = ROOT / "frontend/lib/server-lists.js"
 FORM_KEYS = (
     "alcohol_words",
     "default_producer_descriptions",
@@ -663,7 +670,7 @@ def _files() -> dict[Path, dict[str, object]]:
 
 
 def verify_hash() -> int:
-    """Stdlib only, no backend import: a hand edit of a JSON (a frontend-only
+    """Stdlib only, no backend import: a hand edit of a file (a frontend-only
     PR, where pytest does not run) breaks the digest. Run by
     scripts/checks/server-constants-guard.sh on every PR."""
     for out in (OUT, OUT_FORMS):
@@ -674,12 +681,17 @@ def verify_hash() -> int:
                 f"{out.relative_to(ROOT)} was edited by hand — change the backend value and run: python scripts/shared_constants.py"
             )
             return 1
+    if server_lists.edited_by_hand(OUT_LISTS.read_text(encoding="utf-8")):
+        print(
+            f"{OUT_LISTS.relative_to(ROOT)} was edited by hand — change the backend list and run: python scripts/shared_constants.py"
+        )
+        return 1
     print("server-constants: digest OK")
     return 0
 
 
 def render() -> dict[Path, str]:
-    return {
+    texts = {
         out: json.dumps(
             {"_comment": COMMENT, "_sha256": _digest(body), **body},
             ensure_ascii=False,
@@ -688,6 +700,7 @@ def render() -> dict[Path, str]:
         + "\n"
         for out, body in _files().items()
     }
+    return {**texts, OUT_LISTS: server_lists.render()}
 
 
 def main(argv: list[str]) -> int:

@@ -50,6 +50,7 @@ import { ALLERGEN_ICONS } from "@/lib/allergen-icons";
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { chipIcon } from "@/lib/chip-icons";
 import { PickupIcon, wayIcon } from "@/lib/fulfillment-icons";
+import { LOCATION_KINDS } from "@/lib/server-lists";
 
 /** @typedef {import("react").ReactNode} Node */
 /** @typedef {{ values: readonly string[], icon: (value: string) => Node, name: (value: string) => string }} ChoiceList
@@ -98,7 +99,7 @@ export const BAG_CONTENTS = {
 
 /** What kind of place a business adds. @type {ChoiceList} */
 export const LOCATION_KIND = {
-  values: ["branch", "pickup", "market_stand"],
+  values: LOCATION_KINDS,
   icon: glyphs({ branch: Storefront, pickup: PickupIcon, market_stand: Umbrella }),
   name: (v) => `settings.locations.kind.${v}`,
 };

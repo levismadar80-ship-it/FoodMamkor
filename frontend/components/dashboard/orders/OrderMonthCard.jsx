@@ -29,6 +29,7 @@ import { formatDate } from "@/lib/format-date";
 import { loadMonth, shiftMonth } from "@/lib/order-month";
 import { ORDERS_CHANGED_EVENT, shekelsText } from "@/lib/product-orders";
 import useIsraelToday from "@/lib/use-israel-today";
+import { ORDER_CHANNELS } from "@/lib/server-lists";
 
 const MONTH_CHARS = 7; // "2026-12" out of "2026-12-09"
 
@@ -86,7 +87,6 @@ function TopProducts({ data }) {
   );
 }
 
-const KNOWN_CHANNELS = ["qr", "wa", "ig", "fb"];
 const APP_KEYS = new Map([["wa", "whatsapp"], ["ig", "instagram"], ["fb", "facebook"]]);
 
 /** MEH-4575: the month's site orders by way in. Shown once at least one came
@@ -102,7 +102,7 @@ function ChannelCounts({ data }) {
     return app ? tApp(app) : t(`channel_${key}`);
   };
   const counts = data.channels ?? {};
-  const rows = KNOWN_CHANNELS.filter((key) => (counts[key] ?? 0) > 0);
+  const rows = ORDER_CHANNELS.filter((key) => (counts[key] ?? 0) > 0);
   if (rows.length === 0) return null;
   if ((counts.other ?? 0) > 0) rows.push("other");
   return (

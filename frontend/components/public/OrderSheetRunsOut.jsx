@@ -19,10 +19,9 @@ import { useTranslations } from "next-intl";
 
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
+import { RUNS_OUT_CHOICES } from "@/lib/server-lists";
 
 /** @typedef {"remove" | "replace" | "ask"} RunsOut */
-
-const CHOICES = /** @type {const} */ (["remove", "replace", "ask"]);
 
 /** @param {{ value: RunsOut, onChange: (value: RunsOut) => void }} props */
 export default function OrderSheetRunsOut({ value, onChange }) {
@@ -45,10 +44,10 @@ export default function OrderSheetRunsOut({ value, onChange }) {
       <PillChoice
         label={t("heading")}
         value={value}
-        options={CHOICES.map((choice) => ({ value: choice, label: t(choice) }))}
+        options={RUNS_OUT_CHOICES.map((choice) => ({ value: choice, label: t(choice) }))}
         onChange={(/** @type {any} */ choice) => { setOpened(true); onChange(choice); }}
         testId="order-sheet-runs-out-choice"
-        focusAt={opened ? CHOICES.indexOf(value) : -1}
+        focusAt={opened ? RUNS_OUT_CHOICES.indexOf(value) : -1}
       />
       <p className="text-sm text-fg-muted">{t("help")}</p>
     </div>

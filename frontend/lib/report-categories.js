@@ -1,10 +1,10 @@
 // @ts-check
 /**
  * What a visitor may choose when she reports a business, in the order shown, and
- * the message each one reads (MEH-1266). The server holds the same list
- * (backend/app/models/engagement.py REPORT_CATEGORIES).
+ * the message each one reads (MEH-1266). The list is the
+ * server's (backend/app/models/engagement.py REPORT_CATEGORIES), generated.
  */
-export const REPORT_CATEGORIES = Object.freeze(["food_safety", "misleading", "order", "other"]);
+export { REPORT_CATEGORIES } from "@/lib/server-lists";
 
 /** One item (a recipe, an event…) asks about its details, not about a business
  * that pretends to be another.

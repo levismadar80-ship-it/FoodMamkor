@@ -47,6 +47,8 @@ Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be
 # «משלוח לכל הארץ». Its slot is a dispatch day (product_order_shipping).
 OrderFulfilment = Literal["pickup", "delivery", "shipping"]
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+RunsOutChoice = Literal["remove", "replace", "ask"]
 
 TOO_MANY_LINES_DETAIL = f"אפשר להזמין עד {PRODUCT_ORDER_MAX_LINES} מוצרים בהזמנה אחת"
 DUPLICATE_PRODUCT_DETAIL = api_error_detail(
@@ -185,7 +187,7 @@ class OrderCreateIn(BaseModel):
     # MEH-4876: the order is a gift for someone else.
     gift: GiftIn | None = None
     # MEH-4875: what to do when a product runs out; «remove» is the default.
-    runs_out: Literal["remove", "replace", "ask"] | None = None
+    runs_out: RunsOutChoice | None = None
 
     @field_validator("channel", mode="before")
     @classmethod

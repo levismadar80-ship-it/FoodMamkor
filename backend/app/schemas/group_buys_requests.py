@@ -25,6 +25,9 @@ from app.schemas.schemas import (
     _min_letters_validator,
 )
 
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+GroupBuyStatus = Literal["open", "funded", "cancelled", "fulfilled"]
+
 
 # --- MEH-52 Group Buys ---
 class GroupBuyCommitOut(BaseModel):
@@ -452,18 +455,18 @@ class GroupBuySettingsUpdate(BaseModel):
 # MEH-2436: the owner's status change. The four values are the whole domain of
 # GroupBuy.status; which of them a caller may move to is decided in the router.
 class GroupBuyStatusUpdate(BaseModel):
-    status: Literal["open", "funded", "cancelled", "fulfilled"]
+    status: GroupBuyStatus
     # MEH-2489: the status the dashboard showed when the owner pressed the
     # button. Optional, so a caller that omits it behaves exactly as before;
     # when sent and the row has moved on (a last participant joined, open →
     # funded), the router refuses with 409 instead of acting on a state she
     # never saw.
-    expected_status: Literal["open", "funded", "cancelled", "fulfilled"] | None = None
+    expected_status: GroupBuyStatus | None = None
 
 
 class GroupBuyStatusOut(BaseModel):
     detail: str
-    status: Literal["open", "funded", "cancelled", "fulfilled"]
+    status: GroupBuyStatus
 
 
 # MEH-141: category request flow

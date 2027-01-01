@@ -12,6 +12,8 @@ from typing import Literal
 from pydantic import BaseModel
 
 Verdict = Literal["same", "different", "missing"]
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+GoogleProfileField = Literal["name", "phone", "website"]
 
 
 class GoogleProfileStatusOut(BaseModel):
@@ -30,7 +32,7 @@ class GoogleProfileCandidatesOut(BaseModel):
 
 
 class GoogleProfileRow(BaseModel):
-    field: Literal["name", "phone", "website"]
+    field: GoogleProfileField
     ours: str | None = None
     google: str | None = None
     verdict: Verdict

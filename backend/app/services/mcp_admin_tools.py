@@ -36,6 +36,7 @@ from fastapi import HTTPException
 from sqlalchemy import ColumnElement, false, func, or_
 from sqlalchemy.orm import Session
 
+from app.constants import PRODUCER_STATUSES
 from app.models import Event, Producer
 from app.models.admin_ops import OutreachLead
 from app.routers.admin_outreach import VALID_STATUSES, _with_matching_pages
@@ -62,7 +63,6 @@ from app.utils.clock import israel_iso
 from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
-PRODUCER_STATUSES = ("draft", "pending", "approved", "rejected", "inactive")
 SEARCH_LIMIT = 25
 AUDIT_LIMIT = 50
 

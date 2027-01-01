@@ -38,6 +38,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { OUTREACH_STATUSES } from "@/lib/server-lists";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -61,8 +62,6 @@ import { serverTextLimit } from "@/lib/server-text-limit";
  * t.raw(`outreach.wa_templates.${key}_body`) — raw is required to keep
  * literal {name}/{prefillUrl} placeholders for client-side replaceAll.
  */
-
-const STATUS_ORDER = ["new", "contacted", "replied", "registered", "declined"];
 
 // MEH-475: template metadata only — titles/bodies resolved at render
 // via next-intl. Bodies use t.raw() so {name} and {prefillUrl}
@@ -201,7 +200,7 @@ export default function AdminOutreachPage() {
           «סה"כ» clears the filter; declined («סירבה») gets a chip too, so every
           status stays reachable. */}
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("outreach.columns.status")} data-testid="outreach-status-chips">
-        {[["all", t("outreach.metrics.total"), metrics.total], ...STATUS_ORDER.map((s) => [
+        {[["all", t("outreach.metrics.total"), metrics.total], ...OUTREACH_STATUSES.map((s) => [
           s,
           s === "declined" ? t(`outreach.status.${s}`) : t(`outreach.metrics.${s}`),
           metrics[s],
@@ -365,7 +364,7 @@ export default function AdminOutreachPage() {
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >
-                        {STATUS_ORDER.map((s) => (
+                        {OUTREACH_STATUSES.map((s) => (
                           <option key={s} value={s}>
                             {t(`outreach.status.${s}`)}
                           </option>
