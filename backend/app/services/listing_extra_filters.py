@@ -35,6 +35,7 @@ from app.services.listing_delivery_filters import (
     _delivery_city_condition,
     _normalize_delivery_days,
 )
+from app.services.producer_queries import shown_exact
 from app.services.product_price_order import compare_agorot_sql
 from app.utils.clock import utc_now
 from app.utils.money import AGOROT_PER_SHEKEL
@@ -108,8 +109,9 @@ def accessible_condition() -> ColumnElement[bool]:
     """MEH-4467, «כניסה נגישה»: marked by the owner (MEH-4478) on the place that
     speaks for the business page (PlaceFeaturesLine.jsx pageFeatures): the main
     one, or another when the main one says nothing. A home point (approximate)
-    declares nothing. Nothing marked is «not known», so it is not in the answer."""
-    exact = ProducerLocation.location_precision == "exact"
+    declares nothing, and neither does the branch of a business with no place
+    to visit (producer_queries.shown_exact). Nothing marked is «not known», so it is not in the answer."""
+    exact = shown_exact()
     main_speaks = Producer.locations.any(
         and_(
             exact,

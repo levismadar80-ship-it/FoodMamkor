@@ -17,6 +17,7 @@ from sqlalchemy import (
     Numeric,
     ScalarSelect,
     String,
+    and_,
     case,
     func,
     or_,
@@ -144,12 +145,25 @@ def sort_order(sort: str | None, as_of: datetime | None) -> tuple[Any, ...]:
     return (Producer.created_at.desc(),)
 
 
+def shown_exact() -> ColumnElement[bool]:
+    """The point goes out as it is stored. Not the branch of a business with no
+    place to visit: that one is published as an area whatever the row says
+    (schemas/producer_out.py). Read in a query correlated to Producer."""
+    return and_(
+        ProducerLocation.location_precision == "exact",
+        or_(
+            ProducerLocation.kind != "branch",
+            Producer.has_physical_location.is_(True),
+        ),
+    )
+
+
 def _public_coord(column: Any) -> ColumnElement[Any]:
     """MEH-4423: the coordinate a distance is measured to. An approximate point
     is published rounded to 2 decimals (~1 km, `schemas/catalog.py`); measuring
     to its exact value would let three «near me» queries find the door."""
     return case(
-        (ProducerLocation.location_precision == "exact", column),
+        (shown_exact(), column),
         else_=sa_cast(func.round(sa_cast(column, Numeric), 2), Float),
     )
 

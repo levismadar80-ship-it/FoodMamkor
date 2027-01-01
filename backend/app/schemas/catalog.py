@@ -513,21 +513,27 @@ class ProducerLocationOut(BaseModel):
         # MEH-3593 review: «הרצל 5, דלת אחורית» would publish the address an
         # approximate point withholds.
         if self.location_precision != "exact":
-            self.pickup_note = None
-            # MEH-4478 review: seating or a step-free entrance describe a
-            # public place; a home point (approximate) has none to declare,
-            # and a row that turned approximate keeps no stale list.
-            self.place_features = None
-            # MEH-4423: «משוער» used to change only the pin's style, and the
-            # exact coordinates of a home went out to every visitor (map
-            # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
-            # ~1 km grid here, the one public shape; the business-level
-            # lat/lng is derived from this row (producer_out.py). The owner's
-            # editor reads OwnerLocationOut and keeps the exact values.
-            # Idempotent, so a re-validated dump stays on the same grid.
-            self.lat = round_coord(self.lat)
-            self.lng = round_coord(self.lng)
+            self.coarsen()
         return self
+
+    def coarsen(self) -> None:
+        """Publish this point as an area: also called by ProducerListOut for
+        the branch of a business that declares no place to visit."""
+        self.location_precision = "approximate"
+        self.pickup_note = None
+        # MEH-4478 review: seating or a step-free entrance describe a
+        # public place; a home point (approximate) has none to declare,
+        # and a row that turned approximate keeps no stale list.
+        self.place_features = None
+        # MEH-4423: «משוער» used to change only the pin's style, and the
+        # exact coordinates of a home went out to every visitor (map
+        # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
+        # ~1 km grid here, the one public shape; the business-level
+        # lat/lng is derived from this row (producer_out.py). The owner's
+        # editor reads OwnerLocationOut and keeps the exact values.
+        # Idempotent, so a re-validated dump stays on the same grid.
+        self.lat = round_coord(self.lat)
+        self.lng = round_coord(self.lng)
 
 
 # MEH-1421 (MEH-1388 chunk 4a): shared enums — same value sets as the ORM CHECK
