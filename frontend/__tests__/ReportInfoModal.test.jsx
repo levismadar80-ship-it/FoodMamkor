@@ -38,7 +38,7 @@ vi.mock("@/lib/api", () => ({
 
 import ReportInfoModal from "@/components/ReportInfoModal";
 import { showToast } from "@/lib/toast";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 
 afterEach(() => {
   vi.clearAllMocks();

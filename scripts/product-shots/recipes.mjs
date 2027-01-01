@@ -508,7 +508,9 @@ export const RECIPES = [
       "/me/rescue/orders": () => reserved({ id: OFFER_ID, date: "2026-12-24" }),
     } });
     const card = testId(page, "rescue-today-card").first();
-    await card.getByRole("button", { name: /^אפשרויות עבור/ }).first().waitFor(); // «לא הגיע» is in the ⋮ (MEH-4821)
+    // The ⋮ that holds «לא הגיע» (MEH-4821) is there only in the evening. It is
+    // attached and not visible: `calmed` hides every icon button of a sample.
+    await card.locator('button[aria-label^="אפשרויות עבור"]').first().waitFor({ state: "attached" });
     return piece(page, card, { must: ["6080", "אשר מסירה"] });
   }),
 
