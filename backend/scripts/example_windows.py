@@ -70,7 +70,7 @@ from scripts.example_links import (  # noqa: E402
 PHOTO = "https://res.cloudinary.com/demo/image/upload/sample.jpg"
 VIDEO = "dQw4w9WgXcQ"
 VIDEO_SHOP = "farm-by-weight-demo"
-SALE_PRODUCT = "תבנית ביצים"
+SALE_PRODUCT = "סלסלת ביצים (דמו)"
 STAFF = "example-staff@example.com"
 DATES = "סדנת פוקאצ'ות בכמה מועדים (דמו)"
 FULL_GROUP = 'קמח שיפון, 5 ק"ג (דמו)'
@@ -80,6 +80,8 @@ FULL_PAGE = "/group-buys/[id] (waiting)"
 ONE_PLACE = "/producer/dashboard/orders/day (one place)"
 INVITED_PAGE = "/admin/producers/[id]/edit (invited)"
 INVITED_SHOP = "מאפייה עם הזמנה שנשלחה (דמו)"
+# Live, with a saved phone and no account: only there is «לניהול החנות» offered.
+NO_OWNER_SHOP = "example-no-owner"
 # The questions of «מתאים לכם» are on from this many published businesses
 # (frontend/lib/personal-match.js; the test compares the two).
 MATCH_FROM = 100
@@ -112,15 +114,41 @@ def enough_businesses(db: Any) -> None:
         )
 
 
+def no_owner(db: Any) -> None:
+    """A live page whose owner can ask for it (access_request.can_request_ownership)."""
+    db.add(
+        Producer(
+            name="בית עסק בלי חשבון (דמו)",
+            slug=NO_OWNER_SHOP,
+            status="approved",
+            kind="producer",
+            city="תל אביב",
+            phone="050-0000051",
+            has_physical_location=True,
+            offers_delivery=False,
+        )
+    )
+    db.flush()
+
+
 def video_and_sale(db: Any) -> None:
     biz, now = _biz(db, VIDEO_SHOP), utc_now()
     biz.video_provider, biz.video_id, biz.video_verified_at = "youtube", VIDEO, now
-    product = _one(
-        db.query(Product).filter_by(producer_id=biz.id, name=SALE_PRODUCT), SALE_PRODUCT
+    # A product of its own: a sale on one that 75-persona-farm-by-weight orders
+    # changes the sum it counts.
+    db.add(
+        Product(
+            producer_id=biz.id,
+            name=SALE_PRODUCT,
+            position=90,
+            is_orderable=True,
+            price_unit="unit",
+            price_min=32,
+            sale_price_agorot=25 * SHEKEL,
+            sale_started_at=now - timedelta(days=1),
+            sale_ends_at=now + timedelta(days=14),
+        )
     )
-    product.sale_price_agorot = 25 * SHEKEL
-    product.sale_started_at = now - timedelta(days=1)
-    product.sale_ends_at = now + timedelta(days=14)
 
 
 def praise(biz: Any) -> None:
@@ -430,6 +458,7 @@ def team_rows(db: Any) -> str:
 def make_windows(db: Any) -> dict[str, str]:
     """Add the rows; the pages that have an address of their own, by route."""
     shop = _biz(db)
+    no_owner(db)
     enough_businesses(db)
     video_and_sale(db)
     praise(shop)

@@ -82,7 +82,7 @@ export default function ContactClient() {
   // approved required / email-invalid copy (registration.signup.*).
   const tField = useTranslations("registration.signup");
   const [fieldErrors, setFieldErrors] = useState(
-    /** @type {{ name?: string, email?: string, message?: string }} */ ({})
+    /** @type {{ name?: string, email?: boolean, message?: string }} */ ({})
   );
 
   // MEH-3191: editing a field clears its own error, so a fixed field stops

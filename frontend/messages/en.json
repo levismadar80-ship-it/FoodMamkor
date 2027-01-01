@@ -8642,6 +8642,11 @@
           "share": "Go to sharing and QR"
         },
         "titles": {
+          "v1_5_56": {
+            "i0": "Change several prices at once",
+            "i1": "A ready Instagram story",
+            "i2": "A reminder for customers who did not finish ordering"
+          },
           "v1_5_55": {
             "i0": "Duplicate a product",
             "i1": "Marketing without struggling over the wording"
@@ -8669,6 +8674,11 @@
           }
         },
         "releases": {
+          "v1_5_56": {
+            "i0": "Under the product list, press \"Change the price of several products\", mark products, and raise or lower all their prices, by a percent or by an amount. Before saving you see the new price of each product.",
+            "i1": "On the sharing page, under \"Ready posts\", pick a design for a story with your business's photo and name, and share it straight from your phone.",
+            "i2": "Customers who started an order and did not send it can ask for an email reminder, with a link to go on with the order. There is nothing for you to turn on."
+          },
           "v1_5_55": {
             "i0": "Adding a product that is close to one you already have? In the existing product's menu choose “Duplicate”, change only what is different, and choose “Add product”.",
             "i1": "For customers to order, they need to know what is new, what is special and until when they can order. No time to word it? Write just a few words, for example “Challah for Friday, order by Thursday”, and get a suggestion for a tidy text, only with the details you wrote. It works in updates to customers, in your business story and in answers to questions."

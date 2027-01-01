@@ -236,7 +236,6 @@ function LoginPageBody() {
   const emailInvalid =
     (emailTouched && email.length > 0 && !validateEmail(email)) ||
     (submitAttempted && !validateEmail(email));
-  const emailValid = emailTouched && validateEmail(email);
   // MEH-418: drop the 8-char floor (post-MEH-306 there is no specific
   // minimum on /login — login validates against the stored hash, which
   // may be any length for legacy accounts). Keep a >= 1 defensive gate

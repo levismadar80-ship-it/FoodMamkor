@@ -1431,6 +1431,9 @@ export async function headingSpaceChecks(page) {
       if (!visible(h) || floats(h) || h.closest('article,li,[role="listitem"]')) return;
       const ink = inkOf(h);
       if (ink.width < 2 || ink.height < 2) return;
+      // For screen readers only (.sr-only): its words are measured whole, and none of them is drawn.
+      const box = h.getBoundingClientRect();
+      if (box.width <= 1 || box.height <= 1) return;
       headings += 1;
       // querySelectorAll walks top-down, so the last block holding it is the nearest.
       const card = blocks.filter((b) => b.el !== h && b.el.contains(h)).pop()?.el;

@@ -132,7 +132,8 @@ export default function ItemScreen({ item, draft, setDraft, last, first, decide,
 
   /** @param {keyof typeof act} answer */
   const press = (answer) => {
-    if (performance.now() - shownAt.current >= SETTLE_MS) act[answer]();
+    // Nothing was answered before the first item, so no press can be meant for it.
+    if (opening.current || performance.now() - shownAt.current >= SETTLE_MS) act[answer]();
   };
 
   const keys = useRef((/** @type {KeyboardEvent} */ _e) => {});

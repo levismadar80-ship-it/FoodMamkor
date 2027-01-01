@@ -43,11 +43,8 @@ describe("form fields open the right keyboard and offer saved details (MEH-3127)
     const el = element(file, anchor);
     // EmailField and PhoneField carry the type themselves (FieldTypeOwner.test.js).
     const owned = { EmailField: "email", PhoneField: "tel" }[el.match(/^<(\w+)/)[1]];
-    for (const [attr, value] of Object.entries(want)) {
-      if (attr === "type" && owned) {
-        expect(owned).toBe(value);
-        continue;
-      }
+    expect(owned ?? want.type).toBe(want.type);
+    for (const [attr, value] of Object.entries(want).filter(([name]) => name !== "type" || !owned)) {
       expect(el, `${attr}="${value}"`).toMatch(new RegExp(`\\s${attr}="${value}"`));
     }
   });
