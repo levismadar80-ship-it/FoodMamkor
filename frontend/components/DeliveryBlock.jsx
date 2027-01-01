@@ -41,9 +41,6 @@ import { DAY_KEYS } from "@/lib/weekday-keys";
 const NAV_CIRCLE =
   "inline-flex items-center justify-center w-11 h-11 rounded-full border border-border bg-surface transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary";
 
-// Index-aligned with lib/order-window-status.js ORDER_DAY_KEYS — resolves a cutoff
-// dayIndex to the opening_hours.weekdays.* label ("יום רביעי" / "Wednesday").
-
 /**
  * MEH-213 / MEH-1146 chunk B: editorial delivery section shown on
  * ProducerDetail when offers_delivery=true.

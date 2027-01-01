@@ -47,6 +47,12 @@ describe("REGIONS parity with the backend", () => {
     expect(Object.keys(backendRegions())).toEqual(REGIONS.map((r) => r.key));
   });
 
+  it("every region has a name of its own", () => {
+    const names = REGIONS.map((r) => r.name);
+    expect(names.every((name) => typeof name === "string" && name.trim())).toBe(true);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it("same cities, same order, in every region", () => {
     const back = backendRegions();
     for (const r of REGIONS) {

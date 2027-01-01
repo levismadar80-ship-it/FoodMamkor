@@ -110,11 +110,6 @@ function formatSpecialDate(isoDate, locale) {
   return formatDate(isoDate, locale, "dayMonth");
 }
 
-// MEH-1875: index-aligned with lib/order-window-status.js ORDER_DAY_KEYS, so index 0 is
-// Sunday on every axis. REUSES: components/DeliveryBlock.jsx:13 (same
-// dayIndex → label-key mapping); the labels themselves are a separate, compact
-// set ("ראשון") because "יום ראשון–יום חמישי" reads badly as a merged range.
-
 // MEH-4467: one row of hours. The day never breaks before the times do, and
 // with enlarged text the times move under it instead of off the screen.
 const HOURS_ROW = "flex flex-wrap justify-between gap-x-4 py-1.5 text-sm";
