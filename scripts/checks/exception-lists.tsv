@@ -89,10 +89,10 @@ frontend/__tests__/VisualOrderGuard.test.js::ALLOWED	test	frontend/__tests__/Vis
 frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED	test	frontend/__tests__/backend-contract-parity.test.js	a field the backend no longer serves is red	-
 frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED_NESTED	test	frontend/__tests__/backend-contract-parity.test.js	a field the backend no longer serves is red	-
 frontend/e2e/flows/103-every-page-said-twice.spec.ts::KNOWN	test	frontend/e2e/flows/103-every-page-said-twice.spec.ts		
-frontend/e2e/flows/57-first-frame-controls.spec.ts::KNOWN	note	a stale row is not failed: whether a control arrives late depends on how fast the run is and on records other specs add, so a run where it did not proves nothing		
+frontend/e2e/flows/57-first-frame-controls.spec.ts::KNOWN	test	frontend/e2e/flows/57-first-frame-controls.spec.ts	a control that no longer arrives late is red: the login link with the page's scripts held, the chips in the two unit tests their rows name	-
 frontend/e2e/flows/69-viewport-parity.spec.ts::KNOWN	test	frontend/e2e/flows/69-viewport-parity.spec.ts		
 frontend/e2e/flows/76-discovery-bar-parity.spec.ts::KNOWN	test	frontend/e2e/flows/76-discovery-bar-parity.spec.ts		
-frontend/e2e/flows/_load-guard.ts::CONSOLE_ALLOW	note	only the bread.jpg rows fail when stale (E2eKnownLists.test.js); the rest are the browsers' and Google's own messages, and a run without one proves nothing		
+frontend/e2e/flows/_load-guard.ts::CONSOLE_ALLOW	test	frontend/e2e/flows/00-load-guard-selftest.spec.ts	a message the browser no longer prints is red; a Google line is red once the app drops Google's script; WebKit's cancelled fetch is not seen going stale	-
 frontend/e2e/flows/_load-guard.ts::KNOWN_CLS	test	frontend/__tests__/E2eKnownLists.test.js		
 frontend/e2e/flows/manual/_home-shared.ts::ALLOWED_BETWEEN	test	frontend/__tests__/E2eKnownLists.test.js		
 frontend/e2e/playwright-recommended.eslint.config.mjs::OWNED_ELSEWHERE	note	not an exception list: lint rules another config owns		
@@ -113,7 +113,7 @@ scripts/ci/ci_catalog.py::KNOWN_SUBKEYS	note	not an exception list: the workflow
 scripts/pr/model-approval.py::ALLOWED	note	not an exception list: the paths a model may judge; every other path goes to Sapir		
 scripts/release/_action_map_p03.py::AUDIT_EXEMPT_SECTIONS	test	tests/test_action_map_complete.py		
 tests/_db_loop_guard.py::ALLOWED_ON_LOOP	test	tests/test_meh4715_db_loop_guard.py		
-tests/joining_message_register.py::ELSEWHERE	note	nothing fails on a stale line yet; holds: code alone, 29/12/2026: 72 events, 16 of them not here). A key that is a route is checked to exist.		
+tests/joining_message_register.py::ELSEWHERE	test	tests/test_joining_message_register.py	an event whose route or line of code is gone, or whose time changed, is red	-
 tests/test_ai_daily_caps.py::BUDGET_EXEMPT	test	tests/test_ai_daily_caps.py	an exempt module that no longer calls the model is red	-
 tests/test_ai_daily_caps.py::OPEN_AI_EXEMPT	test	tests/test_ai_daily_caps.py	a path no route serves is red	-
 tests/test_meh2109_agent_actions.py::FIELDS_HELD_ELSEWHERE	test	tests/test_meh2109_agent_actions.py		

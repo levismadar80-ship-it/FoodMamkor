@@ -40,6 +40,7 @@ from tests.joining_message_register import (
     APPROVED,
     ELSEWHERE,
     EVENTS,
+    IN_THE_CODE,
     JOB_STEPS,
     ROUTES,
     SILENCE,
@@ -242,6 +243,20 @@ def test_every_route_a_business_joins_through_says_who_hears():
     every = {f"{v} {r.path}" for r in _walk(app.routes) for v in r.methods}
     named = {k for k in ELSEWHERE if k.split(" ")[0] in WRITES | {"GET"}}
     assert named | set(ACCOUNT_ROUTES) <= every
+
+
+def test_every_event_elsewhere_is_still_in_the_code():
+    routes = {k for k in ELSEWHERE if k.split(" ")[0] in WRITES | {"GET"}}
+    assert set(IN_THE_CODE) == set(ELSEWHERE) - routes
+    stale = [
+        f"{event}: no line with «{line}» in {path}"
+        for event, (path, line) in IN_THE_CODE.items()
+        if not any(
+            text.strip().startswith(line)
+            for text in (BACKEND / path).read_text(encoding="utf-8").splitlines()
+        )
+    ]
+    assert stale == []
 
 
 def _imported_by(path, function):

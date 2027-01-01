@@ -258,7 +258,7 @@ ACCOUNT_ROUTES = {
 
 # What the second reader found and the lists above did not hold (Sonnet, from the
 # code alone, 29/12/2026: 72 events, 16 of them not here). A key that is a route
-# is checked to exist.
+# is checked to exist; any other has its line of code in IN_THE_CODE.
 ELSEWHERE: dict[str, Says | No | Gap] = {
     "GET /auth/verify-email": No("the one who pressed the link sees the answer"),
     "POST /auth/resend-verify": Says(("verify_email",)),
@@ -281,6 +281,52 @@ ELSEWHERE: dict[str, Says | No | Gap] = {
     "a link that verifies an address dies, 24 hours": No("its page sends another"),
     "a link that fills the sign-up form dies, 30 days": No(
         "the form still opens, empty"
+    ),
+}
+
+# The line of code behind each ELSEWHERE key that is not a route (MEH-4821). The
+# test fails once the line is gone or says another time: read the code again,
+# then correct the key and its answer, or delete both.
+IN_THE_CODE: dict[str, tuple[str, str]] = {
+    "the nightly search for duplicate businesses": (
+        "startup.py",
+        "emailed = run_nightly_scan(db)",
+    ),
+    "the welcome post went up": (
+        "services/social_publisher.py",
+        "notify_owner_brand_post(",
+    ),
+    "the welcome post failed": (
+        "services/social_publisher.py",
+        "notify_admin_brand_post_failed(",
+    ),
+    "the welcome post waits and slides to a later day": (
+        "services/social_post_queue.py",
+        "def slide_overdue(",
+    ),
+    "a preview link dies, 14 days": (
+        "services/draft_preview.py",
+        "DRAFT_PREVIEW_TTL_DAYS = 14",
+    ),
+    "a code to a phone dies, 10 minutes": (
+        "services/one_time_secret.py",
+        "PHONE_CODE_TTL = timedelta(minutes=10)",
+    ),
+    "a code of an owner invite dies, 10 minutes": (
+        "routers/producer_owner_invite.py",
+        "OWNER_INVITE_CODE_TTL_MINUTES = 10",
+    ),
+    "a code to claim a page dies, 10 minutes": (
+        "services/claim_phone_code.py",
+        "CODE_TTL = one_time_secret.PHONE_CODE_TTL",
+    ),
+    "a link that verifies an address dies, 24 hours": (
+        "routers/auth_register_producer.py",
+        "verify_expires = utc_now() + timedelta(hours=24)",
+    ),
+    "a link that fills the sign-up form dies, 30 days": (
+        "routers/admin_outreach.py",
+        "PREFILL_TTL_DAYS = 30",
     ),
 }
 
