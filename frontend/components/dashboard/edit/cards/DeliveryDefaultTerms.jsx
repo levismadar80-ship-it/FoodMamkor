@@ -15,7 +15,7 @@
 import { useTranslations } from "next-intl";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
-import DeliveryTimeFields from "./DeliveryTimeFields";
+import DeliveryTimeFields from "@/components/dashboard/edit/cards/DeliveryTimeFields";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
 

@@ -2,7 +2,7 @@
 // @ts-check
 
 /**
- * Module:   producer/dashboard/edit/cards/ImagesCard
+ * Module:   components/dashboard/edit/cards/ImagesCard
  * Purpose:  Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX,
  *           and which photo is the main one).
  * Does NOT: enforce the image cap: the schema's MAX_GALLERY_IMAGES on save does.
@@ -26,7 +26,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
-import { ViewOnPageLink } from "./ViewOnPageLink";
+import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 import ToolGuideLink from "@/components/join/ToolGuideLink";

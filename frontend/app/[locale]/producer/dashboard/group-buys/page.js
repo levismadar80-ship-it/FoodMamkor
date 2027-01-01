@@ -22,7 +22,7 @@ import { showToast } from "@/lib/toast";
 import { formatPrice } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import EmptyState from "@/components/ui/EmptyState";
-import ListFirstLoad from "@/components/ui/ListFirstLoad";
+import ListFirstLoad from "@/components/ListFirstLoad";
 import Input from "@/components/ui/Input";
 import DateTimeField from "@/components/ui/DateTimeField";
 import CitySearch from "@/components/CitySearch";

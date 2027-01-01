@@ -19,7 +19,7 @@
 import PageFillReview from "@/components/PageFillReview";
 import MenuImport from "@/components/MenuImport";
 import DraftSubmitBanner from "@/components/producer/DraftSubmitBanner";
-import { ImagesCard } from "@/app/[locale]/producer/dashboard/edit/cards/ImagesCard";
+import { ImagesCard } from "@/components/dashboard/edit/cards/ImagesCard";
 import OwnerAssistantPhotoCard from "@/components/owner-assistant/OwnerAssistantPhotoCard";
 
 /**

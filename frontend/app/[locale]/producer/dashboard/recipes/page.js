@@ -22,7 +22,7 @@ import { Bread, Plus } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import ListFirstLoad from "@/components/ui/ListFirstLoad";
+import ListFirstLoad from "@/components/ListFirstLoad";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";

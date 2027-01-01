@@ -2,7 +2,7 @@
 // @ts-check
 
 /**
- * Module:   producer/dashboard/edit/cards/DeliveryCard
+ * Module:   components/dashboard/edit/cards/DeliveryCard
  * Purpose:  Location mode + delivery areas editor.
  * Does NOT: edit pickup locations or hours: that is LocationsEditor.jsx.
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);
@@ -27,28 +27,28 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
-import DeliveryBulkDay from "./DeliveryBulkDay";
+import DeliveryBulkDay from "@/components/dashboard/edit/cards/DeliveryBulkDay";
 import DeliveryZonesEditor, {
   zonesFromProfile,
   zonesForSave,
   zoneOfCity,
   zonesAfterSave,
-} from "./DeliveryZonesEditor";
-import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
+} from "@/components/dashboard/edit/cards/DeliveryZonesEditor";
+import DeliveryDefaultTerms from "@/components/dashboard/edit/cards/DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
-import DeliveryFill from "./DeliveryFill"; // MEH-4057
-import OrderLeadField from "./OrderLeadField"; // MEH-4145
-import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
+import DeliveryFill from "@/components/dashboard/edit/cards/DeliveryFill"; // MEH-4057
+import OrderLeadField from "@/components/dashboard/edit/cards/OrderLeadField"; // MEH-4145
+import DeliveryFromCatalog from "@/components/dashboard/edit/cards/DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
 import ShippingSettings from "@/components/dashboard/orders/ShippingSettings"; // MEH-4293
-import { unlessOrdersOwn, useOrderSide } from "./use-order-side";
+import { unlessOrdersOwn, useOrderSide } from "@/components/dashboard/edit/cards/use-order-side";
 import ListLoadError from "@/components/ui/ListLoadError";
-import OrderHoursDays, { DaysFromOrders } from "./OrderHoursDays";
-import CityDayField from "./CityDayField";
+import OrderHoursDays, { DaysFromOrders } from "@/components/dashboard/edit/cards/OrderHoursDays";
+import CityDayField from "@/components/dashboard/edit/cards/CityDayField";
 import { keepDays } from "@/lib/order-delivery-terms";
 import { MARKET } from "@/lib/site-region";
 

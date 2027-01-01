@@ -102,7 +102,7 @@ const FIXED_FILES = [
   "components/ProductsSection.jsx",
   "components/RecipeForm.jsx",
   // MEH-3152: the cards moved out of edit/cards.jsx into one file each.
-  "app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx",
+  "components/dashboard/edit/cards/ImagesCard.jsx",
   "app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx",
   "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx",
 ];

@@ -44,6 +44,7 @@ from app.services import (
     chat_business_context,
     chat_intent_router,
     chat_public_tools,
+    chat_shared,
     producer_faqs,  # MEH-3506
     product_order_menu,  # MEH-4000: the one takes_site_orders
     unanswered_topics,  # MEH-3506
@@ -54,7 +55,6 @@ from app.services.chat_shared import (
     MAX_HISTORY_TURNS,
     OFFLINE_REPLY,
     _base_system_prompt,
-    _get_client,
     _strip_markdown,
     logger,
 )
@@ -365,7 +365,7 @@ def chat(
 ) -> ChatResponse:
     """Answer a user question about mehamakor.online via Claude Haiku 4.5."""
     require_human(request, "chat")
-    client = _get_client()
+    client = chat_shared._get_client()
     if client is None:
         # Fail-open friendly message — UI keeps working.
         return ChatResponse(reply=OFFLINE_REPLY)

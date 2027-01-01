@@ -19,7 +19,6 @@ from PIL import Image, ImageCms
 
 from app import cloudinary_utils
 from app.models.social_posts import SocialPost
-from app.routers import upload
 from app.services import image_upload
 from app.services import (
     business_photos,
@@ -133,7 +132,7 @@ def test_a_link_and_a_heic_pass_through_cloudinary_and_stay_only_with_us(
     bucket, cloudinary_calls, monkeypatch, source
 ):
     if isinstance(source, bytes):
-        monkeypatch.setattr(upload, "_sniff_image_type", lambda head: "heic")
+        monkeypatch.setattr(image_upload, "_sniff_image_type", lambda head: "heic")
     got = SimpleNamespace(content=_bytes(), raise_for_status=lambda: None)
     monkeypatch.setattr(image_upload.httpx, "get", lambda url, timeout: got)
     _pid(image_upload.store_in_own_folder(source, USER))

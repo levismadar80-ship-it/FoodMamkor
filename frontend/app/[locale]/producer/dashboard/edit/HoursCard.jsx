@@ -40,10 +40,10 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import EditAccordionCard from "@/components/EditAccordionCard";
 import WhatsThis from "@/components/WhatsThis";
-import LocationHoursField from "./LocationHoursField";
-import OrderWindowEditor from "./OrderWindowEditor";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
+import OrderWindowEditor from "@/components/dashboard/edit/OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
-import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
+import ExtraHoursEditor, { extraHoursSummary } from "@/components/dashboard/edit/ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
 

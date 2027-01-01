@@ -14,12 +14,12 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import { isolate } from "@/lib/bidi";
 import { parseHours } from "@/lib/hours";
-import LocationHoursField, { WHERE_KEY_BY_KIND } from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
+import LocationHoursField, { WHERE_KEY_BY_KIND } from "@/components/dashboard/edit/LocationHoursField";
 import { LocationInputSchema } from "@/lib/schemas";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 import { setTime, timeFields, timeValue } from "./helpers/time-of-day";
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 
 // Same harness as __tests__/LocationsEditor.test.jsx (URL-aware api, echoing
 // translator, AddressSearch + MiniMap stubs) — REUSES its :22-104.

@@ -2,7 +2,7 @@
 // @ts-check
 
 /**
- * Module:   producer/dashboard/edit/PlaceFeaturesField
+ * Module:   components/dashboard/edit/PlaceFeaturesField
  * Purpose:  The owner ticks what a visitor finds at one of her places
  *           (seating, takeaway, accessibility…), inside the location form.
  * Does NOT: save (the location form sends it with the rest of the row) or hold

@@ -20,7 +20,7 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
-import { EMPTY_MARKET_STAND } from "../registerProducerShared";
+import { EMPTY_MARKET_STAND } from "@/lib/register-producer-shared";
 import { typedDir } from "@/lib/typed-dir";
 
 const MAX_STANDS = SHARED.max_market_stands;

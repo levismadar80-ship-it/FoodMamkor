@@ -6,7 +6,7 @@ import { rootClientMessages } from "@/lib/client-messages";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 
-const knowledge = readFileSync(join(process.cwd(), "../backend/app/routers/chat.py"), "utf8");
+const knowledge = readFileSync(join(process.cwd(), "../backend/app/services/chat_shared.py"), "utf8");
 
 const words = (messages, id) => sitePromptKey(id).split(".").reduce((node, key) => node?.[key], messages);
 

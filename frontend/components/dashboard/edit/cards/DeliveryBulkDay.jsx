@@ -19,7 +19,7 @@ import { dayChoices } from "@/lib/order-delivery-terms";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
-import { DayOptions } from "./CityDayField";
+import { DayOptions } from "@/components/dashboard/edit/cards/CityDayField";
 
 /** Below this many cities a per-row select is quicker than a bulk step. */
 const MIN_CITIES_FOR_BULK = 2;

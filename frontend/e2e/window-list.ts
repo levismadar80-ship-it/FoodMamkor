@@ -35,7 +35,7 @@ export type WindowEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "at
 };
 
 const EDIT = "/producer/dashboard/edit";
-const EDITOR = "app/[locale]/producer/dashboard/edit";
+const EDITOR = "components/dashboard/edit";
 const ORDERS = "/producer/dashboard/orders";
 const SETTINGS = `${ORDERS}?tab=settings`;
 const GROUP_BUYS = "/producer/dashboard/group-buys";

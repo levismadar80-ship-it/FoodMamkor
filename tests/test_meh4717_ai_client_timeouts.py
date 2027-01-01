@@ -178,7 +178,7 @@ def _build(monkeypatch, module):
 
 
 def test_chat_client_waits_25_seconds_with_one_retry(monkeypatch):
-    seen = _build(monkeypatch, chat)
+    seen = _build(monkeypatch, chat_shared)
     assert seen["http"] == {"timeout": 25.0}
     assert seen["client"]["max_retries"] == 1
 

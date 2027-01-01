@@ -20,7 +20,7 @@ import { useSeen } from "@/lib/use-seen";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json"; // MEH-4443

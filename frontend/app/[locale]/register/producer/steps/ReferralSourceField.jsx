@@ -8,7 +8,7 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
-import { REFERRAL_SOURCE_KEYS } from "../registerProducerShared";
+import { REFERRAL_SOURCE_KEYS } from "@/lib/register-producer-shared";
 import SHARED from "@/lib/server-form-constants.json";
 
 /** @param {Record<string, any>} props */

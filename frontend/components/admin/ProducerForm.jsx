@@ -28,11 +28,11 @@ import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 // MEH-3333: the owner's locations editor, reused with an admin base path.
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
-import LocationHoursField from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
 // MEH-4423: the stand rows of registration step 2, reused on admin create.
-import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStandsField";
-import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
+import MarketStandsField from "@/components/producer/MarketStandsField";
+import { marketStandsForPayload, marketStandsProblem } from "@/lib/register-producer-shared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
 import Card from "@/components/ui/Card";

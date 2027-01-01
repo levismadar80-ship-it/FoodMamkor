@@ -92,8 +92,8 @@ const HELPER_EXAMPLES = new Set(["כל שלישי 11:00–18:00"]);
 describe("buttons the AI helper names", () => {
   const shown = shownTexts(he);
   // The prompt is text inside Python, so it is read as text on purpose.
-  const prompt = fs.readFileSync(path.resolve(__dirname, "../../backend/app/routers/chat.py"), "utf8");
-  const sources = { "backend/app/routers/chat.py": prompt, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
+  const prompt = fs.readFileSync(path.resolve(__dirname, "../../backend/app/services/chat_shared.py"), "utf8");
+  const sources = { "backend/app/services/chat_shared.py": prompt, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
 
   for (const [where, source] of Object.entries(sources)) {
     it(`${where}: every button is on the site`, () => {

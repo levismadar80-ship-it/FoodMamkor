@@ -21,7 +21,7 @@ import { useNamesLocale } from "@/lib/place-names-context";
 import { Link } from "@/i18n/navigation";
 import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Checkbox from "@/components/ui/Checkbox";
-import OrderCutoffPicker from "./OrderCutoffPicker"; // MEH-3511: shared with zones
+import OrderCutoffPicker from "@/components/dashboard/edit/OrderCutoffPicker"; // MEH-3511: shared with zones
 
 /**
  * @param {{

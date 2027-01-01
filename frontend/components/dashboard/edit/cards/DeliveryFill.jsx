@@ -17,7 +17,7 @@
  */
 import { useTranslations } from "next-intl";
 import FormFillBox from "@/components/FormFillBox";
-import { suggestZoneName } from "./DeliveryZonesEditor";
+import { suggestZoneName } from "@/components/dashboard/edit/cards/DeliveryZonesEditor";
 import SHARED from "@/lib/server-constants.json";
 
 const MAX_ZONES = SHARED.max_delivery_zones;

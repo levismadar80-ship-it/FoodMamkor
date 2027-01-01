@@ -2,7 +2,7 @@
 // @ts-check
 
 /**
- * Module:   producer/dashboard/edit/cards/ViewOnPageLink
+ * Module:   components/dashboard/edit/cards/ViewOnPageLink
  * Purpose:  The «view on page» back-link shown inside an expanded edit card.
  * Does NOT: render inside an accordion header (a link inside a button is invalid HTML).
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);

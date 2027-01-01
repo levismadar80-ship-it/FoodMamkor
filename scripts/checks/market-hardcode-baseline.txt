@@ -72,7 +72,7 @@
 1	tz	frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx
 3	currency-sign	frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx
 1	currency-sign	frontend/app/[locale]/producer/[id]/lib/section-nav.js
-2	currency-sign	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx
+2	currency-sign	frontend/components/dashboard/edit/cards/DeliveryCard.jsx
 2	currency-sign	frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx
 3	currency-sign	frontend/app/[locale]/producer/dashboard/group-buys/page.js
 1	site-domain	frontend/app/[locale]/producer/dashboard/page.js

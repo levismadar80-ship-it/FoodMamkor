@@ -72,7 +72,7 @@ import Heading from "@/components/ui/Heading";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
-import LocationsEditor from "./LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
 import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, SupervisorCard, CertBadgesCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
@@ -87,7 +87,7 @@ import ReservistOwnedCard from "./ReservistOwnedCard";
 import HoursCard from "./HoursCard";
 // MEH-2264: per-date overrides above the weekly window (own file, same reason).
 // MEH-3035 chunk 2: «איך משלמים לעסק?» (producers.payment_info).
-import PaymentInfoEditor from "./PaymentInfoEditor";
+import PaymentInfoEditor from "@/components/dashboard/edit/PaymentInfoEditor";
 import { paymentAnswer } from "@/lib/payment-info";
 import { upcomingSpecialCount } from "@/lib/special-hours";
 import { hasLiveKashrutBadge, kashrutLapsed } from "@/lib/kashrut-lapsed"; // MEH-2572

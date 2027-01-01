@@ -19,8 +19,8 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { catalogDraft, planDelivery } from "@/lib/menu-delivery";
 import { formatPrice } from "@/lib/utils";
-import { deliveryDraftPatch } from "./DeliveryFill";
-import { suggestZoneName } from "./DeliveryZonesEditor";
+import { deliveryDraftPatch } from "@/components/dashboard/edit/cards/DeliveryFill";
+import { suggestZoneName } from "@/components/dashboard/edit/cards/DeliveryZonesEditor";
 
 /**
  * @param {{ rows: import("@/lib/menu-delivery").DeliveryRow[], form: any,

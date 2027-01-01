@@ -100,7 +100,7 @@ def test_sha1_fallback_is_stable_ACROSS_PROCESSES():
     Measured while writing the module: three `hash("!!!")` runs returned
     47676004 / 50954049 / 13075338.
     """
-    # Load the module BY FILE PATH rather than importing `app.services…`.
+    # Load the module BY FILE PATH rather than importing `app.utils…`.
     # The module imports only `hashlib` and `re` — it does not need the `app`
     # package — so a package import would drag FastAPI and SQLAlchemy into two
     # fresh interpreters for nothing. That is not merely slow: it is CPU
@@ -114,12 +114,12 @@ def test_sha1_fallback_is_stable_ACROSS_PROCESSES():
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "backend",
         "app",
-        "services",
-        "category_slug.py",
+        "utils",
+        "hebrew_slug.py",
     )
     code = (
         "import importlib.util as u;"
-        f"spec = u.spec_from_file_location('category_slug_child', {module_path!r});"
+        f"spec = u.spec_from_file_location('hebrew_slug_child', {module_path!r});"
         "mod = u.module_from_spec(spec); spec.loader.exec_module(mod);"
         "print(mod.slug_for_name('!!!'))"
     )

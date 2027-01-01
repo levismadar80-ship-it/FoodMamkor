@@ -36,13 +36,13 @@ import { useTranslations } from "next-intl";
 import { afterPress } from "@/lib/press-in-progress";
 import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
-import LocationHoursField from "./LocationHoursField";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
 import useLocationsReadFailed from "@/hooks/useLocationsReadFailed";
 import LocationAddressState from "@/components/LocationAddressState";
 import { Field, TextInput } from "@/components/LocationField";
 // MEH-3512: pickup days + own order cutoff, as fields.
-import PickupScheduleField from "./PickupScheduleField";
-import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
+import PickupScheduleField from "@/components/dashboard/edit/PickupScheduleField";
+import PlaceFeaturesField from "@/components/dashboard/edit/PlaceFeaturesField"; // MEH-4478
 import {
   CaretDown,
   MapPin,
