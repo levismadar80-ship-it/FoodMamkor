@@ -9,16 +9,13 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
+import { readClaimToken, readOwnerInviteCodeSent } from "@/lib/claim-token";
 import OwnerLinkClient from "@/app/[locale]/claim/OwnerLinkClient";
 
 const replace = vi.fn();
 const push = vi.fn();
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  ),
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   getPathname: ({ href }) => href,
   useRouter: () => ({ replace, push }),
 }));
@@ -83,7 +80,7 @@ describe("the address", () => {
         <OwnerLinkClient tokenFromPath={CODE} />
       </NextIntlClientProvider>,
     );
-    expect(window.sessionStorage.getItem(KEY)).toBe(CODE);
+    expect(readClaimToken()).toBe(CODE);
     expect(replace).toHaveBeenCalledWith("/claim");
     expect(api.open).not.toHaveBeenCalled();
   });
@@ -125,8 +122,8 @@ describe("taking the shop", () => {
       "/auth/owner-invite/accept",
       expect.objectContaining({ token: CODE, social_consent: ticked }),
     );
-    expect(window.sessionStorage.getItem(KEY)).toBeNull();
-    expect(window.sessionStorage.getItem("mehamakor.ownerInviteCodeSent")).toBeNull();
+    expect(readClaimToken()).toBeNull();
+    expect(readOwnerInviteCodeSent(CODE)).toBeFalsy();
   });
 
   it("holds the loader once a signed-in account took it, though it now has a business", async () => {
@@ -159,7 +156,7 @@ describe("a link the joined page does not take is answered by the claim page", (
     open();
     expect(await screen.findByTestId("claim-ready")).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith("/producer-claim/preview", { token: CODE });
-    expect(window.sessionStorage.getItem(KEY)).toBe(CODE);
+    expect(readClaimToken()).toBe(CODE);
   });
 
   it("a page that already has an owner", async () => {

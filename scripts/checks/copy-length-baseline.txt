@@ -6,7 +6,6 @@ about_why_local.cta	5	button
 account.sheet.biz_cta	4	button
 category_pages.meta_description	393	seo-description
 dashboard.producer.images.add_cta	6	button
-owner_invite.submit	4	button
 phone_verify.resend_cta	5	button
 producers.catalog_empty.add_cta	4	button
 qr_card.cta	4	button

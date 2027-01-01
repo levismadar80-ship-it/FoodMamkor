@@ -217,8 +217,8 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
   "cart": ["badges", "cart", "common", "empty_pages", "group_buys", "handover_choice", "home", "map", "opening_hours", "price_unit", "producer", "product_variants", "product_weekdays"],
-  "c/[token]": ["auth", "choice_disclosure", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
-  "claim": ["auth", "choice_disclosure", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
+  "c/[token]": ["auth", "choice_disclosure", "claim", "forms", "owner_invite", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step; MEH-4821: the joined owner page
+  "claim": ["auth", "choice_disclosure", "claim", "forms", "owner_invite", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step; MEH-4821: the joined owner page
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],

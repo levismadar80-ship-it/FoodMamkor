@@ -100,6 +100,7 @@ const isWaiting = (view, authLoading) =>
   view === VIEW.LOADING || (view === VIEW.READY && authLoading);
 
 // Where an invite link keeps its token, and the address that replaces it.
+/** @type {Readonly<{ address: string, read: () => string, stash: (token: string) => boolean, clear: () => void }>} */
 const INVITE_LINK = Object.freeze({
   address: "/owner-invite",
   read: readOwnerInviteToken,
@@ -210,9 +211,8 @@ export default function OwnerInviteClient({ tokenFromPath = null, link = INVITE_
     if (!readKey) return undefined;
     let cancelled = false;
     const settle = (next) => setLoaded({ key: readKey, view: next });
-    api
-      // In the body, not the address: a /c/ code is the whole credential.
-      .post("/auth/owner-invite/open", { token })
+    // In the body, not the address: a /c/ code is the whole credential.
+    api.post("/auth/owner-invite/open", { token })
       .then((response) => {
         if (cancelled) return;
         // Rule 19: a malformed payload is not an invite to accept.
@@ -428,7 +428,7 @@ export default function OwnerInviteClient({ tokenFromPath = null, link = INVITE_
             })
       }
     >
-      <Intro invite={invite} />
+      <OwnerLinkIntro invite={invite} />
 
       {user ? (
         // MEH-3256 (D8): a signed-in account accepts as itself. The server
@@ -586,7 +586,7 @@ const NOTE_BY_STATE = Object.freeze({
 
 /** The top of the page: who is writing, what is ready, and what it looks like.
  * @param {{ invite: any }} props */
-function Intro({ invite }) {
+function OwnerLinkIntro({ invite }) {
   const t = useTranslations();
   const note = NOTE_BY_STATE[invite.state];
   return (
@@ -667,11 +667,12 @@ function Preview({ preview }) {
  * input, so the footer jumped by the step's height (CLS 0.130 on CI, the
  * footer leaving the screen). The band is as tall as what is still to come, so
  * the card grows into it and the footer stays; each step removes the part it
- * fills. Measured 16/12 at 393 px with the real copy: the code step adds
- * 114 px, password + consent + button 188 px (+61 px with the grower line),
- * the password's checklist 44 px, an error line 36 px (at 320 px: 114 / 254
- * for the first two). Each band is the sum of what is still to come:
- * 114 + 188 + 44 + 36, 188 + 44 + 36, 44 + 36, 36 (+ 61 with the grower line).
+ * fills. Measured 01/01/2027 with the real copy, the publishing consent
+ * included (MEH-4821): the code step adds 114 px, password + consents + button
+ * 307 px at 393 px wide and 266 px from 768 (+61 px with the grower line), the
+ * password's checklist 52 px on a phone and 44 px on a wide card, an error line
+ * 36 px. Each band is the sum of what is still to come, within 24 px at every
+ * width from 360 up (at 320 px the footer still moves 63 px on the third step).
  * One class per case, written out in full so Tailwind sees each of them.
  * The empty band is held on purpose: a fixed height, not the min-height that
  * 72-no-empty-hold.spec.ts reads («the hold ends where the content ends»).
@@ -679,11 +680,11 @@ function Preview({ preview }) {
  * while the visitor types; the gap shrinks as each step arrives.
  */
 const RESERVE_BELOW_CARD = Object.freeze({
-  address: "h-[23.9rem]",
-  addressFarmer: "h-[27.7rem]",
-  code: "h-[16.75rem]",
-  codeFarmer: "h-[20.6rem]",
-  checklist: "h-20",
+  address: "h-[32rem] sm:h-[29.5rem]",
+  addressFarmer: "h-[35.8rem] sm:h-[33.3rem]",
+  code: "h-[24.9rem] sm:h-[22.4rem]",
+  codeFarmer: "h-[28.75rem] sm:h-[26.25rem]",
+  checklist: "h-[5.5rem] sm:h-20",
   answer: "h-9",
 });
 
