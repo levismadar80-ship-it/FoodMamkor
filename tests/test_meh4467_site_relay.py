@@ -112,3 +112,21 @@ def test_nothing_is_written_to_the_site(relay, method):
     req = urllib.request.Request(relay({KEY: "s3cret"}) + "/", data=b"x", method=method)
     with _get(req) as answer:
         assert answer.status == 405
+
+
+def test_a_path_cannot_name_another_host(relay):
+    import socket
+
+    port = int(relay({KEY: "s3cret"}).rsplit(":", 1)[1])
+    with socket.create_connection(("127.0.0.1", port), timeout=10) as s:
+        s.sendall(b"GET .evil.example/x HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+        assert b" 400 " in s.recv(200).split(b"\r\n")[0]
+
+
+def test_a_site_that_is_gone_is_an_error_page():
+    here, stop = site_relay.start("http://127.0.0.1:1", {})
+    try:
+        with _get(here + "/") as answer:
+            assert answer.status == 502
+    finally:
+        stop()

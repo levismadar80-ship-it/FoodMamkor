@@ -162,8 +162,12 @@ def check_business(driver, finger, page):
 
 
 def open_page(driver, url):
+    """Every page is looked at before it is judged: an error page or a sign-in
+    page has no rows, and would pass as a page with nothing to swipe."""
     driver.get(url)
     time.sleep(SETTLE_S)
+    if not driver.execute_script(OURS_JS):
+        raise RuntimeError(f"this is not a page of our site ({driver.title!r}): nothing was checked")
 
 
 def business_pages(origin):
@@ -176,8 +180,6 @@ def business_pages(origin):
 
 def check(driver, origin):
     open_page(driver, origin + "/")
-    if not driver.execute_script(OURS_JS):
-        raise RuntimeError(f"this is not our site ({driver.title!r}): nothing was checked")
     driver.execute_script("localStorage.setItem('meh_card_view', 'large'); localStorage.setItem('cookieConsent', 'essential')")
     open_page(driver, origin + "/")
     finger = Finger(driver)
@@ -186,7 +188,7 @@ def check(driver, origin):
     for page in PAGES + business_pages(origin):
         try:
             open_page(driver, origin + page)
-            results += check_rows(driver, finger, page)
+            results += check_rows(driver, finger, page) or [{"page": page, "name": "(no row goes sideways)", "seen": False}]
             if page not in PAGES:
                 open_page(driver, origin + page)
                 results += check_business(driver, finger, page)
@@ -216,7 +218,10 @@ def main():
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
     origin = args.base.rstrip("/")
-    secret = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET", "") if origin == os.environ.get("BYPASS_ORIGIN") else ""
+    # Taken out of the environment: brew, npm and Appium start after this.
+    secret = os.environ.pop("VERCEL_AUTOMATION_BYPASS_SECRET", "").strip()
+    if origin != os.environ.get("BYPASS_ORIGIN"):
+        secret = ""
     here, stop_relay = site_relay.start(origin, {"x-vercel-protection-bypass": secret} if secret else {})
     server, driver = swipe_check.start_safari(args.udid)
     try:

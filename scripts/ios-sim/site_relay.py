@@ -12,6 +12,7 @@ History:  MEH-4467 (1/1/2027). The check used to set Vercel's cookie in Safari
           cookie was set there, and the check read Vercel's sign-in page (runs
           of 53164862567: «the first touch did not reach the page», then 0 rows).
 """
+import http.client
 import threading
 import urllib.error
 import urllib.request
@@ -48,23 +49,28 @@ def start(origin, headers):
         protocol_version = "HTTP/1.1"
 
         def relay(self):
+            if not self.path.startswith("/"):  # «.other.site/x» would name another host
+                self.send_error(400)
+                return
             sent = {k: v for k, v in self.headers.items() if k.lower() not in {"host", "connection", "content-length"}}
             req = urllib.request.Request(origin + self.path, headers={**sent, **headers}, method=self.command)
             try:
-                answer = opener.open(req, timeout=60)
-            except urllib.error.HTTPError as exc:  # a 3xx or 4xx is an answer too
-                answer = exc
-            except OSError:
+                try:
+                    answer = opener.open(req, timeout=60)
+                except urllib.error.HTTPError as exc:  # a 3xx or 4xx is an answer too
+                    answer = exc
+                with answer:
+                    body = answer.read()
+            except (OSError, http.client.HTTPException):
                 self.send_error(502)
                 return
-            with answer:
-                body = answer.read()
             self.send_response(answer.status)
             for name, value in answer.headers.items():
                 value = page_header(name, value, origin)
                 if value is not None:
                     self.send_header(name, value)
-            self.send_header("Content-Length", str(len(body)))
+            if self.command != "HEAD" and answer.status != 304:
+                self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             if self.command != "HEAD":
                 self.wfile.write(body)
