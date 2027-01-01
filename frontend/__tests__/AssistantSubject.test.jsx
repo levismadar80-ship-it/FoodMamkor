@@ -127,8 +127,11 @@ describe("going on to another page with the window open", () => {
     press();
     expect(screen.queryByTestId("chat-ask-this-page")).toBeNull();
     await ask(S.prompts.places);
+    const log = screen.getByRole("log");
+    Object.defineProperty(log, "scrollHeight", { value: 900, configurable: true });
     rerender(page(other));
     expect(screen.getByRole("dialog", { name: title(EVENT.title) })).toBeInTheDocument();
+    expect(log.scrollTop).toBe(900); // the offer is the last line: brought into view
     fireEvent.click(screen.getByTestId("chat-ask-this-page"));
     expect(screen.getByRole("dialog", { name: title(other.name) })).toBeInTheDocument();
     expect(screen.getByText("תשובה")).toBeInTheDocument();
