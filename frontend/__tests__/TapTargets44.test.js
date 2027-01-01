@@ -86,7 +86,6 @@ describe("a text button has a 44px hit area on every screen", () => {
   const BESIDE_OTHERS = {
     "app/[locale]/admin/producers/AdminProducersTable.jsx": 2,
     "app/[locale]/admin/producers/AdminReviewChecklist.jsx": 1,
-    "app/[locale]/admin/producers/GooglePlaceLink.jsx": 1,
     "app/[locale]/home/HomeProducersGrid.jsx": 1,
     "components/EmailTypoHint.jsx": 1,
     "components/SearchCorrectionNote.jsx": 1,
