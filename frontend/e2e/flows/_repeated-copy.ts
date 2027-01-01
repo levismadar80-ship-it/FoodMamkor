@@ -18,6 +18,10 @@ export const MAX_TIMES = 3;
 const STILL_FRAMES = 30;
 const MAX_FRAMES = 900;
 
+/** The name of a row's kind («ברוכים הבאים למהמקור, לעסק» in the kind column of a
+ * message log): the value of that row, like a business name, not a sentence of ours. */
+const ROW_VALUES = /^admin\.(emails|whatsapp_failures)\.kinds\./;
+
 /** Known repeats, reviewed. Only shrinks. key → why it stays for now. */
 const KNOWN: Record<string, string> = {};
 
@@ -26,7 +30,7 @@ function plainStrings(): Map<string, string> {
   const walk = (node: unknown, prefix: string) => {
     if (typeof node === "string") {
       const v = node.trim();
-      if (v.length >= MIN_CHARS && !/[{}<>]/.test(v) && /[א-ת]/.test(v)) out.set(v, prefix);
+      if (v.length >= MIN_CHARS && !/[{}<>]/.test(v) && /[א-ת]/.test(v) && !ROW_VALUES.test(prefix)) out.set(v, prefix);
       return;
     }
     if (node && typeof node === "object") {

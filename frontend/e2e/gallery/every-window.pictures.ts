@@ -44,6 +44,8 @@ for (const entry of WINDOWS) {
       if (entry.role !== "guest" && !entry.as) expect(notProvisioned(entry.role)).toBeNull();
       await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
       await serveImagesFromCache(page);
+      // The player is YouTube's own page: its faults are not ours to mend, and a night must not wait on it (as spec 62).
+      await page.route(/youtube-nocookie\.com/, (route) => route.fulfill({ contentType: "text/html", body: '<html lang="he"><title>player</title><body>player</body></html>' }));
       const address = await addressOf(page, entry);
       await holdEveryWrite(page);
       const { saves } = entry;
