@@ -33,6 +33,8 @@ LITERAL = {
     "HOLIDAY_HOURS_CHOICES",
     "HOLIDAY_SEASONS",
     "LOCATION_KINDS",
+    "ORDER_FULFILMENTS",
+    "PRODUCT_DISCOUNT_KINDS",
     "RUNS_OUT_CHOICES",
     "VERIFICATION_DOC_TYPES",
     "WHEN_KEYS",
@@ -54,7 +56,8 @@ def edited_by_hand(text: str) -> bool:
 
 def lists() -> dict[str, tuple[str, list[str]]]:
     """{export name: (what it is, values in the owner's order)}."""
-    from app import constants, diet_tags, listing_filters
+    from app import allergens, constants, diet_tags, listing_filters
+    from app.models import ai_visibility as ai_visibility_model
     from app.models import engagement
     from app.models import product_orders as orders
     from app.routers import admin_outreach, reports
@@ -74,6 +77,7 @@ def lists() -> dict[str, tuple[str, list[str]]]:
     )
     from app.schemas import producer as producer_schema
     from app.services import (
+        admin_dashboard,
         agent_gaps,
         ai_visibility,
         category_slug,
@@ -87,6 +91,8 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         own_page_link,
         page_contradictions,
         page_payoffs,
+        pricing_reader,
+        producer_insights,
         trust_tier,
     )
     from app.services import holiday_hours as holiday_seasons
@@ -108,6 +114,10 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         "ORDER_CHANNELS": (
             "where an order came from",
             orders.PRODUCT_ORDER_CHANNELS,
+        ),
+        "ORDER_FULFILMENTS": (
+            "the ways to get an order",
+            get_args(product_order_buy.OrderFulfilment),
         ),
         "PRICE_UNITS": ("what a price is per", orders.PRODUCT_PRICE_UNITS),
         "PAYMENT_METHODS": (
@@ -160,6 +170,14 @@ def lists() -> dict[str, tuple[str, list[str]]]:
             "the diet tags someone may need for a medical reason",
             [t.code for t in diet_tags.DIET_TAGS if t.claim == "medical"],
         ),
+        "NOT_VEGAN_ALLERGENS": (
+            "what a vegan product cannot say it contains",
+            allergens.NOT_VEGAN_ALLERGENS,
+        ),
+        "NOT_VEGETARIAN_ALLERGENS": (
+            "what a vegetarian product cannot say it contains",
+            allergens.NOT_VEGETARIAN_ALLERGENS,
+        ),
         "NON_VEGAN_CATEGORY_SLUGS": (
             "categories that are never vegan",
             sorted(dietary_scope_conflict.NON_VEGAN_CATEGORY_SLUGS),
@@ -208,6 +226,22 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         "AI_VISIBILITY_GAP_KEYS": (
             "page gaps that became a question",
             list(ai_visibility._GAP_QUESTIONS),
+        ),
+        "AI_VISIBILITY_RUN_STATUSES": (
+            "where a check of the AI assistants stands",
+            ai_visibility_model.AI_VISIBILITY_RUN_STATUSES,
+        ),
+        "PRODUCT_DISCOUNT_KINDS": (
+            "the kinds of a product discount",
+            admin_dashboard.PRODUCT_DISCOUNT_KINDS,
+        ),
+        "PRICING_FIELDS": (
+            "the fields of the price calculator",
+            pricing_reader.NOW_KEYS,
+        ),
+        "INSIGHTS_PERIODS": (
+            "the time windows of a business's numbers",
+            [key for key, _days in producer_insights.WINDOWS],
         ),
         "PAGE_PAYOFF_KEYS": ("what a fuller page is worth", page_payoffs.PAYOFF_KEYS),
         "GOOGLE_PROFILE_FIELDS": (

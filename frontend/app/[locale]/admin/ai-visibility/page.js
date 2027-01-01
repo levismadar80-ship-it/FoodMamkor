@@ -29,7 +29,11 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 // How a run ended is seen before it is read.
-const RUN_TONE = { done: "text-primary font-medium", failed: "text-danger-700 font-medium" };
+const RUN_TONE = {
+  running: "text-fg-muted",
+  done: "text-primary font-medium",
+  failed: "text-danger-700 font-medium",
+};
 
 const Count = z.number().int().nonnegative();
 const Usage = z.object({
@@ -235,9 +239,9 @@ export default function AdminAiVisibilityPage() {
                   <span className="font-semibold">{run.business}</span>
                   <span className="text-xs text-fg-muted">{formatDate(run.created_at, locale)}</span>
                 </p>
-                <p className={RUN_TONE[run.status] ?? "text-fg-muted"} data-testid="ai-visibility-run-status">
+                <p className={RUN_TONE[run.status] ?? RUN_TONE.running} data-testid="ai-visibility-run-status">
                   {t(
-                    `status.${run.status === "done" || run.status === "failed" ? run.status : "running"}`,
+                    `status.${run.status in RUN_TONE ? run.status : "running"}`,
                   )}
                 </p>
                 <ul className="text-fg-muted">

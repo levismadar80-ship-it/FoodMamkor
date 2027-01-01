@@ -4,13 +4,16 @@
  * backend owner of each list). Do not edit: change the backend, then run
  * `python scripts/shared_constants.py`. Import a list; never type it again.
  */
-// sha256: ed1ba94e3bf1d20f3f9dfc50ea4b9da7cc27905681dc323a41d8397f77a84bfb
+// sha256: e6e4fead2cbb962efa487c3a82e86e90a3424d0254a30fdedc9b1c3a78eb1866
 
 /** What an assistant could not find on a page. */
 export const AGENT_GAP_KEYS = /** @type {readonly string[]} */ (["hours", "delivery", "products", "prices", "kashrut", "story"]);
 
 /** Page gaps that became a question. */
 export const AI_VISIBILITY_GAP_KEYS = /** @type {readonly string[]} */ (["kosher", "prices", "delivery_fee", "allergens", "ingredients"]);
+
+/** Where a check of the AI assistants stands. */
+export const AI_VISIBILITY_RUN_STATUSES = /** @type {readonly string[]} */ (["running", "done", "failed"]);
 
 /** What waits for the admin's approval. */
 export const APPROVAL_KINDS = /** @type {readonly string[]} */ (["report", "business", "name", "certificate", "stamp", "sheet", "recipe", "experience", "video", "praise", "category"]);
@@ -60,6 +63,9 @@ export const HOLIDAY_HOURS_CHOICES = /** @type {const} */ (["as_usual", "closed"
 /** The seasons the holiday-hours question covers. */
 export const HOLIDAY_SEASONS = /** @type {const} */ (["tishrei", "pesach", "shavuot"]);
 
+/** The time windows of a business's numbers. */
+export const INSIGHTS_PERIODS = /** @type {readonly string[]} */ (["last_7d", "last_30d", "total"]);
+
 /** The kashrut badges. */
 export const KASHRUT_BADGE_CODES = /** @type {readonly string[]} */ (["badatz", "chalak", "kilayim", "mehadrin", "rabanut", "shmitta"]);
 
@@ -81,6 +87,12 @@ export const NON_VEGAN_CATEGORY_SLUGS = /** @type {readonly string[]} */ (["dair
 /** Categories that are never vegetarian. */
 export const NON_VEGETARIAN_CATEGORY_SLUGS = /** @type {readonly string[]} */ (["fish", "meat"]);
 
+/** What a vegan product cannot say it contains. */
+export const NOT_VEGAN_ALLERGENS = /** @type {readonly string[]} */ (["milk", "eggs", "fish", "crustaceans", "molluscs"]);
+
+/** What a vegetarian product cannot say it contains. */
+export const NOT_VEGETARIAN_ALLERGENS = /** @type {readonly string[]} */ (["fish", "crustaceans", "molluscs"]);
+
 /** What an offer's threshold counts. */
 export const OFFER_THRESHOLD_UNITS = /** @type {readonly string[]} */ (["ils", "units", "liters", "kg"]);
 
@@ -92,6 +104,9 @@ export const ORDER_CHANNELS = /** @type {readonly string[]} */ (["qr", "wa", "ig
 
 /** Nothing more will happen to the order. */
 export const ORDER_CLOSED_STATUSES = /** @type {readonly string[]} */ (["handed", "declined", "cancelled", "expired", "no_show"]);
+
+/** The ways to get an order. */
+export const ORDER_FULFILMENTS = /** @type {const} */ (["pickup", "delivery", "shipping"]);
 
 /** Someone still waits for the order. */
 export const ORDER_OPEN_STATUSES = /** @type {readonly string[]} */ (["pending", "change_proposed", "confirmed", "ready"]);
@@ -126,8 +141,14 @@ export const PRACTICE_ACTIONS = /** @type {readonly string[]} */ (["confirm", "d
 /** What a price is per. */
 export const PRICE_UNITS = /** @type {readonly string[]} */ (["unit", "kg", "100g", "bottle", "box", "pack", "jar", "liter", "tray", "pan", "loaf", "person"]);
 
+/** The fields of the price calculator. */
+export const PRICING_FIELDS = /** @type {readonly string[]} */ (["ingredients", "units", "waste_pct", "minutes", "hourly_rate", "packaging", "delivery", "quantity", "overhead_pct", "profit_pct", "fee_pct", "pack_size"]);
+
 /** Every status of a business. */
 export const PRODUCER_STATUSES = /** @type {readonly string[]} */ (["draft", "pending", "approved", "rejected", "inactive"]);
+
+/** The kinds of a product discount. */
+export const PRODUCT_DISCOUNT_KINDS = /** @type {const} */ (["sale", "set", "percent"]);
 
 /** Why a visitor reports a business. */
 export const REPORT_CATEGORIES = /** @type {readonly string[]} */ (["food_safety", "misleading", "order", "other"]);

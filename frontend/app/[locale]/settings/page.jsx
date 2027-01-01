@@ -541,7 +541,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
         typeof detail === "object" &&
         Array.isArray(detail.failures)
       ) {
-        // MEH-306: backend ships {failures: ["too_short"|"too_common"|"same_as_current"]}.
+        // MEH-306: backend ships {failures: [PolicyFailure, ...]} (services/password_policy.py).
         // Reuse (same_as_current) only fires from this endpoint (server has
         // current_hash); PasswordInput shows a "נבדק בשרת" pending tile
         // pre-submit so the user knows the check happens here.

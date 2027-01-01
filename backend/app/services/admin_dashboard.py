@@ -274,6 +274,10 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
     }
 
 
+# The kinds of a product discount, in the order the admin screen lists them.
+PRODUCT_DISCOUNT_KINDS = ("sale", "set", "percent")
+
+
 def product_discounts(db: Session, now: datetime) -> dict[str, int]:
     """How many live businesses give a discount on a product right now.
 
@@ -308,7 +312,7 @@ def product_discounts(db: Session, now: datetime) -> dict[str, int]:
     return {
         "live_businesses": _count_rows(db, Producer.id, is_business()),
         "businesses": len(set().union(*kinds.values())),
-        **{kind: len(ids) for kind, ids in kinds.items()},
+        **{kind: len(kinds[kind]) for kind in PRODUCT_DISCOUNT_KINDS},
     }
 
 

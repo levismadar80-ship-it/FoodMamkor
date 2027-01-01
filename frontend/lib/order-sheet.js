@@ -28,6 +28,7 @@ import { giftBody } from "@/lib/order-gift"; // MEH-4876
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
 import { nationalFor } from "@/lib/phone";  // MEH-4465
+import { ORDER_FULFILMENTS } from "@/lib/server-lists";
 import { pickupPointName } from "@/lib/pickup-point-name";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
 
@@ -40,7 +41,7 @@ const SentOrder = z.object({ id: z.uuid(), status_token: z.string().min(20) });
 
 /** @typedef {import("@/lib/order-cart").OrderMenu} OrderMenu */
 /** @typedef {OrderMenu["slots"][number]} MenuSlot */
-/** @typedef {"pickup" | "delivery" | "shipping"} Fulfilment MEH-4293: «shipping» = «משלוח לכל הארץ» */
+/** @typedef {(typeof ORDER_FULFILMENTS)[number]} Fulfilment MEH-4293: «shipping» = «משלוח לכל הארץ» */
 
 /**
  * The ways to get the order that have at least one slot, pickup first.
@@ -49,7 +50,7 @@ const SentOrder = z.object({ id: z.uuid(), status_token: z.string().min(20) });
  * @returns {Fulfilment[]}
  */
 export function fulfilmentsOffered(menu, hasAlcohol) {
-  return /** @type {Fulfilment[]} */ (["pickup", "delivery", "shipping"]).filter(
+  return ORDER_FULFILMENTS.filter(
     (kind) => slotsFor(menu, kind, hasAlcohol).length > 0,
   );
 }
