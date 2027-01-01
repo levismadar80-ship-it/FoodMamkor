@@ -156,19 +156,19 @@ describe("OrderSheet summary (MEH-4004)", () => {
   it("says what happens after sending, above the button", () => {
     renderSheet();
     const footer = screen.getByTestId("order-sheet-footer");
-    // MEH-4821: who confirms, and where, stands under the phone; it is said once.
-    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.not_paying_now);
+    // MEH-4821: said here also once a code was asked for, when the phone's own line is gone.
+    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(`${t.not_paying_now} ${t.after_send}`);
     expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe(t.phone_help);
   });
 
   // MEH-4864: a business that takes payment ahead says «משלמים מראש, עם ההזמנה»
   // on its page, so the button must not say the opposite.
   it.each([
-    [null, t.not_paying_now],
-    [{ methods: ["bit"], timing: null }, t.not_paying_now],
-    [{ methods: ["bit"], timing: "on_pickup" }, t.not_paying_now],
-    [{ methods: ["bit"], timing: "advance" }, undefined],
-    [{ methods: ["bit"], timing: "deposit" }, undefined],
+    [null, `${t.not_paying_now} ${t.after_send}`],
+    [{ methods: ["bit"], timing: null }, `${t.not_paying_now} ${t.after_send}`],
+    [{ methods: ["bit"], timing: "on_pickup" }, `${t.not_paying_now} ${t.after_send}`],
+    [{ methods: ["bit"], timing: "advance" }, t.after_send],
+    [{ methods: ["bit"], timing: "deposit" }, t.after_send],
   ])("payment %j: the line above the button", (paymentInfo, expected) => {
     renderSheet({ producer: { id: PRODUCER, name: "מאפייה", payment_info: paymentInfo } });
     expect(screen.queryByTestId("order-sheet-after-send")?.textContent).toBe(expected);
@@ -199,7 +199,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
     pick("order-sheet-slot", FRI_10.start);
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.not_paying_now);
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(`${t.not_paying_now} ${t.after_send}`);
   });
 
   it("removes the prior auto note when the quote request changes and keeps it hidden if the new quote fails", async () => {
@@ -221,7 +221,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
 
   it.each([
     ["fixed", false, t.auto_title + now(t.auto_after_send), null, t.send_total.replace("{total}", "61")],
-    ["weighed", true, t.not_paying_now, null, t.send_total_estimate.replace("{total}", "61")],
+    ["weighed", true, `${t.not_paying_now} ${t.after_send}`, null, t.send_total_estimate.replace("{total}", "61")],
     ["rejected", null, null, "התמחור לא הצליח", t.send],
   ])(
     "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",

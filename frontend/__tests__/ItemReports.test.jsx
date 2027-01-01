@@ -36,7 +36,10 @@ vi.mock("next-intl", () => {
     "admin.reports.item_deleted": "הפריט נמחק",
   };
   return {
-    useTranslations: (scope) => (key) => flat[scope ? `${scope}.${key}` : key] ?? key,
+    useTranslations: (scope) => Object.assign(
+      (key) => flat[scope ? `${scope}.${key}` : key] ?? key,
+      { rich: (key) => key },
+    ),
     useLocale: () => "he",
   };
 });
@@ -62,7 +65,7 @@ describe("ReportButton for one item", () => {
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     await act(async () => { fireEvent.click(screen.getByText("דיווח על המתכון")); });
     expect(screen.getByRole("dialog")).toHaveTextContent("דיווח על המתכון");
-    fireEvent.click(screen.getByLabelText("category_item_wrong"));
+    fireEvent.click(screen.getByLabelText("report.category_item_wrong"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "מתכון מסוכן" } });
     await act(async () => { fireEvent.click(screen.getByText("שלחו דיווח")); });
     expect(apiMock.post).toHaveBeenCalledWith("/reports/recipe/rec-1", { category: "misleading", reason: "מתכון מסוכן" });
@@ -79,7 +82,20 @@ describe("ReportButton for one item", () => {
     fireEvent.change(field, { target: { value: "משהו" } });
     fireEvent.submit(field);
     expect(apiMock.post).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("reason");
+    // The line stands by the choices, the focus goes there, and a choice clears it.
+    expect(screen.getByRole("group")).toHaveAccessibleDescription("reason");
+    expect(options[0]).toHaveFocus();
+    fireEvent.click(options[2]);
+    expect(screen.queryByText("reason")).toBeNull();
+  });
+
+  it("food safety says what to do; the other reasons do not", () => {
+    render(<ReportButton kind="recipe" itemId="rec-1" />);
+    fireEvent.click(screen.getByText("דיווח על המתכון"));
+    fireEvent.click(screen.getByLabelText("report.category_other"));
+    expect(screen.queryByTestId("food-safety-note")).toBeNull();
+    fireEvent.click(screen.getByLabelText("report.category_food_safety"));
+    expect(screen.getByTestId("food-safety-note")).toBeInTheDocument();
   });
 
   it("closes from the X alone: no second close under the form", () => {
@@ -102,7 +118,7 @@ describe("ReportButton for one item", () => {
     apiMock.post.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     fireEvent.click(screen.getByText("דיווח על המתכון"));
-    fireEvent.click(screen.getByLabelText("category_other"));
+    fireEvent.click(screen.getByLabelText("report.category_other"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
     // A submit event bubbles from the field to its form, past the button.
     const field = screen.getByRole("textbox");
@@ -117,7 +133,7 @@ describe("ReportButton for one item", () => {
     apiMock.post.mockRejectedValueOnce({ response: { data: { detail: "לא נשלח" } } });
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     fireEvent.click(screen.getByText("דיווח על המתכון"));
-    fireEvent.click(screen.getByLabelText("category_other"));
+    fireEvent.click(screen.getByLabelText("report.category_other"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
     // A submit event bubbles from the field to its form, past the button.
     const field = screen.getByRole("textbox");

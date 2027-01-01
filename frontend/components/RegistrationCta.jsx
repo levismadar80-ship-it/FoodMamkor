@@ -127,7 +127,7 @@ function PartySizeSelect({ t, interest, max, value, onChange }) {
 /** A note to the business: most people have none, so it is one line until she
  * asks for it (MEH-4821). Once opened it stays open.
  * @param {{ t: (key: string) => string, value: string, onChange: (e: any) => void }} props */
-function NoteField({ t, value, onChange }) {
+function SignupNote({ t, value, onChange }) {
   const tShared = useTranslations("common");
   const [asked, setAsked] = useState(false);
   if (!asked && !value) {
@@ -151,6 +151,8 @@ function SignupSummary({ title, host, date }) {
       {date && <DateTile soft day={date.day} month={date.month} />}
       <div className="min-w-0">
         <p className="font-semibold text-text">{title}</p>
+        {/* The tile is a picture to a screen reader; the day is said here. */}
+        {date && <span className="sr-only">{`${date.day} ${date.month}`}</span>}
         {line && <p className="mt-0.5 text-sm text-fg-muted">{line}</p>}
       </div>
     </div>
@@ -306,7 +308,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       <PartySizeSelect t={t} interest={interest} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
-      <NoteField t={t} value={form.note} onChange={set("note")} />
+      <SignupNote t={t} value={form.note} onChange={set("note")} />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">

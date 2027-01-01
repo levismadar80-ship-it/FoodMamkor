@@ -150,6 +150,8 @@ describe("ProductSheet — what the footer offers", () => {
       renderSheet({ orderable, picks: { "11": 1 }, onChange: () => {}, ...cart, onOpenOrder });
       expect(within(screen.getByTestId("product-sheet-order")).getByTestId("order-qty").textContent).toBe("1");
       const button = screen.getByTestId("product-sheet-open-order");
+      // Above the stepper, so a second tap on «+» does not land on this button.
+      expect(button.compareDocumentPosition(screen.getByTestId("product-sheet-order")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(button.textContent).toContain("producer.detail.order_cart.bar");
       fireEvent.click(button);
       expect(onOpenOrder).toHaveBeenCalledTimes(1);

@@ -596,7 +596,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {/* MEH-4882: «נשלח לכם הודעה» is not true of a practice order. */}
         {!practice && confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={afterSendText(confirmationKey, producer, t)} />
-          : <AfterSend text={afterSendText(confirmationKey, producer, t, { saidAtPhone: !verified })} />)}
+          : <AfterSend text={afterSendText(confirmationKey, producer, t)} />)}
         <BelowMinimum below={below} />
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
@@ -651,12 +651,10 @@ function afterSendKey(menu, quote, manual) {
  * the button that sending is not paying. Not for a business that takes payment
  * ahead: its page says «משלמים מראש, עם ההזמנה», and an order it confirms by
  * itself asks for the money right after. Not when the owner adds the order. */
-/** `saidAtPhone`: the line under the phone field already says the business
- * confirms on WhatsApp, so this one does not say it again (MEH-4821). */
-function afterSendText(key, producer, t, { saidAtPhone = false } = {}) {
+function afterSendText(key, producer, t) {
   if (key === "manual_after_send") return t(key);
   const paidAhead = PREPAY_TIMINGS.includes(producer?.payment_info?.timing);
-  return [!paidAhead && t("not_paying_now"), !(saidAtPhone && key === "after_send") && t(key)].filter(Boolean).join(" ");
+  return [!paidAhead && t("not_paying_now"), t(key)].filter(Boolean).join(" ");
 }
 
 function AfterSend({ text }) {

@@ -139,10 +139,10 @@ const OVERLAY_CONTROL_CLS =
 
 /** MEH-4821: the page's order bar, carried by the sheet that covers it: the
  *  contact circle and «open my order». Under the stepper when it replaces the
- *  contact link, above it when there is no contact to replace. */
-function SheetOrderRow({ order, producer, href, method, external, footerOrder }) {
+ *  contact link there, above it when there is no such link to replace. */
+function SheetOrderRow({ order, producer, href, method, external, footerOrder, above }) {
   const t = useTranslations();
-  const gap = href ? "mt-3 " : "mb-3 ";
+  const gap = above ? "mb-3 " : "mt-3 ";
   const label =
     method === "whatsapp"
       ? t("producer.detail.sections.products.sheet_cta")
@@ -459,19 +459,23 @@ export default function ProductSheet({
   // sheet stays open after «הוספה» on purpose: that is where she sets the
   // quantity, adds a second size, or the same dish with other add-ons
   // (DishChoiceBlock). The stepper does not move under a second tap: this row
-  // takes the place of the contact link (both 48px), and with no contact to
-  // replace it goes above the stepper, since the sheet grows upwards.
+  // takes the place of the contact link (both 48px), and with no link there
+  // (no contact, or a WhatsApp question by the price) it goes above the
+  // stepper, since the sheet grows upwards.
   const footerOrder =
     canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
   // In the cart the contact is a circle beside «להזמנה» (SheetOrderRow): not twice.
-  const askHere = Boolean(footerOrder && waIsPrimary && primaryHref && !(inCart && order.onOpenOrder));
+  const asksByPrice = Boolean(footerOrder && waIsPrimary && primaryHref);
+  const askHere = asksByPrice && !(inCart && order.onOpenOrder);
+  const rowAbove = !primaryHref || asksByPrice;
   const orderRow = inCart && order.onOpenOrder && (
     <SheetOrderRow
       order={order}
       producer={producer}
       footerOrder={footerOrder}
+      above={rowAbove}
       href={primaryHref}
       method={primaryMethod}
       external={opensAway}
@@ -801,7 +805,7 @@ export default function ProductSheet({
             phone are missing — the one state with genuinely nothing to offer. */}
         {orderHere && (footerOrder || primaryHref || orderRow) && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
-            {!primaryHref && orderRow}
+            {rowAbove && orderRow}
             {footerOrder && (
               <div className="flex justify-center [&>button]:w-full" data-testid="product-sheet-order">
                 <RowOrderControl
@@ -814,7 +818,7 @@ export default function ProductSheet({
                 />
               </div>
             )}
-            {primaryHref && orderRow}
+            {!rowAbove && orderRow}
             {primaryHref && !orderRow && !askHere && (
               <ExternalLink
                 href={primaryFinalHref}

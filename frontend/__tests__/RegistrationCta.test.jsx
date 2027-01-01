@@ -133,6 +133,8 @@ describe("MEH-4821 — what she signs up to, above the form", () => {
     const summary = screen.getByTestId("registration-summary");
     expect([...summary.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["סדנת מחמצת", ...(line ? [line] : [])]);
     expect(summary.textContent.includes("ינו׳")).toBe(Boolean(date));
+    // The tile is hidden from a screen reader, so the day is also in words.
+    expect(summary.querySelector(".sr-only")?.textContent.includes("ינו׳") ?? false).toBe(Boolean(date));
   });
 });
 

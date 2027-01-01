@@ -1103,7 +1103,7 @@ registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
 registrations.waitlist_offered_at	registrations	a sign-up for an event or workshop
 registrations.updated_at	registrations	a sign-up for an event or workshop
-reports.category	ugc	what a reporter chose as the kind of problem with a business (MEH-1266)
+reports.category	ugc	what a reporter chose as the kind of problem with a business or one item (MEH-1266, MEH-4821)
 reports.created_at	ugc	a user's report about a business
 reports.event_id	ugc	a user's report about one event of a business (MEH-4182)
 reports.experience_id	ugc	a user's report about one experience of a business (MEH-4182)

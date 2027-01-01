@@ -517,7 +517,7 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: { ...QUOTE, has_estimate: true } });
     renderSheet();
     expect(screen.getByText("טלפון נייד")).toBeTruthy();
-    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("בוואטסאפ: קוד, אישור מבית העסק, שינויים ותזכורת יום לפני.");
+    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("לקוד ולעדכונים בוואטסאפ");
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · עד\u00a056\u00a0₪"));
   });
   it("moves focus into the note when it opens", () => {

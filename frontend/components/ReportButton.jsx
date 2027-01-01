@@ -15,6 +15,9 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
 import RadioCard from "@/components/ui/RadioCard";
 import ModalSendRow from "@/components/ModalSendRow";
+import FoodSafetyNote from "@/components/FoodSafetyNote";
+import { reportCategoryKey } from "@/lib/report-categories";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import Pressable from "@/components/ui/Pressable";
 import { optionalChunk } from "@/lib/optional-chunk";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -24,7 +27,8 @@ const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/Bu
 
 // What can be wrong with one item, and its words (Sapir 1/1/2027, MEH-4821).
 // «order» is a business's alone: an item has no order of its own.
-const ITEM_CATEGORIES = [["misleading", "category_item_wrong"], ["food_safety", "category_food_safety"], ["other", "category_other"]];
+const ITEM_CATEGORIES = ["misleading", "food_safety", "other"];
+const FIRST_ID = `item-report-${ITEM_CATEGORIES[0]}`;
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
 // underlined link as its neighbours. The red trigger
@@ -41,6 +45,7 @@ const ITEM_CATEGORIES = [["misleading", "category_item_wrong"], ["food_safety", 
  */
 export default function ReportButton({ producerId, quiet = false, kind, itemId, className = "" }) {
   const t = useTranslations("report");
+  const tRoot = useTranslations();
   const tInfo = useTranslations("modals.report_info");
   const tMissing = useTranslations("forms.missing");
   const user = useOptionalAuth()?.user;
@@ -51,7 +56,10 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-
+  const missing = useMissingFields([
+    { id: FIRST_ID, problem: category === "" && tMissing("reason") },
+    { id: "item-report-reason", problem: !reason.trim() && tMissing("details") },
+  ], { open: showModal });
 
   // A hidden page has nobody to report it: the server answers a guest 404 there.
   if (!user && (kind || preview)) return null;
@@ -68,9 +76,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (sending) return;
-    if (!category) return setError(tMissing("reason"));
-    if (!reason.trim()) return setError(tMissing("details"));
+    if (sending || missing.stop()) return;
     setSending(true);
     setError("");
     try {
@@ -118,15 +124,18 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
             ) : (
               <form onSubmit={handleSubmit} noValidate>
                 <WindowHead id="report-dialog-title" title={label} onClose={close} closeLabel={t("success_close")} closeTestId="report-item-close" className="mb-4" />
-                <fieldset className="mb-4 space-y-2">
+                <fieldset className="mb-4 space-y-2" aria-describedby={missing.of(FIRST_ID) ? "item-report-category-error" : undefined}>
                   <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
-                  {ITEM_CATEGORIES.map(([value, key]) => (
-                    <RadioCard key={value} id={`item-report-${value}`} name="item-report-category" value={value} label={t(key)} checked={category === value} onPick={setCategory} />
+                  {ITEM_CATEGORIES.map((value) => (
+                    <RadioCard key={value} id={`item-report-${value}`} name="item-report-category" value={value} label={tRoot(reportCategoryKey(value, kind))} checked={category === value} onPick={setCategory} />
                   ))}
+                  {missing.of(FIRST_ID) && <InlineMessage size="xs" id="item-report-category-error">{missing.of(FIRST_ID)}</InlineMessage>}
                 </fieldset>
                 <div className="mb-3 space-y-3">
+                <FoodSafetyNote category={category} />
                 <Textarea size="sm" rows={3}
                   id="item-report-reason"
+                  error={missing.of("item-report-reason")}
                   label={t("details_label")}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

@@ -1885,7 +1885,7 @@
         "address": "Delivery address",
         "name": "Full name",
         "phone": "Mobile phone",
-        "phone_help": "On WhatsApp: a code, the business's confirmation, any changes and a reminder the day before.",
+        "phone_help": "For WhatsApp updates",
         "needs_city": "Enter a city to see the total.",
         "pick_slot": "Pick a time to send the request.",
         "pick_day": "Pick a day to send the request.",
@@ -1966,7 +1966,7 @@
         "site_terms": "Under the <terms>Terms of Use</terms>",
         "receipt_line": "The business gives you the receipt.",
         "name_short": "Write a name with at least two letters.",
-        "privacy_line": "Your order details go to the business and whoever delivers it. We keep them to update you.",
+        "privacy_line": "Your order details go to the business and whoever delivers it. We keep them for orders and updates.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "runs_out": {
           "default": "If something runs out, it comes off the order and the total",
