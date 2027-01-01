@@ -41,7 +41,7 @@ import { Eye } from "@phosphor-icons/react";
 // one; once approved her page is /organizers/<slug> (MEH-2461), which has no
 // section anchors. Before approval, or with no slug, there is nowhere to send
 // her, so the link is left out.
-/** @param {{ producerId: any, anchor: string, testId?: string, status?: string, kind?: string, slug?: string }} props */
+/** @param {{ producerId: any, anchor?: string, testId?: string, status?: string, kind?: string, slug?: string }} props */
 export function ViewOnPageLink({ producerId, anchor, testId, status, kind, slug }) {
   const t = useTranslations("dashboard.producer");
   if (!producerId) return null;
@@ -52,7 +52,7 @@ export function ViewOnPageLink({ producerId, anchor, testId, status, kind, slug 
     ? "/producer/dashboard/preview"
     : organizer
       ? `/organizers/${encodeURIComponent(slug)}`
-      : `/producer/${producerId}#${anchor}`;
+      : `/producer/${producerId}${anchor ? `#${anchor}` : ""}`;
   return (
     <p className="mb-3">
       <LocaleLink

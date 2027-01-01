@@ -11,6 +11,7 @@ import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
 import PageTitle from "@/components/ui/PageTitle";
 import DashboardPage from "@/components/ui/DashboardPage";
+import NotLiveNote from "@/components/dashboard/NotLiveNote";
 import Notice from "@/components/ui/Notice";
 
 export default function NewEventPage() {
@@ -103,6 +104,8 @@ export default function NewEventPage() {
         ),
       })}
     >
+      {/* Said before she fills the form, not only after she sends it. */}
+      <NotLiveNote namespace="dashboard.producer.manage_events" testId="new-event-pending-note" />
       {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 36px h1). */}
 
       {dup.source && (

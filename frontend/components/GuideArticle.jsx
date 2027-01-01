@@ -19,8 +19,10 @@
  *           1/12/2026 (Refs MEH-4121): `slug` adds the dashboard screenshots +
  *           links (`dashboard` blocks) and «מדריכים נוספים» at the end.
  */
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
+import { urlForLocalePath } from "@/lib/i18n-seo";
+import { buildGuideArticleJsonLd, serializeJsonLd } from "@/lib/seo";
 import SeedMark from "@/components/brand/SeedMark";
 import Link from "@/components/ui/Link";
 import Card from "@/components/ui/Card";
@@ -345,11 +347,17 @@ export default async function GuideArticle({
     ? Object.fromEntries(jump.map((b) => [String(b.text).match(/^\d+/)?.[0], b.id]).filter(([n]) => n))
     : undefined;
   const body = refs ? shown.map((b) => ({ ...b, refs })) : shown;
+  const locale = await getLocale();
   const related = (RELATED_GUIDES[slug] ?? [])
     .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
     .filter(Boolean);
   return (
     <section className="min-h-svh bg-background text-text">
+      {slug ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildGuideArticleJsonLd({
+          title, description: subtitle, url: urlForLocalePath(guidePath(slug), locale), locale,
+        })) }} />
+      ) : null}
       <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <ReadingProgress />
         {slug && <RememberGuide href={guidePath(slug)} />}

@@ -65,6 +65,7 @@ import { joinPages, nextListPage } from "@/lib/next-list-page";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
+import { readAllMatches } from "@/lib/read-all-matches";
 import api from "@/lib/api";
 import { useFacetCounts } from "@/lib/use-facet-counts";
 import { fetchCatalogSnapshot, useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
@@ -107,7 +108,6 @@ const FilterEmptyState = dynamic(
 const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
 const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
-const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 
 // MEH-2634: the empty state offers the live `categoryChips` (`?category=<id>`, MEH-1081),
@@ -439,13 +439,11 @@ export default function ProducersClient({
     // MEH-4562: never the previous query's note. The same words keep theirs until the answer, so nothing jumps.
     if (metaQ.current !== q) setSearchMeta({ corrected: null, related: false });
     metaQ.current = q;
-    api
-      .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
-      .then((r) => {
+    readAllMatches(params, isLatest)
+      .then(({ items, headers }) => {
         if (!isLatest()) return;
-        const items = Array.isArray(r.data) ? r.data : [];
         setFilteredItems(items);
-        setSearchMeta({ corrected: readCorrectedQuery(r.headers), related: readSearchRelated(r.headers) });
+        setSearchMeta({ corrected: readCorrectedQuery(headers), related: readSearchRelated(headers) });
         trackEvent("producers_filter_results", { count: items.length });
       })
       .catch(() => { if (isLatest()) { setFilteredItems(null); setFilterFailed(true); } })
@@ -1210,7 +1208,7 @@ export default function ProducersClient({
                   type="button"
                   onClick={clearAll}
                   data-testid="producers-clear-all"
-                  className="min-h-11 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
+                  className="min-h-11 text-sm text-primary underline whitespace-nowrap shrink-0 ms-1"
                 >
                   {t("filters.clear_all")}
                 </Pressable>

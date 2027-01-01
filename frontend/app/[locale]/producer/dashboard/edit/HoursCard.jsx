@@ -46,6 +46,7 @@ import SpecialHoursEditor from "./SpecialHoursEditor";
 import ExtraHoursEditor, { extraHoursSummary } from "@/components/dashboard/edit/ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
+import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -223,6 +224,7 @@ export default function HoursCard({
 
   return (
     <EditAccordionCard anchorId="hours" title={tTitle("heading")} summary={summary} marker={undefined} preview={undefined} open={open} onToggle={onToggle}>
+      <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-business-hours" testId="view-on-page-hours" />
       <div className="space-y-4">
         <HoursSection title={tFields("hours")} testId="hours-section-opening">
           {locations.length === 0 ? (

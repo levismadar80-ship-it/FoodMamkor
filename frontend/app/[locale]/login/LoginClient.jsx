@@ -444,7 +444,7 @@ function LoginPageBody() {
                 href="/forgot-password"
                 onClick={() => carryEmail(email || fieldValue("login-email"))}
                 data-testid="login-forgot-link"
-                className="tap-area text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                className="tap-area text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
               >
                 {t("forgot_password")}
               </Link>

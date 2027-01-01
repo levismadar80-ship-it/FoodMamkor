@@ -971,7 +971,7 @@ function EditPageInner() {
         >
           {/* MEH-1306: back-link to the public products section — lives in the
               expanded body (the header is a <button>; no nested interactives). */}
-          <ViewOnPageLink producerId={profile.id} status={profile.status} anchor="section-products" />
+          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" />
           {/* MEH-2094: the top-product choice lives in the product row now.
               Same onSave patch shape every other card here uses, so the
               pricing completeness check (:627) and the accordion summary
@@ -1011,6 +1011,7 @@ function EditPageInner() {
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >
+          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" testId="view-on-page-pricing" />
           <PricingCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
@@ -1095,6 +1096,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
+          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" />
           <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
@@ -1121,6 +1123,7 @@ function EditPageInner() {
           open={openKey === "delivery"}
           onToggle={() => toggleKey("delivery")}
         >
+          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" />
           <DeliveryCard
             profile={profile}
             catalog={catalogDelivery}

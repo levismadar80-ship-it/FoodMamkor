@@ -38,29 +38,18 @@ anthropic-sdk, github-actions, rest).
 ## Found open in old audits (29/12/2026)
 
 132 documents that no living file named were read against the code and deleted (MEH-4467); git keeps them.
-What was still open in them moved here. Read in the code, not tried in a browser.
+What was still open in them moved here; the eleven rows fixed or decided on 01/01/2027 are gone. Read in the code, not tried in a browser.
 
 | Item | Where | Due when |
 |---|---|---|
-| A recipe of a business that is not approved yet says «approved and published», while its public page answers 404 | `components/RecipeStatusBadge.jsx`, `services/offer_supply.py` | Needs a wording |
-| The event form says only after sending that an event waits for the business's approval | `producer/dashboard/events/new/page.js` | Next change to the event form |
-| The «see it on the page» link is missing from the edit cards for hours, delivery, prices, categories, kashrut and places | `producer/dashboard/edit/` | Next change to the edit page |
-| The list on `/producers` with a filter reads up to 100 businesses and has no next page | `components/ProducersClient.jsx` `FILTER_LIMIT` | A filter that finds more than 80 businesses |
-| Text under 14px: forgot-password link, the cookie banner's buttons, the new-link line of reset-password, «clear all» on `/producers` | `LoginClient.jsx`, `CookieBanner.jsx`, `ResetPasswordClient.jsx`, `ProducersClient.jsx` | The next pass over text sizes |
-| A map pin has `role=button`; nothing makes the Space key open it | `components/MapComponent.jsx` | Next accessibility pass |
-| The distance on a card does not say that it is from a chosen town | `components/ProducerCard.jsx` | Next change to the card |
+| The «see it on the page» link is missing from the edit cards for categories and kashrut, which have no section of their own on the page to open at | `producer/dashboard/edit/` | Next change to the edit page |
+| The cookie banner's two buttons are 12px; 14px makes the banner taller on a 320px phone, where it already covers the page's foot | `CookieBanner.jsx` | The next pass over text sizes |
 | The privacy policy promises a copy of the reader's data; there is no download, so a request is answered by hand | `messages/he.json`, `backend/app/routers/` | The first such request |
 | Signing up as a business reads only a name and a phone from the link that invited it | `RegisterProducerClient.jsx` | Next change to the sign-up |
 | A WhatsApp click is stored without the part of the page it came from (MEH-1219) | `backend/app/models/analytics.py` | When the clicks are used for a decision |
-| `/producers` has no ItemList data for search engines, and the business guides have no Article data | `producers/page.jsx`, `components/GuideArticle.jsx` | Next SEO pass |
-| `/login` and `/register` are both blocked in robots.txt and marked noindex; a crawler that may not enter cannot read the mark | `frontend/public/robots.txt` | If one of them shows up in Google |
-| The browser asks for the events menu gate on every load, so CI can still meet the request limit (MEH-2947) | `lib/use-events-nav-gate.js` | The next red run for this reason |
-| Whether the run that repeats changed browser tests ten times should block was to be decided two weeks after 06/12 | `.github/workflows/e2e.yml` `e2e-burn-in` | Now |
 | The real-iPhone check is not a required check on `main` | `.github/workflows/ios-safari-check.yml`; the ruleset | Sapir's decision |
 | `token_guard.py` has no line in the hooks' README, and two texts still say that `check-bash-safety.sh` lets a command through without `jq` (it blocks) | `.claude/hooks/README.md`, `check-artifact-location.sh` | The next time Sapir changes a hook |
-| The VRT baseline guard finds the PR's base by its own copy of `lib/pr-base.sh` | `scripts/checks/vrt-baseline-sync-guard.sh` | Next change to that guard |
 | ADR-029 asks for a scan of production for demo data before a release (`backend/scripts/check_no_demo_data.py`); the step is not in the release list since 07/11, and nothing runs it | `docs/RELEASE_CHECKLIST.md` | The next change to the release script |
-| Ideas that were never built or refused: pairing of businesses that go together, a pickup day of several businesses, a tour of the dashboard (MEH-290) | `docs/ROADMAP.md` does not name them | The next look at the roadmap |
 
 ## Other lists of known gaps (not copied here)
 
