@@ -125,6 +125,9 @@ function KosherTag({ producer, supervision, now }) {
 const TITLE_ON_PHOTO =
   "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/70 md:via-black/55 md:via-55% md:to-transparent md:pb-7 md:pt-28";
 
+/** The clock's own line already says until when a preorder can be sent. */
+const showsStatus = (/** @type {any} */ status, /** @type {any} */ clockLine) => Boolean(status) && !(status.branch === "preorder" && clockLine);
+
 /**
  * Main-column header block for the producer detail page.
  *
@@ -487,7 +490,7 @@ export default function ProducerHeader({
           something — vacation, closed, or open until a time. The always-open
           default renders no line, like Wolt / Google Maps. */}
       <div className="mt-3 flex flex-col items-start gap-1.5 empty:hidden" data-testid="producer-header-when">
-      {status && !(status.branch === "preorder" && clockLine) && (
+      {showsStatus(status, clockLine) && (
         <FactLine icon={Clock} className={`text-sm ${statusTagTone(status.tone)}`} data-testid="producer-header-status-line">
           <span data-testid={status.testid}>{statusLabel}</span>
         </FactLine>

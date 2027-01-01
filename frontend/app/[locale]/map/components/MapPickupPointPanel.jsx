@@ -30,7 +30,6 @@
  *           one row (Sapir 20/12); page button removed (Sapir 21/12).
  */
 
-import { useTranslations } from "next-intl";
 
 import NavigateButton from "@/components/NavigateButton";
 import PickupSchedule from "@/components/PickupSchedule";

@@ -79,10 +79,8 @@ function placesOf(event) {
 
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
-  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const tTicket = useTranslations("ticket");
   const tEvents = useTranslations("events");
-  const cityLabel = useCityLabel();
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -169,11 +167,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const isPast = when === "past";
   const CatIcon = CATEGORY_ICON[event.category] ?? CalendarBlank;
   const hasCoords = event.lat != null && event.lng != null;
-  // Waze / Google from the address when there is no map point (organizer
-  // events have none) — MiniMap carries its own buttons when there is one.
-  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
-  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city); // guard-ok: asks if the page shows the town as stored or translated
-  const nav = hasCoords ? null : addressNavLinks(event.location, event.city);
   // Upcoming events of the same owner, this one excluded. On a past event the
   // first of them is «the next one» (shown under the notice, not repeated).
   const others = moreEvents.filter((e) => String(e.id) !== String(event.id));
@@ -195,10 +188,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     formatTimeRange(event.event_time) || null,
   ].filter(Boolean).join(" · ");
   const canCalendar = !preview && !isOver;
-  const cardNav = coordsNavLinks(event.lat, event.lng) ?? nav;
-  const places = event.max_participants && (fewLeft
-    ? tWorkshop("spots_left_few", { n: event.spots_left })
-    : t("participants_limit", { n: event.max_participants }));
+  // By the address when there is no map point: organizer events have none.
+  const cardNav = coordsNavLinks(event.lat, event.lng) ?? addressNavLinks(event.location, event.city);
   /** The card after the dashed line; the sign-up fills its slots (RegistrationCta). @param {any} slots */
   const stub = ({ question, ...slots }) => (
     <TicketStub
@@ -291,32 +282,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
           {/* MEH-2548: an old link to a finished event says so first, and points at
               the owner's next one instead of a dead end. */}
           {isOver && <TicketNotices><OverNotice cancelled={isCancelled} event={event} nextEvent={nextEvent} /></TicketNotices>}
-          <TicketFacts>
-            <TicketFact icon={CalendarBlank} testId="event-date">
-              {/* MEH-2837: the date and the time range each stay whole, so a wrap
-                  can only happen at «·». */}
-              <span>
-                <b className="whitespace-nowrap font-semibold">{formatEventDate(event.event_date, locale, TICKET_DATE_OPTIONS)}</b>
-                {event.event_time && (
-                  // MEH-2469: «09:30–15:00» when there is an end time. The «·»
-                  // stays outside the LTR isolate so it keeps following the date.
-                  <>
-                    {" · "}
-                    <span dir="ltr" className="whitespace-nowrap">{formatTimeRange(event.event_time, event.end_time)}</span>
-                  </>
-                )}
-              </span>
-              {when && when !== "past" && !isCancelled && <TicketWhen testId="event-when">{t(`when_${when}`)}</TicketWhen>}
-            </TicketFact>
-            {(event.location || event.city) && (
-              <TicketFact icon={MapPin} testId="event-place">
-                <DotFacts as="div" facts={[event.location, !placeSaysCity && cityLabel(event.city)]} />
-              </TicketFact>
-            )}
-            {places && (
-              <TicketFact icon={Users} testId="event-places"><span className={fewLeft ? "font-semibold" : ""}>{places}</span></TicketFact>
-            )}
-          </TicketFacts>
+          <EventFacts event={event} when={when} isOver={isOver} fewLeft={fewLeft} />
           {isOver ? stub({}) : (
             <RegistrationCta
               frame={stub}
@@ -377,6 +343,48 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 function ownerPage(event) {
   if (event.owner_kind !== "organizer") return `/producer/${event.producer_id}`;
   return event.owner_slug ? `/organizers/${event.owner_slug}` : null;
+}
+
+/** When, where and how many places.
+ * @param {{ event: any, when: string | null, isOver: boolean, fewLeft: boolean }} props */
+function EventFacts({ event, when, isOver, fewLeft }) {
+  const t = useTranslations("events.detail");
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
+  const cityLabel = useCityLabel();
+  const locale = useLocale();
+  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
+  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city); // guard-ok: asks if the page shows the town as stored or translated
+  const places = event.max_participants && (fewLeft
+    ? tWorkshop("spots_left_few", { n: event.spots_left })
+    : t("participants_limit", { n: event.max_participants }));
+  return (
+    <TicketFacts>
+      <TicketFact icon={CalendarBlank} testId="event-date">
+        {/* MEH-2837: the date and the time range each stay whole, so a wrap
+            can only happen at «·». */}
+        <span>
+          <b className="whitespace-nowrap font-semibold">{formatEventDate(event.event_date, locale, TICKET_DATE_OPTIONS)}</b>
+          {event.event_time && (
+            // MEH-2469: «09:30–15:00» when there is an end time. The «·»
+            // stays outside the LTR isolate so it keeps following the date.
+            <>
+              {" · "}
+              <span dir="ltr" className="whitespace-nowrap">{formatTimeRange(event.event_time, event.end_time)}</span>
+            </>
+          )}
+        </span>
+        {when && !isOver && <TicketWhen testId="event-when">{t(`when_${when}`)}</TicketWhen>}
+      </TicketFact>
+      {(event.location || event.city) && (
+        <TicketFact icon={MapPin} testId="event-place">
+          <DotFacts as="div" facts={[event.location, !placeSaysCity && cityLabel(event.city)]} />
+        </TicketFact>
+      )}
+      {places && (
+        <TicketFact icon={Users} testId="event-places"><span className={fewLeft ? "font-semibold" : ""}>{places}</span></TicketFact>
+      )}
+    </TicketFacts>
+  );
 }
 
 /** The event is over or was cancelled: say so, and point at the owner's next one.

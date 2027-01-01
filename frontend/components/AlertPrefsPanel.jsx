@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useId, useState } from "react";
-import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, UsersThree } from "@phosphor-icons/react";
+import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, UsersThree, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { putFavoriteAlerts } from "@/lib/favorite-save";
@@ -294,7 +294,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       <div>
         <p className="text-xs font-semibold text-fg-muted mb-1">{t("group_how")}</p>
         <div className="space-y-2">
-          {toggleRow("whatsapp_opt_in", t("row_whatsapp_opt_in"), ChatCircle)}
+          {toggleRow("whatsapp_opt_in", t("row_whatsapp_opt_in"), WhatsappLogo)}
 
           {showPhoneField && (
             <div className="rounded-sm bg-primary/5 border border-primary/20 p-3 space-y-2">

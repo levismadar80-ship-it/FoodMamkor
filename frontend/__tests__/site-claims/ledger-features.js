@@ -300,7 +300,7 @@ export const FEATURE_CLAIMS = {
     sha: "eb75ff1a8044",
     claims: [
       { says: "short updates reach the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
-      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update: the heading, the text, no «עוד»" },
+      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update, closed: a row with the heading, the date and the update's first line" },
     ],
   },
   "business_features.items.views.label": {

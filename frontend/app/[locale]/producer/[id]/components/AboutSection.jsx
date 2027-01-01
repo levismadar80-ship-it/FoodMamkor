@@ -7,8 +7,7 @@
  * Does NOT: measure the text (the choice is made from its length, so the
  *           server HTML is final), or take the hidden part out of the page:
  *           search engines read all of it.
- * Related:  OwnerCard.jsx (nested), ShopOwnershipLine.jsx (last line, only on
- *           a page no account owns), ProducerSections.jsx (mount)
+ * Related:  OwnerCard.jsx (nested), ProducerSections.jsx (mount)
  * History:  MEH-4467 (creation, Sapir 23/12); MEH-2592 («מאחורי העסק» inside
  *           «אודות»), MEH-1306 (the anchor and the owner's pencil)
  */

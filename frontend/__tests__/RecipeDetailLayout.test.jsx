@@ -7,7 +7,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import RecipeDetail from "@/components/public/RecipeDetail";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
@@ -15,7 +14,7 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
   // The shared Breadcrumb (MEH-3080) prefetches a crumb's page on intent.
-  useRouter: () => ({ prefetch: () => {}, push, replace: () => {} }),
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
 }));
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
@@ -175,6 +174,8 @@ describe("RecipeDetail business row", () => {
 describe("RecipeDetail related products (MEH-2654)", () => {
   const withProducts = (products) =>
     render(<RecipeDetail recipe={base} producer={producer} relatedProducts={products} />);
+  const productHrefs = () =>
+    screen.getAllByRole("link").map((link) => link.getAttribute("href")).filter((href) => href?.includes("?product="));
 
   it("renders no products section when there are none", () => {
     withProducts([]);
@@ -186,8 +187,8 @@ describe("RecipeDetail related products (MEH-2654)", () => {
     const rows = screen.getAllByTestId("product-row");
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain("32\u00A0₪");
-    fireEvent.click(rows[0]);
-    expect(push).toHaveBeenCalledWith("/ruach-hasadeh?product=p-1");
+    // A real link (1/1/2027): it opens in a new tab and a reader says "link".
+    expect(productHrefs()).toEqual(["/ruach-hasadeh?product=p-1"]);
   });
 
   it("MEH-4467: a product priced only in its sizes shows «מ-» and the lowest price", () => {
@@ -204,9 +205,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
       { id: "p-2", name: "גבינה", price_min: null, price_range: "מ-40₪ למארז" },
       { id: "p-3", name: "עוגיות", price_min: null },
     ]);
-    push.mockClear();
-    screen.getAllByTestId("product-row").forEach((row) => fireEvent.click(row));
-    expect(push.mock.calls.flat()).toEqual([
+    expect(productHrefs()).toEqual([
       "/ruach-hasadeh?product=p-1",
       "/ruach-hasadeh?product=p-2",
       "/ruach-hasadeh?product=p-3",

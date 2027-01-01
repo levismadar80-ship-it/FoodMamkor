@@ -67,11 +67,9 @@ const BAG_WORDS = { own: "offer_page.own_bag", cta: "offer_page.cta", barCta: "o
  * @param {{ offer: any, reservation: ReturnType<typeof import("@/lib/use-rescue-reservation").default> }} props
  */
 export default function RescueOfferAction({ offer, reservation }) {
-  const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  const cityLabel = useCityLabel();
-  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, missed, businessCancelled, businessCancelledDay, mayHavePaid, reserve, cancel } = reservation;
+  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, missed, businessCancelled, mayHavePaid, reserve, cancel } = reservation;
   const tomorrow = bagDay(offer.date, day) === "tomorrow";
   const words = offer.item_name ? ITEM_WORDS : BAG_WORDS;
   // REUSES: components/RegistrationOverlays.jsx useInView — the phone bar
@@ -99,8 +97,6 @@ export default function RescueOfferAction({ offer, reservation }) {
   // or the link itself for a bag reserved in this visit.
   const refund = mayHavePaid || offer.producer?.prepay_link ? <RefundNote name={offer.producer?.name} className="mt-1" testId="rescue-refund-note" /> : null;
   const until = israelTime(offer.pickup_end);
-  const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
-  const cutoffPassed = new Date(offer.cancel_until) <= now;
   const button = (label, testId) => (
     <Button type="button" onClick={() => { setAsked(true); reserve(offer.id); }} busy={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
       {label}
@@ -113,7 +109,6 @@ export default function RescueOfferAction({ offer, reservation }) {
   const offSaid = off && !(cancelled || businessCancelled || missed);
   const said = missed || (businessCancelled && off) || offSaid;
   const p = offer.producer;
-  const address = addressLine(p?.location_address, p?.location_address ? p?.location_city : cityLabel(p?.location_city));
   const nav = bagNavLinks(offer);
 
   return (
@@ -126,25 +121,9 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
-      {(cancelled || businessCancelled || missed || offSaid) && (
-        <TicketNotices>
-          {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
-          {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
-          {offSaid && <Notice as="p" tone="warning" data-testid="rescue-offer-unavailable">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled)}</Notice>}
-          {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
-        </TicketNotices>
-      )}
+      <BagNotices reservation={reservation} refund={refund} offKey={offSaid ? (tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled : null} />
       {/* A cancelled bag: the notice says not to come, so no address. */}
-      {!off && (
-        <TicketFacts>
-          {offer.state === "available" && (
-            <TicketFact icon={Basket} testId="rescue-offer-stock">
-              <b className="font-semibold">{t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}</b>
-            </TicketFact>
-          )}
-          {address && <TicketFact icon={MapPin} testId="rescue-offer-ticket-address"><span lang={hebrewLang(address)}>{address}</span></TicketFact>}
-        </TicketFacts>
-      )}
+      {!off && <BagFacts offer={offer} />}
       <TicketStub
         price={t("row.price", { price })}
         priceTestId="rescue-offer-price"
@@ -156,13 +135,7 @@ export default function RescueOfferAction({ offer, reservation }) {
             <Link href="/producer/dashboard/rescue" className="text-primary font-semibold text-link">{t("offer_page.own_bag_link")}</Link>
           </p>
         ) : available ? (
-          <>
-            <RescueErrorLine errorKey={errorKey} />
-            <p className="text-sm text-fg-muted" data-testid="rescue-section-terms">
-              {cutoffPassed ? t("offer_page.pay_no_cancel") : t("offer_page.pay_cancel_until", { time: cancelUntil })}
-            </p>
-            <NotAPartyLine name={p?.name} testId="rescue-not-a-party" centred={false} />
-          </>
+          <ReserveTerms offer={offer} errorKey={errorKey} />
         ) : (
           <NotForReserving state={offer.state} tomorrow={tomorrow} said={said} />
         )}
@@ -177,6 +150,58 @@ export default function RescueOfferAction({ offer, reservation }) {
         </StickyRegistrationBar>
       )}
     </EntityTicket>
+  );
+}
+
+/** When she pays, until when she may cancel, and who the seller is.
+ * @param {{ offer: any, errorKey: any }} props */
+function ReserveTerms({ offer, errorKey }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
+  const day = useIsraelToday();
+  const t = useTranslations("rescue");
+  const cutoffPassed = new Date(offer.cancel_until) <= now;
+  return (
+    <>
+      <RescueErrorLine errorKey={errorKey} />
+      <p className="text-sm text-fg-muted" data-testid="rescue-section-terms">
+        {cutoffPassed ? t("offer_page.pay_no_cancel") : t("offer_page.pay_cancel_until", { time: rescueCancelText(offer.cancel_until, t, day) /* MEH-3702 */ })}
+      </p>
+      <NotAPartyLine name={offer.producer?.name} testId="rescue-not-a-party" centred={false} />
+    </>
+  );
+}
+
+/** What happened to her reservation, or to the bag.
+ * @param {{ reservation: any, refund: import("react").ReactNode, offKey: string | null }} props */
+function BagNotices({ reservation, refund, offKey }) {
+  const t = useTranslations("rescue");
+  const { cancelled, missed, businessCancelled, businessCancelledDay } = reservation;
+  if (!(cancelled || businessCancelled || missed || offKey)) return null;
+  return (
+    <TicketNotices>
+      {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
+      {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
+      {offKey && <Notice as="p" tone="warning" data-testid="rescue-offer-unavailable">{t(offKey)}</Notice>}
+      {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
+    </TicketNotices>
+  );
+}
+
+/** How many are left, and where. @param {{ offer: any }} props */
+function BagFacts({ offer }) {
+  const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
+  const p = offer.producer;
+  const address = addressLine(p?.location_address, p?.location_address ? p?.location_city : cityLabel(p?.location_city));
+  return (
+    <TicketFacts>
+      {offer.state === "available" && (
+        <TicketFact icon={Basket} testId="rescue-offer-stock">
+          <b className="font-semibold">{t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}</b>
+        </TicketFact>
+      )}
+      {address && <TicketFact icon={MapPin} testId="rescue-offer-ticket-address"><span lang={hebrewLang(address)}>{address}</span></TicketFact>}
+    </TicketFacts>
   );
 }
 

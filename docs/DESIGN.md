@@ -1886,12 +1886,13 @@ icons doing the same job look the same anywhere on the site.
   | A business's orders (dashboard) | `Basket` |
   | Ordering on the site | `BrandSeedGlyph` |
   | Delivery | `Truck` |
-  | Something that opens or arrives in WhatsApp | `WhatsappLogo`, never a chat bubble |
-  | A price on a detail page (never the coin with a dollar on it) | `Coins` |
+  | Something that opens or arrives in WhatsApp | `WhatsappLogo`, never a chat bubble (the test lists the files that may draw one) |
+  | A price on a detail page | none: the number stands alone (never a coin with a dollar on it) |
   | How many people take part | `Users` (three people are a group buy) |
   | A favourite | `HeartStraight` |
   | Email | `EnvelopeSimple` |
   | Editing | `PencilSimple` |
+  | The way to a place (Waze, Google Maps) | `NavigationArrow` |
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
   is known without a word, and the bottom bar shows none under it.
