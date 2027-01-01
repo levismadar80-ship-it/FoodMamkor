@@ -34,8 +34,15 @@
  * `expect` inside a loop that may run zero times, `a || b` used as a branch,
  * and an `if` inside a callback. These need review, not this gate.
  *
- * The gate is the per-rule TOTAL across all specs; the per-file rows name
- * where it rose (same comparator as eslint-ratchet.mjs, imported from it).
+ * THE GATE IS EACH (FILE, RULE) ROW (MEH-4467, 01/01/2027)
+ * --------------------------------------------------------
+ * It was the per-rule total, so one skip removed paid for a new skip in another
+ * spec, and the new one went green unread. Now a row may not rise. The one
+ * exception is a spec that was renamed or split: what its deleted file held may
+ * move to other files. Moving a finding between two files that both exist is a
+ * new skip as far as this gate can tell: give it a reason (below).
+ * eslint-ratchet.mjs keeps the total on purpose: product code is split all the
+ * time, and a finding that moves there hides nothing.
  *
  * WHEN A NEW ONE IS LEGITIMATE
  * ----------------------------
@@ -54,8 +61,9 @@
  *
  * USAGE
  *   node scripts/checks/e2e-self-skip-ratchet.mjs                    # compare
- *   node scripts/checks/e2e-self-skip-ratchet.mjs --update-baseline  # refuses a higher total
+ *   node scripts/checks/e2e-self-skip-ratchet.mjs --update-baseline  # refuses a row that rose
  *   node scripts/checks/e2e-self-skip-ratchet.mjs --update-baseline --allow-increase
+ *   node scripts/checks/e2e-self-skip-ratchet.mjs --baselines <old> <new>   # the same gate on two baseline files
  *   node scripts/checks/e2e-self-skip-ratchet.mjs --self-test
  *   node scripts/checks/e2e-self-skip-ratchet.mjs --self-test --no-eslint   # pure cases only
  *
@@ -134,11 +142,48 @@ export function aggregate(results, read = (path) => readFileSync(path, "utf8"), 
   return out;
 }
 
+/**
+ * Rows that rose, less what specs that no longer exist held for the same rule.
+ * @param {Map<string, number>} baseline
+ * @param {Map<string, number>} current
+ * @param {(file: string) => boolean} exists
+ * @returns {Array<{rule: string, extra: number, where: string[]}>}
+ */
+export function rowRises(baseline, current, exists) {
+  const spare = new Map();
+  for (const [key, count] of baseline) {
+    const [file, rule] = key.split("\t");
+    if (!exists(file)) spare.set(rule, (spare.get(rule) || 0) + count);
+  }
+  const byRule = new Map();
+  for (const [key, count] of current) {
+    const [file, rule] = key.split("\t");
+    const was = baseline.get(key) || 0;
+    if (count <= was) continue;
+    const rise = byRule.get(rule) || { rule, extra: 0, where: [] };
+    rise.extra += count - was;
+    rise.where.push(`${file} (${was} -> ${count})`);
+    byRule.set(rule, rise);
+  }
+  return [...byRule.values()]
+    .map((rise) => ({ ...rise, extra: rise.extra - (spare.get(rise.rule) || 0) }))
+    .filter((rise) => rise.extra > 0);
+}
+
+const inRepo = (file) => existsSync(join(REPO_ROOT, file));
+
+function printRises(rises) {
+  for (const { rule, extra, where } of rises) {
+    console.error(`  NEW: ${rule}, ${extra} more than the baseline allows`);
+    for (const w of where) console.error(`       ${w}`);
+  }
+}
+
 function serialize(rows) {
   const header = [
     "# e2e-self-skip-ratchet baseline (MEH-3520) — file<TAB>rule<TAB>count.",
-    "# The gate is the per-rule TOTAL; these rows name where a rise happened.",
-    "# Regenerate: node scripts/checks/e2e-self-skip-ratchet.mjs --update-baseline (refuses a higher total).",
+    "# No row may rise; a renamed or split spec may hand its rows on (MEH-4467).",
+    "# Regenerate: node scripts/checks/e2e-self-skip-ratchet.mjs --update-baseline (refuses a row that rose).",
   ];
   const body = [...rows].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, count]) => `${key}\t${count}`);
   return [...header, ...body].join("\n") + "\n";
@@ -215,9 +260,21 @@ function selfTest() {
   if (agg.size !== 2 || agg.get("frontend/e2e/x.spec.ts\tplaywright/no-skipped-test") !== 1 || agg.get(`frontend/e2e/x.spec.ts\t${NO_REASON}`) !== 1) {
     bad += 1; console.error("  self-test FAIL: aggregate must keep the three rules, drop the rest, and count the bare disable");
   }
-  ran += 1;
-  const risen = compare(new Map([["a.spec.ts\tplaywright/no-skipped-test", 1]]), new Map([["a.spec.ts\tplaywright/no-skipped-test", 1], ["b.spec.ts\tplaywright/no-skipped-test", 1]])).risen.length;
-  if (risen !== 1) { bad += 1; console.error("  self-test FAIL: a new skip in a new spec must be a rise"); }
+  const skip = (...rows) => new Map(rows.map(([file, count]) => [`${file}\tplaywright/no-skipped-test`, count]));
+  const gone = (...files) => (file) => !files.includes(file);
+  const rowCases = [
+    ["a new skip in a new spec", skip(["a", 1]), skip(["a", 1], ["b", 1]), gone(), 1],
+    ["one skip fixed and another added elsewhere", skip(["a", 1], ["b", 1]), skip(["b", 2]), gone(), 1],
+    ["a count that fell", skip(["a", 2]), skip(["a", 1]), gone(), 0],
+    ["a renamed spec keeps its count", skip(["old", 2]), skip(["new", 2]), gone("old"), 0],
+    ["a spec split in two keeps its count", skip(["old", 2]), skip(["n1", 1], ["n2", 1]), gone("old"), 0],
+    ["a renamed spec with one more", skip(["old", 2]), skip(["new", 3]), gone("old"), 1],
+  ];
+  for (const [name, was, now, exists, expected] of rowCases) {
+    ran += 1;
+    const got = rowRises(was, now, exists).reduce((sum, rise) => sum + rise.extra, 0);
+    if (got !== expected) { bad += 1; console.error(`  self-test FAIL: ${name} — expected ${expected} new, got ${got}`); }
+  }
   if (bad) fail(`${bad} of ${ran} self-test case(s) failed.`);
   console.log(`e2e-self-skip-ratchet self-test PASS — ${ran} case(s).`);
   // The anchored case: the real ESLint, the real plugin, real spec files.
@@ -235,6 +292,13 @@ function main() {
   const flag = (name) => args.includes(name);
   if (flag("--self-test")) return selfTest();
 
+  if (flag("--baselines")) {
+    const [was, now] = args.slice(args.indexOf("--baselines") + 1).map((path) => parseBaseline(readFileSync(path, "utf8")));
+    const rises = rowRises(was, now, inRepo);
+    printRises(rises);
+    process.exit(rises.length ? 1 : 0);
+  }
+
   const baselineExists = existsSync(BASELINE_PATH);
   const baseline = baselineExists ? parseBaseline(readFileSync(BASELINE_PATH, "utf8")) : new Map();
   if (baselineExists && !flag("--update-baseline")) control(baseline);
@@ -248,13 +312,14 @@ function main() {
       `Widen the 'files' glob in frontend/${CONFIG}; an unlinted spec is an unchecked spec.`);
   }
   const current = aggregate(results);
-  const { risen, fallen, moved } = compare(baseline, current);
+  const { fallen, moved } = compare(baseline, current);
+  const risen = rowRises(baseline, current, inRepo);
   const total = (rows) => [...rows.values()].reduce((a, b) => a + b, 0);
 
   if (flag("--update-baseline")) {
     if (risen.length && baselineExists && !flag("--allow-increase")) {
-      for (const r of risen) console.error(`  ${r.rule}: ${r.was} -> ${r.now}`);
-      fail("refusing to write a baseline with a higher total. Fix the new findings, or pass --allow-increase and say why in the PR.");
+      printRises(risen);
+      fail("refusing to write a baseline in which a row rose. Fix the new findings, or pass --allow-increase and say why in the PR.");
     }
     writeFileSync(BASELINE_PATH, serialize(current));
     console.log(`e2e-self-skip-ratchet baseline written — ${total(current)} finding(s) in ${current.size} (file, rule) row(s), ${results.length} spec files scanned.`);
@@ -265,16 +330,13 @@ function main() {
   console.log(`e2e-self-skip-ratchet: ${results.length} spec files scanned; findings ${total(current)} (baseline ${total(baseline)}).`);
   for (const f of fallen) console.log(`  improved: ${f.rule} ${f.was} -> ${f.now} (run --update-baseline to lock it in)`);
   if (risen.length) {
-    for (const r of risen) {
-      console.error(`  NEW: ${r.rule} ${r.was} -> ${r.now}`);
-      for (const w of r.where) console.error(`       ${w}`);
-    }
+    printRises(risen);
     fail(`${risen.length} rule(s) have more findings than the baseline. A spec that skips, returns early or asserts ` +
       "inside a branch can pass when the thing it tests is gone. Assert unconditionally, or gate on something the " +
       "product cannot move and add `// eslint-disable-next-line <rule> -- <reason>`.");
   }
-  if (moved) console.log(`  note: ${moved} baseline row(s) are stale (code moved or was fixed); totals did not rise.`);
-  console.log("e2e-self-skip-ratchet OK — no rule above its baseline.");
+  if (moved) console.log(`  note: ${moved} baseline row(s) are stale (fixed, or the spec was renamed); run --update-baseline.`);
+  console.log("e2e-self-skip-ratchet OK — no spec above its baseline.");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main();

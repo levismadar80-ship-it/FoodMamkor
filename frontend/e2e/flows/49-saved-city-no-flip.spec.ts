@@ -3,8 +3,8 @@ import { openInfoRow } from "../_info-rows";
 import { hydrated } from "./_hydrated";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
-import { withRateLimitRetry } from "../login-retry";
-import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
+import { readAllBusinesses } from "./_list-read";
+import { CHECKER_FROM_TOWNS } from "@/lib/delivery-coverage";
 
 /**
  * MEH-3857 — a city the visitor saved on the site (localStorage `user_city`)
@@ -180,24 +180,25 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   });
 
   test("business page: the delivery checker stays empty, with no verdict, after the load", async ({ page }) => {
-    const { response: list } = await withRateLimitRetry(() => page.request.get("/api/producers"));
-    expect(list.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
-    const producers = stableCatalog((await list.json()) as Array<{
+    const producers = stableCatalog(await readAllBusinesses<{
       id: string | number;
       name?: string;
       offers_delivery?: boolean;
       delivery_nationwide?: boolean;
       delivery_areas?: Array<{ city?: string }>;
-    }>);
+    }>(page.request));
     const producer = producers.find(
-      // Sapir 31/12: the checker is on the page only from seven towns.
+      // Sapir 31/12: the checker is on the page only from seven towns. Counted
+      // here from the data: asked of the page's own rule, a broken rule would
+      // find no business instead of a page without its checker (MEH-4467).
       (p) =>
+        p.offers_delivery &&
         !p.delivery_nationwide &&
-        isDeliveryCheckerOnPage({ offersDelivery: p.offers_delivery, nationwide: false, areas: p.delivery_areas }),
+        new Set((p.delivery_areas ?? []).map((a) => a?.city).filter(Boolean)).size >= CHECKER_FROM_TOWNS,
     );
-    // eslint-disable-next-line playwright/no-skipped-test -- same data gate as 26-delivery-checker.spec.ts: the checker renders only for a business with explicit delivery areas; the unit suite (CoverageRequestCta.test.jsx) holds the behaviour without data
-    test.skip(!producer, "no producer with explicit delivery_areas in this environment");
+    // The seed holds one (specs 26 and 81 need it too), so none is a fault, not a skip.
+    expect(producer, "a business that delivers to seven towns or more").toBeTruthy();
     const city = producer!.delivery_areas!.find((a) => a?.city)!.city!;
     await saveCity(page, city);
 

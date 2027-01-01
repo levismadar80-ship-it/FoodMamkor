@@ -101,6 +101,7 @@ test("a finger on the large card brings in a product with its name and price", a
   // the half, because one that stops before it goes back to the photo it was on.
   const real = await fingerDrag(page, { x: start.x + start.width * 0.15, y }, 0, start.width * 0.7);
   // WebKit in Playwright has no real finger, so there the strip is scrolled.
+  // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the engine, which the page cannot move; what is checked after it is the same
   if (!real) await strip.evaluate((el) => el.scrollTo({ left: -el.clientWidth, behavior: "instant" }));
   await expect.poll(() => strip.evaluate((el) => Math.round(Math.abs(el.scrollLeft)) - el.clientWidth), "one whole photo further").toBe(0);
   await expect(badges).toBeHidden();

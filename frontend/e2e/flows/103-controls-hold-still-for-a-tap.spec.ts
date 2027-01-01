@@ -71,8 +71,9 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
       await expect(skeleton).toBeVisible();
 
       const chipTop = (await chips.nth(1).boundingBox())?.y;
-      const box = await map.boundingBox();
-      if (!box) throw new Error("«map» has no box while the list loads");
+      const mapBox = await map.boundingBox();
+      expect(mapBox, "«map» has no box while the list loads").not.toBeNull();
+      const box = mapBox!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       list.letGo();
