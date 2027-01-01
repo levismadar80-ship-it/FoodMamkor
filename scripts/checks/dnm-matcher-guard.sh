@@ -248,7 +248,7 @@ labels_trip() {
   for name in $csv; do
     norm="$(normalise_label "$name")"
     [ -n "$norm" ] || continue
-    printf '%s' "$norm" | grep -Eq "$LABEL_RE" && return 0
+    grep -Eq "$LABEL_RE" <<<"$norm" && return 0
   done
   return 1
 }
@@ -415,7 +415,7 @@ if [ -n "$LABEL_RE" ]; then
     exit 1
   fi
   for tok in "${FORBIDDEN_TEXT_TOKENS[@]}"; do
-    if printf '%s' "$block" | grep -qF "$tok"; then
+    if grep -qF "$tok" <<<"$block"; then
       echo "$WORKFLOW:$GATE_LINE: FAIL - the gate still reads PR text ($tok)."
       note "MEH-1523 acceptance criterion 1: the text-scanning path is DELETED,"
       note "not disabled. A label gate that still greps a body has two markers,"

@@ -425,8 +425,8 @@ ${TRAILER}: #2970, #2972, #2973, #2974"
   cases=$(( cases + 1 ))
   echo "── case $cases: the reconstruction names exactly #2974, not all four"
   out="$(DOCS_ORDER_PR_BODY="$incident_body" DOCS_ORDER_BASE=staging check 2>&1)"
-  if printf '%s' "$out" | grep -q '#2974  not merged' &&
-     ! printf '%s' "$out" | grep -qE '#(2970|2972|2973)  not merged'; then
+  if grep -q '#2974  not merged' <<<"$out" &&
+     ! grep -qE '#(2970|2972|2973)  not merged' <<<"$out"; then
     echo "   [ok] #2974 named; #2970/#2972/#2973 correctly reported MERGED"
   else
     echo "   [XX] the warning does not discriminate between the four references"
@@ -485,8 +485,8 @@ ${TRAILER}: #2970, #2972, #2973, #2974"
         DOCS_ORDER_BASE=FETCH_HEAD GITHUB_BASE_REF= \
         bash "scripts/checks/$(basename "$SELF_PATH")" --check-only 2>&1)"
   printf '%s\n' "$out" | sed 's/^/     /'
-  if printf '%s' "$out" | grep -q 'UNVERIFIABLE' &&
-     ! printf '%s' "$out" | grep -q 'not merged'; then
+  if grep -q 'UNVERIFIABLE' <<<"$out" &&
+     ! grep -q 'not merged' <<<"$out"; then
     echo "   [ok] reported UNVERIFIABLE — a naive implementation says 'not merged' here"
   else
     echo "   [XX] a shallow clone was reported as a finding — the exact false-red"

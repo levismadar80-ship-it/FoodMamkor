@@ -108,7 +108,7 @@ pr_changed() {
 wording_left() {
   if [ -n "${REPLACES_LEFT+x}" ]; then printf '%s' "$REPLACES_LEFT"; return 0; fi
   [ -n "${REPLACES_BODY+x}" ] && return 0
-  printf '%s\n' "$1" | grep -qE '^frontend/messages/(he|en)\.json$' || return 0
+  grep -qE '^frontend/messages/(he|en)\.json$' <<<"$1" || return 0
   local base
   # CI checks out the merge commit: its first parent is the base branch.
   if git -C "$ROOT" rev-parse -q --verify 'HEAD^2' >/dev/null; then base='HEAD^1'
@@ -140,7 +140,7 @@ replaces() {
     cut -f1 "$RULES" | grep -qxF -- "$id" || { echo "«Replaces:» names «$id», which is not a row id in retired-wording.tsv."; return 1; }
   done
   # A replaced sentence also lives where no scan reaches: Drive, project memory.
-  printf '%s\n' "$body" | grep -qE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Outside:(\*\*)?[[:space:]]*[^[:space:]]' && return 0
+  grep -qE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Outside:(\*\*)?[[:space:]]*[^[:space:]]' <<<"$body" && return 0
   echo "«Replaces:» names a row and the body has no «Outside:» line: which of Drive and project memory were searched for the old wording, and what changed."; return 1
 }
 

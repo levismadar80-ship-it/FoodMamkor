@@ -109,7 +109,7 @@ if [ -n "$new" ]; then
   echo "  NO EXPIRY — a 'temporary' with no date stays forever:"
   printf '%s\n' "$undated" | while IFS= read -r l; do
     k="$(printf '%s\n' "$l" | key)"
-    printf '%s\n' "$new" | grep -qxF "$k" && echo "    ${l%%:*}:$(printf '%s' "$l" | cut -d: -f2)  $(printf '%s' "$l" | cut -d: -f3- | sed 's/^[[:space:]]*//')"
+    grep -qxF "$k" <<<"$new" && echo "    ${l%%:*}:$(printf '%s' "$l" | cut -d: -f2)  $(printf '%s' "$l" | cut -d: -f3- | sed 's/^[[:space:]]*//')"
   done
   echo "    add LEGACY(YYYY-MM-DD, MEH-1234) on that line or a neighbour, or finish it now."
   echo "    not a temporary (e.g. the word quoted in prose)? add 'guard-ok: <reason>'."
