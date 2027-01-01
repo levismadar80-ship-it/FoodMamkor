@@ -101,6 +101,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `cls-measure.yml` | CLS measurement (manual) | מדידת קפיצות פריסה (CLS) של דף אחד. | ידני | 1 | — | לא | מי שהריצה | פעיל |
 | `iphone-real-device.yml` | Real iPhone check (BrowserStack) | Back בהחלקה על iPhone אמיתי ב-BrowserStack, וחיפוש פריים שחור בווידאו. עם `what=order`: הזמנה שלמה על אייפון ועל אנדרואיד, על אתר ומסד של הריצה עצמה, לפני כל גרסה. לא עושה כלום בלי הסודות BROWSERSTACK_USERNAME ו-BROWSERSTACK_ACCESS_KEY. | push → feature/meh-4167-** רק כשקבצים מסוימים השתנו<br>ידני | 2 | לא | לא | ה-thread שהפעיל אותו | פעיל |
 | `load-test.yml` | Load test (manual) | בדיקת עומס מול staging. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
+| `outside-tool.yml` | Outside tool (manual) | מריץ כלי של אנשים שאנחנו לא מכירות על עותק של הקוד, במכונה של GitHub בלי סיסמאות ובלי אינטרנט בזמן ההרצה (MEH-4821). | ידני | 1 | — | לא | מי שהריצה | פעיל |
 | `staging-smoke.yml` | Staging smoke | הרשמת בית עסק מקצה לקצה מול staging. ידני בלבד. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
 <!-- END GENERATED -->
 
