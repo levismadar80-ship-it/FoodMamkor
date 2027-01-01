@@ -1175,8 +1175,8 @@
     "no_restore": "It cannot be restored after it is deleted.",
     "no_show": {
       "title": "Mark as “did not come”?",
-      "body_group": "The customer will get an email. After two within 30 days they are blocked from new group buys. This cannot be undone.",
-      "body_bag": "The customer will get an email. After two within 30 days they are blocked from reserving bags. This cannot be undone.",
+      "body_group": "The customer will get an email. After two within 30 days they are blocked from new group buys for a while. This cannot be undone.",
+      "body_bag": "The customer will get an email. After two within 30 days they are blocked from reserving bags for a while. This cannot be undone.",
       "confirm": "Mark as “did not come”"
     },
     "location": {
