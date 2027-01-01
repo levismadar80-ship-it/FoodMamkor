@@ -65,7 +65,7 @@ function VideoWindow({ title, closeLabel, src, onClose }) {
           <iframe
             src={src}
             title={title}
-            className="block aspect-video w-full bg-black"
+            className="block aspect-video w-full"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen

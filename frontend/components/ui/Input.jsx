@@ -29,6 +29,12 @@ function useFieldRef(type, ref) {
 
 const PILL = "w-full min-h-12 rounded-full border bg-surface text-text";
 
+/** A field whose look is not the plain one. @param {boolean} adorned @param {boolean} isLtr @param {boolean} pill */
+function ownPad(adorned, isLtr, pill) {
+  if (adorned) return adornedPad(isLtr, pill);
+  return pill ? `${PILL} px-4` : null;
+}
+
 /** The full-size field beside an adornment. @param {boolean} isLtr @param {boolean} pill */
 function adornedPad(isLtr, pill) {
   if (isLtr) return "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3";
@@ -253,9 +259,7 @@ const Input = forwardRef(function Input({
         // DO NOT reorder/reword the default branches — the no-adornment,
         // no-success class string must stay byte-identical (D1 snapshot lock).
         // Clearing pad follows the input's own dir (see header: MEH-992 parity).
-        startAdornment ? adornedPad(isLtr, pill)
-          : pill ? `${PILL} px-4`
-          : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
+        ownPad(Boolean(startAdornment), isLtr, pill) ?? "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
         "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
         stateBorder(hasError, showSuccess),
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",

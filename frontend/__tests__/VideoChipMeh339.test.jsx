@@ -4,7 +4,7 @@
  * Card cells: empty · pending · live · live + pending · rejected · broken.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -56,7 +56,7 @@ describe("VideoChip", () => {
     open();
     expect(document.body.style.overflow).toBe("hidden");
     // YouTube allows nothing over its player: the X is not inside the player's box.
-    expect(screen.getByTestId("video-iframe").parentElement.querySelector("button")).toBeNull();
+    expect(within(screen.getByTestId("video-iframe").parentElement).queryByRole("button")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: G.video_close }));
     expect(screen.queryByTestId("video-dialog")).toBeNull();
     expect(document.body.style.overflow).not.toBe("hidden");
