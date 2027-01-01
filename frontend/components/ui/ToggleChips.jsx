@@ -10,12 +10,10 @@
  *           ui/WeekdayChips.jsx (its own mask and short labels).
  * Related:  app/[locale]/producer/dashboard/edit/cards/CuisineStylesField.jsx
  * History:  MEH-4368 (creation). `filled`: the solid look of ui/PillChoice.jsx
- *           with a ✓ on each chosen one, beside a PillChoice question
- *           (PersonalMatchSheet.jsx, MEH-4821). `tiles`: the picture tiles
+ *           for a pick-one question a second tap may clear
+ *           (PaymentInfoEditor.jsx, MEH-4821). `tiles`: the picture tiles
  *           of ui/PillChoice.jsx, where several may be chosen (PresenceOpening.jsx).
  */
-
-import { Check } from "@phosphor-icons/react";
 
 import { EQUAL_ROW, EQUAL_TILE, EQUAL_TILE_OFF, PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 
@@ -47,8 +45,7 @@ export default function ToggleChips({ labelledBy, describedBy, options, value, o
             className={tiles ? `${EQUAL_TILE} ${on ? PILL_ON : EQUAL_TILE_OFF}` : filled ? `${PILL} ${on ? PILL_ON : PILL_OFF}` : `${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
             data-testid={`${testIdPrefix}-${option.value}`}
           >
-            {filled && on && <Check size={16} weight="bold" aria-hidden="true" className="me-1.5" />}
-            {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
+            {tiles && option.icon && <span className="inline-flex gap-1 [&>svg]:size-6" aria-hidden="true">{option.icon}</span>}
             {option.label}
           </button>
         );

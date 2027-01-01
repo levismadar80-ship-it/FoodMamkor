@@ -457,7 +457,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.table_bag": { sha: "916f5385f6d2", noClaim: "a row heading" },
-  "pricing.page.table_fit": { sha: "e64c0c741181", noClaim: "a row heading" },
+  "pricing.page.table_fit": { sha: "126a7278322c", noClaim: "a row heading; product orders only, a bag has a fee of its own" },
   "pricing.page.table_none": { sha: "a959e5128c18", noClaim: "the cell of the plan without a subscription: no subscription, no monthly fee" },
   "pricing.page.table_sub_price": {
     sha: "769113cc47e9",

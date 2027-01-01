@@ -14162,7 +14162,7 @@
       "table_fee_plain": "{percent}%",
       "table_fee_sub": "{subPercent}%",
       "table_bag": "Per surprise bag",
-      "table_fit": "Pays off when monthly orders are",
+      "table_fit": "Pays off when monthly product orders are",
       "table_fit_plain": "Up to ₪{breakEven}",
       "table_fit_sub": "Over ₪{breakEven}",
       "sub_more": "When the subscription pays off",

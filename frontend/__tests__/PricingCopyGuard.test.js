@@ -201,6 +201,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["terms_business.sections.pricing.several_pages", ["threshold"]],
     ["terms_business.sections.pricing.small", ["minCharge", "minCharge", "minCharge"]],
     ["terms_business.sections.pricing.refunded", ["disputeDays"]],
+    ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "threshold"]],
     ["pricing.page.notice_body", ["noticeDays"]],
   ])("%s carries its own number", (key, expected) => {
     expect(placeholders(MESSAGES.he[key]).sort()).toEqual(expected);

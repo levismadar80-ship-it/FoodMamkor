@@ -14152,7 +14152,7 @@
       "table_fee_plain": "{percent}%",
       "table_fee_sub": "{subPercent}%",
       "table_bag": "על סל הפתעה",
-      "table_fit": "משתלם כשההזמנות בחודש",
+      "table_fit": "משתלם כשהזמנות המוצרים בחודש",
       "table_fit_plain": "עד {breakEven} ₪",
       "table_fit_sub": "מעל {breakEven} ₪",
       "sub_more": "מתי המנוי משתלם",
