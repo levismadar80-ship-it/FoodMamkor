@@ -39,8 +39,10 @@ from limits import parse as parse_limit
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
+from app.alcohol_names import is_alcoholic_name, is_strong_name
 from app.limits import enforce_cap
 from app.models import Product
+from app.models.product_alcohol import settle_alcohol
 from app.rate_limit import limiter
 from app.schemas.catalog import ProductCreate, ProductUpdate
 from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
@@ -122,6 +124,8 @@ PRODUCT_FIELDS = {
     "allergens": "allergens",
     "may_contain": "may_contain",
     "no_allergens": "no_allergens",
+    "contains_alcohol": "contains_alcohol",
+    "alcohol_strong": "alcohol_strong",
     "storage_info": "storage_info",
     "sold_from": "available_from",
     "sold_until": "available_until",
@@ -728,7 +732,12 @@ def _product_after(
         raise ToolInputError(_http_message(exc)) from None
     if stock is not None:
         copy.in_stock = stock  # type: ignore[assignment]
+    # MEH-3218: the save marks a drink by its name; she sees it before her yes.
+    settle_alcohol(copy, str(product.name), bool(product.contains_alcohol))
     view = _product_view(copy)
+    marks = ("contains_alcohol", "alcohol_strong")
+    changed = [k for k in marks if getattr(copy, k) != getattr(product, k)]
+    keys = list(dict.fromkeys([*keys, *changed]))
     if {"vegan", "vegetarian", "allergens"} & set(keys):
         _refuse_diet_conflict(view)
     return {key: view.get(key) for key in keys}
@@ -841,6 +850,9 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     db: Session = ctx.db
     producer = ctx.session.producer
     _refuse_diet_conflict(args)
+    if validated.contains_alcohol is None and is_alcoholic_name(validated.name):
+        args["contains_alcohol"] = True
+        args["alcohol_strong"] = is_strong_name(validated.name)
     tool = "create_product"
     action = f'Add a new product "{validated.name}" to the page (no photo yet)'
 
@@ -966,6 +978,14 @@ def _product_props() -> dict[str, Any]:
         "no_allergens": {
             "type": "boolean",
             "description": "She states none of the listed allergens.",
+        },
+        "contains_alcohol": {
+            "type": "boolean",
+            "description": "An alcoholic drink (not food made with it). Unset = by name.",
+        },
+        "alcohol_strong": {
+            "type": "boolean",
+            "description": "The drink is above 15.5% alcohol.",
         },
         "storage_info": {"type": "string", "maxLength": 300},
         "sold_from": {

@@ -44,6 +44,8 @@ _CODE = re.compile(r"(?<!\d)(\d{6})(?!\d)")
 
 # Copy: pending Sapir's word-for-word OK (rule 22), listed in the PR body.
 CODE_TEXT = "קוד אישור לקבלת הזמנות ממהמקור: {code}"
+#: The code and nothing else. Read by Python and by Postgres (`~`).
+CODE_ALONE = rf"^\s*({CODE_TEXT.split('{')[0]})?\d{{6}}\s*$"
 # The person who confirms is often not the owner who typed the address, so they
 # are told what is kept about them (Privacy Protection Law s.11; MEH-4467).
 PRIVACY_LINE = (

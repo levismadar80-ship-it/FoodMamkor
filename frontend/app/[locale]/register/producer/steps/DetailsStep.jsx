@@ -22,9 +22,9 @@ import MarketStandsField from "./MarketStandsField"; // MEH-4423
 import MissingCount from "./MissingCount";
 import Pressable from "@/components/ui/Pressable";
 import { typedDir } from "@/lib/typed-dir";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
-import RequiredNote from "@/components/ui/RequiredNote";
+import MarkedText from "@/components/ui/MarkedText";
 
 /** The same three lines, for a business and for a market's organizer (MEH-4467). */
 const WORDS = {
@@ -67,7 +67,6 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
               {t("auth.register.producer.steps.business.subtitle")}
             </p>
 
-            <RequiredNote />
             <Input
               id="producer-business-name"
               label={t(words.name)}
@@ -109,7 +108,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                 <p id="register-phone-error" className="text-xs text-error mt-1 inline-flex items-center gap-1"><X size={14} className="text-current" />{phoneErrorMessage}</p>
               )}
               {form.phone && validateIsraeliPhone(form.phone) && (
-                <p className="text-xs text-primary mt-1">{t("auth.register.producer.validation.phone_valid")}</p>
+                <p className="text-xs text-primary mt-1"><MarkedText mark="done">{t("auth.register.producer.validation.phone_valid")}</MarkedText></p>
               )}
               {/* A page with this phone already exists: the line takes the place
                   of the hint, which keeps its height, so nothing below it moves
@@ -301,7 +300,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
             {detailsAttempted && !bounceShown && <MissingCount count={marked} t={t} />}
             <div className="flex gap-3">
               {!isUpgrade && (
-                <Pressable data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+                <Pressable tapArea data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
               )}
               <Button
                 data-testid="register-details-next"

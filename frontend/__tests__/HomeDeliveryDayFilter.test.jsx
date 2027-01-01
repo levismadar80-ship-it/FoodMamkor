@@ -241,7 +241,7 @@ describe("ActiveFilterChip is LOCATION-ONLY (MEH-2186)", () => {
     expect(screen.getByText('home.producers.city_chip:{"city":"חיפה"}')).toBeInTheDocument();
     expect(screen.getByTestId("location-filter-chip")).toHaveAttribute(
       "aria-label",
-      "home.producers.clear_location_filter",
+      'remove:{"label":"home.producers.city_chip:{\\"city\\":\\"חיפה\\"}"}',
     );
   });
 });

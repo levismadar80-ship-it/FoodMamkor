@@ -5,7 +5,7 @@
  */
 import { Activity } from "react";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, waitFor, cleanup, act } from "@testing-library/react";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
@@ -153,7 +153,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  cleanup();
 });
 
 // The page also asks for the tabs' counts; the list is the «/events» read.

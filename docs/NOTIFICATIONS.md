@@ -10,6 +10,8 @@
 
 **מה בית עסק יכול להפסיק (בדיקת ההתראות, 10/12/2026):** כל מייל לא-תפעולי לבית עסק עובר דרך `backend/app/services/owner_email_prefs.py`, ושם הטבלה `CATALOG` אומרת לאיזו קטגוריה הוא שייך. שלוש קטגוריות, כמו ב-Google Business Profile: `tips` (סדרת הקליטה, תזכורות להשלמת ההרשמה), `info_reminders` (העדכון החודשי, והשאלה על שעות הפעילות לפני חג), `customer_activity` (ביקורת חדשה). הסיכום השבועי נשאר עם עמודה, קישור ומתג משלו (`weekly_summary_opt_out`). כולן פועלות כברירת מחדל, ובסוף כל מייל קישור «להפסקת…» לקטגוריה שלו. מה שלא בטבלה הוא תפעולי ואין לו כיבוי (הזמנה, הרשמה, אישור או דחייה, חשבון), כמו ב-Airbnb. **מייל לא-תפעולי חדש לבית עסק:** מוסיפים אותו ל-`CATALOG`, קוראים ל-`send_block_reason` לפני השליחה ומוסיפים את `stop_footer` לגוף ולכותרות. תזכורת שעוברת בשבת או בחג מחכה ליום החול הבא; טיפים ועדכון חודשי גם לא יוצאים כשבית העסק כבר קיבל מייל לא-תפעולי ב-20 השעות האחרונות.
 
+**בקשת גישה (MEH-4590):** `request_access` כותבת לבעלת העסק. כשלעמוד אין חשבון, המייל הולך למנהלת, אף שבטבלה כתוב «בעלת העסק».
+
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
@@ -38,6 +40,7 @@
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_owner_invite_code_email` | מייל | בית עסק / מנהלת |
 | `services/auth_emails.py` | `send_owner_invite_email` | מייל | בית עסק / מנהלת |
+| `services/auth_emails.py` | `send_ownership_link_email` | מייל | בית עסק / מנהלת |
 | `services/auth_emails.py` | `send_passkey_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_password_changed_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_reset_email` | מייל | משתמשת (חשבון) |
@@ -48,17 +51,21 @@
 | `services/auth_notifications.py` | `notify_admin_producer_resubmit` | מייל + וואטסאפ | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_producer_review_ready` | מייל + וואטסאפ | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_producer_sensitive_edit` | מייל | בית עסק / מנהלת |
+| `services/auth_notifications.py` | `notify_admin_shop_connected` | מייל | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_approved` | וואטסאפ | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_changes_requested` | וואטסאפ | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_registered` | וואטסאפ | בעלת העסק |
 | `services/auto_reply_watchdog.py` | `run_watchdog` | וואטסאפ | בלי שורת עסק |
-| `services/billing_month.py` | `_send_statement` | מייל | בעלת העסק |
+| `services/billing_bills.py` | `_email_bill` | מייל | בעלת העסק |
+| `services/billing_closing.py` | `_send_last` | מייל | בעלת העסק |
+| `services/billing_month.py` | `send_statement` | מייל | בעלת העסק |
 | `services/billing_notice.py` | `_send_letter` | מייל | בעלת העסק |
 | `services/billing_start_signal.py` | `send_billing_start_signal` | מייל | בלי שורת עסק |
 | `services/booking_cancellations.py` | `send_owner_delisted` | מייל | בעלת העסק |
 | `services/business_push.py` | `push_new_order` | push | בית עסק / מנהלת |
 | `services/business_push.py` | `push_test` | push | בית עסק / מנהלת |
 | `services/cart_reminder.py` | `_send` | מייל | לקוחה |
+| `services/changes_reminder.py` | `send_changes_reminders` | מייל | בעלת העסק |
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/cloudinary_usage_alert.py` | `_send_jump_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_admin_brand_post_failed` | מייל | בלי שורת עסק |
@@ -85,6 +92,7 @@
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_rejected` | מייל | בעלת העסק |
+| `services/experience_notifications.py` | `notify_host_taken_down` | מייל | בעלת העסק |
 | `services/group_buy_goal_flap.py` | `send_below_goal_emails` | מייל | לקוחה |
 | `services/group_buy_no_show.py` | `send_group_buy_no_show_email` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `_tell_participant` | מייל | לקוחה |
@@ -99,15 +107,18 @@
 | `services/order_destination_verify.py` | `match_inbound` | וואטסאפ | בית עסק / מנהלת |
 | `services/order_destination_verify.py` | `start` | מייל | בית עסק / מנהלת |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |
+| `services/owner_notices.py` | `mail_owner_after` | מייל | בעלת העסק |
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |
 | `services/prepay_refunds.py` | `send_mails` | מייל | בעלת העסק |
 | `services/product_order_arrival.py` | `_reply` | וואטסאפ | לקוחה |
+| `services/product_order_auto_answer.py` | `answer` | וואטסאפ | לקוחה |
 | `services/product_order_outbox.py` | `_mail.send` | מייל | בעלת העסק |
 | `services/product_order_outbox.py` | `_wa.send` | וואטסאפ | בית עסק / מנהלת |
 | `services/registration_emails.py` | `_send_lines` | מייל | לקוחה |
 | `services/registration_emails.py` | `_send_rows` | מייל | לקוחה |
+| `services/registration_emails.py` | `send_owner_below_minimum` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_owner_cancellation` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_owner_new_registration` | מייל | בעלת העסק |
 | `services/registration_emails.py` | `send_registrant_course_changed` | מייל | לקוחה |
@@ -116,6 +127,7 @@
 | `services/registration_emails.py` | `send_waitlist_offer` | מייל | לקוחה |
 | `services/report_notifications.py` | `notify_admin_new_report` | מייל | בית עסק / מנהלת |
 | `services/rescue_business_emails.py` | `send_business_refund_email` | מייל | בעלת העסק |
+| `services/rescue_business_emails.py` | `send_business_release_email` | מייל | בעלת העסק |
 | `services/rescue_business_emails.py` | `send_business_reservation_email` | מייל | בעלת העסק |
 | `services/rescue_digest.py` | `_digest_one` | וואטסאפ | בעלת העסק |
 | `services/rescue_emails.py` | `_send_bag_cancelled` | מייל | לקוחה |

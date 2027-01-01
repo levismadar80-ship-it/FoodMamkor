@@ -38,6 +38,7 @@ from tests._sequences_common import (  # noqa: F401
     buyers,
     charged,
     example,
+    mail_breaks,
     mails,
     reached,
 )
@@ -51,11 +52,12 @@ SAYS = {"rescue_reserved": "reserved", "rescue_cancelled": "cancelled"}
 
 
 def machine_for(client, db, shop, mails, bags):
-    class OneBag(RuleBasedStateMachine):
+    class OneBag(mail_breaks(db, mails), RuleBasedStateMachine):
         """One offer of `bags`, three buyers."""
 
         def __init__(self):
             super().__init__()
+            mails.start(db)
             self.step = 0
             self.owner = shop["owner"]
             self.offer = _seed_offer(db, shop["location"], qty_total=bags)
@@ -64,6 +66,7 @@ def machine_for(client, db, shop, mails, bags):
             self.last_mail: dict[str, tuple[str, int]] = {}
             self.closed: dict = {}  # order id -> the status it closed in
             self.gone = 0  # bags that left with a deleted account
+            self.orders: list = []  # as they stand after the last step
             self.allergens = ["gluten"]
             self._set_allergens()
             mails.clear()
@@ -76,16 +79,20 @@ def machine_for(client, db, shop, mails, bags):
                 self.last_mail[to] = (what, self.step)
             mails.clear()
             db.expire_all()
+            of_this_bag = RescueOrder.offer_id == self.offer.id
+            self.orders = (
+                db.query(RescueOrder)
+                .filter(of_this_bag)
+                .order_by(RescueOrder.created_at, RescueOrder.id)
+                .all()
+            )
             for order in self._orders():
                 if order.status != "reserved":
                     self.closed.setdefault(order.id, order.status)
             self.step += 1
 
         def _orders(self, *statuses):
-            q = db.query(RescueOrder).filter(RescueOrder.offer_id == self.offer.id)
-            if statuses:
-                q = q.filter(RescueOrder.status.in_(statuses))
-            return q.order_by(RescueOrder.created_at, RescueOrder.id).all()
+            return [o for o in self.orders if not statuses or o.status in statuses]
 
         def _post(self, user, path, body=None):
             kwargs = {"json": body} if body is not None else {}
@@ -170,7 +177,9 @@ def machine_for(client, db, shop, mails, bags):
             self.allergens = ["milk"] if self.allergens == ["gluten"] else ["gluten"]
             self._set_allergens()
             told = {to for to, what in mails if what == "pickup_updated"}
-            assert over or holding <= told, f"never heard: {holding - told}"
+            assert mails.down or over or holding <= told, (
+                f"never heard: {holding - told}"
+            )
             self._after()
 
         @precondition(lambda self: self.step > 5)
@@ -223,11 +232,19 @@ def machine_for(client, db, shop, mails, bags):
 
         @invariant()
         def every_buyer_heard_how_her_reservation_stands(self):
+            if mails.down:
+                return
             holds: dict = {}
             for order in self._orders():
                 holds.setdefault(order.user.email, set()).add(order.status)
             for email, statuses in holds.items():
                 what, _ = self.last_mail.get(email, (None, None))
+                # An email that waited is dropped once it is no longer true: she
+                # has the bag in her hands, or the pickup is over.
+                over = db.get(RescueOffer, self.offer.id).pickup_end <= utc_now()
+                moot = {"handed", "reserved"} if over else {"handed"}
+                if what is None and statuses <= moot:
+                    continue
                 assert what is not None, f"{email} heard nothing"
                 if statuses == {"cancelled"} and what in SAYS:
                     assert SAYS[what] == "cancelled", (
@@ -252,6 +269,7 @@ MUST_REACH = {
     "handed",
     "no-show",
     "deleted an account",
+    "sent late",
 }
 
 
@@ -270,7 +288,9 @@ def test_every_step_of_the_sequences_works(client, db, rescue_on, shop, mails):
         then(walk.reserve, who=who, qty=1)
     then(walk.change_the_allergens)
     first, second, third = walk._orders("reserved")
+    then(walk.the_mail_goes_down)
     then(walk._cancel, first)
+    then(walk.the_mail_comes_back)
     then(walk._mark, second, "handed")
     then(walk._mark, third, "no-show")
     then(walk._delete_account, second)

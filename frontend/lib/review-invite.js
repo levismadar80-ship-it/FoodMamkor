@@ -50,6 +50,7 @@ export function peekReviewInvite(producerId, search) {
     // eslint-disable-next-line no-restricted-syntax -- the invite token kept across the login detour; read after hydration only (useStoredValue's server value is null)
     return sessionStorage.getItem(keyFor(producerId));
   } catch {
+    // cannot read: no invite token, the review is sent as an ordinary one
     return null;
   }
 }

@@ -13,6 +13,7 @@ from app.config import settings
 from app.models.holiday_campaigns import HolidayCampaign
 from app.services import holiday_campaigns as svc
 from app.services.email import send_email, send_email_result
+from app.utils.clock import utc_now
 
 NAME = "EMAIL_MARKETING_FROM_ADDRESS"
 NEWS = "מהמקור <news@news.mehamakor.co.il>"
@@ -92,7 +93,7 @@ def _run(db, monkeypatch, refuse):
     campaign = _campaign()
     db.add(campaign)
     db.commit()
-    return svc._send_campaign(db, campaign), tried
+    return svc._send_campaign(db, campaign, utc_now()), tried
 
 
 def test_a_refused_address_does_not_lose_the_campaign(db, monkeypatch):

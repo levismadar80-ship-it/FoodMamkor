@@ -119,6 +119,19 @@ describe("PostsCard (MEH-4569)", () => {
     expect(api.delete).toHaveBeenCalledWith("/producers/me/posts/1");
   });
 
+  it("deleting an update whose alert waits reads the list and the number again", async () => {
+    const at = "2027-01-03T06:00:00Z";
+    api.get.mockResolvedValueOnce({ data: [post(2), { ...post(1), alert_at: at }] });
+    api.get.mockResolvedValue({ data: [{ ...post(2), alert_at: at }] });
+    api.delete.mockResolvedValue({ data: null });
+    renderCard();
+    fireEvent.click((await screen.findAllByTestId("posts-delete"))[1]);
+    fireEvent.click(screen.getByTestId("posts-delete-confirm"));
+    expect(await screen.findByTestId("posts-item-alert-at")).toBeTruthy();
+    expect(screen.getAllByTestId("posts-item")).toHaveLength(1);
+    expect(useApi.invalidateApi).toHaveBeenCalledWith("/producers/me/alert-reach");
+  });
+
   it("a business not approved yet sees that updates show after approval", async () => {
     api.get.mockResolvedValue({ data: [] });
     renderCard({ approved: false });
@@ -159,8 +172,15 @@ describe("PostsCard (MEH-4569)", () => {
     expect(screen.getByTestId("alert-reach-line")).toBeTruthy();
   });
 
+  it("an update whose alert waits for the morning says when", async () => {
+    api.get.mockResolvedValue({ data: [{ ...post(1), alert_at: "2027-01-03T06:00:00Z" }] });
+    renderCard();
+    expect((await screen.findByTestId("posts-item-alert-at")).textContent).toBe("ההתראה תישלח ביום ראשון ב-08:00.");
+  });
+
   it.each([
     ["nothing known", { alerted: null, ordered_after: null }, null],
+    ["handled, and nobody got it", { alerted: 0, ordered_after: null }, "פורסם בלי התראה."],
     ["one person", { alerted: 1, ordered_after: null }, "נשלחה התראה ללקוח אחד."],
     ["many, under five ordered", { alerted: 8, ordered_after: null }, "נשלחה התראה ל-8 לקוחות."],
     ["many, five ordered", { alerted: 8, ordered_after: 5 }, "נשלחה התראה ל-8 לקוחות. 5 מהם הזמינו מכם בשבוע שאחריה."],

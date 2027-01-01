@@ -67,6 +67,8 @@ export const ANCHOR_TO_KEY = {
   "profile-categories": "categories",
   "profile-images": "images",
   "profile-products": "products",
+  // MEH-4467: the products card with its list of products without a photo open.
+  "product-photos": "products",
   // MEH-2262: `special-hours` (MEH-2264) was registered in KEY_TO_ANCHOR and
   // KEY_TO_GROUP but not here, so its deep link resolved no key at all and the
   // hub stayed on screen. (`offer` had the same gap; MEH-3785 moved the offer
@@ -91,6 +93,9 @@ export const ANCHOR_TO_KEY = {
   "payment-info": "paymentInfo",
   "faq": "faq", // MEH-3506
 };
+
+/** The link that opens the photo list (weekly email, insights page). */
+export const PRODUCT_PHOTOS_HASH = "#product-photos";
 
 // Canonical section id per open-state key — hash aliases above scroll to the
 // section that actually carries the id attribute.

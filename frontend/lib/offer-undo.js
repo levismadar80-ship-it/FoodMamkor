@@ -6,10 +6,11 @@
  * Purpose:  «ביטול» after something was taken off AT ONCE: the change is
  *           already saved, the message says so, and «ביטול» puts it back.
  *           A button that failed to put it back says so and can be tried again.
- * Does NOT: show above an open dialog, which covers toasts: there, say it in
- *           the dialog (map/components/VisitRoute.jsx). Nor hold the request
- *           back: a delete the server cannot reverse waits for the message to
- *           close instead (lib/use-undo-delete.js).
+ * Does NOT: move the focus out of an open window, whose Tab stays inside it:
+ *           there, «ביטול» is a line in the window itself
+ *           (map/components/VisitRoute.jsx). Nor hold the request back: a
+ *           delete the server cannot reverse waits for the message to close
+ *           instead (lib/use-undo-delete.js).
  * Why no hook: the control often leaves with what it removed (a heart on
  *           /favorites), and its «ביטול» has to outlive it.
  * Related:  lib/toast.js, lib/use-heart-save.jsx, docs/DESIGN.md «Ask before

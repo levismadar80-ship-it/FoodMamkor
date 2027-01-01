@@ -35,7 +35,7 @@ EMAIL = "race-meh3883@example.com"
 GOOGLE_SUB = "g-race-3883"
 APPLE_SUB = "a-race-3883"
 LOST = "oauth first login lost a race"
-TAKEN = "מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום."
+TAKEN = "מייל זה כבר רשום עם סיסמה. היכנסו עם סיסמה במקום."
 
 
 def _rival_hook(rival_kwargs, extra_rows=()):

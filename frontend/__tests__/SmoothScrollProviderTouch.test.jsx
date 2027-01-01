@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, cleanup, act } from "@testing-library/react";
+import { render, act, screen } from "@testing-library/react";
 
 /**
  * MEH-1831 — Lenis must not initialise on touch pointers.
@@ -62,7 +62,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   vi.restoreAllMocks();
 });
 
@@ -128,12 +127,12 @@ describe("SmoothScrollProvider — touch skip (MEH-1831)", () => {
   it("renders its children in every case", () => {
     mockMatchMedia({ coarsePointer: true });
 
-    const { getByText } = render(
+    render(
       <SmoothScrollProvider>
         <p>content</p>
       </SmoothScrollProvider>,
     );
 
-    expect(getByText("content")).toBeInTheDocument();
+    expect(screen.getByText("content")).toBeInTheDocument();
   });
 });

@@ -49,6 +49,7 @@ const ON_DARK = ["background", "surface", "green-50", "green-100", "gold-on-dark
 const GLYPH_ONLY = {
   "danger-500": "hearts and status dots beside a number (admin)",
   border: "the \"·\" between two facts",
+  "green-300": "the dot of an open order in the home bar, aria-hidden",
 };
 
 const PAGE = ["background", "surface", "surface-card", "surface-floating"];

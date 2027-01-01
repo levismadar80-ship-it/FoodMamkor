@@ -54,7 +54,12 @@ queue_rules:
       - label!=do-not-merge
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
-      - check-success=Staging health
+      # Sapir 30/12/2026 («כן, לבדוק מראש»): pending = staging was red and its own
+      # run on the fix is going. PRs enter and are tested meanwhile; nothing
+      # merges before the green (merge_conditions below take success only).
+      - or:
+          - check-success=Staging health
+          - check-pending=Staging health
       - check-success=@github-actions/Repo guards
       # MEH-4782 (Sapir 23/12/2026, «2»): a push to a PR without `merge-queue`
       # runs only the light legs, and its CI gate is green on those. `Full

@@ -27,7 +27,12 @@ from sqlalchemy.orm import Session
 from app.config import ai_fast_request_kwargs
 from app.models import Producer, Product
 from app.services import ai_budget, ai_text
-from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
+from app.services.ai_client import (
+    FAST_MAX_RETRIES,
+    FAST_TIMEOUT_S,
+    build_client,
+    log_stopped,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -231,6 +236,8 @@ def generate_bio(
             system=_SYSTEM,
             messages=[{"role": "user", "content": prompt}],
         )
+        if getattr(msg, "stop_reason", None) == "refusal":
+            log_stopped("bio", "refusal")
         bio = next(
             (b.text for b in msg.content if getattr(b, "type", None) == "text"), ""
         ).strip()

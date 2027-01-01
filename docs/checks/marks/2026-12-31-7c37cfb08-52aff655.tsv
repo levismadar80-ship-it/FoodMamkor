@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+part	ui/LongWaitNote	look	2	passed	2026-12-31	7c37cfb0860c56a174c41ae33bdf80a51990bcb4	project-files:hidden-issues-3112/next3/new-1280.jpg		Chromium, 390 ו-1280, הענף next-3 בנוי מקומית, נתוני staging בקריאה בלבד, דף בדיקה עם נתוני דוגמה ומקרי קצה

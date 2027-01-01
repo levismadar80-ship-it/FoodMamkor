@@ -152,6 +152,9 @@ export default function DeliveryChecker({
   // MEH-1675: only for the coverage CTA below the negative verdict (phone +
   // id). The checker's own answer stays 100% client-side over the props above.
   producer = null,
+  // Told each answer's status (null once the field is edited), so the lines
+  // around the check don't contradict a «no» (Sapir 31/12).
+  onAnswer = undefined,
 }) {
   const t = useTranslations("group_buys.delivery");
   const cityLabel = useCityLabel();
@@ -166,7 +169,11 @@ export default function DeliveryChecker({
   // Editing the field clears the stale verdict rather than leaving an answer
   // that no longer matches what the field says.
   const [city, setCity] = useState("");
-  const [checked, setChecked] = useState("");
+  const [checked, setCheckedCity] = useState("");
+  const setChecked = (/** @type {string} */ next) => {
+    setCheckedCity(next);
+    onAnswer?.(matchDeliveryCity({ city: next, nationwide, excluded, areas })?.status ?? null);
+  };
   // MEH-2709: the no-verdict chips don't repeat the city on screen; they point
   // at the verdict line with aria-describedby so a screen reader jumping
   // between buttons still hears which city they are about.
@@ -215,8 +222,12 @@ export default function DeliveryChecker({
     if (request !== requestRef.current) return;
     setLocating(false);
     if ("city" in found) {
-      setCity(found.city);
-      setChecked(found.city);
+      flushSync(() => {
+        setCity(found.city);
+        setChecked(found.city);
+      });
+      // The button leaves with the answer; keep the keyboard's place on it.
+      if (document.activeElement === document.body) resultRef.current?.focus({ preventScroll: true });
       rememberFirstCity(found.city);
     } else {
       setGeoError(found.error === "denied" ? tGeo("geo_denied") : tGeo("geo_failure"));
@@ -267,7 +278,9 @@ export default function DeliveryChecker({
         {/* MEH-4452: the server cannot know whether the browser can locate, so
             the button's place is held, unseen, until it can tell. Mounted only
             after hydration, it pushed the rest of the business page down 48px. */}
-        <div className="mt-1 flex items-center gap-2">
+        {/* It leaves while an answer is on show, so the answer stands right
+            under the city it is about (Sapir 31/12). */}
+        {!result && <div className="mt-1 flex items-center gap-2">
           {geoAvailable ? (
             <Button
               variant="text"
@@ -302,7 +315,7 @@ export default function DeliveryChecker({
               </span>
             </Button>
           )}
-        </div>
+        </div>}
         {geoError && <InlineMessage tone="error" className="mt-1">{geoError}</InlineMessage>}
       </div>
 
@@ -312,7 +325,7 @@ export default function DeliveryChecker({
         ref={resultRef}
         tabIndex={-1}
         aria-live="polite"
-        className="mt-2.5 empty:mt-0 rounded-lg outline-none focus-ring"
+        className="mt-4 empty:mt-0 rounded-lg outline-none focus-ring"
         data-testid="delivery-checker-result"
         data-result={result?.status ?? "none"}
       >

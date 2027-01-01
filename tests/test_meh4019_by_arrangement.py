@@ -250,6 +250,20 @@ class TestInterest:
         ex = _experience(db, host)
         assert _join(client, ex, "a@example.com").json() == {"status": "registered"}
 
+    def test_the_owner_alone_sees_how_many_wait(self, client, db):
+        # MEH-4821: «מחכים למועד (N)» on her manage page.
+        host, ex = _workshop(db)
+        empty = client.get("/experiences/mine", headers=auth_header(host)).json()[0]
+        assert (empty["waiting_count"], empty["signup_rows"]) == (0, 0)
+        _interest_row(db, ex, "a@example.com")
+        _interest_row(db, ex, "b@example.com", interest_notified_at=ex.created_at)
+        mine = client.get("/experiences/mine", headers=auth_header(host)).json()[0]
+        assert mine["registered_count"] == 0
+        # b was already mailed a date, so only a still waits; both rows open.
+        assert (mine["waiting_count"], mine["signup_rows"]) == (1, 2)
+        page = client.get(f"/experiences/{ex.id}").json()
+        assert "waiting_count" not in page and "signup_rows" not in page
+
 
 # ---------- the owner opens a date ----------
 

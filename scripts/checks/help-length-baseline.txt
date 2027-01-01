@@ -72,7 +72,6 @@ dashboard.producer.days_share.intro	15
 dashboard.producer.delivery.catalog_intro	15
 dashboard.producer.delivery.fill_intro	24
 dashboard.producer.delivery.map_preview_arranged_hint	15
-dashboard.producer.delivery.order_lead_hint	21
 dashboard.producer.dietaryScope.scope_helper	17
 dashboard.producer.draft.body	16
 dashboard.producer.faq.unanswered_intro	26
@@ -83,7 +82,6 @@ dashboard.producer.license.required_hint	21
 dashboard.producer.license.where	16
 dashboard.producer.load_error.body	15
 dashboard.producer.manage_events.inactive_note	16
-dashboard.producer.name_change.intro	15
 dashboard.producer.orders.actions.no_show_lead	16
 dashboard.producer.orders.customer_messages.intro	19
 dashboard.producer.orders.customers.note	15
@@ -97,14 +95,15 @@ dashboard.producer.orders.past_due.hint	16
 dashboard.producer.orders.settings.advanced_hint	18
 dashboard.producer.orders.settings.custom_hint	16
 dashboard.producer.orders.settings.lead	17
+dashboard.producer.orders.settings.seller_address_help	18
 dashboard.producer.orders.settings.shipping_hint	16
 dashboard.producer.orders.share.intro	19
 dashboard.producer.orders.staff_leave_body	17
 dashboard.producer.orders.windows.zones_lead	18
-dashboard.producer.payment_info.link_help	31
+dashboard.producer.payment_info.link_help	30
 dashboard.producer.pricing.scope_helper	17
 dashboard.producer.qr.body	16
-dashboard.producer.staff.intro	32
+dashboard.producer.staff.intro	29
 dashboard.producer.status.pending.body	16
 dashboard.producer.supervisors.intro	37
 dashboard.producer.testimonials.hint	22
@@ -152,6 +151,7 @@ error.api.shipping_product_not_shipped	17
 error.api.slot_alert_cap	18
 error.mapper.server_ref	17
 events.form.fill.intro	17
+experiences.detail.cancel_law	44
 experiences.new.by_arrangement_hint	18
 experiences.new.subtitle	32
 favorites.share.intro	17
@@ -190,6 +190,7 @@ order_repeat.status_active	18
 order_status.account_offer.body	16
 order_status.change_body	19
 order_status.link_inactive	16
+order_status.return_terms	64
 owner_email_unsubscribe.success_body	16
 page_fill.blocked	15
 page_fill.intro	19
@@ -203,6 +204,8 @@ product_weekdays.editor_where	16
 recipes.form.fill.intro	15
 recommend.own.field_photos_hint	15
 recommend.subtitle	15
+registration.signup.interest_privacy	23
+registration.signup.privacy	20
 rescue.confirm.terms	18
 rescue.confirm.terms_no_cancel	17
 rescue.dashboard.item.personal_text_note	19
@@ -213,7 +216,6 @@ reviews.contact_first_toast	18
 reviews.login_prompt_message	18
 reviews.reply_suggest.hint	15
 screenshot_import.whatsapp_how	24
-screenshot_import.wolt_how	22
 search.address_search.provider_down_hint	19
 season_page.owners_text	16
 settings.locations.form.kind_helper	19

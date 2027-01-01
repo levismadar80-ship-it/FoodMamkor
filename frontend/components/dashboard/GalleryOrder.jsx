@@ -133,7 +133,7 @@ function GalleryOrderRow({ id, index, last, onMove, busy }) {
       >
         <DotsSixVertical size={20} aria-hidden="true" />
       </IconButton>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- drag thumbnails Cloudinary already sized; next/image would resize them a second time */}
       <img
         src={optimizeCloudinary(urlOf(id), { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
         alt=""

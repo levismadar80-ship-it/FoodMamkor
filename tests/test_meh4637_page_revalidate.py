@@ -4,7 +4,7 @@ refresh its cached pages; a page view or a rolled-back save does not."""
 import httpx
 import pytest
 
-from app.models import ProducerPageView
+from app.models import ProducerPageView, User
 from app.services import page_revalidate
 from tests.conftest import make_producer
 
@@ -42,6 +42,41 @@ def test_page_view_does_not_refresh(db, calls):
     db.add(ProducerPageView(producer_id=producer.id, viewer_ip_hash="a" * 64))
     db.commit()
     assert calls == []
+
+
+def test_only_a_change_of_owner_refreshes_from_users(db, calls):
+    """MEH-4590: the page offers «לניהול החנות» only while no account owns it."""
+    producer = make_producer(db)
+    user = User(email="owner-refresh@example.com", name="דנה", role="consumer")
+    db.add(user)
+    db.commit()
+    calls.clear()
+    user.name = "דנה כהן"
+    db.commit()
+    assert calls == []
+    user.producer_id = producer.id
+    db.commit()
+    assert calls == ["refresh"]
+
+
+def test_an_account_created_with_a_shop_refreshes(db, calls):
+    """MEH-4590: an owner invite creates the account already linked."""
+    producer = make_producer(db)
+    db.commit()
+    calls.clear()
+    db.add(User(email="plain@example.com", name="דנה", role="consumer"))
+    db.commit()
+    assert calls == []
+    db.add(
+        User(
+            email="invited@example.com",
+            name="דנה",
+            role="producer",
+            producer_id=producer.id,
+        )
+    )
+    db.commit()
+    assert calls == ["refresh"]
 
 
 def test_rolled_back_change_does_not_refresh(db, calls):

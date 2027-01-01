@@ -3,7 +3,7 @@
  * end. The word is the button's name only, the link itself its description.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -26,7 +26,7 @@ describe("CopyLine", () => {
   it("the button shows only the icon, and is named by the word and the link", () => {
     show();
     const button = screen.getByRole("button", { name: "copy-word" });
-    expect(button.querySelector("span.sr-only").textContent).toBe("copy-word");
+    expect(within(button).getByText("copy-word")).toHaveClass("sr-only");
     expect(button).toHaveAccessibleDescription(URL_);
   });
 

@@ -24,6 +24,7 @@ import Card from "@/components/ui/Card";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
+import { trackEvent } from "@/lib/analytics";
 import { errorMessage } from "@/lib/errors";
 import { SkeletonBlock } from "@/components/Skeleton";
 import api from "@/lib/api";
@@ -53,7 +54,7 @@ export default function CartReminderSetting() {
     const next = !on;
     setFailed("");
     mutate({ on: next }, { revalidate: false });
-    (next ? api.put(`/users/me/cart-reminder?wording=${WORDING}`) : api.delete("/users/me/cart-reminder")).catch((err) => {
+    (next ? api.put(`/users/me/cart-reminder?wording=${WORDING}`).then(() => trackEvent("cart_reminder_ticked", { place: "settings" })) : api.delete("/users/me/cart-reminder")).catch((err) => {
       mutate({ on }, { revalidate: false });
       setFailed(err?.response?.status === 409 ? errorMessage(err, tError) : t("error"));
     }).finally(() => {

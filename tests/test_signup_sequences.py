@@ -41,7 +41,7 @@ import app.services.experience_writes as experience_writes
 from app.models.models import Event, Experience, Registration
 from app.services import registration_reminders
 from app.utils.clock import israel_day_start, israel_today
-from _sequences_common import RUNS, example, mails, reached  # noqa: F401 — a fixture
+from _sequences_common import RUNS, example, mail_breaks, mails, reached  # noqa: F401 — a fixture
 from conftest import auth_header, make_user
 from test_meh2763_registrations import _owner
 
@@ -100,13 +100,14 @@ STARTS = {
 def machine_for(kind, start, client, db, mails):
     path, make, limits = KINDS[kind]
 
-    class OneItem(RuleBasedStateMachine):
+    class OneItem(mail_breaks(db, mails), RuleBasedStateMachine):
         """One event or one-date workshop, with an on-site form, a limit and a
         waitlist."""
 
         def __init__(self):
             super().__init__()
-            mails.clear()
+            mails.start(db)
+            self.owed: dict[str, object] = {}  # the date of a reminder that failed
             n = next(example)
             self.step = 0
             self.owner = _owner(db, email=f"owner-{n}@seq.example.com")
@@ -284,6 +285,11 @@ def machine_for(kind, start, client, db, mails):
             with patch.object(registration_reminders, "utc_now", lambda: evening):
                 registration_reminders.send_registration_reminders(db, today=eve)
             self._after()
+            if mails.down:
+                for reg in self._rows("registered"):
+                    if eve + timedelta(days=1) not in self.reminded[reg.email]:
+                        self.owed[reg.email] = self.event.event_date
+                return
             for reg in self._rows("registered"):
                 got = self.reminded[reg.email]
                 assert self.event.event_date in got, (
@@ -318,7 +324,21 @@ def machine_for(kind, start, client, db, mails):
             )
 
         @invariant()
+        def a_reminder_that_failed_still_comes(self):
+            if mails.down:
+                return
+            for reg in self._rows("registered"):
+                date = self.owed.get(reg.email)
+                if date == self.event.event_date:
+                    assert date in self.reminded[reg.email], (
+                        f"{reg.email}: the reminder for {date} failed once and was lost"
+                    )
+            self.owed.clear()
+
+        @invariant()
         def whoever_holds_a_place_heard_of_the_change(self):
+            if mails.down:
+                return
             for reg in self._rows("registered"):
                 if self.joined_at.get(reg.email, self.step) < self.changed_at:
                     assert self.last_mail[reg.email] >= self.changed_at, (

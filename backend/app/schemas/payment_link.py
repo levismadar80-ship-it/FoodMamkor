@@ -50,7 +50,7 @@ def payment_link(raw: Any) -> str | None:
         # urlsplit raises on a malformed IPv6 host ("https://[::1/x"), .port
         # on a port that is not a number; both keep the Hebrew detail.
         parts = urlsplit(link)
-        parts.port  # noqa: B018
+        parts.port
     except ValueError:
         raise ValueError("הקישור לתשלום לא תקין") from None
     if (

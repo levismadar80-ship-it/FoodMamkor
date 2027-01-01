@@ -29,9 +29,9 @@ describe("ui/Tooltip", () => {
       </Tooltip>,
     );
     const trigger = screen.getByText("טריגר").parentElement;
-    fireEvent.mouseEnter(trigger);
+    fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
     expect(screen.getByRole("tooltip")).toHaveTextContent("הסבר");
-    fireEvent.mouseLeave(trigger);
+    fireEvent.pointerLeave(trigger, { pointerType: "mouse" });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
@@ -94,13 +94,52 @@ describe("ui/Tooltip", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
+  // MEH-4821 (31/12 sweep): a bare click passed while a real tap shut the
+  // bubble. These replay the whole sequence a browser fires (as InfoTooltip's
+  // MEH-2178 tests do), so they fail against the old onMouseEnter + toggle.
+  const tap = (el) => {
+    fireEvent.pointerEnter(el, { pointerType: "touch" });
+    fireEvent.mouseEnter(el);
+    fireEvent.pointerDown(el, { pointerType: "touch" });
+    fireEvent.mouseDown(el);
+    fireEvent.focus(el);
+    fireEvent.click(el);
+  };
+
+  it("a finger tap opens the bubble, and a second tap closes it", () => {
+    render(
+      <Tooltip content="הסבר">
+        <span>טריגר</span>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "טריגר" });
+    tap(trigger);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("הסבר");
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("a mouse that hovers then clicks keeps the bubble open", () => {
+    render(
+      <Tooltip content="הסבר">
+        <span>טריגר</span>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "טריגר" });
+    fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
+    fireEvent.mouseEnter(trigger);
+    fireEvent.focus(trigger);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  });
+
   it("applies the requested position classes", () => {
     render(
       <Tooltip content="הסבר" position="bottom">
         <span>טריגר</span>
       </Tooltip>,
     );
-    fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+    fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
     expect(screen.getByRole("tooltip").className).toContain("top-full");
   });
 
@@ -112,7 +151,7 @@ describe("ui/Tooltip", () => {
         <span>טריגר</span>
       </Tooltip>,
     );
-    fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+    fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
     const bubble = screen.getByRole("tooltip");
     expect(bubble.className).toContain("top-full");
     expect(bubble.className).toContain("start-0");
@@ -127,7 +166,7 @@ describe("ui/Tooltip", () => {
         <span>טריגר</span>
       </Tooltip>,
     );
-    fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+    fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
     expect(screen.getByRole("tooltip").className).toContain("bottom-full");
   });
 
@@ -150,7 +189,7 @@ describe("ui/Tooltip", () => {
 
     it("closes when the window scrolls while visible", () => {
       renderOverlay();
-      fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+      fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
       expect(screen.getByRole("tooltip")).toBeInTheDocument();
       setScroll(240);
       fireEvent.scroll(globalThis);
@@ -160,7 +199,7 @@ describe("ui/Tooltip", () => {
     it("does NOT close on a scroll event at the SAME position it opened at", () => {
       setScroll(281);
       renderOverlay();
-      fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+      fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
       expect(screen.getByRole("tooltip")).toBeInTheDocument();
       fireEvent.scroll(globalThis); // late event, position unchanged
       expect(screen.getByRole("tooltip")).toBeInTheDocument();
@@ -174,7 +213,7 @@ describe("ui/Tooltip", () => {
       document.body.appendChild(container);
       try {
         renderOverlay();
-        fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+        fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
         expect(screen.getByRole("tooltip")).toBeInTheDocument();
         setScroll(120);
         fireEvent.scroll(container);
@@ -187,11 +226,11 @@ describe("ui/Tooltip", () => {
     it("closes on resize and on orientationchange", () => {
       renderOverlay();
       const trigger = screen.getByText("טריגר").parentElement;
-      fireEvent.mouseEnter(trigger);
+      fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
       fireEvent(globalThis, new Event("resize"));
       expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 
-      fireEvent.mouseEnter(trigger);
+      fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
       expect(screen.getByRole("tooltip")).toBeInTheDocument();
       fireEvent(globalThis, new Event("orientationchange"));
       expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -203,7 +242,7 @@ describe("ui/Tooltip", () => {
       const spy = vi.spyOn(window, "removeEventListener");
       renderOverlay();
       const trigger = screen.getByText("טריגר").parentElement;
-      fireEvent.mouseEnter(trigger);
+      fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
       setScroll(300);
       fireEvent.scroll(globalThis);
       expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -213,7 +252,7 @@ describe("ui/Tooltip", () => {
       expect(removed).toContain("orientationchange");
       spy.mockRestore();
       // Re-open still works — cleanup did not tear down the show path.
-      fireEvent.mouseEnter(trigger);
+      fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
       expect(screen.getByRole("tooltip")).toBeInTheDocument();
     });
 
@@ -223,7 +262,7 @@ describe("ui/Tooltip", () => {
           <span>טריגר</span>
         </Tooltip>,
       );
-      fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+      fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
       fireEvent.scroll(globalThis);
       fireEvent(globalThis, new Event("resize"));
       const bubble = screen.getByRole("tooltip");
@@ -243,13 +282,13 @@ describe("ui/Tooltip — Escape", () => {
       </Tooltip>,
     );
     const trigger = screen.getByText("טריגר");
-    fireEvent.mouseEnter(trigger.parentElement);
+    fireEvent.pointerEnter(trigger.parentElement, { pointerType: "mouse" });
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 
-    fireEvent.mouseEnter(trigger.parentElement);
+    fireEvent.pointerEnter(trigger.parentElement, { pointerType: "mouse" });
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
   });
 
@@ -259,7 +298,7 @@ describe("ui/Tooltip — Escape", () => {
         <button type="button">טריגר</button>
       </Tooltip>,
     );
-    fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+    fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
     fireEvent.keyDown(window, { key: "a" });
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
   });
@@ -282,7 +321,7 @@ describe("ui/Tooltip — Escape inside a dialog", () => {
           </Tooltip>
         </div>,
       );
-      fireEvent.mouseEnter(screen.getByText("טריגר").parentElement);
+      fireEvent.pointerEnter(screen.getByText("טריגר").parentElement, { pointerType: "mouse" });
       expect(screen.getByRole("tooltip")).toBeInTheDocument();
 
       fireEvent.keyDown(window, { key: "Escape" });

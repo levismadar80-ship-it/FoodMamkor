@@ -44,7 +44,11 @@ from app.schemas.schemas import (
 from app.services import group_buy_capacity as capacity
 from app.services import prepay_refunds
 from app.services.group_buy_state import move
-from app.services.group_buy_goal_flap import notify_below_goal, participant_emails
+from app.services.group_buy_goal_flap import (
+    notify_below_goal,
+    participant_emails,
+    tell_units_changed,
+)
 from app.services.group_buy_notifications import (
     send_allergens_changed,
     send_pickup_changed,
@@ -188,6 +192,8 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
         capacity.offer_freed_place(db, gb, background_tasks)
         # MEH-4467: she may have paid for the larger quantity already.
         lowered = prepay_refunds.group_buy_lowered_mails(db, gb, commit, before)
+    if delta and not lowered:  # the refund note says the new quantity itself
+        tell_units_changed(db, gb, background_tasks)
     db.commit()
     prepay_refunds.queue_mails(background_tasks, lowered)
     return {"detail": "הכמות עודכנה", "quantity": data.quantity}

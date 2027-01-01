@@ -906,6 +906,8 @@ def seed_demo_business(db, refresh: bool = False) -> Producer | None:
         # a non-empty list when delivery_nationwide is true, which it is above —
         # so this producer is the only correct home for the surface.
         delivery_excluded_cities=["אילת", "קצרין"],
+        # MEH-1676: off unless the owner turns it on, so one demo page has it on.
+        coverage_cta_enabled=True,
         has_delivery=True,
         lat=None,
         lng=None,

@@ -118,7 +118,7 @@ the marker's registered purpose (`conftest.py:171-175`) is "asserts on
 measured wall-clock timing", which they no longer do. Keeping it put five
 bcrypt-heavy login tests into the same serial pass as
 `test_api.py`'s `TestLoginTimingEqualization`, which measures bcrypt
-timing PARITY against a 20 ms threshold and is already
+timing PARITY against a 20 ms threshold and was then
 `flaky(reruns=2)` for the "quieter machine" reason. That pass went red in
 CI on this branch (`p95 spread 98.9ms`) and needed a rerun locally;
 removing the marker removes the interference. The tests are safe in the

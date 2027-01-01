@@ -45,6 +45,7 @@ def owner(db):
 def charged(db, monkeypatch, clock, owner):
     """Notices are open and this business is past its notice."""
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
     db.add(BusinessBilling(producer_id=owner.producer_id, state="active"))
     db.commit()
 
@@ -92,12 +93,14 @@ def test_nothing_is_asked_while_the_switch_is_off(client, db, owner):
 
 def test_nothing_is_asked_of_a_business_with_no_notice(client, db, owner, monkeypatch):
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
     assert account(client, owner)["receipts_open"] is False
     assert save(client, owner).status_code == 409
 
 
 def test_a_business_under_notice_can_fill_them_in(client, db, owner, monkeypatch):
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
     today = datetime.now(timezone.utc)
     db.add(
         BillingNotice(

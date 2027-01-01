@@ -83,12 +83,77 @@ def test_no_matching_business_sends_nothing(client, db, outbox):
     assert outbox == []
 
 
-def test_a_page_with_no_owner_sends_nothing(client, db, outbox):
-    biz = make_producer(db, name="טיוטה", status="draft")
+def _unowned(db, monkeypatch, *, status="draft", admin="admin@example.com"):
+    """A page we prepared that nobody has an account for (MEH-4590)."""
+    biz = make_producer(db, name="מאפיית הדגמה", status=status)
     biz.phone = PHONE
     db.commit()
+    monkeypatch.setattr(settings, "admin_email", admin)
+    return biz
+
+
+def test_a_page_with_no_owner_tells_the_admin(client, db, outbox, monkeypatch):
+    biz = _unowned(db, monkeypatch)
+    r = client.post(
+        URL, json={"phone": PHONE, "name": "תמר כהן", "email": "tamar@example.com"}
+    )
+    assert r.json() == {"sent": True}  # nothing about the page leaves the server
+    (to, subject, body, _tc) = outbox[0]
+    assert len(outbox) == 1 and to == "admin@example.com"
+    assert "מאפיית הדגמה" in subject
+    assert "תמר כהן" in body and "tamar@example.com" in body and "לא מוכיח" in body
+    assert f"/admin/producers/{biz.id}/edit?tab=owner" in body
+    assert "נמצא \"הקישור לשיוך החשבון\"" in body
+    assert "/claim/" not in body  # no link that hands the page over
+
+
+@pytest.mark.parametrize(
+    ("status", "can_hand_over"),
+    [("approved", True), ("inactive", True), ("pending", False), ("rejected", False)],
+)
+def test_the_admin_is_told_what_the_edit_page_can_do(
+    client, db, outbox, monkeypatch, status, can_hand_over
+):
+    """AccountLinkPanel shows no link for a pending or rejected page."""
+    _unowned(db, monkeypatch, status=status)
+    assert _ask(client) is True
+    assert ("ממתינה לאישור או נדחתה" in outbox[0][2]) is not can_hand_over
+
+
+def test_the_admin_email_has_no_reply_address(client, db, monkeypatch):
+    _unowned(db, monkeypatch)
+    calls = []
+    monkeypatch.setattr(
+        access_request, "send_email_result", lambda *a, **k: calls.append(k) or "sent"
+    )
+    assert _ask(client) is True
+    assert calls[0]["reply_to"] is None
+    assert calls[0]["kind"] == "admin_shop_request"
+
+
+def test_no_admin_address_says_not_sent(client, db, outbox, monkeypatch, caplog):
+    _unowned(db, monkeypatch, admin="")
     assert _ask(client) is False
     assert outbox == []
+    assert "ADMIN_EMAIL is not set" in caplog.text
+
+
+def test_a_page_with_no_owner_has_the_same_limits(client, db, outbox, monkeypatch):
+    _unowned(db, monkeypatch)
+    cap = access_request.PER_BUSINESS_PER_DAY
+    assert [_direct(db, "p0@example.com") for _ in range(2)] == [True, True]
+    assert len(outbox) == 1  # the same person, once a week
+    answers = [_direct(db, f"p{i}@example.com") for i in range(1, cap + 1)]
+    assert answers[-1] is False
+    assert len(outbox) == cap
+
+
+def test_a_failed_admin_email_is_not_counted(client, db, monkeypatch):
+    biz = _unowned(db, monkeypatch)
+    monkeypatch.setattr(access_request, "send_email_result", lambda *a, **k: "failed")
+    assert _ask(client) is False
+    db.expire_all()
+    assert db.get(AdminSetting, f"{access_request.KEY_PREFIX}{biz.id}") is None
 
 
 def test_the_same_person_is_sent_once_a_week(client, db, outbox):
@@ -276,3 +341,99 @@ def test_a_bad_body_is_refused(client, db, outbox, body):
     _owned(db)
     assert client.post(URL, json=body).status_code == 422
     assert outbox == []
+
+
+# --- «העסק שלכם? לניהול החנות» on the business page itself (MEH-4590) --------
+
+
+def _live(db, monkeypatch, *, contact=True):
+    biz = _unowned(db, monkeypatch, status="approved")
+    biz.slug = "demo-bakery"
+    biz.phone = PHONE if contact else None
+    biz.contact_email = None
+    db.commit()
+    return biz
+
+
+def _ask_from_page(client, biz, email="tamar@example.com", headers=None):
+    return client.post(
+        f"/producers/{biz.id}/ownership-request",
+        json={"name": "תמר כהן", "email": email},
+        headers=headers or {},
+    )
+
+
+def _offers_link(client, biz, headers=None):
+    r = client.get(f"/producers/{biz.id}", headers=headers or {})
+    assert r.status_code == 200, r.text
+    return r.json()["can_request_ownership"]
+
+
+def test_page_request_tells_the_admin_whom_to_contact(client, db, outbox, monkeypatch):
+    biz = _live(db, monkeypatch)
+    biz.contact_email = "saved@example.com"
+    db.commit()
+    assert _offers_link(client, biz) is True
+    r = _ask_from_page(client, biz)
+    assert r.json() == {"sent": True, "next": None}  # never the saved phone or email
+    [(to, _subject, body, _tc)] = outbox
+    assert to == "admin@example.com"
+    assert body.startswith("בחנות של מאפיית הדגמה ביקשו לנהל אותה.")
+    assert f"ששמורים אצלנו לעסק: {PHONE}, saved@example.com" in body
+    assert "tamar@example.com" in body and "לא מוכיח" in body
+    assert f"/admin/producers/{biz.id}/edit?tab=owner" in body
+    assert "/claim/" not in body
+
+
+def test_an_owned_page_offers_nothing_and_mails_no_one(client, db, outbox, monkeypatch):
+    """A page cached before its owner came must not write to her."""
+    biz = _live(db, monkeypatch)
+    owner = make_user(db, email="owner@example.com", role="producer")
+    owner.producer_id = biz.id
+    db.commit()
+    assert _offers_link(client, biz) is False
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
+    assert outbox == []
+
+
+def test_no_saved_contact_offers_nothing(client, db, outbox, monkeypatch):
+    """The window promises to write to the saved phone or email."""
+    biz = _live(db, monkeypatch, contact=False)
+    assert _offers_link(client, biz) is False
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
+    assert outbox == []
+
+
+@pytest.mark.parametrize(
+    "change", [{"status": "draft"}, {"kind": "organizer"}, {"is_test": True}]
+)
+def test_a_page_that_is_not_public_is_refused(client, db, outbox, monkeypatch, change):
+    biz = _live(db, monkeypatch)
+    for field, value in change.items():
+        setattr(biz, field, value)
+    db.commit()
+    admin = make_user(db, email="boss@example.com", role="admin")
+    # The trial of the automatic way runs on a test shop, for an admin.
+    assert _offers_link(client, biz, auth_header(admin)) is (
+        change == {"is_test": True}
+    )
+    assert _ask_from_page(client, biz).status_code == 404
+    assert outbox == []
+
+
+def test_the_page_and_the_sign_up_share_one_daily_cap(client, db, outbox, monkeypatch):
+    biz = _live(db, monkeypatch)
+    match = signup_match(db, PHONE, None)
+    for i in range(access_request.PER_BUSINESS_PER_DAY):
+        access_request.request_access(db, match, name="פלונית", email=f"a{i}@x.co")
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
+    assert len(outbox) == access_request.PER_BUSINESS_PER_DAY
+
+
+def test_with_no_saved_contact_the_admin_is_told_not_to_hand_over():
+    match = access_request.IdentityMatch(
+        producer_id="x", name="עסק", status="draft", owner_email=None, reasons=[]
+    )
+    _s, body = access_request.build_unowned_request_email(match, "דנה", "d@x.co", [])
+    assert "לא מעבירים את החנות" in body
+    assert "הקישור לשיוך החשבון" not in body

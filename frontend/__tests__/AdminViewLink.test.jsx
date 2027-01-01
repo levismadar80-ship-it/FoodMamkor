@@ -16,7 +16,7 @@ import { ProducerActions } from "@/app/[locale]/admin/producers/AdminProducersTa
 const show = (producer) =>
   render(
     <NextIntlClientProvider locale="he" messages={he}>
-      <AdminViewLink producer={{ id: "p1", slug: "meshek", ...producer }} />
+      <AdminViewLink producer={{ id: "p1", slug: "meshek", name: "משק", ...producer }} />
     </NextIntlClientProvider>,
   );
 
@@ -29,7 +29,7 @@ describe("admin view link", () => {
   it("opens a hidden test business by its id: its public address is a 404", async () => {
     show({ id: "11111111-2222-4333-8444-555555555555", status: "approved" });
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: he.admin.common.view })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: new RegExp(`^${he.admin.common.view}: `) })).toHaveAttribute(
         "href", "/producer/11111111-2222-4333-8444-555555555555?preview=1",
       ),
     );
@@ -38,7 +38,7 @@ describe("admin view link", () => {
   it("links an approved business to its public page", async () => {
     show({ status: "approved" });
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: he.admin.common.view })).toHaveAttribute("href", "/meshek"),
+      expect(screen.getByRole("link", { name: new RegExp(`^${he.admin.common.view}: `) })).toHaveAttribute("href", "/meshek"),
     );
   });
 
@@ -49,11 +49,11 @@ describe("admin view link", () => {
     const intl = await import("next-intl");
     render(
       <intl.NextIntlClientProvider locale="he" messages={he}>
-        <Fresh producer={{ id: "p1", slug: "meshek", status: "approved" }} />
+        <Fresh producer={{ id: "p1", slug: "meshek", name: "משק", status: "approved" }} />
       </intl.NextIntlClientProvider>,
     );
     await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
-    expect(screen.getByRole("link", { name: he.admin.common.view })).toHaveAttribute("href", "/producer/p1?preview=1");
+    expect(screen.getByRole("link", { name: new RegExp(`^${he.admin.common.view}: `) })).toHaveAttribute("href", "/producer/p1?preview=1");
   });
 
   it.each(["pending", "rejected", "changes_requested"])("offers nothing for a %s business", (status) => {
@@ -66,7 +66,7 @@ describe("admin view link", () => {
     const open = vi.spyOn(globalThis, "open").mockReturnValue(tab);
     apiMock.post.mockResolvedValue({ data: { url: "https://mehamakor.co.il/v/abc123def456", expires_at: "2026-12-31T00:00:00Z" } });
     show({ status: "draft", has_owner: false });
-    fireEvent.click(screen.getByRole("button", { name: he.admin.common.view }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${he.admin.common.view}: `) }));
     expect(open).toHaveBeenCalledWith("", "_blank");
     await waitFor(() => expect(tab.location.href).toContain("/v/abc123def456"));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/preview-link");
@@ -78,7 +78,7 @@ describe("admin view link", () => {
     const open = vi.spyOn(globalThis, "open").mockReturnValue(tab);
     apiMock.post.mockResolvedValue({ data: { url: "https://mehamakor.co.il/v/abc123def456", expires_at: "2026-12-31T00:00:00Z" } });
     show({ status: "draft", has_owner: false });
-    const button = screen.getByRole("button", { name: he.admin.common.view });
+    const button = screen.getByRole("button", { name: new RegExp(`^${he.admin.common.view}: `) });
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() => expect(tab.location.href).toContain("/v/abc123def456"));
@@ -93,6 +93,6 @@ describe("admin view link", () => {
         <ProducerActions producer={{ id: "p1", slug: "meshek", name: "משק", status: "pending" }} />
       </NextIntlClientProvider>,
     );
-    expect(screen.queryByRole("link", { name: he.admin.common.view })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: new RegExp(`^${he.admin.common.view}: `) })).not.toBeInTheDocument();
   });
 });

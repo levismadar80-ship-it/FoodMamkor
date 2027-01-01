@@ -129,6 +129,20 @@ class TestASmallerCap:
         assert (kept.max_participants, kept.participants_count) == (8, 3)
         assert _edit(client, host, ex, max_participants=5).status_code == 200
 
+    def test_a_first_cap_beside_a_minimum_does_not_trim_her_number(self, client, db):
+        """With a minimum and no cap her list shows the number too."""
+        host, ex = _workshop(
+            db,
+            max_participants=None,
+            min_participants=4,
+            sessions=None,
+            participants_count=12,
+        )
+        r = _edit(client, host, ex, max_participants=8)
+        assert r.status_code == 422, r.text
+        assert r.json()["detail"].startswith("כבר נרשמו 12,")
+        assert _edit(client, host, ex, max_participants=12).status_code == 200
+
     def test_with_dates_the_fullest_date_decides(self, client, db):
         host, ex = _workshop(
             db, max_participants=8, sessions=[_s(D1, count=3), _s(D2, count=1)]

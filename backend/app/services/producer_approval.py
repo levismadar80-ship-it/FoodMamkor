@@ -11,7 +11,7 @@ Split out of routers/admin.py (MEH-3267); the code is moved verbatim.
 import logging
 import re
 from collections.abc import Callable
-from typing import NamedTuple
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -361,6 +361,45 @@ def commit_still_saying_how(db: Session, producer: Producer, before: bool) -> No
     db.refresh(producer)
 
 
+def approval_refusal(
+    db: Session, producer: Producer, overrides: ApprovalOverrides
+) -> str | dict[str, Any] | None:
+    """Why this page cannot go live yet, as the refusal's `detail`; None
+    when nothing stops it. Asked by the approval itself (`_assert_approvable`)
+    and by the approval list, which says it before she presses (MEH-2359)."""
+    # MEH-799: approval gate — a business never goes public without at least
+    # one photo. Validation only (no schema change); registration/publish
+    # flows untouched — the gate lives at the moment of approval.
+    if not producer.images:
+        return "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות."
+    # MEH-4467 (Sapir 26/12/2026): no page goes live without saying how customers
+    # get the goods. No override on purpose: the answer is one field away, and
+    # «בתיאום מראש» is one of the answers. A page that is already live is never
+    # taken down by this; it is asked here only on its way (back) to the site.
+    if not says_how_received(db, producer):
+        return NO_RECEIVING
+
+    # MEH-2121: the WhatsApp number is the channel every customer contact runs
+    # through, so approving an unverified one publishes a page whose only CTA
+    # may go nowhere. submission_gate makes the same argument for the owner's
+    # submit gate; this is the approve-time mirror, for the older/bypassing
+    # routes that reach approval without having passed it.
+    #
+    # 422, matching the photo and licence gates directly above — this is an
+    # approve-time CONTENT gate, and this file's split is 422 for those, 409 for
+    # status transitions (the draft blocks in the two handlers, MEH-769's
+    # toggle guard, request_producer_changes').
+    #
+    # RULED by Sapir 18/08, and recorded because the ticket said otherwise: the
+    # MEH-2121 AC specified 409 here. That was a spec error, caught
+    # independently by this PR's Phase 0 and by the CI reviewer, and corrected
+    # before merge rather than after a client had branched on it. The card's
+    # description now matches. Do not "restore" 409.
+    if not producer.phone_verified and not overrides.unverified_phone:
+        return "לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת."
+    return None
+
+
 def _assert_approvable(
     db: Session, producer: Producer, overrides: ApprovalOverrides, admin_id: UUID
 ) -> None:
@@ -405,14 +444,9 @@ def _assert_approvable(
     # the retry path re-queries the row — so no pending change is discarded.
     db.refresh(producer)
 
-    # MEH-799: approval gate — a business never goes public without at least
-    # one photo. Validation only (no schema change); registration/publish
-    # flows untouched — the gate lives at the moment of approval.
-    if not producer.images:
-        raise HTTPException(
-            status_code=422,
-            detail="לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות.",
-        )
+    refusal = approval_refusal(db, producer, overrides)
+    if refusal:
+        raise HTTPException(status_code=422, detail=refusal)
     # MEH-3026 (Sapir 21/11): a missing licence no longer blocks approval. The
     # business goes live without the «מאומת» badge, which only the document
     # check (`verified_at`, trust_tier.py) grants. It replaces the MEH-971
@@ -428,34 +462,6 @@ def _assert_approvable(
             admin_id,
         )
 
-    # MEH-4467 (Sapir 26/12/2026): no page goes live without saying how customers
-    # get the goods. No override on purpose: the answer is one field away, and
-    # «בתיאום מראש» is one of the answers. A page that is already live is never
-    # taken down by this; it is asked here only on its way (back) to the site.
-    if not says_how_received(db, producer):
-        raise HTTPException(status_code=422, detail=NO_RECEIVING)
-
-    # MEH-2121: the WhatsApp number is the channel every customer contact runs
-    # through, so approving an unverified one publishes a page whose only CTA
-    # may go nowhere. submission_gate makes the same argument for the owner's
-    # submit gate; this is the approve-time mirror, for the older/bypassing
-    # routes that reach approval without having passed it.
-    #
-    # 422, matching the photo and licence gates directly above — this is an
-    # approve-time CONTENT gate, and this file's split is 422 for those, 409 for
-    # status transitions (the draft blocks in the two handlers, MEH-769's
-    # toggle guard, request_producer_changes').
-    #
-    # RULED by Sapir 18/08, and recorded because the ticket said otherwise: the
-    # MEH-2121 AC specified 409 here. That was a spec error, caught
-    # independently by this PR's Phase 0 and by the CI reviewer, and corrected
-    # before merge rather than after a client had branched on it. The card's
-    # description now matches. Do not "restore" 409.
-    if not producer.phone_verified and not overrides.unverified_phone:
-        raise HTTPException(
-            status_code=422,
-            detail="לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת.",
-        )
     if not producer.phone_verified and overrides.unverified_phone:
         # Same audit shape as the license override directly above — a log line,
         # deliberately, because that is the mechanism this repo already uses.

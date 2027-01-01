@@ -2,6 +2,7 @@ from typing import Any
 import asyncio
 import logging
 import secrets
+from functools import partial
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
@@ -59,8 +60,9 @@ from app.services.account_guards import (  # MEH-3248
     verify_deletion_credentials,
 )
 from app.services.user_deletion import delete_user_and_data  # MEH-2585
+from app.services.admin_digest import defer_reason_for_leaving  # MEH-4467
 from app.services import resend_verify_cap  # MEH-2906
-from app.services import one_time_secret  # stored tokens are hashes
+from app.services import address_move, email_change, one_time_secret  # MEH-4467
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
 from app.services import owner_passkey as owner_passkey_service
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
@@ -78,6 +80,7 @@ from app.services.business_push import end_push_elsewhere  # MEH-4650
 from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
+    reset_link_proves_address,
     verify_email_session,
 )
 from app.services.oauth_verifiers import (
@@ -522,7 +525,7 @@ def google_auth(
     if not settings.google_client_id:
         raise HTTPException(
             status_code=503,
-            detail="התחברות עם Google לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+            detail="כניסה עם Google לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
         )
     user_info = _verify_google_token(data.id_token)
     if not user_info:
@@ -699,6 +702,7 @@ def me_out(db: Session, user: User) -> UserOut:
     the same object: the client replaces its user with it, so a field filled
     only here vanished after every save (Refs MEH-4467)."""
     out = UserOut.model_validate(user)
+    out.pending_email = email_change.waiting_address(user)
     # MEH-3248: /settings explains instead of offering a delete button.
     out.is_super_admin = is_super_admin(user)
     out.can_manage_admins = can_manage_admins(user)  # Refs MEH-4467
@@ -765,7 +769,7 @@ def apple_auth(
     if not settings.apple_client_id:
         raise HTTPException(
             status_code=503,
-            detail="התחברות עם Apple לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+            detail="כניסה עם Apple לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
         )
     user_info = _verify_apple_token(data.id_token)
     if not user_info:
@@ -932,6 +936,9 @@ async def reset_password(
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
     user_id = user.id  # read before the commit expires the row (MEH-4715)
+    await run_db_worker_for_session(
+        db, reset_link_proves_address, db, user, one_time_secret.token_hash(data.token)
+    )
     await _commit_and_refresh(db, user)
     logger.info("[RESET] password_updated user_id=%s", user_id)
     # MEH-3591: the account's address hears about it, after the commit.
@@ -1002,10 +1009,11 @@ def verify_email(
     request: Request,
     response: Response,
     data: VerifyEmailRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Confirm the address with the token of the e-mailed link."""
-    return _use_verify_token(request, response, data.token, db)
+    return _use_verify_token(request, response, background_tasks, data.token, db)
 
 
 # LEGACY(2027-02-28, MEH-4467): the site called this before the POST above.
@@ -1015,14 +1023,22 @@ def verify_email(
 )
 @limiter.limit("10/minute")
 def verify_email_by_get(
-    request: Request, response: Response, token: str, db: Session = Depends(get_db)
+    request: Request,
+    response: Response,
+    token: str,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """The POST above, for a page loaded before it existed."""
-    return _use_verify_token(request, response, token, db)
+    return _use_verify_token(request, response, background_tasks, token, db)
 
 
 def _use_verify_token(
-    request: Request, response: Response, token: str, db: Session
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+    token: str,
+    db: Session,
 ) -> dict[str, Any]:
     """Consume the one-time token (MEH-320: 404 unknown / 410 expired).
     MEH-3087: after the token is consumed, verify_email_session may sign in."""
@@ -1033,6 +1049,10 @@ def _use_verify_token(
         .with_for_update()
         .first()
     )
+    if not user and (moving := email_change.user_by_link(db, token)):
+        response.headers["Cache-Control"] = "no-store"
+        go_on = partial(issue_session, response, moving)
+        return address_move.finish_move(request, background_tasks, moving, db, go_on)
     if not user:
         logger.warning("[VERIFY-EMAIL] token_not_found token_prefix=%s", token[:8])
         raise HTTPException(status_code=404, detail="קישור האימות לא תקין")
@@ -1044,7 +1064,7 @@ def _use_verify_token(
             user.email_verify_expires,
             now,
         )
-        raise HTTPException(status_code=410, detail="קישור האימות פג תוקף")
+        raise HTTPException(status_code=410, detail=email_change.DEAD_LINK_DETAIL)
     user.email_verified = True  # type: ignore[assignment]
     user.email_verify_token = None  # type: ignore[assignment]
     user.email_verify_expires = None  # type: ignore[assignment]
@@ -1068,21 +1088,19 @@ def resend_verify(
     locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Re-send verification email. 3/hour per IP, plus 3/hour and 10/day
-    per account (MEH-2906, services/resend_verify_cap.py)."""
+    per account (MEH-2906). A waiting new address gets the link (MEH-4467)."""
     if user.email_verified:
         return {"detail": "המייל כבר מאומת"}
     resend_verify_cap.enforce_per_account_cap(str(user.id))  # MEH-2906
-    token = secrets.token_urlsafe(32)
-    expires = utc_now() + timedelta(hours=24)
-    user.email_verify_token = one_time_secret.token_hash(token)  # type: ignore[assignment]
-    user.email_verify_expires = expires  # type: ignore[assignment]
+    token, moving = email_change.new_link(user)
     db.commit()
     _send_verify_email(
-        user.email,  # type: ignore[arg-type]
+        user.pending_email if moving else user.email,  # type: ignore[arg-type]
         user.name,  # type: ignore[arg-type]
         token,
         test_cause=bool(user.is_test),
         locale=page_language(locale),
+        moving=moving,
     )  # MEH-2952
     return {"detail": "מייל אימות נשלח"}
 
@@ -1134,6 +1152,8 @@ def delete_account(
     # confirmation is dropped and logged like every other send it causes.
     user_is_test = bool(user.is_test)
     delete_user_and_data(db, user, background_tasks, context="auth.delete_account")
+    if not user_is_test:
+        defer_reason_for_leaving(body.reason)
 
     # Send confirmation email
     _send_deletion_email(

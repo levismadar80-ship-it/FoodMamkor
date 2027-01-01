@@ -43,7 +43,7 @@ export const DASHBOARD_PLACES = Object.freeze({
   locations: { href: "/producer/dashboard/edit#locations", labelKey: "settings.locations.section_heading", image: `${SHOTS}/edit-locations-list.webp`, width: 748, height: 966 },
   order_windows: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.title", image: `${SHOTS}/order-windows-week.webp`, width: 748, height: 1448 },
   order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points-hours.webp`, width: 748, height: 754 },
-  order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-shop.webp`, width: 748, height: 1108 },
+  order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-shop.webp`, width: 748, height: 972 },
   orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep-day.webp`, width: 748, height: 772 },
   // MEH-4423: the getting-paid guide. Shot with «מראש» picked (not saved) so the pay-ahead link field shows.
   payment_info: { href: "/producer/dashboard/edit#payment-info", labelKey: "dashboard.producer.payment_info.heading", image: `${SHOTS}/edit-payment-ways.webp`, width: 748, height: 1690 },

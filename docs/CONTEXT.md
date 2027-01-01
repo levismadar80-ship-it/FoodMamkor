@@ -1,7 +1,7 @@
 # Mehamakor — Project Context
 
 **Single source of truth for AI assistants and human contributors.**
-**Last reviewed:** 2026-12-22 (MEH-4777 — §1–2 brought in line with ADR-047) · previously 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
+**Last reviewed:** 2026-12-31 (MEH-4467 — §1–2 checked against ADR-048…050: the owner's word «חנות אונליין» added to §2 from ADR-049; ADR-048 touches only sign-in and ADR-050 was already in §5) · previously 2026-12-22 (MEH-4777 — §1–2 brought in line with ADR-047) · previously 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
 
 > Tool-specific files (`CLAUDE.md`, the Claude project instructions in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), IDE-specific configs) are thin pointers to this file. When they disagree with this file, this file wins (see Truth Hierarchy below).
 
@@ -37,6 +37,7 @@ These rules pass through every product decision. If a design choice violates one
 - **Two-tier licensing (ADR-022).** מאומת (license verified, gold badge, free forever) / מוצהר (binding declaration, legally exempt categories only — never negatively labeled). The license decides the badge, not entry: a business in a license-required category joins, is approved and stays listed without a license number, with the plain approve (ADR-022 amendments 22/10 and 21/11, MEH-3026); it shows without the מאומת badge. The same holds for a business that cooks to order: without a license it is approved without the מאומת badge (Sapir 17/11, confirmed 24/11, MEH-3743).
 - **No "שכנות מבשלות מהבית" / "מהמטבח של השכן"** in marketing copy. Ever. («אוכל ביתי» is allowed since 27/11/2026, Sapir, MEH-3951.)
 - **No "יצרן" / "יצרנית"** in UI — always "בית עסק" / "בעלת עסק".
+- **What we build for a business is «חנות אונליין» / «החנות שלכם» wherever its owner reads about it;** customers, the terms and a workshop host or organizer read «עמוד» (ADR-049, held by `owner-word-guard.sh`).
 - **Reader address is gender-neutral on every surface (ADR-037).**
 
 ## 3 · Truth Hierarchy

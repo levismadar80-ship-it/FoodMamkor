@@ -134,7 +134,7 @@ function renderRow(producer, { isBusy } = {}) {
 }
 
 const openMenu = () =>
-  fireEvent.click(screen.getByRole("button", { name: MENU_ARIA_KEY }));
+  fireEvent.click(screen.getByRole("button", { name: `${MENU_ARIA_KEY}: חוה` }));
 
 describe("ProducerActions — overflow menu (MEH-1027 Chunk A)", () => {
   // MEH-2509: an EXACT list — status, story, delete, in that order. A
@@ -236,8 +236,8 @@ describe("ProducerActions — overflow menu (MEH-1027 Chunk A)", () => {
     renderRow({ id: "p1", status: "pending", name: "חוה" });
     expect(screen.getByText(APPROVE_KEY)).toBeInTheDocument();
     expect(screen.getByText(REQUEST_CHANGES_KEY)).toBeInTheDocument();
-    expect(screen.getByText("admin.common.edit")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: MENU_ARIA_KEY })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "admin.common.edit: חוה" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `${MENU_ARIA_KEY}: חוה` })).toBeInTheDocument();
   });
 });
 

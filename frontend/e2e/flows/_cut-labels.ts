@@ -26,6 +26,22 @@ export const CUT_ON_PURPOSE: { selector: string; why: string }[] = [
     selector: '[data-testid="map-card"] h3',
     why: "MapProducerCard.jsx: three rows of fixed height, the business name on one; whole on its page",
   },
+  {
+    selector: '[data-testid="group-buy-card"] h2, [data-testid="rescue-row-name"]',
+    why: "ui/OfferRow.jsx: a name in a list of offers takes 2 lines at most, as on a business card; whole on its page",
+  },
+  {
+    selector: '[data-testid="recipe-card"] h3',
+    why: "public/RecipeCard.jsx: a recipe's name takes 2 lines at most, as on a business card; whole on its page",
+  },
+  {
+    selector: '[data-testid="my-orders-row"]',
+    why: "MyOrdersRow.jsx: the name takes one line so the date and the status are never pushed away; whole on the order's page",
+  },
+  {
+    selector: ".mehamakor-pin-label",
+    why: "globals.css: a label beside a map pin is 9.5rem at most, or it would cover other pins; whole on the card a tap opens",
+  },
 ];
 
 export function cutLabels(allowed: string[]): { measured: number; cut: string[] } {

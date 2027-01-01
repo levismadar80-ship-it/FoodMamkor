@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { productDietKeys } from "@/lib/product-diet-keys"; // MEH-4467: lives in lib so the rows do not pull the sheet
+import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 import ProductFacts from "@/components/public/ProductFacts";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import Link from "@/components/ui/Link";
@@ -25,6 +26,7 @@ import { usePreviewMode } from "@/lib/preview-mode";
 
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
+import NameUnitPrice from "@/components/public/NameUnitPrice";
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
@@ -103,6 +105,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { currentOpener, returnFocus } from "@/lib/opener";
 import { languageOf } from "@/i18n/languages";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
@@ -282,7 +285,7 @@ export default function ProductSheet({
   useEffect(() => {
     // Focus moves to the close button on open and RETURNS to whatever opened
     // the sheet on close (the grid row / signature card button).
-    const prevActive = document.activeElement;
+    const opener = currentOpener();
     closeRef.current?.focus();
     const releaseScroll = acquireScrollLock(document.body);
 
@@ -294,7 +297,7 @@ export default function ProductSheet({
     return () => {
       window.removeEventListener("keydown", onKey);
       releaseScroll();
-      if (prevActive instanceof HTMLElement) prevActive.focus();
+      returnFocus(opener);
     };
   }, [onClose]);
 
@@ -307,7 +310,7 @@ export default function ProductSheet({
   }, [product?.id]);
 
   // MEH-2045: arrow-key paging lives in its OWN listener rather than being
-  // folded into the modal effect above. That effect captures `prevActive` and
+  // folded into the modal effect above. That effect captures the opener and
   // moves focus every time it re-runs, so making it depend on `index` would
   // yank focus off the chevron the moment the user pages. This one only adds
   // and removes a listener, so re-running it per index change costs nothing.
@@ -687,18 +690,18 @@ export default function ProductSheet({
             </Heading>
             <ProductWeekdaysLine product={product} className="-mt-2 text-sm text-fg-muted" />
 
-            {/* Quiet text pills. Per-PRODUCT flags, so no "100%" language and no
+            {/* Plain words with a dot between, no frame: nothing here is pressed. Per-PRODUCT flags, so no "100%" language and no
                 whole-business claim — MEH-1508 owns the producer-level facility
                 story, and .claude/rules/labels.md keeps the two scopes apart. */}
             {dietKeys.length > 0 && (
               <ul
-                className="flex flex-wrap gap-1.5"
+                className="flex flex-wrap"
                 data-testid="product-sheet-diet"
               >
                 {dietKeys.map((key) => (
                   <li
                     key={key}
-                    className="rounded-full border border-border px-2.5 py-1 text-xs text-fg-muted"
+                    className="text-xs text-fg-muted before:content-['·'] before:mx-1.5 first:before:hidden"
                   >
                     {t(`producer.detail.sections.products.diet.${key}`)}
                   </li>
@@ -745,10 +748,12 @@ export default function ProductSheet({
             {/* MEH-2662 · MEH-3450: what the owner declared about the food. */}
             {/* key: a row opened on one product must not stay open on the next (paging keeps the sheet mounted). */}
             <ProductFacts key={product.id} product={product} />
+            <AlcoholWarning products={[product]} />
 
             {numericPrice && (
               <p className="font-medium text-text" data-testid="product-sheet-price">
                 <ProductPrice product={product} />
+                <NameUnitPrice product={product} />
               </p>
             )}
             {freeTextPrice && (

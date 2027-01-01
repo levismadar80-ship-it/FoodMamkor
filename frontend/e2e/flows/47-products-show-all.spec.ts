@@ -81,7 +81,8 @@ test.describe("MEH-3021 — long product list collapses", () => {
     await expect(toggle).toBeVisible({ timeout: 20_000 });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    const rows = page.getByTestId("product-row");
+    // The lead product is the first row of the list (Sapir 30/12/2026).
+    const rows = page.getByTestId("signature-product-trigger").or(page.getByTestId("product-row"));
     // DOM rows while closed: 8 (2 hidden on phone)
     await expect(rows, "closed list renders the desktop preview").toHaveCount(DESKTOP_ROWS);
     const isMobile = (page.viewportSize()?.width ?? 1280) < 768;
@@ -129,7 +130,7 @@ test.describe("MEH-3021 — long product list collapses", () => {
 
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByTestId("product-row")).toHaveCount(DESKTOP_ROWS);
+    await expect(rows).toHaveCount(DESKTOP_ROWS);
   });
 
   test("a deep link to a collapsed product opens the list and its sheet", async ({ page }) => {

@@ -2,6 +2,7 @@
 "use client";
 
 import { distinctFrom } from "@/lib/distinct-text";
+import CollectionNotice from "@/components/CollectionNotice";
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
@@ -17,8 +18,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, payLineKey } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
-import { detailToMessage, isUnverifiedEmailError, settleFailedLoad } from "@/lib/errors";
+import { detailToMessage, settleFailedLoad } from "@/lib/errors";
 import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -27,17 +27,18 @@ import { formatPrice } from "@/lib/utils";
 import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-form-constants.json";
 import api from "@/lib/api";
 import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses-business";
 import { SkeletonDetail } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import { buttonLook } from "@/components/ui/button-look";
 import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import InlineMessage from "@/components/ui/InlineMessage";
 import { isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
 import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
@@ -48,6 +49,10 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import WhereSection from "@/components/offer-detail/WhereSection";
 import HowSteps from "@/components/offer-detail/HowSteps";
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
+import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
+import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
+import BusinessRating from "@/components/ui/BusinessRating";
+import useMoreFromBusiness from "@/lib/use-more-from-business";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597 · MEH-3610
@@ -55,15 +60,18 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
+import GroupBuyJoinError, { joinErrorKind } from "@/components/group-buy/GroupBuyJoinError";
 import GroupBuyJoinAction from "@/components/group-buy/GroupBuyJoinAction"; // MEH-4821
 import GroupBuyLineTotal, { groupBuyLine } from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
-import Pressable from "@/components/ui/Pressable";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { pickupPointLine } from "@/lib/pickup-point-name";
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
+
+/** The business's groups that can still be joined. @param {string} businessId */
+const readOpenGroups = (businessId) => api.get("/group-buys", { params: { producer_id: businessId } }).then((r) => r.data);
 
 // MEH-975: schema bounds for GroupBuyCommitRequest.quantity
 // (backend/app/schemas/schemas.py:1602 — int, ge=1, le=100). Clamp the
@@ -91,7 +99,7 @@ const QTY_DRAFT_KEY = (gbId) => `group_buy_draft_qty_${gbId}`;
 function saveDraftQuantity(gbId, value) {
   try {
     sessionStorage.setItem(QTY_DRAFT_KEY(gbId), String(clampQuantity(value)));
-  } catch {}
+  } catch { /* full quota: the typed quantity is not kept if she leaves the page */ }
 }
 
 /** Read the kept quantity; null when none (or storage is blocked). Pure. */
@@ -100,15 +108,38 @@ function peekDraftQuantity(gbId) {
     // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
     const raw = sessionStorage.getItem(QTY_DRAFT_KEY(gbId));
     return raw === null ? null : clampQuantity(raw);
-  } catch {}
+  } catch { /* cannot read: no earlier quantity to restore */ }
   return null;
 }
 
-function clearDraftQuantity(gbId) {
+// MEH-4467: the note to the business takes the same trip as the quantity.
+const NOTE_MAX = SHARED.field_max.GroupBuyCommitRequest.note;
+const NOTE_DRAFT_KEY = (gbId) => `group_buy_draft_note_${gbId}`;
+
+function saveDraftNote(gbId, value) {
+  try {
+    sessionStorage.setItem(NOTE_DRAFT_KEY(gbId), value.slice(0, NOTE_MAX));
+  } catch { /* full quota: the typed note is not kept if she leaves the page */ }
+}
+
+/** @returns {string} */
+function peekDraftNote(gbId) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
+    return sessionStorage.getItem(NOTE_DRAFT_KEY(gbId)) ?? "";
+  } catch { /* cannot read: no earlier note to restore */ }
+  return "";
+}
+
+function clearDrafts(gbId) {
   try {
     sessionStorage.removeItem(QTY_DRAFT_KEY(gbId));
-  } catch {}
+    sessionStorage.removeItem(NOTE_DRAFT_KEY(gbId));
+  } catch { /* cannot remove: a stale draft may refill the field once */ }
 }
+
+/** @param {any} gb No pickup at all, so no pickup code either. */
+const broughtOnly = (gb) => Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
 
 /**
  * MEH-4847: where and when to collect, out of the component so it stays
@@ -136,7 +167,7 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
       : [];
   // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
   // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const deliveryOnly = broughtOnly(gb);
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
@@ -165,6 +196,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const cityLabel = useCityLabel();
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
+  const tCommon = useTranslations("common");
+  const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   // MEH-2827 PR 7: the price-tile labels the owner's form already uses, and
   // the site-wide «שתפו» + copied toast — no new copy.
   const tForm = useTranslations("group_buys.dashboard.form");
@@ -182,6 +215,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const [readAsVisitor, setReadAsVisitor] = useState(false);
   // A string while typing, clamped back to a number on blur.
   const [quantity, setQuantity] = useState(/** @type {number | string} */ (1));
+  const [note, setNote] = useState("");
   // MEH-3130: once signed in, the quantity typed as a guest comes back. Read
   // during render, once per (user, group) — the user only exists on the
   // client, so the server HTML never reads storage (MEH-4467: no setState in
@@ -193,9 +227,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     setDraftReadFor(draftKey);
     const kept = peekDraftQuantity(id);
     if (kept) setQuantity(kept);
+    const keptNote = peekDraftNote(id);
+    if (keptNote) setNote(keptNote);
   }
   useEffect(() => {
-    if (draftReadFor !== null) clearDraftQuantity(id);
+    if (draftReadFor !== null) clearDrafts(id);
   }, [draftReadFor, id]);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -213,7 +249,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
-  const [verifyFirst, setVerifyFirst] = useState(false); // MEH-4900: joining needs a verified email
+  const [errorKind, setErrorKind] = useState(/** @type {import("@/components/group-buy/GroupBuyJoinError").JoinErrorKind} */ (null));
   // MEH-2453: the business's public row, for the map's pin. Null until fetched
   // and valid; on any failure the map simply stays away. (The
   // «מאת {name}» link to its page is MEH-2472's and needs no fetch.)
@@ -272,13 +308,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     load();
     const interval = setInterval(load, 30000);
     return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one read and one 30 s poll per group buy; load is a new function each render
   }, [id]);
 
   // MEH-2453: once per business, not on the 30-second refresh above — a
   // business does not move while someone reads the page.
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
+  const moreGroups = useMoreFromBusiness(producerId, id, readOpenGroups);
   useEffect(() => {
     // The entry carries its business id and `producer` above reads it only
     // for this group's business: if this instance is reused for another
@@ -326,6 +363,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     if (!user) {
       // MEH-2982: the quantity survives the trip to /login and back.
       saveDraftQuantity(id, quantity);
+      saveDraftNote(id, note);
       setShowLoginModal(true);
       return;
     }
@@ -340,7 +378,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       // MEH-1651: no phone in the payload — the field is no longer collected.
       await api.post(`/group-buys/${id}/commit`, {
         quantity: clampQuantity(quantity),
+        ...(note.trim() ? { note: note.trim() } : {}),
       });
+      setNote("");
       clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
       setJustJoined(true);
       await load();
@@ -348,7 +388,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       // MEH-975: route through detailToMessage so a 422 `detail` ARRAY never
       // renders as a React child (React #31). Falls back to generic Hebrew copy.
       setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
-      setVerifyFirst(isUnverifiedEmailError(err));
+      setErrorKind(joinErrorKind(err));
       // MEH-3679: a join sent right after sign-in ran on the guest's copy of
       // the group (e.g. she had already joined); show the real state.
       load();
@@ -576,7 +616,15 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
-            {error && (verifyFirst ? <UnverifiedEmailNotice text={error} /> : <InlineMessage>{error}</InlineMessage>)}
+            {/* MEH-4467: the business reads the note beside the pickup code. A
+                delivery-only group has no code, so a note there had no reader. */}
+            {!broughtOnly(gb) && (
+              <>
+                <Textarea label={tCommon("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="group-buy-note" />
+                <CollectionNotice message={t("note_privacy")} linkLabel={tPrivacyLink("privacy_link")} testId="group-buy-note-notice" />
+              </>
+            )}
+            <GroupBuyJoinError text={error} kind={errorKind} />
             <GroupBuyJoinAction
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
               barLabel={t("submit_join")}
@@ -678,7 +726,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           </div>
         )}
         {fulfilled && (
-          <div className="mb-5 rounded-md bg-green-50 border border-primary/20 px-5 py-3 text-center text-primary text-sm font-medium">{t("fulfilled")}</div>
+          <InlineMessage tone="success" variant="box" className="mb-5 rounded-md px-4 py-3 text-center font-medium">{t("fulfilled")}</InlineMessage>
         )}
 
         <div className="grid gap-6 lg:gap-x-10 lg:grid-cols-[1fr_380px] lg:items-start">
@@ -732,6 +780,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
                 <div className="mt-4 max-w-md">
                   <OwnerRow href={gb.producer_id ? `/producer/${gb.producer_id}` : undefined} name={gb.producer_name} testId="group-buy-producer-link">
                     {t("by_producer", { name: gb.producer_name })}
+                    {/* Beside the name, as on the bag, the event and the workshop. */}
+                    <span className="flex text-sm text-fg-muted empty:hidden">
+                      <BusinessRating business={producer} testId="group-buy" />
+                    </span>
                   </OwnerRow>
                 </div>
               )}
@@ -795,6 +847,15 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5 md:py-3" />
             </div>
 
+            <MoreFromBusiness
+              title={t("more_from", { name: gb.producer_name })}
+              items={moreGroups}
+              renderRow={(other) => <GroupBuyListRow gb={other} headingLevel={3} />}
+              headingId="group-buy-more-heading"
+              testId="group-buy-more"
+              className="mt-8"
+            />
+
             {/* MEH-4182: last, small and grey. */}
             <ReportButton kind="group_buy" itemId={gb.id} className="mt-6 block" />
           </div>
@@ -818,7 +879,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           setJoinPending(true);
           setShowLoginModal(false);
         }}
-        onClose={() => setShowLoginModal(false)}
+        onClose={() => {
+          setShowLoginModal(false);
+          // MEH-4467: closed without signing in, so nothing waits for whoever signs in next in this tab.
+          clearDrafts(id);
+        }}
       />
 
       {confirmCancelOpen && (

@@ -4,7 +4,7 @@
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.

@@ -9,7 +9,7 @@ import api from "@/lib/api";
  * editable without a deploy.
  *
  * The property under test is the one a plausible implementation gets wrong and
- * that a reviewer caught here: «נשמר ✓» is a claim about the list ON SCREEN,
+ * that a reviewer caught here: «נשמר» is a claim about the list ON SCREEN,
  * not a receipt for a save that happened at some point in the past. Leaving it
  * up while the form is dirty shows an admin a confirmation for work that is
  * not saved — the same defect class as a DoD checkbox ticked for verification
@@ -25,7 +25,7 @@ const ITEMS = [
   { id: "22222222-2222-2222-2222-222222222222", label: "תמונות", hint: null, active: true },
 ];
 
-const SAVED = "נשמר ✓";
+const SAVED = "נשמר";
 const SAVE_BUTTON = "שמירת הרשימה";
 const TOO_SHORT = "תווית קצרה מדי. צריך לפחות 3 אותיות";
 
@@ -196,7 +196,7 @@ describe("ChecklistSettings", () => {
   it("offers a retry when the list fails to load", async () => {
     api.get.mockRejectedValueOnce(new Error("boom"));
     render(<ChecklistSettings />);
-    await screen.findByText("טעינת הרשימה נכשלה.");
+    await screen.findByText("לא הצלחנו לטעון את הרשימה.");
 
     api.get.mockResolvedValue({ data: ITEMS });
     fireEvent.click(screen.getByText("נסי שוב"));

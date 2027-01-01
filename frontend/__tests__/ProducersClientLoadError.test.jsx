@@ -131,6 +131,8 @@ describe("ProducersClient: a failed list request", () => {
     fireEvent.click(screen.getByTestId("producers-load-error-retry"));
     expect(screen.queryByTestId("producers-load-error")).toBeNull();
     expect(screen.getByTestId("skeleton")).toBeInTheDocument();
+    // The site footer waits while it shows (globals.css, MEH-3878), so the cards never push it.
+    expect(screen.getByTestId("skeleton").closest("[data-route-loader]")).not.toBeNull();
     expect(await screen.findAllByTestId("card")).toHaveLength(2);
   });
 

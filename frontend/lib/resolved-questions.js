@@ -53,6 +53,7 @@
  */
 import { normalizePhone } from "@/lib/utils";
 import { buildDeliveryAnswer, hasDeliverySection } from "@/lib/quick-answers";
+import { sellsOnlyWorkshops } from "@/lib/submission-gate";
 import { paymentAnswer } from "@/lib/payment-info";
 import { isWhatsAppPrimary } from "@/lib/contact-method";
 
@@ -182,7 +183,8 @@ export function resolveProducerQuestions(producer, labels) {
   // Q1 — answered from her delivery data, else a WhatsApp row, else absent.
   // MEH-3460 (20/11): not asked at all when the page has its «משלוח» section —
   // the FAQ section sits right under it and the section is the answer.
-  if (hasDeliverySection(producer) || answered(labels.deliveryQuestion)) {
+  // Nor when she sells workshops and no product: nothing to deliver or pick up.
+  if (sellsOnlyWorkshops(producer) || hasDeliverySection(producer) || answered(labels.deliveryQuestion)) {
     // no row: the page answers it with the section itself, or she did (MEH-3506)
   } else if (delivery) {
     items.push({

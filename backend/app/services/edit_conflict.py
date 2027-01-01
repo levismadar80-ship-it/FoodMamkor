@@ -75,6 +75,7 @@ PRODUCT_LINKED = (
     ("price_min", "price_max", "price_unit"),
     ("packaging_supervisor", "packaging_stamp_url"),
     ("allergens", "may_contain", "no_allergens", "gluten_detail", "nuts_detail"),
+    ("contains_alcohol", "alcohol_strong"),
 )
 # Each group is also checked as a whole by its input model: half from each
 # editor could be a record the model refuses.

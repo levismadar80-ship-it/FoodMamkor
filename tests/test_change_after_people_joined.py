@@ -97,6 +97,8 @@ WORKSHOP = VISIT | {
     "min_participants": (2, "shown on the page; nothing is called off by it"),
     "price_per_person": (90, TOLD),
     "requirements": ("כדאי להביא סינר", SAME_VISIT),
+    "included": ("כל חומרי הגלם", SAME_VISIT),
+    "allergens": (["gluten"], "on the page only; a group buy's email is not here yet"),
     "is_recurring": (True, REFUSED),  # her date must be on the list first
     "by_arrangement": (True, REFUSED),  # the same
     "recurring_schedule": ("בכל יום שלישי", "read only on a weekly workshop"),
@@ -216,6 +218,9 @@ def _signed_up(make, path, on=None, **kw):
         producer, owner = _business(db)
         producer.phone = "0501234567"
         item = make(db, producer if path == "events" else owner, **kw)
+        # From the same reading of the clock as the tables above: the file can be
+        # imported before midnight in Israel and run after it.
+        item.event_date = D1
         reg = _signup(db, item, HER)
         reg.party_size = 2
         if on:

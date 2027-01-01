@@ -60,7 +60,7 @@ test.describe("A1 — admin", () => {
     try {
       const page = await context.newPage();
       await page.goto("/admin");
-      await expect(page.getByTestId("admin-home-queues")).toBeVisible();
+      await expect(page.getByTestId("admin-home-pending")).toBeVisible();
       await page.goto("/admin/reviews");
       await expect(page.getByTestId("review-ai-flag-filter")).toBeVisible();
       await page.goto("/admin/recipes");

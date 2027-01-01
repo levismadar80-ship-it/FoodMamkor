@@ -43,6 +43,7 @@ CART_SUBJECT = ADVERTISING_PREFIX + "ההזמנה שהתחלתם אצל {busines
 CART_TITLE = "ההזמנה שהתחלתם אצל {business} עוד מחכה"
 CART_LEAD = "בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
 CART_MORE = "{items} ועוד {count}"
+CART_ORDER_BY = "כדי לקבל במועד הקרוב, שלחו את ההזמנה עד {day}, ב-{time}."
 CART_BUTTON = "להמשיך להזמנה"
 CART_WHY = (
     "קיבלתם את המייל הזה כי הסכמתם לקבל פרסומת על הזמנה שלא שלחתם. "

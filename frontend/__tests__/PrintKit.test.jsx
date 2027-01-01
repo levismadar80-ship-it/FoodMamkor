@@ -15,6 +15,7 @@ import he from "../messages/he.json";
  */
 
 const qr = vi.hoisted(() => ({ never: false }));
+const me = vi.hoisted(() => ({ error: /** @type {any} */ (null) }));
 vi.mock("qrcode", () => ({
   default: { toString: () => (qr.never ? new Promise(() => {}) : Promise.resolve("<svg data-testid='stub-qr'></svg>")) },
 }));
@@ -40,7 +41,7 @@ const producer = {
   status: "approved",
   kind: "producer",
 };
-vi.mock("@/lib/api", () => ({ default: { get: () => Promise.resolve({ data: producer }) } }));
+vi.mock("@/lib/api", () => ({ default: { get: () => (me.error ? Promise.reject(me.error) : Promise.resolve({ data: producer })) } }));
 vi.mock("@/lib/producer-completeness", () => ({
   producerCompleteness: () => ({ missing: [] }),
 }));
@@ -59,7 +60,31 @@ async function renderPage() {
 const pick = (f) => fireEvent.click(screen.getByTestId(`print-kit-format-${f}`));
 
 describe("print kit", () => {
-  beforeEach(() => replace.mockClear());
+  beforeEach(() => { replace.mockClear(); me.error = null; });
+
+  it("a dropped connection says so and stays; «נסו שוב» opens the card", async () => {
+    me.error = new Error("network");
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <QrCardPage />
+      </NextIntlClientProvider>,
+    );
+    const again = await screen.findByTestId("qr-card-load-error-retry");
+    expect(replace).not.toHaveBeenCalled();
+    me.error = null;
+    fireEvent.click(again);
+    expect(await screen.findByTestId("print-kit-a6")).toBeTruthy();
+  });
+
+  it("a refusal goes back to the dashboard", async () => {
+    me.error = { response: { status: 403 } };
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <QrCardPage />
+      </NextIntlClientProvider>,
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/producer/dashboard"));
+  });
 
   it("opens on the A6 card, its button pressed", async () => {
     await renderPage();

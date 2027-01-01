@@ -38,6 +38,7 @@ function pushReachesHere() {
     // eslint-disable-next-line no-restricted-syntax -- picks a code path; it is never painted
     return globalThis.localStorage.getItem(PUSH_OFF_KEY) !== "1";
   } catch {
+    // cannot read her switch: keep the default, the badge stays on
     return true;
   }
 }

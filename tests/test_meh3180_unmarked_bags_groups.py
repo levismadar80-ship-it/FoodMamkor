@@ -4,7 +4,7 @@ Sapir, 25.12.2026: the same rule as an order (test_meh3180_unmarked_orders.py):
 a reminder, two days, and then it counts; marking it later takes it off.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi import BackgroundTasks
@@ -36,6 +36,7 @@ COUNT_DAY = RUN + timedelta(days=2)
 @pytest.fixture(autouse=True)
 def switched_on(monkeypatch):
     monkeypatch.setattr(pricing, "UNMARKED_ORDERS_COUNT", True)
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
 
 
 @pytest.fixture

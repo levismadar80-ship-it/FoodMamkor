@@ -42,7 +42,7 @@ export function trackItemClick(producerId, { kind, item }) {
       headers,
       body: JSON.stringify({ kind, item }),
       keepalive: true,
-    }).catch(() => {});
+    }).catch(() => { /* a lost click count is not worth a message or a retry; keepalive already tries past unload */ });
   } catch {
     // tracking is best-effort
   }

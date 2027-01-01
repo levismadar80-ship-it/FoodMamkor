@@ -33,6 +33,7 @@ export function readPendingAction() {
     if (!verb || !payload) return null;
     return { verb, payload };
   } catch {
+    // unreadable action: nothing to resume after sign-in
     return null;
   }
 }
@@ -41,9 +42,7 @@ export function clearPendingAction() {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(KEY);
-  } catch {
-    // ignore
-  }
+  } catch { /* cannot remove: the action may be offered again after a later sign-in */ }
 }
 
 

@@ -118,26 +118,26 @@ const isOpen = () => details().hasAttribute("open");
 
 async function openAddForm() {
   render(<LocationsEditor />);
-  await waitFor(() => screen.getByText("settings.locations.empty_cta"));
+  await screen.findByText("settings.locations.empty_cta");
   fireEvent.click(screen.getByText("settings.locations.empty_cta"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 /** Add form with N pre-existing locations, so `siblings` is non-empty. */
 async function openAddFormWithSiblings(rows) {
   apiMock.state.locations = rows;
   render(<LocationsEditor />);
-  await waitFor(() => screen.getByTestId("locations-add"));
+  await screen.findByTestId("locations-add");
   fireEvent.click(screen.getByTestId("locations-add"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 async function openEditForm(row) {
   apiMock.state.locations = [row];
   render(<LocationsEditor />);
-  await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+  await screen.findByLabelText("settings.locations.edit_aria");
   fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 const sibling = (over = {}) => ({

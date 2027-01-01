@@ -26,6 +26,7 @@ const codeOf = (file) =>
 it("the response schemas live in these files", () => {
   expect(PARTS).toEqual([
     "api-responses-admin.js",
+    "api-responses-approvals.js",
     "api-responses-business.js",
     "api-responses-saved.js",
     "api-responses.js",

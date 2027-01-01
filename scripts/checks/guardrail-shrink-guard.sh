@@ -159,6 +159,8 @@ YML
     printf '# list\nlaunch\tphrase one\nbinding\tphrase two\n' >scripts/checks/outreach-banned-phrases.txt
     printf '# why\nH Old heading\n' >docs/rules-history/RETIRED.txt
     printf '#!/bin/bash\nLIMIT=200\n' >scripts/checks/always-loaded-rules-cap-guard.sh
+    mkdir -p frontend/lib
+    printf 'export const REQUIRED_NAV = Object.freeze(["home", "map"]);\n' >frontend/lib/nav-registry.js
     seq 1 40 >frontend/__tests__/A.test.jsx; seq 50 90 >tests/test_b.py
     git add -A && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm base && git tag base
   ) || { echo "self-test FAIL: could not build the sample repo"; return 1; }
@@ -187,6 +189,10 @@ YML
   scenario "deny entry removed, declared" PASS "$ok" "$cut" "declares it"
   scenario "a comment is not a declaration" FAIL "<!-- $ok -->" "$cut" "add a line"
   scenario "an empty answer is not a declaration" FAIL "Guardrail change: none, nothing really" "$cut" "add a line"
+  scenario "nav button dropped from the required list" FAIL "" "sed -i 's/, \"map\"//' frontend/lib/nav-registry.js" "nav button map"
+  scenario "nav button dropped, no date from Sapir" FAIL "Guardrail change: the header looks cleaner without it" "sed -i 's/, \"map\"//' frontend/lib/nav-registry.js" "only ever Sapir"
+  scenario "nav button added to the required list" PASS "" "sed -i 's/\"map\"/\"map\", \"cart\"/' frontend/lib/nav-registry.js" "no protection got smaller"
+  scenario "required nav list renamed away" FAIL "" "sed -i 's/REQUIRED_NAV/NAV/' frontend/lib/nav-registry.js" "nav button home"
   scenario "hook unplugged" FAIL "" "sed -i 's/\"command\":\"a.sh\"/\"command\":\"true\"/' .claude/settings.json" "a.sh"
   scenario "settings no longer parse" FAIL "$ok" "echo '{' >.claude/settings.json" "did not run"
   scenario "hook file deleted" FAIL "" "git rm -q .claude/hooks/a.sh" ".claude/hooks/a.sh"

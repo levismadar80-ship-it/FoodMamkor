@@ -27,6 +27,8 @@
      "prompt": "the most people who can take part, only if the text gives that number; never the minimum needed to open"},
     {"key": "requirements", "type": "text", "max": 1000, "ai": true,
      "prompt": "what to bring or what participants need to know before, as written; null if not given"},
+    {"key": "included", "type": "text", "max": 1000, "ai": true,
+     "prompt": "what the price covers (ingredients, tastings, recipes to take home), as written; null if not given"},
     {"key": "image_url", "type": "image", "ai": false}
   ]
 }

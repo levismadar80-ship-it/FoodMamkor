@@ -30,7 +30,10 @@ const sessions = {};
 // A cloud session has its own Chromium at a fixed path; CI installs the one Playwright asks for.
 const CLOUD_CHROMIUM = "/opt/pw-browsers/chromium";
 export const start = async () =>
-  (browser ??= await chromium.launch(existsSync(CLOUD_CHROMIUM) ? { executablePath: CLOUD_CHROMIUM } : {}));
+  (browser ??= await chromium.launch({
+    ...(existsSync(CLOUD_CHROMIUM) ? { executablePath: CLOUD_CHROMIUM } : {}),
+    args: ["--disable-best-effort-tasks"], // MEH-4854: see chromiumLaunch in frontend/playwright.config.ts
+  }));
 export const stop = async () => browser?.close();
 
 async function session(role, options) {

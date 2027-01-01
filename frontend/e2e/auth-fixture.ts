@@ -53,6 +53,7 @@
 import { request, type APIRequestContext } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { withRateLimitRetry } from "./login-retry";
 import { isStale } from "./token-freshness";
 
 const AUTH_DIR = path.join(__dirname, ".auth");
@@ -194,7 +195,8 @@ export async function ensureFreshFixture(role: string): Promise<boolean> {
   });
   let res;
   try {
-    res = await ctx.post("/api/auth/refresh");
+    // A full server or a used-up minute turned it away before it ran (login-retry.ts).
+    res = (await withRateLimitRetry(() => ctx.post("/api/auth/refresh"))).response;
     if (!res.ok()) {
       throw new Error(
         `[auth-fixture] /auth/refresh for "${role}" at ${origin} returned ` +

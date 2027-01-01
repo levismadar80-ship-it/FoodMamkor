@@ -387,9 +387,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const ctx = await openContext(browser, width < 768 ? "phone" : "desktop", width);
         try {
           const page = await ctx.newPage();
-          // Without a dated row the bar has no «סינון» to compare (_whats-on-row).
+          // The bar's controls are there only from two rows of two kinds (_whats-on-row).
           // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
-          if (isWhatsOn(route)) await answerWithOneRow(page, route, true);
+          if (isWhatsOn(route)) await answerWithOneRow(page, route, true, 3);
           await page.goto(route);
           await page.locator("main").first().waitFor();
           await stableChoices(page, "main");

@@ -102,16 +102,18 @@ def queue_paid_refunds(
     orders: list[RescueOrder],
 ) -> None:
     """After a cancel that took paid reservations with it (a whole-offer cancel,
-    a skipped day, a delist), the owners' refund email for each. Fail-open:
-    the cancel is committed, a mail never undoes it."""
+    a skipped day, a delist), the owners' refund email for each. Fail-open: a
+    mail never undoes the cancel. A delist calls this before its commit, so a
+    failed read goes back to a savepoint and never rolls the session back."""
     # Imported here: rescue_business_emails -> booking_cancellations, which
     # imports this module for the delist path.
     from app.services.rescue_business_emails import queue_business_refund_email
 
     for order in orders:
         try:
-            queue_business_refund_email(
-                background_tasks, db, offers[order.offer_id], order
-            )
+            with db.begin_nested():
+                queue_business_refund_email(
+                    background_tasks, db, offers[order.offer_id], order
+                )
         except Exception as exc:  # noqa: BLE001 — fail-open, as the buyer cancel
             capture_background_exception(exc, task="rescue_refund_email")

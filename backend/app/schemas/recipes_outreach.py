@@ -27,6 +27,8 @@ from app.services.request_photos import (
 from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
+    DESCRIPTION_MAX,
+    WEB_HOST_RE,
     PhoneNumberField,
     SanitizedLabelField,
     SanitizedImportedNameField,
@@ -48,6 +50,12 @@ RECIPE_MAX_SERVINGS = 100
 # pattern (sanitize_text validators + Optional-everything Update + Out
 # with moderation fields). Recipe lifecycle is identical to experiences:
 # pre-Claude check on submit, admin queue, three terminal admin actions.
+# sanitize_text cuts a longer text without a word, so the form stops at the same
+# place (scripts/shared_constants.py, MEH-4467).
+RECIPE_INGREDIENTS_MAX = 5000
+RECIPE_INSTRUCTIONS_MAX = 10000
+
+
 class ProducerRecipeBase(BaseModel):
     title: str = Field(..., min_length=3, max_length=200)
     description: str | None = None
@@ -75,17 +83,17 @@ class ProducerRecipeBase(BaseModel):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=2000) if v else v
+        return sanitize_text(v, max_length=DESCRIPTION_MAX) if v else v
 
     @field_validator("ingredients")
     @classmethod
     def _sanitize_ingredients(cls, v: str) -> str | str | None:
-        return sanitize_text(v, max_length=5000)
+        return sanitize_text(v, max_length=RECIPE_INGREDIENTS_MAX)
 
     @field_validator("instructions")
     @classmethod
     def _sanitize_instructions(cls, v: str) -> str | str | None:
-        return sanitize_text(v, max_length=10000)
+        return sanitize_text(v, max_length=RECIPE_INSTRUCTIONS_MAX)
 
     # MEH-1222: reject malformed image URLs at the write boundary
     # (inherited by ProducerRecipeCreate).
@@ -121,17 +129,17 @@ class ProducerRecipeUpdate(SeenMixin):  # MEH-3625
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=2000) if v else v
+        return sanitize_text(v, max_length=DESCRIPTION_MAX) if v else v
 
     @field_validator("ingredients")
     @classmethod
     def _sanitize_ingredients(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=5000) if v else v
+        return sanitize_text(v, max_length=RECIPE_INGREDIENTS_MAX) if v else v
 
     @field_validator("instructions")
     @classmethod
     def _sanitize_instructions(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=10000) if v else v
+        return sanitize_text(v, max_length=RECIPE_INSTRUCTIONS_MAX) if v else v
 
     # MEH-1222: reject malformed image URLs at the write boundary.
     @field_validator("image_url")
@@ -185,6 +193,8 @@ class ProducerRecipeModerationAction(BaseModel):
     feedback: str | None = Field(None, max_length=2000)
     # MEH-4467: the status the admin's screen showed (app/api_errors.py).
     expected_status: str | None = Field(None, max_length=20)
+    # MEH-4467: and the `updated_at` of the text it showed, as approve sends.
+    seen_updated_at: datetime | None = None
 
 
 # --- MEH-22 Outreach leads ---
@@ -277,7 +287,9 @@ def _lenient_lead_website(value: str | None) -> str | None:
         candidate = "https://" + stripped
     else:
         return None
-    return candidate if len(candidate) <= _LEAD_WEBSITE_MAX else None
+    if not WEB_HOST_RE.match(candidate) or len(candidate) > _LEAD_WEBSITE_MAX:
+        return None
+    return candidate
 
 
 LeadWebsiteField = Annotated[

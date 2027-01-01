@@ -33,6 +33,7 @@ from app.services.buyer_language import CustomerEmail, user_language, words_in
 from app.services.hour_ranges import plain_range  # MEH-4467
 from app.services.prepay_copy import prepay_from_info
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
 from app.services.prepay_refunds import (
     bag_business_cancel_mails,
     bag_may_have_paid,
@@ -158,9 +159,13 @@ def pickup_note(offer: RescueOffer) -> str | None:
 def seller_text(producer: Producer, locale: str) -> str:
     """MEH-4467: who sells, for the written record. Like the pickup note, a
     failed read never costs the buyer the code email."""
+    db = object_session(producer)
+    if db is None:
+        return ""
     try:
-        db = object_session(producer)
-        return seller_line(db, producer, words_in(locale)) if db is not None else ""
+        # A savepoint: the emails after this one read on the same session.
+        with db.begin_nested():
+            return seller_line(db, producer, words_in(locale))
     except Exception:  # noqa: BLE001 — the code email matters more
         logger.warning("rescue: seller line failed for producer %s", producer.id)
         return ""
@@ -216,6 +221,7 @@ def queue_reservation_email(
             ),
             prepay=prepay_from_info(producer.payment_info),  # MEH-3897
             locale=locale,
+            about=cause_ref("rescue_order", order.id),
         ),
         # MEH-2952: a test business or a test buyer → dropped and logged.
         test_cause=bool(producer.is_test or user.is_test),

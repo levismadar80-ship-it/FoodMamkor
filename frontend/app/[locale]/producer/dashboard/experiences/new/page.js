@@ -12,6 +12,7 @@ import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
 import { publishedToastKey } from "@/lib/experience-toast";
 import DashboardPage from "@/components/ui/DashboardPage";
+import Notice from "@/components/ui/Notice";
 
 // MEH-2249: experience creation moved here from the public /experiences/new.
 // Creation now sits beside the list and the edit page it belongs with, and the
@@ -66,9 +67,9 @@ export default function NewExperiencePage() {
       {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 30/36px h1). */}
 
       {dup.source && (
-        <p className="text-sm text-text bg-green-50 rounded-md px-4 py-3 mb-6" role="status" data-testid="duplicate-note">
+        <Notice as="p" className="mb-6" role="status" data-testid="duplicate-note">
           {tDup("copied_from", { title: dup.source.title })}
-        </p>
+        </Notice>
       )}
       {dup.loading ? (
         <SkeletonForm />

@@ -17,7 +17,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producers",
 }));
 
-import { FilterEmptyState } from "@/components/ProducersClient";
+import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 
 const CATS = [
   { id: 1, name: "לחמים ואפייה", slug: "bread" },

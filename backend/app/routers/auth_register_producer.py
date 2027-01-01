@@ -621,7 +621,7 @@ def _verified_identity(data: ProducerOAuthSignupRequest) -> tuple[str, dict[str,
         if not settings.google_client_id:
             raise HTTPException(
                 status_code=503,
-                detail="התחברות עם Google לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+                detail="כניסה עם Google לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
             )
         user_info = _verify_google_token(data.id_token)
         sub_field = "google_id"
@@ -629,7 +629,7 @@ def _verified_identity(data: ProducerOAuthSignupRequest) -> tuple[str, dict[str,
         if not settings.apple_client_id:
             raise HTTPException(
                 status_code=503,
-                detail="התחברות עם Apple לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+                detail="כניסה עם Apple לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
             )
         user_info = _verify_apple_token(data.id_token)
         sub_field = "apple_id"
@@ -736,7 +736,7 @@ def _refuse_admin_or_owner(user: User) -> None:
     if user.producer_id or getattr(user, "is_producer", False):
         raise HTTPException(
             status_code=409,
-            detail="כבר יש עסק רשום בחשבון זה. התחברו כדי לנהל אותו.",
+            detail="כבר יש עסק רשום בחשבון זה. היכנסו כדי לנהל אותו.",
         )
 
 

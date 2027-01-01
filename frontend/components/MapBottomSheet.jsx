@@ -12,7 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
+import Notice from "@/components/ui/Notice";
 import { useCityLabel } from "@/lib/place-names-context";
 
 // S5 FINAL (MEH-763): split-view sheet — TWO snap points, peek + 45vh open.
@@ -361,13 +361,13 @@ export default function MapBottomSheet({
           // list below is the full set, nearest-first from this town's
           // centroid, so the row says what happened and what follows.
           <div className="flex flex-wrap items-center justify-between gap-x-3 w-full">
-            <p className="text-sm font-medium text-accent" data-testid="sheet-city-zero">
+            <p className="text-sm font-medium text-text" data-testid="sheet-city-zero">
               {t("city_zero", { city: cityLabel(zeroCity) })}
             </p>
             <Link
               href={`/recommend?city=${encodeURIComponent(zeroCity)}`}
               data-testid="recommend-link-city-zero"
-              className="-my-2.5 shrink-0 inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="-my-2.5 shrink-0 inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {tNav("recommend")}
               <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
@@ -379,21 +379,17 @@ export default function MapBottomSheet({
           // here" (Sapir 27/10); the peek row is the only line a phone shows,
           // so the cause and the way out both live on it.
           <div className="flex items-center justify-between gap-3 w-full">
-            <p className="text-sm font-medium text-accent" data-testid="sheet-filtered-zero">
+            <p className="text-sm font-medium text-text" data-testid="sheet-filtered-zero">
               {t("count_filtered_zero")}
             </p>
-            <Pressable
-              type="button"
-              onClick={onResetFilters}
-              data-testid="sheet-reset-filters"
-              className="inline-flex items-center min-h-touch -my-2.5 shrink-0 text-sm font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-            >
-              {t("reset_filters")}
-            </Pressable>
+            {/* Filled, as the way out on the other empty screens; raised a little, off the bottom bar. */}
+            <Button type="button" size="sm" onClick={onResetFilters} data-testid="sheet-reset-filters" className="-mt-4 -mb-1 shrink-0">
+              {tRoot("producers.title.all")}
+            </Button>
           </div>
         ) : (
           <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
-            <p className="text-sm font-medium text-accent numeric" data-testid="sheet-count">
+            <p className="text-sm font-medium text-text numeric" data-testid="sheet-count">
               {/* MEH-2639: "באזור" is a claim about a place. Without an origin
                   or a city there is no place it refers to, and the map is
                   showing the whole country. */}
@@ -420,27 +416,25 @@ export default function MapBottomSheet({
       <div
         ref={contentRef}
         data-testid="map-sheet-content"
-        // No header to clear in here (globals.css, scroll-margin-top): with that
-        // room the picked shop's row was scrolled half under the bottom menu.
-        data-top-bar="always"
+        data-own-scroll=""
         // MEH-4467: at PEEK the list has no visible height, so Tab moved
         // through businesses nobody could see. Keyboard focus opens the sheet.
         onFocus={(e) => {
           if (snap === PEEK && e.target.matches(":focus-visible")) onSnapChange(HALF);
         }}
-        className="flex-1 overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-4 pt-1"
+        // MEH-4467: scroll-p*: the picked row stops with its whole frame in sight,
+        // not flush with the edge, where its border was cut; pb-4: the last row too.
+        // An empty list has nothing to focus, and a scroll area a keyboard
+        // cannot reach is an axe failure (scrollable-region-focusable).
+        tabIndex={!loading && count === 0 ? 0 : undefined}
+        className="flex-1 overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-4 pt-1 pb-4 scroll-pt-2 scroll-pb-4"
       >
         {/* MEH-2639: the near-me notice. Above the list, inside the scroller,
             so it travels with the results it explains rather than stealing a
             line of the peek row — which on a phone is the only line visible
             before the visitor drags the sheet up. */}
         {!loading && nearMeEmpty && (
-          <div
-            data-testid="sheet-near-me-empty"
-            className="mb-3 rounded-md border border-primary/20 bg-green-50 px-4 py-3 text-sm text-primary"
-          >
-            {t("near_me_empty")}
-          </div>
+          <Notice data-testid="sheet-near-me-empty" className="mb-3">{t("near_me_empty")}</Notice>
         )}
         {loading ? <SheetListSkeleton label={tSkeleton("loading_businesses")} /> : children}
       </div>

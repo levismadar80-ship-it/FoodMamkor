@@ -171,6 +171,22 @@ def own_pairs(
     return [i for i in wanted if i in own] or None
 
 
+def _alcohol_answer(product: Product, payload: dict[str, Any]) -> dict[str, Any]:
+    """MEH-3218: null is «no answer», so it never overwrites the stored mark. An
+    answer she did send holds through a rename (models/product_alcohol.py), and a
+    product that is not a drink is not a strong one."""
+    sent = {
+        k: v
+        for k, v in payload.items()
+        if v is not None or k not in ("contains_alcohol", "alcohol_strong")
+    }
+    answered = {"contains_alcohol", "alcohol_strong"} & sent.keys()
+    setattr(product, "alcohol_answered", answered)
+    if sent.get("contains_alcohol") is False:
+        sent["alcohol_strong"] = False
+    return sent
+
+
 def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
     """Check the price pair, write the payload, then normalize the allergens
     against the stored row. The caller commits."""
@@ -208,7 +224,7 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
     refuse_quantity_rule(product, payload)
     # MEH-4425: a person's edit of a synced product wins over the source.
     mark_owner_edits(product, payload)
-    for field, value in payload.items():
+    for field, value in _alcohol_answer(product, payload).items():
         setattr(product, field, value)
     # MEH-3439: the schema only sees the body; a PUT carrying one of the two
     # lists can still overlap the other one stored on the row. «מכיל» wins.

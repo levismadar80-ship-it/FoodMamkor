@@ -152,7 +152,6 @@
     "guides.delivery_days.body.s23.i0": "another page, not what the business has",
     "guides.self_check.body.b16.i0": "another page, not what the business has",
     "dashboard.producer.whats_new.releases.v1_5_34.i0": "another page, not what the business has",
-    "about_business.faq.home.a": "another page, not what the business has",
     "business_features.items.product_orders.tip": "another page, not what the business has",
     "business_features.items.recipes.label": "another page, not what the business has",
     "business_features.items.recipes.tile_line": "another page, not what the business has",
@@ -180,7 +179,6 @@
     "auth.register.producer.fields.organizer_hint": "workshop hosts and market organizers get «עמוד», not a shop",
     "story.canvas.owner.links.instagram.how": "a profile on Google, Instagram or WhatsApp",
     "story.canvas.owner.links.whatsapp.how": "a profile on Google, Instagram or WhatsApp",
-    "about_business.faq.visibility.a": "the owner's own site, outside Mehamakor",
     "seo.join_types.workshops.title": "workshop hosts and market organizers get «עמוד», not a shop",
     "seo.join_types.workshops.description": "workshop hosts and market organizers get «עמוד», not a shop",
     "join_types.workshops.h1": "workshop hosts and market organizers get «עמוד», not a shop",
@@ -221,6 +219,8 @@
     "backend/app/services/pending_nudge.py: כדי שנוכל לבדוק ולאשר את העמוד": "workshop hosts and market organizers get «עמוד», not a shop",
     "chat.answers.register": "another page, not what the business has",
     "backend/app/routers/producer_me_review.py: לא נמצא מספר טלפון בפרופיל": "her personal account, not the business",
-    "backend/app/services/owner_assistant.py: את העוזרת של מהמקור בלוח הבקרה": "the prompt names the words not to use"
+    "backend/app/services/owner_assistant.py: את העוזרת של מהמקור בלוח הבקרה": "the prompt names the words not to use",
+    "dashboard.producer.nav.view_page_organizers": "an organizer has a page and not a shop (ADR-049, «ולמארגנים «העמוד שלכם»»)",
+    "dashboard.producer.states.zero_activity_organizers": "an organizer has a page and not a shop (ADR-049, «ולמארגנים «העמוד שלכם»»)"
   }
 }

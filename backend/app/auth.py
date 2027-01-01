@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.constants import SIGN_IN_OVER_DETAIL
-from app.database import get_db
+from app.database import get_db, rollback_or_log
 from app.models import User
 from app.models.oauth import EndedSession
 from app.sentry import capture_background_exception
@@ -379,10 +379,7 @@ def _maybe_bump_last_active(db: Session, user: User) -> None:
         logger.warning(
             "[auth] last_active_at update failed", user_id=str(user.id), exc_info=True
         )
-        try:
-            db.rollback()
-        except Exception:
-            pass
+        rollback_or_log(db, "last_active_at")
 
 
 # MEH-1627: RFC 6750 §3 challenge on every access-token rejection. The
@@ -398,7 +395,7 @@ _INVALID_TOKEN_HEADERS = {"WWW-Authenticate": 'Bearer error="invalid_token"'}
 # MEH-3683: one Hebrew line for both the access check here and the refresh
 # check in routers/auth.py. Nothing in the frontend matches on this text: a
 # 401 refreshes or logs out by status alone (frontend/lib/api.js).
-SESSION_INVALIDATED_BY_PASSWORD_CHANGE = "הסיסמה שונתה, צריך להתחבר מחדש."
+SESSION_INVALIDATED_BY_PASSWORD_CHANGE = "הסיסמה שונתה, צריך להיכנס מחדש."
 
 # MEH-1627: the *missing* credential carries a bare challenge, no error code.
 # RFC 6750 §3 is explicit: "If the request lacks any authentication

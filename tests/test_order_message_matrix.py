@@ -133,7 +133,7 @@ def test_each_move_owes_exactly_its_messages(db, move, account):
 
 
 @pytest.mark.parametrize("account", [False, True], ids=["guest", "account"])
-def test_a_new_order_owes_the_business_twice_and_an_account_buyer_once(db, account):
+def test_a_new_order_owes_the_business_twice_and_the_buyer_once(db, account):
     order = _order(db, "pending", account)
     record_created(db, order, Actor("customer"))
     db.commit()
@@ -144,7 +144,7 @@ def test_a_new_order_owes_the_business_twice_and_an_account_buyer_once(db, accou
         ("business_reminder", MAIL),
     }
     assert sorted(owed(db, order.id)) == sorted(
-        business | {("received", MAIL)} if account else business
+        business | {("received", MAIL if account else WA)}
     )
 
 

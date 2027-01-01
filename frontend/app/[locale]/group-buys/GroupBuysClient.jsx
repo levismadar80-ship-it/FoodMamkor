@@ -78,20 +78,22 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // MEH-2233: the server's counts draw the first tabs; the effect still asks
   // for fresh ones, which replace them without a flicker.
   const [statusCounts, setStatusCounts] = useState(initialParsedCounts);
+  const statusChips = dropZeroChips({
+    chips: [
+      { key: "open", label: t("status_open"), icon: <UserPlus size={16} className={DISCOVERY_CHIP_ICON} /> },
+      { key: "funded", label: t("status_funded"), icon: <Target size={16} className={DISCOVERY_CHIP_ICON} /> },
+      { key: "fulfilled", label: t("status_fulfilled"), icon: <CheckCircle size={16} className={DISCOVERY_CHIP_ICON} /> },
+    ],
+    counts: statusCounts,
+    // «Open» is where the page starts, so the way back to it stays also
+    // when no group is open.
+    active: [statusFilter, "open"],
+  });
+  // MEH-4821: «פתוחות» alone is no choice, so then there is no row.
   const renderStatus = () => (
     <ChipScrollRow
       variant="toggle"
-      data-chip-gate="dropZeroChips" chips={dropZeroChips({
-        chips: [
-          { key: "open", label: t("status_open"), icon: <UserPlus size={16} className={DISCOVERY_CHIP_ICON} /> },
-          { key: "funded", label: t("status_funded"), icon: <Target size={16} className={DISCOVERY_CHIP_ICON} /> },
-          { key: "fulfilled", label: t("status_fulfilled"), icon: <CheckCircle size={16} className={DISCOVERY_CHIP_ICON} /> },
-        ],
-        counts: statusCounts,
-        // «Open» is where the page starts, so the way back to it stays also
-        // when no group is open.
-        active: [statusFilter, "open"],
-      })}
+      data-chip-gate="dropZeroChips" chips={statusChips}
       activeKeys={statusKeys}
       onChipClick={setStatusFilter}
     />
@@ -167,7 +169,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
               filter and it is on the row, on a phone too (Sapir 26/12). */}
           <DiscoveryBar phoneChips className="md:mb-1" testId="group-buys-bar"
             slots={{ chipRow: "max-md:-mx-4 max-md:px-4 max-md:mb-1" }}
-            chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
+            chipRow={statusChips.length > 1 && <div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
         {city && (
           <div className="mb-2 flex flex-wrap gap-2" aria-live="polite" data-testid="group-buys-applied-scope">
@@ -207,7 +209,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             <EmptyPageBusinesses kind="season" initial={initialBusinesses} />
           </div>
         ) : searchResults.length === 0 ? (
-          <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />
+          <OfferSearchNoMatch query={searchQuery} kind="groups" testId="group-buys-search-empty"
+            onShowAll={() => { setSearchQuery(""); submitCity(""); }} />
         ) : (
           <>
           <ul className="mt-4 border-t border-border" data-testid="group-buys-grid">

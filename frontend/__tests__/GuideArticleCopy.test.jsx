@@ -3,7 +3,7 @@
  * messages/{he,en}.json (guides.article), and the eyebrow addresses business
  * owners gender-neutrally (ADR-037): «לבעלי עסקים», not «לבעלות עסק».
  */
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
@@ -15,6 +15,10 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async (ns) => createTranslator({ locale: h.locale, messages: h.messages, namespace: ns }),
 }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));
+
+const support = vi.hoisted(() => ({ NEXT_PUBLIC_SUPPORT_PHONE: /** @type {string | undefined} */ ("972501112233") }));
+vi.mock("@/lib/env", async (orig) => ({ ...(await orig()), env: support }));
+afterEach(() => { support.NEXT_PUBLIC_SUPPORT_PHONE = "972501112233"; });
 
 import GuideArticle from "@/components/GuideArticle";
 
@@ -49,8 +53,15 @@ describe("GuideArticle shell copy", () => {
     expect(screen.getByTestId("guide-help").textContent).toContain(messages.guides.article.help_text);
     const link = screen.getByTestId("guide-help-whatsapp");
     expect(link.textContent).toBe(`${messages.guides.article.help_link} (${messages.a11y.new_window})`);
-    expect(link.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d{10,15}$/);
+    expect(link.getAttribute("href")).toBe("https://wa.me/972501112233");
     expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("no support number configured: no help line, never a made-up number (MEH-4467)", async () => {
+    support.NEXT_PUBLIC_SUPPORT_PHONE = undefined;
+    await renderGuide("he", he);
+    expect(screen.getByText(he.guides.article.back)).toBeTruthy();
+    expect(screen.queryByTestId("guide-help")).toBeNull();
   });
 
   // MEH-4405: a `link` block opens a page outside the site (WhatsApp's own help).

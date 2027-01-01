@@ -84,6 +84,12 @@ class AdminPackagingStampRow(BaseModel):
     status: PackagingStampStatus
 
 
+class AdminPackagingStampRejectIn(BaseModel):
+    """The photo the admin looked at. A caller that sends none is not checked."""
+
+    stamp_url: str | None = Field(None, max_length=2048)
+
+
 class AdminPackagingStampApproveIn(BaseModel):
     """Approve exactly what admin reviewed: the photo and the product's name
     she saw (409 if the owner changed either meanwhile) and the body's name as it will be

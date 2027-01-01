@@ -147,15 +147,16 @@ describe("MEH-2549 — share + calendar", () => {
     }
   });
 
-  it("a recurring experience: no single-date calendar entry, share stays", async () => {
+  it("a recurring experience: no single-date calendar entry, share stays on the cover", async () => {
     await renderWith({ is_recurring: true, recurring_schedule: "כל יום שישי" });
     expect(screen.queryByTestId("experience-add-to-calendar")).toBeNull();
-    expect(screen.getByTestId("experience-actions")).toBeTruthy();
+    expect(screen.getByTestId("experience-cover-actions").contains(screen.getByRole("button", { name: he.share.modal_title_experience }))).toBe(true);
   });
 
-  it("not approved: no actions at all", async () => {
+  it("not approved: no share and no calendar", async () => {
     await renderWith({ status: "pending" });
     expect(screen.queryByTestId("experience-actions")).toBeNull();
+    expect(screen.queryByRole("button", { name: he.share.modal_title_experience })).toBeNull();
   });
 });
 

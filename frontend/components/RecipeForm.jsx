@@ -49,13 +49,14 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
 import { useKeptDraft } from "@/lib/use-kept-draft";
+import { useChanged } from "@/lib/use-changed";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -91,6 +92,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   const uid = useId();
   // Leaving the form unsaved keeps what she wrote; «ביטול» drops it.
   const [form, setForm, forgetForm] = useKeptDraft(`recipe:${initial?.id ?? "new"}`, { ...EMPTY, ...(initial || {}) });
+  const changed = useChanged(form, { ...EMPTY, ...(initial || {}) });
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const { uploading, pick } = useImageUpload({ words: { failed: t("errors.upload_image_failed") }, onError: (m) => m && showToast.error(m) });
@@ -197,7 +199,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
     >
       {/* The edit page's title already says «עריכת מתכון». */}
       {mode !== "edit" && <Heading level={2} size={3}>{t("heading_create")}</Heading>}
-      <RequiredNote />
       {/* The up-front notice is create-only: the edit PATCH is not gated.
           It comes before the fill box too (MEH-3138: above the first field). */}
       {(unverifiedHits > 0 || (emailUnverified && mode === "create")) && (
@@ -217,7 +218,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         id={`${uid}recipe-title`}
         required
         minLength={3}
-        {...serverTextLimit(SHARED.field_max.ProducerRecipeBase.title)}
+        {...serverTextLimit(FORM_SHARED.field_max.ProducerRecipeBase.title)}
         value={form.title}
         onChange={set("title")}
       />
@@ -227,6 +228,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel htmlFor={`${uid}recipe-description`} label={t("description_label")} help={help("description")} testId="recipe-help-description" />
         <Textarea
           id={`${uid}recipe-description`}
+          {...serverTextLimit(SHARED.description_max)}
           rows={2}
           value={form.description}
           onChange={set("description")}
@@ -238,6 +240,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel htmlFor={`${uid}recipe-ingredients`} label={t("ingredients_label")} help={help("ingredients")} required testId="recipe-help-ingredients" />
         <Textarea
           id={`${uid}recipe-ingredients`}
+          {...serverTextLimit(SHARED.recipe_ingredients_max)}
           required
           minLength={10}
           rows={6}
@@ -246,12 +249,14 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           className="resize-y"
           placeholder={t("ingredients_placeholder")}
         />
+        <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.ingredients.length}/{SHARED.recipe_ingredients_max}</span></p>
       </div>
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-instructions`} label={t("instructions_label")} help={help("instructions")} required testId="recipe-help-instructions" />
         <Textarea
           id={`${uid}recipe-instructions`}
+          {...serverTextLimit(SHARED.recipe_instructions_max)}
           required
           minLength={10}
           rows={8}
@@ -260,6 +265,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           className="resize-y"
           placeholder={t("instructions_placeholder")}
         />
+        <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.instructions.length}/{SHARED.recipe_instructions_max}</span></p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -270,8 +276,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-prep-time`}
           type="number"
-          min={SHARED.field_range.ProducerRecipeBase.prep_time_min.min}
-          max={SHARED.field_range.ProducerRecipeBase.prep_time_min.max}
+          min={FORM_SHARED.field_range.ProducerRecipeBase.prep_time_min.min}
+          max={FORM_SHARED.field_range.ProducerRecipeBase.prep_time_min.max}
           value={form.prep_time_min}
           onChange={set("prep_time_min")}
           className="text-end"
@@ -283,8 +289,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-cook-time`}
           type="number"
-          min={SHARED.field_range.ProducerRecipeBase.cook_time_min.min}
-          max={SHARED.field_range.ProducerRecipeBase.cook_time_min.max}
+          min={FORM_SHARED.field_range.ProducerRecipeBase.cook_time_min.min}
+          max={FORM_SHARED.field_range.ProducerRecipeBase.cook_time_min.max}
           value={form.cook_time_min}
           onChange={set("cook_time_min")}
           className="text-end"
@@ -296,8 +302,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-servings`}
           type="number"
-          min={SHARED.field_range.ProducerRecipeBase.servings.min}
-          max={SHARED.field_range.ProducerRecipeBase.servings.max}
+          min={FORM_SHARED.field_range.ProducerRecipeBase.servings.min}
+          max={FORM_SHARED.field_range.ProducerRecipeBase.servings.max}
           value={form.servings}
           onChange={set("servings")}
           className="text-end"
@@ -317,7 +323,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             {/* MEH-2033: NOT alt="" — there is no live region for upload
                 success, so the preview appearing IS the success state; an
                 empty alt announces nothing (same reasoning as EventForm:379). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
             <img
               src={optimizeCloudinary(form.image_url, { width: 320 })}
               alt={t("image_label")}
@@ -400,6 +406,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         disabled={submitting || uploading}
         cancelLabel={t("cancel")}
         beforeCancel={forgetForm}
+        changed={changed}
         onCancel={onCancel}
       />
     </form>

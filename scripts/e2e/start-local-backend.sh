@@ -58,11 +58,15 @@ export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-e2e-placeholder-not-a-real-
 # numbers stand in for the WhatsApp code there (MEH-2231; honoured only on a
 # local DB host, and never with ENV=production).
 export PRODUCT_ORDERS_ENABLED="${PRODUCT_ORDERS_ENABLED:-true}"
-export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092,0500000093}"
+export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092,0500000093,0500000094,0500000095}"
 export OTP_TEST_CODE="${OTP_TEST_CODE:-246810}"
 
 PY=.venv/bin/python
 "$PY" -m alembic upgrade head
+# MEH-4467: the site shuffles businesses by md5(id + day). With the same ids in
+# every fresh database the order of a run depends on its date alone, so a test
+# that leaned on «the first business» fails again when it is run again.
+PY=../scripts/e2e/seed-python
 "$PY" seed_data.py
 "$PY" scripts/seed_demo_producers.py --confirm
 "$PY" scripts/seed_demo_business.py
@@ -74,6 +78,7 @@ PY=.venv/bin/python
 "$PY" scripts/seed_delivery_days_demo.py
 "$PY" scripts/seed_persona_demos.py
 "$PY" scripts/copy_live_businesses.py
+PY=.venv/bin/python
 # MEH-4467: every page that opens only from a personal link must have an
 # example; this makes each one and undoes it. Fails here when a seed change
 # leaves a page with nothing to open. A check, not a step of the seed chain

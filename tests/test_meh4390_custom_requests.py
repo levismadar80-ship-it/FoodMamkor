@@ -283,7 +283,7 @@ _SETTINGS = {
     "min_order_agorot": None,
     "slot_minutes": 60,
     "lead_time_hours": 0,
-    "business_id_number": "512345678",
+    "business_id_number": "512345679",
 }
 
 

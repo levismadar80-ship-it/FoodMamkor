@@ -14,7 +14,7 @@ from app.models.product_orders import ProductOrderItem
 from app.models.product_order_payments import ProductOrderPayment
 from app.services import product_order_paid as paid_module
 from app.services.product_order_views import buyer_view
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import Shop, stored_order
 
@@ -144,7 +144,7 @@ def test_a_friend_is_told_no_sum_we_are_not_sure_of(db, flag_on, case):
                 order_id=order.id,
                 amount_agorot=2000,
                 method="bit",
-                paid_on=utc_now().date(),
+                paid_on=israel_today(),
             )
         )
     elif case == "estimate":

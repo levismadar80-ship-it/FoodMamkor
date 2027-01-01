@@ -19,7 +19,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
-from app.database import get_db
+from app.database import get_db, rollback_or_log
 from app.models.models import GroupBuyCommit, User
 from app.rate_limit import limiter
 from app.schemas.group_buy_pickup import (
@@ -124,6 +124,7 @@ def mark_group_buy_no_show(  # noqa: PLR0913 — FastAPI-injected
         no_show.queue_group_buy_no_show_email(db, background_tasks, commit)
     except Exception as exc:  # noqa: BLE001 — fail-open, as rescue's
         capture_background_exception(exc, task="group_buy_no_show_email")
+        rollback_or_log(db, "group_buy_no_show_email")
     return commit
 
 

@@ -52,7 +52,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
  * `frontend/__tests__/CookieConsent.test.js:13-31`.
  */
 
-const REGISTER = "/register/producer";
+const REGISTER = "/register/producer?way=form";
 
 /** The matrix's `city autocomplete` row needs a query that matches ≥1 entry of
  *  the STATIC list CitySearch filters (`frontend/data/cities.js` — merged with
