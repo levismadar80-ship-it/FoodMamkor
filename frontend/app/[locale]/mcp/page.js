@@ -165,9 +165,9 @@ const ToolList = ({ tr }) => (
 function assistantSteps(tr) {
   /** @param {string} key */
   const text = (key) => tr.rich(`sections.connect.${key}`, { ui: ltrLabel });
-  /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode, signedIn?: import("react").ReactNode }>} */
+  /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode, signedIn?: import("react").ReactNode, openKey?: string, fallback?: import("react").ReactNode }>} */
   const own = {
-    Claude: { paste: text("item_claude_prefill"), openKey: "install.add" },
+    Claude: { paste: text("item_claude_prefill"), openKey: "install.add", fallback: text("item_claude_fallback") },
     ChatGPT: { before: text("item_chatgpt_settings"), paste: text("item_chatgpt") },
     Antigravity: { paste: text("item_antigravity"), signedIn: text("item_antigravity_auth") },
   };
@@ -206,14 +206,14 @@ const OtherApp = ({ tr, newWindow }) => (
 
 /** @param {{ tr: T }} props */
 const DetailRows = ({ tr }) => (
-  <div className="space-y-2">
-    <DisclosureRow look="card" testId="mcp-tools-row" label={tr("sections.tools.title")}>
+  <div className="rounded-lg border border-border bg-surface px-5 shadow-sm md:px-7">
+    <DisclosureRow className="border-t-0" testId="mcp-tools-row" label={tr("sections.tools.title")}>
       <ToolList tr={tr} />
     </DisclosureRow>
-    <DisclosureRow look="card" testId="mcp-data-row" label={tr("sections.data.title")}>
+    <DisclosureRow testId="mcp-data-row" label={tr("sections.data.title")}>
       <p>{tr.rich("sections.data.body", { privacy: (chunks) => <Link href="/privacy">{chunks}</Link> })}</p>
     </DisclosureRow>
-    <DisclosureRow look="card" testId="mcp-technical-row" label={tr("sections.technical.title")}>
+    <DisclosureRow testId="mcp-technical-row" label={tr("sections.technical.title")}>
       <p className="mb-3">{tr.rich("sections.technical.body", { ui: ltrLabel })}</p>
       <p>{tr("sections.technical.limits")}</p>
     </DisclosureRow>

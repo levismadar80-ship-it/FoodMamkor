@@ -82,12 +82,14 @@ function useGoalFromHash(open) {
  *   labels: { goals: Record<Goal, string>, goalTitle: string, connectTitle: string, other: string, copy: Node, newWindow: string },
  *   panels: Record<Goal, Node>,
  *   addresses: Record<Goal, { url: string, box: Node }>,
- *   assistants: { name: string, href?: string, openLabel?: Node, before?: Node, paste: Node, signedIn?: Node }[],
+ *   assistants: { name: string, href?: string, openLabel?: Node, before?: Node, paste: Node, signedIn?: Node, prefill?: Record<Goal, string>, fallback?: Node }[],
  *   otherApp: Node,
  *   signIn: Node,
  * }} props
  *   assistants: `before` is a step of its own ahead of the paste step;
  *   `signedIn` is a step of its own after it, only for the goals that sign in;
+ *   `prefill` is a link per goal that fills the address in, and `fallback` says
+ *   what to do when it does not open;
  *   `href` adds the button that copies the address and opens that screen.
  */
 export default function McpGuide({ labels, panels, addresses, assistants, otherApp, signIn }) {
@@ -106,6 +108,15 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
   const part = (on, cls = "") => ({ "data-mcp-part": "", className: `${cls} ${on ? "" : "hidden"}`.trim() });
   const apps = assistants.map(({ name }) => ({ value: name, label: name }));
   if (goal === "search") apps.push({ value: OTHER, label: labels.other });
+
+  const fallback = assistants.find((a) => a.name === picked)?.fallback;
+  // One copy on the page: in the copy step, or under the button that fills it in.
+  const addressOfGoal = GOALS.map((value) => (
+    <div key={value} data-mcp-goal={value} {...part(value === goal)}>
+      <NoScriptName>{labels.goals[value]}</NoScriptName>
+      {addresses[value].box}
+    </div>
+  ));
 
   return (
     <div className="space-y-4" data-mcp-guide={chosen ? "picked" : "fresh"}>
@@ -149,7 +160,7 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
           {labels.connectTitle}
         </SectionHeading>
         <div data-mcp-pick="" className="mb-5">
-          <PillChoice label={labels.connectTitle} hideLabel options={apps} value={picked} onChange={setApp} testId="mcp-assistant" />
+          <PillChoice label={labels.connectTitle} hideLabel layout="tiles" options={apps} value={picked} onChange={setApp} testId="mcp-assistant" />
         </div>
         {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role */}
         <ol
@@ -160,12 +171,7 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
         >
           <li {...part(!prefilled, STEP)}>
             <p className="mb-2">{labels.copy}</p>
-            {GOALS.map((value) => (
-              <div key={value} data-mcp-goal={value} {...part(value === goal)}>
-                <NoScriptName>{labels.goals[value]}</NoScriptName>
-                {addresses[value].box}
-              </div>
-            ))}
+            {!prefilled && addressOfGoal}
           </li>
           {assistants.flatMap((a) => [
             a.before && (
@@ -201,6 +207,12 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
           </li>
           <li data-mcp-goal="order manage" {...part(goal !== "search", STEP)}>{signIn}</li>
         </ol>
+        {prefilled && (
+          <div data-testid="mcp-fallback" className="mt-5 border-t border-border pt-4">
+            <p className="mb-3 text-sm text-fg-muted">{fallback}</p>
+            {addressOfGoal}
+          </div>
+        )}
       </section>
     </div>
   );

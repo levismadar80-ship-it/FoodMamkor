@@ -15288,7 +15288,8 @@
         "item_custom": "In Settings, add a <ui>custom connector</ui> and paste it.",
         "item_other": "In any other app, add a <code>streamable-http</code> server with this address.",
         "sign_in": "Sign in with your Mehamakor account and approve.",
-        "item_claude_prefill": "A window opens with the name and address already filled in. Check them and press <ui>Add</ui>, then follow the steps on screen."
+        "item_claude_prefill": "A window opens with the name and address already filled in. Check them and press <ui>Add</ui>, then follow the steps on screen.",
+        "item_claude_fallback": "Nothing opened? Copy the address, go to <ui>Customize</ui> and then <ui>Connectors</ui>, and paste it there."
       },
       "tools": {
         "title": "What you can search",

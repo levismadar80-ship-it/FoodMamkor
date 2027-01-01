@@ -82,7 +82,7 @@ export function OpenAssistant({ name, href, url, label, newWindow }) {
     <ExternalLink
       href={href}
       newTab
-      className={`${buttonLook("primary", "sm")} gap-2 mb-2`}
+      className={`${buttonLook("primary", "md")} w-full sm:w-auto gap-2 mb-3`}
       data-testid={`mcp-open-${name.toLowerCase()}`}
       // copyText never throws and starts the write in this tick, so the click
       // keeps its user activation and the tab always opens.
