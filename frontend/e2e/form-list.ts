@@ -87,7 +87,7 @@ const VISITOR: FormEntry[] = [
   { file: "components/RegistrationCta.jsx", which: "workshop", role: "guest", at: "/experiences/[id]", open: ["הרשמה לסדנה"], send: "שליחת ההרשמה", notSeen: SENT },
   { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], values: { "כמות": "2" }, turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", notSeen: "the note is for the business: its pickup list shows it" },
   { file: "components/ReportInfoModal.jsx", role: "guest", at: "/[slug]", open: ["טעות בפרטים? עדכנו אותנו"], send: "שליחת העדכון", notSeen: SENT },
-  { file: "components/OwnershipRequestModal.jsx", role: "guest", at: "/[slug]", open: ["לניהול החנות"], send: "שליחת הבקשה", notSeen: SENT },
+  { file: "components/OwnershipRequestModal.jsx", role: "guest", at: "/example-no-owner", open: ["לניהול החנות"], send: "שליחת הבקשה", notSeen: SENT },
   { file: "components/BusinessReportDialog.jsx", role: "guest", at: "/[slug]", open: ["דיווח על בית עסק"], send: "שלחו דיווח", choose: ["בעיה אחרת"], notSeen: SENT },
   { file: "components/ReportButton.jsx", role: "consumer", at: "/events/[id]", open: ["דיווח על האירוע"], send: "שלחו דיווח", notSeen: SENT },
   { file: "components/ReviewReportMenu.jsx", role: "guest", at: "/[slug]", open: ["אפשרויות לביקורת", "דיווח על הביקורת"], send: "שליחת הדיווח", choose: ["לא קשורה לבית העסק"], notSeen: SENT },
