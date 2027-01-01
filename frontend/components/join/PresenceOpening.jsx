@@ -20,7 +20,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { MapPin, Plant } from "@phosphor-icons/react";
+import { GlobeX, MapPin } from "@phosphor-icons/react";
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { PLACES, suggestFromPlaces, togglePlace } from "@/lib/presence-flow";
 import { linkKind, suggestFromLink } from "@/lib/presence-prefill";
@@ -47,7 +47,7 @@ const PLACE_ICONS = {
   whatsapp: [CHANNEL_ICONS.whatsapp],
   maps: [MapPin],
   ordering: [CHANNEL_ICONS.external_order],
-  none: [Plant],
+  none: [GlobeX], // the "our website" globe, crossed out
 };
 
 /**

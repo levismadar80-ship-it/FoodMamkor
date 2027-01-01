@@ -470,7 +470,7 @@
           "body": "You can check and change everything before your shop goes live.",
           "link_title": "I have a website",
           "link_body": "Paste a link and we read the details and products from it",
-          "wolt_apps": "For example mypips, Wolt or 10bis",
+          "wolt_apps": "From any site or app where people order from you",
           "self_title": "I'll fill it in myself",
           "self_body": "A short form with the business details",
           "social_link": "We can't read details from Instagram or Facebook. <link>Send us the link</link>, and we'll open a shop for you.",
@@ -7486,37 +7486,7 @@
     },
     "showcase": {
       "example_name": "Ruach HaSadeh Bakery",
-      "shop_alt": "A spice shop: a photo of trays of spices, the business name and a line about it",
-      "products_alt": "The product list in the shop: a photo, a name, a short description and a price for each product",
-      "heading": "What a complete shop on Mehamakor looks like",
-      "intro": "A complete shop is the difference between a business card and a place people want to order from. These are the elements customers actually read:",
-      "items": {
-        "photos": {
-          "title": "Real photos",
-          "desc": "Three real photos: the product, the place, the hands at work."
-        },
-        "story": {
-          "title": "A short story",
-          "desc": "A few personal sentences about your journey. This is what makes customers choose you."
-        },
-        "verified": {
-          "title": "Verified badge",
-          "desc": "A license or approval we checked ourselves, and customers see a clear trust mark next to your name."
-        },
-        "products": {
-          "title": "Items with price ranges",
-          "desc": "What to order and for how much, no surprises in chat."
-        },
-        "delivery": {
-          "title": "Delivery areas",
-          "desc": "Where you deliver, minimum order, and on which day."
-        },
-        "reviews": {
-          "title": "Reviews and your reply",
-          "desc": "Real feedback, and a warm reply from you that shows someone is home."
-        }
-      },
-      "nudge": "After signing up, the completeness meter in your dashboard shows exactly what your shop is still missing on the way to 100%."
+      "shop_alt": "A spice shop: a photo of trays of spices, the business name and a line about it"
     },
     "footer_questions_prefix": "Still have questions? Reach us via",
     "footer_form_link": "the contact form",
@@ -8703,7 +8673,7 @@
             "i6": "You can select several orders in the orders tab and confirm them all, or mark them ready for pickup, in one tap.",
             "i7": "Out of a product? Tap «Sold out» on the «What to prepare» screen, and it comes off all of that day's orders. Each order's total updates.",
             "i8": "You can ship orders anywhere in the country by post or courier: set a shipping price and mark which products can be shipped (in the order settings).",
-            "i9": "Have a shop on Wolt? Upload screenshots of it, and we’ll fill in the products in your shop.",
+            "i9": "Have a shop on an ordering app? Upload screenshots of it, and we’ll fill in the products in your shop.",
             "i10": "You can say in your shop how far in advance people should order, even if they order from you on WhatsApp.",
             "i11": "Have a catalog on WhatsApp? Upload screenshots of it, check the product list and publish. A product that is already in your shop is not added twice, and delivery prices go to your delivery settings.",
             "i12": "Someone else hands over your orders? When a day has several pickup points or delivery areas, you can send the host of a point or the courier a link to their own list only. They open it on their phone without signing in to your account, and the link stops working 24 hours after the last handover."
@@ -14088,7 +14058,7 @@
     "page": {
       "eyebrow": "Price list for businesses",
       "h1": "Your shop is free, with no time limit",
-      "lead": "No credit card and no commitment. Customers who reach you on WhatsApp, by phone or by email cost you nothing.",
+      "lead": "No credit card and no commitment.",
       "launch_title": "Now: ₪{nowFee}",
       "launch_body": "Your shop and every tool are free. A commission starts only after we tell you {noticeDays} days ahead and you approve.",
       "free_title": "What is free",
@@ -14096,8 +14066,7 @@
       "free_item_found": "A place on the map and in search",
       "free_item_verified": "License verification and its badge",
       "results_title": "After the launch: two options",
-      "results_lead": "At the end of each month we add up your paid orders through Mehamakor. There is no commission on the first ₪{threshold}, and there is one on the rest. Orders on WhatsApp, by phone or on another website of yours are not counted.",
-      "fee_note": "For example, with no subscription: on ₪{monthAbove} of orders in a month you pay ₪{monthAboveFee}, because there is no commission on the first ₪{threshold}.",
+      "results_lead": "The commission is only on paid orders through Mehamakor. Orders on WhatsApp, by phone or on another website of yours are not counted.",
       "sub_title": "With a subscription",
       "fee_title": "No subscription",
       "fee_item_booking": "{percent}% of a paid sign-up to an event, experience or workshop",
@@ -14105,11 +14074,10 @@
       "fee_item_order": "{percent}% of a product order handed to the customer, not counting the delivery fee",
       "fee_item_bag": "₪{bagFee} per surprise bag collected",
       "fee_item_free": "Free sign-up: no commission",
-      "counted_title": "What counts as an order",
       "counted_unmarked": "You did not mark what happened with an order you confirmed, a bag kept for a customer or a group buy that reached its goal? We send an email reminder, and two days later, not counting Shabbat and holidays, they count toward the commission. You can correct it until the monthly summary closes.",
       "counted_unmarked_no_rescue": "You did not mark what happened with an order you confirmed or a group buy that reached its goal? We send an email reminder, and two days later, not counting Shabbat and holidays, they count toward the commission. You can correct it until the monthly summary closes.",
-      "counted_body": "Counted: a paid sign-up that wasn't cancelled, an order in a completed group buy, a delivered product order and a collected surprise bag. Not counted: a cancellation, products or a bag the customer didn't come to take, a free sign-up, and a WhatsApp, phone or email enquiry. A customer who signed up with payment and didn't come: the sign-up is counted, unless you write to us that it didn't take place, after you get the order summary.",
-      "counted_body_no_rescue": "Counted: a paid sign-up that wasn't cancelled, an order in a completed group buy and a delivered product order. Not counted: a cancellation, products the customer didn't come to take, a free sign-up, and a WhatsApp, phone or email enquiry. A customer who signed up with payment and didn't come: the sign-up is counted, unless you write to us that it didn't take place, after you get the order summary.",
+      "counted_body": "Not counted: a cancellation, products or a bag the customer didn't come to take, a free sign-up, and a WhatsApp, phone or email enquiry. A customer who signed up with payment and didn't come: the sign-up is counted, unless you write to us that it didn't take place, after you get the order summary.",
+      "counted_body_no_rescue": "Not counted: a cancellation, products the customer didn't come to take, a free sign-up, and a WhatsApp, phone or email enquiry. A customer who signed up with payment and didn't come: the sign-up is counted, unless you write to us that it didn't take place, after you get the order summary.",
       "notice_title": "Before the first charge",
       "notice_body": "We will tell you {noticeDays} days ahead, in writing, and we will not charge you before you approve the payment terms. If you don't approve, your shop stays free, and only new paid orders through Mehamakor stop until you do.",
       "early_title": "If you join now",
@@ -14133,16 +14101,14 @@
       "never_body": "Badges and verification. Right now we do not sell ads or a place at the top of the list either. If that changes, we will write “Sponsored” next to whoever paid.",
       "closing_heading": "Want an online shop of your own?",
       "closing_line": "Signing up takes a few minutes, and your shop is free.",
-      "sub_example": "For product orders and sign-ups, the subscription pays off when the month's orders pass ₪{breakEven}. For example: on ₪{bigMonth} of orders you pay ₪{bigMonthSub} with a subscription, and ₪{bigMonthPlain} without one.",
-      "fee_off": "Prefer no commission? You can stop taking orders and paid sign-ups through Mehamakor at any time, and your shop stays free.",
+      "fee_off": "Prefer no commission? You can stop taking paid orders through Mehamakor at any time, and your shop stays free.",
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
       "steps_label": "How it works",
       "step2_title": "Your first {earlyMonths} months of paying: {subPercent}%",
-      "step2_body": "Only on paid orders through Mehamakor, and only on what is above ₪{threshold} a month. No subscription fee. For example: on ₪{monthAbove} of orders you pay ₪{monthAboveSubFee}.",
+      "step2_body": "No subscription fee. The commission is only on what is above ₪{threshold} a month.",
       "step3_title": "After that: you choose",
-      "step3_body": "You pay only a commission, or a monthly subscription with a lower commission. The comparison is right below.",
-      "sub_more": "When the subscription pays off",
+      "step3_body": "With a subscription or without one. The comparison is right below.",
       "fee_more": "What the commission applies to",
       "notes_title": "Questions about price and payment",
       "coming_title": "What changes in the price list from {from}",
@@ -14163,14 +14129,17 @@
       "table_monthly": "Subscription fee",
       "table_none": "None",
       "table_sub_price": "₪{monthly} a month, or ₪{yearly} a year",
-      "table_fee": "Commission on orders",
+      "table_fee": "Commission, only above ₪{threshold} a month",
       "table_fee_plain": "{percent}%",
       "table_fee_sub": "{subPercent}%",
       "table_bag": "Per surprise bag",
-      "table_fit": "Who it suits",
-      "table_fit_plain": "Starting out, or few orders",
-      "table_fit_sub": "More than ₪{breakEven} of orders a month",
-      "table_note": "The subscription fee is paid in a month without orders too.",
+      "table_note": "For product orders and sign-ups, the subscription pays off when the month's orders pass ₪{breakEven}. The subscription fee is paid in a month without orders too.",
+      "table_month": "For example: ₪{monthAbove} of orders",
+      "table_month_plain": "₪{monthAboveFee}",
+      "table_month_sub": "₪{monthAboveSub}",
+      "table_big": "For example: ₪{bigMonth} of orders",
+      "table_big_plain": "₪{bigMonthPlain}",
+      "table_big_sub": "₪{bigMonthSub}",
       "table_bag_plain": "₪{bagFee}",
       "table_bag_sub": "₪{subBagFee}"
     }
@@ -14272,7 +14241,7 @@
     "faq_title": "Questions",
     "faq_whatsapp_q": "I already take orders on WhatsApp",
     "faq_whatsapp_a": "WhatsApp stays, and our messages reach you there too. The difference is that every order arrives in order: what was ordered, for which day, with the price already worked out. It does not get lost among chats, and it waits in the list until you answer.",
-    "faq_wolt_q": "How is this different from Wolt?",
+    "faq_wolt_q": "How is this different from a delivery app?",
     "faq_wolt_a": "There are no couriers of ours. You set the prices, the customer pays you directly, and you choose pickup, delivery or both. It is free during the launch, and after it the price list is public in advance.",
     "faq_hard_q": "Isn't this complicated for me?",
     "faq_hard_a": "There is nothing to install. In the dashboard you choose when you hand over and which products are open to orders, and you see exactly what the customer will see before you turn it on. Stuck? Write to us and we will go through it together.",
@@ -15363,7 +15332,7 @@
         "social": "Instagram or Facebook",
         "whatsapp": "WhatsApp",
         "maps": "Google Maps",
-        "ordering": "Wolt or another ordering site",
+        "ordering": "An ordering app",
         "none": "Not online yet"
       }
     },

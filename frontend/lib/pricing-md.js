@@ -22,7 +22,7 @@ const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
 const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_order", "fee_item_bag", "fee_item_free"];
 const BAG_ONLY_ITEMS = ["fee_item_bag"];
 // Same order as the NOTES list on the page.
-const NOTES = ["counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
+const NOTES = ["notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /**
  * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`
@@ -35,7 +35,8 @@ const NOTES = ["counted", "notice", "money", "dispute", "change", "trial", "canc
 export function buildPricingMd(t, bagsOn, v, coming = null, launchEnds = null) {
   const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
   const bodyOf = (/** @type {string} */ k) =>
-    k === "counted" && UNMARKED_ORDERS_COUNT ? `${say("counted_body")} ${say("counted_unmarked")}` : say(`${k}_body`);
+    say(`${k}_body`);
+  const counted = UNMARKED_ORDERS_COUNT ? `${say("counted_body")} ${say("counted_unmarked")}` : say("counted_body");
   const list = (/** @type {string[]} */ keys) => keys.map((k) => `- ${say(k)}`);
   const section = (/** @type {string} */ title, /** @type {string[]} */ body) => [`## ${say(title)}`, "", ...body, ""];
   const feeItems = FEE_ITEMS.filter((k) => bagsOn || !BAG_ONLY_ITEMS.includes(k));
@@ -56,7 +57,7 @@ export function buildPricingMd(t, bagsOn, v, coming = null, launchEnds = null) {
     "| --- | --- | --- |",
     ...comparisonRows(bagsOn).map(({ label, plain, sub }) => `| ${say(label)} | ${say(plain)} | ${say(sub)} |`),
     "",
-    `${say("fee_note")} ${say("table_note")}`,
+    say("table_note"),
     "",
     say("fee_off"),
     "",
@@ -71,8 +72,7 @@ export function buildPricingMd(t, bagsOn, v, coming = null, launchEnds = null) {
         ]
       : []),
     ...section("early_title", [say("early_body"), ...(launchEnds ? ["", t("early_ends", { until: launchEnds })] : [])]),
-    ...section("fee_more", list(feeItems)),
-    ...section("sub_more", [say("sub_example")]),
+    ...section("fee_more", [...list(feeItems), "", counted]),
     ...NOTES.flatMap((k) => section(`${k}_title`, [bodyOf(k)])),
     ...section("never_title", [say("never_body")]),
     say("vat"),

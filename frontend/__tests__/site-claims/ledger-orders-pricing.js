@@ -20,7 +20,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.results_title": {
-    sha: "f6ff5982a33c",
+    sha: "54e92472bd74",
     noClaim: "a heading: names the section on what is paid for after the launch",
   },
   "pricing.page.sub_more": {
@@ -32,7 +32,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     noClaim: "a row label: opens the list of what carries the commission",
   },
   "pricing.page.notes_title": {
-    sha: "73167f4142c4",
+    sha: "b2fcfb7af1cc",
     noClaim: "a heading over the closed questions",
   },
   "pricing.page.launch_title": {

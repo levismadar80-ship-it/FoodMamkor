@@ -571,6 +571,20 @@ class TestCommitLifecycle:
         assert body["status"] == "funded"
         assert body["commits_count"] == 1
 
+    def test_the_goal_counts_customers_not_units(self, client, db):
+        # The group-buy guide says it in these words (MEH-4821).
+        producer, _ = _producer_user(db)
+        gb = _make_group_buy(db, producer, min_participants=2)
+        statuses = []
+        for email, quantity in (("three@test.com", 3), ("one@test.com", 1)):
+            resp = client.post(
+                f"/group-buys/{gb.id}/commit",
+                json={"quantity": quantity},
+                headers=auth_header(make_user(db, email=email)),
+            )
+            statuses.append(resp.json()["status"])
+        assert statuses == ["open", "funded"]
+
     def test_commit_requires_auth(self, client, db):
         producer, _ = _producer_user(db)
         gb = _make_group_buy(db, producer)

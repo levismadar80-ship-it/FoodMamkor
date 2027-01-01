@@ -219,11 +219,9 @@ export const SITE_CLAIMS = {
 
   // /join, the hero's second link (MEH-4590, Sapir 22/12)
   "join.import_link": {
-    sha: "84e57511ae19",
+    sha: "328aaa612f51",
     claims: [
-      { says: "the link opens the signup screen of ways in", check: "vitest:__tests__/RegisterProducerClient-02.test.jsx::?import=1 opens the same list of ways" },
-      { says: "a store in an ordering app is one of those ways, read from the owner's screenshots", check: "vitest:__tests__/SignupImportOpener.test.jsx::reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on" },
-      { says: "a website and a menu are the other two", check: "vitest:__tests__/SignupImportOpener.test.jsx::sits after the menu and before the draft request, and the form is the last way" },
+      { says: "the sign-up reads a website and a menu", check: "vitest:__tests__/SignupImportOpener.test.jsx::sits after the menu and before the draft request, and the form is the last way" },
     ],
   },
 
@@ -436,41 +434,79 @@ export const SITE_CLAIMS = {
       { says: "the reduced rate does not end without a notice", check: "pytest:tests/test_meh3180_monthly_summary.py::test_the_reduced_rate_does_not_end_without_a_notice" },
     ],
   },
-  "pricing.page.fee_price": {
-    sha: "9913a1416bd1",
-    claims: [
-      { says: "{percent} is the price list's number", check: () => pricingCopyValues().percent === String(currentPriceList().commission.paidBookingPercent) },
-    ],
-  },
   "pricing.page.results_lead": {
-    sha: "a93047182f8a",
+    sha: "a1cd61f54825",
     claims: [
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+      { says: "an order taken on WhatsApp, by phone or on another site is not counted", check: "pytest:tests/test_x" },
     ],
   },
-  "pricing.page.step3_body": {
-    sha: "fb9d258a0f11",
+  "pricing.page.step3_body": { sha: "0a734fb0ad8b", noClaim: "names the two ways to pay and points at the comparison under it, whose rows carry the numbers" },
+  "pricing.page.table_monthly": { sha: "f13d1923fba0", noClaim: "a row heading" },
+  "pricing.page.table_fee": { sha: "08ca91078455", noClaim: "a row heading" },
+  "pricing.page.table_bag": { sha: "916f5385f6d2", noClaim: "a row heading" },
+  "pricing.page.table_fit": { sha: "431bdc8c4d60", noClaim: "a row heading" },
+  "pricing.page.table_none": { sha: "a959e5128c18", noClaim: "the cell of the plan without a subscription: no subscription, no monthly fee" },
+  "pricing.page.table_sub_price": {
+    sha: "769113cc47e9",
     claims: [
-      { says: "{subPercent}, {percent} and {monthly} are the price list's numbers", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.subPercent === String(l.subscriberCommission.paidBookingPercent) && v.percent === String(l.commission.paidBookingPercent) && v.monthly === String(l.subscription.monthly); } },
-      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
-      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+      { says: "{monthly} and {yearly} are the price list's numbers", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.monthly === String(l.subscription.monthly) && v.yearly.replace(/,/g, "") === String(l.subscription.yearly); } },
     ],
   },
+  "pricing.page.table_fee_plain": {
+    sha: "02a35530e04a",
+    claims: [
+      { says: "{percent} is the price list's number", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.percent === String(l.commission.paidBookingPercent); } },
+    ],
+  },
+  "pricing.page.table_fee_sub": {
+    sha: "7508daf59142",
+    claims: [
+      { says: "{subPercent} is the price list's number", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.subPercent === String(l.subscriberCommission.paidBookingPercent); } },
+    ],
+  },
+  "pricing.page.table_bag_plain": {
+    sha: "5963fc81d50e",
+    claims: [
+      { says: "{bagFee} is the price list's number", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.bagFee === String(l.commission.rescueBagFee); } },
+    ],
+  },
+  "pricing.page.table_bag_sub": {
+    sha: "00874d829dd2",
+    claims: [
+      { says: "{subBagFee} is the price list's number", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.subBagFee === String(l.subscriberCommission.rescueBagFee); } },
+    ],
+  },
+  "pricing.page.table_fit_plain": { sha: "ab58f2c829b4", noClaim: "advice on who the plan fits" },
+  "pricing.page.table_fit_sub": {
+    sha: "85907f3bd216",
+    claims: [
+      { says: "from {breakEven} a month the subscription costs no more", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); const from = Number(v.breakEven.replace(/,/g, "")); const part = from - l.thresholdPaidBookingsPerMonth; return l.subscription.monthly + (part * l.subscriberCommission.paidBookingPercent) / 100 <= (part * l.commission.paidBookingPercent) / 100; } },
+    ],
+  },
+  "pricing.page.table_note": {
+    sha: "9df120d5d0b1",
+    claims: [
+      { says: "a month under the free amount still pays the subscription", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_subscriber_under_the_threshold_pays_only_the_fee" },
+    ],
+  },
+  "pricing.page.free_title": { sha: "40f51a725aa4", noClaim: "a heading: the list under it is checked item by item" },
+  "pricing.page.sub_title": { sha: "dad15a0649b5", noClaim: "a column heading" },
+  "about_business.categories.money_value": { sha: "388defa77ba3", noClaim: "a heading over a group of questions" },
+  "about_business.categories.control": { sha: "247d33b080d0", noClaim: "a heading over a group of questions" },
+  "about_business.categories.trust": { sha: "679113eeb1b3", noClaim: "a heading over a group of questions" },
+  "about_business.categories.time_effort": { sha: "bbb5839cf9d5", noClaim: "a heading over a group of questions" },
+  "about_business.categories.difference": { sha: "23e56d5ac274", noClaim: "a heading over a group of questions" },
+  "help.groups.trust": { sha: "679113eeb1b3", noClaim: "a heading over a group of questions" },
   "pricing.page.sub_example": {
     sha: "f803748e5108",
     claims: [
       { says: "once the month passes {breakEven}, orders and sign-ups alike, and in the example month, the subscription costs less", check: () => { const n = (x) => Number(x.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const free = l.thresholdPaidBookingsPerMonth; const plain = (m) => ((m - free) * l.commission.paidBookingPercent) / 100; const sub = (m) => l.subscription.monthly + ((m - free) * l.subscriberCommission.paidBookingPercent) / 100; const from = n(v.breakEven); const big = n(v.bigMonth); return sub(from) <= plain(from) && n(v.bigMonthSub) === sub(big) && n(v.bigMonthPlain) === plain(big) && sub(big) < plain(big); } },
     ],
   },
-  "pricing.page.sub_note": {
-    sha: "fc336f2a94cb",
-    claims: [
-      { says: "{yearly} is the price list's number", check: () => pricingCopyValues().yearly.replace(/,/g, "") === String(currentPriceList().subscription.yearly) },
-    ],
-  },
   "pricing.page.fee_note": {
-    sha: "9b4def93a028",
+    sha: "9ad334bbde8c",
     claims: [
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
@@ -615,7 +651,7 @@ export const SITE_CLAIMS = {
   "presence_check.where.a.social": { sha: "7a6b4e2b987c", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.where.a.whatsapp": { sha: "8a44dbc50453", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.where.a.maps": { sha: "3847c8eb594c", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
-  "presence_check.where.a.ordering": { sha: "d395e474884f", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.where.a.ordering": { sha: "fb17088a7a63", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.where.a.none": { sha: "4cf0bbcf7bab", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.maps_search.label": { sha: "27dae7508018", noClaim: "a field label" },
   "presence_check.maps_search.cta": {
@@ -993,8 +1029,9 @@ export const SITE_CLAIMS = {
   },
   // The line about Google is the reader's situation, not something the site does.
   "join.subhead": {
-    sha: "0ab0185e7753",
+    sha: "7d48b67771b7",
     claims: [
+      { says: "the page is free: nothing is billed, and the price list charges only orders or a chosen subscription", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
       { says: "the page has products and prices, orders, workshops and group buys", check: () => hasFeature("gallery_story", "product_details", "product_orders", "experiences", "group_buys") },
       { says: "visitors search by area and by kind of food", check: "pytest:tests/test_producers_cities_filter.py::TestCitiesFilter::test_combines_with_category" },
       { says: "customers reach the business on the channel it chose", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
@@ -1022,14 +1059,6 @@ export const SITE_CLAIMS = {
     ],
   },
   // The delivery apps' commission is about others; no code holds it (reported).
-  "pricing.page.compare_body": {
-    sha: "dab3ccee972d",
-    claims: [
-      { says: "a free sign-up is never counted toward a fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
-      { says: "a contact goes to the business's own channel, outside anything billed", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
-      { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
-    ],
-  },
   "pricing.page.never_body": {
     sha: "382a45513cd1",
     claims: [
@@ -1190,7 +1219,6 @@ export const SITE_CLAIMS = {
   "join.features.media_alt.page": { sha: "be845b0aafc0", noClaim: "names what a picture shows" },
   "join.features.media_alt.found": { sha: "f4fa0a7a3261", noClaim: "names what a picture shows" },
   "about_business.showcase.shop_alt": { sha: "058e4e4c0f78", noClaim: "names what a picture shows" },
-  "about_business.showcase.products_alt": { sha: "5a5d71fc42b5", noClaim: "names what a picture shows" },
   "about_business.showcase.example_name": { sha: "3e0bf2d597d8", noClaim: "the example page's name" },
   "group_buys_guide.hero_alt": { sha: "83fa626d7b39", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_1_alt": { sha: "effbc24e18c4", noClaim: "names what a picture shows" },

@@ -63,7 +63,7 @@ const BAG_ONLY_ITEMS = ["fee_item_bag"];
 // (Sapir 23/12: keep the detail one tap away). What a business must know
 // before choosing (price, percent, the month's threshold) is never in a row.
 // Same order as NOTES in lib/pricing-md.js, which has the same rows around it.
-const NOTES = ["counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
+const NOTES = ["notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /** @param {{ items: string[] }} props */
 function CheckList({ items }) {
@@ -148,7 +148,9 @@ export default async function PricingPage({ params }) {
         {/* What every business gets, in view: it is the offer, not a detail (Sapir 1/1/2027). */}
         <section className="mb-10 sm:mb-14" data-testid="pricing-free">
           <SectionHeading className="mb-4">{t("free_title")}</SectionHeading>
-          <CheckList items={FREE_ITEMS.map((key) => t(key))} />
+          <div className={CARD}>
+            <CheckList items={FREE_ITEMS.map((key) => t(key))} />
+          </div>
         </section>
 
         {/* ── Once there are results: two ways ── */}
@@ -167,14 +169,14 @@ export default async function PricingPage({ params }) {
             <tbody>
               {comparisonRows(bags).map(({ label, plain, sub, big }) => (
                 <tr key={label}>
-                  <th scope="row" className="border-t border-border px-3 py-3 text-start align-top text-sm font-medium text-fg-muted">{t(label)}</th>
+                  <th scope="row" className="border-t border-border px-3 py-3 text-start align-top text-sm font-medium text-fg-muted">{t(label, v)}</th>
                   <td className={`border-t border-border px-3 py-3 align-top ${big ? "text-2xl font-bold" : "leading-snug"}`}>{t(plain, v)}</td>
                   <td className={`border-t border-border px-3 py-3 align-top ${big ? "text-2xl font-bold" : "leading-snug"}`}>{t(sub, v)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-sub-note">{t("fee_note", v)} {t("table_note")}</p>
+          <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-sub-note">{t("table_note", v)}</p>
           <p className="mt-2 leading-relaxed text-text/85" data-testid="pricing-fee-off">{t("fee_off")}</p>
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
@@ -195,12 +197,16 @@ export default async function PricingPage({ params }) {
           <SectionHeading className="mb-5">{t("notes_title")}</SectionHeading>
           <FaqList>
             <FaqRow question={t("early_title")} asHeading testId="pricing-note">{t(pricingCopyKey("early_body", bags), v)}</FaqRow>
-            <FaqRow question={t("fee_more")} asHeading testId="pricing-note"><CheckList items={feeItems.map((key) => t(key, v))} /></FaqRow>
-            <FaqRow question={t("sub_more")} asHeading testId="pricing-note">{t("sub_example", v)}</FaqRow>
+            <FaqRow question={t("fee_more")} asHeading testId="pricing-note">
+              <CheckList items={feeItems.map((key) => t(key, v))} />
+              <p className="mt-3">
+                {t(pricingCopyKey("counted_body", bags))}
+                {UNMARKED_ORDERS_COUNT && ` ${t(pricingCopyKey("counted_unmarked", bags))}`}
+              </p>
+            </FaqRow>
             {NOTES.map((key) => (
               <FaqRow key={key} question={t(`${key}_title`)} asHeading testId="pricing-note">
                 {t(pricingCopyKey(`${key}_body`, bags), v)}
-                {key === "counted" && UNMARKED_ORDERS_COUNT && ` ${t(pricingCopyKey("counted_unmarked", bags))}`}
               </FaqRow>
             ))}
             <FaqRow question={t("never_title")} asHeading testId="pricing-note">{t("never_body")}</FaqRow>
