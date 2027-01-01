@@ -49,6 +49,7 @@ import { MARKET } from "@/lib/site-region";
  */
 export default function RescuePublishForm({ titled, form, setForm, item, setItem, contents, points, pointId, setPointId, busy, ready, onPublish, onLeave, emailNotice, unverifiedHits, notice }) {
   const t = useTranslations("rescue.dashboard");
+  const tCommon = useTranslations("common");
   const tItem = useTranslations("rescue.dashboard.item");
   const tSchedule = useTranslations("rescue.schedule");
   const [more, setMore] = useState(false);
@@ -92,7 +93,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
       <PriceVatHint />
       <div className="border-t border-border">
         <RescueDisclosure
-          title={t("more_title")}
+          title={tCommon("more_optional")}
           sub={t(isItem ? "more_sub_item" : "more_sub", { cancel: t(`field.cancel_${cutoff[1]}`) })}
           open={more}
           onToggle={() => setMore((v) => !v)}

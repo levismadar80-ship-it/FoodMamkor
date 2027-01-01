@@ -19,6 +19,7 @@
  *           long lists in closed rows. All of it stays in the server HTML).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { brandNameFor } from "@/lib/constants";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
@@ -160,9 +161,9 @@ const ToolList = ({ tr }) => (
 
 /**
  * The steps of each listed assistant (lib/ai-assistants.json, so a new one
- * shows here with the general «custom connector» step). @param {T} tr
+ * shows here with the general «custom connector» step). @param {T} tr @param {string} locale
  */
-function assistantSteps(tr) {
+function assistantSteps(tr, locale) {
   /** @param {string} key */
   const text = (key) => tr.rich(`sections.connect.${key}`, { ui: ltrLabel });
   /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode, signedIn?: import("react").ReactNode, openKey?: string, fallback?: import("react").ReactNode }>} */
@@ -177,9 +178,9 @@ function assistantSteps(tr) {
     // Per goal, because each goal has its own address; plain strings, so they
     // cross to the client component.
     prefill: PREFILL_LINK[name] && {
-      search: PREFILL_LINK[name](MCP_URL, tr("server_name")),
-      order: PREFILL_LINK[name](MCP_CUSTOMER_URL, tr("server_name")),
-      manage: PREFILL_LINK[name](MCP_OWNER_URL, tr("server_name")),
+      search: PREFILL_LINK[name](MCP_URL, brandNameFor(locale)),
+      order: PREFILL_LINK[name](MCP_CUSTOMER_URL, brandNameFor(locale)),
+      manage: PREFILL_LINK[name](MCP_OWNER_URL, brandNameFor(locale)),
     },
     openLabel: tr.rich(own[name]?.openKey ?? "install.open", { name, ui: ltrLabel }),
     ...(own[name] ?? { paste: text("item_custom") }),
@@ -253,7 +254,7 @@ export default async function McpDocsPage({ params }) {
             order: address(MCP_CUSTOMER_URL, "mcp-customer-url"),
             manage: address(MCP_OWNER_URL, "mcp-owner-url"),
           }}
-          assistants={assistantSteps(tr)}
+          assistants={assistantSteps(tr, locale)}
           otherApp={<OtherApp tr={tr} newWindow={newWindow} />}
           signIn={tr("sections.connect.sign_in")}
         />

@@ -1275,7 +1275,8 @@
     },
     "contents": "Contents",
     "change": "Change",
-    "discover_nearby": "Discover businesses near you"
+    "discover_nearby": "Discover businesses near you",
+    "more_optional": "More details, optional"
   },
   "category": {
     "cooking": "Cooking",
@@ -6632,8 +6633,7 @@
       "submit": "Open me a shop",
       "success_title": "We got your details",
       "success": "We'll prepare the shop and send you a link on WhatsApp, usually within one working day."
-    },
-    "optional_heading": "More details, optional"
+    }
   },
   "search": {
     "offers": {
@@ -13062,7 +13062,6 @@
       "reserved_count": "{count, plural, =0 {no reservations yet} one {# reserved} other {# reserved}}",
       "schedule_count": "{count, plural, one {One point with a schedule} other {# points with a schedule}}",
       "schedule_none": "Not set yet",
-      "more_title": "More details, optional",
       "more_sub": "Value of the contents, allergens, free cancellation: {cancel}",
       "more_sub_item": "Free cancellation: {cancel}"
     },
@@ -15301,8 +15300,7 @@
         "title": "Questions and problems",
         "body": "<link>Something not working? Write to us</link>"
       }
-    },
-    "server_name": "Mehamakor"
+    }
   },
   "oauth_authorize": {
     "loading": "Checking the request…",
@@ -16041,12 +16039,8 @@
       "group_buy_where": "On the group's page",
       "rescue_where": "On the bag's page or in the reservation email",
       "press": "Press \"{button}\"",
-      "order_body": "With an account: in “<link>My orders</link>”, with the “{button}” button. Without an account: on the page that opened after you sent the order, or through the WhatsApp link that comes once the business confirms.",
       "after_receiving_title": "After you receive the order",
       "registration_title": "A workshop, event or experience",
-      "registration_body": "Through the link in the confirmation email, with the “{button}” button.",
-      "group_buy_body": "On the group's page, with the “{button}” button.",
-      "rescue_body": "On the bag's page or in the reservation email, with the “{button}” button.",
       "other_title": "Can't find the link, or the time to cancel on the site has passed?",
       "other_body": "Write to the business or <link>to us</link>, with the name and phone on the order, and we will pass the request on."
     },

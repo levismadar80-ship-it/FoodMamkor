@@ -127,6 +127,7 @@ export default function RecommendClient() {
   // label and the privacy line are identical in meaning on both forms, and one
   // owner per string is the house rule (ContactClient.jsx:22-24 does the same
   // with two other namespaces).
+  const tCommon = useTranslations("common");
   const tContact = useTranslations("contact");
   // MEH-2633 (Sapir 04/11): the notice-at-collection line. It lives in the
   // shared privacy namespace with the other seven, because the RULE is
@@ -362,7 +363,7 @@ export default function RecommendClient() {
               )}
             </fieldset>
 
-            <p className="mt-8 mb-3 font-semibold text-text">{t("optional_heading")}</p>
+            <p className="mt-8 mb-3 font-semibold text-text">{tCommon("more_optional")}</p>
             <div>
               <Input
                 id="recommend-reason"
