@@ -884,6 +884,12 @@ jobs:
           fi
           echo "=== end /tmp/next-start.log ==="
 
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always()
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start.log
+
       # MEH-2973 — same rule for the local backend: its logs must be
       # readable from the job log, not only from the artifact.
       - name: Print local backend logs (local-backend runs, capture-only)
@@ -1506,6 +1512,12 @@ jobs:
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always() && steps.orders.outcome != 'skipped'
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start.log
+
       # A skipped test reads as a pass. This job gives every one of these specs
       # what it asks for, so none may skip, and the two journeys must be there.
       - name: The orders were walked
@@ -1549,6 +1561,12 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always() && steps.forms.outcome != 'skipped'
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start.log
 
       # Without EVERY_FORM the spec holds only its self-tests and would read as a
       # pass. With it there are more tests than listed forms (the self-tests).
@@ -1626,6 +1644,12 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always() && steps.safari_orders.outcome != 'skipped'
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-safari.log
 
       - name: Upload the Safari report
         if: always() && steps.safari_orders.outcome == 'failure'
@@ -2145,6 +2169,12 @@ jobs:
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always()
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start-webkit.log
+
       # MEH-1604's lesson, applied to the shadow run: "0 executed" and "all
       # passed" are indistinguishable from a green tick. During burn-in the
       # executed count is the only number that proves the engine ran at all.
@@ -2535,6 +2565,12 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always()
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start-webkit-core.log
 
       - name: Print local backend logs (local-backend runs, capture-only)
         if: always() && startsWith(env.E2E_API_URL, 'http://localhost')
