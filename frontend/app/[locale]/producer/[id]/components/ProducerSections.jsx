@@ -712,7 +712,7 @@ export default function ProducerSections({
           {/* MEH-3006 (option B): phones — one sideways-scrolling strip of
               medium cards, bleeding to the screen edge so the next card peeks; same height for one recipe
               or many. From md the same one row, with arrows (CardRail). */}
-          <CardRail data-testid="producer-recipes-grid" colClassName="auto-cols-[min(62%,240px)]">
+          <CardRail data-testid="producer-recipes-grid">
             {recipes.map((r) => (
               <RecipeCard key={r.id} slug={producer.slug} recipe={r} />
             ))}
