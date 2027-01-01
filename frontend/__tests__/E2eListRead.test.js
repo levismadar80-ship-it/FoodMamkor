@@ -61,6 +61,13 @@ describe("readList", () => {
   });
 });
 
+/** Each sign-in call of a file by itself: it waits when it is what withRateLimitRetry or waitingOut is given to run. */
+function signInsIn(text) {
+  const calls = [...text.matchAll(/\w+\.post\(\s*["'`]\/api\/auth\/login["'`]/g)];
+  const waits = ({ index }) => /\b(?:withRateLimitRetry|waitingOut)\(\s*(?:"[^"]*",\s*)?\(\)\s*=>\s*$/.test(text.slice(0, index));
+  return { all: calls.length, bare: calls.filter((call) => !waits(call)).length };
+}
+
 // 1/1/2027: the night's business sign-up walk was refused at its own sign-in (429), on both tries (run 53069776091).
 describe("postLogin", () => {
   const data = { email: "a@example.com", password: "x" };
@@ -86,10 +93,17 @@ describe("postLogin", () => {
     const posts = fs.readdirSync(root, { recursive: true })
       .filter((f) => /\.m?ts$/.test(f) && !f.includes("node_modules"))
       .map((f) => [f, fs.readFileSync(path.join(root, f), "utf8")])
-      .filter(([, text]) => /\.post\(\s*["'`]\/api\/auth\/login["'`]/.test(text));
+      .map(([f, text]) => ({ f, ...signInsIn(text) })).filter(({ all }) => all > 0);
     expect(posts.length, "control: the search finds the sign-ins there are").toBeGreaterThan(3);
-    const bare = posts.filter(([, text]) => !/withRateLimitRetry\(/.test(text)).map(([f]) => f);
-    expect(bare, "use postLogin (e2e/flows/_list-read.ts)").toEqual([]);
+    expect(posts.filter(({ bare }) => bare > 0).map(({ f }) => f), "use postLogin (e2e/flows/_list-read.ts)").toEqual([]);
+  });
+
+  it("a bare sign-in beside a wrapped one in the same file is still found", () => {
+    const wrapped = 'await withRateLimitRetry(() =>\n  ctx.post("/api/auth/login", { data }),\n);';
+    const own = 'return waitingOut("/api/auth/login", () => request.post("/api/auth/login", { data }));';
+    const bare = "await request.post('/api/auth/login', { data });";
+    expect(signInsIn(`${wrapped}\n${own}`)).toEqual({ all: 2, bare: 0 });
+    expect(signInsIn(`${wrapped}\n${bare}`)).toEqual({ all: 2, bare: 1 });
   });
 });
 

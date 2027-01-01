@@ -234,7 +234,8 @@ test.describe("a list with nothing, one and many (MEH-4467)", () => {
     test.describe(screen.role, () => {
       if (screen.role !== "guest") test.use({ storageState: sessionOf(screen.role) });
       // Another number of rows than the server painted moves the page, and the check makes that
-      // swap: with the server's own answer the same page moves by 0. Spec 12 opens it so, guarded.
+      // swap: with the server's own answer the same page moves by 0. That is
+      // guarded where nothing is swapped: with a town in the next test, without one in spec 12.
       if (screen.serverFirst) test.use({ loadGuard: "errors" });
 
       test(`${screen.role} ${screen.route}, ${screen.feed}${screen.key ? ` ${screen.key}` : ""}`, screen.example ? EXAMPLE : {}, async ({ page, request }) => {
@@ -244,6 +245,14 @@ test.describe("a list with nothing, one and many (MEH-4467)", () => {
         await expectNoneOneMany(page, screen);
         await keepSession(page, screen);
       });
+    });
+  }
+
+  // The movement check is on here: nothing is answered for the server, so a move is the page's own.
+  for (const { route } of LIST_SCREENS.filter((s) => s.serverFirst && s.route.includes("?"))) {
+    test(`${route} stays still with the server's own rows`, async ({ page }) => {
+      await openWhole(page, route);
+      await textStill(page);
     });
   }
 
