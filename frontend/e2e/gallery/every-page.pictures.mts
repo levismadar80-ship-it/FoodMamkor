@@ -4,6 +4,7 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { SCREENS, steady } from "../../../scripts/ci/screen-states.mjs";
 import { PREVIEW_PAGE, pagesOf, type ScanEntry } from "../axe-routes";
+import { postLogin } from "../flows/_list-read";
 import { serveImagesFromCache } from "../visual/image-cache";
 
 // `import` from an .mts file skips the «@/» paths of what it loads (lib/orders-guide.js), `require` does not.
@@ -83,7 +84,7 @@ for (const role of SIGNED_IN_ROLES) {
 }
 
 test(PREVIEW_PAGE.route, async ({ page }) => {
-  const login = await page.request.post("/api/auth/login", { data: { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD } });
+  const login = await postLogin(page.request, { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD });
   expect(login.ok()).toBe(true);
   const { access_token: token } = (await login.json()) as { access_token: string };
   await page.addInitScript((t) => localStorage.setItem("token", t), token);

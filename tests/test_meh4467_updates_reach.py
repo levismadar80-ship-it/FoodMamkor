@@ -40,6 +40,14 @@ def shop(db):
     return producer, auth_header(owner)
 
 
+@pytest.fixture(autouse=True)
+def working_hours(monkeypatch):
+    """An update is announced at once. By the real clock a run from Friday
+    14:00 counted the people of Sunday morning, and the send is today's.
+    `night` is the case that waits."""
+    monkeypatch.setattr(posts_svc, "alert_hold_until", lambda now: None)
+
+
 @pytest.fixture
 def sent(monkeypatch):
     calls = []

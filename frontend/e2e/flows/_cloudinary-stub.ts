@@ -206,6 +206,7 @@ export const test = base.extend<{
       await context.exposeBinding("__stateReport", (_src, problem: string) => {
         found.add(String(problem));
       });
+      await context.exposeBinding("__stateDetail", (_src, sizes: string) => console.log(`state-check sizes ${sizes}`));
       await context.addInitScript({ content: stateChecksInitScript() });
       await use();
       // Check the state the test ended in; timers still pending are cancelled.

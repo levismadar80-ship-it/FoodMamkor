@@ -74,7 +74,7 @@ is_comment_line() { # text
 excused() { # file line
   local file="$1" line="$2"
   is_comment_line "$(sed -n "${line}p" "$file")" && return 0
-  sed -n "$(( line > 1 ? line - 1 : 1 )),$(( line + 1 ))p" "$file" | grep -qE 'guard-ok: *[^ ]' && return 0
+  grep -qE 'guard-ok: *[^ ]' < <(sed -n "$(( line > 1 ? line - 1 : 1 )),$(( line + 1 ))p" "$file") && return 0
   return 1
 }
 

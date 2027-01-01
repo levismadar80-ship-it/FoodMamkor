@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
 import { discoveryChecks, repeatedCardChecks, repeatedFactChecks } from "../_screen-checks.mjs";
+import { LOCAL_BACKEND } from "./_delivery-days-shared";
 import { keepRefreshedSession, notProvisioned, sessionOf } from "./_every-page";
 import { readList } from "./_list-read";
 import { blockCounts, MAX_TIMES, OURS, repeats, textStill } from "./_repeated-copy";
@@ -180,8 +181,6 @@ for (const [device, width, height] of [["phone", 390, 844], ["tablet", 768, 1024
     }
   });
 }
-
-const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.E2E_API_URL || "http://localhost:8000");
 
 for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]] as const) {
   test.describe(`a business once on a page — ${device} (MEH-4467)`, () => {
