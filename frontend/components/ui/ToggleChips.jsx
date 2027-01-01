@@ -29,16 +29,18 @@ export const CHIP_OFF = "border-border bg-surface hover:border-primary";
 
 /**
  * @param {{ labelledBy: string, describedBy?: string, options: ToggleOption[], value: string[],
- *   onToggle: (value: string) => void, testIdPrefix: string, busy?: boolean, filled?: boolean, tiles?: boolean }} props
+ *   onToggle: (value: string) => void, testIdPrefix: string, busy?: boolean, filled?: boolean, tiles?: boolean, firstId?: string }} props
+ *   firstId: an id on the first option, for a form that moves focus to an unanswered question.
  */
-export default function ToggleChips({ labelledBy, describedBy, options, value, onToggle, testIdPrefix, busy = false, filled = false, tiles = false }) {
+export default function ToggleChips({ labelledBy, describedBy, options, value, onToggle, testIdPrefix, busy = false, filled = false, tiles = false, firstId }) {
   return (
     <div role="group" aria-labelledby={labelledBy} aria-describedby={describedBy} aria-busy={busy} className={tiles ? EQUAL_ROW : "flex flex-wrap gap-2"}>
-      {options.map((option) => {
+      {options.map((option, at) => {
         const on = value.includes(option.value);
         return (
           <button
             key={option.value}
+            id={at === 0 ? firstId : undefined}
             type="button"
             aria-pressed={on}
             onClick={() => onToggle(option.value)}

@@ -55,14 +55,14 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.step2_body": {
-    sha: "d7adae2523d2",
+    sha: "6e591b7ab9a1",
     claims: [
       { says: "a business that joins now pays the reduced rate for its first charged months", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_launch_joiner_pays_the_reduced_rate_for_twelve_charged_months" },
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
     ],
   },
   "pricing.page.counted_body": {
-    sha: "007395526be6",
+    sha: "2381ced37fc9",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
@@ -70,7 +70,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body_no_rescue": {
-    sha: "7424dcd6eee6",
+    sha: "eb82d7370b10",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
@@ -195,7 +195,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.fee_off": {
-    sha: "3b5203b5afed",
+    sha: "7ad446b6cb99",
     claims: [
       { says: "the owner can turn product ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
       { says: "the shop stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },

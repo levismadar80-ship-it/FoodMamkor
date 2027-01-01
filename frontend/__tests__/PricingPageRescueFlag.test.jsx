@@ -15,7 +15,7 @@ import { RESCUE_COPY_KEYS, pricingCopyKey, pricingCopyValues } from "../lib/pric
 
 const MESSAGES = { he, en };
 // MEH-4320: the price list names the product «סל הפתעה», as the rest of the site does.
-const BAG_WORDS = { he: /שקית|שקיות|סל הפתעה|סלי הפתעה|סל ששמור/, en: /\bbags?\b/i };
+const BAG_WORDS = { he: /שקית|שקיות|סל הפתעה|סלי הפתעה|סל ששמור|מוצרים או סל/, en: /\bbags?\b/i };
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),

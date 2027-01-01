@@ -434,19 +434,30 @@ export const SITE_CLAIMS = {
       { says: "the reduced rate does not end without a notice", check: "pytest:tests/test_meh3180_monthly_summary.py::test_the_reduced_rate_does_not_end_without_a_notice" },
     ],
   },
+  "pricing.page.lead": {
+    sha: "238ad00a0e6a",
+    claims: [
+      { says: "joining asks for no card details", check: () => !/card_number|cardNumber|cvv|cc-number/i.test(readFileSync(path.join(REPO, "backend/openapi.json"), "utf8")) },
+      { says: "nothing is charged", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
   "pricing.page.results_lead": {
-    sha: "a1cd61f54825",
+    sha: "ae7ef8ef7c57",
+    claims: [
+      { says: "an order taken on WhatsApp, by phone or on another site is not counted", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
+    ],
+  },
+  "pricing.page.step3_body": { sha: "89d662e04f71", noClaim: "names the two ways to pay and points at the comparison under it, whose rows carry the numbers" },
+  "pricing.page.table_monthly": { sha: "f13d1923fba0", noClaim: "a row heading" },
+  "pricing.page.table_fee": {
+    sha: "7ae2b6bc518f",
     claims: [
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "an order taken on WhatsApp, by phone or on another site is not counted", check: "pytest:tests/test_x" },
     ],
   },
-  "pricing.page.step3_body": { sha: "0a734fb0ad8b", noClaim: "names the two ways to pay and points at the comparison under it, whose rows carry the numbers" },
-  "pricing.page.table_monthly": { sha: "f13d1923fba0", noClaim: "a row heading" },
-  "pricing.page.table_fee": { sha: "08ca91078455", noClaim: "a row heading" },
   "pricing.page.table_bag": { sha: "916f5385f6d2", noClaim: "a row heading" },
-  "pricing.page.table_fit": { sha: "431bdc8c4d60", noClaim: "a row heading" },
+  "pricing.page.table_fit": { sha: "e64c0c741181", noClaim: "a row heading" },
   "pricing.page.table_none": { sha: "a959e5128c18", noClaim: "the cell of the plan without a subscription: no subscription, no monthly fee" },
   "pricing.page.table_sub_price": {
     sha: "769113cc47e9",
@@ -478,14 +489,14 @@ export const SITE_CLAIMS = {
       { says: "{subBagFee} is the price list's number", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.subBagFee === String(l.subscriberCommission.rescueBagFee); } },
     ],
   },
-  "pricing.page.table_fit_plain": { sha: "ab58f2c829b4", noClaim: "advice on who the plan fits" },
+  "pricing.page.table_fit_plain": { sha: "6ef02a3d08f4", noClaim: "advice on who the plan fits" },
   "pricing.page.table_fit_sub": {
-    sha: "85907f3bd216",
+    sha: "0258f7222862",
     claims: [
       { says: "from {breakEven} a month the subscription costs no more", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); const from = Number(v.breakEven.replace(/,/g, "")); const part = from - l.thresholdPaidBookingsPerMonth; return l.subscription.monthly + (part * l.subscriberCommission.paidBookingPercent) / 100 <= (part * l.commission.paidBookingPercent) / 100; } },
     ],
   },
-  "pricing.page.table_note": {
+  "pricing.page.sub_always": {
     sha: "9df120d5d0b1",
     claims: [
       { says: "a month under the free amount still pays the subscription", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_subscriber_under_the_threshold_pays_only_the_fee" },
@@ -506,7 +517,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.fee_note": {
-    sha: "9ad334bbde8c",
+    sha: "9b4def93a028",
     claims: [
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },

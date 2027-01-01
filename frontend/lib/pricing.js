@@ -246,13 +246,6 @@ export function pricingCopyValues(list = currentPriceList()) {
     threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
     monthAbove: numberFormat("en-US").format(monthAbove),
     monthAboveFee: numberFormat("en-US").format(commissionOn(monthAbove, list.commission.paidBookingPercent)),
-    monthAboveSubFee: numberFormat("en-US").format(
-      commissionOn(monthAbove, list.subscriberCommission.paidBookingPercent)
-    ),
-    // The same month on a subscription: the fee and the lower commission.
-    monthAboveSub: numberFormat("en-US").format(
-      list.subscription.monthly + commissionOn(monthAbove, list.subscriberCommission.paidBookingPercent)
-    ),
     bigMonth: numberFormat("en-US").format(bigMonth),
     bigMonthPlain: numberFormat("en-US").format(commissionOn(bigMonth, list.commission.paidBookingPercent)),
     bigMonthSub: numberFormat("en-US").format(
@@ -301,6 +294,5 @@ export const comparisonRows = (bagsOn) => [
   { label: "table_monthly", plain: "table_none", sub: "table_sub_price" },
   { label: "table_fee", plain: "table_fee_plain", sub: "table_fee_sub", big: true },
   ...(bagsOn ? [{ label: "table_bag", plain: "table_bag_plain", sub: "table_bag_sub" }] : []),
-  { label: "table_month", plain: "table_month_plain", sub: "table_month_sub" },
-  { label: "table_big", plain: "table_big_plain", sub: "table_big_sub" },
+  { label: "table_fit", plain: "table_fit_plain", sub: "table_fit_sub" },
 ];

@@ -22,6 +22,7 @@ import Dialog from "@/components/ui/Dialog";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import PillChoice from "@/components/ui/PillChoice";
+import { allergenOptions } from "@/lib/allergen-icons";
 import ToggleChips from "@/components/ui/ToggleChips";
 import WindowHead from "@/components/ui/WindowHead";
 import CitySearch from "@/components/CitySearch";
@@ -62,7 +63,7 @@ function AllergenChoice({ allergens, onChange, label }) {
         testIdPrefix="personal-match-allergen"
         value={allergens.length ? allergens : ["none"]}
         onToggle={(code) => onChange(code === "none" ? [] : toggled(code))}
-        options={[...ALLERGEN_OPTIONS, "none"].map((code) => ({ value: code, label: t(`allergen.${code}`) }))}
+        options={allergenOptions([...ALLERGEN_OPTIONS, "none"], (code) => t(`allergen.${code}`))}
       />
     </div>
   );

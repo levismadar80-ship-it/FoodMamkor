@@ -26,6 +26,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import PillChoice from "@/components/ui/PillChoice";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
 import { soldOutForDay } from "@/lib/product-orders"; // MEH-4875
@@ -163,20 +164,14 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
           doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
       <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" className="!-mt-2" />
       {days.length > 1 && (
-        <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">
-          {days.map((d) => (
-            <Button
-              key={d.day}
-              size="sm"
-              variant={d.day === day.day ? "primary" : "outlined"}
-              aria-pressed={d.day === day.day}
-              onClick={() => setPicked(d.day)}
-              data-testid="orders-prep-day"
-            >
-              {prepDayName(d.day, locale, tOrders)}
-            </Button>
-          ))}
-        </div>
+        <PillChoice
+          hideLabel
+          label={t("days")}
+          value={day.day}
+          options={days.map((d) => ({ value: d.day, label: prepDayName(d.day, locale, tOrders) }))}
+          onChange={setPicked}
+          testId="orders-prep-days"
+        />
       )}
       {days.length === 1 && <p className="text-sm text-fg-muted">{prepDayName(day.day, locale, tOrders)}</p>}
       {soldOutBox}

@@ -40,7 +40,6 @@ import {
 } from "@/lib/payment-info";
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
-import Pressable from "@/components/ui/Pressable";
 import ToggleChips from "@/components/ui/ToggleChips";
 import { PAYMENT_ICONS, iconOptions } from "@/lib/choice-icons";
 import { toggleInSet } from "@/lib/toggle-in-set";
@@ -149,26 +148,16 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium mb-2">{t("timing_heading")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {PAYMENT_TIMINGS.map((k) => {
-            const on = state.timing === k;
-            return (
-              <Pressable
-                key={k}
-                type="button"
-                aria-pressed={on}
-                onClick={() => toggleTiming(k)}
-                data-testid={`payment-timing-${k}`}
-                className={`min-h-touch rounded-full px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  on ? "bg-primary text-white" : "bg-background-alt text-text hover:bg-green-50"
-                }`}
-              >
-                {t(`timings.${k}`)}
-              </Pressable>
-            );
-          })}
-        </div>
+        <legend id="payment-timing-legend" className="text-sm font-medium mb-2">{t("timing_heading")}</legend>
+        {/* One of three, and a second tap clears it: so not ui/PillChoice. */}
+        <ToggleChips
+          filled
+          labelledBy="payment-timing-legend"
+          testIdPrefix="payment-timing"
+          value={state.timing ? [state.timing] : []}
+          onToggle={toggleTiming}
+          options={PAYMENT_TIMINGS.map((k) => ({ value: k, label: t(`timings.${k}`) }))}
+        />
       </fieldset>
 
       {prepay && (

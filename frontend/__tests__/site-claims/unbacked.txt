@@ -1069,7 +1069,6 @@ pricing.link_full 66ab8451a7be
 pricing.page.as_of dfb8fd753fdb
 pricing.page.cancel_title 7083d437f717
 pricing.page.change_title 93ab55648783
-pricing.page.counted_title 7ac48d145567
 pricing.page.dispute_body 4a4deab537e3
 pricing.page.dispute_title 379eea8b0362
 pricing.page.eyebrow e015840cf981
@@ -1080,7 +1079,6 @@ pricing.page.fee_item_order b4818cebdf22
 pricing.page.fee_title 793dcec3137a
 pricing.page.free_item_found 652e63c549fd
 pricing.page.free_item_verified 7bbcb790d96e
-pricing.page.lead 5977b64382b2
 pricing.page.money_body f67e2acae5c7
 pricing.page.money_title dfd9765154e4
 pricing.page.never_title dfb06fcb158d
