@@ -383,7 +383,8 @@ there; add it to the list by hand (a new parameter of a list route is caught).
   `/llms.txt` lists, and each business (`/<slug>.md`) have a twin too
   (`frontend/lib/agent-twins.js`). Since 22/12 a business twin carries the
   facts its page shows (`frontend/lib/business-twin-facts.js`, MEH-4735): status,
-  contact, hours, delivery and pickup, payment, products with prices; the same
+  a kashrut certificate in force, contact, hours, delivery and pickup, payment,
+  products with prices; the same
   fields are withheld as in `mcp_business_out.py`. A `.md` path with no twin answers 404 with a
   Markdown body.
 - **Content negotiation (09/12).** A page URL itself answers Markdown when the

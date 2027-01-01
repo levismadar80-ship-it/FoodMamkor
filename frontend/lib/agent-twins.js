@@ -20,7 +20,7 @@ import { oneLine } from "@/lib/llms-txt";
 import { localePrefix } from "../i18n/languages.js";
 import { MESSAGES } from "../i18n/messages.js";
 import { AI_ASSISTANTS, CONNECTORS_SCREEN } from "./ai-assistants";
-import { businessSections, contactLines, twinStatusLine } from "./business-twin-facts";
+import { businessSections, contactLines, kashrutLines, twinStatusLine } from "./business-twin-facts";
 
 /** Owner-written text as plain Markdown text: no heading, quote or list of its own. */
 const asText = (s) => oneLine(s).replace(/^([#>*+-]|\d+\.)/, "\\$1");
@@ -159,6 +159,7 @@ export function buildBusinessMd(p, locale, now = new Date()) {
     "",
     ...texts.filter(Boolean).flatMap((text) => [text, ""]),
     ...[oneLine(p.city), cats.join(", ")].filter(Boolean).map((s) => `- ${s}`),
+    ...kashrutLines(p, locale),
     ...contactLines(p, locale),
     `- ${url}`,
     `- MCP: \`get_business\` (slug \`${p.slug || p.id}\`): ${SITE_URL}/api/mcp`,

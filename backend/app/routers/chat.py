@@ -46,6 +46,7 @@ from app.services import (
     ai_budget,
     ai_text,
     chat_business_context,
+    chat_business_extras,
     chat_intent_router,
     chat_public_tools,
     chat_site_knowledge,
@@ -481,6 +482,8 @@ def _business_context(
             # MEH-4198: the page's pickup days, from the order hours.
             **(site_order_page(db, producer.id) if takes else {}),
             faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
+            # MEH-4821: the same card outside assistants read.
+            also_on_page=chat_business_extras.from_card(db, producer),
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
             on_its_page=page_producer_id is not None

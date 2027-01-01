@@ -15,7 +15,8 @@ Related:  services/next_handover.py (the one rule for the next date);
           services/offer_supply.py listed_experiences_query;
           services/offer_supply.py group_buy_tab_query.
 History:  MEH-3510 (creation; reviews the page shows, no names); MEH-3584
-          (contact_channel: the page button's channel)
+          (contact_channel: the page button's channel); MEH-4821 (from_card:
+          one list of business facts for the chat and for outside assistants)
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ import re
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy.orm import object_session
+from sqlalchemy.orm import Session, object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
 from app.market import MARKET  # MEH-4443
@@ -37,7 +38,10 @@ from app.services.offer_supply import (
     group_buy_tab_query,
     listed_experiences_query,
 )
+from app.services.mcp_business_out import product_extra
+from app.services.mcp_directory import business_card
 from app.services.next_handover import row_cutoff, upcoming_dates, window_cutoff
+from app.services.owner_notices import BADGE_LABELS
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
 from app.services.product_order_slots import ClosedDays, israel_weekday
 from app.utils.clock import ISRAEL_TZ, israel_today
@@ -363,3 +367,85 @@ def contact_channel(producer: Any) -> str | None:
     if _has(producer, declared):
         return str(declared)
     return next((c for c, _ in CONTACT_CHANNELS if _has(producer, c)), None)
+
+
+# ---------- what the MCP server says and the chat did not (MEH-4821) ----------
+
+# The chat reads the same card outside assistants get (mcp_directory
+# business_card), so a fact added there reaches it with no change here. These
+# are left out: the chat's own facts answer them, or the chat never says them.
+CARD_ANSWERED_ELSEWHERE: dict[str, str] = {
+    "name": "business",
+    "slug": "no path to the page (MEH-3584)",
+    "url": "no path to the page (MEH-3584)",
+    "city": "city",
+    "description": "about",
+    "short_description": "about",
+    "categories": "categories",
+    "delivers": "delivery.offers_delivery",
+    "offers_pickup": "pickup_points",
+    "open_saturday": "opening_hours",
+    "sells_on_site": "the old name of walk_in_store",
+    "takes_orders": "how_to_order.orders_on_the_site",
+    "rating": "rating",
+    "reviews_count": "rating.count",
+    "image": "a picture",
+    "lat": "never an exact location",
+    "lng": "never an exact location",
+    "whole_range": "whole_kitchen",
+    "gluten_free_kitchen": "whole_kitchen",
+    "lactose_free_kitchen": "whole_kitchen",
+    "on_break_until": "on_vacation_until",
+    "opens_on": "opens_on",
+    "opening_hours": "opening_hours",
+    "delivery": "delivery",
+    "contact": "the channel is named, never the number or the link (MEH-3481)",
+    "order_hours": "order_window",
+    "order_days_ahead": "how_to_order.days_ahead_to_order",
+    "special_hours": "special_hours",
+    "more_hours": "extra_hours",
+    "payment": "payment",
+    "places": "pickup_points; a place's note can hold an address",
+    "external_order_form": "how_to_order.has_order_form; no link",
+    "reservation_url": "how_to_order.contact_by; no link",
+    "video": "a link",
+    "products": "products",
+}
+PRODUCT_ANSWERED_ELSEWHERE: dict[str, str] = {
+    "diet": "tags_on_page",
+    "allergens": "allergens_on_page",
+    "may_contain": "may_contain_on_page",
+    "gluten_detail": "which_gluten",
+    "nuts_detail": "which_nuts",
+    "ingredients": "ingredients",
+    "storage": "storage",
+    "available_days": "made_only_on_days",
+    "lead_days": "order_days_ahead",
+    "sold_from": "sold_from_date",
+    "sold_until": "sold_until_date",
+    "min_order_qty": "fewest_units_per_order",
+    "order_qty_step": "ordered_in_multiples_of",
+    "variants": "sizes_or_flavours",
+}
+
+
+def _rest(card: dict[str, Any], elsewhere: dict[str, str]) -> dict[str, Any]:
+    """The facts nobody left out. An empty value or False says nothing."""
+    return {k: v for k, v in card.items() if k not in elsewhere and v}
+
+
+def from_card(db: Session, producer: Any) -> dict[str, Any]:
+    """Kashrut, certificates, licence check and the rest of the page's facts."""
+    facts = _rest(business_card(db, producer), CARD_ANSWERED_ELSEWHERE)
+    for key in ("kosher_certificates", "certificates"):
+        if key in facts:  # the page's words, not «rabanut»
+            facts[key] = [BADGE_LABELS.get(code, code) for code in facts[key]]
+    return facts
+
+
+def product_from_card(product: Any) -> dict[str, Any]:
+    """A sale's end, a quantity price, who made it, a kashrut stamp."""
+    facts = _rest(product_extra(product), PRODUCT_ANSWERED_ELSEWHERE)
+    if "made_by" in facts:
+        facts["made_by"] = facts["made_by"]["name"]  # no path (MEH-3584)
+    return facts
