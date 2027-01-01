@@ -17,15 +17,13 @@
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 
 import Dialog from "@/components/ui/Dialog";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
 import PillChoice from "@/components/ui/PillChoice";
-import Checkbox from "@/components/ui/Checkbox";
-import IconButton from "@/components/ui/IconButton";
+import ToggleChips from "@/components/ui/ToggleChips";
+import WindowHead from "@/components/ui/WindowHead";
 import CitySearch from "@/components/CitySearch";
 import {
   ALLERGEN_OPTIONS,
@@ -50,33 +48,23 @@ const DIET_AXIS = { vegan: "vegan_all", vegetarian: "vegetarian_all", gluten_fre
  */
 function AllergenChoice({ allergens, onChange, label }) {
   const t = useTranslations("producers.personal_match");
-  /** @param {string} code @param {boolean} on */
-  const toggle = (code, on) =>
-    onChange(on ? [...allergens, code] : allergens.filter((c) => c !== code));
+  const questionId = useId();
+  /** @param {string} code */
+  const toggled = (code) =>
+    allergens.includes(code) ? allergens.filter((c) => c !== code) : [...allergens, code];
   return (
-    <fieldset data-testid="personal-match-allergens">
-      <legend className="text-sm font-medium text-text mb-2">{label}</legend>
-      <div className="grid grid-cols-2 gap-x-4">
-        {ALLERGEN_OPTIONS.map((code) => (
-          <Checkbox
-            key={code}
-            checked={allergens.includes(code)}
-            onChange={(e) => toggle(code, e.target.checked)}
-            data-testid={`personal-match-allergen-${code}`}
-          >
-            {t(`allergen.${code}`)}
-          </Checkbox>
-        ))}
-        {/* «אין» clears the rest; it is the answer when nothing is picked. */}
-        <Checkbox
-          checked={allergens.length === 0}
-          onChange={() => onChange([])}
-          data-testid="personal-match-allergen-none"
-        >
-          {t("allergen.none")}
-        </Checkbox>
-      </div>
-    </fieldset>
+    <div data-testid="personal-match-allergens">
+      <p id={questionId} className="text-sm font-medium text-text m-0 mb-2">{label}</p>
+      {/* «אין» clears the rest; it is the answer when nothing is picked. */}
+      <ToggleChips
+        filled
+        labelledBy={questionId}
+        testIdPrefix="personal-match-allergen"
+        value={allergens.length ? allergens : ["none"]}
+        onToggle={(code) => onChange(code === "none" ? [] : toggled(code))}
+        options={[...ALLERGEN_OPTIONS, "none"].map((code) => ({ value: code, label: t(`allergen.${code}`) }))}
+      />
+    </div>
   );
 }
 
@@ -116,18 +104,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
       testId="personal-match-sheet"
       closeOnBackdrop={false}
     >
-      <div className="relative pe-10">
-        <Heading level={2} size={3} id={titleId}>{t("title")}</Heading>
-        <IconButton
-          label={tr("producer.detail.order_sheet.close")}
-          onClick={onClose}
-          className="absolute top-0 end-0"
-          data-testid="personal-match-close"
-        >
-          <X size={20} aria-hidden="true" />
-        </IconButton>
-      </div>
-      <p className="text-sm text-fg-muted mt-2 mb-5">{t("intro")}</p>
+      <WindowHead id={titleId} title={t("title")} onClose={onClose} closeLabel={tr("producer.detail.order_sheet.close")} closeTestId="personal-match-close" className="mb-5">{t("intro")}</WindowHead>
       <div className="space-y-6">
         <PillChoice
           label={t("q_diet")}

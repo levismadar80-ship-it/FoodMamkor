@@ -151,7 +151,7 @@ export function MainPhotoMark({ index, onMove, disabled = false }) {
       disabled={disabled}
       onClick={() => onMove(index)}
       aria-label={`${t("make_main")} ${index + 1}`}
-      className="mt-1 block text-start text-xs text-fg-muted underline underline-offset-2 hover:text-fg focus-ring"
+      className="mt-1 block text-start text-xs text-fg-muted text-link hover:text-fg focus-ring"
     >
       {t("make_main")}
     </Pressable>

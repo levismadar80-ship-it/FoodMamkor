@@ -25,6 +25,7 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Link from "@/components/ui/Link";
 import api from "@/lib/api";
 import { OwnershipRequestResponseSchema } from "@/lib/api-responses";
@@ -118,18 +119,15 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
             onChange={(e) => setName(e.target.value)}
             className="text-start"
           />
-          <Input
+          <EmailField
             size="sm"
             id="ownership-email"
             error={missing.of("ownership-email")}
-            type="email"
             required
-            label={t("email_label")}
             autoComplete="email"
             maxLength={MAX.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="text-start"
           />
           {failure && <InlineMessage>{failure}</InlineMessage>}
           <ModalSendRow t={tRow} submitLabel={t("submit")} loading={loading} onClose={onClose} />

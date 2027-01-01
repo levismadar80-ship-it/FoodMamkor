@@ -108,7 +108,6 @@
         "subtitle": "הזינו את המייל שאיתו נרשמתם",
         "success_main": "אם המייל קיים במערכת, נשלח אליו קישור לאיפוס.",
         "success_contact_prefix": "לא הגיע? בדקו גם בספאם, או צרו קשר:",
-        "email_placeholder": "כתובת המייל של החשבון",
         "submit_sending": "בשליחה…",
         "submit": "שלחו קישור לאיפוס",
         "back_to_login": "חזרה לכניסה",
@@ -168,11 +167,8 @@
       "value_save": "שמרו בתי עסק",
       "value_rate": "כתבו ביקורות",
       "value_publish": "הוסיפו את בית העסק שלכם",
-      "email_label": "מייל",
-      "email_invalid": "המייל לא תקין",
       "valid": "תקין",
       "password_label": "סיסמה",
-      "password_required": "הזינו סיסמה",
       "password_show": "הצגת סיסמה",
       "password_hide": "הסתרת סיסמה",
       "forgot_password": "שכחתם סיסמה?",
@@ -184,7 +180,6 @@
       "or": "או",
       "no_account": "אין עדיין חשבון?",
       "register_cta": "הרשמה",
-      "email_placeholder": "name@example.com",
       "oauth_terms_google": "כניסה עם Google מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
       "oauth_terms_apple": "כניסה עם Apple מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
       "oauth_terms": "כניסה עם Google או Apple מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
@@ -219,13 +214,11 @@
         },
         "fields": {
           "name": "שם מלא",
-          "email": "מייל",
           "password": "סיסמה",
           "password_aria": "סיסמה"
         },
         "validation": {
           "name_required": "שם מלא הוא שדה חובה",
-          "email_invalid": "המייל לא תקין",
           "password_min": "הסיסמה חייבת להכיל לפחות {min} תווים",
           "valid_hint": "תקין"
         },
@@ -334,8 +327,6 @@
         "fields": {
           "name": "לדוגמה: רותי לוי",
           "name_label": "שם מלא",
-          "email": "name@example.com",
-          "email_label": "מייל",
           "password_label": "סיסמה",
           "producer_name": "לדוגמה: מאפיית רותי",
           "producer_name_label_organizer": "שם השוק או שם המארגנים",
@@ -370,8 +361,6 @@
           "tagline_placeholder": "מה שהכי חשוב שידעו עליכם",
           "description_label": "ספרו על העסק שלכם",
           "description_hint": "בערך 100 מילים: איך התחלתם? מה מיוחד אצלכם? מה הכי קרוב ללב שלכם?",
-          "phone": "0501234567",
-          "phone_label": "טלפון וואטסאפ",
           "phone_hint_organizer": "נשלח לכם הודעת וואטסאפ לאישור ולהשלמת ההרשמה",
           "phone_hint": "נשלח לכם הודעת וואטסאפ לאישור ולהשלמת החנות שלכם",
           "external_order_form_label": "חנות או טופס הזמנות באתר אחר (קישור)",
@@ -410,13 +399,9 @@
         "validation": {
           "missing_count": "{count, plural, one {פרט אחד חסר או לא תקין} two {שני פרטים חסרים או לא תקינים} other {# פרטים חסרים או לא תקינים}}",
           "name_required": "יש למלא שם מלא",
-          "email_required": "יש למלא כתובת מייל",
           "password_required": "יש לבחור סיסמה",
-          "email_invalid": "מייל לא תקין. לדוגמה: name@example.com",
           "password_complexity": "הסיסמה צריכה להכיל לפחות 12 תווים",
           "producer_name_required": "יש למלא שם עסק",
-          "phone_required": "יש למלא מספר טלפון תקין",
-          "phone_invalid": "מספר טלפון לא תקין",
           "phone_valid": "מספר תקין",
           "city_required": "יש למלא יישוב",
           "city_pick_from_list": "יש לבחור יישוב מהרשימה",
@@ -2638,7 +2623,6 @@
       "waitlist": {
         "cta": "תודיעו לי כשתגיעו",
         "email_label": "כתובת המייל",
-        "email_placeholder": "name@example.com",
         "submit": "עדכנו אותי",
         "sending": "שולחים…",
         "done": "נעדכן במייל כשיגיעו ל{city}",
@@ -6087,7 +6071,6 @@
       "title": "לניהול החנות",
       "intro": "כדי לוודא שהעסק שלכם, ניצור קשר בטלפון או במייל של העסק ששמורים אצלנו.",
       "name_label": "שם",
-      "email_label": "מייל",
       "submit": "שליחת הבקשה",
       "failed": "הבקשה לא נשלחה. אפשר לנסות שוב מאוחר יותר, או <contact>לכתוב לנו</contact>.",
       "sent_title": "קיבלנו את הבקשה.",
@@ -6241,6 +6224,8 @@
     }
   },
   "forms": {
+    "email_label": "מייל",
+    "phone_label": "טלפון",
     "missing": {
       "email": "כתבו את כתובת המייל",
       "email_invalid": "כתבו כתובת מייל מלאה. למשל: name@example.com",
@@ -6594,7 +6579,6 @@
     "success_message": "נחזור אליכם תוך 3 ימי עסקים.",
     "success_send_another": "שליחת פנייה נוספת",
     "field_name_label": "שם מלא",
-    "field_email_label": "מייל",
     "topic_label": "נושא הפנייה",
     "topic_options": {
       "general": "שאלה כללית",
@@ -6623,7 +6607,6 @@
     "field_contact_label": "אינסטגרם, טלפון או אתר",
     "field_contact_hint": "מספיק אחד, כדי שנוכל לפנות אליהם",
     "field_instagram_label": "אינסטגרם",
-    "field_phone_label": "טלפון",
     "field_website_label": "אתר",
     "field_reason_label": "מה מיוחד שם? (לא חובה)",
     "field_suggester_name_label": "השם שלכם (לא חובה)",
@@ -6739,7 +6722,6 @@
     "empty_title": "עדיין לא שמרתם בתי עסק",
     "empty_subtitle": "לחצו על הלב בבית עסק שאהבתם, ובפעם הבאה תמצאו אותו כאן.",
     "empty_cta": "גלו בתי עסק",
-    "list_alerts_hint": "לחצו על <icon></icon> בכל כרטיס כדי לקבל התראות על אירועים ומוצרים חדשים",
     "filter_all": "הכול",
     "filter_businesses": "בתי עסק",
     "filter_recipes": "מתכונים",
@@ -9501,7 +9483,6 @@
         "save_error": "השמירה נכשלה. נסו שוב.",
         "field_secondary_phone": "טלפון נוסף (לא חובה)",
         "field_secondary_phone_label": "שם למספר הנוסף (למשל: הזמנות)",
-        "secondary_phone_placeholder": "050-1234567",
         "secondary_phone_where": "מופיע בחנות שלכם",
         "preview_heading": "ככה זה ייראה בחנות שלכם",
         "preview_live": "מתעדכן בזמן אמת",
@@ -11313,7 +11294,6 @@
           "saved": "הקבלות יוצאות על שם <name></name> ונשלחות אל <email></email>. אישרתם קבלות במייל ב-{date}.",
           "change": "שינוי הפרטים",
           "name_missing": "צריך למלא את השם הרשום של העסק.",
-          "email_invalid": "צריך למלא כתובת מייל תקינה.",
           "consent_missing": "כדי לקבל קבלות במייל צריך לסמן שאתם מסכימים.",
           "save_error": "הפרטים לא נשמרו. נסו שוב."
         },
@@ -11449,7 +11429,6 @@
       "saving": "בשמירה…",
       "save_success_toast": "הגדרות עודכנו",
       "save_error_toast": "שגיאה בשמירה, נסו שוב",
-      "phone_placeholder": "050-1234567",
       "whatsapp_paused": "העדכונים בוואטסאפ מושהים עד שתאמתו את המספר.",
       "whatsapp_verify_description": "נשלח קוד בן 6 ספרות לוואטסאפ של המספר הזה. אחרי האימות יגיעו אליו עדכונים מבתי העסק ששמרתם. להפסקה משיבים «הסר»."
     },
@@ -11520,6 +11499,7 @@
       "loading": "בטעינה…",
       "tabs_aria": "טאבים",
       "tab_profile": "פרופיל",
+      "tab_emails": "מיילים",
       "tab_security": "אבטחה",
       "saving": "בשמירה…",
       "save_cta": "שמרו"
@@ -11555,8 +11535,6 @@
       },
       "field_phone_label": "טלפון",
       "field_phone_hint": "לעדכונים בוואטסאפ מבתי עסק ששמרתם במועדפים",
-      "field_phone_error": "מספר טלפון לא תקין",
-      "field_phone_placeholder": "050-1234567",
       "cart_reminder": {
         "heading": "מייל פרסומת על הזמנה שלא שלחתם",
         "body": "אם לא סיימתם הזמנה, מהמקור תשלח לכם מייל פרסומת עם קישור להמשך.",
@@ -12194,7 +12172,6 @@
         "hours_where_pickup": "מופיעות בחנות שלכם ליד הנקודה, תחת «איסוף עצמי»",
         "hours_where_map": "מופיעות בחנות שלכם, בחלון של הנקודה במפה",
         "phone_label": "טלפון",
-        "phone_placeholder": "050-1234567",
         "precision_label": "דיוק",
         "precision_helper": "מדויק: הלקוחות יראו סיכה במיקום המלא. משוער: סיכה באזור בלבד, בלי כתובת",
         "precision_exact": "מדויק",
@@ -13445,7 +13422,6 @@
     "whatsapp_group_helper": "מומלץ ערוץ ולא קבוצה: בערוץ הלקוחות לא רואים את המספרים זה של זה.",
     "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
     "field_email": "מייל",
-    "email_placeholder": "hello@example.co.il",
     "field_facebook": "פייסבוק (קישור)",
     "facebook_placeholder": "https://facebook.com/hasade",
     "field_tiktok": "טיקטוק (שם משתמש או קישור)",
@@ -13534,8 +13510,6 @@
     },
     "signup": {
       "name": "שם",
-      "phone": "טלפון",
-      "email": "מייל",
       "submit": "שליחת ההרשמה",
       "submitting": "שולחים…",
       "privacy": "הפרטים עוברים למארגנים רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד. לא חובה למסור אותם, אבל בלעדיהם אי אפשר להירשם.",
@@ -13543,8 +13517,6 @@
       "success": "שלחנו אישור למייל, ובו קישור לביטול.",
       "required": "צריך למלא את השדה הזה",
       "name_short": "השם צריך לכלול לפחות 2 אותיות",
-      "email_invalid": "כתובת המייל לא תקינה",
-      "phone_invalid": "מספר טלפון לא תקין",
       "generic": "משהו נתקע. נסו שוב.",
       "waitlist_submit": "הצטרפות לרשימת ההמתנה",
       "waitlist_success_title": "נכנסתם לרשימת ההמתנה",
@@ -14096,7 +14068,6 @@
     "title": "החנות של {business} מוכנה",
     "subtitle": "ככה היא תיראה ללקוחות.",
     "preview_note": "משהו לא מדויק? מתקנים בלוח הבקרה אחרי האישור.",
-    "email_label": "מייל",
     "email_required": "צריך כתובת מייל.",
     "send_code": "שליחת קוד אימות",
     "sending_code": "שולחים…",
@@ -14846,8 +14817,8 @@
       "cancelled_by_business": "בית העסק ביטל"
     },
     "guest_link": {
-      "title": "לא רואים הזמנה ששלחתם?",
-      "open": "אימות טלפון",
+      "title": "שלחתם הזמנה בלי להיכנס לחשבון?",
+      "open": "הוספה לחשבון",
       "verify_description": "נשלח קוד בוואטסאפ למספר שבחשבון. אחרי האימות יופיעו גם הזמנות מ-30 הימים האחרונים שנשלחו ממנו בלי להיכנס לחשבון, ויגיעו אליו העדכונים שביקשתם מבתי עסק. להפסקה משיבים «הסר».",
       "add_phone_description": "אם הזמנתם בלי להיכנס לחשבון, הוסיפו את מספר הוואטסאפ שממנו הזמנתם, ונשלח אליו קוד. אחרי האימות יופיעו כאן הזמנות מ-30 הימים האחרונים.",
       "phone_label": "מספר וואטסאפ",
@@ -15859,8 +15830,8 @@
     "line_removed": "המוצר הוסר מהעגלה",
     "delivery_fee_later": "דמי משלוח, אם יש, יחושבו בהמשך ההזמנה",
     "clear_confirm_no": "ביטול",
-    "empty_title": "אין כאן עגלות",
-    "empty_body": "כשמוסיפים מוצר בעמוד של בית עסק שמקבל הזמנות באתר, העגלה נשמרת כאן.",
+    "empty_title": "עדיין לא הוספתם מוצרים",
+    "empty_body": "מוצרים שתוסיפו אצל בית עסק שמקבל הזמנות באתר יישמרו כאן.",
     "to_business": "לעמוד של בית העסק"
   },
   "shopper_faq": {

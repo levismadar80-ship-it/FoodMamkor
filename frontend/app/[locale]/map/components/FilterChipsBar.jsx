@@ -153,7 +153,7 @@ function FilterChipsBarLayout({
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
-          className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition"
+          className="inline-flex items-center min-h-touch text-primary text-xs text-link hover:opacity-80 transition"
         >
           {t("producers.filters.clear_all")}
         </Pressable>}

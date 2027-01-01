@@ -807,7 +807,7 @@ export default function ProductSheet({
                 data-testid="product-sheet-contact-secondary"
                 data-method={primaryMethod}
                 onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
+                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
               >
                 {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
                 {/* «או …» only beside the add control it is the other option to. */}
@@ -856,7 +856,7 @@ export default function ProductSheet({
                 newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
-                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}

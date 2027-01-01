@@ -139,14 +139,15 @@ function ExportButton({ rows, fileName }) {
   const t = useTranslations("registration.list");
   // The words of the sign-up form and the workshop form, for the same fields.
   const tSignup = useTranslations("registration.signup");
+  const tField = useTranslations("forms");
   const tWorkshop = useTranslations("experiences.new");
   const download = () => {
     const headers = {
       date: tWorkshop("field_date"),
       time: t("csv.time"),
       name: tSignup("name"),
-      phone: tSignup("phone"),
-      email: tSignup("email"),
+      phone: tField("phone_label"),
+      email: tField("email_label"),
       people: tSignup("party_size"),
       status: t("csv.status"),
       note: t("csv.note"),
@@ -237,7 +238,7 @@ function Rows({ rows, onMarked }) {
 }
 
 /** A full-height tap area: 44px on a phone, 32px from md up (DESIGN.md). */
-const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-offset-2 md:min-h-8";
+const CONTACT_LINK = "inline-flex min-h-touch items-center text-link md:min-h-8";
 
 /** One block of rows; `ordered` numbers them (the waitlist's queue order). */
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {

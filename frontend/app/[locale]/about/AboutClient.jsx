@@ -106,7 +106,7 @@ function CloseLink({ href, testId, children }) {
     <Link
       href={href}
       data-testid={testId}
-      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+      className="inline-flex items-center min-h-touch font-body-md font-semibold text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
     >
       {children}
     </Link>
@@ -124,7 +124,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
   /** @param {string} slug @param {any} name */
   const creditName = (slug, name) =>
     verifiedLinks.includes(slug) ? (
-      <Link href={`/${slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <Link href={`/${slug}`} className="tap-area text-link hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {name}
       </Link>
     ) : name;

@@ -158,7 +158,7 @@ function sendErrorText(err, { tPhone, resolve, onUnverified }) {
 }
 
 const LINK_LOOK =
-  "text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+  "text-primary font-medium text-link";
 
 /**
  * «צרו קשר» opens a WhatsApp chat with Mehamakor's support number, so the

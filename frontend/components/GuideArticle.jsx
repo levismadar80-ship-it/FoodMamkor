@@ -56,7 +56,7 @@ function RefLink({ id, children }) {
     <a
       href={`#${id}`}
       data-testid={`guide-section-ref-${id}`}
-      className="font-semibold text-primary underline underline-offset-2 focus-ring"
+      className="font-semibold text-primary text-link focus-ring"
     >
       {children}
     </a>

@@ -47,7 +47,7 @@ const show = ([, Page, prop, item], extra = {}) => {
 const fillAndSend = () => {
   fireEvent.click(screen.getByTestId("registration-open"));
   for (const [id, value] of [["name", "דנה לוי"], ["phone", "0501234567"], ["email", "d@example.com"]]) {
-    fireEvent.change(screen.getByLabelText(new RegExp(`^${he.registration.signup[id]}`)), { target: { value } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${he.forms[`${id}_label`] ?? he.registration.signup[id]}`)), { target: { value } });
   }
   fireEvent.submit(screen.getByTestId("registration-form"));
 };

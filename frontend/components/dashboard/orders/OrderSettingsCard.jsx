@@ -155,7 +155,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const tDelivery = useTranslations("dashboard.producer.delivery");
   const costLink = (/** @type {string} */ href) => function CostLink(/** @type {any} */ chunks) {
-    return <Link href={href} className="text-primary underline underline-offset-4">{chunks}</Link>;
+    return <Link href={href} className="text-primary text-link">{chunks}</Link>;
   };
   // MEH-4467: the stored notice stops at a week; a page that states more is
   // what customers are held to, so the choice says the same number.

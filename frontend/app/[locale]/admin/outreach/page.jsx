@@ -19,6 +19,7 @@ import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method";
 import { instagramHandle, instagramUrl } from "@/lib/social-links";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Pagination from "@/components/Pagination";
 import ActionRow from "@/components/ui/ActionRow";
@@ -320,7 +321,7 @@ export default function AdminOutreachPage() {
                           {lead.suggested_by_email && (
                             <ExternalLink
                               href={`mailto:${lead.suggested_by_email}`}
-                              className="ms-2 inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                              className="ms-2 inline-flex items-center min-h-touch md:min-h-8 text-primary text-link"
                             >
                               {/* dir="ltr" on the address alone, so ms-2 stays the gap after the name (MEH-4605). */}
                               <bdi dir="ltr">{lead.suggested_by_email}</bdi>
@@ -335,7 +336,7 @@ export default function AdminOutreachPage() {
                         the stacked-card label keeps the RTL start side. */}
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")} data-empty={lead.phone ? undefined : ""}>
                       {lead.phone ? (
-                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8 text-primary text-link">
                           {lead.phone}
                         </ExternalLink>
                       ) : (
@@ -348,7 +349,7 @@ export default function AdminOutreachPage() {
                           dir="ltr"
                           href={instagramUrl(lead.instagram)}
                           newTab
-                          className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                          className="inline-flex items-center min-h-touch md:min-h-8 text-primary text-link"
                         >
                           @{instagramHandle(lead.instagram)}
                         </ExternalLink>
@@ -633,13 +634,11 @@ function AddLeadModal({ onClose, onCreated }) {
             onChange={set("category")}
           />
         </div>
-        <Input
-          type="tel"
+        <PhoneField
           placeholder={t("outreach.modal_add.phone_placeholder")}
           aria-label={t("outreach.modal_add.phone_placeholder")}
           value={form.phone}
           onChange={set("phone")}
-          dir="ltr"
         />
         <Input
           placeholder={t("outreach.modal_add.instagram_placeholder")}

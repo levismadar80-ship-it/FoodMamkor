@@ -138,7 +138,7 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
             type="button"
             onClick={onSupport}
             data-testid="owner-welcome-support"
-            className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start focus-ring rounded"
+            className="min-h-touch inline-flex items-center text-sm text-fg-muted text-link hover:text-text text-start focus-ring rounded"
           >
             {t("question")}
           </Pressable>

@@ -612,8 +612,6 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               // F-1 (locale-breaking); it belongs in F-5 (correct use, marker
               // missing) — swapping to text-start would misalign it. Only in
               // the Hebrew form: on /en the fields start on the left.
-              className="rtl:text-right"
-              dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
             {/* MEH-4467: the business reads the note beside the pickup code. A

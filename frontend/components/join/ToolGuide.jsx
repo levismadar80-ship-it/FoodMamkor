@@ -32,7 +32,7 @@ import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
-export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
+export const GUIDE_LINK = "tap-area font-medium text-action-primary text-link focus-ring rounded-sm";
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 

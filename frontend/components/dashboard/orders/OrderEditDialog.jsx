@@ -104,7 +104,7 @@ function AddProduct({ order, products, draft, setDraft }) {
           onDone={() => setWriting(false)}
         />
       ) : (
-        <Button type="button" variant="text" size="sm" className="-ms-2 underline" onClick={() => setWriting(true)}
+        <Button type="button" variant="text" size="sm" className="-ms-2 text-link" onClick={() => setWriting(true)}
           leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="order-edit-free">
           {tFree("open")}
         </Button>
@@ -169,7 +169,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
         <DraftLines order={order} draft={draft} setDraft={setDraft} />
         <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
         {asksPrice ? (
-          <Input label={t("final_price")} required startAdornment={MARKET.currencySymbol} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
+          <Input label={t("final_price")} required startAdornment={MARKET.currencySymbol} helperText={t("final_price_help")} inputMode="decimal" value={price}
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, price: e.target.value }))} data-testid="order-edit-price" />
         ) : (
           <p className="font-bold text-text" aria-live="polite" data-testid="order-edit-total">

@@ -146,7 +146,7 @@ function GuideLinks({ guides, withPreview = false }) {
     <ul className="grid sm:grid-cols-2 sm:gap-x-10">
       {guides.map((g) => (
         <li key={g.id}>
-          <RouterLink href={g.href} className="flex min-h-touch items-center py-2 font-semibold text-primary hover:underline underline-offset-4 focus-ring rounded-sm">
+          <RouterLink href={g.href} className="flex min-h-touch items-center py-2 font-semibold text-primary hover:underline focus-ring rounded-sm">
             {g.title}
           </RouterLink>
           {withPreview && <p className="pb-2 text-sm text-fg-muted">{g.preview}</p>}

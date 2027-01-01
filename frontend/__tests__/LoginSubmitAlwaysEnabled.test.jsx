@@ -59,16 +59,16 @@ describe("MEH-2623 — /login submit validates on click instead of sitting disab
     const submit = screen.getByTestId("login-submit");
     expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
-    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toContain("email_invalid");
+    expect(screen.getByTestId("login-email")).toHaveAccessibleDescription("forms.missing.email");
     expect(screen.getByTestId("login-email")).toHaveFocus();
     expect(loginMock).not.toHaveBeenCalled();
   });
 
-  it("valid email, empty password: the click shows password_required and focuses it", () => {
+  it("valid email, empty password: the click shows the missing-password message and focuses it", () => {
     render(<LoginClient />);
     fireEvent.change(screen.getByTestId("login-email"), { target: { value: "a@b.co" } });
     fireEvent.click(screen.getByTestId("login-submit"));
-    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toContain("password_required");
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toContain("password");
     expect(screen.getByTestId("login-password")).toHaveFocus();
     expect(loginMock).not.toHaveBeenCalled();
   });

@@ -334,7 +334,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {social && (
           <InlineMessage size="sm" data-testid="import-social">
             {t.rich("social_link", {
-              link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={() => choose("draft")} data-testid="import-social-draft" className="underline underline-offset-4">{chunks}</Link>,
+              link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={() => choose("draft")} data-testid="import-social-draft" className="text-link">{chunks}</Link>,
             })}
           </InlineMessage>
         )}
@@ -408,7 +408,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       <Way testId="import-way-self" icon={<NotePencil size={24} />} title={t("self_title")} body={t("self_body")} onClick={() => choose("self")} />
       <p className="pt-3 text-center text-sm" data-testid="register-organizer-door">
         <Link href="/register/organizer" data-testid="register-preflight-organizer-link"
-          className="tap-area text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          className="tap-area text-primary text-link hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           {tRoot("auth.register.producer.preflight.organizer_link")}
         </Link>
       </p>

@@ -20,9 +20,10 @@ duplicate	12	חזרה לדף הבית
 duplicate	12	משלוח
 duplicate	14	אינסטגרם
 duplicate	14	הקישור הזה כבר לא פעיל
+duplicate	14	מייל
+duplicate	16	טלפון
 duplicate	16	נשמר
 duplicate	16	שמירה
-duplicate	17	טלפון
 duplicate	17	סגירה
 duplicate	2	(חובה)
 duplicate	2	7 הימים האחרונים
@@ -38,7 +39,6 @@ duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
-duplicate	2	אימות טלפון
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין תוצאות עבור
@@ -112,7 +112,6 @@ duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
 duplicate	2	המחיר לא יכול להיות שלילי
-duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
 duplicate	2	הסדנאות והחוויות שלי
@@ -269,6 +268,7 @@ duplicate	2	מחקי
 duplicate	2	מי משגיח
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מייל (לא חובה)
+duplicate	2	מיילים
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
 duplicate	2	ממתינים
@@ -419,7 +419,6 @@ duplicate	2	תקין
 duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	20	בשמירה…
-duplicate	20	מייל
 duplicate	21	בטעינה…
 duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
@@ -487,7 +486,6 @@ duplicate	3	מיון
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
-duplicate	3	מספר טלפון לא תקין
 duplicate	3	מספר רישיון ייצור (משרד הבריאות)
 duplicate	3	מעלה תמונה…
 duplicate	3	מקסימום משתתפים

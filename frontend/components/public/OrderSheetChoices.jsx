@@ -120,7 +120,7 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }, [ask]);
   if (!shown) {
     return (
-      <Pressable type="button" onClick={() => setOpen(true)} className="inline-flex min-h-touch items-center gap-1 self-start text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
+      <Pressable type="button" onClick={() => setOpen(true)} className="inline-flex min-h-touch items-center gap-1 self-start text-sm text-primary text-link focus-ring" data-testid="order-sheet-add-note">
         <Plus size={14} aria-hidden="true" />
         {t("add_note")}
       </Pressable>

@@ -35,6 +35,8 @@ import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStan
 import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
+import PhoneField from "@/components/ui/PhoneField";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import DateField from "@/components/ui/DateField";
@@ -534,16 +536,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             {...serverTextLimit(SHARED.person_name_max)}
             onChange={(e) => update("contact_name", e.target.value)}
           />
-          <Input
-            type="tel"
+          <PhoneField
             label={t("producers.form.fields.phone")}
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
-            placeholder={t("producers.form.fields.phone_placeholder")}
           />
-          <Input
-            type="tel"
-            dir="ltr"
+          <PhoneField
             label={t("producers.form.fields.secondary_phone")}
             value={form.secondary_phone}
             onChange={(e) => update("secondary_phone", e.target.value)}
@@ -596,14 +594,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="reservation">{t("producers.form.fields.primary_contact_reservation")}</option>
             </Select>
           </Field>
-          <Input
-            type="email"
+          <EmailField
             label={t("producers.form.fields.contact_email")}
             value={form.contact_email}
             {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.contact_email)}
             onChange={(e) => update("contact_email", e.target.value)}
-            placeholder={t("producers.form.fields.contact_email_placeholder")}
-            dir="ltr"
           />
           {/* MEH-296 3d — new contact channels */}
           <Input
@@ -760,7 +755,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               </p>
             )}
             <details className="mt-3">
-              <summary className="-my-3.5 md:-my-2 py-3.5 md:py-2 min-w-touch md:min-w-0 text-xs text-primary underline cursor-pointer w-fit">
+              <summary className="-my-3.5 md:-my-2 py-3.5 md:py-2 min-w-touch md:min-w-0 text-xs text-primary text-link cursor-pointer w-fit">
                 {t("common.edit")}
               </summary>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
@@ -1182,7 +1177,6 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             onChange={(e) => update("established_year", e.target.value)}
             min={MIN_ESTABLISHED_YEAR}
             max={currentIsraelYear()}
-            dir="ltr"
             inputMode="numeric"
             placeholder={t("producers.form.fields.established_year_placeholder")}
           />

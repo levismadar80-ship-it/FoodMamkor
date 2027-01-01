@@ -20,7 +20,7 @@ export default function SourceLink({ href, children, className = "", testId }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`text-sm font-semibold text-primary underline decoration-primary/35 underline-offset-[5px] hover:text-primary-dark hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
+      className={`text-sm font-semibold text-primary text-link hover:text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
       data-testid={testId}
     >
       {children}

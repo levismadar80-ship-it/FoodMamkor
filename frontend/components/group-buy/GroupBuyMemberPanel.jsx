@@ -153,8 +153,6 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
               value={qty}
               onChange={(e) => setQty(e.target.value)}
               // rtl-ok — dir="ltr" numeric field, same exception as the join form.
-              className="rtl:text-right"
-              dir="ltr"
             />
           </div>
           <Button variant="outlined" size="md" busy={saving} disabled={!changed} onClick={save} data-testid="group-buy-qty-save">
@@ -179,7 +177,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {cancelling ? t("cancelling") : t("cancel_cta")}
         </Button>
       )}
-      <Link href="/my-group-buys" className="flex min-h-touch items-center justify-center text-sm text-primary underline" data-testid="group-buy-my-groups">
+      <Link href="/my-group-buys" className="flex min-h-touch items-center justify-center text-sm text-primary text-link" data-testid="group-buy-my-groups">
         {t("member_my_groups")}
       </Link>
       {/* MEH-3597: the leave rule lives in the page's «ביטול» section. */}

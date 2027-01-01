@@ -86,7 +86,7 @@ export default function RegisterNameCheck({ name }) {
               href={producerPath(m)}
               target="_blank"
               rel="noopener"
-              className="inline-block py-1 underline focus-ring"
+              className="inline-block py-1 text-link focus-ring"
             >
               {m.city ? t("match_with_city", { name: m.name, city: cityLabel(m.city) }) : m.name}
             </Link>
@@ -95,7 +95,7 @@ export default function RegisterNameCheck({ name }) {
       </ul>
       <p className="mt-2 text-fg-muted">
         {t("body")}{" "}
-        <Link href="/contact" data-testid="register-name-check-contact" className="inline-block py-1 underline focus-ring">
+        <Link href="/contact" data-testid="register-name-check-contact" className="inline-block py-1 text-link focus-ring">
           {t("contact_cta")}
         </Link>
       </p>

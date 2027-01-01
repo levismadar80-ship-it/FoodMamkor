@@ -482,7 +482,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           aria-expanded="false"
           aria-controls="product-organizer-panel"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="inline-flex items-center min-h-touch text-sm text-primary font-medium text-link"
         >
           {t("open_cta")}
         </Pressable>

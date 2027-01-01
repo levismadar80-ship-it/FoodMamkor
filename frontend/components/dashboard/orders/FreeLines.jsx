@@ -124,7 +124,7 @@ export default function FreeLines({ lines, hint = false }) {
       {open ? (
         <FreeLineForm onDone={() => setOpen(false)} />
       ) : (
-        <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 underline" data-testid="free-line-open">
+        <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 text-link" data-testid="free-line-open">
           <Plus size={16} aria-hidden="true" />
           {t("open")}
         </Button>

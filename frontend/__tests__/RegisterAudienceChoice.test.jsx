@@ -81,32 +81,25 @@ vi.mock("@/components/PasswordInput", async () => {
 });
 
 /**
- * MEH-2922 — /register is the CUSTOMER signup. A business owner who lands here
- * must see the way to business signup at the TOP of the page, before the
- * customer form, not under it.
+ * /register is the CUSTOMER signup. A business owner who lands here finds the
+ * way to business signup under the form (Sapir 1/1/2027, MEH-4821; it was at
+ * the top since MEH-2922, before what the page is for).
  */
-describe("MEH-2922 — /register offers business signup before the customer form", () => {
+describe("MEH-2922 — /register offers business signup after the customer form", () => {
   beforeEach(() => {
     paramsRef.current = new URLSearchParams("");
   });
 
-  it("renders a link to /join (MEH-2983 main door) that precedes the customer form in the DOM", () => {
+  it("renders a link to /join (MEH-2983 main door) that follows the customer form in the DOM", () => {
     render(<RegisterClient />);
     const link = screen.getByTestId("register-producer-choice");
     expect(link.getAttribute("href")).toBe("/join");
     const form = screen.getByTestId("register-form");
-    // DOCUMENT_POSITION_FOLLOWING (4): the form comes after the link.
-    expect(link.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // DOCUMENT_POSITION_FOLLOWING (4): the link comes after the form.
+    expect(form.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("the link also precedes the page heading, so it is the first thing read", () => {
-    render(<RegisterClient />);
-    const link = screen.getByTestId("register-producer-choice");
-    const heading = screen.getByTestId("register-heading");
-    expect(link.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("the business line appears once, not also at the bottom", () => {
+  it("the business line appears once, not also at the top", () => {
     render(<RegisterClient />);
     expect(screen.getAllByText("auth.register.consumer.cta_producer_link")).toHaveLength(1);
   });

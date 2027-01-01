@@ -211,8 +211,8 @@ describe("FilterSheet (MEH-1075)", () => {
       "filters.sheet.group_when", // MEH-3080 (22/12): «מתי?» opens the panel
       "filters.sheet.group_service", // …and ordering shares its heading
       "filters.sheet.group_kashrut", // MEH-4467
-      "filters.sheet.group_supervisor", // its sibling, never under it
       "filters.sheet.group_diet",
+      "filters.sheet.group_supervisor", // a topic of its own, never under kashrut
       "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
       "filters.sheet.group_offers",
@@ -568,7 +568,7 @@ describe("FilterSheet visible close (MEH-3271)", () => {
     const { props } = renderSheet();
     const close = screen.getByTestId("filter-sheet-close");
     expect(close).toHaveAttribute("aria-label", "filters.sheet.close_aria");
-    expect(close.className).toContain("end-3");
+    expect(close.className).toContain("end-1"); // the drawn X on the edge of the boxes (WindowHead)
     expect(close.className).toContain("w-11 h-11");
     fireEvent.click(close);
     expect(props.onClose).toHaveBeenCalledTimes(1);

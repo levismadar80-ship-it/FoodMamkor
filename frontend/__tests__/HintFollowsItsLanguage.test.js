@@ -33,7 +33,7 @@ const losesItsSide = (text) => /[א-ת]/.test(text) && !/[A-Za-zא-ת\u200f]/.te
 
 /** Field tags with a constant dir="ltr"/"auto" whose own text sits at `text-end`. @param {string} source */
 const endAlignedLtr = (source) =>
-  source.split(/<(?=(?:input|textarea|Input|Textarea)\b)/).slice(1).map((rest) => rest.split("/>")[0]).filter(
+  source.split(/<(?=(?:input|textarea|Input|EmailField|PhoneField|Textarea)\b)/).slice(1).map((rest) => rest.split("/>")[0]).filter(
     (tag) => /\bdir="(?:ltr|auto)"/.test(tag) && /(?<![\w:-])text-end\b/.test(tag) && /placeholder=\{/.test(tag),
   );
 

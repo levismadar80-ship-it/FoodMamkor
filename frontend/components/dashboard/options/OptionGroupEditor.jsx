@@ -158,11 +158,11 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           {draft.rule === "custom" && (
             <div className="flex gap-3">
               <div className="w-24">
-                <Input size="sm" label={t("min_label")} type="number" min={0} max={MAX_SELECT} dir="ltr" value={draft.min}
+                <Input size="sm" label={t("min_label")} type="number" min={0} max={MAX_SELECT} value={draft.min}
                   onChange={(e) => patch({ min: e.target.value })} data-testid="option-group-min" />
               </div>
               <div className="w-24">
-                <Input size="sm" label={t("max_label")} type="number" min={1} max={MAX_SELECT} dir="ltr" value={draft.max}
+                <Input size="sm" label={t("max_label")} type="number" min={1} max={MAX_SELECT} value={draft.max}
                   onChange={(e) => patch({ max: e.target.value })} data-testid="option-group-max" />
               </div>
             </div>
@@ -175,7 +175,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
               </Checkbox>
               {draft.repeat && (
                 <div className="w-52">
-                  <Input size="sm" label={t("per_option_label")} type="number" min={2} max={MAX_PER_OPTION} dir="ltr"
+                  <Input size="sm" label={t("per_option_label")} type="number" min={2} max={MAX_PER_OPTION}
                     value={draft.perOption} onChange={(e) => patch({ perOption: e.target.value })} data-testid="option-group-per" />
                 </div>
               )}
@@ -276,7 +276,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
             onChange={(e) => edit(index, { name: e.target.value })} data-testid="option-name" />
         </div>
         <div className="w-28 max-w-full shrink-0">
-          <Input size="sm" label={t("option_price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder="0"
+          <Input size="sm" label={t("option_price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" placeholder="0"
             onChange={(e) => edit(index, { price: e.target.value })} data-testid="option-price" />
         </div>
       </div>
@@ -303,7 +303,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
         <div className="flex flex-wrap gap-2" data-testid="option-size-prices">
           {sizes.map((size) => (
             <div key={size} className="w-32">
-              <Input size="sm" label={t("size_price_label", { size })} startAdornment={MARKET.currencySymbol} value={row.sizes[size] ?? ""} inputMode="decimal" dir="ltr"
+              <Input size="sm" label={t("size_price_label", { size })} startAdornment={MARKET.currencySymbol} value={row.sizes[size] ?? ""} inputMode="decimal"
                 placeholder={row.price} onChange={(e) => edit(index, { sizes: { ...row.sizes, [size]: e.target.value } })} />
             </div>
           ))}

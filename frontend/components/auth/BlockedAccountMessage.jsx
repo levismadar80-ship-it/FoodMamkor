@@ -16,7 +16,7 @@ export default function BlockedAccountMessage({ newTab = false }) {
   const t = useTranslations("auth.login");
   return t.rich("blocked", {
     contact: (chunks) => (
-      <Link href="/contact" target={newTab ? "_blank" : undefined} className="underline underline-offset-[5px]" data-testid="blocked-account-contact">
+      <Link href="/contact" target={newTab ? "_blank" : undefined} className="text-link" data-testid="blocked-account-contact">
         {chunks}
       </Link>
     ),

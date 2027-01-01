@@ -223,8 +223,8 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
       {note && <EditorNote note={note} busy={busy} />}
       {held.length > 0 && !asking && (
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <Button variant="text" busy={busy} onClick={() => pause(held, !paused)} data-testid="rescue-schedule-pause" className="underline">{t(paused ? "resume" : "paused")}</Button>
-          <Button variant="text" busy={busy} onClick={() => ask(true)} data-testid="rescue-schedule-remove" className="underline">{t("remove")}</Button>
+          <Button variant="text" busy={busy} onClick={() => pause(held, !paused)} data-testid="rescue-schedule-pause" className="text-link">{t(paused ? "resume" : "paused")}</Button>
+          <Button variant="text" busy={busy} onClick={() => ask(true)} data-testid="rescue-schedule-remove" className="text-link">{t("remove")}</Button>
         </div>
       )}
       {held.length > 0 && asking && (

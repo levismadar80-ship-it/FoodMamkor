@@ -146,7 +146,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       <p className="font-body-sm text-sm text-fg-muted mt-4" data-testid="rescue-review-problem">
         {t.rich("review.problem", {
           contact: (chunks) => (
-            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary underline focus-ring" data-testid="rescue-review-contact">
+            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary text-link focus-ring" data-testid="rescue-review-contact">
               {chunks}
             </Link>
           ),

@@ -383,7 +383,7 @@ function AddArea({ supported, method, ...rest }) {
     return (
       <p className="text-sm text-fg-muted" data-testid="owner-passkey-no-proof">
         {t("no_proof")}{" "}
-        <Link href="/forgot-password" className="text-primary underline underline-offset-[5px]">{t("no_proof_cta")}</Link>
+        <Link href="/forgot-password" className="text-primary text-link">{t("no_proof_cta")}</Link>
       </p>
     );
   }

@@ -76,7 +76,6 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
             onChange={setField("units")}
             required={started}
             placeholder={t("bulk_units_placeholder")}
-            dir="ltr"
             data-testid="gb-bulk-units"
           />
         </div>
@@ -90,8 +89,6 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
             onChange={setField("price")}
             required={started}
             startAdornment={MARKET.currencySymbol}
-            className="text-end"
-            dir="ltr"
             data-testid="gb-bulk-price"
           />
         </div>

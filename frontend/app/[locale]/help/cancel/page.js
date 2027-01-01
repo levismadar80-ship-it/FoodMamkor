@@ -18,7 +18,7 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { rescueBagsEnabled } from "@/lib/rescue";
 
-const LINK = "text-primary underline";
+const LINK = "text-primary text-link";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;

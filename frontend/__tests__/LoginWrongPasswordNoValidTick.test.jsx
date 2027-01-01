@@ -56,7 +56,7 @@ describe("MEH-3816 — a refused login shows no «valid» tick", () => {
     fireEvent.change(pw, { target: { value: "wrong-password" } });
     fireEvent.blur(pw);
 
-    expect(screen.getAllByText("valid")).toHaveLength(2);
+    expect(screen.getAllByText("valid")).toHaveLength(1); // the password; an email has no tick (MEH-4821)
 
     fireEvent.click(screen.getByTestId("login-submit"));
 

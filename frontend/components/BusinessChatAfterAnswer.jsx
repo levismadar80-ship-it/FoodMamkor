@@ -57,7 +57,7 @@ export default function BusinessChatAfterAnswer({ business, messages, onAsk }) {
             : {})}
           data-testid="business-chat-handoff"
           onClick={() => trackPrimaryCtaClick(business.id, business.handoff?.method)}
-          className="min-h-11 inline-flex items-center gap-1.5 self-start text-xs font-medium text-primary underline underline-offset-2 px-1 py-2 focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+          className="min-h-11 inline-flex items-center gap-1.5 self-start text-xs font-medium text-primary text-link px-1 py-2 focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
           <ChatCircleText size={16} aria-hidden="true" />
           {t("ask_business", { name: business.name })}

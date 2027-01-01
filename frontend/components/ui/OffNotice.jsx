@@ -31,7 +31,7 @@ export default function OffNotice({ children, href = null, linkLabel, next = nul
         <Link
           href={href}
           data-testid="off-notice-link"
-          className="mx-4 mb-1 inline-flex items-center min-h-touch font-semibold text-primary-dark underline underline-offset-4 rounded focus-ring"
+          className="mx-4 mb-1 inline-flex items-center min-h-touch font-semibold text-primary-dark text-link rounded focus-ring"
         >
           {linkLabel}
         </Link>

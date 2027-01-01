@@ -255,7 +255,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     await openSheet();
     const panel = within(screen.getByRole("dialog"));
     expect(panel.queryByRole("combobox")).toBeNull();
-    const dates = panel.getByTestId("order-date");
+    const dates = panel.getByTestId("order-date-row");
     expect(dates.compareDocumentPosition(screen.getByTestId("chip-kosher")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

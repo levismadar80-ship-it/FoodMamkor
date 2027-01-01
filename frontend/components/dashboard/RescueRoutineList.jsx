@@ -67,7 +67,7 @@ function RoutineCard({ group, busy, onEdit }) {
             </p>
           ))}
         </div>
-        <Button variant="text" size="sm" busy={busy} onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 underline">
+        <Button variant="text" size="sm" busy={busy} onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 text-link">
           {t("edit")}
         </Button>
       </div>

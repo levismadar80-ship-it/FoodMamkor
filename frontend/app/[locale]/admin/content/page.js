@@ -378,7 +378,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
           }}
           aria-label={t("settings.checklist.edit_item", { label: cat.name })}
           data-testid={`category-edit-${cat.id}`}
-          className="shrink-0 min-h-touch min-w-touch text-sm text-primary underline"
+          className="shrink-0 min-h-touch min-w-touch text-sm text-primary text-link"
         >
           {t("common.edit")}
         </Pressable>

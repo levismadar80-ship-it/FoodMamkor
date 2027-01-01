@@ -1213,7 +1213,7 @@ export default function ProducersClient({
                   type="button"
                   onClick={clearAll}
                   data-testid="producers-clear-all"
-                  className="min-h-11 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
+                  className="min-h-11 text-xs text-primary text-link whitespace-nowrap shrink-0 ms-1"
                 >
                   {t("filters.clear_all")}
                 </Pressable>

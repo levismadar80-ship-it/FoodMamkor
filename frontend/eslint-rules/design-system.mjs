@@ -85,7 +85,7 @@ const inputOfType = (types) => (node) => {
   return types.has(literal(attr(node, "type")) || "");
 };
 
-const FIELD_TAGS = new Set(["input", "textarea", "select", "Input", "Textarea", "Select"]);
+const FIELD_TAGS = new Set(["input", "textarea", "select", "Input", "EmailField", "PhoneField", "Textarea", "Select"]);
 const LABEL_PROPS = ["label", "aria-label", "aria-labelledby"];
 
 function insideLabel(node) {

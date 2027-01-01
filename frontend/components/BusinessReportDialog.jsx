@@ -24,7 +24,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import DoneMessage from "@/components/ui/DoneMessage";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Textarea from "@/components/ui/Textarea";
 import RadioCard from "@/components/ui/RadioCard";
 import ModalSendRow from "@/components/ModalSendRow";
@@ -43,7 +43,7 @@ const FIRST_ID = categoryId(REPORT_CATEGORIES[0]);
 const LIMITS = SHARED.field_max.BusinessReportCreate;
 
 const phone = (/** @type {import("react").ReactNode} */ chunks) => (
-  <ExternalLink href="tel:*5400" dir="ltr" className="underline whitespace-nowrap">{chunks}</ExternalLink>
+  <ExternalLink href="tel:*5400" dir="ltr" className="text-link whitespace-nowrap">{chunks}</ExternalLink>
 );
 
 /** @param {{ producerId: string, onClose: () => void }} props */
@@ -141,17 +141,15 @@ export default function BusinessReportDialog({ producerId, onClose }) {
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, reason: e.target.value }))}
             className="text-start resize-none"
           />
-          <Input
+          <EmailField
             size="sm"
             id="business-report-email"
             error={missing.of("business-report-email")}
-            type="email"
             label={tInfo("email_label")}
             autoComplete="email"
             maxLength={LIMITS.reporter_email}
             value={email}
             onChange={(/** @type {any} */ e) => setEmail(() => e.target.value)}
-            className="text-start"
           />
           <CollectionNotice message={tNotice("report")} linkLabel={tPrivacyLink("privacy_link")} testId="business-report-collection-notice" />
           {error && <InlineMessage>{error}</InlineMessage>}

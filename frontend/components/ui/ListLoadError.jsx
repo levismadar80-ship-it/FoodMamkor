@@ -43,7 +43,7 @@ export default function ListLoadError({ message, onRetry = null, testId, retryTe
       <InlineMessage as="div" variant="box" data-testid={testId} className={`rounded-md px-4 pt-3 ${onRetry ? "pb-1" : "pb-3"} text-start ${className}`.trim()}>
         <p>{message}</p>
         {onRetry && (
-          <Button type="button" variant="text" size="sm" className="-ms-3 underline print:hidden" onClick={retry} loading={busy} data-testid={retryTestId}>{t("retry")}</Button>
+          <Button type="button" variant="text" size="sm" className="-ms-3 text-link print:hidden" onClick={retry} loading={busy} data-testid={retryTestId}>{t("retry")}</Button>
         )}
       </InlineMessage>
     );

@@ -552,7 +552,7 @@ export function HomeProducersGrid({
               pillTestId={(key) => `home-active-filter-${key}`} />
             {(tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
               <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
-                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs underline hover:opacity-80 transition">
+                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs text-link hover:opacity-80 transition">
                 {t("producers.filters.clear_all")}
               </Pressable>
             )}
@@ -700,7 +700,7 @@ export function HomeProducersGrid({
                 <Pressable
                   type="button"
                   onClick={onClearDays}
-                  className="underline text-primary hover:text-primary-dark transition font-medium"
+                  className="text-link text-primary hover:text-primary-dark transition font-medium"
                 >
                   {t("home.producers.day_empty_clear_cta")}
                 </Pressable>

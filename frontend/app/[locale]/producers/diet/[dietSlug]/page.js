@@ -319,7 +319,7 @@ export default async function DietLandingPage({ params }) {
           {" · "}
           <Link
             href={`/producers?${entry.filterParam}=true`}
-            className="text-primary underline"
+            className="text-primary text-link"
             data-testid="diet-truncation-link"
           >
             {tMap("pane.show_all")}
