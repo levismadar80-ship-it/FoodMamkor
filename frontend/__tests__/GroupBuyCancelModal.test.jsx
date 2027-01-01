@@ -107,6 +107,20 @@ describe("GroupBuyDetailClient — destructive cancel confirm modal (MEH-1250)",
     );
   });
 
+  it.each([[true, 1], [false, 0]])("she may have paid (%s): the page she left says whom to ask", async (may, lines) => {
+    const left = { ...COMMITTED_GB, user_committed: false, user_commit: null, producer_name: "המאפייה" };
+    api.delete.mockImplementationOnce(() => {
+      api.get.mockResolvedValue({ data: left });
+      return Promise.resolve({ data: { refund_note: may } });
+    });
+    render(<GroupBuyDetailClient id="gb-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "cancel_cta" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "cancel_cta" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "cancel_cta" })).toBeNull());
+    expect(screen.queryAllByTestId("group-buy-left-refund-note")).toHaveLength(lines);
+    api.get.mockImplementation(() => Promise.resolve({ data: COMMITTED_GB }));
+  });
+
   it("a leave that failed says so above the button, and the line goes when it is tried again", async () => {
     api.delete.mockRejectedValueOnce({ response: { status: 500 } });
     render(<GroupBuyDetailClient id="gb-1" />);

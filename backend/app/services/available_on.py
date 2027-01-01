@@ -131,7 +131,8 @@ def _delivery_answers(
     if not producer.offers_delivery:
         return []
     # An excluded town beats a row of its own, as in product_order_delivery.delivers_to.
-    excluded = {town_key(c) for c in producer.delivery_excluded_cities or []}
+    left_out = producer.delivery_excluded_cities or []  # guard-ok: same rule, per row
+    excluded = {town_key(c) for c in left_out}
     rows = [
         a
         for a in producer.delivery_areas

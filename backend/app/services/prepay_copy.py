@@ -50,10 +50,10 @@ def prepay_from_info(info: Any) -> Prepay | None:
 # What the business reads when the CUSTOMER cancelled. Its own cancellation terms
 # may let it keep a fee or part of a deposit, so this says whose the refund is,
 # not «צריך להחזיר» (that stays where the business or the site cancelled).
-_BY_TERMS = "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
-CUSTOMER_CANCEL_MARKED = f"סימנתם שהתקבל תשלום. {_BY_TERMS}"
-CUSTOMER_CANCEL_MAYBE = f"אם התשלום מראש כבר התקבל, {_BY_TERMS}"
-CUSTOMER_CANCEL_DEPOSIT = f"אם המקדמה כבר התקבלה, {_BY_TERMS}"
+BY_YOUR_TERMS = "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
+CUSTOMER_CANCEL_MARKED = f"סימנתם שהתקבל תשלום. {BY_YOUR_TERMS}"
+CUSTOMER_CANCEL_MAYBE = f"אם התשלום מראש כבר התקבל, {BY_YOUR_TERMS}"
+CUSTOMER_CANCEL_DEPOSIT = f"אם המקדמה כבר התקבלה, {BY_YOUR_TERMS}"
 
 # A business taken off the site has no page left to reach it through.
 OFF_SITE_CONTACT = f"אין לכם דרך להשיג אותם? כתבו לנו: contact@{MARKET.site_domain}"

@@ -30,8 +30,13 @@ from app.services.booking_cancellations import is_test_item, registrant_message
 from app.services.business_owner import owner_email
 from app.services.date_rules import has_started, is_over
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import OwnerCancelEmail, RegistrantEmail
+from app.services.registration_emails import (
+    SIGNUP_CANCELLED_BY_HER,
+    OwnerCancelEmail,
+    RegistrantEmail,
+)
 from app.services.registrations import lock_item
+from app.services.signup_price import costs_money
 from app.utils.clock import utc_now
 
 
@@ -72,6 +77,7 @@ class CancelMails:
 def _owner_mail(
     db: Session, reg: Registration, item: Any
 ) -> tuple[str, OwnerCancelEmail, bool] | None:
+    """Only for a place she held, so a paid one may have been paid for."""
     if reg.event_id:
         to = owner_email(db, item.producer_id)
         owner = db.get(Producer, item.producer_id)
@@ -88,6 +94,7 @@ def _owner_mail(
         title=item.title,
         name=str(reg.name),
         manage_url=f"{settings.frontend_url}/producer/dashboard/{tab}",
+        refund=SIGNUP_CANCELLED_BY_HER if costs_money(item) else "",
     )
     return to, message, test_cause
 

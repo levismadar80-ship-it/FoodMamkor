@@ -133,7 +133,7 @@ def owner_signup_cancelled():
         title="סדנת לחם",
         name="דנה כהן",
         manage_url=f"{SITE}/producer/dashboard/events",
-        refund_note=True,
+        refund=signups.SIGNUP_CANCELLED_BY_HER,
     )
     signups.send_owner_cancellation(SHOP, m)
 

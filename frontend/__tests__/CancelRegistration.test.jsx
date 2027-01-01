@@ -49,6 +49,25 @@ describe("cancel page", () => {
     expect(document.querySelector("main")).toBeNull();
   });
 
+  it("a place that costs money: the page says whom to ask, as her email does", async () => {
+    api.get.mockResolvedValue({ data: INFO });
+    api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled", refund_from: "מאפיית הגליל" } });
+    page();
+    fireEvent.click(await screen.findByTestId("registration-cancel-confirm"));
+    expect((await screen.findByTestId("registration-refund-note")).textContent).toBe(
+      "אם כבר שילמתם, הכסף עבר ישירות אל מאפיית הגליל. פנו אליהם לגבי ההחזר.",
+    );
+  });
+
+  it("a free one says nothing about money", async () => {
+    api.get.mockResolvedValue({ data: INFO });
+    api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled", refund_from: null } });
+    page();
+    fireEvent.click(await screen.findByTestId("registration-cancel-confirm"));
+    await screen.findByTestId("registration-cancel-done");
+    expect(screen.queryByTestId("registration-refund-note")).toBeNull();
+  });
+
   it("already cancelled → «ההרשמה בוטלה», no button", async () => {
     api.get.mockResolvedValue({ data: { ...INFO, kind: "event", status: "cancelled" } });
     page();

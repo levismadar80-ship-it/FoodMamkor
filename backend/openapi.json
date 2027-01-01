@@ -39088,6 +39088,17 @@
             "title": "Kind",
             "type": "string"
           },
+          "refund_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund From"
+          },
           "status": {
             "title": "Status",
             "type": "string"

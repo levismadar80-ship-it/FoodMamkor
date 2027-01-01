@@ -83,7 +83,9 @@ const readOpenGroups = (businessId) => api.get("/group-buys", { params: { produc
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import Notice from "@/components/ui/Notice";
 import OffNotice from "@/components/ui/OffNotice";
+import RefundNote from "@/components/ui/RefundNote";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -236,6 +238,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   }, [draftReadFor, id]);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  // She left a group she may have paid for: the page says whom to ask, as her email does.
+  const [mayGetBack, setMayGetBack] = useState(false);
   // MEH-1250: destructive cancel-commitment confirm dialog (replaces native confirm()).
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   // MEH-3679: a guest's «כניסה להצטרפות» opens the shared sign-in window
@@ -416,7 +420,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     setError("");
     setCancelling(true);
     try {
-      await api.delete(`/group-buys/${id}/commit`);
+      const left = await api.delete(`/group-buys/${id}/commit`);
+      setMayGetBack(Boolean(left?.data?.refund_note));
       clearMyOrdersNavGate(); // MEH-3698: that may have been her only item
       await load();
       showToast.success(t("toast_cancelled")); // MEH-1446
@@ -643,6 +648,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             {/* MEH-4467: the page's last line already says who is not a party. */}
             <SellerDetails intro={null} load={() => loadGroupBuySeller(gb.id)} className="text-xs text-fg-muted text-center" testId="group-buy-seller" />
           </form>
+        )}
+
+        {mayGetBack && !gb.user_committed && (
+          <Notice role="status"><RefundNote name={gb.producer_name} testId="group-buy-left-refund-note" /></Notice>
         )}
 
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
