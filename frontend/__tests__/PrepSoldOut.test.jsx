@@ -14,6 +14,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: { role: "
 
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import api from "@/lib/api";
+import { shown } from "./helpers/shown-text";
 
 const FRI = "2027-03-12";
 const P1 = "11111111-1111-4111-8111-111111111111";
@@ -74,7 +75,7 @@ describe("«נגמר» in «מה להכין»", () => {
     fireEvent.click(await screen.findByTestId("sold-out-open"));
     const ask = screen.getByTestId("sold-out-ask");
     expect(ask.textContent).toContain("להסיר את חלה מכל ההזמנות הפתוחות של");
-    expect(ask.textContent).toContain("\"אזל כרגע\""); // the owner is told the menu changes too
+    expect(ask.textContent).toContain(shown("\"אזל כרגע\"")); // the owner is told the menu changes too
     expect(screen.getByTestId("sold-out-yes")).toHaveFocus();
     fireEvent.click(screen.getByTestId("sold-out-no"));
     expect(api.post).not.toHaveBeenCalled();
@@ -88,7 +89,7 @@ describe("«נגמר» in «מה להכין»", () => {
     expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/sold-out", { product_id: P1, day: FRI });
     const result = screen.getByTestId("sold-out-result");
     expect(result.textContent).toContain("אין הזמנה פתוחה עם חלה ביום הזה");
-    expect(result.textContent).toContain("\"אזל כרגע\"");
+    expect(result.textContent).toContain(shown("\"אזל כרגע\""));
     expect(within(result).queryByTestId("sold-out-tell")).toBeNull();
   });
 
