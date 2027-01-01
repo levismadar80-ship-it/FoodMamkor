@@ -63,9 +63,9 @@ describe("readList", () => {
 
 /** Each sign-in call of a file by itself: it waits when it is what withRateLimitRetry or waitingOut is given to run. */
 function signInsIn(text) {
-  const calls = [...text.matchAll(/\w+\.post\(\s*["'`]\/api\/auth\/login["'`]/g)];
-  const waits = ({ index }) => /\b(?:withRateLimitRetry|waitingOut)\(\s*(?:"[^"]*",\s*)?\(\)\s*=>\s*$/.test(text.slice(0, index));
-  return { all: calls.length, bare: calls.filter((call) => !waits(call)).length };
+  const before = text.replaceAll(/\s/g, "").split(/\.post\(["'`]\/api\/auth\/login["'`]/).slice(0, -1);
+  const waiting = ["withRateLimitRetry(()=>", 'waitingOut("/api/auth/login",()=>'].flatMap((helper) => [`${helper}ctx`, `${helper}request`]);
+  return { all: before.length, bare: before.filter((code) => !waiting.some((end) => code.endsWith(end))).length };
 }
 
 // 1/1/2027: the night's business sign-up walk was refused at its own sign-in (429), on both tries (run 53069776091).

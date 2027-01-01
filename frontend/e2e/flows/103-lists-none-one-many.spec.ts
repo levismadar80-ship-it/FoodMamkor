@@ -253,6 +253,7 @@ test.describe("a list with nothing, one and many (MEH-4467)", () => {
     test(`${route} stays still with the server's own rows`, async ({ page }) => {
       await openWhole(page, route);
       await textStill(page);
+      await expect(page.locator("h1:visible"), `${route} is still there`).toHaveCount(1);
     });
   }
 
