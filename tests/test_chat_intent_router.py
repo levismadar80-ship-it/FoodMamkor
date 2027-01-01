@@ -423,5 +423,5 @@ def test_a_failed_lookup_never_breaks_chat(db, monkeypatch):
     # MEH-3384: one cached block, and nothing live when the lookup failed: only
     # the fixed rule for a question the site has no answer to (MEH-4821).
     assert [b["text"] for b in replies[1]["system"]][1:] == [
-        unanswered_topics.SITE_PROMPT
+        unanswered_topics.site_prompt(bags=False)
     ]

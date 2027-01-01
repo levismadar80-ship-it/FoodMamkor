@@ -344,7 +344,7 @@ def test_a_question_naming_no_business_changes_nothing(db, monkeypatch):
     _ask(db, "איך נרשמים?")
     assert [b["text"] for b in calls[0]["system"]] == [
         chat._base_system_prompt(),
-        unanswered_topics.SITE_PROMPT,  # MEH-4821
+        unanswered_topics.site_prompt(bags=False),  # MEH-4821
     ]
 
 
@@ -367,7 +367,7 @@ def test_a_failing_lookup_never_breaks_the_chat(db, monkeypatch):
     monkeypatch.setattr(ctx, "find", boom)
     assert _ask(db, "מאפיית הדגמה?").reply == "תשובה"
     assert [b["text"] for b in calls[0]["system"]][1:] == [
-        unanswered_topics.SITE_PROMPT
+        unanswered_topics.site_prompt(bags=False)
     ]
 
 

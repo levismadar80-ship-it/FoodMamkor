@@ -6,6 +6,7 @@ import json
 import pytest
 from app.config import settings
 from app.routers import chat
+from app.services import unanswered_topics
 from app.services.chat_site_knowledge import answers_section
 
 
@@ -138,7 +139,9 @@ def test_endpoint_keeps_rescue_paragraph_on_the_live_data_path(monkeypatch):
     _pilot(monkeypatch, True, "חיפה")
     system = _drive_chat(monkeypatch, "LIVE-BLOCK")
     assert "**מה זה סל הפתעה?**" in system
-    assert system.endswith("LIVE-BLOCK")
+    # MEH-4821: only the topic rule follows the live block.
+    topics = unanswered_topics.site_prompt(bags=True)
+    assert system.endswith(f"LIVE-BLOCK\n\n{topics}")
 
 
 def test_endpoint_has_no_rescue_paragraph_when_pilot_off(monkeypatch):
