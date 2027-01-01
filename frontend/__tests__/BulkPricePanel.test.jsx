@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import BulkPricePanel, { changeOf } from "@/components/dashboard/BulkPricePanel";
+import { shownText } from "./helpers/shown-text";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 
@@ -189,7 +190,7 @@ describe("BulkPricePanel", () => {
     it.each([undefined, 409])("the read fails too (%s): says so, and computes nothing new", async (status) => {
       api.get.mockRejectedValue(new Error("Network Error"));
       await saveFails(status);
-      expect(await screen.findByText(T.save_unclear)).toBeInTheDocument();
+      expect(await screen.findByText(shownText(T.save_unclear))).toBeInTheDocument();
       expect(screen.getAllByTestId("bulk-price-preview-row")[0].textContent).toMatch(/29\.70/);
       expect(api.post).toHaveBeenCalledTimes(1);
     });

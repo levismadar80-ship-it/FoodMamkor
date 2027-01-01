@@ -24,6 +24,7 @@ import { render, screen, within, fireEvent, waitFor } from "@testing-library/rea
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Page from "@/app/[locale]/admin/social-posts/page";
+import { shownText } from "./helpers/shown-text";
 
 const apiMock = vi.hoisted(() => ({ lists: {}, get: vi.fn(), post: vi.fn() }));
 const drawMock = vi.hoisted(() => vi.fn());
@@ -293,7 +294,7 @@ describe("admin social posts", () => {
     apiMock.lists.open = [post({ approved_at: "2026-12-16T09:00:00+00:00", publisher_on: false })];
     renderPage();
     const row = await screen.findByTestId("social-post-row");
-    expect(within(row).getByText(he.admin.social_posts.approved_off)).toBeTruthy();
+    expect(within(row).getByText(shownText(he.admin.social_posts.approved_off))).toBeTruthy();
     expect(within(row).queryByText(he.admin.social_posts.approved)).toBeNull();
   });
 

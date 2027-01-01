@@ -130,7 +130,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.change(nameField(), { target: { value: "לחם כפרי" } });
     let refuse;
     api.post.mockReturnValueOnce(new Promise((_, no) => { refuse = no; }));
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     // Closed now, the answer would land on whatever form is open by then.
     fireEvent.click(screen.getByLabelText(P.cancel_aria));
