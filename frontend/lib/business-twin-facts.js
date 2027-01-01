@@ -204,7 +204,7 @@ function pickupLine(loc, t, locale) {
 function deliveryLines(p, t, locale) {
   if (!hasDeliverySection(p)) return [];
   const nationwide = Boolean(p.delivery_nationwide);
-  // Nationwide, only a named zone has terms of its own (NationwideZones.jsx).
+  // Nationwide, the terms listed are those of the named zones (NationwideZones.jsx).
   const areas = (p.delivery_areas || []).filter((/** @type {any} */ a) => !nationwide || a?.zone_name);
   const { fee, from } = resolveDeliveryFee(p.delivery_fee, nationwide ? [] : areas);
   const excluded = (p.delivery_excluded_cities || []).filter(Boolean);

@@ -111,6 +111,8 @@ function deliveryOptions(producer, ctx) {
   const outsideZones = loose.length > 0 || zones.size === 0 || producer?.delivery_nationwide;
   if (!outsideZones) return out;
   // Same city match as DeliveryChecker (canonical name, aliases folded).
+  const excluded = (producer?.delivery_excluded_cities || []).some((/** @type {string} */ c) => sameTown(c, ctx.city));
+  if (excluded) return out;
   const mine = ctx.city ? loose.filter((a) => sameTown(a.city, ctx.city)) : [];
   if (mine.length > 0) {
     out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: mine[0].city, placeKind: "city", ...nextForRows(producer, mine, ctx) });

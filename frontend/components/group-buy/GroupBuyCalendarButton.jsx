@@ -6,7 +6,7 @@
  * pickup in her calendar, as an event page allows (MEH-2468). Built in the
  * browser from the page's own data, no endpoint. Only for a member, only
  * with a pickup window; the place is the line the page shows: the branch the business
- * chose, else its own pickup note.
+ * chose and its own pickup note («בכניסה»).
  */
 import { useTranslations } from "next-intl";
 import { CalendarPlus } from "@phosphor-icons/react";
@@ -28,7 +28,7 @@ export default function GroupBuyCalendarButton({ gb, place = null }) {
     event_date: date,
     event_time: time,
     end_time: sameDay ? endTime : null,
-    location: place || gb.pickup_note || null,
+    location: [place, gb.pickup_note].filter(Boolean).join(", ") || null,
     city: place ? null : gb.city || null,
   };
   return (
