@@ -970,7 +970,8 @@ const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 // Anything else between the two is still a stranger.
 const ALLOWED_BETWEEN = [
   "rescue-home-module",
-  "friday-delivery-strip", "friday-delivery-strip-skeleton",
+  // The slot holds the strip's place until the clock is read; the server draws it when a business delivers for Friday.
+  "friday-delivery-strip", "friday-delivery-strip-skeleton", "friday-delivery-slot",
   "home-order-again", "home-order-again-placeholder",
   "home-favorites-strip", "home-favorites-placeholder",
   "home-recently-viewed", "home-recent-placeholder",

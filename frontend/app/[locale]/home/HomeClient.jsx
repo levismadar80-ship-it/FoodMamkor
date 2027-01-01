@@ -204,7 +204,7 @@ export default function HomeClient({
         // known, in case this cached page is older than a new one.
         fridayMode && <FridayDeliveryStrip city={userCity} initialProducers={initialFriday} />
       ) : fridayMode === null ? (
-        <div data-friday-only="">
+        <div data-friday-only="" data-testid="friday-delivery-slot">
           {Array.isArray(initialFriday) ? <FridayDeliveryStrip initialProducers={initialFriday} /> : <FridayStripSkeleton />}
         </div>
       ) : fridayMode && (
