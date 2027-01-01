@@ -37,11 +37,14 @@ describe("the site assistant's suggested questions", () => {
   });
 
   it("only offers what the assistant can answer", () => {
-    for (const id of SITE_PROMPT_IDS) {
-      if (he.chat.answers[id]) continue; // answered from the messages file
+    const answered = (id) => {
       const question = words(he, id).replace(/\?$/, "");
-      const answered = answers.some((item) => item.id === ANSWERED_BY[id] || item.q.replace(/\?$/, "") === question);
-      if (!answered) expect(knowledge, id).toContain(`**${question}`);
-    }
+      return (
+        Boolean(he.chat.answers[id]) || // answered from the messages file
+        answers.some((item) => item.id === ANSWERED_BY[id] || item.q.replace(/\?$/, "") === question) ||
+        knowledge.includes(`**${question}`)
+      );
+    };
+    expect(SITE_PROMPT_IDS.filter((id) => !answered(id))).toEqual([]);
   });
 });
