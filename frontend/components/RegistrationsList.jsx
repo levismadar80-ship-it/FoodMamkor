@@ -31,7 +31,8 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CaretDown, DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimple } from "@phosphor-icons/react";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import api from "@/lib/api";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -85,15 +86,13 @@ export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0
   }
 
   return (
-    <details
-      className="group mt-3 pt-3 border-t border-border text-sm"
-      data-testid="registrations-list"
+    <DisclosureRow
+      look="list"
+      className="mt-3 text-sm"
+      testId="registrations-list"
       onToggle={onToggle}
+      label={<span className="numeric font-medium">{count === 0 && waiting > 0 ? t("summary_waiting", { count: waiting }) : t("summary", { count })}</span>}
     >
-      <summary className="cursor-pointer min-h-touch flex items-center gap-2 font-medium text-text list-none [&::-webkit-details-marker]:hidden">
-        <span className="numeric">{count === 0 && waiting > 0 ? t("summary_waiting", { count: waiting }) : t("summary", { count })}</span>
-        <CaretDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
-      </summary>
       <div className="mt-2">
         {failed ? (
           <ListLoadError inline message={t("load_error")} onRetry={load} testId="registrations-load-error" />
@@ -126,7 +125,7 @@ export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0
           </>
         )}
       </div>
-    </details>
+    </DisclosureRow>
   );
 }
 

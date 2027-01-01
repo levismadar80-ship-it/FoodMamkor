@@ -30,6 +30,7 @@ import AiNotice from "@/components/AiNotice";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import { fieldKey } from "@/lib/pricing-draft";
@@ -173,14 +174,14 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
   };
 
   return (
-    <details data-testid="pricing-ai-fill" className="group mt-4 rounded-lg border border-border bg-background-alt">
-      <summary className="flex min-h-touch cursor-pointer list-none items-start gap-2 rounded-lg px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-        <NotePencil size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
-        <span className="min-w-0">
-          <span className="block font-semibold text-text underline-offset-4 group-hover:underline">{t("ai_fill.title")}</span>
-          <span className="block max-w-read text-sm text-fg-muted">{t("ai_fill.intro")}</span>
-        </span>
-      </summary>
+    <DisclosureRow
+      look="box"
+      testId="pricing-ai-fill"
+      className="mt-4 bg-background-alt"
+      icon={<NotePencil size={20} aria-hidden="true" className="shrink-0 text-primary" />}
+      label={t("ai_fill.title")}
+      sub={<span className="max-w-read">{t("ai_fill.intro")}</span>}
+    >
       <div className="space-y-3 px-3 pb-3">
         <Textarea
           id="pricing-ai-text"
@@ -212,6 +213,6 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
         {/* always mounted, so a screen reader announces what arrives in it */}
         <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} byWeight={byWeight} />}</div>
       </div>
-    </details>
+    </DisclosureRow>
   );
 }

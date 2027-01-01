@@ -44,7 +44,6 @@ import { Field, TextInput } from "@/components/LocationField";
 import PickupScheduleField from "./PickupScheduleField";
 import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
 import {
-  CaretDown,
   MapPin,
   PencilSimple,
   Plus,
@@ -89,6 +88,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
 import { usePinTown } from "@/lib/use-pin-town";
 import { sameTown } from "@/lib/city-key";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 
 // AddressSearch's own minimum query length (AddressSearch.jsx:79). Below it no
 // lookup has been issued, so nothing has failed yet.
@@ -1138,33 +1138,16 @@ function LocationForm({
           Kept SEPARATE from the coordinates disclosure below rather than merged
           into one: raw lat/lng is a different tier — an escape hatch for when
           geocoding fails — and the AC names exactly these four fields. */}
-      <details
-        open={detailsOpen}
+      <DisclosureRow
+        look="box"
+        defaultOpen={detailsOpen}
         onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
-        className="rounded-md border border-border bg-surface px-3 py-2"
-        data-testid="location-details"
+        testId="location-details"
+        summaryTestId="location-details-toggle"
+        label={tForm("more_summary")}
       >
-        {/* 44px tap target and no `display` override — same two constraints
-            MEH-1595 established on the coordinates summary below. The caret is
-            rendered explicitly and the native marker hidden, so the icon can be
-            the Phosphor one the rest of the dashboard uses; `marker:hidden`
-            covers Firefox, `[&::-webkit-details-marker]:hidden` Safari/Chrome. */}
-        <summary
-          className="flex min-h-touch cursor-pointer list-none items-center gap-2 py-3 text-xs font-medium text-fg-muted marker:hidden [&::-webkit-details-marker]:hidden"
-          data-testid="location-details-toggle"
-        >
-          <CaretDown
-            size={14}
-            weight="bold"
-            aria-hidden="true"
-            className={`shrink-0 transition-transform motion-reduce:transition-none ${
-              detailsOpen ? "rotate-180" : ""
-            }`}
-          />
-          {tForm("more_summary")}
-        </summary>
 
-        <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 px-4 pb-3 sm:grid-cols-2">
           <Field label={tForm("label_label")} hint={tForm(form.kind === "branch" ? "label_hint" : "label_hint_days")}>
             <TextInput
               ref={labelRef}
@@ -1243,7 +1226,7 @@ function LocationForm({
             </Checkbox>
           ) : null}
         </div>
-      </details>
+      </DisclosureRow>
 
       {/* MEH-4478: what a visitor finds here, outside the «more details»
           disclosure so a restaurant sees it. Not for a home point (approximate):
@@ -1260,22 +1243,14 @@ function LocationForm({
           numeric inputs. Presentation only: `form.lat` / `form.lng` state and
           buildPayload are untouched. REUSES: components/admin/ProducerForm.jsx:647
           (MEH-1242 PR2 manual-coords disclosure). */}
-      <details
-        open={coordsOpen}
-        className="group/coords rounded-md border border-border bg-surface px-3 py-2"
+      <DisclosureRow
+        look="box"
+        defaultOpen={coordsOpen}
+        summaryTestId="location-coords-toggle"
+        label={tForm("coords_summary")}
       >
-        {/* MEH-1595: 44px minimum tap target — the row was 16px tall, on the
-            one control an owner has to go looking for. The caret is the
-            site's, as on «פרטים נוספים» above: it shows that the row opens. */}
-        <summary
-          className="flex min-h-touch cursor-pointer list-none items-center gap-2 py-3 text-xs font-medium text-fg-muted marker:hidden [&::-webkit-details-marker]:hidden"
-          data-testid="location-coords-toggle"
-        >
-          <CaretDown size={14} weight="bold" aria-hidden="true" className="shrink-0 transition-transform motion-reduce:transition-none group-open/coords:rotate-180" />
-          {tForm("coords_summary")}
-        </summary>
-        <p className="mt-1 text-xs text-fg-muted">{tForm("coords_hint")}</p>
-        <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-2">
+        <p className="px-4 text-xs text-fg-muted">{tForm("coords_hint")}</p>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-2 px-4 pb-3 pt-2">
           <Field label={tForm("lat_label")}>
             <TextInput
               value={form.lat}
@@ -1297,7 +1272,7 @@ function LocationForm({
             />
           </Field>
         </div>
-      </details>
+      </DisclosureRow>
 
       <ActionRow>
         <Button
