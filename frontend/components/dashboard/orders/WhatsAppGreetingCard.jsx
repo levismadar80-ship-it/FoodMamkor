@@ -26,6 +26,7 @@ import Card from "@/components/ui/Card";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
 import { greetingText } from "@/lib/whatsapp-greeting";
+import { uiNames } from "@/components/ui/UiNames";
 
 const STEPS = ["step_open", "step_paste", "step_away"];
 
@@ -53,7 +54,7 @@ export default function WhatsAppGreetingCard({ business }) {
             <ShareMessageActions text={text} testIdPrefix="wa-greeting" copyOnly />
             <ol className="list-decimal space-y-1 ps-5 text-sm text-text" data-testid="wa-greeting-steps">
               {STEPS.map((key) => (
-                <li key={key}>{t(key)}</li>
+                <li key={key}>{uiNames(t(key))}</li>
               ))}
             </ol>
             <p className="text-xs text-fg-muted">{t("when_sent")}</p>

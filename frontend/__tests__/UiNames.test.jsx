@@ -14,10 +14,12 @@ import { bareName } from "../lib/ui-names";
 const FILE = path.resolve(__dirname, "../lib/ui-names.json");
 const LEGAL = new Set(["terms", "terms_business", "privacy"]);
 // On a screen somewhere, but quoted as a word or as what somebody says.
-const NOT_NAMES = new Set(["מהמקור", "צוות מהמקור", "כשר", "אתר", "הגעתי דרך מהמקור", "הכול מוכן. לקוחות יכולים להזמין מהחנות שלכם.", "Shop", "Business", "description", "מאשרים"]);
+// What customers ask, as the assistant's prompts quote it.
+const SAID = [he, en].flatMap((messages) => Object.values(messages.owner_assistant.prompts)).flatMap((text) => [...text.matchAll(/(?:שואלים|ask) "([^"]+)"/g)].map((found) => bareName(found[1])));
+const NOT_NAMES = new Set([...SAID, "מהמקור", "צוות מהמקור", "כשר", "הגעתי דרך מהמקור", "הכול מוכן. לקוחות יכולים להזמין מהחנות שלכם", "Shop", "Business", "description", "מאשרים", "בית העסק ראה את הבקשה", "לא מקבלים הזמנות", "שעות רגילות בחג", "סגור זמנית", "כן", "לא", "The business has seen it", "Not accepting orders", "Regular hours on the holiday", "Temporarily closed", "No", "All set. Customers can order from your shop"]);
 // Buttons and fields that no message of ours holds as a label: in our emails, joined from parts, or in Google, Excel and WhatsApp.
-const OTHER_NAMES = ["ביטול ההרשמה", "הקבוצות שלי", "כל ההזמנות של", "להציג רק", "נרשמו באתר", "עליי", "דיוק: מדויק", "שאלו על המוצר", "צור עסק", "כל מי שיש לו את הקישור", "שמירה בשם", "CSV UTF-8", "הוספת יומן", "מכתובת URL", "הודעת פתיחה", "הודעת היעדרות", "הזמנת אוכל", "מק״ט",
-  "Save As", "Save as", "Anyone with the link", "All orders for", "Signed up on the site", "Add calendar", "From URL", "Greeting message", "Away message", "Precision: exact", "Ask about this product", "Food ordering", "SKU"];
+const OTHER_NAMES = ["ביטול ההרשמה", "הקבוצות שלי", "להציג רק", "נרשמו באתר", "עליי", "דיוק: מדויק", "שאלו על המוצר", "צור עסק", "כל מי שיש לו את הקישור", "שמירה בשם", "CSV UTF-8", "הוספת יומן", "מכתובת URL", "הודעת פתיחה", "הודעת היעדרות", "הזמנת אוכל", "נגמר", "כתובת לפרטי המוכר", "קישור לתשלום מראש", "זמן משלוח", "איסוף או ביקור אצלכם, בתיאום מראש", "משלוח לאזור שלי", "מק״ט",
+  "Save As", "Save as", "Anyone with the link", "Signed up on the site", "Add calendar", "From URL", "Greeting message", "Away message", "Precision: exact", "Ask about this product", "Food ordering", "SKU"];
 
 const texts = (node) => (typeof node === "string" ? [node] : Object.values(node).flatMap(texts));
 function build(messages) {
