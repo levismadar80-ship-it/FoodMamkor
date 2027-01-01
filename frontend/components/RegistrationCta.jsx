@@ -132,7 +132,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: onlySession, note: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
-  const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
+  const [errors, setErrors] = useState(/** @type {{ session?: string, name?: string, party?: string, note?: string, phone?: boolean, email?: boolean }} */ ({}));
   const [banner, setBanner] = useState("");
   const [sending, setSending] = useState(false);
   // MEH-3315: places are left, but fewer than her party — the waitlist is
@@ -153,7 +153,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const set = fieldSetter(setForm, setErrors);
 
   const validate = () => {
-    /** @type {Record<string, string>} */
+    /** @type {{ session?: string, name?: string, party?: string, note?: string, phone?: boolean, email?: boolean }} */
     const errs = {};
     if (hasSessions && !chosen) errs.session = t("session_required");
     if (!form.name.trim()) errs.name = t("required");

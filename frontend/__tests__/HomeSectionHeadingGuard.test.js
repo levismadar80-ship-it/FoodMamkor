@@ -6,7 +6,7 @@
  * viewed, in season), 32px (businesses, «מה קורה»), 48px («גלו לפי קטגוריה» —
  * the h1 display size) and a 20px sans caption (the mini map). Nothing shared
  * owned the size, so nothing noticed. This guard fails when:
- *   1. a home file renders a raw <h2> that is not in BAND_EXCEPTIONS, or
+ *   1. a home file renders a raw <h2>, or
  *   2. a <SectionHeading> is handed a size / weight / family / tracking
  *      class, a non-literal className, `as=` or `size=` — any of which would
  *      bring the per-file drift back (leading-* and a colour are allowed).
@@ -24,13 +24,6 @@ import traverseMod from "@babel/traverse";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-
-// A band, a banner or a dialog is not a row; it keeps its own h2. Each
-// exception names the file AND the expression inside the h2, so swapping the
-// band's h2 for a raw row h2 still fails.
-const BAND_EXCEPTIONS = [
-  // Empty since LocationModal's title moved to ui/WindowHead (1/1/2027).
-];
 
 const SIZE_TOKEN = /^(?:[a-z0-9-]+:)*!?(?:tracking-\S+|font-(?:sans|serif|mono)|text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headline-[a-z]+|body-[a-z]+|label-[a-z]+|\[[^\]]+\])|font-(?:headline-[a-z]+|body-[a-z]+|thin|light|normal|medium|semibold|bold|extrabold|black))$/;
 
@@ -101,28 +94,14 @@ export function findOffenders(src) {
   return { rawH2, sizedSection };
 }
 
-function unexcused(rel, rawH2, exceptions = BAND_EXCEPTIONS) {
-  return rawH2.filter(
-    (h) => !exceptions.some((e) => e.file === rel && h.inner.includes(`{${e.inner}}`)),
-  );
-}
-
 describe("MEH-3020 classifier self-test", () => {
   it("flags the pre-fix categories heading (48px display h2)", () => {
     const old = `export default () => <h2 className="font-headline-display text-headline-display text-text">x</h2>;`;
     expect(findOffenders(old).rawH2.map((h) => h.line)).toEqual([1]);
   });
-  it("flags motion.h2 and a raw h2 placed where an exception is", () => {
+  it("flags motion.h2 and a raw h2", () => {
     const src = `export default () => <><motion.h2 className="text-5xl">a</motion.h2><h2>{t("home.x")}</h2></>;`;
-    const { rawH2 } = findOffenders(src);
-    expect(rawH2.length).toBe(2);
-    expect(unexcused("components/LocationModal.jsx", rawH2).length).toBe(2);
-  });
-  it("excuses only the named h2 (the dialog title)", () => {
-    const src = `export default () => <h2 className="x">{t("title")}</h2>;`;
-    const named = [{ file: "components/Sample.jsx", inner: 't("title")' }];
-    expect(unexcused("components/Sample.jsx", findOffenders(src).rawH2, named)).toEqual([]);
-    expect(unexcused("app/[locale]/home/HomeCategoryGrid.jsx", findOffenders(src).rawH2, named).length).toBe(1);
+    expect(findOffenders(src).rawH2).toHaveLength(2);
   });
   it("flags a size class smuggled into SectionHeading", () => {
     const smuggled = `export default () => <SectionHeading className="md:text-5xl mb-4">x</SectionHeading>;`;
@@ -155,16 +134,7 @@ describe("MEH-3020 home row headings share one size", () => {
     it(`${rel}: no hand-sized h2`, () => {
       const { rawH2, sizedSection } = findOffenders(fs.readFileSync(f, "utf8"));
       expect(sizedSection, `${rel}: size classes on <SectionHeading>`).toEqual([]);
-      const bad = unexcused(rel, rawH2);
-      expect(bad.map((h) => h.line), `${rel}: raw <h2> — use <SectionHeading>`).toEqual([]);
+      expect(rawH2.map((h) => h.line), `${rel}: raw <h2> — use <SectionHeading>`).toEqual([]);
     });
   }
-
-  it("every band exception still exists (a stale exception is a hole)", () => {
-    const stale = BAND_EXCEPTIONS.filter((e) => {
-      const { rawH2 } = findOffenders(fs.readFileSync(path.join(ROOT, e.file), "utf8"));
-      return !rawH2.some((h) => h.inner.includes(`{${e.inner}}`));
-    });
-    expect(stale).toEqual([]);
-  });
 });

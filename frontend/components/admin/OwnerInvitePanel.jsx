@@ -457,7 +457,7 @@ function firstName(full) {
   return parts[0] || "";
 }
 
-/** @param {{ id: string, label: string, value: string, onChange: (v: string) => void, type?: string, dir?: string, placeholder?: string }} props */
+/** @param {{ id: string, label: string, value: string, onChange: (v: string) => void, placeholder?: string, maxLength?: number }} props */
 function Field({ id, label, value, onChange, placeholder, maxLength }) {
   return (
     <div>

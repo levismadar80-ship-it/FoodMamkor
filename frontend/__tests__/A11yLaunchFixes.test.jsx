@@ -82,7 +82,7 @@ describe("/login — the field error is linked to its field", () => {
         <EmailField id="login-email" value="dana@" onChange={() => {}} invalid />
       </NextIntlClientProvider>,
     );
-    expect(document.getElementById("login-email")).toHaveAccessibleDescription(he.forms.missing.email_invalid);
+    expect(screen.getByRole("textbox")).toHaveAccessibleDescription(he.forms.missing.email_invalid);
   });
   it("password field points at login-password-error, and that id exists", () => {
     expect(src).toMatch(/aria-describedby=\{[^}]*"login-password-error"/);
