@@ -55,6 +55,16 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Check: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   ArrowRight: () => null,
   EnvelopeSimple: () => null,
   Eye: () => null,

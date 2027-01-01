@@ -75,7 +75,7 @@ const KNOWN = new Set(`
   Export Eye EyeSlash FacebookLogo Faders FileArrowUp Fingerprint FishSimple Flame FlowerLotus
   ForkKnife Gauge Gear GearSix Gift Globe GraduationCap GrainsSlash HandHeart HandSoap Handbag
   Heart HeartStraight HourglassSimple House IdentificationCard Image ImageBroken ImageSquare
-  Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak LinkSimple List ListChecks
+  Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak List ListChecks
   Lock LockSimple MagnifyingGlass MapPin MapPinLine MapTrifold Medal Megaphone Minus Money
   NavigationArrow Note NotePencil Package PaperPlaneTilt Path Pause PauseCircle PencilSimple Pepper
   PersonSimpleWalk Phone PhoneCall Plant Play PlugsConnected Plus Printer Prohibit Question
