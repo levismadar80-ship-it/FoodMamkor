@@ -24,7 +24,6 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import ShowMore from "@/components/ui/ShowMore";
-import Card from "@/components/ui/Card";
 import { isolate } from "@/lib/bidi";
 
 import { useOrderBusiness } from "./OrderBusinessLinks";
@@ -43,7 +42,7 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
     ? t("wa_text", { name: customerName || "", day })
     : t("wa_text_no_day", { name: customerName || "" });
   return (
-    <div data-testid="order-problem">
+    <div className="-my-2" data-testid="order-problem">
       <ShowMore
         size="inline"
         label={t("toggle")}
@@ -53,7 +52,7 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
         data-testid="order-problem-toggle"
       />
       {open && (
-        <Card id={panelId} className="mt-2 space-y-3" data-testid="order-problem-panel">
+        <div id={panelId} className="mt-2 space-y-3" data-testid="order-problem-panel">
           {producer && (
             <>
               <p className="text-text">{t("business_first", { business_name: isolate(producer.name) })}</p>
@@ -63,11 +62,11 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
           )}
           <p className="text-fg-muted">
             {t(producer ? "then_us" : "us_only")}{" "}
-            <Link href="/contact?topic=order" className="font-semibold text-primary underline focus-ring" data-testid="order-problem-contact">
+            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary underline focus-ring" data-testid="order-problem-contact">
               {tContact("contact_link")}
             </Link>
           </p>
-        </Card>
+        </div>
       )}
     </div>
   );

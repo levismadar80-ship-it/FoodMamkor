@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from app.config import WATCHDOG_INTERVAL_MINUTES, settings
 from app.market import MARKET  # MEH-4443
 from app.sentry import capture_background_exception
+from app.services.job_heartbeat import TICK_GRACE_SECONDS, TICKS, build_scheduler
 from app.services.job_heartbeat import (
     ADMIN_PENDING_REMINDER_CRON,
     ADMIN_PENDING_REMINDER_TZ,
@@ -52,7 +53,7 @@ def _redacted_db_url() -> str:
         port = f":{p.port}" if p.port else ""
         db = p.path.lstrip("/") or "?"
         return f"{p.scheme}://{host}{port}/{db}"
-    except Exception:
+    except Exception:  # noqa: BLE001 — the text it returns is the log line
         return "<unparseable>"
 
 
@@ -221,7 +222,7 @@ def _end_admin_connections_if_off() -> None:
 
 def _run_db_init_sync() -> None:
     log.info("[bg 1/2] importing models...")
-    from app.models import models  # noqa: F401
+    from app.models import models  # noqa: F401 — registers every table on Base.metadata
     from app.database import Base, engine
 
     if _schema_is_alembic_owned(settings.env):
@@ -337,6 +338,7 @@ def _run_followup_job() -> None:
     """
     from app.database import SessionLocal
     from app.services.onboarding_followup import send_due_followups
+    from app.services.changes_reminder import run_changes_reminders
     from app.services.pending_nudge import send_pending_nudges
     from app.services.page_freshness import send_freshness_emails
     from app.services.page_freshness_digest import send_stale_digest
@@ -381,6 +383,9 @@ def _run_followup_job() -> None:
             # separate filterable stream from the follow-up sequence.
             capture_background_exception(exc, task="pending_nudge")
             log.error("[PENDING-NUDGE] daily run crashed", exc_info=True)
+
+        # MEH-4467: day 3 and day 10 after a request for changes. Never raises.
+        run_changes_reminders(db)
 
         # Page freshness: the monthly "is everything still correct?" email
         # shares the daily tick. Off until `page_freshness_enabled` is set.
@@ -639,12 +644,14 @@ def _run_group_buy_expiry_job() -> None:
         freeze_tier_prices,
     )
     from app.services.editor_pick_expiry import run_editor_pick_expiry
+    from app.services.group_buy_closing import close_lists_past_deadline
 
     db = SessionLocal()
     try:
         count = expire_unfunded_group_buys(db)
         # MEH-4416: same run, a funded tiered group's price becomes final.
         frozen = freeze_tier_prices(db)
+        close_lists_past_deadline(db)  # MEH-4467
         log.info(
             "[GROUP-BUY-EXPIRY] daily run complete expired=%s frozen=%s", count, frozen
         )
@@ -1010,7 +1017,8 @@ def _register_outbox_jobs(scheduler: Any) -> None:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=60,
+        misfire_grace_time=TICK_GRACE_SECONDS,
+        executor=TICKS,
     )
     _register_product_order_job(scheduler)
 
@@ -1033,7 +1041,8 @@ def _register_product_order_job(scheduler: Any) -> None:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=60,
+        misfire_grace_time=TICK_GRACE_SECONDS,
+        executor=TICKS,
     )
     log.info("[PRODUCT-ORDERS] job registered — every 2 minutes")
 
@@ -1109,7 +1118,8 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
             replace_existing=True,
             max_instances=1,
             coalesce=True,
-            misfire_grace_time=60,
+            misfire_grace_time=TICK_GRACE_SECONDS,
+            executor=TICKS,
         )
         log.info(
             "[WATCHDOG] job registered — every %d minutes", WATCHDOG_INTERVAL_MINUTES
@@ -1191,7 +1201,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     # False and merging the feature sends nothing. Interval rather than cron
     # because pickup_start is per-offer; see _run_rescue_digest_job. The
     # watchdog's guards, for the same reason it has them: max_instances=1 +
-    # coalesce so a slow run cannot overlap the next tick, and a 60s grace so
+    # coalesce so a slow run cannot overlap the next tick, and a grace so
     # a brief pause runs it late instead of skipping a window.
     # MEH-3702: the rescue morning reminder, 08:00 Israel, pilot-gated. A
     # 3h grace runs it late after a deploy pause; a later restart skips the
@@ -1243,7 +1253,8 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
             replace_existing=True,
             max_instances=1,
             coalesce=True,
-            misfire_grace_time=60,
+            misfire_grace_time=TICK_GRACE_SECONDS,
+            executor=TICKS,
         )
         log.info(
             "[RESCUE-DIGEST] job registered — every %d minutes",
@@ -1283,7 +1294,9 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         group_buy_pickup_reminder,
         holiday_campaigns_job,
         producer_posts,
+        product_order_practice,
         registration_reminders,
+        staff_invite_expiry,
     )
 
     for register in (
@@ -1293,8 +1306,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         billing_notice.register_billing_notice,
         billing_month.register_billing_month,
         cart_reminder_job.register_cart_reminders,
+        product_order_practice.register_order_check,  # MEH-4467
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,
+        staff_invite_expiry.register_staff_invite_expiry,  # MEH-4467
         producer_posts.register_held_post_alerts,  # MEH-4467
     ):
         register(followup_scheduler)
@@ -1348,7 +1363,8 @@ def _register_job_staleness_check(scheduler: Any) -> None:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=300,
+        misfire_grace_time=TICK_GRACE_SECONDS,
+        executor=TICKS,
     )
 
 
@@ -1434,9 +1450,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # emails. Single-replica Railway → no DB lock needed (Phase 2A decision).
     # (The staging weekly reset takes an advisory lock anyway — MEH-3630.)
     # 10:00 UTC = 13:00 Israel — after business start, before peak hours.
-    from apscheduler.schedulers.background import BackgroundScheduler
-
-    followup_scheduler = BackgroundScheduler(timezone="UTC")
+    followup_scheduler = build_scheduler()
     register_scheduler_jobs(followup_scheduler)
     followup_scheduler.start()
     app.state.followup_scheduler = followup_scheduler

@@ -17,17 +17,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Copy, WhatsappLogo } from "@phosphor-icons/react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import CopyLine from "@/components/ui/CopyLine";
 import Heading from "@/components/ui/Heading";
-import { copyText } from "@/lib/clipboard";
+import { SkeletonBlock } from "@/components/Skeleton";
 import { showErrorToast } from "@/lib/errors";
 import { createHandoverLink, deleteHandoverLink, loadHandoverLink } from "@/lib/order-handover";
 import { dayLabel, hhmm } from "@/lib/product-orders";
 import { useAskFirst } from "@/lib/use-ask-first";
-import { showToast } from "@/lib/toast";
 import { getWhatsAppHref } from "@/lib/utils";
 
 /** @typedef {import("@/lib/order-handover").HandoverList} HandoverList */
@@ -40,20 +40,12 @@ function NewHandoverLink({ url, list }) {
   // The date, never «היום»: the message is read later too.
   const values = { day: dayLabel(`${list.day}T12:00:00Z`, locale), link: url };
   const text = t(list.fulfilment === "pickup" ? "message_pickup" : "message_delivery", values);
-  const copy = async () => {
-    if (await copyText(url)) showToast.success(t("copied"));
-    else showToast.error(tShare("copy_failed"));
-  };
   return (
     <div className="space-y-3" data-testid="handover-link-fresh">
-      {/* The link opens buyers' details: Clarity records page text unless told not to. */}
-      <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="handover-link-url">{url}</p>
+      <CopyLine value={url} testId="handover-link" labels={{ copy: t("copy"), copied: t("copied"), copyFailed: tShare("copy_failed") }} />
       <ActionRow>
         <Button size="sm" onClick={() => window.open(getWhatsAppHref("", text), "_blank", "noopener,noreferrer")} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid="handover-link-whatsapp">
           {tShare("send")}
-        </Button>
-        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="handover-link-copy">
-          {t("copy")}
         </Button>
       </ActionRow>
       <p className="text-xs text-fg-muted">{t("once")}</p>
@@ -61,7 +53,9 @@ function NewHandoverLink({ url, list }) {
   );
 }
 
-/** Mount it with a `key` per list, so another list starts clean.
+/** Mount it with a `key` per list, so another list starts clean. It stands from
+ * the start, with a bar for the button: coming in with the answer, it pushed the
+ * day's orders 220 px down after they were on screen (e2e flows/73, 30/12).
  * @param {{ list: HandoverList }} props */
 export default function HandoverLinkCard({ list }) {
   const t = useTranslations("dashboard.producer.orders.day.handover");
@@ -83,7 +77,7 @@ export default function HandoverLinkCard({ list }) {
     loadHandoverLink({ day, fulfilment, place })
       .then((got) => live && setUntil(got.active ? (got.expires_at ?? null) : null))
       // Unknown state: she can still make a link, which replaces any old one.
-      .catch(() => {})
+      .catch(() => { /* unknown state: she can still make a link, which replaces any old one */ })
       .finally(() => live && setKnown(true));
     return () => {
       live = false;
@@ -98,8 +92,8 @@ export default function HandoverLinkCard({ list }) {
   };
   const make = () => settle(createHandoverLink(list).then((made) => { setUrl(made.url); setUntil(made.expires_at); }));
   const stop = () => settle(deleteHandoverLink(list).then(() => { setUrl(null); setUntil(null); }));
+  const first = known ? <Button size="sm" onClick={make} busy={busy} className="w-full sm:w-auto" data-testid="handover-link-make">{t("make")}</Button> : <SkeletonBlock watch className="block h-11 w-full rounded-full sm:w-36" data-testid="handover-link-wait" />;
 
-  if (!known) return null;
   return (
     <Card as="section" ref={card} tabIndex={-1} className="focus-ring space-y-3 print:hidden" aria-labelledby="handover-link-title" data-testid="handover-link">
       <Heading level={2} size={4} id="handover-link-title">{t(fulfilment === "pickup" ? "title_pickup" : "title_delivery")}</Heading>
@@ -114,9 +108,7 @@ export default function HandoverLinkCard({ list }) {
           </ActionRow>
           {!url && <p className="text-xs text-fg-muted">{t("replace_note")}</p>}
         </div>
-      ) : (
-        <Button size="sm" onClick={make} busy={busy} data-testid="handover-link-make">{t("make")}</Button>
-      )}
+      ) : first}
       {question}
     </Card>
   );

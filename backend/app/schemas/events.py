@@ -15,6 +15,7 @@ from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
 from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas.schemas import (
+    DESCRIPTION_MAX,
     SanitizedTitleField,
     _image_url_validator,
     _url_scheme_validator,
@@ -102,7 +103,7 @@ class EventCreate(BaseModel):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=2000)
+        return sanitize_text(v, max_length=DESCRIPTION_MAX)
 
     @field_validator("location")
     @classmethod
@@ -199,7 +200,7 @@ class EventUpdate(SeenMixin):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=2000)
+        return sanitize_text(v, max_length=DESCRIPTION_MAX)
 
     @field_validator("location")
     @classmethod
@@ -255,10 +256,20 @@ class EventOut(BaseModel):
     registered_count: int = 0
     participants_count: int = 0  # MEH-4800: signed up off the site
     spots_left: int | None = None
+    # MEH-3180: a paid sign-up with a business whose orders are stopped. The page
+    # says «ההרשמה סגורה» instead of the form. None = this answer did not ask.
+    signup_closed: bool | None = None
     is_active: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class EventMineOut(EventOut):
+    """GET /events/mine: what only the owner may know about her sign-ups."""
+
+    waiting_count: int = 0
+    signup_rows: int = 0
 
 
 class EventCreatedOut(EventOut):

@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
 import { hydrated } from "./_hydrated";
+import { EXAMPLE } from "../axe-routes";
 import { buildHasFlagOn } from "./_owner-sweep";
 import { scrollPage } from "./_scroll-page";
 
@@ -91,6 +92,9 @@ for (const route of ROUTES) {
   for (const width of WIDTHS) {
     test(`${route} at ${width}: what filters the list stays on screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
+      // The status row is a choice only when a second status has groups (MEH-4821),
+      // and the seed has open ones alone.
+      await page.route("**/api/group-buys/counts**", (r) => r.fulfill({ json: { open: 1, funded: 1, fulfilled: 0 } }));
       await page.goto(route);
       const city = page.locator(JOBS.city.map((id) => `button[data-testid="${id}"]:visible, [data-testid="${id}"]:visible button`).join(", ")).first();
       await hydrated(city, `${route} city button`);
@@ -179,8 +183,8 @@ const bag = (n: number) => ({
 
 const KINDS = ["bread", "dairy", "veg", "prepared"];
 for (const width of WIDTHS) {
-  test(`/rescue at ${width}: the city, the kinds of bag and «מיון» stay on screen, and the city is a button`, async ({ page, request }) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which this row cannot move
+  test(`/rescue at ${width}: the city, the kinds of bag and «מיון» stay on screen, and the city is a button`, EXAMPLE, async ({ page, request }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which this row cannot move; the nightly @example run has it on
     test.skip(!(await buildHasFlagOn(request, "/rescue")), "surprise bags are off in this build");
     await page.setViewportSize({ width, height: 700 });
     await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (route) =>

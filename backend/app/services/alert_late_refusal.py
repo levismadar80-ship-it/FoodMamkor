@@ -86,8 +86,8 @@ def _on_refused(db: Session, message_id: str) -> None:
         db.commit()
         return
     # Written before the send, so the same refusal never sends twice.
-    row.channel = "push"  # type: ignore[assignment]
-    row.push_fallback = null()  # type: ignore[assignment]
+    row.channel = "push"  # type: ignore[assignment]  # an untyped Column
+    row.push_fallback = null()  # type: ignore[assignment]  # an untyped Column
     db.commit()
     from app.routers.alerts import push_alert
 

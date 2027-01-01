@@ -41,9 +41,8 @@ function slidesOf(images, products) {
   return slides.filter(({ url }, i) => slides.findIndex((slide) => slide.url === url) === i);
 }
 
-/** @param {{ producerId: string | number, images: string[], name: string, aboveBadges?: boolean }} props
- *  `aboveBadges`: the card's badges stand at the start of the photo's bottom edge. */
-export default function CardPhotoSwipe({ producerId, images, name, aboveBadges = false }) {
+/** @param {{ producerId: string | number, images: string[], name: string }} props */
+export default function CardPhotoSwipe({ producerId, images, name }) {
   const { data } = useApi("/search/card-products", {
     transform: byBusiness,
     view: "by-business",
@@ -57,14 +56,25 @@ export default function CardPhotoSwipe({ producerId, images, name, aboveBadges =
   const all = taken ?? slidesOf(images, data?.get(String(producerId)) ?? []);
   const slides = all.filter(({ url }) => !broken.includes(url)).slice(0, CARD_PHOTOS);
   if (slides.length < 2) return null;
+  // A photo that failed leaves the strip shorter, and the browser rests on its last one.
+  const shown = Math.min(index, slides.length - 1);
   const take = () => setTaken((was) => was ?? all);
   return (
     <>
       <div
+        // A new strip when the products add photos to it. Safari on an iPhone keeps a
+        // right-to-left strip's distance from its LEFT end when it grows, so one that
+        // stood on the first photo opened on the second by itself.
+        key={Math.min(all.length, CARD_PHOTOS)}
         data-testid="card-photo-swipe"
+        // The card hides the business's badges over a product: «ללא גלוטן» beside
+        // a product's name reads as said of that product (.claude/rules/labels.md).
+        data-shows-product={slides[shown].product ? "" : undefined}
+        // One pixel lower than the photo: on an iPhone the card's own photo showed as
+        // a dark line under the others.
         // Chrome makes a scrolling box a Tab stop of its own; the card is one.
         tabIndex={-1}
-        className="scrollbar-hide absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        className="scrollbar-hide absolute inset-x-0 top-0 -bottom-px flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
         onTouchStart={take}
         onPointerDown={take}
         onScroll={(event) => {
@@ -83,7 +93,8 @@ export default function CardPhotoSwipe({ producerId, images, name, aboveBadges =
             )}
             {product && (
               <span data-testid="card-photo-product"
-                className={`absolute start-3 flex max-w-[calc(100%-5.5rem)] items-baseline gap-2 rounded-full bg-surface px-3 py-1.5 text-sm text-text ${aboveBadges ? "bottom-12" : "bottom-3"}`}>
+                // One line in a pill: the lines under a price (a deal, a sale's last day) are on the business page.
+                className="absolute bottom-[calc(0.75rem+1px)] start-3 flex max-w-[calc(100%-5.5rem)] items-baseline gap-2 rounded-full bg-surface px-3 py-1 text-sm text-text [&_.block]:hidden">
                 <span className="own-direction min-w-0 truncate">{product.name}</span>
                 <span className="shrink-0 font-semibold"><ProductPrice product={product} /></span>
               </span>
@@ -93,7 +104,7 @@ export default function CardPhotoSwipe({ producerId, images, name, aboveBadges =
       </div>
       <span data-testid="card-photo-dots" className="pointer-events-none absolute bottom-3 end-3 flex gap-1 rounded-full bg-black/45 px-2 py-1.5">
         {slides.map(({ url }, i) => (
-          <span key={url} data-testid="card-photo-dot" className={`size-1.5 rounded-full bg-white ${i === index ? "" : "opacity-50"}`} />
+          <span key={url} data-testid="card-photo-dot" className={`size-1.5 rounded-full bg-white ${i === shown ? "" : "opacity-50"}`} />
         ))}
       </span>
     </>

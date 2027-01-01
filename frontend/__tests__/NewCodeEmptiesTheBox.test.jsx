@@ -22,6 +22,7 @@ vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => null,
   useAuth: () => ({
     user: { id: "u-1", email: "owner@example.com", role: "user", producer_id: null, is_producer: false },
     loading: false,

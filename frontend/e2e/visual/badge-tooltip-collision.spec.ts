@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { borrowProducerId } from "../_borrow-producer";
 
 /**
  * MEH-1593 — every badge popover/tooltip surface must clear its siblings AND
@@ -177,41 +178,6 @@ async function mockCards(page: Page) {
     }));
 }
 
-/**
- * Surface 5 lives behind `/producer/[id]`, and `middleware.js` existence-checks
- * that id against the backend before the page renders. A synthetic UUID works
- * locally ONLY by accident: with no backend reachable the check fails OPEN
- * (`middleware.js:45-48`) and the page renders anyway. In CI the server runs
- * with NEXT_PUBLIC_API_URL pointed at real staging (`e2e.yml:136`), so the
- * synthetic id 404s, middleware rewrites to not-found, and the masthead never
- * exists — which surfaced as a bare "element(s) not found" on run 30251402510
- * (170 passed / 4 failed), a red that said nothing about collisions.
- *
- * So we borrow a REAL id the way parity.spec.ts's `producer-detail-minimal`
- * test does. Anchored by test name, not line number: parity.spec.ts inlines
- * this pattern at FIVE sites, every one of them carrying the skip reason
- * "No producer on staging to borrow an id from" — grep that string to find
- * them all. A line range was tried here twice and rotted both times, because
- * it silently follows any edit made above it in that file.
- *
- * `page.request` runs outside the page's route table, so this call reaches
- * the real backend while the detail response below is still served from the
- * fixture — the borrowed id only unlocks the route, the rendered content is
- * always ours.
- * Returns null when no producer can be borrowed, which is a DATA condition
- * (empty backend / unreachable sandbox), not a regression.
- */
-async function borrowProducerId(page: Page): Promise<string | null> {
-  try {
-    const res = await page.request.get("/api/producers", { params: { limit: 1 } });
-    if (!res.ok()) return null;
-    const list = await res.json().catch(() => []);
-    return (Array.isArray(list) && list[0]?.id) || null;
-  } catch {
-    return null;
-  }
-}
-
 async function mockMasthead(page: Page) {
   const d = mastheadFixture();
   await page.route("**/api/**", (r) =>
@@ -333,20 +299,10 @@ for (const vp of [
     });
 
     test("S5 — verified seal panel of a business with no photo escapes its clipping ancestor", async ({ page }) => {
-      // Borrow BEFORE mocking: this must reach the real backend to satisfy the
-      // middleware existence check. Any producer works — the page content is
-      // still the fixture's.
-      const borrowedId = await borrowProducerId(page);
-      if (!borrowedId) {
-        test.skip(
-          true,
-          "S5 subject unreachable: could not borrow a real producer id from " +
-            "GET /api/producers, so middleware.js would 404 the /producer/[id] " +
-            "route before the masthead renders. This is a data/environment " +
-            "condition, not a collision regression — S1 and S3 still enforce.",
-        );
-        return;
-      }
+      // Borrow BEFORE mocking: this must reach the real backend, because
+      // middleware.js answers 404 for a business that does not exist. The page
+      // content is still the fixture's.
+      const borrowedId = await borrowProducerId(page.request);
 
       await mockMasthead(page);
       await page.goto(`/producer/${borrowedId}?preview=1`);

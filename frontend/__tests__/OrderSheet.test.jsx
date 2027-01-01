@@ -8,9 +8,11 @@ import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
+vi.mock("@/lib/analytics", async (original) => ({ ...(await original()), trackEvent: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
+import { trackEvent } from "@/lib/analytics";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
@@ -169,6 +171,18 @@ describe("OrderSheet", () => {
     expect(await screen.findByTestId("order-sheet-x")).toHaveClass("w-11", "shrink-0");
   });
 
+  // MEH-4467, on a real iPhone: with the words loose in the grey button Safari
+  // kept the old drawing when the sum came, and it read «חת הבקשה 5!».
+  it("the send button's words are in one layer, before the sum and after it", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet();
+    const words = await screen.findByTestId("order-sheet-send-label");
+    expect(words.textContent).not.toContain("56");
+    expect(words).toHaveClass("will-change-transform");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));
+    expect(screen.getByTestId("order-sheet-send-label")).toBe(words);
+  });
+
   it("shows the server's total and the disclosure lines before sending", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
@@ -191,19 +205,19 @@ describe("OrderSheet", () => {
 
   it("names the seller before the order behind «פרטי המוכר»: name, «מספר עוסק», and the city only when there is one", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
-    const seller = { name: "המאפייה של רותי", number: "512345678", city: "רחובות" };
+    const seller = { name: "המאפייה של רותי", number: "512345679", city: "רחובות" };
     vi.mocked(api.get).mockResolvedValueOnce({ data: seller }).mockResolvedValueOnce({ data: { ...seller, city: null } });
     const details = () => screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent;
     const { unmount } = renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: "רחובות" });
     // MEH-4467: the number can be the owner's ID number: nothing asks for it before the tap.
     expect(api.get).not.toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678רחובות"));
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679רחובות"));
     expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     unmount();
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: " " });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678"));
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679"));
   });
 
   it("asks for the age declaration when a line is alcohol", () => {
@@ -218,6 +232,7 @@ describe("OrderSheet", () => {
       if (url === "/product-orders/phone-code") return { data: {} };
       return { data: { id: ORDER, status_token: TOKEN } };
     });
+    window.history.replaceState(null, "", "/shop?from=cart-reminder"); // the email's link
     // The cart saved for this business is cleared once the order is sent.
     localStorage.setItem(`meh_cart_${PRODUCER}`, JSON.stringify({ at: Date.now(), picks: { [BREAD]: 2 } }));
     renderSheet();
@@ -230,6 +245,7 @@ describe("OrderSheet", () => {
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
     expect(takeOrderSent(ORDER)).toBe(true); // the order page opens its flower once
+    expect(trackEvent).toHaveBeenCalledWith("order_sent", { from: "cart-reminder" }); // Refs MEH-4069
     expect(localStorage.getItem(`meh_cart_${PRODUCER}`)).toBeNull();
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")[1];
     expect(sent).toMatchObject({ slot_start: "2026-11-20T08:00:00Z", code: "123456", customer_name: "דנה לוי" });

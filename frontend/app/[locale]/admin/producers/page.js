@@ -35,7 +35,7 @@ function ProducersListHeader({ count }) {
   const t = useTranslations("admin");
   return (
     <div className="flex items-center justify-between">
-      <PageTitle kind="tool">{t("producers.list.title")}</PageTitle>
+      <PageTitle kind="tool" tabIndex={-1}>{t("producers.list.title")}</PageTitle>
       <span className="text-sm text-muted">{t("producers.list.records_count", { count })}</span>
     </div>
   );

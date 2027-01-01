@@ -1,8 +1,9 @@
 /**
  * Module:   _list-read
- * Purpose:  Read the public list of businesses from a test, and wait out the
- *           backend's per-address limit when it answers 429, or a full server
- *           when it answers 503 with `Retry-After`.
+ * Purpose:  A test's own reads (the public list, and through the shared page
+ *           fixture any other address): wait out the backend's per-address
+ *           limit when it answers 429, or a full server when it answers 503
+ *           with `Retry-After`.
  * Does NOT: hide any other answer. Another 5xx, a 404 or an empty list comes back on
  *           the first try, and a page that shows a 429 to a visitor is the
  *           page's own test, not this one.
@@ -18,17 +19,24 @@
  * read waits until then. The wait is added to the test's time: it is the
  * runner's, not the page's.
  */
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 import { withRateLimitRetry } from "../login-retry";
+import { isListUrl, noteListRead } from "./_list-budget";
 
-export async function readList(request: APIRequestContext, url: string): Promise<APIResponse> {
+/** Run one read again while the server turns it away, and give the test that time. */
+async function waitingOut(url: string, read: () => Promise<APIResponse>): Promise<APIResponse> {
   const info = test.info();
   // Read once: in a `beforeAll` hook setTimeout changes the hook's time, while
   // `timeout` keeps answering with the test's, so a second wait adds to a sum.
   const own = info.timeout;
   let waited = 0;
-  const { response } = await withRateLimitRetry(() => request.get(url), {
+  // Every try is counted: the server counts a refused one too.
+  const counted = () => {
+    if (isListUrl(url)) noteListRead();
+    return read();
+  };
+  const { response } = await withRateLimitRetry(counted, {
     onRetry: ({ waitMs }) => {
       waited += waitMs;
       // 0 means no limit, and must stay 0.
@@ -37,4 +45,41 @@ export async function readList(request: APIRequestContext, url: string): Promise
     },
   });
   return response;
+}
+
+/** Request objects whose `get` already waits, so no read waits twice over. */
+const waiting = new WeakSet<APIRequestContext>();
+
+export async function readList(request: APIRequestContext, url: string): Promise<APIResponse> {
+  const read = () => request.get(url);
+  return waiting.has(request) ? read() : waitingOut(url, read);
+}
+
+/**
+ * Make every `get` of a test's own request object wait out a refusal, so a
+ * spec that reads data directly needs no helper of its own. The shared page
+ * fixture calls it (_cloudinary-stub.ts). Only `get`: a write is never sent twice.
+ */
+export function waitOutRefusals(request: APIRequestContext): void {
+  if (waiting.has(request)) return;
+  waiting.add(request);
+  const get = request.get.bind(request);
+  request.get = (url, options) => waitingOut(url, () => get(url, options));
+}
+
+/** The most rows one answer of `GET /producers` holds. */
+const ANSWER_ROWS = 100;
+
+/** Every business on the site, also past the first hundred. Fails when a read is refused or the site is empty. */
+export async function readAllBusinesses<T>(request: APIRequestContext): Promise<T[]> {
+  const all: T[] = [];
+  for (let total = 1; all.length < total; ) {
+    const response = await readList(request, `/api/producers?limit=${ANSWER_ROWS}&offset=${all.length}`);
+    expect(response.ok(), `GET /producers answered ${response.status()}`).toBe(true);
+    const rows = (await response.json()) as T[];
+    expect(rows.length, `GET /producers gave no rows after ${all.length} of ${total}`).toBeGreaterThan(0);
+    all.push(...rows);
+    total = Number(response.headers()["x-total-count"]);
+  }
+  return all;
 }

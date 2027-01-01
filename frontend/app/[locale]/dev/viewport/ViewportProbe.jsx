@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import PageTitle from "@/components/ui/PageTitle";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 /** @param {Element | null} el */
 function rect(el) {
@@ -23,6 +24,9 @@ function height(el) {
 
 /** @param {{ bare?: boolean }} props  bare: panel only, floated over another page */
 export default function ViewportProbe({ bare = false }) {
+  // Over the home page: the header draws home's bar at «/» only, and without it the
+  // home feed swaps in its own row after the first frame (layout shift 0.101).
+  useHeaderDiscoveryToolbar(bare ? "/" : "/dev/viewport");
   const svh = useRef(/** @type {HTMLDivElement | null} */ (null));
   const lvh = useRef(/** @type {HTMLDivElement | null} */ (null));
   const dvh = useRef(/** @type {HTMLDivElement | null} */ (null));

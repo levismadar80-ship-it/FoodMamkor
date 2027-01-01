@@ -34,7 +34,6 @@ const SHADOWS = new Set(["shadow-sm", "shadow-lg", "shadow-xl", "shadow-none"]);
 const EXEMPT = {
   "components/CookieBanner.jsx": "the bottom banner casts its shadow upward — no scale step points up",
   "components/public/ProductSheet.jsx": "owned by the products PRs (#4417/#4421) tonight; normalised after they land",
-  "app/[locale]/producer/[id]/components/ProducerSections.jsx": "owned by the products PRs (#4417/#4421) tonight; normalised after they land",
 };
 
 /** @returns {string[]} the off-scale tokens in one class string */
@@ -65,6 +64,35 @@ export function offScaleInSource(src) {
   traverse(ast, {
     StringLiteral(p) { take(p.node.value, p.node.loc.start.line); },
     TemplateElement(p) { take(p.node.value.cooked ?? "", p.node.loc.start.line); },
+  });
+  return hits;
+}
+
+/**
+ * 30/12/2026: a scrolling box cuts what is drawn outside its children, so a
+ * `focus-ring` in it loses its sides (on an iPhone, one loose green line beside
+ * the pressed order tab). Inside such a box: `focus-ring-inset`, or a box with
+ * padding across its scroll direction. Reads one file at a time: a child
+ * component that brings its own ring is not seen.
+ * @returns {string[]} one line per ring that its scrolling box cuts
+ */
+export function cutRings(src) {
+  const ast = parse(src, { sourceType: "module", plugins: ["jsx"] });
+  const classes = (el) => {
+    const attr = el.openingElement.attributes.find((a) => a.name?.name === "className");
+    return attr ? src.slice(attr.start, attr.end).split(/[\s"'`{}]+/) : [];
+  };
+  const has = (cls, re) => cls.some((c) => re.test(c));
+  const hits = [];
+  traverse(ast, {
+    JSXElement(p) {
+      if (!classes(p.node).includes("focus-ring")) return;
+      const box = p.findParent((a) => a.isJSXElement() && has(classes(a.node), /^overflow-[xy]-auto$/));
+      if (!box) return;
+      const cls = classes(box.node);
+      const across = cls.includes("overflow-x-auto") ? /^(?:p|py|pt)-[1-9]/ : /^(?:p|px|ps)-[1-9]/;
+      if (!has(cls, across)) hits.push(`focus-ring@${p.node.loc.start.line}`);
+    },
   });
   return hits;
 }
@@ -113,4 +141,20 @@ describe("MEH-3067 — disabled, focus and elevation each have one look", () => 
     const stale = Object.keys(EXEMPT).filter((rel) => offScaleInSource(fs.readFileSync(path.join(ROOT, rel), "utf8")).length === 0);
     expect(stale, "EXEMPT files with nothing left to exempt: delete the entry").toEqual([]);
   }, 60_000);
+
+  it("no focus ring is cut by the scrolling box around it", () => {
+    // the order tabs as they were before 30/12/2026
+    const tabs = (row, ring) => `const X = () => <div className="flex ${row}">{T.map((x) => <button className={\`px-4 ${ring} \${x}\`} />)}</div>;`;
+    expect(cutRings(tabs("overflow-x-auto", "focus-ring"))).toEqual(["focus-ring@1"]);
+    expect(cutRings(tabs("overflow-x-auto", "focus-ring-inset"))).toEqual([]);
+    expect(cutRings(tabs("overflow-x-auto pt-1", "focus-ring"))).toEqual([]);
+    expect(cutRings(tabs("overflow-y-auto pt-1", "focus-ring"))).toEqual(["focus-ring@1"]);
+
+    const offenders = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).flatMap((f) => {
+      const src = fs.readFileSync(f, "utf8");
+      if (!/overflow-[xy]-auto/.test(src) || !/\bfocus-ring\b/.test(src)) return [];
+      return cutRings(src).map((h) => `${path.relative(ROOT, f)}: ${h}`);
+    });
+    expect(offenders).toEqual([]);
+  });
 });

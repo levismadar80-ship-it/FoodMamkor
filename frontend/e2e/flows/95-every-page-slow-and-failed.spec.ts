@@ -54,17 +54,19 @@ const isChrome = (read: string, route: string) => read in CHROME && !CHROME[read
 
 const FROM_SERVER = "the server drew this part with the page; the read only refreshes it";
 const EXTRA = "a side block that is left out; the page's own subject is on screen";
+/** The home page, and the copy of it at a set width. The grid has the «סינון» panel too; same decision as /producers below. */
+const HOME: Array<[read: RegExp, why: string]> = [
+  [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
+  [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+];
+
 /**
  * Page → the reads it may lose without a word, and why. A read that is not
  * here and shows no message fails, so a new read on a listed page is seen.
  */
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
-  "/dev/viewport-home": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
-  "/": [
-    [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
-    // The home grid has the same «סינון» panel; same decision as /producers below.
-    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
-  ],
+  "/dev/viewport-home": HOME,
+  "/": HOME,
   "/producers": [
     [/^\/api\/categories$/, FROM_SERVER],
     // Sapir, 27/12/2026, by delegating the decision («תחקור מה כדאי לעשות מאשרת מה שתחליט»): the «סינון»
@@ -76,6 +78,7 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
     // (ReviewsSection.test.jsx «a failed read shows an error with a retry»), so this line is for a business whose own record counts none.
     [/^\/api\/producers\/[^/]+\/reviews$/, "the business record read before it says there are no reviews; with one or more, the failure is told with a retry"],
     [/^\/api\/(rescue\/offers|events|experiences|producers\/[^/]+\/recipes)$/, EXTRA],
+    [/^\/api\/producers\/[^/]+\/google-rating$/, "Google's number is left out with no line in its place, on purpose (GoogleRatingLine.jsx)"],
   ],
   "/[slug]": [
     [/^\/api\/producers\/[^/]+\/(google-rating|reviews)$/, FROM_SERVER],
@@ -86,7 +89,10 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   "/group-buys": [[/^\/api\/group-buys(\/counts)?$/, FROM_SERVER]],
   "/cart": [[/^\/api\/producers$/, EXTRA]],
   "/events/[id]": [[/^\/api\/events(\/[^/]+)?$/, FROM_SERVER]],
-  "/experiences/[id]": [[/^\/api\/experiences\/[^/]+$/, FROM_SERVER]],
+  "/experiences/[id]": [
+    [/^\/api\/experiences\/[^/]+$/, FROM_SERVER],
+    [/^\/api\/experiences$/, EXTRA], // «more from this business» (lib/use-more-from-business.js)
+  ],
   "/group-buys/[id]": [[/^\/api\/(group-buys|producers)\/[^/]+$/, FROM_SERVER]],
   "/register/producer": [[/^\/api\/categories$/, "read for step 3, which says it with a retry (register-categories-failed)"]],
   "/register/organizer": [[/^\/api\/categories$/, "an organizer picks no category"]],
@@ -177,12 +183,17 @@ async function expectSaysItFailed(page: Page, entry: ScanEntry): Promise<void> {
   page.on("pageerror", (e) => crashes.push(e.message));
   const reads = await openWithBrokenReads(page, entry, "failed");
   await expect(page.locator('main [aria-busy="true"]:visible'), "the loader ends").toHaveCount(0);
-  const silent = SILENT[entry.route] ?? [];
-  const own = [...new Set(reads.seen)].filter((r) => !isChrome(r, entry.route) && !silent.some(([read]) => read.test(r)));
-  const { lines } = await readMain(page);
+  const silent = SILENT[entry.route.split("?")[0]] ?? []; // a second state of a page reads what the page reads (MEH-4590)
+  // Polled: a read that starts after the session's own answer can fail while the
+  // page draws, and one look came before its message (nightly run 52655393831).
+  let lines: string[] = [];
+  await expect.poll(async () => {
+    ({ lines } = await readMain(page));
+    const own = [...new Set(reads.seen)].filter((r) => !isChrome(r, entry.route) && !silent.some(([read]) => read.test(r)));
+    if (own.length === 0 || lines.some((l) => SAYS_FAILED.test(l))) return "";
+    return `${own.join(", ")}\non screen: ${lines.slice(-6).join(" / ")}`;
+  }, { message: "reads that failed with no message" }).toBe("");
   expect(lines.length, "the page is not blank").toBeGreaterThan(0);
-  const said = lines.some((l) => SAYS_FAILED.test(l));
-  expect(own.length === 0 || said, `reads that failed with no message: ${own.join(", ")}\non screen: ${lines.slice(-6).join(" / ")}`).toBe(true);
   expect(lines.filter((l) => SAYS_NONE.test(l)), "says there is nothing over a read that failed").toEqual([]);
   expect(crashes, "a page error").toEqual([]);
 }

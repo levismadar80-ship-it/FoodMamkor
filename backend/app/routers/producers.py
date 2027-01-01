@@ -68,6 +68,7 @@ from app.services.buyer_language import SiteLocale, known_language  # MEH-4467
 from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
+from app.limits import PRODUCERS_PAGE_MAX
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
@@ -377,7 +378,7 @@ def list_producers(
     # behavior was "everything" which is fine at current scale but
     # unbounded). Total row count is exposed via X-Total-Count header
     # so the frontend can render "X מתוך Y" and numbered pagination.
-    limit: int = Query(100, ge=1, le=100),
+    limit: int = Query(PRODUCERS_PAGE_MAX, ge=1, le=PRODUCERS_PAGE_MAX),
     offset: int = Query(0, ge=0),
     # MEH-2109 — cursor paging: the X-Next-Cursor / Link of the page before.
     # Wins over `offset`; pins the walk to the first page's moment, so a
@@ -503,7 +504,12 @@ def list_producers(
         )
         _facet_header(cached, page.facets)
         return cached
-    found = search_businesses(db, filters, as_typed=as_typed)
+    found = search_businesses(
+        db,
+        filters,
+        as_typed=as_typed,
+        log_search=not is_bot_user_agent(request.headers.get("user-agent")),
+    )
     results, total_count = found.rows, found.total
     if response is not None:
         # MEH-4562: the query the rows are for, when a misspelt word was

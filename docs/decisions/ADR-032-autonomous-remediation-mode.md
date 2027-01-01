@@ -104,7 +104,7 @@ Linear is the channel; there is no relay.
 - **Finished item:** state → **Done**, batch summary as a comment on that card
 - **Blocked item:** state → back to **Backlog**, a comment explaining **why** in
   one paragraph, then straight to the next item
-- **Needs Sapir's hands** (secrets · `.github/` · Railway · GitHub settings · VRT
+- **Needs Sapir's hands** (secrets · Railway · GitHub settings · VRT
   baselines): label **`not-cc`**, comment **exactly** what she must do, move on
 - Sapir checks staging when she checks. **Her revert is final**, and the pattern
   enters never-again
@@ -113,9 +113,9 @@ Linear is the channel; there is no relay.
 
 Queue selection itself is defined in
 [`.claude/rules/workflow.md`](../../.claude/rules/workflow.md) → *"Working the
-queue"*: `state = In Progress · team = Mehamakor · labeled cc-queue`, in priority
-order. **Opt-in, not opt-out** (MEH-1760) — forgetting to label must cause
-inaction, never unintended work.
+queue"* and [`linear.md`](../../.claude/rules/linear.md): Lane A (In Progress) is
+opt-in, only cards labeled `cc-queue` (MEH-1760); Lane B (Todo and Backlog) is
+opt-out, minus the exclusions listed there.
 
 ## Consequences
 
@@ -149,3 +149,11 @@ Sapir, 25/12/2026: a model review only for money, sign-in, privacy and data
 (testing.md «Rule 5a»). §2.5 holds for a RED item of those kinds; another RED
 item stops before merge only on the automatic checks and §2's proof. The ADR-016
 tiers do not change. Approved 26/12, cmsg_012An1cYf6zVpChkmTfa5HWa1mQra2Pw9YK3VwNK7uRLvL.
+
+## Amendment 2026-12-30: §4 matches the rules it points to
+
+Sapir approved both on 30/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaU6okcUG5hv8jgBTBHk9S6B.
+- The queue has two lanes, and `.claude/rules/linear.md` defines them. §4 used to
+  say opt-in for all of it.
+- `.github/` left the list of what needs Sapir's hands: since 21/12/2026 a workflow
+  change is an ordinary PR, gated by `Workflow lint` (`.claude/rules/security-code.md`).

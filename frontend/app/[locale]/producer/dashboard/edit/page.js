@@ -103,6 +103,7 @@ import { resolveStoreHours } from "@/lib/hours";
 // GROUP_MEMBERS stays here because it drives the hub's completion count.
 import {
   ANCHOR_TO_KEY,
+  PRODUCT_PHOTOS_HASH,
   KEY_TO_ANCHOR,
   KEY_TO_GROUP,
   OPEN_KEY_FOR,
@@ -115,9 +116,11 @@ import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
 import { discountSharePage } from "@/lib/discount-share"; // MEH-4896
+import useReloadCards, { withLiveLocations } from "@/hooks/useReloadCards"; // MEH-2572
 import { useLatestRef } from "@/lib/use-latest-ref";
-import { SkeletonDashboardPage } from "@/components/Skeleton";
+import ProfileNotReady from "./ProfileNotReady";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -208,29 +211,6 @@ export default function ProducerDashboardEditPage() {
   );
 }
 
-/** The business as the page shows it: places she moved since it was read.
- * @param {any} profile @param {any[] | null} liveLocations */
-const withLiveLocations = (profile, liveLocations) => profile && { ...profile, locations: liveLocations ?? profile.locations };
-
-/**
- * Reads the business again. Whether a card holds unsaved typing is read when
- * the answer lands, so what she typed meanwhile is not reseeded (MEH-2572).
- * @param {{ anyDirty: boolean, setProfile: Function, setLiveLocations: Function, setFillKey: Function }} setters
- * @returns {(onReseed?: () => void) => Promise<void>}
- */
-function useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey }) {
-  const dirtyNow = useRef(false);
-  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
-  return (onReseed) =>
-    api.get("/producers/me").then((r) => {
-      setProfile(r.data);
-      setLiveLocations(null);
-      if (dirtyNow.current) return;
-      onReseed?.();
-      setFillKey((/** @type {number} */ k) => k + 1);
-    }, () => {});
-}
-
 function EditPageInner() {
   const router = useRouter();
   const pathname = usePathname();
@@ -256,6 +236,10 @@ function EditPageInner() {
   const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
+  // A failed first read says so, with «נסו שוב». It used to stay on the grey
+  // loading shapes for good.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   // MEH-3788: «ספרו לנו על העסק» is for a page that is still empty (no
   // description, or the registration placeholder); after that the writer
   // inside «תיאור העסק» is the one entry. Latched: a save from the panel
@@ -305,7 +289,9 @@ function EditPageInner() {
   const [productsCount, setProductsCount] = useState(null);
   // MEH-2937: LocationsEditor reports its live list here (null until it loads).
   const [liveLocations, setLiveLocations] = useState(null);
+  const [locationsFailed, setLocationsFailed] = useState(false);
   const [locationsRefresh, setLocationsRefresh] = useState(0); // MEH-3790
+  const rereadLocations = () => setLocationsRefresh((n) => n + 1);
 
   // MEH-2207: the LIVE primary contact channel, as selected in the contact
   // card's form — not the saved value. Seeded from the profile so the notice
@@ -327,6 +313,7 @@ function EditPageInner() {
   // MEH-3483: bumped after «ספרו לנו על העסק» saves, so every card reseeds.
   const [fillKey, setFillKey] = useState(0);
   const [productsKey, setProductsKey] = useState(0);
+  const [photosAsked, setPhotosAsked] = useState(false); // MEH-4467: came by #product-photos
   const reportDirty = useCallback((key, isDirty) => {
     setDirtyMap((m) =>
       Boolean(m[key]) === Boolean(isDirty) ? m : { ...m, [key]: isDirty }
@@ -369,7 +356,7 @@ function EditPageInner() {
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
-  const reloadCards = useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey });
+  const reloadCards = useReloadCards({ anyDirty, setProfile, rereadLocations, setFillKey });
   useOwnerPageUpdated(() => { reloadCards(); });
   // Here, above the cards' key, so the offers outlive the reseed an accept makes.
   const textOffers = useTextOffers(withLiveLocations(profile, liveLocations), reloadCards);
@@ -390,10 +377,11 @@ function EditPageInner() {
         if (err?.response?.status === 401) {
           router.push("/login");
         } else {
-          setProfile(null);
+          // The open cards, and what is typed in them, stay on a later failed read.
+          setLoadFailed(true);
         }
       });
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, loadAttempt]);
 
   // MEH-1100: the refresh / tab-close prompt and the in-app link confirm,
   // while any card is dirty. MEH-3785 moved both into a hook the offer page
@@ -417,6 +405,7 @@ function EditPageInner() {
       followedHashRef.current = window.location.hash;
       const key = ANCHOR_TO_KEY[window.location.hash.replace(/^#/, "")];
       if (!key) return;
+      if (window.location.hash === PRODUCT_PHOTOS_HASH) setPhotosAsked(true);
       const g = KEY_TO_GROUP[key];
       // MEH-2460: a deep link into a group an organizer never sees (#products,
       // #license) stays on the hub — no hidden group in the URL, no openKey on
@@ -466,7 +455,13 @@ function EditPageInner() {
 
   if (!profile) {
     return (
-      <SkeletonDashboardPage label={t("loading_data")} />
+      <ProfileNotReady
+        failed={loadFailed}
+        onRetry={() => {
+          setLoadFailed(false);
+          setLoadAttempt((attempt) => attempt + 1);
+        }}
+      />
     );
   }
 
@@ -537,7 +532,7 @@ function EditPageInner() {
   // on file; the number itself stays inside the open card only, so MEH-1258's
   // "never the full number in the collapsed header" still holds.
   const licenseRaw = (profile.producer_license_number || "").trim();
-  const licenseSummary = licenseRaw ? t("license.summary_present") : "";
+  const licenseSummary = licenseRaw ? <MarkedText mark="done">{t("license.summary_present")}</MarkedText> : null;
   // MEH-1173: the MEH-532 seed description is not a real description — no
   // preview for it, matching the summary + next-step marker.
   const realDescription =
@@ -582,7 +577,7 @@ function EditPageInner() {
     // price, and chips under it said them again (MEH-4467).
     // MEH-1258: never the full number in the collapsed header (it scrolls
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
-    // says "רישיון ✓" instead of a masked fragment.
+    // says «רישיון» with a check instead of a masked fragment.
     license: licenseSummary ? (
       <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
         {licenseSummary}
@@ -774,7 +769,7 @@ function EditPageInner() {
           onDelivery={takeCatalogDelivery} onOpenDelivery={openDelivery}
           // MEH-4590: a menu changes products only, so only their list remounts
           // and the panel keeps the line that says what was published.
-          onSaved={(what) => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) (what === "menu" ? setProductsKey : setFillKey)((k) => k + 1); })} />)}
+          onSaved={(what) => api.get("/producers/me").then((r) => { setProfile(r.data); rereadLocations(); if (!anyDirty) (what === "menu" ? setProductsKey : setFillKey)((k) => k + 1); })} />)}
         {/* Dashboard redesign (MEH-4467): one card of rows (title, status,
             peek, chevron) instead of six bordered tiles: iOS Settings and
             Shopify's settings list. */}
@@ -942,7 +937,7 @@ function EditPageInner() {
           open={openKey === "businessName"}
           onToggle={() => toggleKey("businessName")}
         >
-          <BusinessNameCard profile={profile} />
+          <BusinessNameCard profile={profile} onRenamed={(name) => setProfile((p) => (p ? { ...p, name } : p))} />
         </EditAccordionCard>
       </div>
 
@@ -995,6 +990,8 @@ function EditPageInner() {
             accountEmail={user.email}
             hasWorkshops={hasWorkshops(profile)}
             sharePage={discountSharePage(profile)}
+            photosAsked={photosAsked}
+            live={profile.status === "approved"}
           />
         </EditAccordionCard>
 
@@ -1098,7 +1095,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
-          <LocationsEditor onLocationsChange={setLiveLocations} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
+          <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
         {/* MEH-1242 PR5 — location-mode + delivery editor (owner now writes
@@ -1149,7 +1146,8 @@ function EditPageInner() {
           onToggle={() => toggleKey("hours")}
           onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
           reportDirty={reportDirty}
-          onHoursSaved={() => setLocationsRefresh((n) => n + 1)}
+          onHoursSaved={rereadLocations}
+          locationsFailed={locationsFailed}
           onGoToLocations={() => {
             setOpenKey("locations");
             document.getElementById("locations")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
@@ -1169,16 +1167,14 @@ function EditPageInner() {
         <EditAccordionCard
           anchorId="contact-channels"
           title={t("contact_channels.heading")}
-          summary={[
-            profile.phone ? tAcc("contact_phone_ok") : null,
-            tAcc("contact_primary", {
+          summary={<>
+            {profile.phone && <><MarkedText mark="done">{tAcc("contact_phone_ok")}</MarkedText>{" · "}</>}
+            {tAcc("contact_primary", {
               channel: tAcc(
                 `channel_${profile.primary_contact_method || "whatsapp"}`
               ),
-            }),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+            })}
+          </>}
           // MEH-4467: no preview, the summary line already says the channel; the hub tile shows it.
           marker={nextStepKey === "contact" ? nextStepDot : undefined}
           open={openKey === "contact"}
@@ -1293,12 +1289,12 @@ function EditPageInner() {
         <EditAccordionCard
           anchorId="trust"
           title={tAcc("hub_trust_card")}
-          summary={[
-            licenseSummary || t("license.summary_empty"),
-            hasLiveKashrutBadge(profile)
+          summary={<>
+            {licenseSummary || t("license.summary_empty")}{" · "}
+            {hasLiveKashrutBadge(profile)
               ? tAcc("kashrut_has")
-              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none"),
-          ].join(" · ")}
+              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none")}
+          </>}
           // MEH-4467: no preview, the summary line already says «רישיון ✓»; the hub tile shows it.
           recommended={licenseMissingForProfile(profile)}
           open={openKey === "trust"}

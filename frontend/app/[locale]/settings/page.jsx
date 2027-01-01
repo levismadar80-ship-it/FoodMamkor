@@ -19,6 +19,7 @@ import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
+import ConfirmInCard from "@/components/ConfirmInCard";
 import Card from "@/components/ui/Card";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
@@ -37,7 +38,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import { PROVIDER_LABEL } from "@/components/IdentityReauth";
 import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
-import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
+import ConnectedAiAppsCard, { useConnectedApps } from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
@@ -50,7 +51,8 @@ import { useMissingFields } from "@/lib/use-missing-fields";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const WRONG_PASSWORD = 403;
 
@@ -218,6 +220,7 @@ export function ProfileTab() {
   const [phoneTouched, setPhoneTouched] = useState(
     () => !!(user.phone || "").trim() && !validateIsraeliPhone(user.phone),
   );
+  const [emailOpen, setEmailOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
@@ -283,6 +286,7 @@ export function ProfileTab() {
       setTimeout(() => setPhotoNote((now) => (now === done ? null : now)), 3000);
     });
 
+  const emailNow = <p data-testid="profile-email" className="min-w-0 break-words text-text"><bdi dir="ltr">{user.email}</bdi></p>;
   return (
     // MEH-2565: card from md up only. On a phone the profile form uses the full
     // width; the security tab keeps its cards (three separate sections).
@@ -325,11 +329,11 @@ export function ProfileTab() {
       </div>
 
       <form onSubmit={handleSubmit} data-chat-hide="" className="space-y-4">
-        <RequiredNote />
         {/* MEH-1145 Wave E3: plain labeled field → ui/Input (canon; text-align
             via className, dir via ...rest — both pass through unchanged). */}
         <Input
           id="profile-name"
+          {...serverTextLimit(SHARED.person_name_max)}
           type="text"
           autoComplete="name"
           label={t("field_name_label")}
@@ -356,24 +360,20 @@ export function ProfileTab() {
         {/* Refs MEH-4259: our emails to this address bounce (every account). */}
         <EmailBouncedBanner onSettings />
         <div>
-          {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- the account email: the line under it says how to change it (provider hint or the change form) */}
-          <Input
-            id="profile-email"
-            type="email"
-            label={t("field_email_label")}
-            value={user.email || ""}
-            readOnly
-            disabled
-            dir="ltr"
-          />
+          {/* Text, not a locked field: a box with a button under it read as two
+              fields (Sapir 30/12/2026). The number in PhoneVerifyCard is shown the same way. */}
+          <p className="text-sm font-medium text-text">{t("field_email_label")}</p>
           {/* Refs MEH-4259: self-serve change, Sapir 09/12 (decision card), so
               «לשינוי מייל, פנו לתמיכה» is gone; a Google / Apple account keeps its hint. */}
           {isOAuth ? (
-            <p className="text-xs text-fg-muted mt-1 text-start">
-              {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
-            </p>
+            <>
+              {emailNow}
+              <p className="text-xs text-fg-muted mt-1 text-start">
+                {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
+              </p>
+            </>
           ) : (
-            <EmailChangeForm />
+            <EmailChangeForm onOpenChange={setEmailOpen}>{emailNow}</EmailChangeForm>
           )}
         </div>
         {/* MEH-1145 Wave E3: plain tel field → ui/Input; the optional-suffix
@@ -412,13 +412,17 @@ export function ProfileTab() {
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
 
-        <Button
-          type="submit"
-          disabled={!canSave || saving}
-          variant="primary" size="lg"
-        >
-          {saving ? tCommon("saving") : tCommon("save_cta")}
-        </Button>
+        {/* One filled button at a time: while the address form is open its save
+            is the main one. This one waits until there is something to save. */}
+        {(!emailOpen || dirty) && (
+          <Button
+            type="submit"
+            disabled={!canSave || saving}
+            variant={emailOpen ? "outlined" : "primary"} size="lg" className="w-full sm:w-auto"
+          >
+            {saving ? tCommon("saving") : tCommon("save_cta")}
+          </Button>
+        )}
       </form>
     </section>
   );
@@ -431,14 +435,21 @@ export function ProfileTab() {
 function SecurityTab() {
   const { user } = useAuth();
   const isOAuth = !!user.is_oauth;
+  // MEH-4467: a list of any length. What stands under it is drawn once its
+  // height is known, so a tap never lands on a card that has just moved.
+  const { data: apps, error: appsError } = useConnectedApps();
 
   return (
     <div className="space-y-4">
       <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
       <OwnerPasskeyCard />
       <ConnectedAiAppsCard />
-      <LogoutAllDevicesCard />
-      <AccountDeleteCard />
+      {(apps !== undefined || appsError) && (
+        <>
+          <LogoutAllDevicesCard />
+          <AccountDeleteCard />
+        </>
+      )}
     </div>
   );
 }
@@ -573,7 +584,6 @@ function PasswordChangeCard({ isOAuth, provider }) {
       </div>
 
       {open && <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
-        <RequiredNote />
         {/* Current password */}
         <PasswordField
           id="sec-current"
@@ -709,18 +719,16 @@ function LogoutAllDevicesCard() {
       </div>
 
       {confirming && (
-        <div className="mt-4 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
-          <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
-          <ActionRow>
-            <Button variant="danger" size="sm" onClick={handleLogout} loading={loading} loadingText={t("confirm_submitting")}>
-              {t("confirm_submit")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
-              {tCommon("cancel")}
-            </Button>
-          </ActionRow>
-          {error && <InlineMessage size="xs">{error}</InlineMessage>}
-        </div>
+        <ConfirmInCard
+          className="mt-4"
+          prompt={t("confirm_prompt")}
+          confirmLabel={t("confirm_submit")}
+          loadingText={t("confirm_submitting")}
+          loading={loading}
+          error={error}
+          onConfirm={handleLogout}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </Card>
   );

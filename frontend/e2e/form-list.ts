@@ -18,6 +18,8 @@ export type FormEntry = {
   role: FormRole;
   /** Another demo account of that role, when the form changes the account or the shared one has no such data. */
   as?: string;
+  /** What the `as` account's profile holds before it opens the form, when an earlier check may have filled it. */
+  profile?: Record<string, string | null>;
   /** The page: an address, or a route of axe-routes.ts whose address is built from a feed. */
   at: string;
   /** What is pressed to open it, in order: the button's name, or `#its-test-id`; `field=words` types and presses Enter; `its-test-id:value` picks from a list; a step with `?` before it is skipped when its button is not there. */
@@ -26,7 +28,7 @@ export type FormEntry = {
   send: string;
   /** A value for a field whose id, label or name holds the key, where the general one does not fit. */
   values?: Record<string, string>;
-  /** What is chosen by pressing (a chip, a date) once the fields are filled. */
+  /** What is chosen by pressing (a chip, a date) once the fields are filled. `#its-test-id last` is the last choice of that group: hours leave the list as the day goes by. */
   choose?: string[];
   /** The part every page shares (the footer), outside `main`. */
   chrome?: true;
@@ -51,7 +53,7 @@ export type FormEntry = {
 };
 
 /** A place where a person picks a photo or a file. */
-export type UploadEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "at" | "open"> & {
+export type UploadEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "profile" | "at" | "open"> & {
   /** The test id or the id of the file field; without it, the first one of what is open. */
   input?: string;
   /** Where the photo goes when it is not `/api/upload/…`. */
@@ -83,19 +85,21 @@ const VISITOR: FormEntry[] = [
   { file: "app/[locale]/owner-invite/OwnerInviteClient.jsx", role: "guest", at: "/owner-invite/[token]", send: "שליחת קוד אימות", notSeen: SENT },
   { file: "components/RegistrationCta.jsx", which: "event", role: "guest", at: "/events/[id]", open: ["הרשמה לאירוע"], send: "שליחת ההרשמה", notSeen: SENT },
   { file: "components/RegistrationCta.jsx", which: "workshop", role: "guest", at: "/experiences/[id]", open: ["הרשמה לסדנה"], send: "שליחת ההרשמה", notSeen: SENT },
-  { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com" },
+  { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], values: { "כמות": "2" }, turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", notSeen: "the note is for the business: its pickup list shows it" },
   { file: "components/ReportInfoModal.jsx", role: "guest", at: "/[slug]", open: ["טעות בפרטים? עדכנו אותנו"], send: "שליחת העדכון", notSeen: SENT },
+  { file: "components/OwnershipRequestModal.jsx", role: "guest", at: "/[slug]", open: ["לניהול החנות"], send: "שליחת הבקשה", notSeen: SENT },
   { file: "components/BusinessReportDialog.jsx", role: "guest", at: "/[slug]", open: ["דיווח על בית עסק"], send: "שלחו דיווח", choose: ["בעיה אחרת"], notSeen: SENT },
   { file: "components/ReportButton.jsx", role: "consumer", at: "/events/[id]", open: ["דיווח על האירוע"], send: "שלחו דיווח", notSeen: SENT },
   { file: "components/ReviewReportMenu.jsx", role: "guest", at: "/[slug]", open: ["אפשרויות לביקורת", "דיווח על הביקורת"], send: "שליחת הדיווח", choose: ["לא קשורה לבית העסק"], notSeen: SENT },
   { file: "components/ReviewsSection.jsx", which: "review", role: "consumer", at: "/[slug]", open: ["#reviews-star-4"], send: "פרסמו ביקורת" },
-  { file: "app/[locale]/my-orders/GuestOrdersByPhone.jsx", role: "consumer", at: "/my-orders", open: ["אימות טלפון"], send: "#my-orders-guest-phone-save", notSeen: "a code is sent", turn: "the customer's phone" },
+  { file: "app/[locale]/my-orders/GuestOrdersByPhone.jsx", role: "consumer", as: "demo-consumer@example.com", profile: { phone: null }, at: "/my-orders", open: ["אימות טלפון"], send: "#my-orders-guest-phone-save", notSeen: "a code is sent", turn: "the customer's phone" },
   { file: "app/[locale]/settings/page.jsx", role: "consumer", at: "/settings", send: "שמרו", locked: "nothing changed yet", turn: "the customer's phone" },
   { file: "app/[locale]/recommend/OwnBusinessRequestClient.jsx", role: "guest", at: "/recommend?mine=1", send: "#own-request-submit", notSeen: SENT },
-  { file: "app/[locale]/register/producer/steps/AccountStep.jsx", role: "guest", at: "/register/producer", send: "הבא", notSeen: "the next step opens", noWrite: "the last step sends it all" },
-  { file: "components/DeliveryWaitlistForm.jsx", role: "guest", at: "/[slug]", open: ["#info-delivery-toggle", "delivery-checker-city=אילת", "#delivery-waitlist-cta"], send: "#delivery-waitlist-submit", notSeen: SENT },
+  { file: "app/[locale]/register/producer/steps/AccountStep.jsx", role: "guest", at: "/register/producer?way=form", send: "הבא", notSeen: "the next step opens", noWrite: "the last step sends it all" },
+  // Sapir 31/12: the checker is on a business page only from seven towns; galil-farm (backend/seed_data.py) has them.
+  { file: "components/DeliveryWaitlistForm.jsx", role: "guest", at: "/galil-farm", open: ["#info-delivery-toggle", "delivery-checker-city=אילת", "#delivery-waitlist-cta"], send: "#delivery-waitlist-submit", notSeen: SENT },
   { file: "components/public/CustomRequestSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["#custom-request-open"], send: "#custom-request-send", notSeen: SENT, values: { "טלפון": "0500000091" }, choose: ["#order-sheet-send-code", "order-sheet-code=246810"] },
-  { file: "components/public/OrderSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["?#order-add", "#order-bar-open"], send: "#order-sheet-send", notSeen: SENT, values: { "טלפון": "0500000092" }, choose: ["10:00–11:00", "#order-sheet-send-code", "order-sheet-code=246810"], locked: "the sheet says what is missing" },
+  { file: "components/public/OrderSheet.jsx", role: "guest", at: "/order-journey-demo", open: ["?#order-add", "#order-bar-open"], send: "#order-sheet-send", notSeen: SENT, values: { "טלפון": "0500000092" }, choose: ["#order-sheet-slot last", "#order-sheet-send-code", "order-sheet-code=246810"], locked: "the sheet says what is missing" },
   { file: "components/AccountDeleteCard.jsx", role: "consumer", at: "/settings", open: ["אבטחה", "מחיקת החשבון"], send: "מחיקת החשבון", values: { "danger-email": "demo-consumer@example.com" }, locked: "the field above it asks for the account's address first", unsaved: "it deletes the account" },
   { file: "components/join/PresenceOpening.jsx", role: "guest", at: "/join/check", open: ["#presence-place-site"], send: "#presence-start", choose: ["#presence-owner"], noWrite: "the questions open next, also when the site cannot be read", notSeen: "the questions open next" },
   { file: "components/group-buy/GroupBuyMemberPanel.jsx", role: "consumer", at: "/group-buys/[id]", send: "#group-buy-qty-save", turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", values: { "כמות": "6" } },
@@ -106,8 +110,8 @@ const VISITOR: FormEntry[] = [
 const OWNER: FormEntry[] = [
   { file: `${CARDS}/DescriptionCard.jsx`, role: "producer", at: `${EDIT}#bio`, send: "שמרו", optional: "nothing in it is required" },
   { file: `${CARDS}/OwnerStoryCard.jsx`, role: "producer", at: `${EDIT}#owner-story`, send: "שמרו", values: { "שנת הקמה": "2015" }, optional: "nothing in it is required" },
-  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "בקשת שינוי שם", notSeen: "it goes to the team" },
-  { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שליחה לאישור", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
+  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "החלפת השם", notSeen: "with no AI key in the tests it waits for the team, and the card shows the waiting name instead of the form" },
+  { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שמירת הסרטון", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
   { file: `${CARDS}/CategoriesCard.jsx`, role: "producer", at: `${EDIT}#categories`, send: "שמירת קטגוריות", choose: ["#category-chip-4"], locked: "nothing changed yet" },
   { file: `${CARDS}/ContactChannelsCard.jsx`, role: "producer", at: `${EDIT}#contact-channels`, send: "שמירת ערוצי קשר", values: { "עדכונים בוואטסאפ": "https://chat.whatsapp.com/FormCheck", "טיקטוק": "https://www.tiktok.com/@formcheck" } },
   { file: `${CARDS}/FaqCard.jsx`, role: "producer", at: `${EDIT}#questions`, send: "#faq-save", locked: "nothing written yet" },
@@ -138,7 +142,7 @@ const OWNER: FormEntry[] = [
   { file: "components/dashboard/RescueTab.jsx", which: "publish", role: "producer", at: "/producer/dashboard/rescue", open: ["#rescue-publish-open"], send: "#rescue-publish-today" },
   { file: "components/dashboard/RescueRoutineEditor.jsx", role: "producer", at: "/producer/dashboard/rescue/schedule", open: ["#rescue-schedule-add"], send: "#rescue-schedule-save", choose: ["#rescue-schedule-day-0"], again: ["#rescue-schedule-edit"], turn: "rescue" },
   { file: "components/dashboard/orders/OrderDestinationForm.jsx", role: "producer", at: `${ORDERS}?tab=settings`, open: ["הוספת מישהו", "מייל"], send: "הוספה לרשימה" },
-  { file: "components/dashboard/orders/OwnerNoteField.jsx", role: "producer", at: ORDERS, open: ["#order-more-toggle", "#owner-note-add"], send: "שמירה", optional: "nothing in it is required", turn: "the orders" },
+  { file: "components/dashboard/orders/OwnerNoteField.jsx", role: "producer", at: ORDERS, open: ["#order-more-toggle", "#owner-note-add"], send: "שמירה", optional: "nothing in it is required", again: [], turn: "the orders" },
   { file: "components/dashboard/orders/OrderPayments.jsx", role: "producer", at: ORDERS, open: ["#order-pay-toggle", "#order-payment-add"], send: "#order-payment-save", turn: "the orders" },
   { file: "components/dashboard/orders/OrderDialogs.jsx", which: "decline", role: "producer", at: ORDERS, open: ["#order-action-decline"], send: "לדחות", notSeen: SENT, turn: "the orders", complete: "a reason is chosen from the start", unsaved: "there is one waiting order, and «propose» sends it" },
   { file: "components/dashboard/orders/OrderDialogs.jsx", which: "propose", role: "producer", at: ORDERS, open: ["#order-action-propose"], send: "שליחת ההצעה", notSeen: "it goes to the customer", turn: "the orders" },
@@ -192,7 +196,7 @@ const TEAM: FormEntry[] = [
   { file: `${ADMIN}/producers/GooglePlaceLink.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=משק הזיתים של נועה`, "רשימת בדיקה לפני אישור", "חפשי בגוגל"], send: "חיפוש", values: { "gpl-manual": "ChIJform-check-0123456789" }, locked: "nothing written yet", notSeen: "«מקושר» stands in its place" },
   { file: `${ADMIN}/videos/page.js`, role: "admin", at: "/admin/videos", send: "#video-reject", notSeen: SENT },
   { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב חופשה מופעל"], send: "שמרי מצב חופשה", locked: "no date of return yet", again: [] },
-  { file: `${ADMIN}/producers/DeleteProducerDialog.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה למחיקה (דמו)`, "פעולות נוספות", "מחקו"], send: "מחקו", values: { "producer-delete-name": "מאפייה למחיקה (דמו)" }, locked: "the name is not typed yet", notSeen: "deletes a business" },
+  { file: `${ADMIN}/producers/DeleteProducerDialog.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה למחיקה (דמו)`, "פעולות נוספות: מאפייה למחיקה (דמו)", "מחקו"], send: "מחקו", values: { "producer-delete-name": "מאפייה למחיקה (דמו)" }, locked: "the name is not typed yet", notSeen: "deletes a business" },
   { file: `${ADMIN}/social-posts/page.jsx`, role: "admin", at: "/admin/social-posts", open: ["סימון: עלה"], send: "שמרו", values: { "קישור": "https://www.instagram.com/p/formcheck01/" }, optional: "the link is not required", notSeen: "it leaves the queue" },
   { file: "components/admin/AdminProductImport.jsx", role: "admin", at: EDIT_PAGE, open: ["כלים"], send: "ייבוא כטיוטות", locked: "nothing written yet", values: { "": '[{"name":"בדיקה של ייבוא"}]' }, notSeen: "drafts" },
   { file: "components/admin/AdminPackagingStamps.jsx", role: "admin", at: "/admin/kashrut", send: "#admin-product-stamp-approve", locked: "no name of who supervises", notSeen: "it leaves the queue" },
@@ -214,6 +218,7 @@ export const UPLOADS: UploadEntry[] = [
   { file: `${CARDS}/BadgeRequestForm.jsx`, role: "producer", at: `${EDIT}#license`, input: "-cert-input" },
   { file: "app/[locale]/producer/dashboard/offer/PostsCard.jsx", role: "producer", at: "/producer/dashboard/offer", input: "posts-image-input" },
   { file: "components/ProductsSection.jsx", role: "producer", at: `${EDIT}#products`, open: ["הוספת מוצר"], input: "product-image-input" },
+  { file: "components/dashboard/ProductPhotosPanel.jsx", role: "producer", as: "order-owner@example.com", at: `${EDIT}#products`, open: ["הוספת תמונות"], input: "product-photos-input" },
   { file: "components/RecipeForm.jsx", role: "producer", at: "/producer/dashboard/recipes", open: ["מתכון חדש"] },
   { file: "components/EventForm.jsx", role: "producer", at: "/producer/dashboard/events/new" },
   { file: "components/ExperienceForm.jsx", role: "producer", at: "/producer/dashboard/experiences/new" },
@@ -252,16 +257,20 @@ const BY_ITSELF = "each field in it saves by itself when it is changed";
 
 /** Files that draw a field and are not in the check, with the reason. */
 export const NOT_FORMS: Record<string, string> = {
+  "app/[locale]/admin/approvals/DecisionDialogs.jsx": "a decision on whichever item waits first, which the forms above need waiting too; __tests__/AdminApprovals.test.jsx",
+  "app/[locale]/admin/approvals/ItemBody.jsx": "a decision on whichever item waits first, which the forms above need waiting too; __tests__/AdminApprovals.test.jsx",
   "components/dashboard/ProductSaleField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductSaleField.test.jsx)",
   "components/dashboard/ProductQtyPercentField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductQtyPercentField.test.jsx)",
   "components/dashboard/ProductMultiBuyField.jsx": "the fields are drawn only after «להוסיף הנחה» and a choice, on a saved product (ProductMultiBuyField.test.jsx)",
   "components/auth/SignInAgainForm.jsx": "the check signs in through it over every form behind a sign-in (_form-check.ts signInAgain)",
   "components/rescue/RescueReview.jsx": "the E2E build runs with the rescue pilot off, so its page is a 404; __tests__/RescueReviewWords.test.jsx sends it",
+  "components/producer/OpeningQuestion.jsx": "one optional question, drawn only while a shop waits for approval, and the example data has no such shop; __tests__/OpeningQuestion.test.jsx sends it, closes it and fails it",
   "components/dashboard/orders/OrderProductsCard.jsx": BY_ITSELF,
   "components/dashboard/orders/DailyLimitField.jsx": BY_ITSELF,
   "components/dashboard/orders/ProductsBulkBar.jsx": BY_ITSELF,
   "app/[locale]/admin/copy/CopyScreenClient.jsx": SEARCH,
   "app/[locale]/admin/emails/page.jsx": SEARCH,
+  "app/[locale]/admin/emails/HolidayEmails.jsx": "its send time must fall in the month before the holiday, so which date is right moves with the calendar; __tests__/AdminHolidayEmails.test.jsx saves one and has one refused",
   "app/[locale]/admin/help/page.jsx": SEARCH,
   "app/[locale]/admin/producers/AdminProducersToolbar.jsx": SEARCH,
   "app/[locale]/admin/reviews/page.jsx": SEARCH,
@@ -283,6 +292,7 @@ export const NOT_FORMS: Record<string, string> = {
   "app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx": FILE,
   "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx": FILE,
   "components/MenuImport.jsx": FILE,
+  "components/dashboard/ProductPhotosPanel.jsx": FILE,
   "components/producer/TestimonialsCard.jsx": FILE,
   "components/admin/AdminProductImageButton.jsx": FILE,
   "app/[locale]/register/producer/steps/DetailsStep.jsx": STEP,
@@ -300,6 +310,7 @@ export const NOT_FORMS: Record<string, string> = {
   "app/[locale]/admin/settings/PasskeySettings.jsx": CODE,
   "components/PasswordInput.jsx": PART,
   "components/dashboard/orders/OrderEditDialog.jsx": "plus and minus on what was ordered; its one typed field, the final price, shows only for a product priced as an estimate, and OrderEdit.test.jsx sends it empty and right",
+  "components/dashboard/BulkPricePanel.jsx": "choosing products, then a page of new prices, then saving: two buttons, and the nightly presses one; __tests__/BulkPricePanel.test.jsx sends it empty and right",
   "components/dashboard/orders/OrderLate.jsx": "one tap on a new hour for an order on its way; the hour is picked, not typed (OrderLate.test.jsx)",
   "components/dashboard/orders/ProductPairsField.jsx": PART,
   "components/dashboard/orders/FreeLines.jsx": "adds a line to an order on the page; the order itself is sent by the order sheet",
@@ -318,5 +329,6 @@ export const NOT_FORMS: Record<string, string> = {
   "components/AlertPrefsPanel.jsx": "switches, and a phone number that opens the code step; __tests__/AlertPrefs*.test.jsx",
   "components/admin/AdminKashrutPanel.jsx": "it is sent only with a photo; the photo is checked in UPLOADS",
   "components/admin/AdminProductSourcePicker.jsx": "saves on the choice, with no send button",
+  "components/admin/BillingPayments.jsx": "drawn once PAYMENT_REQUESTS_OPEN is on; off today (backend/app/pricing.py); __tests__/BillingPayments.test.jsx",
   "components/admin/BillingStatementsAdmin.jsx": "not drawn until charging starts (state «launch», backend/app/pricing.py); __tests__/BillingStatements*.test.jsx",
 };

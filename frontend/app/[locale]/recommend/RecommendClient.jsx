@@ -43,8 +43,8 @@ import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
-import { tooLongRefusal } from "@/lib/errors";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check"; // MEH-4467
+import { fieldRefusal, isInstagramRefusal } from "@/lib/errors";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -57,7 +57,7 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -107,6 +107,7 @@ function looksLikeSite(url) {
   try {
     return /[^.]\.[^.]{2,}$/.test(new URL(url).hostname);
   } catch {
+    // not a URL: not a site
     return false;
   }
 }
@@ -144,6 +145,7 @@ export default function RecommendClient() {
   const refillFromAccount = useAccountPrefill(setForm, SUGGESTER_PREFILL);
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
+  const [badInstagram, setBadInstagram] = useState(false);
   const [contactError, setContactError] = useState(false);
   // 24/12/2026: our own message under an empty required field, in the page's
   // language, instead of the browser's bubble.
@@ -214,6 +216,8 @@ export default function RecommendClient() {
     }
 
     setStatus("submitting");
+    setBadInstagram(false);
+    const sentForm = e.currentTarget;
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
       await api.post("/business-suggestions", { ...form, website, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
@@ -223,7 +227,11 @@ export default function RecommendClient() {
       setForm(EMPTY);
       refillFromAccount();
     } catch (err) {
-      setRefusal(robotRefusal(err) || tooLongRefusal(err));
+      setRefusal(robotRefusal(err) || fieldRefusal(err));
+      if (isInstagramRefusal(err)) {
+        setBadInstagram(true);
+        showField(sentForm, "recommend-instagram");
+      }
       setStatus(err.response?.status === 429 ? "rate_limited" : "error");
     }
   };
@@ -262,7 +270,7 @@ export default function RecommendClient() {
             <BusinessCtaLink
               href="/join"
               data-testid="recommend-owner-link"
-              className="inline-flex items-center gap-1 min-h-touch font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex items-center gap-1 min-h-touch font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {tJoin("cta")}
               <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
@@ -276,15 +284,14 @@ export default function RecommendClient() {
           {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
               the visitor's own name field sets autoComplete="name" and wins. */}
           <AutofillScope>
-          <form onSubmit={handleSubmit} noValidate data-testid="recommend-form" data-chat-hide="">
-            <RequiredNote className="mb-3" />
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("business_suggestion")} onChange={() => startHumanCheck("business_suggestion")} noValidate data-testid="recommend-form" data-chat-hide="">
             <Input
               id="recommend-name"
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
               error={missing.name ? t("error_name_missing") : undefined}
-              {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.name)}
+              {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
 
@@ -326,6 +333,7 @@ export default function RecommendClient() {
                 onChange={set("instagram")}
                 dir="ltr"
                 maxLength={SHARED.instagram_max}
+                error={badInstagram && status === "error" ? (refusal ?? undefined) : undefined}
               />
               <div className="mt-3">
                 <Input
@@ -345,7 +353,7 @@ export default function RecommendClient() {
                   onChange={set("website")}
                   error={badSite ? t("error_website_invalid") : undefined}
                   // Room for the «https://» added on send.
-                  maxLength={SHARED.field_max.BusinessSuggestionCreate.website - "https://".length}
+                  maxLength={FORM_SHARED.field_max.BusinessSuggestionCreate.website - "https://".length}
                 />
               </div>
               {/* The rule is about the GROUP — any one of the three satisfies
@@ -373,7 +381,7 @@ export default function RecommendClient() {
                 label={t("field_reason_label")}
                 value={form.reason}
                 onChange={set("reason")}
-                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.reason)}
+                {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.reason)}
               />
             </div>
             <div className="mt-4">
@@ -383,7 +391,7 @@ export default function RecommendClient() {
                 label={t("field_suggester_name_label")}
                 value={form.suggester_name}
                 onChange={set("suggester_name")}
-                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.suggester_name)}
+                {...serverTextLimit(FORM_SHARED.field_max.BusinessSuggestionCreate.suggester_name)}
               />
             </div>
             {/* MEH-2642 (Sapir 14/11, option 2): no email field. A typed
@@ -419,7 +427,7 @@ export default function RecommendClient() {
 
             <HoneypotField id="company" value={form.company} onChange={set("company")} />
 
-            {status === "error" && (
+            {status === "error" && !(badInstagram && refusal) && (
               <InlineMessage className="mt-4" data-testid="recommend-error">
                 {refusal || t("error_generic")}
               </InlineMessage>

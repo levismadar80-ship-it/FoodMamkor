@@ -91,7 +91,7 @@ function loadAny(gate) {
           return any;
         })
         // Deliberately silent — a hidden nav link is not a user-facing error.
-        .catch(() => null)
+        .catch(() => /* a hidden nav link is not a user-facing error; lib/api.js reported a 5xx */ null)
         .finally(() => {
           inFlight.delete(gate.cacheKey);
         }),

@@ -13,6 +13,7 @@ from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin
 from app.database import get_db
+from app.kashrut_supervisors import ALL_SUPERVISOR_CODES, SUPERVISOR_NAMES
 from app.models.models import KashrutBadgeRequest, Producer
 from app.models import User
 from app.rate_limit import limiter
@@ -31,6 +32,7 @@ from app.schemas.admin_review import (
     KashrutCertReadOut,
 )
 from app.sentry import capture_background_exception
+from app.services.cert_badges import attach_cert_badges, shown_certificates
 from app.services.content_notifications import (
     notify_kashrut_approved,
     notify_kashrut_rejected,
@@ -43,11 +45,23 @@ from app.services.kashrut_grant import (
     printed_expiries,
     remove_badge,
 )
+from app.services.owner_notices import (
+    certificate_approved,
+    certificate_rejected,
+    certificate_removed,
+    kashrut_removed,
+    mail_owner_after,
+    supervisor_approved,
+    supervisor_rejected,
+    supervisor_removed,
+)
 from app.services.producer_listing import is_live_owner_row
 from app.services.trust_tier import (
+    CERT_BADGE_CODES,
     RABBINATE_CODE,
     REQUESTABLE_BADGE_CODES,
     STANDALONE_CODES,
+    VALID_BADGE_CODES,
 )
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import KashrutExpiryReminderV2
@@ -159,14 +173,74 @@ def _turn_on(
     apply_badge(producer, badge_code, expires_on, printed, now)
 
 
+def _shown_badges(db: Session, producer: Producer) -> list[str]:
+    """Every badge the business's documents earn it today, kashrut and other."""
+    until = producer.kashrut_expires_at
+    valid = until is None or as_utc(until) >= as_utc(utc_now())  # type: ignore[arg-type]  # `until is None or` comes first, so as_utc gets a datetime; mypy cannot narrow a Column[datetime]
+    kashrut = [str(c) for c in producer.kashrut_badges or []] if valid else []  # type: ignore[union-attr]  # `or []` covers a NULL array; mypy sees Column[list[str]] and not the list it holds
+    return kashrut + shown_certificates(db, producer.id)
+
+
+def _locked_decision(
+    db: Session, request_id: UUID
+) -> tuple[KashrutBadgeRequest, Producer]:
+    """The request and its business, held until the commit (MEH-4467). A second
+    decision made in the same moment waits here and sees the first; the badges
+    are one list on the business, rewritten whole. The business is locked
+    first: a revoke writes sister requests too, and two of them, each holding
+    one, would block each other."""
+    asked = db.query(KashrutBadgeRequest).filter(KashrutBadgeRequest.id == request_id)
+    producer_id = asked.with_entities(KashrutBadgeRequest.producer_id).scalar()
+    producer = get_producer_or_404(db, producer_id, lock=True) if producer_id else None
+    req = asked.with_for_update().first() if producer else None
+    if not (req and producer):
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
+        )
+    return req, producer
+
+
+def _body_name(req: KashrutBadgeRequest) -> str:
+    """The supervising body as the page names it: typed, or from the list."""
+    return str(req.supervisor_name or SUPERVISOR_NAMES.get(str(req.badge_code), ""))
+
+
 def _tell_owner_approved(
-    db: Session, background_tasks: BackgroundTasks, producer: Producer
+    db: Session,
+    background_tasks: BackgroundTasks,
+    producer: Producer,
+    req: KashrutBadgeRequest,
 ) -> None:
     """MEH-2602: the owner learns her badge is live (and until when)."""
+    path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
+    code = str(req.badge_code)
+    if code in CERT_BADGE_CODES:
+        shown = is_live_owner_row(producer) and code in shown_certificates(
+            db, producer.id
+        )
+        mail = certificate_approved(
+            str(producer.name),
+            code,
+            req.expires_on,  # type: ignore[arg-type]  # set just above from KashrutApproveIn.expires_on, a required date; mypy sees Column[date]
+            path if shown else None,
+        )
+        mail_owner_after(db, background_tasks, producer, mail)
+        return
+    if code in ALL_SUPERVISOR_CODES:
+        page = attach_cert_badges([producer], db)[0].kashrut_supervision
+        mail = supervisor_approved(
+            str(producer.name),
+            _body_name(req),
+            req.expires_on,  # type: ignore[arg-type]  # set just above from KashrutApproveIn.expires_on, a required date; mypy sees Column[date]
+            path if page and is_live_owner_row(producer) else None,
+            no_rabbinate=bool(page) and not page["kosher_shown"],
+        )
+        mail_owner_after(db, background_tasks, producer, mail)
+        return
     email = owner_email(db, producer.id)
     if not email:
         return
-    path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
     background_tasks.add_task(
         notify_kashrut_approved,
         email,
@@ -191,16 +265,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    req = (
-        db.query(KashrutBadgeRequest)
-        .filter(KashrutBadgeRequest.id == request_id)
-        .first()
-    )
-    if not req:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
-        )
+    req, producer = _locked_decision(db, request_id)
     if req.status != "pending":
         raise HTTPException(
             status_code=409,
@@ -208,8 +273,6 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
                 "kashrut_request_already_handled", "הבקשה כבר טופלה"
             ),
         )
-
-    producer = get_producer_or_404(db, req.producer_id)
 
     if str(req.badge_code) not in REQUESTABLE_BADGE_CODES:
         # A request filed before its code was retired can only be rejected.
@@ -242,12 +305,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     req.status = "approved"  # type: ignore[assignment]
     req.reviewed_by = user.id
     db.commit()
-    if is_cert:
-        # MEH-4159: the kashrut approval mail names kashrut; certificate
-        # badges send none until their own wording is approved.
-        return {"detail": "badge אושר"}
-
-    _tell_owner_approved(db, background_tasks, producer)
+    _tell_owner_approved(db, background_tasks, producer, req)
     return {"detail": "badge אושר"}
 
 
@@ -275,7 +333,7 @@ def grant_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
             status_code=400,
             detail=api_error_detail("kashrut_badge_code_invalid", "קוד תג לא תקין"),
         )
-    producer = get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id, lock=True)
     # ADR-036: the public cert proxy never serves an organizer's certificate,
     # so a badge here would be one with no certificate behind it.
     if producer.kind == "organizer":
@@ -305,8 +363,7 @@ def grant_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
     db.add(req)
     db.commit()
     db.refresh(req)
-    if not is_cert:  # MEH-4159: a certificate badge has no mail of its own yet
-        _tell_owner_approved(db, background_tasks, producer)
+    _tell_owner_approved(db, background_tasks, producer, req)
     out = KashrutRequestOut.model_validate(req)
     out.producer_name = producer.name  # type: ignore[assignment]
     return out
@@ -320,16 +377,7 @@ def reject_kashrut_request(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    req = (
-        db.query(KashrutBadgeRequest)
-        .filter(KashrutBadgeRequest.id == request_id)
-        .first()
-    )
-    if not req:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
-        )
+    req, producer = _locked_decision(db, request_id)
     if req.status != "pending":
         raise HTTPException(
             status_code=409,
@@ -345,11 +393,14 @@ def reject_kashrut_request(
 
     # MEH-2602: the owner learns why, instead of finding out in the dashboard.
     owner = owner_account(db, req.producer_id)
-    producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
-    # MEH-4159: a certificate badge has no rejection mail of its own yet; the
-    # kashrut one would tell the owner her kashrut certificate was refused.
-    is_cert = req.badge_code in STANDALONE_CODES
-    if owner and owner.email and producer and not is_cert:
+    code = str(req.badge_code)
+    if code in CERT_BADGE_CODES:
+        mail = certificate_rejected(str(producer.name), code, body.notes)
+        mail_owner_after(db, background_tasks, producer, mail)
+    elif code in ALL_SUPERVISOR_CODES:
+        mail = supervisor_rejected(str(producer.name), _body_name(req), body.notes)
+        mail_owner_after(db, background_tasks, producer, mail)
+    elif owner and owner.email:
         background_tasks.add_task(
             notify_kashrut_rejected,
             owner.email,  # type: ignore[arg-type]
@@ -362,10 +413,11 @@ def reject_kashrut_request(
 
 @router.post("/kashrut/{request_id}/revoke", response_model=None)
 @limiter.limit("60/minute")
-def revoke_kashrut_badge(
+def revoke_kashrut_badge(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     request_id: UUID,
     body: KashrutRevokeIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -374,16 +426,7 @@ def revoke_kashrut_badge(
     request for that badge code on the business — a renewal leaves two — and
     when no badge is left clears the verified/expiry pair, so the «כשר» header
     line, the ?kosher filter and the certificate proxy all stop at once."""
-    req = (
-        db.query(KashrutBadgeRequest)
-        .filter(KashrutBadgeRequest.id == request_id)
-        .first()
-    )
-    if not req:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
-        )
+    req, producer = _locked_decision(db, request_id)
     if req.status != "approved":
         raise HTTPException(
             status_code=409,
@@ -391,8 +434,6 @@ def revoke_kashrut_badge(
                 "kashrut_only_approved_badge_revocable", "אפשר לבטל רק תג שאושר"
             ),
         )
-
-    producer = get_producer_or_404(db, req.producer_id)
 
     others = [
         code
@@ -419,6 +460,9 @@ def revoke_kashrut_badge(
             ),
         )
 
+    code = str(req.badge_code)
+    shown_before = _shown_badges(db, producer)
+    body_shown = False
     for sibling in (
         db.query(KashrutBadgeRequest)
         .filter(
@@ -432,6 +476,12 @@ def revoke_kashrut_badge(
         )
         .all()
     ):
+        # A lapsed document already took the name off the page.
+        body_shown |= bool(
+            code in ALL_SUPERVISOR_CODES
+            and sibling.expires_on
+            and sibling.expires_on >= israel_today()
+        )
         sibling.status = "revoked"  # type: ignore[assignment]
         sibling.reviewed_by = user.id
         sibling.notes = body.notes  # type: ignore[assignment]
@@ -445,6 +495,20 @@ def revoke_kashrut_badge(
             printed_expiries(db, producer.id),  # type: ignore[arg-type]
         )
     db.commit()
+    shown_after = _shown_badges(db, producer)
+    if code in shown_before and code not in shown_after:
+        name = str(producer.name)
+        mail = (
+            certificate_removed(name, code, body.notes)
+            if code in CERT_BADGE_CODES
+            else kashrut_removed(
+                name, code, bool(set(shown_after) & VALID_BADGE_CODES), body.notes
+            )
+        )
+        mail_owner_after(db, background_tasks, producer, mail)
+    if body_shown:
+        mail = supervisor_removed(str(producer.name), _body_name(req), body.notes)
+        mail_owner_after(db, background_tasks, producer, mail)
     return {"detail": "התג בוטל"}
 
 

@@ -209,8 +209,8 @@ _NOT_STORED = {
 _BOUNDED_ELSEWHERE = {
     "GroupHoursIn.start": "HH:MM only, checked together with `end`",
     "GroupHoursIn.end": "HH:MM only, checked together with `start`",
-    "StaticPageUpdate.body": "a whole page of the site, written by the admin",
     "StoryCardUploadRequest.image_data": "a picture; the route checks its size",
+    "SocialPostApproveIn.story_image": "a picture; max_length 4,000,000 in the schema",
 }
 
 

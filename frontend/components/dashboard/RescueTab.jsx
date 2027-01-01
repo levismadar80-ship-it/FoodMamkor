@@ -44,14 +44,16 @@ import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import RescuePublishForm from "@/components/dashboard/RescuePublishForm";
 import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; // MEH-3703
+import RescueRatings from "@/components/dashboard/RescueRatings"; // MEH-4467
 import RescueSettings from "@/components/dashboard/RescueSettings";
 import RescueTodayCard, { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 import { SkeletonRows } from "@/components/Skeleton";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import Input from "@/components/ui/Input";
+import FieldAction from "@/components/ui/FieldAction";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Notice from "@/components/ui/Notice";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-2730: the boxes a message can belong to (see RescueNotice).
@@ -60,6 +62,9 @@ const FORBIDDEN = 403;
 
 /** The two values of «what is in the bag», as one string to compare. @param {string} items @param {string[]} allergens */
 const contentsKey = (items, allergens) => JSON.stringify([items.trim(), [...allergens].sort()]);
+
+/** What the loader stands for: the cards, or what is still missing below them. @param {{ loaded: boolean }} lists @param {{ quiet: boolean }} day */
+const loaderFor = (lists, day) => (lists.loaded && !day.quiet ? "rest" : "cards");
 
 /** @param {{ scheduleLabel?: string, guideLabel?: string }} props labels that live in namespaces the page reads */
 export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
@@ -234,7 +239,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         const parsed = PilotLocationsOut.safeParse(r.data);
         if (parsed.success) setPilotIds(parsed.data.location_ids.map(String));
       })
-      .catch(() => {})
+      .catch(() => { /* unknown pilot: the tab shows without pilot places; lib/api.js reported a 5xx */ })
       .finally(() => setPilotChecked(true)));
     reads.push(api
       .get("/producers/me")
@@ -313,7 +318,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   }
   // The weekly bags show the same contents, so what was typed on this screen is
   // kept when a link leaves it. Best effort: there is no screen left to say it failed on.
-  const keepContents = () => { if (contentsChanged) putContents().catch(() => {}); };
+  const keepContents = () => { if (contentsChanged) putContents().catch(() => { /* best effort when a link leaves the screen: there is no screen left to say it failed on */ }); };
   async function saveItems() {
     clearNotice();
     try {
@@ -529,10 +534,10 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       {day.quiet && <p className="-mt-5 text-sm text-fg-muted" data-testid="rescue-lead">{t("lead")}</p>}
       {gated &&
         (producerStatus === "pending" ? (
-          <div data-testid="rescue-pending-banner" role="status" className="bg-warning-50 border border-warning-200 rounded-md px-4 py-3">
-            <p className="font-semibold text-warning-800">{t("pending_title")}</p>
-            <p className="text-sm text-warning-800">{t("pending_body")}</p>
-          </div>
+          <Notice tone="warning" data-testid="rescue-pending-banner" role="status">
+            <p className="font-semibold text-text">{t("pending_title")}</p>
+            <p className="text-sm text-text">{t("pending_body")}</p>
+          </Notice>
         ) : (
           <p data-testid="rescue-not-approved" role="status" className="text-sm text-text">
             {t("not_approved")}
@@ -554,26 +559,22 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
                 handByCode();
               }}
             >
-              <label htmlFor="rescue-code" className="block text-sm font-medium text-text">{t("code_label")}</label>
-              <div className="flex gap-2">
-                <Input
-                  id="rescue-code"
-                  inline
-                  size="md"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={SHARED.pickup_code_digits}
-                  dir="ltr"
-                  placeholder={t("code_placeholder")}
-                  data-testid="rescue-code-input"
-                  className="flex-1 min-w-0 h-[52px] !border-primary text-center text-xl font-bold tracking-[0.3em]"
-                />
-                <Button type="submit" data-testid="rescue-code-submit" className="h-[52px]">
-                  {t("hand_over")}
-                </Button>
-              </div>
+              <FieldAction
+                id="rescue-code"
+                label={t("code_label")}
+                labelAbove
+                code
+                action={t("hand_over")}
+                actionTestId="rescue-code-submit"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={SHARED.pickup_code_digits}
+                dir="ltr"
+                placeholder={t("code_placeholder")}
+                data-testid="rescue-code-input"
+              />
               <RescueNotice notice={notice} at={AT.code} />
             </form>
           )}
@@ -611,7 +612,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           ))}
           {/* After today's cards, so nothing moves when it goes.
               data-route-loader: the site footer waits while this shows (MEH-3878). */}
-          {!settled && <div data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
+          {/* Two loaders, not one that moves: once cards take the first one's place,
+              another (new, by its key) waits below them for the rest. */}
+          {!settled && <div key={loaderFor(lists, day)} data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
           {nothingToday && tomorrowBlock}
           {nothingToday && publishBlock}
         </div>
@@ -621,6 +624,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           {settled && savedContents === null && (
             <ListLoadError message={tSection("tools")} onRetry={loadContents} testId="rescue-items-error" className="py-2" />
           )}
+          {settled && <RescueRatings />}
           {settled && (
             <RescueSettings
               contents={contentsInForm ? null : contents}

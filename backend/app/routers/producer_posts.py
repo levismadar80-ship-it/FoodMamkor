@@ -28,10 +28,12 @@ from app.database import get_db
 from app.limits import enforce_cap
 from app.models import Producer, User
 from app.models.producer_posts import ProducerPost
+from app.models.utc_datetime import as_utc
 from app.rate_limit import limiter
 from app.schemas.producer_posts import OwnerPostOut, ProducerPostCreate, ProducerPostOut
 import app.services.approved_edit_moderation as moderation
 from app.services.image_ownership import assert_own_upload
+from app.services.owner_notices import post_removed, mail_owner_after
 from app.services.producer_posts import (
     fire_new_post_alert,
     live_post_count,
@@ -41,6 +43,7 @@ from app.services.producer_posts import (
     owner_posts,
 )
 from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
+from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import utc_now
 
 router = APIRouter(tags=["producer-posts"])
@@ -203,16 +206,24 @@ def admin_list_posts(
 def admin_delete_post(
     producer_id: UUID,
     post_id: UUID,
+    background_tasks: BackgroundTasks,
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     post = (
         db.query(ProducerPost)
         .filter(ProducerPost.id == post_id, ProducerPost.producer_id == producer_id)
+        # Two admins at once: the second one finds nothing to delete.
+        .with_for_update()
         .first()
     )
     if post is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    mail = post_removed(str(post.body), post.created_at)  # type: ignore[arg-type]  # producer_posts.created_at is NOT NULL; mypy sees Column[datetime]
+    was_live = as_utc(post.expires_at) > as_utc(utc_now())  # type: ignore[arg-type]  # producer_posts.expires_at is NOT NULL; mypy sees Column[datetime]
     db.delete(post)
     db.commit()
+    if was_live:
+        producer = get_producer_or_404(db, producer_id)
+        mail_owner_after(db, background_tasks, producer, mail)
     return {"detail": "deleted"}

@@ -290,7 +290,10 @@ describe("AdminExperiencesPage — decision wiring", () => {
     expect(screen.getByRole("heading", { name: X.modal.changes_title })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: COMMON.send_notes }));
-    expect(toastMock.error).toHaveBeenCalledWith(X.validate_feedback);
+    // At the field, not a toast that stayed beside the green «נשלח» (MEH-4467).
+    expect(screen.getByRole("textbox")).toHaveAccessibleDescription(X.validate_feedback);
+    expect(screen.getByRole("textbox")).toHaveFocus();
+    expect(toastMock.error).not.toHaveBeenCalled();
     expect(apiMock.post).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: X.modal.changes_title })).toBeInTheDocument();
 

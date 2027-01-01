@@ -35,13 +35,14 @@ import BusinessChatPrompt from "./BusinessChatPrompt";
  * Sapir 16/12 (card): at lg+ the assistant box sits in the side column
  * (AssistantSidebar), so this copy is the phone/tablet one.
  *
- * @param {{ producer: any, signatureProduct?: any }} props
+ * @param {{ producer: any, signatureProduct?: any, workshopsOnly?: boolean }} props
  */
-export default function BusinessQuestions({ producer, signatureProduct = null }) {
+export default function BusinessQuestions({ producer, signatureProduct = null, workshopsOnly = false }) {
   const assistant = { producer, signatureProduct };
   return (
     <WhatsAppQuestionChips
       producer={producer}
+      workshopsOnly={workshopsOnly}
       lastRow={<BusinessChatPrompt {...assistant} inList className="lg:hidden" />}
       whenEmpty={<BusinessChatPrompt {...assistant} className="assistant-only mt-8 lg:hidden" />}
     />

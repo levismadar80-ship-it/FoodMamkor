@@ -15,7 +15,7 @@ import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 const REFUSED = { response: { status: 403, data: { detail: { code: "human_check_failed", message: "refused in words" } } } };
 const { humanCheck, site } = vi.hoisted(() => ({ humanCheck: vi.fn(), site: { locale: "he" } }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => null }));
 vi.mock("next-intl", () => ({

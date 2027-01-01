@@ -3,7 +3,8 @@
 /**
  * Module:   producers-sort
  * Purpose:  The /producers sort axis (?sort=): which values are legal, how a
- *           URL value is read, and what each sends to the API.
+ *           URL value is read, what each sends to the API, and when a list of
+ *           businesses has an order to choose at all.
  * Does NOT: render the select or refetch — components/ProducersClient.jsx.
  * History:  MEH-1483, MEH-1864, MEH-2294 (the axis); MEH-3810 (moved here out
  *           of ProducersClient.jsx, unchanged, to keep that file under the
@@ -48,3 +49,8 @@ export function sortRequestParams(sort, loc) {
   if (sort === SORT_DISTANCE) return loc ? { sort, lat: loc.lat, lng: loc.lng } : {};
   return { sort };
 }
+
+/** MEH-4821: 0 or 1 business has no order. While something is still `pending`
+ * the choice stays, so it does not blink away and back.
+ * @param {number} count @param {boolean[]} pending */
+export const hasOrder = (count, pending) => count > 1 || pending.some(Boolean);

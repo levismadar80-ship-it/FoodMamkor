@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
 // MEH-1085 (MEH-1077 DISC-07): the homepage grid empty state must be
@@ -52,8 +52,7 @@ describe("HomeProducersGrid empty state (MEH-1085 DISC-07)", () => {
       />,
     );
     expect(screen.getByText("home.producers.empty_heading_category")).toBeInTheDocument();
-    expect(screen.getByText("home.producers.empty_subtext_category")).toBeInTheDocument();
-    const cta = screen.getByRole("button", { name: "home.producers.clear_category_cta" });
+    const cta = within(screen.getByTestId("empty-generic")).getByRole("button", { name: "producers.filters.category_all" });
     fireEvent.click(cta);
     expect(onClearCategory).toHaveBeenCalledTimes(1);
     // the geographic /map escape must not be the primary CTA in this branch
@@ -71,7 +70,7 @@ describe("HomeProducersGrid empty state (MEH-1085 DISC-07)", () => {
     );
     expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
     expect(screen.queryByText("home.producers.empty_heading")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "home.producers.clear_category_cta" }));
+    fireEvent.click(screen.getByRole("button", { name: "home.producers.day_empty_clear_cta" }));
     expect(onWhen).toHaveBeenCalledWith("");
   });
 

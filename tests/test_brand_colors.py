@@ -27,6 +27,17 @@ OLD, NEW = "2e6853", "127155"
 VALUES = {
     name: f"{i:06x}" for i, name in enumerate(brand_colors.TOKEN_OF, 0xA0B0C0)
 } | {"BRAND": OLD}
+OLD_BG, NEW_BG = "fbf8f2", "f0f1f2"
+# What each background copy looks like in the repo, with the old value.
+BACKGROUND_LINES = {
+    "mcp_apps": f"--green:#{OLD};--cream:#{OLD_BG};",
+    "options": f"body {{ background: #{OLD_BG}; }}",
+    "manifest": f'"background_color": "#{OLD_BG}"',
+    "offline": f"body{{margin:0;background:#{OLD_BG}}}",
+    "worker": f"color-scheme:light dark;--bg:#{OLD_BG};--card:#fffefb",
+}
+GREEN_ONLY = "frontend/app/globals.css"
+DOC = "docs/BRAND.md"
 LOGO = "frontend/public/logo.svg"
 QUOTING_TEST = "tests/test_mail.py"
 
@@ -42,7 +53,7 @@ def _set_tokens(root: Path, **changed: str) -> None:
     colors = {
         key: f"#{changed.get(name, VALUES[name])}"
         for name, key in brand_colors.TOKEN_OF.items()
-    }
+    } | {"background": f"#{changed.get('background', OLD_BG)}"}
     _put(
         root, brand_colors.TOKENS, json.dumps({"theme": {"extend": {"colors": colors}}})
     )
@@ -56,6 +67,12 @@ def repo(tmp_path: Path) -> Path:
     _put(tmp_path, brand_colors.OWNER, owner)
     for name in brand_colors.COPIES:
         _put(tmp_path, name, f"a #{OLD.upper()} b %23{OLD}\n")
+    for name in brand_colors.BACKGROUND_COPIES:
+        line = next(v for k, v in BACKGROUND_LINES.items() if k in name)
+        green = f"a #{OLD.upper()} b %23{OLD}\n" if name in brand_colors.COPIES else ""
+        _put(tmp_path, name, green + line)
+    for name in brand_colors.DOCS:
+        _put(tmp_path, name, f"cream background `#{OLD_BG.upper()}`, body #abcdef\n")
     _put(tmp_path, LOGO, f'<path fill="#{OLD}"/>')
     _put(tmp_path, QUOTING_TEST, f'assert "#{OLD}" in html\n')
     return tmp_path
@@ -87,15 +104,63 @@ def test_a_token_change_is_reported_and_one_run_rewrites_every_copy(repo: Path) 
 
     assert set(changed) == {brand_colors.OWNER, *brand_colors.COPIES, QUOTING_TEST}
     assert brand_colors.problems(repo) == []
-    assert (repo / brand_colors.COPIES[0]).read_text() == f"a #{NEW} b %23{NEW}\n"
+    assert (repo / GREEN_ONLY).read_text() == f"a #{NEW} b %23{NEW}\n"
     assert OLD in (repo / LOGO).read_text(), "the logo is changed only on Sapir's word"
 
 
 def test_a_copy_edited_by_hand_is_reported(repo: Path) -> None:
-    _put(repo, brand_colors.COPIES[0], "a #000000 b\n")
+    _put(repo, GREEN_ONLY, "a #000000 b\n")
     assert brand_colors.problems(repo) == [
-        f"{brand_colors.COPIES[0]}: does not hold the brand green #{OLD}"
+        f"{GREEN_ONLY}: does not hold the brand green #{OLD}"
     ]
+
+
+def test_a_background_change_reaches_every_copy_and_not_the_emails(repo: Path) -> None:
+    """28/12: the background changed and the status page and four documents did not."""
+    _set_tokens(repo, background=NEW_BG)
+    copies = {*brand_colors.BACKGROUND_COPIES, *brand_colors.DOCS}
+    assert len(brand_colors.problems(repo)) == len(copies)
+
+    assert set(brand_colors.write(repo)) == copies
+
+    assert brand_colors.problems(repo) == []
+    for name in copies:
+        text = (repo / name).read_text()
+        assert OLD_BG not in text.lower() and NEW_BG in text.lower(), name
+    assert "#abcdef" in (repo / DOC).read_text(), "no token's name stands before it"
+
+
+@pytest.mark.parametrize(
+    ("line", "stale"),
+    [
+        ("| `muted` | `#6B6860` | Secondary text |", True),
+        ("- muted: #6b6860", True),
+        ("`muted #6B6860` on cream", True),
+        ("| `fg-muted` | `#6B6860` |", False),
+        ("the old #6B6860 was muted", False),
+    ],
+)
+def test_a_document_with_an_old_token_value_is_reported(
+    repo: Path, line: str, stale: bool
+) -> None:
+    _set_tokens(repo, SMALL_PRINT=VALUES["SMALL_PRINT"], MUTED="6b6860")
+    owner = (repo / brand_colors.OWNER).read_text()
+    _put(repo, brand_colors.OWNER, owner.replace(VALUES["MUTED"], "6b6860"))
+    _put(repo, DOC, line)
+    found = brand_colors.problems(repo)
+    assert found == ([f"{DOC}: holds an old value of a colour token"] if stale else [])
+
+
+def test_a_new_hand_written_background_is_reported(repo: Path) -> None:
+    _put(repo, "infra/new/worker.js", f"background:#{OLD_BG}")
+    found = brand_colors.problems(repo)
+    assert len(found) == 1 and found[0].startswith("infra/new/worker.js: a new copy")
+
+
+def test_a_background_copy_that_moved_is_reported(repo: Path) -> None:
+    name = "extensions/add-to-mehamakor/options.html"
+    _put(repo, name, f"a #{OLD} b\n")
+    assert [line.split(":")[0] for line in brand_colors.problems(repo)] == [name]
 
 
 def test_two_tokens_that_trade_values_do_not_overwrite_each_other(repo: Path) -> None:

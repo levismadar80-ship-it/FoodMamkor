@@ -77,7 +77,9 @@ _JOINERS = {"\u200d", "\ufe0f", "\ufe0e"}
 # Fields that hold a link, a button payload or a code: cut, they stop working,
 # so they are flattened but never shortened. A button field sits after the
 # body fields in every class, so it never fills a body {{n}}.
-UNCUT_FIELDS = frozenset({"link", "url_path", "payload", "cant_payload", "code"})
+UNCUT_FIELDS = frozenset(
+    {"link", "url_path", "payload", "cant_payload", "code", "page", "map_query"}
+)
 
 
 def _cut_whole(text: str, limit: int) -> str:
@@ -541,6 +543,28 @@ class ProductOrderWaitingV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderReceivedV1(WhatsAppTemplate):
+    """To a buyer with no email on file: her order went out (MEH-4467).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+    business_name: str
+    link: str
+
+
+class ProductOrderCustomReceivedV1(ProductOrderReceivedV1):
+    """ProductOrderReceivedV1 for a custom request, which has no price yet.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_custom_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+
+
 class ProductOrderConfirmedV1(WhatsAppTemplate):
     """To the buyer.
 
@@ -623,8 +647,21 @@ class ProductOrderChangeV2(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderDeclinedV1(WhatsAppTemplate):
+    """To the buyer: the business declined, or did not answer in time.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_declined_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # as submitted 30/12/2026
+    business_name: str
+    link: str
+
+
 class ProductOrderClosedV1(WhatsAppTemplate):
-    """To the buyer: declined, cancelled by the business, or expired.
+    """To the buyer: cancelled, or the change went unanswered. Also what
+    follows ProductOrderDeclinedV1 when Meta refuses it.
 
     Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
     """

@@ -40,9 +40,8 @@ a PR.** Measurements and stories:
 
 ## /ultrareview gate
 
-PR שעומד ב-2+ מ: 500+ שורות · auth / payments / DB migration · refactor של
-`main.py` / `MapClient.jsx` / `ProducerDetail.jsx` / `models.py` → `/ultrareview`
-לפני merge (ידני, CLI). אסור על PR טריוויאלי.
+Not required (Sapir 25/12): a model reviews only money, sign-in, privacy and
+data, by testing.md «Rule 5a». Sapir may still run `/ultrareview` herself.
 
 ---
 
@@ -134,8 +133,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     All five before the merge:
     1. `CI gate` + `Deploy gate` green on the head. Without `merge-queue` that
        green covers only the light legs («Required status checks» below).
-    2. Screenshots, phone 390×844 WebKit + desktop 1280 Chromium (375 / 1440
-       equally accepted; this is the one home of the sizes), read by CC.
+    2. Screenshots, phone 390×844 WebKit, tablet 768 and desktop 1280 Chromium
+       (375 / 1440 equally accepted; this is the one home of the sizes), read by CC.
        `.github/workflows/pr-screenshots.yml` takes them on every ready PR from
        the PR's own build; its artifact link goes on the `Screenshots:` line.
        If it can't, one `[preview]` commit and the Vercel preview (bypass
@@ -152,9 +151,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
        - `Visual review` (`scripts/ci/visual-review.py`): a Claude that did not
          write the code reads every shot. It runs only with the
          `merge-queue` label or by hand with `pr`; until then it is pending. An
-         open finding fails it, except one it marks older than the PR. A finding
+         open finding fails it, except one it marks older than the PR, or a
+         floating button over a row another shot shows whole. A finding
          that is the design gets a `Visual review answer: <why>` body line, then
-         the label is removed and added to run it again.
+         `bash scripts/ci/reread-shots.sh <pr>`. Leave the label on: toggling it
+         runs all of `PR Checks` again.
        - Screen states: in the same run `scripts/ci/screen-states.mjs` draws the
          states no address opens (a rejected, paused or new business), from the
          PR's build and the commit it grew from; only pictures that changed are
@@ -214,8 +215,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
       line.
     - `run-e2e` is an optional early run for a risky PR; the suite is cut to the
       specs the change can reach (`scripts/ci/e2e-select-specs.mjs`). A push to a
-      PR starts no suite and no `E2E gate`. A batch, staging, the nightly and a
-      manual run always run it whole.
+      PR starts no suite and no `E2E gate`. A batch, a release PR, the nightly
+      and a manual run always run it whole. After a landing: only
+      `frontend/e2e/after-landing.txt` (search, order, login, dashboard), or the
+      whole suite while staging is not green.
     - When a batch is red, quote each shard's `N passed` / `N failed` /
       `N flaky`, or the `✘` lines, never "E2E gate: success".
     - **A gate that aggregated a SKIPPED run is not evidence**. Read
@@ -231,21 +234,18 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     first in the queue, and `Staging health` passes it and its Mergify draft
     (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
     puts it on without asking, only on a PR that fixes the red, and reports it.
-    **Deciding whether staging is red:** "the latest staging run passed" is not
-    it, since a run that SKIPPED Playwright reports `E2E gate: success`. Read
-    back through the staging runs (push, schedule and dispatch only) to the last
-    one whose `Playwright E2E` jobs actually EXECUTED, and use that conclusion.
-    A gap of skips leaves the question open, and an open question, like a run
-    whose jobs can't be read, is not a green. `scripts/ci/staging_health.py
-    decide` answers it this way, and the required `Staging health` status posts
-    it on every PR to staging.
+    **Deciding whether staging is red:** `scripts/ci/staging_health.py decide`.
+    It takes the last staging run whose `Playwright E2E` jobs EXECUTED: a run
+    that skipped them says `E2E gate: success` and proves nothing, and what can't
+    be read is not a green. The required `Staging health` posts it on every PR.
+    `pending` (the fix's run is going): PRs are tested, none merges.
 
 ---
 
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Open as a draft; write the full body
-    (every evidence line the guards read) and add every label, `run-e2e`
-    included; then mark it ready, which starts one run (only the light legs
+    (every evidence line the guards read) and add every label except
+    `merge-queue` (rule 38: last); then mark it ready, which starts one run (only the light legs
     without `merge-queue` or `run-e2e`, MEH-4782). E2E skips on a
     draft (MEH-4226), so never wait for an E2E result before marking ready; the
     rule-40 quote is a body edit after it. After that, edit the body or labels
@@ -263,10 +263,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     thread runs it. Either way the check gets its row in
     `docs/ops/recurring-checks.md` in the same PR, and a check that is not
     there does not exist. A one-shot reminder for a thread's own follow-up
-    (`send_later`) is allowed. No hook blocks it. The weekly maintenance run
-    checks `recurring-checks.md` against `.github/workflows/` only; an Apps
-    Script, a Worker or a server job is matched to its row by the rule-5a
-    reviewer alone.
+    (`send_later`) is allowed. Exception (Sapir): the 06:43 fixer of red
+    nights. No hook blocks it. The weekly maintenance run checks
+    `recurring-checks.md` against `.github/workflows/` only; the rule-5a
+    reviewer matches the others.
 
 ---
 
@@ -327,9 +327,9 @@ Mergify batch is treated as a ready `run-e2e` PR in both modes. Shard counts and
 schedules: `.github/workflows/e2e.yml`.
 
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
-`frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
-(public mode) and on every `run-e2e` PR (both modes, there on a backend of its
-own). It is a leg of `E2E gate`
+`frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) at night (public mode), on
+every `run-e2e` PR (both modes), and after a landing the lines that are in
+`after-landing.txt` too; a PR and a landing on a backend of their own. It is a leg of `E2E gate`
 and votes in `staging_health.py`; the whole-suite WebKit run stays nightly and
 non-voting. Add a spec to the list only after it was green on recent nights. The
 nightly skips when the newest nightly or manual run on the same staging commit

@@ -8,7 +8,8 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { contractRow, uuidFor } from "./helpers/contract-row";
 
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/dynamic", async () => ({ default: (await import("./helpers/real-dynamic")).realDynamic() }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 const info = vi.fn();
 vi.mock("@/lib/toast", () => ({ showToast: { info: (...a) => info(...a), success: vi.fn() } }));
@@ -19,6 +20,8 @@ vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
 import MapPane from "@/app/[locale]/map/components/MapPane";
 import MapCardList from "@/app/[locale]/map/components/MapCardList";
 import MobileSheetSelectedCard from "@/app/[locale]/map/components/MobileSheetSelectedCard";
+import VisitRouteDialog from "@/app/[locale]/map/components/VisitRouteDialog";
+import { showReal } from "./helpers/real-dynamic";
 import { VisitRouteTile, routeStopFor } from "@/app/[locale]/map/components/VisitRoute";
 import { MAX_ROUTE_STOPS, ROUTE_STORAGE_KEY, ROUTE_TTL_MS, addRouteStop, clearRoute, getRouteStops } from "@/lib/visit-route";
 import { ProducerDetailSchema } from "@/lib/schemas";
@@ -51,6 +54,8 @@ const fill = (count) => {
 const storedRoute = () => localStorage.getItem(ROUTE_STORAGE_KEY);
 const names = () => screen.getAllByTestId("map-route-stop").map((row) => within(row).getByRole("link").firstChild.textContent);
 const openDialog = () => fireEvent.click(screen.getByTestId("map-route-pill"));
+
+showReal({ VisitRouteDialog });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

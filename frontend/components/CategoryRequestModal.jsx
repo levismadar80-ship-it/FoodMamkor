@@ -1,25 +1,22 @@
 // @ts-check
 "use client";
 
+import { countLetters } from "@/lib/count-letters";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { refusalText } from "@/lib/errors";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
-import SHARED from "@/lib/server-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
-
-function countLetters(s) {
-  return (s.match(/[א-תa-zA-Z]/g) || []).length;
-}
+import SHARED from "@/lib/server-form-constants.json";
 
 export default function CategoryRequestModal({ open, onClose, producerId }) {
   const t = useTranslations("modals.category_request");
@@ -53,7 +50,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
       setExamples("");
       onClose();
     } catch (err) {
-      showToast.error(robotRefusal(err) || t("toasts.error"));
+      showToast.error(refusalText(err) || robotRefusal(err) || t("toasts.error"));
     } finally {
       setLoading(false);
     }
@@ -70,8 +67,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
           {t("title")}
         </Heading>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4">
-          <RequiredNote />
+        <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("category_request")} onChange={() => startHumanCheck("category_request")} className="space-y-4">
           <Input
             size="sm"
             id="cat-req-name"

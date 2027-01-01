@@ -12,6 +12,14 @@ from app.models.models import OutboundMessage
 from app.services import alert_reply
 from app.utils.clock import utc_now
 
+from _test_meh3263_order_route__common import (  # noqa: F401
+    PHONE_STORED,
+    Shop,
+    buyer_module,
+    flag_on,
+)
+from tests.test_meh3296_order_notifications import due_order
+
 PHONE = "972501234567"
 
 
@@ -59,7 +67,7 @@ def _sent(db, wamid, *, ago=timedelta(0), **columns):
 
 def _says(db, words="נשאר עוד?", wamid="wamid.in", **more):
     message = {"from": PHONE, "id": wamid, "type": "text", "text": {"body": words}}
-    return alert_reply.answer(db, message | more)
+    return alert_reply.point_to_business(db, message | more)
 
 
 def test_she_is_pointed_to_the_business_once(db, update, answers):
@@ -94,3 +102,33 @@ def test_a_day_later_it_is_no_longer_about_the_update(db, update, answers):
     )
     db.commit()
     assert _says(db) == "not_ours"
+
+
+def test_a_phone_the_account_keeps_with_a_zero_is_hers_too(db, update, answers):
+    db.query(OutboundMessage).update({OutboundMessage.to_phone: "0501234567"})
+    db.commit()
+    assert _says(db) == "answered"
+
+
+def test_with_an_open_order_only_a_quoted_update_is_about_the_update(
+    db, update, answers
+):
+    """Order messages leave no row here, so the update looks like the last one."""
+    due_order(db, Shop(db), "confirmed")
+    db.query(OutboundMessage).update({OutboundMessage.to_phone: PHONE_STORED})
+    db.commit()
+    assert _says(db, **{"from": PHONE_STORED}) == "not_ours"
+    quoted = {"from": PHONE_STORED, "context": {"id": "wamid.update"}}
+    assert _says(db, **quoted) == "answered"
+    assert len(answers) == 1
+
+
+def test_an_answer_that_did_not_go_out_leaves_her_to_the_usual_one(
+    db, update, monkeypatch
+):
+    monkeypatch.setattr(alert_reply, "send_text", lambda *a, **k: False)
+    db.add(InboundMessage(from_phone=PHONE, meta_message_id="wamid.in", body="?"))
+    db.commit()
+    assert _says(db) == "failed"
+    db.expire_all()
+    assert db.query(InboundMessage).one().bot_replied is False

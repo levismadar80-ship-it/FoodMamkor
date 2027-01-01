@@ -23,7 +23,8 @@ are exactly the route's fields. The check is one of CHECKS:
   ai_read      the AI reads it to suggest something; nothing it reads is
                published without passing another declared check
   admin_review an admin reads it before it is public (or it only reaches her)
-  private      only the sender, the business it is for, or the admin sees it
+  private      only the sender, the business it is for, or the admin sees it;
+               SEEN_AT below names the screen, so nothing is kept unseen
   not_content  not free text a person reads: an id, a code, a URL, a city
                from the list, an allergen code, a fixed set of values
   gap          public and unchecked — names its card; GAP_CEILING only goes down
@@ -32,6 +33,8 @@ are exactly the route's fields. The check is one of CHECKS:
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from app.content_check_readers import OWN_WORDS as OWN_WORDS, SEEN_AT as SEEN_AT
 
 CHECKS = ("ai_text", "ai_read", "admin_review", "private", "not_content", "gap")
 
@@ -70,6 +73,7 @@ PRODUCT_CHECK = f"{_APPROVED_EDIT}.check_product"
 ITEM_CHECK = f"{_APPROVED_EDIT}.check_item"
 LIST_CHECK = f"{_APPROVED_EDIT}.check_list"
 PUNCH_CHECK = "app.services.product_order_punch.save_card"
+SELLER_CHECK = "app.services.seller_details.check_seller_address"
 RECIPE_CHECK = "app.services.producer_recipe_moderation.validate_producer_recipe"
 EXPERIENCE_CHECK = "app.services.experience_moderation.validate_experience"
 REVIEW_CHECK = "app.routers.reviews._moderate_review_body"
@@ -169,9 +173,23 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/me/name-change-requests": (
         d(
-            "admin_review",
-            "requested_name reason",
-            "a new business name goes live only when the admin approves it",
+            "ai_text",
+            "requested_name",
+            "a new business name goes live at once only when the AI approves it; "
+            "any other answer, a failed check, a checked document or a name "
+            "another business has waits for the admin (Sapir 30/12/2026)",
+            "app.services.approved_edit_moderation.name_reads_as_same_business",
+        ),
+        d("private", "reason", "read by the admin only"),
+    ),
+    "POST /auth/me/delete": (
+        d("private", "reason", "MEH-4467: why she left, for the admin only, no name"),
+    ),
+    "POST /producers/me/answer": (
+        d(
+            "private",
+            "text",
+            "MEH-4467: her answer to one question, for the admin only",
         ),
     ),
     "POST /producers/me/availability-state": (
@@ -288,15 +306,17 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     # ── catalog sync (ADR-044) ──────────────────────────────────────────
     "POST /producers/me/catalog-connections/sheet": (
-        d("not_content", "url", CITY_ETC),
+        d("not_content", "url", CITY_ETC),  # its rows: the csv route below
     ),
     "POST /producers/me/catalog-connections/csv": (
         d(
-            "admin_review",
+            "ai_text",
             "<file>",
-            "rows become draft products that an admin approves before they are "
-            "public; on an approved product only price and stock change, and a "
-            "rename is skipped (services/catalog_ingest.py)",
+            "rows become draft products; on an approved page the AI reads each "
+            "name and description and only what it approved goes live, the rest "
+            "waits for an admin; on a live product only price and stock change, "
+            "and a rename is skipped (services/catalog_ingest.py)",
+            "app.services.catalog_ingest.publish_approved_drafts",
         ),
     ),
     "PUT /products/{product_id}/variants": (
@@ -318,6 +338,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "not_content",
             "options.size_prices",
             "prices keyed by the dish's own size names",
+        ),
+    ),
+    "PUT /producers/me/order-settings": (
+        d(
+            "ai_text",
+            "seller_address",
+            "the address shown in «פרטי המוכר» and in the email after a sale",
+            SELLER_CHECK,
         ),
     ),
     "PUT /producers/me/punch-card": (
@@ -390,6 +418,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/product-description/suggest": (
         d("ai_read", "description group name price_unit", SUGGEST, PRODUCT_CHECK),
     ),
+    "POST /producers/me/writing-help": (
+        d("ai_read", "question text", SUGGEST, f"{_APPROVED_EDIT}.check_or_reject"),
+    ),
     "POST /producers/me/page-fill/read": (
         d("ai_read", "text", SUGGEST, PRODUCER_CHECK),
     ),
@@ -399,9 +430,11 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /chat/owner/product-photo": (d("ai_read", "<file>", SUGGEST, PRODUCT_CHECK),),
     "PUT /producers/me/video": (
         d(
-            "admin_review",
+            "not_content",
             "url",
-            "a video link waits for the admin before it shows (MEH-4251)",
+            "a link to one video on YouTube, Instagram or Facebook only; it "
+            "shows at once and the admin gets a line to remove it (Sapir "
+            "30/12/2026)",
         ),
     ),
     "POST /chat/owner": (
@@ -472,20 +505,22 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /experiences": (
         d(
             "ai_text",
-            "title description address requirements recurring_schedule",
+            "title description address requirements included recurring_schedule",
             "a workshop's public text",
             EXPERIENCE_CHECK,
         ),
         d("not_content", "category city image_url registration_url", CITY_ETC),
+        d("not_content", "allergens", PRODUCT_FIXED),
     ),
     "PUT /experiences/{experience_id}": (
         d(
             "ai_text",
-            "title description address requirements recurring_schedule",
+            "title description address requirements included recurring_schedule",
             "a workshop's public text",
             EXPERIENCE_CHECK,
         ),
         d("not_content", "category city image_url registration_url", CITY_ETC),
+        d("not_content", "allergens", PRODUCT_FIXED),
     ),
     "POST /producers/me/recipes": (
         d(
@@ -544,6 +579,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
+    "POST /group-buys/{group_buy_id}/commit": (
+        d("private", "note", "a member's note, read by the business at pickup"),
+    ),
     "PATCH /group-buys/{group_buy_id}/settings": (
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
@@ -576,8 +614,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /rescue/orders/{order_id}/review": (
         d(
             "private",
-            "comment contents_tags",
-            "pilot metrics only: no page prints a bag review (rescue_writes.py)",
+            "comment contents_tags contents_text",
+            "the business sees the ticks as sums and what was written of the "
+            "contents, without a name; the words "
+            "are public through the review writer, which checks them",
         ),
         d("gap", "photo_url", IMAGES_GAP),
     ),
@@ -630,6 +670,12 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producer-access-request": (
         d("admin_review", "name", "an access request reaches only the admin"),
     ),
+    "POST /producers/{producer_id}/ownership-request": (
+        d("admin_review", "name", "an access request reaches only the admin"),
+    ),
+    "POST /producers/{producer_id}/ownership-request/code": (
+        d("not_content", "name", PERSON_NAME),
+    ),
     "POST /auth/logout-all-devices": (
         d(
             "not_content",
@@ -639,10 +685,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "PATCH /users/me": (d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),),
     "POST /events/{event_id}/registrations": (
-        d("private", "name", "a sign-up, seen only by the organiser"),
+        d("private", "name note", "a sign-up, seen only by the organiser"),
     ),
     "POST /experiences/{experience_id}/registrations": (
-        d("private", "name", "a sign-up, seen only by the organiser"),
+        d("private", "name note", "a sign-up, seen only by the organiser"),
     ),
     # ── orders ──────────────────────────────────────────────────────────
     "POST /product-orders": (
@@ -773,6 +819,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "private",
             "search_term",
             "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /search/miss": (
+        d(
+            "private",
+            "q",
+            "MEH-4467: words of a search that found nothing, for the admin only; none with a digit, @ or /",
         ),
     ),
     "POST /producers/search-impressions": (

@@ -34,7 +34,7 @@ export default function GuideDashboardLink({ place, label, testId }) {
   // screenshot is decorative (alt=""): the label already names the place, and
   // an alt would make a screen reader say it twice.
   return (
-    <div className="my-6 max-w-[360px]" data-testid={testId}>
+    <div className={`my-6${showShot ? " max-w-[360px]" : ""}`} data-testid={testId}>
       <Link href={place.href} className="group block focus-visible:outline-none focus-visible:ring-2 rounded-lg">
         {showShot && (
           <Image
@@ -46,7 +46,7 @@ export default function GuideDashboardLink({ place, label, testId }) {
             className="w-full h-auto rounded-lg border border-border bg-surface-card"
           />
         )}
-        <span className={`${showShot ? "mt-2" : "min-h-touch md:min-h-8"} inline-flex items-center gap-1.5 text-base font-semibold text-primary group-hover:text-primary-dark underline decoration-primary/35 underline-offset-4`}>
+        <span className={`${showShot ? "mt-2" : "min-h-touch md:min-h-8"} inline-flex items-center gap-1.5 text-base font-semibold text-primary group-hover:text-primary-dark`}>
           {label}
           {/* Points forward: left in Hebrew, flipped for English (OwnerRow.jsx:34). */}
           <CaretLeft size={16} weight="bold" aria-hidden="true" className="shrink-0 ltr:rotate-180" />

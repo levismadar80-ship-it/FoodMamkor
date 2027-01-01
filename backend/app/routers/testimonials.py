@@ -21,6 +21,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
 from sqlalchemy.orm import Session
 
+from app.body_limit import FORM_LIMITS
 from app.api_errors import api_error_detail
 from app.auth import require_admin, require_producer
 from app.cloudinary_utils import destroy_image
@@ -41,7 +42,9 @@ from app.utils.db_worker import run_db_worker_anyio
 from app.services import testimonials as svc
 from app.services.producer_queries import get_producer_or_404
 
-router = APIRouter(prefix="/producers/me", tags=["producer-management"])
+router = APIRouter(
+    prefix="/producers/me", tags=["producer-management"], form_limits=FORM_LIMITS
+)
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
 
 

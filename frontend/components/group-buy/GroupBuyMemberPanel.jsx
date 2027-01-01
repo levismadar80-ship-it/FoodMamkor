@@ -13,6 +13,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyMyNote from "@/components/group-buy/GroupBuyMyNote";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { bloomOnShow } from "@/lib/bloom-on-show";
@@ -103,11 +104,12 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {gb.refund_note && <RefundNote name={gb.producer_name} className="mt-1" testId="group-buy-refund-note" />}
         </p>
       ) : (
-      <div
+      <InlineMessage
+        as="div" tone="success" variant="box"
         // The join button is gone with its form: the confirmation takes the focus, so it is read out.
         ref={justJoined ? joinedJustNow : undefined}
         tabIndex={-1}
-        className="rounded-md bg-green-50 border border-primary/20 px-4 py-3 text-primary text-sm font-medium text-center focus:outline-none"
+        className="rounded-md px-4 py-3 font-medium text-center focus:outline-none"
       >
         {t("committed_confirm")}
         {committedCount(gb.unit, current, t)}
@@ -116,7 +118,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
             {t("cancel_until_short", { date: cancelUntil })}
           </span>
         )}
-      </div>
+      </InlineMessage>
       )}
       {next && (
         <p className="text-sm text-text text-center" data-testid="group-buy-member-next">{next}</p>
@@ -127,6 +129,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {t("pickup_code_line", { code: gb.user_commit.pickup_code })}
         </p>
       )}
+      {stillOn && gb.user_commit?.note && <GroupBuyMyNote note={gb.user_commit.note} />}
       {/* MEH-3734: the page's approved pay line, repeated where she now looks.
           MEH-3895: once the group is funded and the business asked to be paid
           ahead, «לא משלמים עכשיו» is no longer true — the pay button takes its

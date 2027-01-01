@@ -34,7 +34,7 @@ from tests.conftest import auth_header, make_producer, make_user
 
 
 def _producer_user(db):
-    producer = make_producer(db, name="חוות עלות משלוח")
+    producer = make_producer(db, name="חוות דמי משלוח")
     user = make_user(db, role="producer")
     user.producer_id = producer.id
     db.commit()
@@ -65,7 +65,7 @@ def test_positive_fees_accepted_up_to_the_cap(fee):
 def test_negative_fee_rejected_with_hebrew_copy(bad):
     with pytest.raises(ValidationError) as exc:
         DeliveryAreaCreate(city="חיפה", delivery_fee=bad)
-    assert "עלות משלוח לא יכולה להיות שלילית" in str(exc.value)
+    assert "דמי משלוח לא יכולים להיות שליליים" in str(exc.value)
 
 
 def test_fee_above_cap_rejected():
@@ -74,7 +74,7 @@ def test_fee_above_cap_rejected():
     # NumericValueOutOfRange — a 500 instead of a clean 422.
     with pytest.raises(ValidationError) as exc:
         DeliveryAreaCreate(city="חיפה", delivery_fee=MAX_DELIVERY_MONEY + 1)
-    assert "עלות משלוח גבוהה מדי" in str(exc.value)
+    assert "דמי משלוח גבוהים מדי" in str(exc.value)
 
 
 # --- 2. router (PUT /producers/me structured rows) --------------------------

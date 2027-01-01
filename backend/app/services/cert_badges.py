@@ -53,6 +53,18 @@ def _shown_codes(codes: Iterable[str]) -> list[str]:
     return shown
 
 
+def shown_certificates(db: Session, producer_id: Any) -> list[str]:
+    """The certificate badges a business's own approved, unexpired documents
+    earn it, by the rule of attach_cert_badges, whatever the business's status."""
+    rows = db.query(KashrutBadgeRequest.badge_code).filter(
+        KashrutBadgeRequest.producer_id == producer_id,
+        KashrutBadgeRequest.status == "approved",
+        KashrutBadgeRequest.badge_code.in_(sorted(CERT_BADGE_CODES)),
+        KashrutBadgeRequest.expires_on >= israel_today(),
+    )
+    return _shown_codes(str(code) for (code,) in rows)
+
+
 def attach_cert_badges(producers: list[Any], db: Session) -> list[Any]:
     """Set `cert_badges` (badge codes) and `kashrut_supervision` («מי משגיח»)
     on each producer. One query per page.

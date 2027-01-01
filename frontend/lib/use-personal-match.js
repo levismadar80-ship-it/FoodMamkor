@@ -42,6 +42,7 @@ function readStoredAnswers() {
     // eslint-disable-next-line no-restricted-syntax -- read after hydration (server snapshot is null): it only re-orders a list the server already sent, and the chip it marks is always there (MEH-4360)
     return globalThis.localStorage.getItem(STORAGE_KEY);
   } catch {
+    // cannot read: no answers, the list keeps its order
     return null;
   }
 }
@@ -51,6 +52,7 @@ function parse(raw) {
   try {
     return raw ? cleanProfile(JSON.parse(raw)) : null;
   } catch {
+    // garbled answers: no profile, the list keeps its order
     return null;
   }
 }

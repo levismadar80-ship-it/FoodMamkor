@@ -190,7 +190,7 @@ def _settings_body(**over) -> dict:
         "min_order_agorot": None,
         "slot_minutes": 60,
         "lead_time_hours": 24,
-        "business_id_number": "512345678",
+        "business_id_number": "512345679",
     }
     body.update(over)
     return body
@@ -444,7 +444,7 @@ def test_a_day_business_without_windows_is_open_on_a_weekday(db, monkeypatch):
         ProducerOrderSettings(
             producer_id=producer.id,
             enabled=True,
-            business_id_number="512345678",
+            business_id_number="512345679",
             lead_time_hours=0,
             time_mode="day",
         )

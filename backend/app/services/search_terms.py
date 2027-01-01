@@ -26,7 +26,9 @@ History:  MEH-4613 (creation, 11/12/2026).
 
 from __future__ import annotations
 
+import logging
 import re
+import unicodedata
 from collections.abc import Iterable
 from datetime import date, timedelta
 from typing import Any, Literal
@@ -36,8 +38,12 @@ from sqlalchemy import delete, func, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.database import rollback_or_log
 from app.models import ProducerSearchTermMonthly
+from app.services.count_start import counted_day  # MEH-4467
 from app.utils.clock import israel_today
+
+logger = logging.getLogger(__name__)
 
 TERM_MAX = 60
 # A term searched fewer times than this in the month is shown as «פחות מ-5»,
@@ -47,17 +53,21 @@ TOP_TERMS = 10
 # MEH-4900: the beacon is open, so a business keeps at most this many different
 # terms a month. A new one takes the place of the one searched least.
 MAX_TERMS_PER_MONTH = 300
-_UNSAFE = re.compile(r"[0-9@/\\]")
+_UNSAFE = re.compile(r"[\d@/\\]")
 _SPACES = re.compile(r"\s+")
 
 
 def normalize_term(raw: Any) -> str | None:
     """The stored form of a search as typed, or None when it is not stored:
-    empty, one character, or holding a digit, «@», «/» or «\\»."""
+    empty, one character, or holding a digit, «@», «/» or «\\» anywhere in what
+    was typed, also past the part that is kept."""
     if not isinstance(raw, str):
         return None
+    # NFKC: full-width and superscript digits, «＠» and «／» read as plain ones.
+    if _UNSAFE.search(unicodedata.normalize("NFKC", raw)):
+        return None
     term = _SPACES.sub(" ", raw).strip().lower()[:TERM_MAX].strip()
-    if len(term) < 2 or _UNSAFE.search(term):
+    if len(term) < 2:
         return None
     return term
 
@@ -120,8 +130,9 @@ def record_shown(db: Session, producer_ids: Iterable[UUID], raw_term: Any) -> No
             )
         )
         db.commit()
-    except Exception:  # noqa: BLE001 — telemetry is fail-open by design
-        db.rollback()
+    except Exception as exc:  # noqa: BLE001 — telemetry is fail-open by design
+        logger.warning("[SEARCH-TERMS] shown not counted: %s", type(exc).__name__)
+        rollback_or_log(db, "search terms")
 
 
 def add_step(
@@ -151,6 +162,8 @@ def _month_terms(db: Session, producer_id: UUID, month: date) -> list[dict[str, 
         .filter(
             ProducerSearchTermMonthly.producer_id == producer_id,
             ProducerSearchTermMonthly.month == month,
+            # A month that began before the clean start mixes both.
+            counted_day(ProducerSearchTermMonthly.month),
         )
         .order_by(
             ProducerSearchTermMonthly.shown.desc(), ProducerSearchTermMonthly.term

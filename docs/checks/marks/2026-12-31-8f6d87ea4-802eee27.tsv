@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	טפסים של ניהול: שמירה אמיתית	walk	2	passed	2026-12-31	8f6d87ea4	https://github.com/levismadar80-ship-it/FoodMamkor/actions/runs/52879409562		קוד staging, ריצה לילית ב-CI: כל הטפסים

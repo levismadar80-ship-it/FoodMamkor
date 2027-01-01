@@ -61,6 +61,11 @@ Staging needs the TLS cap and the bypass cookie of `.claude/rules/testing.md`
 accounts of the same section. Put the harness in a scratch directory, never in
 a test glob (workflow rule 42).
 
+A picture with an open line does not go to Sapir: fix what it names, sample data
+included, or say beside the picture why it stays. On 29/12/2026 `axe link-name`
+named a business link with no name, the picture went out anyway, and Sapir saw an
+icon with nothing beside it.
+
 What it measures, and how to read it:
 
 | Line | Meaning | How to judge it |
@@ -78,9 +83,14 @@ What it measures, and how to read it:
 | `Nothing to do in the first screen` | no control at all in the first screen | A finding on a page a visitor browses; read the screen. |
 | `Numbers side by side not on one line` | two big numbers in one strip sit at different heights, mostly because one label is longer (the home strip of 23/12) | A finding: put the number before its label, or give the cells shared rows (`grid-rows-subgrid`). Labels that start at different heights over aligned numbers are not measured: look for them. |
 | `Small button alone on a row, card after card` | on a phone, a small button takes a row of its own in two cards or more (the «הוספה» button of the search results, 24/12) | Look at the row above it. If there is room beside a price, a title or another button, it is a finding: move the button there. A row of its own is right for a reply link under a review, or where a mistaken tap would do harm. A card shown once, cards whose classes differ by state, a button beside a photo as tall as the card, a dialog and a desktop width are not measured: look for them. |
+| `Main button alone, not full width on a phone` / `Button alone, not on the side of its text` | a button alone under a text: the filled one is narrower than its column on a phone, or it stands in the middle under text at the side (/events, 30/12) | A finding: `w-full sm:w-auto`, or start with start and centre with centre (DESIGN.md «A button alone»). Known: «להכיר את…» of «היכרות» on the home page is centred from 768px up at Sapir's request. |
 | `Buttons one under the other, not one size` / `Two filled buttons in one card` | in one card, a button right under another differs from it in width or height, or two buttons with different words are both filled (the finished order page, 25/12: the two came from two components, which the code guard can't see) | A finding: one width and one height, and one filled button at most (docs/DESIGN.md, buttons in a row). Say so when the pair is two separate things on purpose. |
 | `One name in a row of tabs or links looks different` | in a nav or a tab row, one name has its own text size, weight, colour, height or space beside the words («צפייה בחנות» in the dashboard tabs, 26/12) | A finding unless it is meant to stand out: give it the class its neighbours use. The current tab, a boxed button, an icon alone, equal slots and rows outside a nav or a tablist are not measured: look for them. |
 | `Heading pressed under the block above it` | a heading is nearer to the coloured or bordered block before it than to its own content («עכשיו בעונה» 5px under the green band, 27/12) | A finding: give the block above its own space under it. A heading close to plain text above it is not measured: look for it. |
+| `Empty strip between two bands of one colour` | nothing but the page's colour between two full-width blocks of the same colour (home page, 48px between the green bands, 29/12) | A finding: put a section between them, or let them touch. Look also when a section between two blocks can hide itself. |
+| `Same business in two rows` / `Same line on every card` | one business in two rows of cards, or one line on all the small cards of a row (the empty cart, 29/12) | A finding: leave the business out of one row, and say the line once, in the heading. The page's own list of businesses and the town are not counted. A category on every full card under a heading that names it is not measured: look for it. |
+| `Loose between two cards` | words or a control on the page's ground, with a card above and a card below and no heading of their own («פרטי המוכר» on the order page, 29/12) | A finding: put it in the card of its subject, or give it a heading. A row of links to the parts of the page is fine. A part in the wrong card, or above the first or below the last, is not measured: look for it. |
+| `Two message boxes one under the other` | two tinted notices touch, each shown by its own condition (the joining form, 30/12) | A finding: one `ui/Notice` with two `NoticeLine`s. Two boxes in different parents are not measured: look for them. |
 | `axe <rule>` | critical or serious accessibility problem | A finding. `color-contrast` on BottomNav inactive labels, the dairy map card and the image-missing placeholder is known and deferred (MEH-919, MEH-815): name it, don't re-report it. |
 
 ## 2. Walk the checklist on the PNG

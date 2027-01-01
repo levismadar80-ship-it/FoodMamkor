@@ -32,7 +32,7 @@ const menu = (over = {}) => ({
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   products: [product(OIL, "שמן זית", true), product(CHEESE, "גבינה רכה", false)],
   slots: [{ start: PICKUP, end: "2026-12-20T09:00:00Z", fulfilment: "pickup", alcohol_ok: true }, day(MON), day(SUN)],
   shipping: { fee_agorot: 3500, free_above_agorot: 20000, transit_days: 3 },

@@ -20,8 +20,9 @@ const ORIGIN = "http://127.0.0.1:3000";
 const askAboutPhotos = (fn) => {
   const photo = (complete, left, top, width = 100) => ({ complete, getBoundingClientRect: () => ({ left, top, width, right: left + width, bottom: top + 100 }) });
   const cases = { loaded: photo(true, 0, 0), belowTheFold: photo(false, 0, 6000), hidden: photo(false, 0, 0, 0), offRight: photo(false, 900, 0), offLeft: photo(false, -200, 0) };
-  globalThis.window = { innerWidth: 390, innerHeight: 844 };
-  return Object.entries(cases).filter(([, img]) => { globalThis.document = { images: [img] }; return !fn(); }).map(([k]) => k).join() || "nothing";
+  // An emulated phone's innerWidth grows with a page that is too wide; the device's own width does not.
+  globalThis.window = { innerWidth: 1000, innerHeight: 844 };
+  return Object.entries(cases).filter(([, img]) => { globalThis.document = { images: [img], documentElement: { clientWidth: 390 } }; return !fn(); }).map(([k]) => k).join() || "nothing";
 };
 const browser = (name) => ({
   name: () => name,
@@ -41,12 +42,13 @@ const browser = (name) => ({
             async click() { clicked += ":" + selector; log("click " + selector); },
             async fill(value) { log("fill " + selector + "=" + value); },
             async waitFor() {},
+            async focus() { log("focus " + selector); },
             async evaluate() { log("show " + selector); },
             async boundingBox() { return { x: 10, y: 20, width: 20, height: 40 }; },
           });
           return {
             context: () => context,
-            async addInitScript(fn, arg) { log(arg ? "built " + JSON.stringify(arg) : "frame will crash"); },
+            async addInitScript(fn, arg) { log(arg ? "built " + JSON.stringify(arg) : String(fn).includes("visualViewport") ? "keyboard ready" : "frame will crash"); },
             async close() { log("tab closed"); },
             async route(matches, h) {
               routes.push([matches, h]);
@@ -56,12 +58,13 @@ const browser = (name) => ({
                   await h({
                     request: () => ({ method: () => "GET" }),
                     fetch: async () => ({ status: () => status, headers: () => ({ "x-own": "1" }) }),
+                    fallback: () => log("server " + status + " passed on"),
                     fulfill: async ({ response, body, headers }) => log("server " + status + " -> " + (response ? "its own answer" : body) + (headers ? " " + JSON.stringify(headers) : "")),
                   });
                 }
               }
               // The two reads by POST (an order's page, a cart's price), a write beside them, and an ordinary path, each asked by POST.
-              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/product-orders/quote", "/api/new"] : []) {
+              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/product-orders/quote", "/api/producers/me/product-orders/manual/quote", "/api/producer-claim/preview", "/api/producer-claim", "/api/new"] : []) {
                 if (typeof matches !== "function" || !matches(new URL(ORIGIN + path))) continue;
                 await h({
                   request: () => ({ method: () => "POST" }),
@@ -104,14 +107,14 @@ const browser = (name) => ({
               text = "loading";
               const answer = async () => { text = "loaded"; };
               const held = routes.find(([m]) => typeof m === "function" && m(new URL("/api/list", url)));
-              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer, abort: () => { text = "did not load"; } });
+              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer, abort: () => { text = "did not load"; }, fulfill: ({ status, body }) => { text = "refused " + status + " " + body; } });
               else await answer();
               return { status: () => 200 };
             },
             async waitForLoadState() {},
             async waitForFunction(fn) { if (String(fn).includes("__frameCrashed") && env.STUB_NO_CRASH) throw new Error("timeout"); if (String(fn).includes("__builtUnread") && env.STUB_UNREAD) throw new Error("timeout"); if (String(fn).includes("document.images")) log("photos" + (env.STUB_PHOTOS ? " " + askAboutPhotos(fn) : "")); },
             async waitForTimeout() {},
-            async evaluate(fn) { if (String(fn).includes("localStorage.clear")) log("storage cleared"); },
+            async evaluate(fn) { if (String(fn).includes("localStorage.clear")) log("storage cleared"); if (String(fn).includes("visualViewport")) log("keyboard opens"); },
             locator: (selector) => ({ first: () => steps(selector) }),
             mouse: {
               async move(x, y) { log("move " + x + "," + y); },
@@ -257,13 +260,33 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   ]);
 });
 
-test("the two reads that ask by POST (an order's page, a cart's price) are pretended; a write and any other POST are not", (t) => {
+test("the reads that ask by POST (an order's page, the price of a cart and of an order the owner adds, a joining link) are pretended; a write and any other POST are not", (t) => {
   const posts = (step) => runState(t, `/map ${step} with {"status":"confirmed"} click #go`, { STUB_POST: "1" }).steps.filter((s) => s.startsWith("post"));
   assert.deepEqual(posts("pretend /api/product-orders/status"), ['post /api/product-orders/status -> {"status":"confirmed"}']);
   assert.deepEqual(posts("pretend /api/product-orders/quote"), ['post /api/product-orders/quote -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/producers/me/product-orders/manual/quote"), ['post /api/producers/me/product-orders/manual/quote -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/producer-claim/preview"), ['post /api/producer-claim/preview -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/producer-claim"), ["post /api/producer-claim not answered"]);
   assert.deepEqual(posts("pretend /api/product-orders/status/cancel"), ["post /api/product-orders/status/cancel not answered"]);
   assert.deepEqual(posts("pretend /api/new"), ["post /api/new not answered"]);
   assert.deepEqual(posts("answer /api/product-orders/status"), ["post /api/product-orders/status not answered"]);
+});
+
+test("a pretended send is answered in the browser, only on its own path, and every other write is stopped", (t) => {
+  const run = (line, extra = { STUB_POST: "1" }) => runState(t, `/map ${line} click #go`, extra);
+  const { shots, steps } = run('pretend POST /api/new with `{"id":"1"}`');
+  assert.deepEqual([shots[0].state, shots[0].error, shots[0].sent], ['pretend POST /api/new with {"id":"1"} click #go', null, true]);
+  assert.deepEqual(steps.filter((s) => s.startsWith("post")), ['post /api/new -> {"id":"1"}']);
+  assert.deepEqual(steps.filter((s) => s.startsWith("net POST 127.0.0.1")), ["net POST 127.0.0.1:3000 stopped", "net POST 127.0.0.1:3000 goes out"]); // the second is the price of a cart, a read
+  // A read of the same path keeps the server's own answer.
+  assert.deepEqual(run('pretend POST /api/new with {"id":"1"}', { STUB_ANSWER: "1" }).steps.filter((s) => s.startsWith("server")), ["server 404 passed on", "server 200 passed on"]);
+});
+
+test("a pretended send that never happened, a sign-in path and a broken answer fail the state", (t) => {
+  const error = (line) => runState(t, `/map ${line} click #go`).shots[0].error;
+  assert.match(error('pretend POST /api/new with {"id":"1"}'), /never sent anything to \/api\/new/);
+  for (const bad of ['/api/auth/login with {"a":1}', "/api/new with {bad}", "/api/new"]) assert.match(error(`pretend POST ${bad}`), /cannot read this part/);
+  assert.equal(runState(t, "/map click #go").shots[0].sent, false);
 });
 
 test("a pretended answer may stand in a code span", (t) => {
@@ -306,6 +329,11 @@ test("a `fail` path gets no answer, ends with its shot, and one nobody asked for
   assert.deepEqual([failed.state, failed.error, failed.failed], ["fail /api/list show .retry", null, true]);
   assert.match(failed.shot, /:did not load$/);
   assert.match(after.shot, /:loaded$/);
+  const [refused, next] = run('/map fail /api/list with 422 `{"detail":[{"type":"bad"}]}` click #go');
+  assert.deepEqual([refused.state, refused.error, refused.failed], ['fail /api/list with 422 {"detail":[{"type":"bad"}]} click #go', null, true]);
+  assert.match(refused.shot, /refused 422 \{"detail":\[\{"type":"bad"\}\]\}$/);
+  assert.match(next.shot, /:loaded$/);
+  for (const bad of ["/api/list with 200 {}", "/api/list with 422 {bad}", "/api/auth/me with 401 {}"]) assert.match(run(`/map fail ${bad} show .retry`)[0].error, /cannot read this part/);
   assert.match(run("/map fail /api/other show .retry")[0].error, /never asked for \/api\/other/);
   assert.match(run("/map fail /api/auth/me show .retry")[0].error, /cannot read this part/);
 });
@@ -323,6 +351,18 @@ test("`crash frame` is armed before the page opens, and an unbroken page is neve
   assert.match(runState(t, "/map crash frame", { STUB_NO_CRASH: "1" }).shots[0].error, /the frame did not fail/);
   const next = capture(t, "Screenshot pages: /map\nScreenshot state: /map crash frame\nScreenshot state: /map click #go").lines;
   assert.deepEqual(next, ["frame will crash", "photos", "shot one screen", "storage cleared", "tab closed", "click #go", "photos", "shot one screen", "photos", "shot whole page"]);
+});
+
+test("`keyboard on` is ready before the page opens, goes to its field, and is a phone's only", (t) => {
+  const line = '/map at 390 click #go keyboard on [data-testid="city"] show .hint';
+  const { shots, steps } = runState(t, line);
+  assert.deepEqual(shots.map((s) => [s.browser, s.state, s.error]), [["webkit", line.replace("/map ", ""), null]]);
+  assert.deepEqual(steps, ["keyboard ready", "click #go", 'focus [data-testid="city"]', "keyboard opens", "show .hint", "photos", "shot one screen"]);
+  for (const wide of ["", "at 1280 "]) {
+    for (const s of runState(t, `/map ${wide}keyboard on #city`).shots) assert.match(s.error, /needs a phone's width/);
+  }
+  const next = capture(t, "Screenshot pages: /map\nScreenshot state: /map at 390 keyboard on #city\nScreenshot state: /map click #go").lines;
+  assert.ok(next.indexOf("tab closed") > 0 && next.indexOf("tab closed") < next.indexOf("click #go"), "the next picture gets a tab with no keyboard");
 });
 
 test("an answer step with broken JSON is reported", (t) => {

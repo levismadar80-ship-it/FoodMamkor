@@ -28,7 +28,7 @@ from app.models import User
 from app.rate_limit import limiter
 from app.routers.billing import (
     _MONTH,  # noqa: PLC2701 — one shape for the month in every billing route
-    _month,  # noqa: PLC2701
+    _month,
 )
 from app.schemas.billing import (
     AdminBillingAnswerIn,
@@ -59,6 +59,10 @@ _REFUSALS = {
         api_error_detail(
             "billing_report_already_sent",
             "כבר דיווחתם על ההזמנה הזאת.",
+        ),
+        api_error_detail(
+            "billing_report_refund_amount",
+            "ההחזר לא יכול להיות גבוה מהסכום של ההזמנה.",
         ),
         api_error_detail(
             "billing_report_not_found",
@@ -159,12 +163,18 @@ def report_billed_booking(
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Report a booking that did not take place. Once per booking."""
+    """Report a booking that did not take place, or money given back for it.
+    Once per booking."""
     producer = get_producer_or_404(db, user.producer_id)
     statement = _own_statement(db, producer, statement_id, lock=True)
     try:
         billing_report.report_booking(
-            db, producer, statement, body.event_id, body.reason
+            db,
+            producer,
+            statement,
+            body.event_id,
+            body.reason,
+            refunded=body.refunded_agorot,
         )
     except ReportRefused as exc:
         raise _report_refusal(exc) from None

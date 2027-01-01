@@ -23,7 +23,7 @@ import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import { useTranslations } from "next-intl";
 import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { KashrutGrantSchema } from "@/lib/api-responses";
+import { KashrutGrantSchema } from "@/lib/api-responses-admin";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
@@ -248,7 +248,7 @@ function CertUpload({ form, t, tOwner }) {
       <div className="flex items-center gap-3">
         {form.certUrl && (
           /* raw img: an admin-only preview of the photo she just uploaded. */
-          /* eslint-disable-next-line @next/next/no-img-element */
+          /* eslint-disable-next-line @next/next/no-img-element -- the uploaded certificate as the admin will approve it, a 64 px check */
           <img src={form.certUrl} alt={t("cert_label")} className="w-16 h-16 rounded-sm object-cover border border-border" />
         )}
         <label className="inline-flex items-center gap-2 text-sm font-medium text-primary cursor-pointer">

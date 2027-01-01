@@ -10,11 +10,13 @@ from conftest import make_producer
 
 from app.models import AlertLog, FavoriteAlert
 from app.models.alert_waiting import MarketingWhatsappDay, WaitingAlert
+from app.models.events import Event, GroupBuy
 from app.models.producer_posts import ProducerPost
 from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.services import marketing_whatsapp
 from app.services.alert_waiting import send_waiting
+from app.services.retention_purge import run_purge
 from app.utils.clock import israel_today, utc_now
 
 from tests.test_meh4467_updates_reach import PUSH, _follower
@@ -226,3 +228,48 @@ def test_a_day_is_taken_once_and_forgotten_with_the_account(db):
     assert marketing_whatsapp.is_taken(db, "0501234567") is False
     marketing_whatsapp.purge_old(db, israel_today() + timedelta(days=2))
     assert db.query(MarketingWhatsappDay).count() == 0
+
+
+@pytest.mark.parametrize("over", ["passed", "cancelled", None])
+@pytest.mark.parametrize("kind", ["events", "group-buys"])
+def test_an_event_or_group_buy_that_ended_is_not_announced(db, shops, sent, kind, over):
+    _customer(db, shops)
+    _fire(db, shops[0])
+    if kind == "events":
+        item = Event(
+            producer_id=shops[1].id,
+            title="סדנה",
+            event_date=israel_today() + timedelta(days=-1 if over == "passed" else 1),
+            category="workshop",
+            is_active=over != "cancelled",
+        )
+    else:
+        item = GroupBuy(
+            producer_id=shops[1].id,
+            title="קמח",
+            product_name="קמח",
+            price_per_unit_regular=10,
+            price_per_unit_group=8,
+            min_participants=2,
+            deadline=utc_now() + timedelta(days=-1 if over == "passed" else 1),
+            status="cancelled" if over == "cancelled" else "open",
+        )
+    db.add(item)
+    db.commit()
+    content = AlertContent(title="חדש", body="חדש", url=f"/{kind}/{item.id}")
+    alert_type = "new_event" if kind == "events" else "new_group_buy"
+    fire_alerts(db, shops[1].id, alert_type, content)
+    assert _waiting(db) == 1
+    _next_morning(db)
+    assert send_waiting(db) == (0 if over else 1)
+    assert _waiting(db) == 0
+
+
+def test_what_waited_too_long_goes_at_night_too(db, shops, sent):
+    _customer(db, shops)
+    _fire(db, shops[0])
+    _fire(db, shops[1])
+    db.query(WaitingAlert).update({"created_at": utc_now() - timedelta(days=5)})
+    db.commit()
+    run_purge(db)
+    assert _waiting(db) == 0

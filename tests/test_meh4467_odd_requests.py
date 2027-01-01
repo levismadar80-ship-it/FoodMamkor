@@ -137,7 +137,8 @@ def test_a_number_json_cannot_write_is_refused_and_not_a_server_error(
 
 def test_a_search_near_nowhere_is_not_a_server_error(client, db):
     response = client.get("/producers", params={"lat": "NaN", "lng": "NaN"})
-    assert response.status_code in (200, 422), response.text
+    assert response.status_code == 200, response.text
+    assert response.json() == []
 
 
 def test_a_name_cannot_turn_the_text_after_it_around():

@@ -1,6 +1,6 @@
 // MEH-3248 (B3 + B7 + D15) — the account-deletion card's states.
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const userRef = { current: null };
 const mockDelete = vi.fn();
@@ -143,6 +143,57 @@ describe("a Google-only account signs in again instead (D15)", () => {
   });
 });
 
+// MEH-4467: a failed Apple sign-in was swallowed together with a closed window.
+describe("an Apple account signs in again", () => {
+  const press = async () => {
+    fireEvent.click(screen.getByTestId("delete-reauth-apple"));
+    await act(async () => { await Promise.resolve(); });
+  };
+  const pressApple = async (signIn) => {
+    if (signIn) vi.stubGlobal("AppleID", { auth: { signIn } });
+    userRef.current = { ...base, is_oauth: true, oauth_provider: "apple" };
+    render(<AccountDeleteCard />);
+    openCard();
+    typeEmail();
+    await press();
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["user_cancelled_authorize", "popup_closed_by_user"])("she left the window (%s): nothing is said", async (error) => {
+    await pressApple(() => Promise.reject({ error }));
+    expect(screen.queryByText("auth.oauth.apple_error")).toBeNull();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("a real failure is said, and nothing is deleted", async () => {
+    await pressApple(() => Promise.reject({ error: "invalid_request" }));
+    expect(screen.getByText("auth.oauth.apple_error")).toBeTruthy();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("Apple's script never arrived: said too", async () => {
+    await pressApple(null);
+    expect(screen.getByText("auth.oauth.apple_error")).toBeTruthy();
+  });
+
+  it("a new press starts clean, and the window it replaced says nothing", async () => {
+    const answers = [];
+    await pressApple(() => new Promise((_, reject) => answers.push(reject)));
+    await press();
+    await act(async () => answers[0]({ error: "replaced" }));
+    expect(screen.queryByText("auth.oauth.apple_error")).toBeNull();
+    await act(async () => answers[1]({ error: "invalid_request" }));
+    expect(screen.getByText("auth.oauth.apple_error")).toBeTruthy();
+    await press();
+    expect(screen.queryByText("auth.oauth.apple_error")).toBeNull();
+  });
+
+  it("the Apple credential is what gets sent", async () => {
+    await pressApple(() => Promise.resolve({ authorization: { id_token: "apple-token" } }));
+    expect(mockDelete).toHaveBeenCalledWith({ id_token: "apple-token" });
+  });
+});
+
 describe("a business owner is told what goes with the account", () => {
   it("names her business, offers «בהפסקה», and links to the switch", async () => {
     userRef.current = { ...base, producer_id: "p1" };
@@ -173,5 +224,28 @@ describe("a business owner is told what goes with the account", () => {
     openCard();
     expect(apiGet).not.toHaveBeenCalled();
     expect(screen.queryByTestId("delete-owner-warning")).toBeNull();
+  });
+});
+
+describe("MEH-4467 — «למה אתם עוזבים?»", () => {
+  const leave = async (typed) => {
+    userRef.current = base;
+    mockDelete.mockResolvedValue(undefined);
+    render(<AccountDeleteCard />);
+    openCard();
+    fireEvent.change(screen.getByRole("textbox", { name: /reason_label/ }), { target: { value: typed } });
+    typeEmail();
+    fireEvent.change(screen.getByLabelText(/current_label/), { target: { value: "example" } });
+    fireEvent.click(screen.getByRole("button", { name: `${NS}.submit_cta` }));
+    await waitFor(() => expect(mockDelete).toHaveBeenCalled());
+    return mockDelete.mock.calls[0][0];
+  };
+
+  it("the answer goes with the deletion", async () => {
+    expect(await leave(" אין משלוח לעיר שלי ")).toEqual({ password: "example", reason: "אין משלוח לעיר שלי" });
+  });
+
+  it("left empty, the deletion goes as before", async () => {
+    expect((await leave("  ")).reason).toBeUndefined();
   });
 });

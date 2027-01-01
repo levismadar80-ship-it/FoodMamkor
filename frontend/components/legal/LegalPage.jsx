@@ -48,7 +48,9 @@ function Contents({ label, sections }) {
       <nav
         aria-label={label}
         data-testid="legal-contents-side"
-        className="hidden lg:block sticky top-24 max-h-[calc(100svh-8rem)] overflow-y-auto"
+        data-own-scroll=""
+        // The 4px at the sides and the end hold the focus ring, which this scrolling box cuts.
+        className="hidden lg:block sticky top-24 max-h-[calc(100svh-8rem)] overflow-y-auto -mx-1 px-1 pb-1"
       >
         <p className="mb-2 font-semibold text-text" aria-hidden="true">{label}</p>
         <SectionLinks sections={sections} rowClass="block rounded-sm py-1.5 text-sm text-fg-muted hover:text-primary hover:underline underline-offset-4 focus-ring" />

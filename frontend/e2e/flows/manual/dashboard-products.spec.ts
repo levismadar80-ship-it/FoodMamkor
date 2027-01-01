@@ -452,7 +452,7 @@ test.describe("products card — edit flow", () => {
     await openProducts(page);
     await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
     await page.getByRole("menuitem", { name: "מחיקה" }).click();
-    const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
+    const dialog = page.getByRole("dialog", { name: 'למחוק את «לחם שיפון»?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
     await dialog.getByRole("button", { name: "ביטול" }).click();
@@ -463,7 +463,7 @@ test.describe("products card — edit flow", () => {
     const confirmDelete = async () => {
       await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
       await page.getByRole("menuitem", { name: "מחיקה" }).click();
-      await page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' }).getByRole("button", { name: "מחיקה" }).click();
+      await page.getByRole("dialog", { name: 'למחוק את «לחם שיפון»?' }).getByRole("button", { name: "מחיקה" }).click();
       await expect(page.getByText("המוצר נמחק")).toBeVisible();
       await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);
       await expect(rowOf(page, "חלה")).toBeVisible();
@@ -509,7 +509,7 @@ test.describe("products card — edit flow", () => {
       await expect(menu).toBeVisible();
       await layoutSettled(menu);
       const items = menu.getByRole("menuitem");
-      await expect(items).toHaveText(["עריכה", "מחיקה"]);
+      await expect(items).toHaveText(["עריכה", "שכפול", "מחיקה"]);
       const covered = await items.evaluateAll((els) =>
         els.flatMap((el) => {
           const r = el.getBoundingClientRect();
@@ -525,7 +525,7 @@ test.describe("products card — edit flow", () => {
       await expect(trigger, "Escape gives the focus back to the ⋮").toBeFocused();
       await trigger.click();
       await items.filter({ hasText: "מחיקה" }).click();
-      const dialog = page.getByRole("dialog", { name: `למחוק את "${name}"?` });
+      const dialog = page.getByRole("dialog", { name: `למחוק את «${name}»?` });
       await dialog.getByRole("button", { name: "ביטול" }).click();
       await expect(dialog).toHaveCount(0);
       await expect(notice, "the notice is still there to answer").toBeVisible();

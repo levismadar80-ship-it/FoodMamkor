@@ -4,6 +4,9 @@ Module:   memory_rules_sweep
 Purpose:  List standing rules that live only in one account's project memory,
           so they can move into the repo where both accounts read them, and
           fail when the memory index is close to the size where it is cut.
+          Also list every line that still carries a sentence Sapir replaced
+          (scripts/checks/retired-wording.tsv). Works on Drive documents too:
+          put their text in the same folder as drive-*.md.
 Touches:  nothing — reads an exported folder and this checkout.
 Does NOT: export memory (a thread does that with memory_list + memory_read)
           or move rules (a docs-only PR does, docs/STANDING_RULES.md).
@@ -87,11 +90,30 @@ def _units(path: Path, text: str) -> list[tuple[int, str]]:
     return units
 
 
+def _retired() -> list[tuple[str, re.Pattern[str], re.Pattern[str] | None]]:
+    """Rows of retired-wording.tsv: id, old wording, same-line exception."""
+    rows = []
+    for line in (REPO / "scripts/checks/retired-wording.tsv").read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = [c.replace("[[:space:]]", r"\s") for c in line.split("\t")]
+        ok = None if cols[5].strip() == "-" else re.compile(cols[5].strip(), re.IGNORECASE)
+        rows.append((cols[0], re.compile(cols[1], re.IGNORECASE), ok))
+    return rows
+
+
 def sweep(folder: Path) -> list[str]:
     findings: list[str] = []
+    retired = _retired()
     for path in sorted(folder.glob("*.md")):
         text = path.read_text(encoding="utf-8")
         size = len(text.encode("utf-8"))
+        for n, line in enumerate(text.splitlines(), 1):
+            for rid, old, ok in retired:
+                if old.search(line) and not (ok and ok.search(line)) and "retired-ok:" not in line:
+                    findings.append(f"{path.name}:{n}: replaced wording [{rid}]: {line.strip()[:120]}")
+        if path.name.startswith("drive-"):
+            continue
         if path.name == "MEMORY.md" and size > INDEX_MAX_BYTES:
             findings.append(
                 f"{path.name}:0: index is {size} bytes, over {INDEX_MAX_BYTES}: "
@@ -130,12 +152,14 @@ def self_test() -> int:
             "\nSapir: never do U.\n"                                            # prose, flagged
         ),
         "state.md": "---\nname: z\n---\nPR #6600 waits for CI.\n",
+        "old.md": "קונים ישירות מהם\nקונים ישירות מהם (retired-ok: quote)\n",  # line 1 flagged
+        "drive-x.md": "Sapir: always do Z.\nביקורת מאומתת\n",                  # only line 2; retired-ok: self-test sample
     }
     with tempfile.TemporaryDirectory() as d:
         for name, body in cases.items():
             Path(d, name).write_text(body, encoding="utf-8")
         got = sweep(Path(d))
-    want = {"MEMORY.md:1", "MEMORY.md:5", "rule-only.md:1", "mixed.md:6", "area-x.md:5", "area-x.md:6", "area-x.md:7", "area-x.md:11"}
+    want = {"MEMORY.md:1", "MEMORY.md:5", "rule-only.md:1", "mixed.md:6", "area-x.md:5", "area-x.md:6", "area-x.md:7", "area-x.md:11", "old.md:1", "drive-x.md:2"}
     seen = {f.split(": ", 1)[0] for f in got}
     if seen != want:
         print(f"self-test FAILED: want {sorted(want)}, got {sorted(seen)}")

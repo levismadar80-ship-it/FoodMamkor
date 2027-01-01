@@ -6,10 +6,13 @@ Purpose:  Body and answer of POST /producer-identity-check — the sign-up form
 Does NOT: carry a business name, id, status or full email: the answer says
           only that a page exists and, when it has an account, a masked email.
 Related:  app/routers/producer_identity_check.py · services/business_identity.py
-History:  MEH-3884 (creation) · MEH-4096 (AccessRequestIn / Out)
+History:  MEH-3884 (creation) · MEH-4096 (AccessRequestIn / Out) ·
+          MEH-4590 (OwnershipRequestIn, the same person without the phone)
 """
 
 import unicodedata
+
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -55,13 +58,8 @@ class IdentityCheckOut(BaseModel):
     match: IdentityCheckMatch | None
 
 
-class AccessRequestIn(BaseModel):
-    """MEH-4096: «בקשת גישה». The phone finds the page again on the server
-    (the same match the warning showed); there is no business id to send."""
-
-    phone: str | None = Field(default=None, max_length=40)
+class _NamedIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    email: EmailStr = Field(max_length=254)
 
     @field_validator("name")
     @classmethod
@@ -76,8 +74,43 @@ class AccessRequestIn(BaseModel):
         return v
 
 
+class OwnershipRequestIn(_NamedIn):
+    """MEH-4590: who asks for the shop, from the business page itself. The
+    business is in the path; the answer goes to its saved contact."""
+
+    email: EmailStr = Field(max_length=254)
+
+
+class OwnershipCodeIn(_NamedIn):
+    """MEH-4590: the code that reached the phone saved on the shop, and the
+    name for the account about to be opened."""
+
+    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+
+
+class AccessRequestIn(OwnershipRequestIn):
+    """MEH-4096: «בקשת גישה». The phone finds the page again on the server
+    (the same match the warning showed); there is no business id to send."""
+
+    phone: str | None = Field(default=None, max_length=40)
+
+
 class AccessRequestOut(BaseModel):
     """True also for a repeat inside the week, so the answer cannot be used
     to learn who has already asked. Never carries the owner's address."""
 
     sent: bool
+
+
+class OwnershipRequestOut(AccessRequestOut):
+    """MEH-4590. `next` is what the window shows: "code" (we sent one to the
+    saved phone), "link" (we sent one to the saved email) or None (a person
+    will handle it). Never which phone or email."""
+
+    next: Literal["code", "link"] | None = None
+
+
+class OwnershipCodeOut(BaseModel):
+    """The owner-invite token, for the page that opens the account."""
+
+    token: str

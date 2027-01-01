@@ -143,16 +143,25 @@ export default function ProducerRecipesPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
                 <div className="flex-1 min-w-24">
-                  <Heading level={2} size={4} className="break-words">
-                    {r.title}
-                  </Heading>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Heading level={2} size={4} className="break-words">
+                      <bdi>{r.title}</bdi>
+                    </Heading>
+                    <RecipeStatusBadge status={r.moderation_status} />
+                  </div>
                   {r.description && (
                     <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">
-                      {r.description}
+                      <bdi>{r.description}</bdi>
                     </p>
                   )}
                 </div>
-                <RecipeStatusBadge status={r.moderation_status} />
+                {/* 29/12/2026: the same place as on «האירועים שלי» and «הסדנאות והחוויות שלי». */}
+                <ManageRowActions
+                  t={tRow}
+                  title={r.title}
+                  editHref={`/producer/dashboard/recipes/${r.id}/edit`}
+                  onDelete={() => handleDelete(r.id)}
+                />
               </div>
 
               {/* MEH-1165 item 3: expectation line under the pending badge so
@@ -168,15 +177,6 @@ export default function ProducerRecipesPage() {
               {r.moderation_status === "rejected" && r.moderation_notes && (
                 <TeamNote kind="rejected" text={r.moderation_notes} className="mt-3" />
               )}
-
-              <div className="mt-3">
-                <ManageRowActions
-                  t={tRow}
-                  title={r.title}
-                  editHref={`/producer/dashboard/recipes/${r.id}/edit`}
-                  onDelete={() => handleDelete(r.id)}
-                />
-              </div>
             </Card>
           ))}
         </div>

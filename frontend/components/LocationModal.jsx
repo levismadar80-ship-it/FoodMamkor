@@ -16,8 +16,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
+import { sameTown } from "@/lib/city-key";
 import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import useDragToClose from "@/lib/use-drag-to-close";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
@@ -44,6 +46,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // fixed inset-0 and contains the backdrop, so scoping the focusables query
   // to it would be scoping to "the whole screen".
   const panelRef = useRef(null);
+  const keyboard = useKeyboardRoom(open, panelRef);
   const dragHandle = useDragToClose({ panelRef, onClose });
   const closeRef = useRef(null);
 
@@ -183,6 +186,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     <div
       ref={overlayRef}
       className="fixed inset-0 z-modal !m-0 flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
+      style={keyboard?.overlay}
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >
@@ -196,7 +200,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain focus:outline-none"
+        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[min(calc(100dvh_-_12px),100%)] overflow-y-auto overscroll-contain focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
@@ -270,6 +274,13 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
         </p>
 
         {howControl && <div className="relative mb-3 border-b border-border pb-3">{howControl}</div>}
+        {/* Sapir 28/12: the city of the last visit is the first button. Not when
+            it is the city already chosen: the field below shows that one. */}
+        {savedCity && !sameTown(savedCity, currentCity) && (
+          <Button type="button" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
+            {t("use_saved_city", { city: cityLabel(savedCity) })}
+          </Button>
+        )}
         <CitySearch
           id="location-modal-city"
           label={t("search_label")}
@@ -286,14 +297,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           className="mb-4"
         />
 
-        <PopularCityChips onPick={handleCityPick} />
-
-        {savedCity && (
-          <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
-            {t("use_saved_city", { city: cityLabel(savedCity) })}
-          </Button>
-        )}
-
+        {/* Sapir 29/12: the big cities are for a visitor whose city is not known yet. */}
+        {!savedCity && !currentCity && <PopularCityChips onPick={handleCityPick} />}
 
         <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
           label={t("geo_button")} className="mb-3" testId="location-modal-near-me" />
@@ -304,13 +309,16 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           </InlineMessage>
         )}
 
-        <Pressable
-          type="button"
-          onClick={onClearLocation ? () => { onClearLocation(); onClose(); } : onClose}
-          className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
-        >
-          {t(onClearLocation ? "clear_location" : "skip")}
-        </Pressable>
+        {/* Only an action that does something: the X already closes (Sapir 29/12). */}
+        {onClearLocation && (
+          <Pressable
+            type="button"
+            onClick={() => { onClearLocation(); onClose(); }}
+            className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
+          >
+            {t("clear_location")}
+          </Pressable>
+        )}
       </div>
     </div>
   );

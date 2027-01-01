@@ -12,7 +12,8 @@
  *           has a count. Both take the same room, so nothing moves when the browser
  *           learns there is a cart. The fill is decided before the first paint
  *           (lib/prehydration-flags-inline.js); the count comes with React.
- * Motion:   under the finger it swells and its icon fades a little, as the tabs do;
+ * Motion:   its fill fades in at the tap, as the tabs' fill fades out;
+ *           under the finger it swells and its icon fades a little, as the tabs do;
  *           the count jumps when a product lands in the cart
  *           (lib/fly-to-cart.js), never on page load or with reduced motion.
  * History:  MEH-4821 (25/12/2026). The founder asked for the cart at the
@@ -33,9 +34,9 @@ import { useHydrated } from "@/lib/use-client-store";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
-/** `open`: marked as the open place; not while the account sheet covers the page.
- *  @param {{ current: boolean, open?: boolean }} props */
-export default function BottomNavCart({ current, open = current }) {
+/** `open`: marked as the open place, from the tap on; not while the account sheet covers the page.
+ *  @param {{ current: boolean, open?: boolean, onNavigate?: () => void }} props */
+export default function BottomNavCart({ current, open = current, onNavigate }) {
   const t = useTranslations();
   const count = useSavedItemCount();
   const hydrated = useHydrated();
@@ -52,13 +53,15 @@ export default function BottomNavCart({ current, open = current }) {
       prefetch={false}
       href="/cart"
       {...(current ? {} : intent("/cart"))}
+      onNavigate={onNavigate}
       data-testid="bottom-nav-cart"
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
       className={`group pointer-events-auto flex size-[3.75rem] shrink-0 items-center justify-center focus-ring ${open ? "text-text" : "text-fg-muted"}`}
     >
-      {open && <span className="nav-open-fill absolute inset-[5px] rounded-full" aria-hidden="true" />}
+      <span data-nav-cart-fill="" aria-hidden="true"
+        className={`nav-open-fill absolute inset-[5px] rounded-full motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-[ease] ${open ? "" : "opacity-0"}`} />
       <span
         data-nav-cart-bag=""
         className="relative flex size-[26px] shrink-0 items-center justify-center transition-opacity duration-[120ms] group-active:opacity-60"

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 
 // MEH-3819 follow-up: the client route shows the loading line until its
 // activity lists answer, so the inline contact card mounts one render AFTER
@@ -49,7 +49,6 @@ beforeEach(() => {
   };
 });
 afterEach(() => {
-  cleanup();
   state.activitiesReady = true;
 });
 

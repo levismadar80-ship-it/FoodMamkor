@@ -27,6 +27,7 @@ from app.services import (
     indexnow,
 )
 from app.services.buyer_language import CustomerEmail
+from app.services.group_buy_closing import close_group_list
 from app.services.group_buy_notifications import send_cancelled_notifications
 from app.services.group_buy_pickup_place import own_location
 from app.services.group_buy_state import OWNER_TRANSITIONS, move
@@ -263,6 +264,7 @@ def change_group_buy_status(  # noqa: PLR0913 — keyword facts of one change
     is_public = indexnow.is_public_business(gb.producer)  # MEH-2852
 
     move(gb, new_status)
+    close_group_list(db, gb, background_tasks)  # MEH-4467
     if new_status == "fulfilled":  # MEH-3179: each participant's order counts
         billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
     else:  # MEH-3180: it may have been counted while nobody had marked it

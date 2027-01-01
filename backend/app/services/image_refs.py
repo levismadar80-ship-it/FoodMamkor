@@ -65,6 +65,7 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     # MEH-3325: the photo a queued brand post will publish. Registered so a
     # gallery cleanup does not destroy it between the queue and the publish.
     SocialPost.image_url,
+    SocialPost.story_image_url,  # MEH-4467: the same, for its story
     # MEH-3034: a customer's photo on a business review.
     ReviewPhoto.url,
     # MEH-4569: the optional photo on a business update, live until the purge.
@@ -78,6 +79,15 @@ ARRAY_URL_SOURCES: tuple[Any, ...] = (
 # ([{id, url, status, created_at}]). Every status counts as referenced: a
 # pending screenshot is waiting for the admin, not an orphan.
 JSONB_URL_SOURCES: tuple[Any, ...] = (Producer.testimonial_images,)
+
+
+def still_needed(column: Any) -> tuple[Any, ...]:
+    """Extra conditions for a row to count as using its photo. A social post
+    needs it until it is published: rows of past posts are never deleted, so
+    counting them kept a photo its owner had deleted on the site for good."""
+    if column.class_ is SocialPost:
+        return (SocialPost.status == "queued",)
+    return ()
 
 
 def jsonb_urls(value: object) -> list[object]:
@@ -111,7 +121,10 @@ def _referenced_in_column(
     )
     patterns = [text_expr.like(f"%{_escape_like(pid)}%", escape="\\") for pid in wanted]
     hits: set[str] = set()
-    for (value,) in db.query(column).filter(column.isnot(None), or_(*patterns)):
+    rows = db.query(column).filter(
+        column.isnot(None), or_(*patterns), *still_needed(column)
+    )
+    for (value,) in rows:
         values: Iterable[object] = (
             value
             if kind == "array"

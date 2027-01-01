@@ -107,6 +107,24 @@ describe("the custom request form", () => {
     expect(vi.mocked(api.post).mock.calls.some(([url]) => url === "/product-orders/phone-code")).toBe(false);
   });
 
+  it("MEH-4467: an unverified phone on the account is filled in too, with the code step", () => {
+    auth.value = { user: { name: "דנה לוי", phone: "972501234567", phone_verified: false } };
+    open();
+    expect(screen.getByTestId("order-sheet-phone").value).toContain("501234567");
+    expect(screen.getByTestId("order-sheet-send-code")).toBeTruthy();
+  });
+
+  it("MEH-4467: an unverified account is read again once when the form opens, a verified one is not", () => {
+    const refreshUser = vi.fn(async () => {});
+    auth.value = { user: { id: "u-1", name: "דנה לוי", phone: "972501234567", phone_verified: false }, refreshUser };
+    const { unmount } = render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    unmount();
+    auth.value = { user: { ...auth.value.user, phone_verified: true }, refreshUser };
+    render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
   it("MEH-4467: a sign-in that resolves after the form opened still fills her name and phone, and keeps what she typed", () => {
     const { rerender } = render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
     fireEvent.change(screen.getByTestId("custom-request-name"), { target: { value: "דנה" } });
@@ -161,7 +179,7 @@ describe("the custom request form", () => {
     const signIn = screen.getByTestId("custom-request-photo-signin");
     expect(signIn.textContent).toContain("צירוף תמונה");
     expect(signIn.getAttribute("aria-describedby")).toBe("custom-request-photo-login");
-    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("כדי לצרף תמונה צריך להתחבר");
+    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("היכנסו לחשבון כדי לצרף תמונה");
     expect(screen.queryByTestId("custom-request-photo-input")).toBeNull();
   });
 

@@ -14,6 +14,7 @@
  *           The same when the row itself is tall: with enlarged text a stuck
  *           row covered most of the sheet and cut the heading (MEH-4467), so
  *           a row over half the panel is an ordinary last row too.
+ *           A field that takes focus stops above it (lib/use-stuck-row-room.js).
  * Does NOT: hold the buttons or copy — the caller passes them as children.
  * Related:  components/ui/Dialog.jsx (the p-6 panel the negative margins
  *           reach), components/public/OrderSheet.jsx,
@@ -22,9 +23,9 @@
  * History:  09/12/2026 (creation, from the two copies of MEH-4002's row).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 
-const MAX_STUCK_SHARE = 0.5;
+import { useStuckRowRoom } from "@/lib/use-stuck-row-room";
 
 /**
  * The negative margins reach the panel's p-6 edges, and the negative bottom pins
@@ -37,17 +38,7 @@ const MAX_STUCK_SHARE = 0.5;
  */
 export default function DialogFooter({ children, testId }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [tall, setTall] = useState(false);
-  useEffect(() => {
-    const row = ref.current;
-    const panel = row?.parentElement;
-    if (!row || !panel || typeof ResizeObserver === "undefined") return undefined;
-    // Sticking or not changes neither height, so this cannot loop.
-    const seen = new ResizeObserver(() => setTall(row.offsetHeight > panel.clientHeight * MAX_STUCK_SHARE));
-    seen.observe(row);
-    seen.observe(panel);
-    return () => seen.disconnect();
-  }, []);
+  const tall = useStuckRowRoom(ref);
   return (
     <div
       ref={ref}

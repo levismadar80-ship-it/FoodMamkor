@@ -44,7 +44,7 @@ BLOCK_FROM="2026-11-22"
 # The cold-read line: warn for a week while open PRs catch up, then block.
 COLD_BLOCK_FROM="2026-12-17"
 # Who judged, and how many strings: warn while the PRs open on 28/12 land.
-JUDGE_BLOCK_FROM="2027-01-04"
+JUDGE_BLOCK_FROM="2026-12-31"
 
 . "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
 # A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
@@ -261,7 +261,7 @@ self_test() {
   CASE_TODAY="$COLD_BLOCK_FROM" run_case "findings put off to a card"             PASS "$sk"$'Cold read: fresh subagent, 50 strings, 2 fixed, 9 left for MEH-4843\n' "$he"
   CASE_TODAY="$COLD_BLOCK_FROM" run_case "bold bullet cold read"                  PASS "$sk"$'- **Cold read:** fresh subagent, 12 strings, none fixed\n' "$he"
   local jd=$'Skills: hebrew-content-writer, clarify\nCold read: '
-  CASE_TODAY="2027-01-03"        run_case "no judge the day before warns only"    PASS "$jd"$'the answer read alone says yes, where, until when\n' "$he"
+  CASE_TODAY="2026-12-30"        run_case "no judge the day before warns only"    PASS "$jd"$'the answer read alone says yes, where, until when\n' "$he"
   CASE_TODAY="$JUDGE_BLOCK_FROM" run_case "the author's own read, blocks"         FAIL "$jd"$'the answer read alone says yes, where, until when\n' "$he"
   CASE_TODAY="$JUDGE_BLOCK_FROM" run_case "a reader, nothing judged, blocks"      FAIL "$jd"$'fresh subagent, 14 strings, 1 fixed\n' "$he"
   CASE_TODAY="$JUDGE_BLOCK_FROM" run_case "judged, no reader named, blocks"       FAIL "$jd"$'14 strings read, 2 judged, 1 fixed\n' "$he"

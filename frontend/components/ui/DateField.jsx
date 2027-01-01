@@ -174,7 +174,7 @@ export default function DateField({
     loadCalendar().then(() => setOpen(true), () => {});
   };
   const preload = () => {
-    loadCalendar().catch(() => {});
+    loadCalendar().catch(() => { /* only a preload: the tap loads it again, and loadCalendar forgets the failure */ });
   };
 
   const pick = (/** @type {Date | undefined} */ d) => {

@@ -459,6 +459,12 @@ class BuyerOrderOut(_OrderOut):
     removed_items: list[RemovedItemOut] = []
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
+    # MEH-4467: the address the owner typed for «פרטי המוכר»; None = none.
+    seller_address: str | None = None
+    seller_city: str | None = None
+    # MEH-4467: what a friend who collects it pays there; None when paid,
+    # partly paid, asked for ahead or not final (product_order_paid.due_at_pickup).
+    due_at_pickup_agorot: int | None = None
     # MEH-4199: the business's prepay link while this order is owed for at
     # its final amount (product_order_views.order_prepay_link); None otherwise.
     prepay_link: str | None = None

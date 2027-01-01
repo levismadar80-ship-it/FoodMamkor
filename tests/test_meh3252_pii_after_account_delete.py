@@ -301,9 +301,9 @@ def test_email_change_to_a_strangers_address_then_delete_keeps_her_rows(
     assert r.status_code == 200, r.text
     client.cookies.clear()
     db.refresh(user)
-    assert (user.email, user.email_verified) == (email, False)
+    # Asked for and never proved: the wish is no proof either.
+    assert (user.email, user.pending_email) == ("mover@example.com", email)
 
-    # The change signed every older token out.
     token = create_access_token(user.id, user.token_version)
     r = client.post(
         "/auth/me/delete",
@@ -313,7 +313,9 @@ def test_email_change_to_a_strangers_address_then_delete_keeps_her_rows(
 
     assert r.status_code == 200, r.text
     assert db.query(User).filter_by(email=email).count() == 0
-    _assert_untouched(db, email, removed)
+    # Her own, proved address leaves the mailing list; the stranger's stays.
+    assert removed == ["mover@example.com"]
+    _assert_untouched(db, email, [])
 
 
 def test_admin_delete_of_an_unverified_account_keeps_the_strangers_rows(

@@ -4,6 +4,8 @@
 # how = probe  the guard named in detail must fail once the stale line is added
 #       test   the test file named in detail compares the list with the code
 #       note   not failed on purpose; detail says why
+# A list typed inside check code is written path::NAME (Sapir 31/12/2026); it
+# takes test or note. «nothing fails on a stale line yet» counts what is still open.
 scripts/checks/api-docs-baseline.txt	probe	scripts/checks/api-docs-route-guard.sh	/gone	-
 scripts/checks/backend-error-copy-baseline.txt	probe	scripts/checks/backend-error-copy-guard.sh	2 backend/app/gone.py	python3 scripts/checks/lib/backend_error_copy.py --write-baseline
 scripts/checks/brand-lexicon-baseline.txt	probe	scripts/checks/brand-lexicon-guard.sh	backend/app/gone.py{TAB}singular-address{TAB} שלך	-
@@ -48,4 +50,83 @@ scripts/ops/passive_scan_accepted.tsv	note	kinds of finding on the live site, re
 scripts/checks/coverage-ratchet-baseline.json	note	one number, not a list of exceptions
 scripts/checks/page-weight-baseline.json	note	a measured size per page, not a list of exceptions
 scripts/checks/maxlength-literal-baseline.txt	note	one number, not a list of exceptions
+scripts/checks/time-words.tsv	probe	scripts/checks/time-words-guard.sh	gone.key{TAB}a reason	-
 backend/scripts/seed_column_baseline.txt	note	backend/scripts/_seed_column_coverage.py fails on a stale line, in the CI seed-coverage job (needs a seeded DB, so no probe here)
+frontend/__tests__/ActionShapeGuard.test.js::QUIET_ALLOWED	test	frontend/__tests__/ActionShapeGuard.test.js	toEqual on the exact counts: a row nobody needs any more is red	-
+frontend/__tests__/AdminTablesStackGuard.test.js::KEEP_ALLOWED	note	nothing fails on a stale line yet; holds: The only file allowed to opt out. A new opt-out is a decision, not a class.		
+frontend/__tests__/BackLinkGuard.test.js::EXEMPT_FILES	test	frontend/__tests__/BackLinkGuard.test.js	a file with nothing left to exempt is red	-
+frontend/__tests__/BackLinkGuard.test.js::EXEMPT_KEYS	test	frontend/__tests__/BackLinkGuard.test.js	a key with no arrow left is red	-
+frontend/__tests__/CardRadiusGuard.test.js::EXEMPT	test	frontend/__tests__/CardRadiusGuard.test.js	a file with nothing left to exempt is red	-
+frontend/__tests__/ClipboardGuard.test.js::ALLOWED	note	nothing fails on a stale line yet; holds: The only exception, and it can only shrink: a ClipboardItem write that must start inside the tap before its text exists (the mint is still r		
+frontend/__tests__/ContactCardOneOwnerGuard.test.js::ALLOW	note	not an exception list: the owners of contact surfaces		
+frontend/__tests__/DoneMessageGuard.test.js::ALLOWED	test	frontend/__tests__/DoneMessageGuard.test.js	a count above the real one is red	-
+frontend/__tests__/E2EClickPreconditionGuard.test.js::SAVE_EXEMPT	note	nothing fails on a stale line yet; holds: Cards that do not report dirty to the page: no banner, nothing to wait for.		
+frontend/__tests__/FactLineIconGuard.test.js::RAW_ALLOWED	test	frontend/__tests__/FactLineIconGuard.test.js	exact counts: a stale entry is red	-
+frontend/__tests__/FontWeightCeiling.test.js::ALLOW	note	nothing fails on a stale line yet; holds: the logo lockup may use a heavier weight		
+frontend/__tests__/HomeSectionHeadingGuard.test.js::BAND_EXCEPTIONS	test	frontend/__tests__/HomeSectionHeadingGuard.test.js	every band exception must still exist	-
+frontend/__tests__/IconMeanings.test.js::ALLOWED	note	not an exception list: a map of each symbol to the only files that may import it		
+frontend/__tests__/IconMeanings.test.js::KNOWN	test	frontend/__tests__/IconMeanings.test.js	a name no longer drawn is red	-
+frontend/__tests__/InlineMessageGuard.test.js::ALLOWED	test	frontend/__tests__/InlineMessageGuard.test.js	a count above the real one is red	-
+frontend/__tests__/InlineMessageGuard.test.js::SILENT_ALLOWED	note	nothing fails on a stale line yet; holds: Part of the page as it loads, not an answer to a press.		
+frontend/__tests__/LinkPreviewWhole.test.js::EXEMPT	note	nothing fails on a stale line yet; holds: The layout sets no address on purpose (OgUrlPerLocale.test.js); the rest are kept out of Google, whatever they show.		
+frontend/__tests__/LoadingGuard.test.js::EXEMPT_PULSE	note	nothing fails on a stale line yet; holds: the chat's typing dots		
+frontend/__tests__/LoadingTextGuard.test.js::EXEMPT	test	frontend/__tests__/LoadingTextGuard.test.js	an exempt key no screen uses is red	-
+frontend/__tests__/ModalScrimUniform.test.js::EXEMPT	test	frontend/__tests__/ModalScrimUniform.test.js	every exempt surface must be seen	-
+frontend/__tests__/NoEmojiInComponents.test.js::ALLOWED	note	not an exception list: derived from ALLOWLIST in the same file		
+frontend/__tests__/NoEmojiInComponents.test.js::ALLOWLIST	note	nothing fails on a stale line yet; holds: Explicit allowlist — codepoint → one-line justification. Every entry must be a symbol that genuinely cannot be expressed as a Phosphor glyph		
+frontend/__tests__/OptionalFields.test.js::EXEMPT	note	nothing fails on a stale line yet; holds: "<file> <label source>": why neither mark belongs there.		
+frontend/__tests__/PageMentionLinkGuard.test.js::ALLOWED	test	frontend/__tests__/PageMentionLinkGuard.test.js	every allowed entry must still exist	-
+frontend/__tests__/PageTitleRatchet.test.js::ALLOWED	test	frontend/__tests__/PageTitleRatchet.test.js	a count above the real one is red	-
+frontend/__tests__/PublicPageReachabilityGuard.test.js::EXCEPTIONS	test	frontend/__tests__/PublicPageReachabilityGuard.test.js	check 7: an entry whose page is gone or no longer needs it	-
+frontend/__tests__/RatingCompactGuard.test.js::ALLOWED	test	frontend/__tests__/RatingCompactGuard.test.js	an entry that no longer formats by hand is red	-
+frontend/__tests__/SectionHeadingRatchet.test.js::ALLOWED	test	frontend/__tests__/SectionHeadingRatchet.test.js	a count above the real one is red	-
+frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx::EXEMPT	test	frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx	a listed file that is stale is red	-
+frontend/__tests__/StateTokensGuard.test.js::EXEMPT	test	frontend/__tests__/StateTokensGuard.test.js	a file with nothing left to exempt is red	-
+frontend/__tests__/VisualOrderGuard.test.js::ALLOWED	note	nothing fails on a stale line yet; holds: file (relative to frontend/) → exact count of reorder tokens allowed, and why.		
+frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED	test	frontend/__tests__/backend-contract-parity.test.js	a field the backend no longer serves is red	-
+frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED_NESTED	test	frontend/__tests__/backend-contract-parity.test.js	a field the backend no longer serves is red	-
+frontend/e2e/flows/103-every-page-said-twice.spec.ts::KNOWN	note	nothing fails on a stale line yet; holds: key → why it is drawn twice on purpose. Only shrinks.		
+frontend/e2e/flows/57-first-frame-controls.spec.ts::KNOWN	note	nothing fails on a stale line yet; holds: its card. The list only shrinks: a fix removes its row, and a new late control gets a fix, never a row.		
+frontend/e2e/flows/69-viewport-parity.spec.ts::KNOWN	note	nothing fails on a stale line yet; holds: Differences that are the design, not a gap. A new difference gets a fix, or a row here that says why the other width does not need it.		
+frontend/e2e/flows/76-discovery-bar-parity.spec.ts::KNOWN	note	nothing fails on a stale line yet; holds: Intended differences. A new difference gets a fix, or a row that says why.		
+frontend/e2e/flows/_load-guard.ts::CONSOLE_ALLOW	note	nothing fails on a stale line yet; holds: card that owns it. Widening one until it matches arbitrary text is caught by the self-test (00-load-guard-selftest.spec.ts, sentinel case).		
+frontend/e2e/flows/_load-guard.ts::KNOWN_CLS	note	nothing fails on a stale line yet; holds: so a page that gets worse still fails. Remove a row when its card is fixed; never add one to get a new shift green — a new shift gets a fix.		
+frontend/e2e/flows/manual/_home-shared.ts::ALLOWED_BETWEEN	note	nothing fails on a stale line yet; holds: «היכרות» block stands before the map since 29/12/2026 (Sapir). Anything else between the two is still a stranger.		
+frontend/e2e/playwright-recommended.eslint.config.mjs::OWNED_ELSEWHERE	note	not an exception list: lint rules another config owns		
+scripts/check_api_contract.py::KNOWN_DYNAMIC_EXPANSIONS	note	nothing fails on a stale line yet; holds: entry only when the variable is constrained to a finite set in the same file — link the call site in the comment.		
+scripts/checks/discovery-bar-guard.sh::ALLOWED	note	nothing fails on a stale line yet; holds: lists inside another page that have no bar in the header		
+scripts/checks/discovery-bar-guard.sh::SORT_ALLOWED	note	nothing fails on a stale line yet; holds: sorts of things that are not businesses (bags)		
+scripts/checks/discovery-bar-guard.sh::STICKY_ALLOWED	note	not an exception list: the shared parts that own sticky placement		
+scripts/checks/dnm-matcher-guard.sh::KNOWN_DEFECTS	note	nothing fails on a stale line yet; holds: defects the baseline table expects, printed on every run		
+scripts/checks/doc_paths_check.py::ALLOWED_MISSING	test	scripts/checks/doc_paths_check.py	an allowance whose file now exists is red	-
+scripts/checks/lib/backend_error_copy.py::ALLOWED_WORDS	note	not an exception list: a vocabulary: brands and formats known by their English name		
+scripts/checks/lib/prose_rules.py::LENIENT_ALLOWED	note	nothing fails on a stale line yet; holds: beacon handlers that answer without Hebrew detail		
+scripts/checks/lint-ratchet.mjs::KNOWN_RULE_BUCKETS	note	not an exception list: Knip's report shape, checked so a change of shape is loud		
+scripts/checks/market-hardcode-guard.sh::EXEMPT	note	not an exception list: the two owner files of the site's market		
+scripts/checks/no-emoji-backend-guard.sh::ALLOWED	note	not an exception list: a vocabulary: typographic marks that are not emoji		
+scripts/checks/test-location-guard.sh::ALLOW	note	nothing fails on a stale line yet; holds: e2e/flows + e2e/visual; golden has its own). Run by hand; listed so a NEW one still fails. Found by the MEH-3714 reviewer.		
+scripts/checks/text-wrap-guard.sh::ALLOW	note	nothing fails on a stale line yet; holds: Files that may name CONTACT_EMAIL (path relative to frontend/), and why.		
+scripts/ci/ci_catalog.py::KNOWN_SUBKEYS	note	not an exception list: the workflow keys the parser reads		
+scripts/pr/model-approval.py::ALLOWED	note	not an exception list: the paths a model may judge; every other path goes to Sapir		
+scripts/release/_action_map_p03.py::AUDIT_EXEMPT_SECTIONS	note	nothing fails on a stale line yet; holds: later gets a row (at worst one whole-section row), never silence; and an entry here whose heading disappears fails the guard (a stale exempt		
+tests/_db_loop_guard.py::ALLOWED_ON_LOOP	note	nothing fails on a stale line yet; holds: (module, function) of a frame on the stack that makes a statement on the loop allowed. Each entry is a known remaining case, fixed in a late		
+tests/joining_message_register.py::ELSEWHERE	note	nothing fails on a stale line yet; holds: code alone, 29/12/2026: 72 events, 16 of them not here). A key that is a route is checked to exist.		
+tests/test_ai_daily_caps.py::BUDGET_EXEMPT	test	tests/test_ai_daily_caps.py	an exempt module that no longer calls the model is red	-
+tests/test_ai_daily_caps.py::OPEN_AI_EXEMPT	test	tests/test_ai_daily_caps.py	a path no route serves is red	-
+tests/test_meh2109_agent_actions.py::FIELDS_HELD_ELSEWHERE	note	nothing fails on a stale line yet; holds: Held field by field in test_meh2109_owner_mcp_write_parity.py.		
+tests/test_meh2335_fast_model_single_source.py::ALLOWED	note	not an exception list: the one owner of model names (config.py)		
+tests/test_meh2503_delete_with_group_buys.py::_KNOWN_SAFE	note	nothing fails on a stale line yet; holds: (auth.delete_account), which bypasses ORM cascades — the DB FK handles it. The home_products subsystem is being decommissioned (MEH-796).		
+tests/test_meh2952_is_test_guards.py::INCLUDE_TEST_ALLOWED	test	tests/test_meh2952_is_test_guards.py	a file that no longer needs it is red	-
+tests/test_meh2952_is_test_guards.py::WRITERS_ALLOWED	note	nothing fails on a stale line yet; holds: : (off by default — the staging demo businesses stay visible, MEH-2794). : Nothing else; a new writer is a decision, not an allowlist line.		
+tests/test_meh3022_resource_caps.py::_BOUNDED_ELSEWHERE	note	nothing fails on a stale line yet; holds: stored fields whose size another check bounds		
+tests/test_meh3218_product_orders.py::ALLOWED	note	not an exception list: the order state machine itself: who may make each move		
+tests/test_meh3247_own_uploads_only.py::_EXEMPT	test	tests/test_meh3247_own_uploads_only.py	a name that is no image route any more is red	-
+tests/test_meh3247_shared_image_destroy.py::_EXEMPT	test	tests/test_meh3247_shared_image_destroy.py	an entry that needs no exemption any more is red	-
+tests/test_meh3596_channel_policy.py::ADMIN_WHATSAPP_EXEMPT	note	nothing fails on a stale line yet; holds: Template class -> why it may still go to the admin by WhatsApp. Adding a row needs Sapir's word (rule file, «admin alerts are email only»).		
+tests/test_meh4057_delivery_fill.py::KNOWN	note	not an exception list: test input: the cities the route passes		
+tests/test_meh4612_admin_queue_card.py::ALLOWED_ROW_KEYS	note	not an exception list: the whole set of fields the page may read		
+tests/test_restore_anonymize.py::EXEMPT	test	tests/test_restore_anonymize.py	a renamed or deleted column is red	-
+tests/test_same_move_every_door.py::HELD_ELSEWHERE	note	nothing fails on a stale line yet; holds: moves that another test holds		
+tests/test_schema_symmetry.py::ALLOWLIST	test	tests/test_schema_symmetry.py	an entry that no longer matches a real field is red	-
+frontend/__tests__/FewOrMany.test.jsx::KNOWN	note	nothing fails on a stale line yet; holds: lists that still ask for a choice there is not		
+tests/test_typed_fields_refuse_mistakes.py::CHECKED_ELSEWHERE	test	tests/test_typed_fields_refuse_mistakes.py	a field that refuses all of the mistakes now is red	-

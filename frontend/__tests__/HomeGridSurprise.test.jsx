@@ -133,6 +133,22 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     expect(screen.getByTestId("home-season-slot")).toHaveClass("col-span-full");
   });
 
+  // 30/12/2026: with no heading, the cards after the row read as «in season» too.
+  it.each([9, 12])("%i businesses: the list goes on after the row under a heading of its own", (n) => {
+    const p = list(n);
+    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} inSeason={season(3)} />);
+    const heading = screen.getByTestId("home-more-heading");
+    expect(follows(row(), heading)).toBe(true);
+    expect(follows(heading, cards()[8])).toBe(true);
+  });
+
+  it("8 businesses: nothing after the row, so no heading", () => {
+    const p = list(8);
+    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} inSeason={season(3)} />);
+    expect(row()).toBeInTheDocument();
+    expect(screen.queryByTestId("home-more-heading")).not.toBeInTheDocument();
+  });
+
   it.each([0, 2])("%i businesses in season: no row and no empty slot in the list", (n) => {
     const p = list(12);
     render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} inSeason={season(n)} />);

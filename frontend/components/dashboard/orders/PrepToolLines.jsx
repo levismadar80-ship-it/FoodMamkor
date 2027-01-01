@@ -6,7 +6,8 @@
  * Purpose:  The day's group buys and surprise bags as lines of «מה להכין» and
  *           of the day sheet's «מה לארוז»: how many units of a group buy are
  *           picked up that day, and how many bags were reserved of how many
- *           published. One line format with the products ({count} × {name}).
+ *           published, with the pickup hours: two baskets of one day are told
+ *           apart by them alone. One line format with the products ({count} × {name}).
  * Touches:  nothing — the prep read (GET /producers/me/orders/prep) carries
  *           `group_buys` and `bags` per day (services/prep_other_tools.py).
  * Does NOT: show a pickup code or a buyer: the codes stay on each tool's own
@@ -23,6 +24,7 @@ import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { RESCUE_PATH, groupBuyHref } from "@/lib/owner-tool-items"; // one home for both links (MEH-4462: the codes are there)
+import { pickupWindow } from "@/lib/rescue";
 
 /** @param {{ day: { group_buys?: any[], bags?: any[] } | null | undefined }} props */
 export function hasToolLines({ day }) {
@@ -69,6 +71,7 @@ export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wr
   const t = useTranslations("dashboard.producer.orders.prep");
   // The kind names are the site's own («מה קורה» on the home page).
   const tKind = useTranslations("home.whats_on.type");
+  const tBag = useTranslations("rescue.dashboard");
   // Fails closed: no link until the account is known to be the owner's.
   const owner = useOptionalAuth()?.user?.role === "producer";
   const groupBuys = day.group_buys ?? [];
@@ -93,7 +96,7 @@ export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wr
           testId="orders-prep-bags"
           className={itemClassName}
           lead={lead?.(`bag-${bag.id}`)}
-          text={<>{t("line", { count: bag.reserved, name: isolate(bag.item_name || tKind("rescue")) })}<span className="text-fg-muted"> · {t("bags_of", { total: bag.qty_total })}</span></>}
+          text={<>{t("line", { count: bag.reserved, name: isolate(bag.item_name || tKind("rescue")) })}<span className="text-fg-muted"> · {t("bags_of", { total: bag.qty_total })} · {tBag("card_window", { window: pickupWindow(bag) })}</span></>}
         />
       ))}
     </>

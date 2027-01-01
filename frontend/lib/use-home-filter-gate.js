@@ -41,7 +41,9 @@ export function useHomeFilterGate(producersLoading) {
   }, [producersLoading]);
 
   useEffect(() => {
-    const cap = setTimeout(releaseHomeFilterGate, HOME_FILTER_GATE_CAP_MS);
+    // The list may still come after the cap: its box keeps one screen then too,
+    // or a short list pulls the next section up under her eyes (CLS 0.29, 31/12).
+    const cap = setTimeout(() => releaseHomeFilterGate({ reserveResults: true }), HOME_FILTER_GATE_CAP_MS);
     return () => {
       clearTimeout(cap);
       // Leaving home never keeps the flag (it only matches home markup, but

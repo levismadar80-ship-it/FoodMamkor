@@ -48,6 +48,8 @@ export default async function CancelPage({ params }) {
         link: (chunks) => <Link href="/my-orders" className={LINK}>{chunks}</Link>,
       }),
     },
+    // The words of the order page and the confirmation email: one text for one right.
+    { id: "after-receiving", title: t("after_receiving_title"), body: order("return_terms") },
     { id: "registration", title: t("registration_title"), body: t("registration_body", { button: registration("confirm") }) },
     { id: "group-buy", title: kinds("group_buy"), body: t("group_buy_body", { button: groupBuys("cancel_cta") }) },
     ...(rescueBagsEnabled()

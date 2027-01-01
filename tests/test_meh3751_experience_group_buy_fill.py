@@ -45,6 +45,7 @@ def _experience(**over):
         "price_per_person": 180,
         "max_participants": 8,
         "requirements": "להביא סינר",
+        "included": None,
     }
     base.update(over)
     return base

@@ -21,6 +21,8 @@ import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
+import { currentOpener, returnFocus } from "@/lib/opener";
+import { acquireScrollLock } from "@/lib/scroll-lock";
 
 /**
  * Module:   AccountSheet
@@ -115,7 +117,9 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
   // returns to the trigger (the account tab) on close.
   useEffect(() => {
     if (!open) return;
-    const prevActive = document.activeElement;
+    const opener = currentOpener();
+    // MEH-4821: the page behind stays still, as under every other sheet.
+    const releaseScroll = acquireScrollLock(document.body);
     const items = () => tabStops(panelRef.current);
     items()[0]?.focus();
     const onKey = (e) => {
@@ -124,8 +128,9 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
     };
     document.addEventListener("keydown", onKey);
     return () => {
+      releaseScroll();
       document.removeEventListener("keydown", onKey);
-      if (prevActive instanceof HTMLElement) prevActive.focus();
+      returnFocus(opener);
     };
   }, [open, onClose]);
 

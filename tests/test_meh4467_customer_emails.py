@@ -9,7 +9,7 @@ import pytest
 import app.services.group_buy_notifications as notes
 import app.services.registration_emails as reg_mail
 from app.services import group_buy_no_show, rescue_no_show
-from app.services.booking_cancellations import _meeting_changes
+from app.services.course_meeting_changes import meeting_changes
 from app.services.email_dates import day_he, day_time_he
 from app.services.email_layout import text_to_html
 from app.services.registration_emails import RegistrantEmail, linked_name
@@ -74,7 +74,7 @@ def _m(day, at="10:00"):
     ids=["replaced", "added", "dropped"],
 )
 def test_a_changed_course_says_which_meeting_changed(old, new, lines, dropped):
-    assert _meeting_changes(old, new, "he") == (lines, dropped)
+    assert meeting_changes(old, new, "he") == (lines, dropped)
 
 
 def test_a_moved_event_names_the_old_time_too(monkeypatch):

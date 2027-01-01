@@ -27,7 +27,7 @@ from app.services import product_order_gift as gifts  # MEH-4876
 from app.services import product_order_copy as hebrew
 from app.services.buyer_language import buyer_locale
 from app.services.product_order_copy import (
-    _no_links,  # noqa: PLC2701
+    _no_links,
     order_item_text,
 )
 from app.services.product_order_news import starts_at as _starts
@@ -182,6 +182,15 @@ def buyer_link(order: ProductOrder) -> str | None:
 
     token = status_token_for(str(order.idempotency_key))
     return f"{settings.frontend_url}/{buyer_locale(order)}/order/{order.id}#t={token}"
+
+
+def deadline_sentence(order: ProductOrder, sentence: str, words: ModuleType) -> str:
+    """`sentence` with the hour the business has to answer by; "" without one."""
+    if not isinstance(order.expires_at, datetime):
+        return ""
+    at = as_utc(order.expires_at)
+    by = words.DEADLINE.format(day=_day(at, words), time=_hhmm(at))
+    return sentence.format(deadline=by)
 
 
 def business_link() -> str:

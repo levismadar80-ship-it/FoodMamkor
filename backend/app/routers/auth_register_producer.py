@@ -275,9 +275,9 @@ def _registration_checks(db: Session, data: ProducerRegister) -> Any:
     # MEH-971 chunk 2: license_pending opt-in skips this data-quality 422 so the
     # producer lands in the pending queue with NULL license. SINGLE shared gate
     # (above the upgrade/non-upgrade split) → covers both paths. NOT a security
-    # relaxation — licensed-only is enforced downstream: chunk-4 approval guard
-    # (admin.py) blocks approving a license-required producer with NULL license,
-    # and publication requires status=="approved" (producer_listing.py). A
+    # relaxation: a business goes public only after a manual approval
+    # (status=="approved", producer_listing.py). A missing license does not block
+    # that approval; it only withholds the «מאומת» badge (MEH-3026). A
     # malicious license_pending=true only parks the actor in the unpublishable
     # pending queue.
     if not data.license_pending:
@@ -621,7 +621,7 @@ def _verified_identity(data: ProducerOAuthSignupRequest) -> tuple[str, dict[str,
         if not settings.google_client_id:
             raise HTTPException(
                 status_code=503,
-                detail="התחברות עם Google לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+                detail="כניסה עם Google לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
             )
         user_info = _verify_google_token(data.id_token)
         sub_field = "google_id"
@@ -629,7 +629,7 @@ def _verified_identity(data: ProducerOAuthSignupRequest) -> tuple[str, dict[str,
         if not settings.apple_client_id:
             raise HTTPException(
                 status_code=503,
-                detail="התחברות עם Apple לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+                detail="כניסה עם Apple לא פעילה כרגע. אפשר להיכנס עם מייל וסיסמה.",
             )
         user_info = _verify_apple_token(data.id_token)
         sub_field = "apple_id"
@@ -736,7 +736,7 @@ def _refuse_admin_or_owner(user: User) -> None:
     if user.producer_id or getattr(user, "is_producer", False):
         raise HTTPException(
             status_code=409,
-            detail="כבר יש עסק רשום בחשבון זה. התחברו כדי לנהל אותו.",
+            detail="כבר יש עסק רשום בחשבון זה. היכנסו כדי לנהל אותו.",
         )
 
 

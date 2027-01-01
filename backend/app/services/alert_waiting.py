@@ -28,10 +28,11 @@ from sqlalchemy.orm import Session
 
 from app.models import AlertLog, FavoriteAlert
 from app.models.alert_waiting import WaitingAlert
+from app.models.events import Event, GroupBuy
 from app.models.producer_posts import ProducerPost
 from app.schemas.schemas import AlertContent
 from app.services import marketing_whatsapp
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -71,14 +72,19 @@ def hold_for_morning(
     return True
 
 
+def forget_what_waited_too_long(db: Session, now: datetime) -> None:
+    """Also nightly (retention_purge): there is no morning run on Shabbat."""
+    marketing_whatsapp.purge_old(db)
+    db.query(WaitingAlert).filter(WaitingAlert.created_at < now - _WAITS_FOR).delete(
+        synchronize_session=False
+    )
+    db.commit()
+
+
 def send_waiting(db: Session, now: datetime | None = None) -> int:
     """One waiting alert to each customer whose day is free. Fail-open per
     person, like the fan-out."""
-    marketing_whatsapp.purge_old(db)
-    db.query(WaitingAlert).filter(
-        WaitingAlert.created_at < (now or utc_now()) - _WAITS_FOR
-    ).delete(synchronize_session=False)
-    db.commit()
+    forget_what_waited_too_long(db, now or utc_now())
     sent = 0
     people = [user_id for (user_id,) in db.query(WaitingAlert.user_id).distinct()]
     for user_id in people:
@@ -134,6 +140,26 @@ def _send_first(db: Session, user_id: UUID) -> int:
     return sent
 
 
+def _is_over(db: Session, url: str) -> bool:
+    """The event or group buy the link opens ended, closed or was cancelled
+    while the alert waited. Other news has no end."""
+    _, kind, found = (url.split("/") + ["", ""])[:3]
+    if kind == "events":
+        event = db.get(Event, UUID(found))
+        return bool(
+            event is None or not event.is_active or event.event_date < israel_today()
+        )
+    if kind == "group-buys":
+        buy = db.get(GroupBuy, UUID(found))
+        return bool(
+            buy is None
+            or buy.status not in ("open", "funded")
+            or buy.joins_closed_at is not None
+            or buy.deadline <= utc_now()
+        )
+    return False
+
+
 def _still_wanted(db: Session, row: WaitingAlert) -> FavoriteAlert | None:
     """Her settings for this business, if she still wants this alert and the
     page still shows what it is about."""
@@ -151,7 +177,9 @@ def _still_wanted(db: Session, row: WaitingAlert) -> FavoriteAlert | None:
         ),
         None,
     )
-    if alert is None or row.post_id is None:
+    if alert is None or _is_over(db, cast("dict[str, Any]", row.content)["url"]):
+        return None
+    if row.post_id is None:
         return alert
     post = db.get(ProducerPost, row.post_id)
     if post is None or post.expires_at <= utc_now():

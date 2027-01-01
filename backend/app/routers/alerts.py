@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.rate_limit import limiter
 from app.auth import get_current_user
 from app.data.cities import town_key
-from app.database import end_transaction, get_db
+from app.database import end_transaction, get_db, rollback_or_log
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
 from app.services import (
@@ -539,7 +539,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             # Without the rollback one failed write refuses every query after
             # it, and nobody further down the list is told.
             nobody = False
-            db.rollback()
+            rollback_or_log(db, "alert fan-out")
             log.warning("alert failed for user %s: %s", user_id, exc)
     return nobody
 
@@ -593,6 +593,7 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
     """
     on_whatsapp = _alert_whatsapp_reachable(alert)
     phone = str(alert.user.phone) if on_whatsapp else None
+    user_id = alert.user_id  # a row deleted meanwhile can't be read after a commit
     day_is_free = on_whatsapp and marketing_whatsapp.take_marketing_day(
         db, phone, alert_type
     )
@@ -613,7 +614,7 @@ def _send_once(  # noqa: PLR0913 — one recipient's row and message
             ):
                 return _CHANNEL_WHATSAPP
         except Exception as exc:
-            log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
+            log.warning("whatsapp alert failed for user %s: %s", user_id, exc)
         marketing_whatsapp.release_marketing_day(db, phone)
     if alert.push_subscription and push_alert(db, alert, alert_type, content, body):
         return _CHANNEL_PUSH
@@ -649,7 +650,7 @@ def push_alert(
         ttl=0 if alert_type in _PUSH_NOW_OR_NEVER else _PUSH_TTL_S,
     )
     if outcome == PUSH_GONE:
-        alert.push_subscription = null()  # type: ignore[assignment]
+        alert.push_subscription = null()  # type: ignore[assignment]  # an untyped Column
         db.commit()
     return outcome == PUSH_SENT
 
@@ -725,8 +726,8 @@ def stop_from_tap(db: Session, message: dict[str, Any]) -> str:
         # Both, or the browser would take over from WhatsApp (`_send_once`).
         # What the person chose to hear about stays, for the day it is
         # switched on again.
-        row.whatsapp_opt_in = False  # type: ignore[assignment]
-        row.push_subscription = null()  # type: ignore[assignment]
+        row.whatsapp_opt_in = False  # type: ignore[assignment]  # an untyped Column
+        row.push_subscription = null()  # type: ignore[assignment]  # an untyped Column
     db.commit()
     send_text(
         str(message.get("from")),
@@ -752,7 +753,7 @@ def resume_from_tap(db: Session, message: dict[str, Any]) -> str:
         db, sender
     ) or not user_phone_verify.can_get_whatsapp(alert.user)
     if not blocked:
-        alert.whatsapp_opt_in = True  # type: ignore[assignment]
+        alert.whatsapp_opt_in = True  # type: ignore[assignment]  # an untyped Column
         db.commit()
     name = _sanitize_wa_param(str(alert.producer.name or ""))
     send_text(

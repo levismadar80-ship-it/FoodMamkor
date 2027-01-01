@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { ProducerClaimLinkSchema } from "@/lib/api-responses";
+import { ProducerClaimLinkSchema } from "@/lib/api-responses-admin";
 import { showToast } from "@/lib/toast";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
@@ -102,7 +102,7 @@ function writeClipboard(textPromise) {
     // reads `blob`; a mint failing after that would leave `blob` rejected with
     // no handler — an unhandledrejection. The failure itself is reported
     // through `textPromise` by the caller, so this handler only absorbs it.
-    blob.catch(() => {});
+    blob.catch(() => { /* only absorbs a late rejection: the caller reports the failure through textPromise */ });
     return clip.write([new ClipboardItem({ "text/plain": blob })]);
   }
   if (clip?.writeText) return textPromise.then((s) => clip.writeText(s));

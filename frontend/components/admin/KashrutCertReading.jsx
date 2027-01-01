@@ -22,7 +22,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { KashrutCertReadingSchema } from "@/lib/api-responses";
+import { KashrutCertReadingSchema } from "@/lib/api-responses-admin";
 import { defaultCodeResolver, detailToMessage } from "@/lib/errors";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -86,7 +86,7 @@ export default function KashrutCertReading({ producerId, certUrl, onExpiry }) {
       });
     return () => { live = false; };
     // t is stable for the page; the read runs once per certificate.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable for the page; the read runs once per certificate
   }, [producerId, certUrl]);
 
   if (!certUrl) return null;

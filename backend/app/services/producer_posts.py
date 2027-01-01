@@ -99,7 +99,7 @@ def held_alert(db: Session, producer_id: Any) -> ProducerPost | None:
     """The update whose alert waits for the morning. Of several, the oldest:
     it goes first, and the weekly cap then holds back the ones after it."""
     query = live_posts_query(db, producer_id).filter(
-        ProducerPost.alert_due_at.isnot(None), ProducerPost.alert_taken_at.is_(None)
+        ProducerPost.alert_due_at.isnot(None), ProducerPost.alert_sent_at.is_(None)
     )
     return cast(
         "ProducerPost | None",
@@ -270,7 +270,7 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
         db.query(ProducerPost.id)
         .filter(
             ProducerPost.alert_due_at <= moment,
-            ProducerPost.alert_taken_at.is_(None),
+            ProducerPost.alert_sent_at.is_(None),
             ProducerPost.expires_at > moment,
         )
         .order_by(ProducerPost.created_at)
@@ -282,8 +282,8 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
         # half way, never tell the same people twice.
         taken = (
             db.query(ProducerPost)
-            .filter(ProducerPost.id == post_id, ProducerPost.alert_taken_at.is_(None))
-            .update({ProducerPost.alert_taken_at: utc_now()}, synchronize_session=False)
+            .filter(ProducerPost.id == post_id, ProducerPost.alert_sent_at.is_(None))
+            .update({ProducerPost.alert_sent_at: utc_now()}, synchronize_session=False)
         )
         db.commit()
         post = db.get(ProducerPost, post_id) if taken else None

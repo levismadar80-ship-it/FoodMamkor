@@ -86,6 +86,9 @@ def test_open_and_closed_by_the_israel_clock():
     assert ctx.open_now("א'-ה' 7:00-14:00, ו' 06:30-13:00", _at(5, 7)) is True
     # Hebrew is strict, like the page: an unreadable group → we do not know.
     assert ctx.open_now("א'-ה' 9:00-17:00, ו' בתיאום", _at(0, 10)) is None
+    listed = "ג', ה', ו' 07:00-13:00"  # days that share one set of hours
+    assert [ctx.open_now(listed, _at(d, 9)) for d in (2, 3, 4, 5)] == [True, False, True, True]  # fmt: skip
+    assert ctx.open_now("ג' 07:00-13:00, ה'", _at(2, 9)) is None
     assert ctx.open_now(None, _at(0, 10)) is None
 
 

@@ -70,6 +70,18 @@ beforeEach(() => {
 });
 
 describe("RegistrationMethodField", () => {
+  it("names the row by its question, with the answer when there is one", () => {
+    api.get.mockResolvedValue({ data: { phone: "050-1234567" } });
+    const { unmount } = field({ value: "phone" });
+    const row = () => screen.getByRole("button", { name: new RegExp(R.legend) });
+    expect(row()).toHaveAccessibleName(expect.stringContaining(R.legend));
+    expect(row()).toHaveAccessibleName(expect.stringContaining(R.phone));
+    unmount();
+    // A value this form does not offer («none» on a workshop): no answer to show.
+    field({ value: "none" });
+    expect(row()).toHaveAccessibleName(expect.stringContaining(R.legend));
+  });
+
   it("shows the four approved options under «איך נרשמים?»", async () => {
     api.get.mockResolvedValue({ data: { phone: "050-1234567" } });
     field();

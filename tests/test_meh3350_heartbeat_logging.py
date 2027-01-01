@@ -32,6 +32,7 @@ HEARTBEAT_OWNERS = (
     BACKEND_APP / "services" / "group_buy_pickup_reminder.py",
     # MEH-4467: and for the daily «we deliver to your town» catch-up.
     BACKEND_APP / "services" / "delivery_waitlist.py",
+    BACKEND_APP / "services" / "staff_invite_expiry.py",
     # MEH-4467: and for the updates held for the morning.
     BACKEND_APP / "services" / "producer_posts.py",
 )

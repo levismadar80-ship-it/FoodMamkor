@@ -22,6 +22,7 @@ export function isRingOn() {
     // eslint-disable-next-line no-restricted-syntax -- flips only a fixed-size switch's state on the orders page (behind login); nothing moves
     return window.localStorage.getItem(ORDER_RING_KEY) === "1";
   } catch {
+    // cannot read her switch: the ring stays off, the default
     return false;
   }
 }
@@ -51,7 +52,7 @@ export function unlockOrderRing() {
     // iOS also has "interrupted" (a call, another app's audio).
     return Promise.resolve(ctx.resume())
       .then(() => ctx.state === "running")
-      .catch(() => false);
+      .catch(() => /* the browser refused to start audio (no tap yet): the caller shows the switch as off */ false);
   } catch {
     // No Web Audio: the ring is silent.
     return Promise.resolve(false);

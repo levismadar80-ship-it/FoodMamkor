@@ -48,6 +48,25 @@ const CONTRADICTED = {
   no_added_sugar: SWEETENED,
 };
 
+/**
+ * What the owner ticked under «מכיל» and «עלול להכיל» (backend/app/allergens.py)
+ * against the tag. Milk in «מכיל» is not against «ללא לקטוז»: lactose-free
+ * cheese is milk.
+ * @type {Record<string, { contains?: string[], may?: string[] }>}
+ */
+const DECLARED_AGAINST = {
+  gluten_free: { contains: ["gluten"], may: ["gluten"] },
+  lactose_free: { may: ["milk"] },
+  vegan: { contains: ["milk", "eggs", "fish", "crustaceans", "molluscs"] },
+  vegetarian: { contains: ["fish", "crustaceans", "molluscs"] },
+};
+/** @param {any} product @param {string} code */
+const declaredAgainst = (product, code) =>
+  Boolean(
+    DECLARED_AGAINST[code]?.contains?.some((a) => product?.allergens?.includes(a)) ||
+      DECLARED_AGAINST[code]?.may?.some((a) => product?.may_contain?.includes(a)),
+  );
+
 /** The words before or after the tag deny it, or make it an option. */
 const DENIED =
   /(?<![א-ת])(?:לא|אינו|אינה|אינם|אינן)\s[א-ת]{0,12}\s?$|(?:\b(?:not|non|never|cannot)|n[’']t)[ -][a-z]{0,12} ?$/i;
@@ -84,22 +103,25 @@ function readTag(says, text, isName) {
 
 /**
  * @param {any} product an owner's product row
- * @returns {{ code: string, words: string }[]} written and not ticked
+ * @returns {{ code: string, words: string }[]} written and not ticked. `words`:
+ *   what to quote, empty when the name itself says it; the whole description
+ *   for a medical tag, so its context is read
  */
 export function dietOffers(product) {
   const name = product?.name || "";
   const description = (product?.description || "").trim();
   const everything = `${name}\n${description}\n${product?.ingredients || ""}`;
   const found = TAGS.flatMap(({ code, says }) => {
-    if (product?.[`is_${code}`]) return [];
+    if (product?.[`is_${code}`] || declaredAgainst(product, code)) return [];
     const inName = readTag(says, name, true);
     const inText = readTag(says, description, false);
     const words = inName.words ?? inText.words;
     if (!words) return [];
-    if (!MEDICAL.has(code)) return [{ code, words }];
+    // The name is on the screen anyway: nothing to quote.
+    const quote = inName.words ? "" : words;
+    if (!MEDICAL.has(code)) return [{ code, words: quote }];
     if (inName.doubted || inText.doubted || WARNED.test(everything) || CONTRADICTED[code].test(everything)) return [];
-    if (!description) return [{ code, words }];
-    return [{ code, words: inName.words ? `${words} … ${description}` : description }];
+    return [{ code, words: quote && description }];
   });
   // Vegan is vegetarian too (MEH-1438): one offer, not two.
   const vegan = product?.is_vegan || found.some((o) => o.code === "vegan");

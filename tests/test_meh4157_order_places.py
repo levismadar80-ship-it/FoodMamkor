@@ -204,7 +204,7 @@ def test_the_database_refuses_a_point_on_a_delivery_order(db):
 def test_the_admin_on_behalf_route_refuses_another_business_point(client, db, flag_on):
     _, producer = _owner(db)
     db.add(
-        ProducerOrderSettings(producer_id=producer.id, business_id_number="512345678")
+        ProducerOrderSettings(producer_id=producer.id, business_id_number="512345679")
     )
     _, other = _owner(db)
     theirs = _point(db, other)

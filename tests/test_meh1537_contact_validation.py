@@ -13,9 +13,8 @@ Two layers:
   * HTTP tests on PUT /producers/me — prove the Hebrew detail reaches the client
     (the negative API probe) and that existing valid payloads still round-trip.
 
-Phone validity mirrors the ticket's Railway audit SQL exactly
-(`regexp_replace(phone,'[^0-9]','') ~ '^(972)?0?[0-9]{8,9}$'`), so a row the
-audit flags is a row the validator rejects, and vice-versa.
+Phone validity was the ticket's Railway audit SQL (8 or 9 digits for every
+number); since 31/12/2026 a 05x / 07x number needs all nine and a landline eight.
 """
 from decimal import Decimal
 
@@ -60,8 +59,10 @@ def _admin_create(**overrides):
     return ProducerAdminCreate(**base)
 
 
-VALID_PHONES = ["0501234567", "050-123-4567", "+972 50 123 4567", "972501234567", "0812345678"]
-INVALID_PHONES = ["12345", "0", "abc", "0" * 21, "+972-50", "555"]
+VALID_PHONES = ["0501234567", "050-123-4567", "+972 50 123 4567", "972501234567", "081234567", "0721234567"]
+INVALID_PHONES = ["12345", "0", "abc", "0" * 21, "+972-50", "555",
+                  # a mobile or a landline with one digit missing or one too many
+                  "050123456", "97250123456", "05012345678", "0812345678", "0000000000"]
 
 
 # --------------------------------------------------------------------------- #
@@ -218,3 +219,20 @@ def test_put_me_clearing_email_with_empty_string_is_not_422(client, db):
     assert resp.status_code == 200, resp.text
     db.refresh(producer)
     assert producer.contact_email is None
+
+
+# --------------------------------------------------------------------------- #
+# links — a site name must follow https://
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("bad", ["https://", "http:///shop", "https://hasade", "https://hasade co.il", "https://.co.il", "https://a..il"])
+def test_a_link_with_no_site_in_it_is_refused(bad):
+    with pytest.raises(ValidationError, match="הקישור לא תקין"):
+        ProducerUpdate(website=bad)
+
+
+@pytest.mark.parametrize("good", [
+    "https://hasade.co.il", "HTTP://www.hasade.co.il/חנות?a=1#b", "https://hasade.co.il:8080/x",
+    "https://אתר.ישראל", "https://forms.gle/aB3", "https://hasade.co.il./",
+])
+def test_a_whole_link_is_kept_as_typed(good):
+    assert ProducerUpdate(website=good).website == good

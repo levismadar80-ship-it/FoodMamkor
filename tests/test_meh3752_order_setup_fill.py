@@ -27,7 +27,7 @@ URL = "/producers/me/ai-fill/order_setup"
 TEXT = (
     "מזמינים עד חמישי בערב, איסוף בשישי בבוקר מהמשק. עד 20 הזמנות בכל מועד, "
     "מינימום הזמנה 80 ש״ח. ביטול עד 24 שעות לפני. כל מועד שעה. "
-    "מספר עוסק 512345678. אפשר להזמין חלות ועוגות."
+    "מספר עוסק 512345679. אפשר להזמין חלות ועוגות."
 )
 FRIDAY_MORNING = {
     "weekday": 5,
@@ -124,7 +124,7 @@ def test_a_full_text_drafts_the_settings_and_the_window():
 
 
 def test_a_business_id_in_the_text_is_not_a_minimum_or_a_count():
-    draft = _draft(_answer(min_order=512345678, slot_cap=512345678))
+    draft = _draft(_answer(min_order=512345679, slot_cap=512345679))
     assert (draft["min_order"], draft["slot_cap"]) == (None, None)
 
 
@@ -264,7 +264,7 @@ def test_the_route_returns_a_draft_with_the_owners_products_only(
     assert r.json()["form"] == "order_setup"
     assert sorted(draft["product_ids"]) == sorted([str(challah.id), str(cake.id)])
     assert draft["windows"] == [FRIDAY_MORNING]
-    assert "512345678" not in json.dumps(draft)
+    assert "512345679" not in json.dumps(draft)
     prompt = calls[0]["messages"][0]["content"]
     assert "סוד של מישהו אחר" not in prompt
 

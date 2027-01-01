@@ -30,12 +30,12 @@ def send_owner_detached_email(
     subject = f"החשבון כבר לא מחובר לחנות של {business} במהמקור"
     lines = [
         f"רצינו לעדכן שהחשבון במהמקור כבר לא מחובר לחנות של {business}.",
-        "החשבון עצמו נשאר: אפשר להמשיך להתחבר, והמועדפים והביקורות שמורים.",
+        "החשבון עצמו נשאר: אפשר להמשיך להיכנס, והמועדפים והביקורות שמורים.",
         "אם זה נעשה בטעות, אפשר להשיב למייל הזה ונסדר את זה.",
     ]
     body = f"{greeting}\n\n" + "\n\n".join(lines) + "\n\nצוות מהמקור"
     paragraphs = "".join(
-        f'<p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">'
+        f'<p style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;">'
         f"{html_escape(line)}</p>"
         for line in lines
     )

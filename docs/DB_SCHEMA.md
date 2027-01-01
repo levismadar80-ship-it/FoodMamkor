@@ -15,125 +15,126 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-115 tables, 1496 columns.
-
-| table | columns | FKs out |
-|---|---|---|
-| `admin_audit_log` | 9 | — |
-| `admin_checklist_items` | 7 | — |
-| `admin_passkeys` | 13 | users |
-| `admin_recovery_codes` | 6 | users |
-| `admin_settings` | 4 | — |
-| `agent_usage_daily` | 7 | — |
-| `ai_visibility_runs` | 12 | producers |
-| `alembic_lineage` | 4 | — |
-| `alert_log` | 10 | producers, users |
-| `billable_events` | 15 | producers |
-| `billing_adjustments` | 13 | billable_events, billing_statements, producers |
-| `billing_notices` | 10 | producers |
-| `billing_receipt_details` | 11 | producers, users |
-| `billing_receipts` | 13 | billing_statements, producers |
-| `billing_state_changes` | 8 | producers |
-| `billing_statements` | 18 | producers |
-| `billing_tracks` | 12 | producers, users |
-| `business_billing` | 7 | producers |
-| `business_push_subscriptions` | 7 | producers, users |
-| `cart_reminder_consents` | 6 | users |
-| `cart_reminder_past_consents` | 7 | users |
-| `catalog_connections` | 15 | producers, users |
-| `catalog_sync_runs` | 14 | catalog_connections |
-| `categories` | 8 | — |
-| `category_requests` | 9 | producers |
-| `cities` | 6 | — |
-| `contact_messages` | 6 | — |
-| `delivery_areas` | 15 | producers |
-| `delivery_waitlist` | 13 | producers, users |
-| `email_events` | 10 | users |
-| `email_log` | 12 | users |
-| `email_outbox` | 14 | — |
-| `ended_sessions` | 4 | — |
-| `events` | 22 | producers |
-| `experiences` | 36 | users |
-| `favorite_alerts` | 14 | producers, users |
-| `favorite_share_links` | 4 | users |
-| `favorites` | 4 | producers, users |
-| `group_buy_commits` | 11 | group_buys, users |
-| `group_buy_waitlist` | 7 | group_buys, users |
-| `group_buys` | 34 | producer_locations, producers |
-| `holiday_campaigns` | 13 | users |
-| `holiday_hours_reminders` | 6 | producers |
-| `home_product_ratings` | 8 | home_product_whatsapp_clicks, home_products, users |
-| `home_product_whatsapp_clicks` | 9 | home_products, users |
-| `home_products` | 31 | users |
-| `inbound_messages` | 11 | — |
-| `kashrut_badge_requests` | 11 | producers, users |
-| `marketing_whatsapp_days` | 5 | — |
-| `newsletter_past_consents` | 7 | — |
-| `newsletter_subscribers` | 8 | — |
-| `oauth_grants` | 23 | producers, users |
-| `order_handover_links` | 9 | producers |
-| `outbound_messages` | 10 | — |
-| `outreach_leads` | 20 | — |
-| `phone_otp_tokens` | 10 | producers |
-| `producer_agent_daily` | 7 | producers |
-| `producer_analytics_daily` | 8 | producers |
-| `producer_categories` | 5 | categories, producers |
-| `producer_contact_clicks` | 8 | producers, users |
-| `producer_customer_notes` | 6 | producers |
-| `producer_faqs` | 6 | producers |
-| `producer_item_clicks_daily` | 7 | producers |
-| `producer_locations` | 20 | producers |
-| `producer_name_change_requests` | 10 | producers |
-| `producer_offers` | 11 | producers |
-| `producer_order_destinations` | 18 | producer_locations, producer_staff, producers |
-| `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 28 | producers |
-| `producer_order_windows` | 10 | producer_locations, producers |
-| `producer_page_views` | 7 | producers |
-| `producer_posts` | 10 | producers |
-| `producer_recipe_products` | 4 | producer_recipes, products |
-| `producer_recipes` | 15 | producers |
-| `producer_review_checks` | 8 | admin_checklist_items, producers, users |
-| `producer_reviews` | 14 | producers, users |
-| `producer_search_terms_monthly` | 8 | producers |
-| `producer_staff` | 15 | producer_locations, producers, users |
-| `producer_unanswered_topics_monthly` | 6 | producers |
-| `producer_whatsapp_clicks` | 7 | producers, users |
-| `producers` | 153 | products, users |
-| `product_option_groups` | 10 | producers |
-| `product_option_links` | 5 | product_option_groups, products |
-| `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
-| `product_order_events` | 9 | product_orders, users |
-| `product_order_items` | 18 | product_orders, product_variants, products |
-| `product_order_no_show_tombstones` | 5 | — |
-| `product_order_notifications` | 11 | product_orders |
-| `product_order_payments` | 8 | product_orders, users |
-| `product_order_phone_codes` | 8 | — |
-| `product_order_repeats` | 20 | producer_locations, producers, users |
-| `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 62 | producer_locations, producers, product_order_repeats, users |
-| `product_restock_requests` | 5 | products, users |
-| `product_tags` | 8 | products, users |
-| `product_variants` | 11 | products |
-| `products` | 60 | catalog_connections, producers |
-| `registrations` | 19 | events, experiences |
-| `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
-| `rescue_no_show_tombstones` | 5 | — |
-| `rescue_offers` | 21 | producer_locations, products |
-| `rescue_orders` | 13 | rescue_offers, users |
-| `rescue_reviews` | 9 | rescue_orders |
-| `rescue_typical_items` | 6 | producers |
-| `retired_slugs` | 6 | producers |
-| `review_photos` | 7 | producer_reviews |
-| `saved_carts` | 7 | producers, users |
-| `saved_items` | 6 | users |
-| `search_queries` | 7 | — |
-| `share_links` | 8 | producers, users |
-| `social_posts` | 17 | producers |
-| `static_pages` | 5 | — |
-| `user_phone_otp_tokens` | 10 | users |
-| `users` | 32 | producers |
-| `waiting_alerts` | 8 | producer_posts, producers, users |
+| table | FKs out |
+|---|---|
+| `admin_audit_log` | — |
+| `admin_checklist_items` | — |
+| `admin_passkeys` | users |
+| `admin_recovery_codes` | users |
+| `admin_settings` | — |
+| `agent_usage_daily` | — |
+| `ai_visibility_runs` | producers |
+| `alembic_lineage` | — |
+| `alert_log` | producers, users |
+| `billable_events` | producers |
+| `billing_account_entries` | billing_payment_requests, producers |
+| `billing_adjustments` | billable_events, billing_statements, producers |
+| `billing_last_letters` | billing_statements |
+| `billing_notices` | producers |
+| `billing_payment_requests` | billing_statements, producers |
+| `billing_receipt_details` | producers, users |
+| `billing_receipts` | billing_statements, producers |
+| `billing_state_changes` | producers |
+| `billing_statements` | producers |
+| `billing_tracks` | producers, users |
+| `business_billing` | producers |
+| `business_push_subscriptions` | producers, users |
+| `cart_reminder_consents` | users |
+| `cart_reminder_past_consents` | users |
+| `catalog_connections` | producers, users |
+| `catalog_sync_runs` | catalog_connections |
+| `categories` | — |
+| `category_requests` | producers |
+| `cities` | — |
+| `contact_messages` | producers |
+| `delivery_areas` | producers |
+| `delivery_waitlist` | producers, users |
+| `email_events` | users |
+| `email_log` | users |
+| `email_outbox` | — |
+| `ended_sessions` | — |
+| `events` | producers |
+| `experiences` | users |
+| `favorite_alerts` | producers, users |
+| `favorite_share_links` | users |
+| `favorites` | producers, users |
+| `group_buy_commits` | group_buys, users |
+| `group_buy_waitlist` | group_buys, users |
+| `group_buys` | producer_locations, producers |
+| `holiday_campaigns` | users |
+| `holiday_hours_reminders` | producers |
+| `home_product_ratings` | home_product_whatsapp_clicks, home_products, users |
+| `home_product_whatsapp_clicks` | home_products, users |
+| `home_products` | users |
+| `inbound_messages` | — |
+| `kashrut_badge_requests` | producers, users |
+| `marketing_whatsapp_days` | — |
+| `newsletter_past_consents` | — |
+| `newsletter_subscribers` | — |
+| `oauth_grants` | producers, users |
+| `order_handover_links` | producers |
+| `outbound_messages` | — |
+| `outreach_leads` | — |
+| `phone_otp_tokens` | producers |
+| `producer_agent_daily` | producers |
+| `producer_analytics_daily` | producers |
+| `producer_categories` | categories, producers |
+| `producer_contact_clicks` | producers, users |
+| `producer_customer_notes` | producers |
+| `producer_faqs` | producers |
+| `producer_item_clicks_daily` | producers |
+| `producer_locations` | producers |
+| `producer_name_change_requests` | producers |
+| `producer_offers` | producers |
+| `producer_order_destinations` | producer_locations, producer_staff, producers |
+| `producer_order_feeds` | producers |
+| `producer_order_settings` | producers |
+| `producer_order_windows` | producer_locations, producers |
+| `producer_page_views` | producers |
+| `producer_posts` | producers |
+| `producer_recipe_products` | producer_recipes, products |
+| `producer_recipes` | producers |
+| `producer_review_checks` | admin_checklist_items, producers, users |
+| `producer_reviews` | producers, users |
+| `producer_search_terms_monthly` | producers |
+| `producer_staff` | producer_locations, producers, users |
+| `producer_unanswered_topics_monthly` | producers |
+| `producer_whatsapp_clicks` | producers, users |
+| `producers` | products, users |
+| `product_option_groups` | producers |
+| `product_option_links` | product_option_groups, products |
+| `product_order_destination_deliveries` | producer_order_destinations, product_orders |
+| `product_order_events` | product_orders, users |
+| `product_order_items` | product_orders, product_variants, products |
+| `product_order_no_show_tombstones` | — |
+| `product_order_notifications` | product_orders |
+| `product_order_payments` | product_orders, users |
+| `product_order_phone_codes` | — |
+| `product_order_repeats` | producer_locations, producers, users |
+| `product_order_slot_alerts` | producers, users |
+| `product_orders` | producer_locations, producers, product_order_repeats, users |
+| `product_restock_requests` | products, users |
+| `product_tags` | products, users |
+| `product_variants` | products |
+| `products` | catalog_connections, producers |
+| `registrations` | events, experiences |
+| `reports` | events, experiences, group_buys, producer_recipes, producers, users |
+| `rescue_no_show_tombstones` | — |
+| `rescue_offers` | producer_locations, products |
+| `rescue_orders` | rescue_offers, users |
+| `rescue_reviews` | rescue_orders |
+| `rescue_typical_items` | producers |
+| `retired_slugs` | producers |
+| `review_photos` | producer_reviews |
+| `saved_carts` | producers, users |
+| `saved_items` | users |
+| `search_queries` | — |
+| `share_links` | producers, users |
+| `social_posts` | producers |
+| `static_pages` | — |
+| `user_phone_otp_tokens` | users |
+| `users` | producers |
+| `waiting_alerts` | producer_posts, producers, users |
 
 ### `admin_audit_log`
 
@@ -299,7 +300,9 @@
 | `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
 | `status` | `VARCHAR(10)` | NOT NULL | app: `'counted'` |  | business |
 | `voided_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `refunded_agorot` | `BIGINT` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `item_date` | `DATE` | yes |  |  | business |
+| `held_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `<lambda>()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -308,6 +311,7 @@
 - `ck_billable_events_amounts`: `base_amount_agorot >= 0 AND fee_agorot >= 0`
 - `ck_billable_events_kind`: `kind IN ('event_registration','experience_registration','group_buy_order','rescue_bag','product_order')`
 - `ck_billable_events_quantity`: `quantity >= 1`
+- `ck_billable_events_refunded`: `refunded_agorot BETWEEN 0 AND base_amount_agorot`
 - `ck_billable_events_status`: `status IN ('counted','voided')`
 
 **UNIQUE**
@@ -317,6 +321,38 @@
 **Indexes**
 
 - `ix_billable_events_producer_occurred` (producer_id, occurred_at)
+
+### `billing_account_entries`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `kind` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `source` | `VARCHAR(120)` | NOT NULL |  |  | business |
+| `amount_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `happened_on` | `DATE` | NOT NULL |  |  | business |
+| `request_id` | `UUID` | yes |  | FK → `billing_payment_requests.id` ON DELETE RESTRICT | business |
+| `way` | `VARCHAR(20)` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_account_entries_amount`: `CASE WHEN kind IN ('charge','reversal') THEN amount_agorot > 0 ELSE amount_agorot < 0 END`
+- `ck_billing_account_entries_kind`: `kind IN ('charge','payment','credit','reversal')`
+- `ck_billing_account_entries_way`: `(kind = 'payment') = (way IS NOT NULL)`
+
+**UNIQUE**
+
+- `uq_billing_account_entries_source`: (kind, source)
+
+**Indexes**
+
+- `ix_billing_account_entries_producer_id` (producer_id)
+- `ix_billing_account_entries_ref` (producer_ref)
+- `ix_billing_account_entries_request_id` (request_id)
 
 ### `billing_adjustments`
 
@@ -329,6 +365,7 @@
 | `kind` | `VARCHAR(10)` | NOT NULL |  |  | business |
 | `status` | `VARCHAR(10)` | NOT NULL | server: `open`<br>app: `'open'` |  | business |
 | `billable_event_id` | `UUID` | yes |  | FK → `billable_events.id` ON DELETE RESTRICT | business |
+| `refunded_agorot` | `BIGINT` | yes |  |  | business |
 | `amount_agorot` | `BIGINT` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `reason` | `TEXT` | NOT NULL |  |  | messages |
 | `answer` | `TEXT` | yes |  |  | messages |
@@ -341,17 +378,26 @@
 - `ck_billing_adjustments_answered`: `(status = 'open') = (answered_at IS NULL)`
 - `ck_billing_adjustments_dispute`: `(kind = 'manual' OR amount_agorot <= 0) AND (kind <> 'dispute' OR billable_event_id IS NOT NULL)`
 - `ck_billing_adjustments_kind`: `kind IN ('dispute','objection','refund','manual')`
+- `ck_billing_adjustments_refunded`: `refunded_agorot IS NULL OR (refunded_agorot > 0 AND kind = 'dispute')`
 - `ck_billing_adjustments_status`: `status IN ('open','accepted','rejected')`
 - `ck_billing_adjustments_text`: `char_length(reason) BETWEEN 1 AND 1000 AND (answer IS NULL OR char_length(answer) BETWEEN 1 AND 1000)`
 
-**UNIQUE**
-
-- `uq_billing_adjustments_event_kind`: (billable_event_id, kind)
-
 **Indexes**
 
+- `ix_billing_adjustments_event` (billable_event_id)
 - `ix_billing_adjustments_producer_id` (producer_id)
 - `ix_billing_adjustments_statement_id` (statement_id)
+- `uq_billing_adjustments_event_kind_live` UNIQUE (billable_event_id, kind) WHERE `status <> 'rejected'`
+
+### `billing_last_letters`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `statement_id` | `UUID` | NOT NULL |  | PK<br>FK → `billing_statements.id` ON DELETE CASCADE | business |
+| `email` | `VARCHAR(255)` | NOT NULL |  |  | identity |
+| `business` | `VARCHAR(255)` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 ### `billing_notices`
 
@@ -365,6 +411,9 @@
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `ends_on` | `DATE` | yes |  |  | business |
 | `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
+| `resend_email_id` | `VARCHAR(64)` | yes |  |  | business |
+| `undelivered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `bounces` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -380,6 +429,42 @@
 **Indexes**
 
 - `ix_billing_notices_producer_id` (producer_id)
+
+### `billing_payment_requests`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `statement_id` | `UUID` | NOT NULL |  | FK → `billing_statements.id` ON DELETE RESTRICT | business |
+| `status` | `VARCHAR(10)` | NOT NULL | server: `open`<br>app: `'open'` |  | business |
+| `amount_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `charged_through_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `due_on` | `DATE` | yes |  |  | business |
+| `reminded_on` | `DATE` | yes |  |  | business |
+| `resend_email_id` | `VARCHAR(64)` | yes |  |  | business |
+| `reminder_email_id` | `VARCHAR(64)` | yes |  |  | business |
+| `undelivered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `bounces` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `provider` | `VARCHAR(20)` | yes |  |  | business |
+| `provider_ref` | `VARCHAR(120)` | yes |  |  | business |
+| `pay_url` | `VARCHAR(500)` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_payment_requests_amounts`: `amount_agorot > 0 AND charged_through_agorot >= amount_agorot`
+- `ck_billing_payment_requests_days`: `(sent_at IS NULL) = (due_on IS NULL) AND (reminded_on IS NULL OR reminded_on > due_on)`
+- `ck_billing_payment_requests_status`: `status IN ('open','paid','cancelled')`
+
+**Indexes**
+
+- `ix_billing_payment_requests_producer_id` (producer_id)
+- `ix_billing_payment_requests_statement_id` (statement_id)
+- `uq_billing_payment_requests_one_open` UNIQUE (producer_ref) WHERE `status = 'open'`
 
 ### `billing_receipt_details`
 
@@ -484,6 +569,9 @@
 | `uses_joiner_month` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `dispute_until` | `DATE` | yes |  |  | business |
+| `resend_email_id` | `VARCHAR(64)` | yes |  |  | business |
+| `undelivered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `bounces` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -726,11 +814,19 @@
 | `email` | `VARCHAR(200)` | NOT NULL |  |  | ugc |
 | `message` | `TEXT` | NOT NULL |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+| `source` | `VARCHAR(20)` | yes |  |  | not-personal |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | ugc |
+| `answered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
 
 **CHECK**
 
 - `ck_contact_messages_message_len`: `char_length(message) <= 5100`
+- `ck_contact_messages_source`: `source IN ('contact', 'wrong_info', 'review_report', 'new_link')`
+
+**Indexes**
+
+- `ix_contact_messages_producer_id` (producer_id)
 
 ### `delivery_areas`
 
@@ -855,6 +951,7 @@
 | `body` | `TEXT` | yes |  |  | messages |
 | `html` | `TEXT` | yes |  |  | messages |
 | `reply_to` | `VARCHAR(320)` | yes |  |  | messages |
+| `about` | `VARCHAR(60)` | yes |  |  | messages |
 | `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | messages |
 | `send_after` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | messages |
@@ -947,10 +1044,13 @@
 | `lng` | `FLOAT` | yes |  |  | business |
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `min_participants` | `INTEGER` | yes |  |  | business |
+| `min_notice_for` | `DATE` | yes |  |  | business |
 | `participants_count` | `INTEGER` | yes | app: `0` |  | business |
 | `price_per_person` | `NUMERIC(10, 2)` | yes |  |  | business |
 | `price_on_request` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `requirements` | `TEXT` | yes |  |  | business |
+| `included` | `TEXT` | yes |  |  | business |
+| `allergens` | `TEXT[]` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
 | `status` | `VARCHAR(30)` | yes | app: `'pending'` |  | business |
@@ -1039,6 +1139,7 @@
 | `handed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `no_show_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `prepay_timing` | `VARCHAR(10)` | yes |  |  | orders |
+| `note` | `VARCHAR(300)` | yes |  |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 
 **CHECK**
@@ -1771,6 +1872,7 @@
 | `time_mode` | `VARCHAR(10)` | NOT NULL | server: `'slots'`<br>app: `'slots'` |  | business |
 | `horizon_days` | `SMALLINT` | NOT NULL | server: `14`<br>app: `14` |  | business |
 | `business_id_number` | `VARCHAR(9)` | yes |  |  | business |
+| `seller_address` | `VARCHAR(160)` | yes |  |  | business |
 | `custom_requests` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `custom_lead_days` | `SMALLINT` | NOT NULL | server: `3`<br>app: `3` |  | business |
 | `shipping_enabled` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
@@ -1856,7 +1958,7 @@
 | `image_url` | `TEXT` | yes |  |  | business |
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `alert_due_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `alert_taken_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `alert_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `alert_told_nobody` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
@@ -1961,7 +2063,7 @@
 - `ck_producer_reviews_body_len`: `char_length(body) <= 500`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
 - `ck_producer_reviews_reply_len`: `char_length(reply) <= 1000`
-- `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order')`
+- `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order', 'signup')`
 
 **UNIQUE**
 
@@ -2071,7 +2173,7 @@
 | `website` | `VARCHAR(200)` | yes |  |  | business |
 | `whatsapp_group` | `VARCHAR(300)` | yes |  |  | business |
 | `primary_contact_method` | `VARCHAR(20)` | yes | app: `'whatsapp'` |  | business |
-| `coverage_cta_enabled` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
+| `coverage_cta_enabled` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `contact_email` | `VARCHAR(200)` | yes |  |  | identity |
 | `facebook` | `VARCHAR(200)` | yes |  |  | business |
 | `tiktok` | `VARCHAR(200)` | yes |  |  | business |
@@ -2081,6 +2183,7 @@
 | `kind` | `VARCHAR(20)` | NOT NULL | server: `producer`<br>app: `'producer'` |  | business |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `submitted_for_review_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `owner_joined_on` | `DATE` | yes |  |  | business |
 | `images` | `TEXT[]` | yes | app: `[]` |  | business |
 | `is_recommended` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `recommended_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
@@ -2203,6 +2306,8 @@
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
 | `kashrut_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_done_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `delivery_cities` | `TEXT[]` | NOT NULL | server: `{}` |  | business |
 | `is_available_today` | `BOOLEAN` | NOT NULL | server: `false` |  | business |
 | `availability_status` | `VARCHAR(20)` | yes |  |  | business |
@@ -2398,7 +2503,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email', 'items_removed')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email', 'items_removed', 'change_waiting')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2727,6 +2832,7 @@
 | `is_orderable` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `contains_alcohol` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `alcohol_strong` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `available_weekdays` | `SMALLINT` | yes |  |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
 | `lead_days` | `SMALLINT` | yes |  |  | business |
@@ -2745,6 +2851,7 @@
 | `connection_id` | `UUID` | yes |  | FK → `catalog_connections.id` ON DELETE SET NULL | business |
 | `external_id` | `VARCHAR(200)` | yes |  |  | business |
 | `source_hash` | `VARCHAR(64)` | yes |  |  | business |
+| `publish_hold` | `VARCHAR(80)` | yes |  |  | business |
 | `owner_edited_fields` | `TEXT[]` | yes |  |  | business |
 | `source_seen_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | business |
@@ -2795,7 +2902,9 @@
 | `cancelled_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `waitlist_offered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `review_requested_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `interest_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `note` | `VARCHAR(300)` | yes |  |  | registrations |
 | `party_size` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | registrations |
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |
 | `session_date` | `DATE` | yes |  |  | registrations |
@@ -2965,6 +3074,8 @@
 | `highlight_tags` | `JSONB` | yes |  |  | ugc |
 | `photo_url` | `VARCHAR(500)` | yes |  |  | ugc |
 | `comment` | `TEXT` | yes |  |  | ugc |
+| `owner_sees` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
+| `contents_text` | `VARCHAR(120)` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | ugc |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
 
@@ -3129,6 +3240,8 @@
 | `error` | `TEXT` | yes |  |  | business |
 | `approved_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
 | `publish_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
+| `story_image_url` | `VARCHAR(500)` | yes |  |  | business |
+| `story_published_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>on update: `now()` |  | business |
 
@@ -3208,6 +3321,11 @@
 | `rescue_no_show_count` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `rescue_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `group_buy_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `pending_email` | `VARCHAR(200)` | yes |  |  | identity |
+| `pending_email_token` | `VARCHAR(64)` | yes |  |  | technical |
+| `pending_email_expires` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
+| `pending_email_version` | `INTEGER` | yes |  |  | technical |
+| `email_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `locale` | `VARCHAR(2)` | yes |  |  | identity |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 

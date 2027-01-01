@@ -5,7 +5,7 @@
 
 Disaster-recovery drill — proves that a backup file in R2 actually
 restores into a working Postgres DB. "You have a backup" is not true
-until you have demonstrated the restore. Smadar runs this once;
+until you have demonstrated the restore. Sapir runs this once;
 record the outcome in HANDOFF.md.
 
 Prereqs:
@@ -31,7 +31,7 @@ Drill steps:
       Manually compare the script's row-count summary to production
       (Railway dashboard → Postgres → Data, or
       `psql $DATABASE_URL -tAc "SELECT count(*) FROM producers;"` from
-      Smadar's terminal against the public proxy URL).
+      Sapir's terminal against the public proxy URL).
       תוצאה מצופה: counts match within ±1% (drift OK if backup is hours old).
 
 - [ ] **5. Drop the test DB.**

@@ -21,13 +21,18 @@ function draw(rowHeight, panelHeight) {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(rowHeight);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(panelHeight);
   render(
-    <DialogFooter testId="row">
-      <span>ok</span>
-    </DialogFooter>,
+    <div data-testid="panel" style={{ overflowY: "auto" }}>
+      <style>{".sticky { position: sticky }"}</style>
+      <DialogFooter testId="row">
+        <span>ok</span>
+      </DialogFooter>
+    </div>,
   );
   act(() => fire());
   return screen.getByTestId("row").className.split(" ");
 }
+
+const panelRoom = () => screen.getByTestId("panel").style.scrollPaddingBottom;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -39,11 +44,13 @@ describe("DialogFooter", () => {
     const classes = draw(150, 760);
     expect(classes).toContain("sticky");
     expect(classes).not.toContain("static");
+    expect(panelRoom(), "a field that takes focus stops above the row").toBe("150px");
   });
 
   it("is an ordinary last row when it would cover the panel", () => {
     const classes = draw(550, 790);
     expect(classes).toContain("static");
     expect(classes).not.toContain("sticky");
+    expect(panelRoom()).toBe("");
   });
 });

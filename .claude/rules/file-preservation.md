@@ -5,6 +5,8 @@ paths:
 
 # File edits — preservation protocol
 
+Legal papers and account details: Drive, not this repo ([why](../../docs/legal/README.md)).
+
 When editing any existing file (code, docs, config):
 
 1. **Read first** — view the full file or the exact region being changed.
@@ -17,7 +19,7 @@ When editing any existing file (code, docs, config):
 3. **Diff verification** — after every edit, run:
    `git diff <file>`
    Read the diff. If ANY line changed outside the intended scope —
-   STOP and revert. Report to Smadar what unexpected change appeared.
+   STOP and revert. Report to Sapir what unexpected change appeared.
 
 4. **No silent deletions** — if a line or section needs to be removed,
    mention it explicitly: "I'm removing X because Y". Never delete

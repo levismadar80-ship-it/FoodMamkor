@@ -62,6 +62,13 @@ ARRIVAL_NOT_OPEN = (
     "Your order from {business_name} is no longer active. All the details: {link}"
 )
 
+AUTO_ANSWER = (
+    "Hello, this is an automatic reply. {business_name} doesn't see messages "
+    "sent here.\n"
+    "To contact them and for all the order details: {link}\n"
+    "Thank you, the Mehamakor team"
+)
+
 ADDRESS_LINE = "Pickup address: {address}\n"
 PICKUP_NOTE_LINE = "Pickup instructions: {note}\n"
 PICKUP_CODE_LINE = "The number to say at pickup: {code}\n"
@@ -82,24 +89,28 @@ ITEM_WEIGHT_G = "{grams} g {name}"
 ITEM_PRICE = LRM + " · {approx}" + _SUM + "{price}"
 ITEM_APPROX = "about "
 
+RECEIVED_UNTIL = " If there's no answer by {deadline}, the order is cancelled."
 RECEIVED_SUBJECT = "Your order was sent to {business_name}"
 RECEIVED_BODY = (
     "Your order was sent to {business_name} and is waiting for approval. "
-    "We'll let you know when there's an answer.\n"
+    "We'll let you know when there's an answer.{until}\n"
     "{facts}You pay the business directly, not through the site.\n"
     "Order details: {link}"
 )
+CUSTOM_RECEIVED_UNTIL = " If there's no answer by {deadline}, the request is cancelled."
 CUSTOM_RECEIVED_SUBJECT = "Your request was sent to {business_name}"
 CUSTOM_RECEIVED_BODY = (
-    "Your request was sent to {business_name}. The business will get back to you "
+    "Your request was sent to {business_name}.{until} The business will get back to you "
     "with a price, and then you can accept it or drop the request.\n"
     "{fulfilment} on {day}. Number of guests: {guests}.\nRequest details: {link}"
 )
 CONFIRMED_SUBJECT = "Order confirmed: {business_name}"
 CONFIRMED_BODY = (
-    "The business confirmed the order.\n"
-    "{facts}{cancel}Order details: {link}\n\n{seller}"
+    "The business confirmed the order.\n{facts}{cancel}{details}: {link}\n\n{seller}"
 )
+CONFIRMED_DETAILS = "Order details"
+CONFIRMED_PAY_AHEAD = "The business asks to be paid in advance, directly.\n"
+CONFIRMED_PAY_DETAILS = "To pay and see the order"
 CANCEL_UNTIL_LINE = "You can cancel until {cutoff}.\n"
 ITEMS_REMOVED_SUBJECT = "A change to your order from {business_name}"
 ITEMS_REMOVED_BODY = (
@@ -167,6 +178,16 @@ CLOSED_EMAIL = {
         "The business didn't answer the order in time, so it was cancelled."
         + NOT_CHARGED,
     ),
+    "change_unanswered": (
+        "Your order from {business_name} was cancelled",
+        "There was no answer to the change the business proposed, so your order "
+        "for {day} was cancelled." + NOT_CHARGED,
+    ),
+    "price_unanswered": (
+        "Your request to {business_name} was cancelled",
+        "There was no answer to the price the business proposed, so your request "
+        "for {day} was cancelled." + NOT_CHARGED,
+    ),
     "neutral": (
         "Your order from {business_name} was cancelled",
         "Your order from {business_name} for {day} was cancelled." + NOT_CHARGED,
@@ -185,6 +206,16 @@ SELLER_LINE = (
 )
 SELLER_LINE_NO_NUMBER = (
     "Seller: {name}{city}. Mehamakor is not the seller and not a party to the sale."
+)
+RETURN_TERMS = (
+    "Even after you receive the order, you can cancel the purchase of a "
+    "packaged product that keeps, by writing to the business, up to 14 days "
+    "after you receive the product or the written order details, whichever "
+    "is later. A person with a disability, a senior citizen and a new "
+    "immigrant have four months, if the purchase included a conversation "
+    "with the business, messages included. Fresh food or a made-for-you "
+    "product can't be returned once received, unless it arrived damaged or "
+    "different from what you ordered.\n"
 )
 
 REVIEW_REQUEST_SUBJECT = "How was your order from {business_name}?"

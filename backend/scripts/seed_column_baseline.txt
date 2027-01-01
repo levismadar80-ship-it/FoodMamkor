@@ -26,7 +26,6 @@ experiences.admin_feedback
 experiences.course_meetings
 experiences.lat
 experiences.lng
-experiences.min_participants
 experiences.moderation_reason
 experiences.moderation_suggestion
 experiences.price_on_request
@@ -172,7 +171,6 @@ producers.weekly_summary_sent_at
 products.allergens
 products.available_weekdays
 products.connection_id
-products.contains_alcohol
 products.cost_labour_agorot
 products.cost_materials_agorot
 products.daily_limit
@@ -181,7 +179,6 @@ products.gluten_detail
 products.group_id
 products.hidden_by_admin_at
 products.ingredients
-products.is_draft
 products.is_lactose_free
 products.is_low_carb
 products.is_no_added_sugar

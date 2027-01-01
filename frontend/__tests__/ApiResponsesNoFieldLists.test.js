@@ -1,7 +1,7 @@
 /**
  * MEH-1748 — one mechanism for response schemas.
  *
- * lib/api-responses.js takes every schema from lib/generated/api.zod.js. A
+ * lib/api-responses.js (and its parts, api-responses-*.js) takes every schema from lib/generated/api.zod.js. A
  * hand-written field list there is how fields were stripped seven times
  * (MEH-826 … MEH-1719), so this file fails if one comes back, if the old
  * hand-written lib/api-schemas.js comes back, or if anything imports it. It
@@ -11,22 +11,42 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import * as R from "@/lib/api-responses";
+import * as Shared from "@/lib/api-responses";
+import * as Admin from "@/lib/api-responses-admin";
+import * as Business from "@/lib/api-responses-business";
+import * as Saved from "@/lib/api-responses-saved";
 import { contractRow, uuidFor } from "./helpers/contract-row";
 
 const ROOT = path.resolve(__dirname, "..");
-const SOURCE = fs.readFileSync(path.join(ROOT, "lib/api-responses.js"), "utf8");
-const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+const R = { ...Shared, ...Admin, ...Business, ...Saved };
+const PARTS = fs.readdirSync(path.join(ROOT, "lib")).filter((f) => /^api-responses.*\.js$/.test(f)).sort();
+const codeOf = (file) =>
+  fs.readFileSync(path.join(ROOT, "lib", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 
-describe("lib/api-responses.js declares no response field", () => {
+it("the response schemas live in these files", () => {
+  expect(PARTS).toEqual([
+    "api-responses-admin.js",
+    "api-responses-approvals.js",
+    "api-responses-business.js",
+    "api-responses-saved.js",
+    "api-responses.js",
+  ]);
+});
+
+describe.each(PARTS)("lib/%s declares no response field", (file) => {
+  const CODE = codeOf(file);
+
   it("builds no object schema of its own", () => {
     expect(CODE).not.toMatch(/\bzod\.(object|looseObject|strictObject)\(/);
     expect(CODE).not.toMatch(/\bz\.object\(/);
   });
 
-  it("imports zod/mini and the generated schemas only", () => {
-    const imports = [...CODE.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(imports).toEqual(["@/lib/generated/api.zod", "zod/mini"]);
+  // The shared file must not import a part: every page would get it back.
+  it("imports zod/mini and the generated schemas only, and a part also the shared file", () => {
+    const allowed = ["@/lib/generated/api.zod", "zod/mini", ...(file === "api-responses.js" ? [] : ["@/lib/api-responses"])];
+    const imports = [...CODE.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+    expect(imports).toContain("@/lib/generated/api.zod");
+    expect(imports.filter((spec) => !allowed.includes(spec))).toEqual([]);
   });
 
   // Discrimination: the regex above must catch the shape it bans.
@@ -37,14 +57,33 @@ describe("lib/api-responses.js declares no response field", () => {
   });
 });
 
+const walk = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return e.name === "node_modules" ? [] : walk(p);
+    return /\.(js|jsx|ts|tsx|mjs)$/.test(e.name) ? [p] : [];
+  });
+
+// MEH-4467 (29/12/2026): /producers downloaded the schema of the admin's «new
+// business» answer, because one file held everybody's.
+describe("the admin's schemas stay with the admin", () => {
+  it("only the admin's own files import them", () => {
+    const importers = ["app", "components", "lib", "hooks"]
+      .flatMap((d) => walk(path.join(ROOT, d)))
+      .filter((f) => fs.readFileSync(f, "utf8").includes('"@/lib/api-responses-admin"'))
+      .map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
+    expect(importers.length).toBeGreaterThan(10);
+    expect(importers.filter((f) => !/^(app\/\[locale\]|components)\/admin\//.test(f))).toEqual([]);
+  });
+
+  it("the shared file builds nothing from an admin answer", () => {
+    const generated = [...codeOf("api-responses.js").matchAll(/\b(\w*Admin\w*Response(?:Item)?)\b/g)].map((m) => m[1]);
+    expect(generated).toEqual([]);
+  });
+});
+
 describe("the hand-written module is gone", () => {
   const SCAN = ["app", "components", "lib", "e2e", "__tests__"];
-  const walk = (dir) =>
-    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) return e.name === "node_modules" ? [] : walk(p);
-      return /\.(js|jsx|ts|tsx|mjs)$/.test(e.name) ? [p] : [];
-    });
   const files = SCAN.flatMap((d) => walk(path.join(ROOT, d)));
 
   it("scans real files (control)", () => {

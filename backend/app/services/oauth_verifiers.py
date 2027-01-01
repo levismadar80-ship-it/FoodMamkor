@@ -199,7 +199,7 @@ def _report_unexpected_verifier_error(provider: str, exc: BaseException) -> None
         return
     _last_verifier_report_at[key] = now
     try:
-        import sentry_sdk  # noqa: PLC0415
+        import sentry_sdk
 
         scope_factory = getattr(sentry_sdk, "new_scope", None) or getattr(
             sentry_sdk, "push_scope", None
@@ -223,7 +223,7 @@ def _is_provider_response_garbled(exc: BaseException) -> bool:
     (and requests' subclass) is a ValueError, but no crafted TOKEN raises it:
     google-auth wraps token parsing in MalformedError, PyJWT in DecodeError.
     Only a broken certs/JWKS body reaches it — and that breaks every sign-in."""
-    import json  # noqa: PLC0415
+    import json
 
     return isinstance(exc, json.JSONDecodeError)
 
@@ -234,7 +234,7 @@ def _is_expected_apple_error(exc: BaseException) -> bool:
     if _is_provider_response_garbled(exc):
         return False
     try:
-        import jwt as pyjwt  # noqa: PLC0415
+        import jwt as pyjwt
 
         if isinstance(exc, pyjwt.PyJWTError):
             return True

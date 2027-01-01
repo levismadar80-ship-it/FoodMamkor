@@ -15,6 +15,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 import CopyScreenClient from "@/app/[locale]/admin/copy/CopyScreenClient";
 import { filterCopy } from "@/app/[locale]/admin/copy/copy-filter";
 
@@ -63,6 +64,11 @@ describe("AdminCopyScreen", () => {
     expect(
       within(groups()[2]).getByText("לא נמצא מסך שמשתמש בקבוצה הזו"),
     ).toBeTruthy();
+  });
+
+  // A group added later showed its code key («billing_kind») among the Hebrew names (MEH-4467).
+  it("every group of texts has a name, in both languages, and no name is left of a group that is gone", () => {
+    for (const words of [he, en]) expect(Object.keys(words.admin.copy.names).sort()).toEqual(Object.keys(words).sort());
   });
 
   it("a search lists only the matching strings, with no group", () => {

@@ -145,6 +145,16 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     expect(h1.className).toContain("[overflow-wrap:anywhere]");
   });
 
+  it.each([
+    ["מאפיית המחמצת של דנה", "16rem"],
+    ["השוקולטריה", "19rem"],
+  ])("where a word of «%s» would break, the bloom goes and the name gets the whole line", (name, width) => {
+    render(<ImageGallery images={[]} producerName={name} />);
+    const at = `[@container_masthead_(max-width:${width})]`;
+    expect(screen.getByTestId("masthead-name-block")).toHaveClass(`${at}:max-w-full`);
+    expect(screen.getByTestId("gallery-tint-layer").innerHTML).toContain(`${at}:hidden`);
+  });
+
   it("uses the cream background TOKEN + the sand (background-alt) layer, not inline hex", () => {
     render(<ImageGallery images={[]} producerName="חוות הדבש" />);
     const wrapper = screen.getByTestId("gallery-empty-state");

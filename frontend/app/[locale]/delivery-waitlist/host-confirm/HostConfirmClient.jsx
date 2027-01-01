@@ -8,6 +8,7 @@ import { z } from "zod";
 import StatusPage from "@/components/StatusPage";
 import DeadEmailLink from "@/components/DeadEmailLink";
 import api from "@/lib/api";
+import { hyphenBeforeLatin } from "@/lib/latin-prefix";
 import BrandLoader from "@/components/BrandLoader";
 
 /**
@@ -84,7 +85,7 @@ export default function HostConfirmClient({ token }) {
     return (
       <StatusPage
         icon="seed"
-        title={t("success_title", { producer: state.producer })}
+        title={hyphenBeforeLatin(t("success_title", { producer: state.producer }))}
         primary={{ href: "/", label: t("cta_home") }}
         testid="host-confirm-success"
       />

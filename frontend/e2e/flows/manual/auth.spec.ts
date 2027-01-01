@@ -241,7 +241,7 @@ test.describe("manual › /login inline validation and submit gating", () => {
     const email = page.getByTestId("login-email");
     const submit = page.getByTestId("login-submit");
     const invalid = page.getByText("המייל לא תקין", { exact: true });
-    const valid = page.getByText("✓ תקין", { exact: true });
+    const valid = page.getByText("תקין", { exact: true });
 
     // MEH-2623: the submit button is never disabled for invalid input.
     await expect(submit).toBeEnabled();
@@ -365,7 +365,7 @@ test.describe("manual › /register says nothing when a field is merely correct 
     await page.goto(REGISTER);
     const name = page.getByTestId("register-name");
     const email = page.getByTestId("register-email");
-    const valid = page.getByText("✓ תקין", { exact: true });
+    const valid = page.getByText("תקין", { exact: true });
 
     await name.fill("שרה");
     await email.click(); // blur the name with a good value in it

@@ -77,6 +77,7 @@ for local dev and any directly-exposed deploy.
 import hmac
 import ipaddress
 import json
+import math
 import os
 import random
 import time
@@ -299,6 +300,22 @@ def email_from_body(request: Request) -> str:
 
 
 limiter = Limiter(key_func=get_real_client_ip, storage_uri="safememory://")
+
+
+def refused_wait(request: Request, window: int) -> int:
+    """Seconds until the limit that refused this request opens again. The whole
+    window when that can't be read: a wait too long beats one too short."""
+    current = getattr(request.state, "view_rate_limit", None)
+    if not current:
+        return window
+    item, keys = current
+    try:
+        counters = request.app.state.limiter.limiter
+        reset_at, _ = counters.get_window_stats(item, *keys)
+    except Exception:  # noqa: BLE001 — a sentence is never worth a 500
+        return window
+    left: int = math.ceil(reset_at - time.time())
+    return max(1, left)
 
 
 def apply_rate_limit_headers(request: Request, response: Response) -> Response:

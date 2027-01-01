@@ -26,6 +26,7 @@ import { SaveBillingReceiptDetailsProducersMeBillingReceiptDetailsPostResponse a
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
 import ActionRow from "@/components/ui/ActionRow";
@@ -35,7 +36,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
 import SectionHeading from "@/components/ui/SectionHeading";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
 
@@ -43,7 +43,7 @@ const NAME_ID = "billing-receipt-name";
 const EMAIL_ID = "billing-receipt-email";
 const CONSENT_ID = "billing-receipt-consent";
 const CHANGE_ID = "billing-receipt-change";
-const MAX = SHARED.field_max.BillingReceiptDetailsIn;
+const MAX = FORM_SHARED.field_max.BillingReceiptDetailsIn;
 
 /** The server's rule (schemas.py _LETTER_REGEX): three Hebrew, Latin or Arabic letters. @param {string} name */
 const hasName = (name) => (name.match(/[\u05d0-\u05eaa-zA-Z\u0621-\u063f\u0641-\u064a\u066e\u066f\u0671-\u06d3]/g) ?? []).length >= 3;
@@ -86,7 +86,6 @@ function DetailsForm({ details, onSaved, onCancel }) {
 
   return (
     <form onSubmit={save} noValidate data-testid="billing-receipt-form" className="space-y-4">
-      <RequiredNote />
       <p className="text-text">{t("intro")}</p>
       <Input
         id={NAME_ID}
@@ -173,7 +172,7 @@ export default function BillingReceiptDetails({ account, onSaved }) {
         )}
       </div>
       {!open && (
-        <Button id={CHANGE_ID} variant="outlined" size="sm" className="mt-3" onClick={() => turn(true)}>{t("change")}</Button>
+        <Button id={CHANGE_ID} variant="text" size="sm" className="-ms-3 underline underline-offset-4" onClick={() => turn(true)}>{t("change")}</Button>
       )}
       {open && (
         <DetailsForm

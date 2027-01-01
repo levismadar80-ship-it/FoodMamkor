@@ -20,7 +20,8 @@ Related:  routers/producer_me.py update_my_producer / create_my_product /
 History:  MEH-3261 (creation, grill-retro decision D11); MEH-3995 (ping only
           when FLAGGED); MEH-4242 (pickup points, variants, product groups and
           the rescue bag's «בדרך כלל» — public text that had no check;
-          declared in app/content_checks.py).
+          declared in app/content_checks.py); MEH-1872 (30/12/2026: a new
+          business name, `name_reads_as_same_business`).
 """
 
 from __future__ import annotations
@@ -93,6 +94,7 @@ LOCATION_TEXT_FIELDS = ("label", "address", "opening_hours", "pickup_note")
 RESCUE_ITEM_TEXT_FIELDS = ("item_name", "item_description")  # MEH-4421
 POST_TEXT_FIELDS = ("body",)  # MEH-4569: an update on the business page
 PUNCH_CARD_TEXT_FIELDS = ("reward",)  # «כרטיסייה ללקוחות»: read on order pages
+SELLER_TEXT_FIELDS = ("seller_address",)  # «פרטי המוכר» and the email after a sale
 FAQ_TEXT_FIELDS = ("question", "answer")  # MEH-3506: always checked as a pair
 ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "event": (EVENT_TEXT_FIELDS, "event_content", "events"),
@@ -102,6 +104,7 @@ ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "post": (POST_TEXT_FIELDS, "post_content", "posts"),
     "faq": (FAQ_TEXT_FIELDS, "faq_content", "faqs"),
     "punch_card": (PUNCH_CARD_TEXT_FIELDS, "punch_card_content", "punch_card"),
+    "seller": (SELLER_TEXT_FIELDS, "seller_address_content", "seller_address"),
 }
 # MEH-4242: public text that arrives as a LIST of short names. kind → (the
 # name each entry gets in the AI prompt, Sentry surface, admin-line label key).
@@ -133,6 +136,7 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "posts": "עדכונים",
     "faqs": "שאלות ותשובות",
     "punch_card": "כרטיסייה ללקוחות",
+    "seller_address": "כתובת לפרטי המוכר",
 }
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
@@ -140,6 +144,8 @@ REJECTED_DETAIL = "הטקסט אינו עומד בהנחיות הקהילה של
 
 _VALID = {"APPROVED", "FLAGGED", "REJECTED"}
 _FIELD_NAMES = {
+    "current_name": "השם הנוכחי",  # MEH-1872
+    "requested_name": "השם החדש",
     "body": "עדכון מבית העסק",  # MEH-4569
     "question": "שאלה שלקוחות שואלים",  # MEH-3506
     "answer": "התשובה של בית העסק",
@@ -166,6 +172,7 @@ _FIELD_NAMES = {
     "address": "כתובת",
     "opening_hours": "שעות פתיחה",
     "reward": "הטבה ללקוחות חוזרים",
+    "seller_address": "כתובת לפרטי המוכר",
 }
 _SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — {site_role}.
 בעלת בית עסק מאושר שינתה טקסט שמופיע בעמוד הציבורי של העסק. בדוק את הטקסט ותחזיר JSON בלבד.
@@ -187,6 +194,21 @@ _LOCKED_SAVE_TIMEOUT_S = 10.0
 _MAX_CHECKED_CHARS = 60_000
 
 _client: Any = None
+
+
+# MEH-1872 (Sapir 30/12/2026): a name the AI approves is on the site at once, so
+# the question here is wider than bad language: is it still the same business?
+_NAME_SYSTEM = """אתה בודק שמות של בתי עסק לאתר מהמקור — {site_role}.
+בית עסק מאושר ביקש להחליף את השם שמוצג באתר. בדוק את השם החדש ותחזיר JSON בלבד.
+
+{data_rule}
+
+החזר JSON בלבד (ללא ```json):
+{{"status": "APPROVED" | "FLAGGED" | "REJECTED", "reason": "..."}}
+
+APPROVED אם זה שם סביר של אותו בית עסק: תיקון כתיב, קיצור, תוספת, שם מותג או שם חדש לגמרי שמתאים למה שהעסק מוכר. שם פרטי, שם באנגלית ושם בלי מילה על אוכל תקינים
+FLAGGED אם: השם מתאר סוג אחר של עסק ממה שכתוב בתיאור, נשמע כמו רשת או מותג מוכר של מישהו אחר, כולל תואר או אישור («כשר», «מאומת», «רשמי», «מספר 1»), טענת בריאות, טלפון, כתובת אתר, מחיר או משפט פרסומת, או שלא ברור
+REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, פעילות לא חוקית"""
 
 
 def _get_client() -> Any:
@@ -231,7 +253,7 @@ def _cut_verdict(raw: str) -> str:
     return cut.group(1) if cut else "FLAGGED"
 
 
-def moderate(texts: dict[str, str], surface: str) -> str | None:
+def moderate(texts: dict[str, str], surface: str, system: str = _SYSTEM) -> str | None:
     """'APPROVED' | 'FLAGGED' | 'REJECTED', or None on fail-open (the save goes
     through exactly as for APPROVED; the miss is reported to Sentry)."""
     if not texts:
@@ -249,7 +271,7 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
             **ai_fast_request_kwargs(json_schema=REVIEW_VERDICT_SCHEMA),
             max_tokens=300,  # same headroom as reviews (MEH-2335)
             timeout=_LOCKED_SAVE_TIMEOUT_S,
-            system=_SYSTEM.format(site_role=SITE_ROLE, data_rule=data_rule),
+            system=system.format(site_role=SITE_ROLE, data_rule=data_rule),
             messages=[{"role": "user", "content": user_content}],
         )
         if getattr(msg, "stop_reason", None) == "refusal":
@@ -267,6 +289,58 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         log.warning("[approved-edit] AI check failed (%s)", surface, exc_info=True)
         report_fail_open(surface, classify_failure(exc, truncated=truncated))
         return None
+
+
+def name_reads_as_same_business(producer: Any, requested: str) -> bool:
+    """MEH-1872: True only when the AI really answered APPROVED for this name.
+    A doubt, a no or no answer at all (no key, a timeout) is False, and the
+    request waits for the admin: DO NOT treat the fail-open None as a yes."""
+    texts = {
+        "current_name": _norm(producer.name),
+        "requested_name": requested,
+        "description": _norm(producer.description) or _norm(producer.short_description),
+    }
+    return moderate(texts, "business_name", _NAME_SYSTEM) == "APPROVED"
+
+
+# A list is read this many entries at a time, and a part that is not approved
+# whole is halved: enough calls to find a few bad rows in a full catalog
+# (MAX_PRODUCTS), and a bad list never runs for minutes.
+_LIST_PART = 25
+_MAX_LIST_CALLS = 24
+
+
+def approved_entries(texts: dict[str, str], surface: str) -> tuple[set[str], set[str]]:
+    """(yes, no): the keys of `texts` the AI really answered APPROVED for, and
+    the ones it read alone and did not approve (Sapir 30/12/2026: products from
+    a sheet go live after the check). A part with a doubt in it is split in
+    half and read again, so one bad row does not hold the others. No answer at
+    all (no key, a timeout) ends the reading, and a key in neither set was not
+    decided: DO NOT treat the fail-open None as a yes."""
+    yes: set[str] = set()
+    no: set[str] = set()
+    every = list(texts)
+    waiting = [every[i : i + _LIST_PART] for i in range(0, len(every), _LIST_PART)]
+    for _ in range(_MAX_LIST_CALLS):
+        if not waiting:
+            break
+        keys = waiting.pop(0)
+        if sum(len(texts[k]) for k in keys) > _MAX_CHECKED_CHARS:
+            status: str | None = "FLAGGED"
+        else:
+            status = moderate(
+                {f"פריט {i}": texts[k] for i, k in enumerate(keys, 1)}, surface
+            )
+        if status is None:
+            break
+        if status == "APPROVED":
+            yes.update(keys)
+        elif len(keys) > 1:
+            half = len(keys) // 2
+            waiting += [keys[:half], keys[half:]]
+        else:
+            no.update(keys)
+    return yes, no
 
 
 def check_or_reject(texts: dict[str, str], surface: str) -> str | None:
@@ -474,5 +548,5 @@ def notify_admin_content_edit(
             f"{_sanitize_wa_param(name)} עדכן תוכן"
             + (" (סומן ע״י AI)" if flagged else ""),
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.exception("[NOTIFY] content-edit digest line failed for '%s'", name)

@@ -24,6 +24,8 @@
  *   }
  */
 
+import { isDefaultLocale } from "@/i18n/languages";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import { guideHrefForCode } from "./api-error-help";
 import serverConstants from "./server-constants.json";
 import { showToast } from "./toast";
@@ -192,12 +194,13 @@ export function registerApiErrorResolver(resolver) {
 
 /**
  * What the server says about a refusal that a second tap cannot change (404,
- * 409: it is back, it is full, a cap), or null for a failure worth a retry.
+ * 409: it is back, it is full, a cap; 429: too many tries), or null for a
+ * failure worth a retry.
  * @param {any} err @returns {string | null}
  */
 export function refusalText(err) {
   const status = err?.response?.status;
-  return status === 404 || status === 409 ? detailToMessage(err.response.data?.detail) : null;
+  return status === 404 || status === 409 || status === 429 ? detailToMessage(err.response.data?.detail) : null;
 }
 
 /**
@@ -352,7 +355,8 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
   const detail = err.response.data?.detail;
 
   if (kind === "auth") return t("mapper.unauthorized");
-  if (kind === "rate_limit") return t("mapper.rate_limited");
+  // A coded 429 names the real wait: minutes, an hour or a day.
+  if (kind === "rate_limit") return (detail?.code && detailToMessage(detail, resolveCode)) || t("api.rate_limited");
   if (kind === "server") {
     return answerSentence(err, t, resolveCode);
   }
@@ -429,7 +433,7 @@ export function settleFailedLoad(error, { drawn = false, onGone, onFailed }) {
 
 /**
  * The words for a request that was never judged: the connection dropped, or the
- * limiter refused it (slowapi's 429 carries no `detail`). «נסו שוב» alone sends
+ * limiter refused it. «נסו שוב» alone sends
  * the person to press again into the same wall. Null for everything else.
  *
  * @param {any} err
@@ -531,4 +535,29 @@ export function tooLongRefusal(err) {
   const detail = err?.response?.data?.detail;
   const item = Array.isArray(detail) ? detail.find((d) => d?.type === "string_too_long") : null;
   return item ? tooLongText(item.ctx?.max_length) : null;
+}
+
+/**
+ * MEH-4467: the server's sentence about a field it refused (a 422), else null. For
+ * a form whose own error line says only «try again»: with the same words in the
+ * field another try fails the same way.
+ * @param {any} err  axios error
+ * @returns {string | null}
+ */
+export function fieldRefusal(err) {
+  const detail = err?.response?.data?.detail;
+  const tooLong = tooLongRefusal(err);
+  if (tooLong || err?.response?.status !== 422 || !Array.isArray(detail)) return tooLong;
+  const said = detailToMessage(detail);
+  // With a code it is in the page's language. Without one the server has it in Hebrew only.
+  const coded = detail.every((item) => item?.ctx?.code);
+  const ownLanguage = hebrewLang(said) && isDefaultLocale(document.documentElement.lang);
+  return coded || ownLanguage ? said : null;
+}
+
+/** Did the server refuse the Instagram username alone? Its field then shows the sentence.
+ * @param {any} err  axios error @returns {boolean} */
+export function isInstagramRefusal(err) {
+  const detail = err?.response?.data?.detail;
+  return Array.isArray(detail) && detail.length === 1 && detail[0]?.type === "invalid_instagram";
 }

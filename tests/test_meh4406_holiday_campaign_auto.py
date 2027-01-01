@@ -53,6 +53,18 @@ def test_day_text_names_the_weekday_and_month():
     assert auto.day_text(date(2027, 3, 23)) == "יום שלישי, 23 במרץ"
 
 
+def test_the_email_names_the_evening_the_holiday_begins():
+    def first_line(key, day):
+        holiday = next(h for h in auto.HOLIDAYS if h.key == key)
+        return auto.automatic_campaign(holiday, day)["body"].split("\n")[0]
+
+    purim, sukkot = date(2027, 3, 23), date(2026, 9, 26)
+    assert first_line("purim", purim) == "החג מתחיל ביום שני, 22 במרץ, בערב."
+    # The evening before the 1st falls in the month before; Saturday has no «יום».
+    assert first_line("purim", date(2026, 3, 1)) == "החג מתחיל בשבת, 28 בפברואר, בערב."
+    assert first_line("sukkot", sukkot) == "החג מתחיל ביום שישי, 25 בספטמבר, בערב."
+
+
 # --- DB: what gets written ----------------------------------------------------
 
 
@@ -81,7 +93,7 @@ def test_writes_an_approved_campaign_a_week_before(db):
     assert row.send_at == datetime(2027, 1, 16, 8, 0, tzinfo=UTC)
     assert row.cta_path == "/he/producers/holiday/tu-bishvat"
     assert row.subject == "ט״ו בשבט בעוד שבוע: בתי עסק מקומיים לקראת החג"
-    assert "שבת, 23 בינואר" in row.body
+    assert row.body.startswith("החג מתחיל ביום שישי, 22 בינואר, בערב.\n\n")
     assert "!" not in row.subject + row.body
 
 

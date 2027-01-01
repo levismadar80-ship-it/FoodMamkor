@@ -21,6 +21,12 @@ the R2 bucket `mehamakor-images` (MEH-4190). The site builds the URLs in
   `avatars`, `owners`, `praise`, `orders`, `consent` (the first, `praise` and `orders` also as
   `<32 hex>-320.jpg`): a photo of a person (MEH-4837, MEH-4839). The browser keeps it a
   day. It is stored nowhere else, so a missing one is `404`, never a redirect.
+- `GET /photos/[test/]<20 hex>/<32 hex>.jpg` (or `.png`): a new photo of a
+  business (MEH-4225). Its sizes are beside it: `<32 hex>/<crop>-w<width>.webp`,
+  `<32 hex>/og.jpg`, `<32 hex>/post.jpg`. A size that is not there yet is
+  answered with the photo itself, kept for a minute. A missing photo is `404`,
+  never a redirect. A deleted photo waits 30 days under `deleted/`, which the
+  Worker never serves.
 - Anything else: `404`. Only `GET` and `HEAD`.
 
 ## Deploy
@@ -33,6 +39,6 @@ Settings → Domains: `img.mehamakor.co.il`. Or, with wrangler and an API token:
 Check after a deploy: a key that exists → 200 `image/webp` (`image/jpeg` for
 `/og/w1200/…`, the link-preview copy, MEH-4190 14/12); a missing one →
 302 to `res.cloudinary.com`; `/tiles/v1/he/7/76/51.webp` → 200 `image/webp`
-once the packs are uploaded; a `/people/…` address that does not exist → 404
+once the packs are uploaded; a `/people/…` or `/photos/…` address that does not exist → 404
 with no `Location`; `/dfzpscjks/image/upload/...` (the old proxy
 path) → 404.

@@ -24,6 +24,7 @@ function signedIn() {
     // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
     return localStorage.getItem("token") !== null;
   } catch {
+    // cannot read: treated as signed out, so the cart stays on this device only
     return false;
   }
 }
@@ -66,7 +67,7 @@ export function mirrorCart(producerId, picks) {
     // reads «/users/me/saved» as one), so it is built before the call.
     const path = `/users/me/saved-carts/${producerId}`;
     const call = empty ? api.delete(path) : api.put(path, { picks });
-    call.catch(() => {});
+    call.catch(() => { /* the cart stays saved in this browser; lib/api.js reported a 5xx or a lost answer to Sentry */ });
   };
   // A cleared cart (an order was sent) goes at once: the page may navigate
   // away before a timer fires, and a stale server copy would remind her.

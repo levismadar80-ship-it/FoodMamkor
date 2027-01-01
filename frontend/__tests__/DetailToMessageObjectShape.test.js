@@ -208,7 +208,7 @@ describe("MEH-1943 — errorMessage inherits the expand", () => {
 
   it("unchanged: 401/429/5xx never consult the detail", () => {
     expect(errorMessage(err(401, { message: "ignored" }), t)).toBe("t:mapper.unauthorized");
-    expect(errorMessage(err(429, { message: "ignored" }), t)).toBe("t:mapper.rate_limited");
+    expect(errorMessage(err(429, { message: "ignored" }), t)).toBe("t:api.rate_limited");
     expect(errorMessage(err(503, { message: "ignored" }), t)).toBe("t:mapper.server");
   });
 });

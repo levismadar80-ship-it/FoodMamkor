@@ -3,6 +3,7 @@
  * MEH-54: Web Push subscription utility.
  * Handles the browser-side push subscription flow.
  */
+import { captureException } from "@/lib/sentry-capture";
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -18,7 +19,10 @@ export async function getVapidPublicKey() {
     const r = await fetch(`/api/push-vapid-key`);
     const { public_key } = await r.json();
     return public_key || "";
-  } catch {
+  } catch (error) {
+    // A plain fetch, so lib/api.js never saw it: without this report a broken
+    // key route only shows as alerts that never turn on.
+    captureException(error, { tags: { push: "vapid-key" } });
     return "";
   }
 }
@@ -44,7 +48,11 @@ export async function subscribeToPush() {
       applicationServerKey: urlBase64ToUint8Array(vapidKey),
     });
     return sub.toJSON();
-  } catch {
+  } catch (error) {
+    // Permission was already given, so this is the push service or the worker
+    // failing. The alerts panel says nothing when it gets null, so this report
+    // is the only trace of it.
+    captureException(error, { tags: { push: "subscribe" } });
     return null;
   }
 }
@@ -71,6 +79,7 @@ export async function currentPushEndpoint() {
     const sub = await currentPushSubscription();
     return sub ? sub.endpoint : null;
   } catch {
+    // No address to spare: the sign-out ends this browser's alerts too.
     return null;
   }
 }

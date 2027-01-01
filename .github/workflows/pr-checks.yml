@@ -38,8 +38,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
     branches: [staging, main]
 
-# MEH-485: dorny/paths-filter@v3 needs pull-requests:read on pull_request
-# triggers (calls the PR Files API). Same shape as e2e.yml.
+# MEH-485: pull-requests:read was for dorny/paths-filter. Since MEH-4467 the
+# filter compares in git and does not call the PR Files API. Same shape as e2e.yml.
 permissions:
   contents: read
   pull-requests: read
@@ -295,9 +295,20 @@ jobs:
         with:
           fetch-depth: 2  # MEH-4467: step `pick` diffs the merge commit against its first parent
           persist-credentials: true  # paths-filter fetches the base commit on push events
+      # MEH-4467: on a PR, list its files from the checkout, not from GitHub's
+      # API. The API read broke off mid-page («other side closed», 30/12) and
+      # turned a whole batch red. HEAD is the merge commit, so its first parent
+      # is the base this PR is measured against; same list as the API gives.
+      - name: Base commit of this PR
+        id: base
+        if: github.event_name == 'pull_request'
+        run: echo "sha=$(git rev-parse --verify 'HEAD^1')" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
+          # empty on a PR = compare in git, no network
+          token: ${{ github.event_name != 'pull_request' && github.token || '' }}
+          base: ${{ steps.base.outputs.sha }}
           filters: |
             frontend:
               - 'frontend/**'
@@ -392,7 +403,6 @@ jobs:
               - 'docs/mcp-tool-fingerprints.json'       # test_meh2109_mcp_contract
               - 'docs/ci/*.tsv'                         # catalog.tsv, test-layers.tsv (test_ci_catalog)
               - 'docs/data/retention.tsv'               # test_table_rules
-              - 'docs/release/action-map.md'            # test_action_map_complete
               - 'docs/ops/recurring-checks.md'          # test_recurring_checks_drift
               - 'frontend/e2e/webkit-core.txt'          # test_ci_catalog
               - 'scripts/**/*.py'                       # script tests import a script by path (release/action_map, ci_catalog, test_related, code_index, mutation/*, ops/*, ios-sim/*, hooks/token_guard ...); test_meh3306 and test_meh2952 scan every .py here
@@ -1393,14 +1403,14 @@ jobs:
         if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: frontend/.eslintcache
+          path: frontend/node_modules/.cache/eslint-ratchet
           key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
           restore-keys: |
             eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-
 
       - name: Knip ratchet (baseline frozen; only NEW findings fail)
         env:
-          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/.eslintcache', github.workspace) || '' }}
+          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/node_modules/.cache/eslint-ratchet', github.workspace) || '' }}
         run: npm run lint:ratchet
 
   # ─────────────────────────────────────────────
@@ -1634,10 +1644,10 @@ jobs:
       - name: pip-audit
         # One dated exception: CVE-2026-137940 (Pillow ImageMath divide crash) has no
         # fixed release yet, and nothing in backend/ or its installed packages uses
-        # ImageMath. It lapses by itself on 2027-01-05; every other finding still fails.
+        # ImageMath. It lapses by itself on 2027-01-19 (Sapir 31/12: two more weeks, with unfixed-cve-guard.sh failing any ImageMath use); every other finding still fails.
         run: |
           args=()
-          if [[ "$(date -u +%F)" < "2027-01-05" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
+          if [[ "$(date -u +%F)" < "2027-01-19" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
           uv run --with pip-audit pip-audit "${args[@]}"
         working-directory: backend
 

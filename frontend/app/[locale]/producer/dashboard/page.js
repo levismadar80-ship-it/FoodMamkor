@@ -25,6 +25,7 @@ import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
+import OpeningQuestion from "@/components/producer/OpeningQuestion";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import CommunityRow from "@/components/producer/CommunityRow";
@@ -58,7 +59,9 @@ import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerP
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -225,7 +228,7 @@ export default function ProducerDashboardPage() {
   // submit): re-read both copies of the business, like markSubmitted flips both.
   useOwnerPageUpdated(() => {
     setProfileAttempt((n) => n + 1);
-    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => {});
+    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => { /* the dashboard keeps what it shows; lib/api.js reported a 5xx */ });
   });
 
   useEffect(() => {
@@ -350,7 +353,7 @@ export default function ProducerDashboardPage() {
       showToast.error(detailToMessage(err?.response?.data?.detail) || t("error_availability_update"));
       // MEH-2229: roll the optimistic value back to the last server-confirmed
       // state FIRST, from memory. Before this the only thing undoing the
-      // optimistic write was the refetch below — and its `.catch(() => {})`
+      // optimistic write was the refetch below — and its empty catch handler
       // meant a refetch that failed (network, 401 mid-refresh, 500) left the
       // rejected state lit on screen next to an error toast saying it was
       // rejected. The screen must never keep a state the server refused.
@@ -664,7 +667,7 @@ export default function ProducerDashboardPage() {
           <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
           <div className="flex items-center gap-3">
             <Eye size={20} className="text-primary shrink-0" aria-hidden="true" />
-            <p className="text-sm text-fg-muted">{t("states.zero_activity")}</p>
+            <p className="text-sm text-fg-muted">{t(isOrganizer ? "states.zero_activity_organizers" : "states.zero_activity")}</p>
           </div>
           {/* Same gate as «הלינק שלי» on «שיתוף» (slug + complete + approved):
               with the profile incomplete that card shows «share locked», and a
@@ -741,12 +744,12 @@ export default function ProducerDashboardPage() {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="view-public-link"
-          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary hover:underline"
         >
           <Eye size={16} aria-hidden="true" />
-          {/* MEH-2882 (8): one name for the public page everywhere — the tab
-              bar's «צפייה בדף» (approved by Sapir 10/11). */}
-          {t("nav.view_page")}
+          {/* Only organizers read this link, and theirs is «העמוד» and not
+              «החנות» (BRAND.md §11). */}
+          {t("nav.view_page_organizers")}
         </LocaleLink>
       )}
 
@@ -794,7 +797,7 @@ export default function ProducerDashboardPage() {
           data-testid="status-inactive-banner"
           actions={
             <Button onClick={() => setSupportOpen(true)} data-testid="status-inactive-support">
-              {t("status.inactive.support_cta")}
+              <MarkedText mark="next">{t("status.inactive.support_cta")}</MarkedText>
             </Button>
           }
         >
@@ -832,16 +835,16 @@ export default function ProducerDashboardPage() {
         // draft→pending transition needs to assert WHICH banner won, and a
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
         // Opportunistic conversion, per that file's migration policy.
-        <div
-          className="bg-warning-50 border border-warning-200 rounded-lg p-4 text-sm"
+        <Notice
+          tone="warning"
           role="status"
           data-testid="status-pending-banner"
         >
-          <p className="font-semibold text-warning-800 mb-1">{t("status.pending.title")}</p>
+          <p className="font-semibold text-text mb-1">{t("status.pending.title")}</p>
           {/* MEH-1347: informational only — the completeness card below owns
               the single "להשלמת העמוד" CTA (audit found two clashing CTAs
               with opposite arrows on one screen). */}
-          <p className="text-warning-700">
+          <p className="text-text">
             {t("status.pending.body")}
           </p>
           {/* MEH-3073: where she stands, not only that she waits. An ordered
@@ -865,7 +868,7 @@ export default function ProducerDashboardPage() {
               </li>
             ))}
           </ol>
-        </div>
+        </Notice>
       )}
 
       {/* MEH-4467: a shop on a break says so before anything else. */}
@@ -893,6 +896,10 @@ export default function ProducerDashboardPage() {
       )}
 
       {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+
+      {/* MEH-4467: one optional question once the shop was sent for approval, under
+          what waits for the owner. */}
+      {producer.status === "pending" && !profile?.requested_changes && <OpeningQuestion producerId={producer.id} />}
 
       {numbers}
 
@@ -922,7 +929,7 @@ export default function ProducerDashboardPage() {
                 href={sellsOnlyWorkshops(profile) ? "/producer/dashboard/experiences/new" : "/producer/dashboard/edit#products"}
                 className="tap-area text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
-                {t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}
+                <MarkedText mark="next">{t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}</MarkedText>
               </LocaleLink>
             </div>
           </div>
@@ -1054,7 +1061,7 @@ function ZeroStateShareButton({ slug }) {
 }
 
 // MEH-964 1C → MEH-2884: the WhatsApp nudge that used to head the separate
-// activity-pulse card, folded into the strip. Rulings kept (Sapir, 03/07):
+// activity-pulse card, right after the strip. Rulings kept (Sapir, 03/07):
 // bound to whatsapp_clicks.last_7d (never .total — the "new" claim must be
 // truthful), and the wa.me CTA shows only with it. The pulse's presence rows
 // (a «צפייה בפרופיל» line, a «קליק על כפתור הוואטסאפ» line) are dropped:
@@ -1069,7 +1076,7 @@ function WeekWhatsappNudge({ count }) {
         href={getWhatsAppChatHref()}
         newTab
         data-testid="week-whatsapp-cta"
-        className="btn-whatsapp inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
+        className="btn-whatsapp w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
       >
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
@@ -1106,7 +1113,6 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
     <div className="space-y-4">
       {/* KPI strip — identical mobile + desktop. No deltas/arrows (data
           reality; see header). */}
-      <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
       {/* MEH-4467: the four numbers in one strip. MEH-4451 still holds: the
           7-day label sits over the three counters only, and the rating (every
           review ever) is its own cell, past a divider, with its review count. */}
@@ -1155,10 +1161,13 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             data-testid="week-all-insights"
             className="inline-flex items-center min-h-touch mx-3 text-sm font-medium text-primary hover:underline focus-ring rounded"
           >
-            {tWeek("all_insights")}
+            <MarkedText mark="next">{tWeek("all_insights")}</MarkedText>
           </LocaleLink>
         )}
       </div>
+      {/* After the strip: above it, this card cut the month's line off from the
+          numbers it belongs to and left it alone between two cards. */}
+      <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
     </div>
   );
 }

@@ -9,17 +9,24 @@ sequences every time, so a red run is never a fluke.
 """
 
 from collections import Counter
+from datetime import timedelta
 from itertools import count
 
 import pytest
-from hypothesis import HealthCheck, Phase, settings
+from anyio.from_thread import start_blocking_portal
+from hypothesis import HealthCheck, Phase, seed, settings
+from hypothesis.internal.conjecture.providers import HypothesisProvider
+from hypothesis.stateful import precondition, rule, run_state_machine_as_test
 
 import app.services.email as email_module
 import conftest
 import tests.conftest
 from app.models.billing import BillableEvent
+from app.models.email_outbox import EmailOutbox
 from app.models.models import User
 from app.rate_limit import limiter
+from app.services import email_outbox
+from app.utils.clock import utc_now
 
 RUNS = settings(
     max_examples=60,
@@ -31,18 +38,54 @@ RUNS = settings(
     # No «explain» phase: it replays a failure many times and says little here.
     phases=(Phase.explicit, Phase.generate, Phase.shrink),
 )
+# A long play is cut into parts, each a test of its own, so none nears the 60 s
+# CI gives one test. The parts play different sequences (a seed each, the same
+# on every run), and together as many as one whole play.
+PARTS = (1, 2)
 example = count()  # one number per played sequence, so addresses never repeat
 reached: Counter = Counter()  # what the played sequences got to, per test
 
 
+def play_part(machine, part):
+    """One part's share of the sequences."""
+    share = settings(RUNS, max_examples=RUNS.max_examples // len(PARTS))
+    with pytest.MonkeyPatch.context() as patch:
+        # Hypothesis also draws numbers it finds in the source of every loaded
+        # module of the project, so a seed played other sequences after other
+        # tests: on CI a part that had always passed never reached a situation
+        # it must reach (30/12). It has no public switch for this. If an upgrade
+        # renames the method, setattr fails here and says so.
+        patch.setattr(HypothesisProvider, "_maybe_draw_constant", lambda *_, **__: None)
+        run_state_machine_as_test(seed(part)(machine), settings=share)
+
+
+class Mails(list):
+    """[(to, kind)]. While `down`, the provider refuses: nothing leaves, and
+    what the site keeps for later waits in its queue."""
+
+    down = False
+
+    def start(self, db):
+        """A new sequence: the provider is up, and no email of the one before it
+        is still in the queue (a full batch of those would go out first)."""
+        self.down = False
+        self.clear()
+        db.query(EmailOutbox).delete()
+        db.commit()
+
+
 @pytest.fixture
-def mails(monkeypatch):
+def mails(monkeypatch, client):
     """Every email that leaves the app, at its last step: [(to, kind)]."""
-    out: list[tuple[str, str | None]] = []
+    out = Mails()
 
     def deliver(
         to, subject, body, html=None, reply_to=None, headers=None, kind=None, **_
     ):
+        email_module._last_send.quota_reached = False
+        email_module._last_send.passing = out.down
+        if out.down:
+            return "failed"
         out.append((to, kind))
         return "sent"
 
@@ -54,7 +97,41 @@ def mails(monkeypatch):
     # both, so both copies are patched.
     for copy in (conftest, tests.conftest):
         monkeypatch.setattr(copy, "hash_password", lambda _: "x")
-    return out
+    # One event loop for the whole test. A TestClient outside `with` starts a
+    # thread and a loop for each request, and a played test sends about 850:
+    # on CI that came to 30-57 s of the 60 s a test may take (30/12). `with
+    # client` would also start the app's own background jobs.
+    with start_blocking_portal() as portal:
+        monkeypatch.setattr(client, "portal", portal)
+        yield out
+
+
+def mail_breaks(db, mails):
+    """Two more moves for any of the machines: the provider goes down, and it
+    comes back and the queue gets its turn. What waited must still be true by
+    then, and nothing may be lost, so while it is down the rules about who has
+    heard rest, and they must all hold again the moment it is back."""
+
+    class MailBreaks:
+        @precondition(lambda self: not mails.down)
+        @rule()
+        def the_mail_goes_down(self):
+            mails.down = True
+            self._after()
+
+        @precondition(lambda self: mails.down)
+        @rule()
+        def the_mail_comes_back(self):
+            mails.down = False
+            db.expire_all()
+            for minutes in (20, 21):  # the second for an email the first queued
+                at = utc_now() + timedelta(minutes=minutes)
+                while email_outbox.dispatch_due(db, now=at):
+                    pass
+            reached["sent late"] += len(mails)
+            self._after()
+
+    return MailBreaks
 
 
 def buyers(db, how_many, tag):

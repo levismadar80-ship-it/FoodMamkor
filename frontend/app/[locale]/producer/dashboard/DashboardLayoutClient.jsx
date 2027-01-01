@@ -83,6 +83,7 @@ const TABS = [
       "/producer/dashboard/reviews", // MEH-3107
       "/producer/dashboard/google-profile", // MEH-3641
       "/producer/dashboard/share", // MEH-3749
+      "/producer/dashboard/qr-card", // opened from «שיתוף»
       "/producer/dashboard/offer", // MEH-3785
       "/producer/dashboard/punch-card",
     ],
@@ -156,7 +157,7 @@ function DashboardChromeSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       {/* Mirrors the real <nav> below: same sticky/solid/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
-      <div data-top-bar="always" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
+      <div data-top-bar="always" data-solid-under-header="" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
         <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {TABS.map((tab) => (
             <div key={tab.key} className="flex-1 sm:flex-none flex justify-center sm:px-1 md:px-2.5 lg:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
@@ -325,6 +326,7 @@ export default function ProducerDashboardLayout({ children }) {
         // sticks to it (AdminLayoutClient.jsx). MEH-4161: solid, no blur
         // (WebKit bug 298709 — a blur in sticky chrome glitches on iPhone).
         data-top-bar="always"
+        data-solid-under-header=""
         className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border"
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
@@ -426,12 +428,12 @@ export default function ProducerDashboardLayout({ children }) {
       {/* MEH-3526: staff never see «סקירה», so theirs sits under the orders. */}
       {(pathname === "/producer/dashboard" || staff) && (
         // MEH-4112: data-after-page — hidden while the page under it still loads (globals.css).
-        <div className="md:hidden print:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
+        <div className="md:hidden print:hidden px-4 pt-2 pb-6" data-after-page="">
           <Pressable
             type="button"
             data-testid="dashboard-mobile-logout"
             onClick={logout}
-            className="inline-flex items-center gap-2 min-h-touch px-4 text-sm font-medium text-fg-muted hover:text-text focus-ring rounded-sm"
+            className="-ms-4 inline-flex items-center gap-2 min-h-touch px-4 text-sm font-medium text-fg-muted hover:text-text focus-ring rounded-sm"
           >
             <SignOut size={18} aria-hidden="true" />
             {tAccount("logout")}

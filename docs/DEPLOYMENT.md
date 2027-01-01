@@ -171,7 +171,7 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `ADMIN_EMAIL` | **Set it on staging (MEH-3402).** Outside production every email to an address that is not `ADMIN_EMAIL` / `CONTACT_EMAIL` / `SUPER_ADMIN_EMAIL` (or a `+alias` of one) is **redirected here**, subject `[STAGING → ***@domain] …`, full original recipient on the first body line. Unset on staging = those emails are not sent at all (logged at WARNING). Register test businesses as `you+biz1@…` to receive their mail directly. Timed jobs (daily digests, reminders) send nothing outside production, to staff or anyone (MEH-4146). |
    | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted, blocked or deleted from `/admin/users`, and only it gives or removes admin rights: if the value matches no admin account, nobody can until it is corrected here. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
    | `CLOUDINARY_*` | Same as production for MVP (same media bucket). |
-   | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading business photos from Cloudinary (MEH-4190, `docs/SECRETS.md`), and uploading a profile photo or a review photo fails (MEH-4837: they are stored only in R2, staging's under `people/test/`). |
+   | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading business photos from Cloudinary (MEH-4190, `docs/SECRETS.md`), and uploading a profile photo or a review photo fails (MEH-4837: they are stored only in R2, staging's under `people/test/`). A new business photo then goes to Cloudinary, as before MEH-4225. Set = new business photos live only in R2 and only the `image-cache` Worker shows them, so a Worker change for them is deployed before the backend. |
    | `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID from Meta WhatsApp Manager (see HANDOFF.md → "WhatsApp Cloud API"). Use staging value or leave unset to skip WhatsApp sends on staging. Outside production the backend sends WhatsApp only to `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` whatever is configured here (MEH-3402); prefer Meta's free test number for staging (MEH-3405). And even to those numbers, a template whose Meta-registered text links to `mehamakor.co.il` is not sent outside production (MEH-3414 — the link would open production); only templates marked `sends_outside_production` (today: the OTP) go. The matching email still arrives, with staging's own link. Replaces `TWILIO_WHATSAPP_FROM` (MEH-508). |
    | `WHATSAPP_ACCESS_TOKEN` | Never-expiring System User token from Meta Business Suite. Store in Railway variables, never in `.env` files. |
    | `WHATSAPP_BUSINESS_ID` | WhatsApp Business Account ID (WABA). |
@@ -369,6 +369,13 @@ app, mode `exempt`; no person is on the list. Nobody recorded who added it or wh
   on Mergify's draft (`effective_labels` in `scripts/ci/staging_health.py`). It
   skips no test: the draft still needs `CI gate`, `Deploy gate` and `E2E gate`
   green.
+- **After the fix merged.** Staging's own run takes about 35 minutes. Since
+  30/12/2026 (Sapir's card «כן, לבדוק מראש») PRs are tested in that time:
+  `Staging health` is `pending` while a newer staging run is going with no failed
+  job, and the queue takes such a PR. A batch reads `pending`, never `failure`, on
+  a red staging, so it waits and is not thrown out. Only `success` merges
+  (`merge_conditions`). On a red staging with no such run, PRs stay outside: a
+  batch would fail on staging's own fault.
 - **The queue itself is down** (Mergify outage). The owner sets the ruleset to
   Disabled in Settings → Rules, the PR is merged by hand under the two gates, and
   the ruleset goes back to Active the same hour.
@@ -663,6 +670,7 @@ AI fails open: chat, moderation, bio writing, menu reading and risk scoring go "
 WhatsApp and email fail open: a dead key makes `send_*` return False and log an ERROR, and no business is told its order never arrived. `GET /api/health/whatsapp` reads our own phone-number object from Graph (`?fields=id`), and `GET /api/health/email` lists Resend domains. Neither sends anything. Each is cached 10 minutes per process, and a failure goes to Sentry once per code.
 
 - `200 {"status":"ok"}` — the key works. `200 {"status":"disabled"}` — not configured, outside production only.
+- `200 code=version_moved` (WhatsApp only) — Meta retired the version in `WHATSAPP_API_VERSION` and answers with `served`. Messages still go out. Move the variable to a current version and test a send.
 - `503 code=missing_config` — production is missing `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN`, or `RESEND_API_KEY`. Set it in Railway.
 - `503 code=token_invalid` — the token expired or was revoked (Graph code 190; Resend 401/403). Issue a new system-user token in Meta Business Manager, or a new Resend key, and replace it in Railway.
 - `503 code=graph_<n>` / `http_<n>` / `graph_unknown` / `not_json` / an exception name — the provider answered something else, or did not answer. Check status.fb.com or resend-status.com first.
@@ -840,6 +848,14 @@ replaces a newer one. By hand, the same is Railway → the service → Ctrl+K �
 «Deploy Latest Commit». Two jobs, gated by branch: production and staging each
 have **their own environment-scoped Railway token** (`RAILWAY_PRODUCTION_TOKEN`
 and `RAILWAY_STAGING_TOKEN`). This workflow does **not** touch Vercel.
+
+**The machine it lands on.** Railway picks a machine for every deployment and has
+no setting for it (30/12/2026). When it is far from Postgres, every query waits
+on the way: that day staging answered in 1.8 seconds instead of 0.03 and nothing
+could merge. The next step of the same job, `scripts/ci/railway_server_near_db.py`,
+measures the way to the database and deploys the same build again on staging, twice
+at most, only when two measurements half a minute apart are both far. Any other
+deployment that shows up meanwhile ends it. On production it only warns; a restart there is Sapir's decision.
 
 > **Why CLI instead of Deploy Hooks?** Railway's Deploy Hooks feature
 > isn't available on our plan. The CLI works on every plan.
@@ -1070,10 +1086,10 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 |---|---|---|
 | Runner | `ubuntu-latest` | `self-hosted` (the runner on Sapir's PC) |
 | E2E on a PR | by paths or `run-e2e`, 4 shards | only with `run-e2e`, 2 shards |
-| E2E on push to staging | yes, 2 shards | none |
+| E2E on push to staging | the main paths, 1 shard; the whole suite, 3 shards, while staging is not green (MEH-4467) | none |
 | Nightly 01:30 UTC | Chromium + WebKit, skipped when staging is unchanged since a green run (MEH-3507) | Chromium, same skip |
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
-| WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
+| WebKit core, blocking (MEH-3153) | nightly + every `run-e2e` PR; after a push to staging only the main paths (MEH-4467) | every `run-e2e` PR only |
 | Burn-in of changed specs, non-blocking (MEH-4371) | every PR: the specs it adds or changes (at most 3) ×10, desktop + mobile, retries 0 | none |
 | pytest / vitest | 3 pytest shards, 4 vitest shards | 1 shard each |
 | Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
@@ -2033,7 +2049,7 @@ disappear without manual intervention.
 
 ### C. Manual backup (any time, locally)
 
-Smadar runs this from her own Git Bash on Windows when she wants a
+Sapir runs this from her own Git Bash on Windows when she wants a
 backup outside the cron schedule (e.g., before a risky deploy).
 
 ```bash
@@ -2139,7 +2155,7 @@ Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 - **Two `DATABASE_URL` forms.** The Railway-internal host
   (`postgres.railway.internal`) only resolves inside Railway's private
   network — it is the value the cron service uses. The public proxy host
-  is the value Smadar uses for local `docker run` tests. Both point at
+  is the value Sapir uses for local `docker run` tests. Both point at
   the same DB; do not mix them up. MEH-408 Phase 3 introduced the
   `DATABASE_URL_PRODUCTION` / `DATABASE_URL_STAGING` env var names to make
   this distinction explicit; see §2.3 "Migration order" for the transition

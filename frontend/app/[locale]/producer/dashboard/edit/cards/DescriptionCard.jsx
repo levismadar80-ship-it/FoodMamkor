@@ -28,7 +28,7 @@ import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // MEH-4443: what POST /producers/me/bio/generate accepts per question.
 const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
@@ -133,7 +133,8 @@ function AssistForm({ t, assist }) {
   );
 }
 
-// One structured question row. dir="auto" so Hebrew answers flow RTL (fixes the
+// One structured question row. dir="auto" once there is text (an empty field
+// would draw its Hebrew placeholder left to right) so Hebrew answers flow RTL (fixes the
 // old LTR source field's broken bidi).
 function AssistField({ label, value, onChange, placeholder, optional, max }) {
   const fieldId = useId();
@@ -142,7 +143,7 @@ function AssistField({ label, value, onChange, placeholder, optional, max }) {
       <div className="flex items-center gap-2">
         <label htmlFor={fieldId} className="text-xs font-medium">{label}</label>
         {optional && (
-          <span className="text-compact text-fg-muted border border-border rounded-full px-2 py-px">
+          <span className="text-compact text-fg-muted">
             {optional}
           </span>
         )}
@@ -154,7 +155,7 @@ function AssistField({ label, value, onChange, placeholder, optional, max }) {
         onChange={(e) => onChange(e.target.value.slice(0, max))}
         placeholder={placeholder}
         className="w-full"
-        dir="auto"
+        dir={value ? "auto" : undefined}
         maxLength={max}
       />
     </div>
@@ -321,7 +322,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
             // The save flash outranks the tinted fill and border (MEH-4467).
             highlight ? "!border-primary !bg-primary/10 ring-2 ring-primary/20" : ""
           }`}
-          dir="auto"
+          dir={description ? "auto" : undefined}
           maxLength={DESC_MAX}
         />
         <div className="flex items-center justify-end">
@@ -374,7 +375,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
           onChange={(e) => { setTagline(e.target.value.slice(0, TAGLINE_MAX)); setSaved(false); }}
           placeholder={t("tagline_placeholder")}
           className="w-full"
-          dir="auto"
+          dir={tagline ? "auto" : undefined}
           maxLength={TAGLINE_MAX}
         />
         <div className="flex items-center justify-end">

@@ -485,6 +485,7 @@ def get_my_order_menu_preview(
     # Her own number. Before she typed one the preview shows the seller line
     # without it, which is what is missing.
     body["business_id_number"] = row.business_id_number or ""
+    body["seller_address"] = row.seller_address
     return body
 
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { useEffect, useState } from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useMapSync } from "@/app/[locale]/map/state/useMapSync";
 
@@ -15,8 +16,10 @@ vi.mock("@/components/MapBottomSheet", () => ({ PEEK: 14, HALF: 45 }));
 const trackEvent = vi.fn();
 vi.mock("@/lib/analytics", () => ({ trackEvent: (...a) => trackEvent(...a) }));
 
-function setup() {
-  const props = {
+const drawn = { current: undefined };
+
+function baseProps() {
+  return {
     chipState: {},
     cityFilter: null,
     buildParams: () => ({}),
@@ -29,6 +32,10 @@ function setup() {
     setAllProducers: vi.fn(),
     setSheetSnap: vi.fn(),
   };
+}
+
+function setup() {
+  const props = baseProps();
   const { result } = renderHook(() => useMapSync(props));
   return { result, props };
 }
@@ -125,9 +132,6 @@ describe("useMapSync — handleCardClick reaches the map for a delivery-only bus
       act(() => {
         result.current.handleCardClick(DELIVERY_ONLY);
       });
-      act(() => {
-        vi.advanceTimersByTime(250);
-      });
       expect(focusProducer).toHaveBeenCalledWith("demo-delivery-pickup");
     } finally {
       vi.useRealTimers();
@@ -140,9 +144,6 @@ describe("useMapSync — handleCardClick reaches the map for a delivery-only bus
       const { result, focusProducer } = setupWithMap();
       act(() => {
         result.current.handleCardClick({ id: "p-single", lat: 31.8, lng: 35.2, locations: [] });
-      });
-      act(() => {
-        vi.advanceTimersByTime(250);
       });
       expect(focusProducer).toHaveBeenCalledWith("p-single");
     } finally {
@@ -171,9 +172,6 @@ describe("useMapSync — handleCardClick reaches the map for a delivery-only bus
       };
       act(() => {
         result.current.handleCardClick(pinless);
-      });
-      act(() => {
-        vi.advanceTimersByTime(250);
       });
       expect(props.setActiveProducerId).toHaveBeenCalledWith("pinless");
       expect(props.setSelectedProducer).toHaveBeenCalledWith(pinless);
@@ -263,6 +261,37 @@ describe("useMapSync — a marker tap on a phone keeps the sheet at PEEK (MEH-31
     const { result, props } = setup();
     act(() => { result.current.restoreSelection({ id: "p1" }); });
     expect(props.setSheetSnap).toHaveBeenCalledWith(14);
+  });
+
+  it("desktop: the picked card is drawn before the list scrolls to it (MEH-4467)", () => {
+    window.innerWidth = 1440;
+    const seen = [];
+    const { result } = renderHook(() => {
+      const [selected, setSelectedProducer] = useState(null);
+      drawn.current = selected?.id;
+      return useMapSync({ ...baseProps(), setSelectedProducer });
+    });
+    const row = document.body.appendChild(document.createElement("div"));
+    Object.defineProperty(row, "offsetParent", { value: document.body });
+    row.scrollIntoView = () => seen.push(drawn.current);
+    result.current.cardRefs.current.set("p1", new Set([row]));
+    act(() => { result.current.handleMarkerClick({ id: "p1" }); });
+    row.remove();
+    expect(seen).toEqual(["p1"]);
+  });
+
+  it("a card tap: whoever listens for the pick is already listening when the camera leaves (MEH-4467)", () => {
+    window.innerWidth = 390;
+    const order = [];
+    const { result } = renderHook(() => {
+      const [selected, setSelectedProducer] = useState(null);
+      const sync = useMapSync({ ...baseProps(), setSelectedProducer });
+      useEffect(() => { if (selected) order.push("listening"); }, [selected]);
+      return sync;
+    });
+    act(() => { result.current.registerMapApi({ focusProducer: () => order.push("camera"), getMap: () => null }); });
+    act(() => { result.current.handleCardClick({ id: "p1" }); });
+    expect(order).toEqual(["listening", "camera"]);
   });
 
   it("desktop: the sheet is not touched", () => {

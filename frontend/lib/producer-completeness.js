@@ -19,7 +19,7 @@ import { producerPoints } from "./producer-points.js";
 // alone here would mark every business whose hours live on her primary
 // location row as permanently missing them.
 import { resolveStoreHours } from "./hours.js";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // MEH-831: the field ids this heuristic emits in `missing`; ProfileCompletenessCard
 // and the admin badge import them rather than restating them.
@@ -43,7 +43,7 @@ export const COMPLETENESS_FIELDS = {
 // placeholder, not a real description — so it counts as MISSING here and in the
 // edit-tab summary. This module is React-free and cannot call t(), so it reads
 // the server gate's DEFAULT_PRODUCER_DESCRIPTIONS (services/submission_gate.py)
-// from the generated server-constants.json — one list for both gates.
+// from the generated server-form-constants.json — one list for both gates.
 export const DEFAULT_PRODUCER_DESCRIPTIONS = SHARED.default_producer_descriptions;
 
 export function isDefaultDescription(text) {

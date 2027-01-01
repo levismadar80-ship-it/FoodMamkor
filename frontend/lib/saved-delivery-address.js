@@ -10,7 +10,7 @@
  *           and account deletion clear every saved address).
  */
 import { notifyClientStore } from "@/lib/use-client-store";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 /** @typedef {{ city: string, address: string }} DeliveryAddress */
 
@@ -46,6 +46,7 @@ export function readSavedDeliveryAddressText(accountId) {
     // eslint-disable-next-line no-restricted-syntax -- read only inside the order sheet, a dialog opened by a tap; nothing on the page moves
     return globalThis.localStorage.getItem(addressKey(accountId));
   } catch {
+    // cannot read: the order sheet asks for the address
     return null;
   }
 }
@@ -59,6 +60,7 @@ export function parseSavedDeliveryAddress(text) {
   try {
     return normalizeDeliveryAddress(JSON.parse(text));
   } catch {
+    // garbled saved address: the order sheet asks for it again
     return null;
   }
 }
@@ -78,6 +80,7 @@ export function saveDeliveryAddress(accountId, value) {
   try {
     globalThis.localStorage.setItem(addressKey(accountId), JSON.stringify(cleaned));
   } catch {
+    // full quota: answers false, the address is not kept for next time
     return false;
   }
   notifyClientStore();
@@ -90,6 +93,7 @@ export function forgetSavedDeliveryAddress(accountId) {
   try {
     globalThis.localStorage.removeItem(addressKey(accountId));
   } catch {
+    // cannot remove: answers false to the caller
     return false;
   }
   notifyClientStore();

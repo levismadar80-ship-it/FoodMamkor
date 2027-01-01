@@ -29,6 +29,8 @@ vi.mock("@phosphor-icons/react", () => {
     ].map((name) => [name, Stub]),
   );
 });
+// The icons mock above has only this page's own icons, not the categories'.
+vi.mock("@/lib/category-registry", () => ({ CATEGORY_STYLES: {}, resolveCategoryGlyph: () => ({ glyph: () => null, isFallback: false }) }));
 vi.mock("@/components/BusinessCtaLink", () => ({
   default: ({ children }) => <a href="/register/producer">{children}</a>,
 }));

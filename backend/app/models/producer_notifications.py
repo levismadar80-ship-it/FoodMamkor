@@ -38,3 +38,7 @@ class ProducerNotificationColumns:
     # When the kashrut-expiry WhatsApp (routers/admin_kashrut.py) last went to
     # this business. A second press of the admin button within 7 days skips it.
     kashrut_reminder_sent_at = Column(UtcDateTime, nullable=True)
+    # MEH-4467: the owner said «done» about requested_changes (models.py), or
+    # was reminded of them. A stamp before changes_requested_at is an older one's.
+    changes_done_at = Column(UtcDateTime, nullable=True)
+    changes_reminder_sent_at = Column(UtcDateTime, nullable=True)
