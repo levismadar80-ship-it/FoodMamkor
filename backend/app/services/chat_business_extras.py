@@ -458,7 +458,7 @@ PRODUCT_ANSWERED_ELSEWHERE: dict[str, str] = {
 }
 
 
-def _said(card: dict[str, Any], names: frozenset[str]) -> dict[str, Any]:
+def _facts_said(card: dict[str, Any], names: frozenset[str]) -> dict[str, Any]:
     """The facts the chat may say. An empty value or False says nothing."""
     return {k: v for k, v in card.items() if k in names and v}
 
@@ -466,7 +466,7 @@ def _said(card: dict[str, Any], names: frozenset[str]) -> dict[str, Any]:
 def from_card(db: Session, producer: Any) -> dict[str, Any]:
     """Kashrut, certificates, licence check and the rest of the page's facts."""
     card = business_card(db, producer)
-    facts = _said(card, CARD_SAID)
+    facts = _facts_said(card, CARD_SAID)
     if not card.get("short_description"):
         facts.pop("description", None)  # then `about` is this text
     if card.get("reservation_url"):
@@ -479,7 +479,7 @@ def from_card(db: Session, producer: Any) -> dict[str, Any]:
 
 def product_from_card(product: Any) -> dict[str, Any]:
     """A sale's end, a quantity price, who made it, a kashrut stamp."""
-    facts = _said(product_extra(product), PRODUCT_SAID)
+    facts = _facts_said(product_extra(product), PRODUCT_SAID)
     if "made_by" in facts:
         facts["made_by"] = facts["made_by"]["name"]  # no path (MEH-3584)
     return facts
