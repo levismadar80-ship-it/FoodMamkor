@@ -439,7 +439,7 @@ export const RECIPES = [
   sample("group-buys", "customer-3-confirmed", async () => {
     const { page, card } = await groupBuy(true);
     await cut(card, { after: "group-buy-member-pay", before: "group-buy-member" });
-    return piece(page, card, { must: ["הצטרפתם לקבוצת הרכישה", "קוד האיסוף"] });
+    return piece(page, card, { must: ["הצטרפתם לקבוצת הרכישה", "את הקוד אומרים"] });
   }),
   sample("group-buys", "owner-progress", async () => {
     const page = await calmed("/producer/dashboard/group-buys", { role: "owner" });
@@ -496,7 +496,7 @@ export const RECIPES = [
   sample("rescue", "customer-3-pickup-number", async () => {
     const page = await rescueBag("customer");
     const box = testId(page, "rescue-confirmation");
-    await cut(box, { after: "rescue-confirmation-steps" });
+    await cut(box, { after: "rescue-confirmation-price" });
     return piece(page, box, { must: ["6080", "לשלם באיסוף"] });
   }),
   sample("rescue", "owner-evening", async () => {

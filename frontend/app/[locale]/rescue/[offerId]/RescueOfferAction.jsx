@@ -199,25 +199,22 @@ function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCan
         cancelling={busy}
         place={{ name: offer.producer?.name, address: pickupLine }} // MEH-3704
         prepay={{ link: offer.producer?.prepay_link ?? null, timing: offer.producer?.prepay_timing ?? null }} // MEH-3895
-      >
-        {order.status === "reserved" && offer.pickup_start && offer.pickup_end && (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <NavigateButton links={bagNavLinks(offer)} testId="rescue-reserved-nav" />
-            <AddToCalendarButton
-              testId="rescue-offer-add-to-calendar"
-              slot={{
-                uid: `bag-${order.id}`,
-                start: offer.pickup_start,
-                end: offer.pickup_end,
-                title: t("offer_page.calendar_title", { business_name: offer.producer?.name ?? "" }),
-                location: pickupLine,
-                // The bag page is public, but the pickup code is not: no URL,
-                // so the calendar entry never carries anything secret.
-              }}
-            />
-          </div>
+        nav={<NavigateButton links={bagNavLinks(offer)} testId="rescue-reserved-nav" />}
+        calendar={offer.pickup_start && offer.pickup_end && (
+          <AddToCalendarButton
+            testId="rescue-offer-add-to-calendar"
+            slot={{
+              uid: `bag-${order.id}`,
+              start: offer.pickup_start,
+              end: offer.pickup_end,
+              title: t("offer_page.calendar_title", { business_name: offer.producer?.name ?? "" }),
+              location: pickupLine,
+              // The bag page is public, but the pickup code is not: no URL,
+              // so the calendar entry never carries anything secret.
+            }}
+          />
         )}
-      </RescueConfirmation>
+      />
       <RescueErrorLine errorKey={errorKey} />
       {/* The review only once the business marked it handed (409 before). */}
       {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} goesPublic={order.review_goes_public} onDone={onReviewed} />}

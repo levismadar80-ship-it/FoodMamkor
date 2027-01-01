@@ -35,8 +35,6 @@ export default function GroupBuyCalendarButton({ gb }) {
     <Button
       type="button"
       variant="outlined"
-      size="sm"
-      className="mt-3"
       onClick={() => downloadIcs(entry, { url: window.location.href, filename: `group-buy-${gb.id}.ics` })}
       data-testid="group-buy-add-to-calendar"
     >

@@ -13,11 +13,16 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButton";
 import GroupBuyMyNote from "@/components/group-buy/GroupBuyMyNote";
+import NavigateButton from "@/components/NavigateButton";
+import PickupPass, { PassTitle } from "@/components/public/PickupPass";
+import ShareCodeButton from "@/components/ui/ShareCodeButton";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { bloomOnShow } from "@/lib/bloom-on-show";
 import { focusWhenShown } from "@/lib/focus-when-shown";
+import { hyphenBeforeLatin } from "@/lib/latin-prefix";
 import { heldByUnreadNumber } from "@/lib/number-comma";
 import { showToast } from "@/lib/toast";
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3610 · MEH-3734
@@ -57,9 +62,11 @@ function joinedJustNow(el) {
   bloomOnShow(el);
 }
 
-/** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, cancelError?: string, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, justJoined?: boolean }} props justJoined: she joined on this page a moment ago; cancelError: why leaving failed */
-export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, cancelError = "", onChanged, prepay = null, justJoined = false }) {
+/** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, cancelError?: string, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, pickup?: { when: string | null, address: string | null, links: any } | null, justJoined?: boolean }} props pickup: when and where, as the page shows them; justJoined: she joined on this page a moment ago; cancelError: why leaving failed */
+export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, cancelError = "", onChanged, prepay = null, pickup = null, justJoined = false }) {
   const t = useTranslations("group_buys.detail");
+  const tOrder = useTranslations("order_status");
+  const tBag = useTranslations("rescue");
   const locale = useLocale();
   // MEH-3610: the join confirmation says until when she can leave.
   const cancelUntil = joinable ? cancelUntilText(gb.deadline, locale) : null;
@@ -73,6 +80,15 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   const next = nextLine({ gb, joinable, cancelUntil, locale }, t);
   // A cancelled or closed group has nothing left to pay for (edge-case audit).
   const stillOn = gb.status === "open" || gb.status === "funded";
+
+  const code = stillOn ? gb.user_commit?.pickup_code : null;
+  // For whoever collects instead of her: the same lines an order sends.
+  const shareText = () => [
+    hyphenBeforeLatin(tOrder("share.line_code_at", { business: gb.producer_name, code })),
+    pickup?.when,
+    pickup?.address,
+    tBag("confirm.say_at_counter"),
+  ].filter(Boolean).join("\n");
 
   // A cancelled group is not one she «joined» any more: say so, and keep the
   // way to her other groups.
@@ -104,40 +120,42 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {gb.refund_note && <RefundNote name={gb.producer_name} className="mt-1" testId="group-buy-refund-note" />}
         </p>
       ) : (
-      <InlineMessage
-        as="div" tone="success" variant="box"
-        // The join button is gone with its form: the confirmation takes the focus, so it is read out.
-        ref={justJoined ? joinedJustNow : undefined}
-        tabIndex={-1}
-        className="rounded-md px-4 py-3 font-medium text-center focus:outline-none"
-      >
-        {t("committed_confirm")}
-        {committedCount(gb.unit, current, t)}
-        {cancelUntil && (
-          <span className="block text-xs font-normal text-text mt-1" data-testid="group-buy-cancel-until">
-            {t("cancel_until_short", { date: cancelUntil })}
-          </span>
-        )}
-      </InlineMessage>
-      )}
-      {next && (
-        <p className="text-sm text-text text-center" data-testid="group-buy-member-next">{next}</p>
-      )}
-      {/* MEH-3735: the code she shows at pickup; the business sees codes, not names. */}
-      {stillOn && gb.user_commit?.pickup_code && (
-        <p className="text-sm text-text text-center" data-testid="group-buy-pickup-code">
-          {t("pickup_code_line", { code: gb.user_commit.pickup_code })}
-        </p>
-      )}
-      {stillOn && gb.user_commit?.note && <GroupBuyMyNote note={gb.user_commit.note} />}
-      {/* MEH-3734: the page's approved pay line, repeated where she now looks.
-          MEH-3895: once the group is funded and the business asked to be paid
-          ahead, «לא משלמים עכשיו» is no longer true — the pay button takes its
-          place, right under the pickup code it asks her to quote. */}
-      {stillOn && prepay?.link ? (
-        <PrepayButton link={prepay.link} timing={prepay.timing} code={gb.user_commit?.pickup_code} testId="group-buy-prepay" />
-      ) : (
-        stillOn && <p className="text-xs text-fg-muted text-center" data-testid="group-buy-member-pay">{t("pay_line")}</p>
+        <PickupPass
+          // The join card is already a card.
+          boxed={false}
+          testId="group-buy-pass"
+          title={(
+            // The join button is gone with its form: the confirmation takes the focus, so it is read out.
+            <div role="status" ref={justJoined ? joinedJustNow : undefined} tabIndex={-1} className="focus:outline-none">
+              <PassTitle>
+                {t("committed_confirm")}
+                {committedCount(gb.unit, current, t)}
+              </PassTitle>
+              {cancelUntil && <p className="text-sm text-fg-muted" data-testid="group-buy-cancel-until">{t("cancel_until_short", { date: cancelUntil })}</p>}
+            </div>
+          )}
+          // Once joining closed there is no «next» line, and the hour matters most.
+          when={next
+            ? <p data-testid="group-buy-member-next">{next}</p>
+            : code && pickup?.when && <p data-testid="group-buy-member-when">{t("pickup_label")} {pickup.when}</p>}
+          address={code && pickup?.address}
+          nav={code && <NavigateButton links={pickup?.links} testId="group-buy-nav" />}
+          // MEH-3735: the code she says at pickup; the business sees codes, not names.
+          code={code}
+          actions={(
+            <>
+              {pickup?.when && <GroupBuyCalendarButton gb={gb} />}
+              {code && pickup?.when && <ShareCodeButton size="md" testId="group-buy-share-code" text={shareText} />}
+            </>
+          )}
+        >
+          {stillOn && gb.user_commit?.note && <GroupBuyMyNote note={gb.user_commit.note} />}
+          {/* MEH-3895: once the group is funded and the business asked to be paid
+              ahead, «לא משלמים עכשיו» is no longer true: the pay button takes its place. */}
+          {stillOn && (prepay?.link
+            ? <PrepayButton link={prepay.link} timing={prepay.timing} code={code} align="start" testId="group-buy-prepay" />
+            : <p className="text-fg-muted" data-testid="group-buy-member-pay">{t("pay_line")}</p>)}
+        </PickupPass>
       )}
       {joinable && full && (
         <p className="text-sm text-fg-muted text-center" data-testid="group-buy-full-member">{t("full_member")}</p>

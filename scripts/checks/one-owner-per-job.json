@@ -9,6 +9,18 @@
       "known": []
     },
     {
+      "id": "pickup-code",
+      "what": "show a buyer the code she says at pickup, large, with the day, the place and the buttons around it",
+      "owner": "frontend/components/public/PickupPass.jsx",
+      "signal": "<p\\b[^>]*>\\s*\\{[^{}]*pickup_code\\}|pickup_code_line|fontSize: \"56px\"|text-\\[56px\\]",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/order/[id]/OrderStatusClient.jsx",
+          "note": "the order page moves to this card once feature/meh-4821-list-pages, which rewrites it, is merged."
+        }
+      ]
+    },
+    {
       "id": "site-search",
       "what": "search businesses and products from a free-text box (suggestions from /search, results at /producers?q=)",
       "owner": "frontend/components/HeroSearch.jsx",

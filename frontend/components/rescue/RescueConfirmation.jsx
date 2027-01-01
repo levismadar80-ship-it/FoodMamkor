@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import PickupPass, { PassTitle } from "@/components/public/PickupPass";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import ShareCodeButton from "@/components/ui/ShareCodeButton";
@@ -28,7 +29,9 @@ import { bloomOnShow } from "@/lib/bloom-on-show";
  *           so the copy says «אומרים בקופה» and stops there.
  * Related:  app/[locale]/rescue/[offerId]/RescueOfferAction.jsx (the bag page
  *           reserves, then renders this; MEH-3586)
- * History:  MEH-4467 (`order.prepay_timing`: a paid deposit keeps its balance) ·
+ * History:  MEH-4821 (drawn by public/PickupPass.jsx, the card every order uses;
+ *           the three steps went: the title already says which one it is) ·
+ *           MEH-4467 (`order.prepay_timing`: a paid deposit keeps its balance) ·
  *           MEH-3897 (the business's «סמן כשולם»: `order.paid_at` swaps the
  *           pay button for «בית העסק אישר…» and the price for «שולם מראש») ·
  *           MEH-2648 (creation) · MEH-2737 (cancel asks first; past the
@@ -76,9 +79,9 @@ function rescuePaymentLines(order, prepay) {
 /**
  * @param {{ order: any, onCancel?: any, cancelling?: boolean, place?: any,
  *   prepay?: { link: string | null, timing: string | null } | null,
- *   children?: import("react").ReactNode, justReserved?: boolean }} props justReserved: in this visit, a moment ago
+ *   nav?: import("react").ReactNode, calendar?: import("react").ReactNode, justReserved?: boolean }} props justReserved: in this visit, a moment ago
  */
-export default function RescueConfirmation({ order, onCancel, cancelling = false, place = null, prepay = null, children = null, justReserved = false }) {
+export default function RescueConfirmation({ order, onCancel, cancelling = false, place = null, prepay = null, nav = null, calendar = null, justReserved = false }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
@@ -88,7 +91,6 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   const price = shekels(order.price_agorot * (order.qty ?? 1));
   const cancelUntil = rescueCancelText(order.cancel_until, t, day); // MEH-3702
   const ends = pickupEnds(order);
-  const started = order.pickup_start ? new Date(order.pickup_start) <= now : false;
   // MEH-2694: once the bag is handed, or the cancel cutoff has passed, the API
   // refuses a cancel (409), so the button would be a tap that can only fail.
   const handed = order.status === "handed";
@@ -103,100 +105,57 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
     ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", ends)
     : null;
 
+  const waiting = order.status === "reserved";
+
   return (
-    <div
-      data-testid="rescue-confirmation"
-      className="border border-primary/20 bg-background rounded-md px-4 py-5 text-center"
-    >
-      <p className="font-body-sm text-sm text-text">{t(handed ? "confirm.title_handed" : "confirm.title")}</p>
-
-      {/* A handed bag has no code left to say and nothing to pay at the counter. */}
-      {!handed && (
-      <>
-
-      {/* 56px, LTR: the code is digits and must not render reversed, and it is
-          read aloud across a counter — it is the largest thing on the screen
-          on purpose. */}
-      <p
-        dir="ltr"
-        ref={justReserved ? bloomOnShow : undefined}
-        data-testid="rescue-confirmation-code"
-        className="font-headline-md font-bold text-text tracking-[0.2em] mt-2"
-        style={{ fontSize: "56px", lineHeight: 1.1 }}
-      >
-        {order.pickup_code}
-      </p>
-
-      <p className="font-body-sm text-sm text-fg-muted mt-1" data-testid="rescue-confirmation-say">
-        {t("confirm.say_at_counter")}
-      </p>
-      </>
-      )}
-
-      {price !== null && (!handed || (paidConfirmed && !payDeposit)) && (
-        <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
-          {t(`confirm.${priceKey}`, { price })}
-        </p>
-      )}
-
-      {ends && !handed && (
-        <p className="font-body-sm text-sm text-text mt-1" data-testid="rescue-confirmation-window">
-          {/* MEH-3702: a bag for tomorrow says so; today's keeps the bare window. */}
-          {when}
-        </p>
-      )}
-
-      {cancelUntil && !handed && (
-        <p className="font-body-sm text-sm text-fg-muted mt-2" data-testid="rescue-confirmation-terms">
-          {/* MEH-2737: past the cutoff, never a time that has already gone by. */}
-          {order.status === "reserved" && !cancellable
-            ? t("confirm.terms_no_cancel")
-            : t("confirm.terms", { cancel_until: cancelUntil })}
-        </p>
-      )}
-
-      {/* MEH-3895: only while the bag waits — once handed or cancelled there is
-          nothing left to pay for. */}
-      {paidConfirmed && (
-        <p className="mt-4 font-body-sm text-sm text-primary font-semibold" data-testid="rescue-paid-confirmed">
-          {t(deposit ? "confirm.paid_deposit_confirmed" : "confirm.paid_confirmed")}
-        </p>
-      )}
-      {showPrepay && (
-        <div className="mt-4">
-          <PrepayButton link={prepay.link} timing={timing} code={order.pickup_code} testId="rescue-prepay" />
-        </div>
-      )}
-
-      {/* Three steps, and the last is disabled until the window opens: before
-          pickup_start there is nothing to have collected. */}
-      <ol className="flex items-center justify-center gap-2 mt-4 font-body-sm text-sm" data-testid="rescue-confirmation-steps">
-        <li className="text-text font-semibold">{t("confirm.step_reserved")}</li>
-        <li aria-hidden="true" className="text-fg-muted">·</li>
-        <li className={started || handed ? "text-text font-semibold" : "text-fg-muted"}>{t("confirm.step_collect")}</li>
-        <li aria-hidden="true" className="text-fg-muted">·</li>
-        <li className={handed ? "text-text font-semibold" : "text-fg-muted"} data-testid="rescue-confirmation-step-done">
-          {t("confirm.step_done")}
-        </li>
-      </ol>
-
-      {/* MEH-3704: only while the bag waits at the counter. Once handed or
-          cancelled there is nothing for a friend to collect. */}
-      {order.status === "reserved" && (
-        <div className="mt-4">
+    <PickupPass
+      testId="rescue-confirmation"
+      title={<PassTitle>{t(handed ? "confirm.title_handed" : "confirm.title")}</PassTitle>}
+      // MEH-3702: a bag for tomorrow says so; today's keeps the bare window.
+      when={ends && !handed && <p data-testid="rescue-confirmation-window">{when}</p>}
+      address={waiting && place?.address}
+      nav={waiting && nav}
+      // A handed bag has no code left to say and nothing to pay at the counter.
+      code={handed ? null : order.pickup_code}
+      codeRef={justReserved ? bloomOnShow : undefined}
+      // MEH-3704: only while the bag waits at the counter. Once handed or
+      // cancelled there is nothing for a friend to collect.
+      actions={waiting && (
+        <>
+          {calendar}
           <ShareCodeButton
+            size="md"
             text={shareCodeText(
               { code: order.pickup_code, business: place?.name, when, address: place?.address, price: price === null ? null : String(price), pays: friendPays },
               t,
             )}
           />
-        </div>
+        </>
       )}
-
-      {children}
-
+    >
+      {price !== null && (!handed || (paidConfirmed && !payDeposit)) && (
+        <p className="text-base font-bold text-text" data-testid="rescue-confirmation-price">
+          {t(`confirm.${priceKey}`, { price })}
+        </p>
+      )}
+      {/* MEH-3895: only while the bag waits — once handed or cancelled there is
+          nothing left to pay for. */}
+      {paidConfirmed && (
+        <p className="text-primary font-semibold" data-testid="rescue-paid-confirmed">
+          {t(deposit ? "confirm.paid_deposit_confirmed" : "confirm.paid_confirmed")}
+        </p>
+      )}
+      {showPrepay && <PrepayButton link={prepay.link} timing={timing} code={order.pickup_code} align="start" testId="rescue-prepay" />}
+      {cancelUntil && !handed && (
+        <p className="text-fg-muted" data-testid="rescue-confirmation-terms">
+          {/* MEH-2737: past the cutoff, never a time that has already gone by. */}
+          {waiting && !cancellable
+            ? t("confirm.terms_no_cancel")
+            : t("confirm.terms", { cancel_until: cancelUntil })}
+        </p>
+      )}
       {onCancel && cancellable && <CancelBag onCancel={onCancel} cancelling={cancelling} />}
-    </div>
+    </PickupPass>
   );
 }
 
@@ -214,13 +173,13 @@ function CancelBag({ onCancel, cancelling }) {
         role="group"
         aria-labelledby="rescue-cancel-ask-title"
         data-testid="rescue-cancel-ask"
-        className="mt-4 border-t border-border pt-3"
+        className="border-t border-border pt-3"
       >
         <p id="rescue-cancel-ask-title" className="font-body-sm text-sm font-semibold text-text">
           {t("confirm.cancel_ask_title")}
         </p>
         <p className="font-body-sm text-sm text-fg-muted mt-1">{t("confirm.cancel_ask_body")}</p>
-        <ActionRow className="mt-3 sm:mx-auto">
+        <ActionRow className="mt-3">
           <Button
             variant="danger"
             size="sm"
@@ -256,7 +215,7 @@ function CancelBag({ onCancel, cancelling }) {
       disabled={cancelling}
       data-testid="rescue-confirmation-cancel"
       tapArea
-      className="mt-4 font-body-sm text-sm text-fg-muted text-link disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+      className="text-sm text-fg-muted text-link disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
       {t("confirm.cancel")}
     </Pressable>

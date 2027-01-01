@@ -2418,7 +2418,6 @@
       "pay_line_prepay_final": "No payment now. Once the final price is set, a link to pay the business directly appears here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
-      "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
       "member_off": "Your join was cancelled.",
       "note_help": "For example an allergy, or a time when you cannot collect. Only the business sees it.",
       "note_privacy": "The note is deleted 30 days after the group buy ended, or earlier if it was cancelled."
@@ -12872,9 +12871,6 @@
       "say_at_counter": "Say the code at pickup",
       "pay": "Pay at pickup: {price} ₪",
       "terms": "Free cancellation until {cancel_until} · if you miss two pickups within 30 days, you cannot reserve new bags for a while",
-      "step_reserved": "Reserved",
-      "step_collect": "To collect",
-      "step_done": "Handed over",
       "cancel": "Cancel the reservation",
       "terms_no_cancel": "No cancellation · if you miss two pickups within 30 days, you cannot reserve new bags for a while",
       "cancel_ask_title": "Cancel the reservation?",

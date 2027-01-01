@@ -57,7 +57,6 @@ import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597 · MEH-3610
-import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButton"; // MEH-3597
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
@@ -68,6 +67,7 @@ import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
+import { coordsNavLinks } from "@/lib/nav-links";
 import { pickupPointLine } from "@/lib/pickup-point-name";
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 
@@ -181,7 +181,13 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
     : producer && typeof producer.lat === "number" && typeof producer.lng === "number" && !deliveryOnly
       ? { lat: producer.lat, lng: producer.lng, name: producer.name, locations: producer.locations, producer }
       : null;
-  return { whereRows, whereMap, pickupWhen };
+  // What her own card repeats after she joined (GroupBuyMemberPanel).
+  const pickup = deliveryOnly ? null : {
+    when: pickupWhen,
+    address: placeText || gb.pickup_note || null,
+    links: placePin ? coordsNavLinks(place.lat, place.lng) : null,
+  };
+  return { whereRows, whereMap, pickupWhen, pickup };
 }
 
 /**
@@ -454,7 +460,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   }
 
   const funded = gb.status === "funded";
-  const { whereRows, whereMap, pickupWhen } = groupBuyWhere(gb, producer, { t, locale, cityLabel });
+  const { whereRows, whereMap, pickupWhen, pickup } = groupBuyWhere(gb, producer, { t, locale, cityLabel });
   const cancelUntil = cancelUntilText(gb.deadline, locale);
   const showWhere = whereRows.length > 0 || Boolean(whereMap);
   const fulfilled = gb.status === "fulfilled";
@@ -646,7 +652,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
         {gb.user_committed && (
           <GroupBuyMemberPanel
-            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} cancelError={error} onChanged={load} justJoined={justJoined}
+            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} cancelError={error} onChanged={load} justJoined={justJoined} pickup={pickup}
             // MEH-3895: the business's own prepay link, once the group is
             // funded — never while it can still fail.
             prepay={groupBuyPrepay(gb, producer?.payment_info)}
@@ -839,9 +845,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
                   rows={whereRows}
                   map={whereMap}
                   testId="group-buy-fulfillment"
-                >
-                  {gb.user_committed && pickupWhen && <GroupBuyCalendarButton gb={gb} />}
-                </WhereSection>
+                />
               )}
 
               {/* MEH-3610: what the business declares, as the bag does. */}
