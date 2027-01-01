@@ -29,6 +29,10 @@ ALLERGEN_CODES: tuple[str, ...] = (
 
 _ALLOWED = frozenset(ALLERGEN_CODES)
 
+# What a product marked vegetarian or vegan cannot say it contains.
+NOT_VEGETARIAN_ALLERGENS: tuple[str, ...] = ("fish", "crustaceans", "molluscs")
+NOT_VEGAN_ALLERGENS: tuple[str, ...] = ("milk", "eggs", *NOT_VEGETARIAN_ALLERGENS)
+
 # MEH-4467: the allergens a visitor picks from, in this order: the «סינון» panel
 # and «התאמה אישית». Gluten is a diet mark of its own («ללא גלוטן»).
 FILTER_ALLERGENS: tuple[str, ...] = (

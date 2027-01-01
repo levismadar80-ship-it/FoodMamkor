@@ -60,6 +60,7 @@ import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
 import { formatDate } from "@/lib/format-date";
+import { INSIGHTS_PERIODS } from "@/lib/server-lists";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
 
@@ -178,8 +179,6 @@ export default function ProducerDashboardInsightsPage() {
 // three numbers («7 ימים / ב-30 הימים האחרונים / סה״כ») in compact notation
 // (1.8K), which the owner had to decode card by card. 30 days is the default:
 // it is the window the views chart and the Overview's conversion/rank use.
-const PERIODS = ["last_7d", "last_30d", "total"];
-
 function DeepAnalyticsSection({ analytics, profile }) {
   const t = useTranslations("dashboard.producer.analytics");
   const tShare = useTranslations("share");
@@ -252,7 +251,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         data-testid="insights-period"
         className="inline-flex flex-wrap gap-1 rounded-full bg-background-alt p-1"
       >
-        {PERIODS.map((p) => (
+        {INSIGHTS_PERIODS.map((p) => (
           <Pressable
             key={p}
             type="button"

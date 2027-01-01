@@ -31,6 +31,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_WINDOWS,
     PriceUnit,
 )
+from app.schemas.product_order_buy import OrderFulfilment
 from app.schemas.rescue import UtcDatetimeOut  # MEH-4462
 from app.schemas.seen import SeenMixin  # MEH-3625
 
@@ -372,7 +373,7 @@ class OrderMenuSlotOut(BaseModel):
     start: datetime  # UTC, with offset
     end: datetime
     # MEH-4293: a "shipping" slot is a dispatch day, not a window.
-    fulfilment: Literal["pickup", "delivery", "shipping"]
+    fulfilment: OrderFulfilment
     alcohol_ok: bool
     # MEH-4180: the window's place. Both null = a whole-business window.
     location_id: UUID | None = None

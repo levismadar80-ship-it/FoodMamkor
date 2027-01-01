@@ -40,6 +40,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
 from app.alcohol_names import is_alcoholic_name, is_strong_name
+from app.allergens import NOT_VEGAN_ALLERGENS, NOT_VEGETARIAN_ALLERGENS
 from app.limits import enforce_cap
 from app.models import Product
 from app.models.product_alcohol import settle_alcohol
@@ -162,9 +163,6 @@ _PRODUCT_CLEARABLE = (
     "gluten_detail",
     "nuts_detail",
 )
-# What a product marked vegan or vegetarian cannot say it contains.
-_NOT_VEGETARIAN = frozenset({"fish", "crustaceans", "molluscs"})
-_NOT_VEGAN = _NOT_VEGETARIAN | {"milk", "eggs"}
 
 
 # ---------------------------------------------------------------- helpers
@@ -701,8 +699,11 @@ def _refuse_diet_conflict(view: dict[str, Any]) -> None:
     """An assistant never leaves a product marked vegan with milk in it: the
     mark is a claim to the customer, and one of the two is a mistake."""
     contains = set(view.get("allergens") or [])
-    for mark, never in (("vegan", _NOT_VEGAN), ("vegetarian", _NOT_VEGETARIAN)):
-        clash = sorted(contains & never)
+    for mark, never in (
+        ("vegan", NOT_VEGAN_ALLERGENS),
+        ("vegetarian", NOT_VEGETARIAN_ALLERGENS),
+    ):
+        clash = sorted(contains.intersection(never))
         if view.get(mark) and clash:
             raise ToolInputError(
                 f"The product would be marked {mark} and also contain "

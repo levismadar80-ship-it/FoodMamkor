@@ -70,6 +70,12 @@ KEYED_MAPS = [
         "CONTACT_METHODS",
     ),
     ("lib/group-buy-transitions.js", "ADMIN_NEXT_STATUSES", "GROUP_BUY_STATUSES"),
+    (
+        "app/[locale]/admin/ai-visibility/page.js",
+        "RUN_TONE",
+        "AI_VISIBILITY_RUN_STATUSES",
+    ),
+    ("lib/pricing-draft.js", "DRAFT_FIELDS", "PRICING_FIELDS"),
 ]
 
 # Lists shown in an order of their own: (file, const, the server list).
