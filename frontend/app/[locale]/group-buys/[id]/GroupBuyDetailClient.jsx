@@ -42,7 +42,7 @@ import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import { isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
+import { groupBuyJoinState, isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
 import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
 import { loadGroupBuySeller } from "@/lib/seller-details";
@@ -356,7 +356,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   const moreGroups = useMoreFromBusiness(producerId, id, readOpenGroups);
-  useAssistantSubject(groupBuySubject(gb, { joinable: Boolean(gb) && isGroupBuyLive(gb, now) && !isGroupBuyFull(gb) && !gb.joins_closed }));
+  useAssistantSubject(groupBuySubject(gb, { joinable: groupBuyJoinState(gb, now) === "open" }));
   useEffect(() => {
     // The entry carries its business id and `producer` above reads it only
     // for this group's business: if this instance is reused for another

@@ -50,8 +50,10 @@ const page = (subject, locale = "he") => (
   </NextIntlClientProvider>
 );
 const press = () => fireEvent.click(screen.getByTestId("header-assistant"));
+const settle = () => act(() => Promise.resolve());
 const ask = async (name) => {
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name })); });
+  fireEvent.click(screen.getByRole("button", { name }));
+  await settle();
 };
 const body = (n = -1) => post.mock.calls.at(n)[1];
 
@@ -196,7 +198,7 @@ describe("going on to another page with the window open", () => {
     post.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
     act(() => openBusinessChat({ id: ID, name: "מאפיית הדגמה", prompts: [], ask: "פתוח היום?" }));
     render(page(null));
-    await act(async () => {});
+    await settle();
     act(() => openBusinessChat({ id: ID, name: "מאפיית הדגמה", prompts: [], ask: "יש חניה?" }));
     await act(async () => { fail(new Error("network")); });
     const log = screen.getByRole("log").textContent;
