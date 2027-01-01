@@ -51,6 +51,7 @@ import pytest
 
 import app.routers.admin_decisions as admin_module
 import app.services.email as email_module
+from tests.conftest import make_producer
 
 # A character outside latin-1 that every version of the copy holds (the brand
 # name). It comes back as mojibake when a latin-1 assumption creeps into a
@@ -92,6 +93,7 @@ def _send_approval(slug="teva-pure"):
             "ברוכים הבאים",
             admin_module._producer_approved_body("טעם הבית", slug),
             html=admin_module._producer_approved_html("טעם הבית", slug),
+            producer_id=make_producer(db, status="approved").id,
         )
         db.commit()  # the wrapper queues in the caller's transaction
         dispatch_due(db)
@@ -203,7 +205,12 @@ def test_a_text_only_send_carries_the_layout_html_and_the_cte_header(wire):
     db = SessionLocal()
     try:
         admin_module._send_notification_email(
-            db, "producer_changes_requested", "owner@sample.co.il", "נושא", "גוף"
+            db,
+            "producer_approved",
+            "owner@sample.co.il",
+            "נושא",
+            "גוף",
+            producer_id=make_producer(db, status="approved").id,
         )
         db.commit()
         dispatch_due(db)

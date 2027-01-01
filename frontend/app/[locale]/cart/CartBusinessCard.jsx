@@ -59,6 +59,7 @@ import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
 import { shekelsText } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
+import { currentOpener } from "@/lib/opener";
 import { useApi } from "@/lib/use-api";
 import CartClearDialog from "./CartClearDialog";
 
@@ -126,7 +127,7 @@ function focusLine(producerId, at) {
 /** @param {{ producerId: string, picks: Record<string, number> }} props */
 export default function CartBusinessCard({ producerId, picks }) {
   const t = useTranslations("cart");
-  const tUndo = useTranslations("common"); // one «ביטול» that undoes, as in DismissHintNotice
+  const tCommon = useTranslations("common"); // one «ביטול» that undoes, as in DismissHintNotice
   const tShare = useTranslations("share");
   const tError = useTranslations("error");
   const [storageFailed, setStorageFailed] = useState(false);
@@ -178,7 +179,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       id: UNDO_ID,
       duration: UNDO_MS,
       action: {
-        label: tUndo("undo"),
+        label: tCommon("undo"),
         // This card may be gone by then (its last line was the one taken
         // out), so the undo reads the saved cart, not this render.
         onClick: () => {
@@ -187,7 +188,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         },
       },
     });
-    if (document.activeElement?.closest(`[data-producer-id="${producerId}"]`)) focusLine(producerId, row);
+    if (currentOpener()?.closest(`[data-producer-id="${producerId}"]`)) focusLine(producerId, row);
   };
 
   return (
@@ -249,7 +250,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
       {usable && href && !canContact && (
         <Link href={noTimes ? href : openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
-          {t(noTimes ? "to_business" : "continue")}
+          {noTimes ? t("to_business") : tCommon("continue_order")}
         </Link>
       )}
       {usable && businessLoading && <SkeletonBlock className="block h-11 w-full mt-3" />}

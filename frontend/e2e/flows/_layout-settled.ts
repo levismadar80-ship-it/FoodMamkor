@@ -138,5 +138,8 @@ function gpuProcesses() {
 async function reportNoFrames(r: object): Promise<void> {
   const body = JSON.stringify({ ...r, gpu: gpuProcesses(), at: new Date().toISOString() }, null, 2);
   await test.info().attach("no-animation-frames", { body, contentType: "application/json" });
+  // Also in the job log: a sandbox can't download the report, and the reporter
+  // prints no JSON attachment (30/12, run 52695699856). As the load guard does.
+  console.log(`no-animation-frames (MEH-4883), "${test.info().title}":\n${body}`);
   test.info().annotations.push({ type: "compositor-stall", description: "0 animation frames during layoutSettled" });
 }

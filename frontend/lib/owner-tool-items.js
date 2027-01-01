@@ -95,6 +95,7 @@ async function listOrNone(/** @type {Promise<any>} */ request) {
     const res = await request;
     return list(res?.data);
   } catch {
+    // a refusal (pilot off, 403) means none; a 5xx was reported by lib/api.js
     return [];
   }
 }

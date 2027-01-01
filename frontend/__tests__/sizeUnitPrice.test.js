@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sizeAmount, sizeUnitPrices } from "@/lib/size-unit-price";
+import { nameUnitPrice, sizeAmount, sizeUnitPrices } from "@/lib/size-unit-price";
 
 describe("sizeAmount: names owners really typed (live site, 28/12)", () => {
   it.each([
@@ -64,5 +64,48 @@ describe("sizeUnitPrices", () => {
   it("a number that can be read two ways gives nothing", () => {
     expect(sizeAmount("1.000 גרם")).toBeNull();
     expect(sizeAmount("זוג 2 יחידות")).toBeNull();
+  });
+});
+
+describe("nameUnitPrice: a product without sizes, read from its own name", () => {
+  it.each([
+    ["דבש הדרים 500 גרם", 45, 9, "100g"],
+    ["שמן זית (750 מ״ל)", 60, 8, "100ml"],
+    ["שמן זית כתית, 1 ליטר", 65, 65, "liter"],
+    ["טחינה גולמית 1.5 ק״ג", 60, 40, "kg"],
+    ["שמן זית חצי ליטר", 40, 8, "100ml"],
+    ["Orange honey 250g", 25, 10, "100g"],
+  ])("%s", (name, price, shekels, unit) => expect(nameUnitPrice(name, price)).toEqual({ shekels, unit }));
+
+  it.each([
+    "דבש הדרים",
+    "500 גרם",
+    "דבש 500 גרם וצנצנת",
+    "מארז דבש 500 גרם",
+    "שלישיית דבש 250 גרם",
+    "שלישית דבש 250 גרם",
+    "2 דבש 500 גרם",
+    "דבש 2 x 500 גרם",
+    "עוגה כ-500 גרם",
+    "עוגה עד 500 גרם",
+    "עוגה 300-500 גרם",
+    "עוגה 300 - 500 גרם",
+    "שישיה בירה 330 מ״ל",
+    "שלישיה דבש 250 גרם",
+    "שלושת הדבשים 250 גרם",
+    "עשר עוגיות 30 גרם",
+    "שבע צנצנות דבש 250 גרם",
+    "זוג: דבש 500 גרם",
+    "ליטר שמן ועוד חצי ליטר",
+    "עוגה ~ 500 גרם",
+    "Six honey 250g",
+    "עוגיות 12 יחידות",
+    "דבש 0 גרם",
+    "דבש 1.000 גרם",
+  ])("%s: no number", (name) => expect(nameUnitPrice(name, 50)).toBeNull());
+
+  it("no price, no number", () => {
+    expect(nameUnitPrice("דבש 500 גרם", null)).toBeNull();
+    expect(nameUnitPrice("דבש 500 גרם", 0)).toBeNull();
   });
 });

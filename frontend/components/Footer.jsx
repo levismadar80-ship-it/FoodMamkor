@@ -17,6 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 import { brandNameFor } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
@@ -26,6 +27,7 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useAuth } from "@/lib/auth-context";
+import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { openCookieSettings } from "@/lib/cookie-consent";
 import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
@@ -108,6 +110,8 @@ export default function Footer({ year }) {
   const { user } = useAuth();
   // MEH-721: producer-CTA panel moved out of global footer — see file-header History block.
   const [email, setEmail] = useState("");
+  // MEH-4821: a signed-in visitor finds her address there, as in every public form.
+  useAccountPrefillValue(setEmail, "email");
   const [status, setStatus] = useState(null); // null | 'loading' | 'success' | 'error'
   const [message, setMessage] = useState("");
   // MEH-2397: on mobile each link group is a closed accordion row. Desktop
@@ -246,7 +250,7 @@ export default function Footer({ year }) {
     // The label repeats the page's approved title (guides.index.meta_title) —
     // its own key, because guides is a server-only namespace.
     { href: "/about/for-businesses/guides", label: t("nav.footer.guides") },
-    // MEH-2109: owners manage their page from Claude or ChatGPT (owner MCP).
+    // MEH-2109: owners manage their page from an AI assistant (owner MCP).
     { href: "/mcp#business", label: t("nav.footer.ai_manage_page") },
   ];
 
@@ -428,9 +432,11 @@ export default function Footer({ year }) {
                   loading={status === "loading"}
                   onDark
                   type="email"
+                  maxLength={SHARED.newsletter_email_max}
                   autoComplete="email"
                   required
                   value={email}
+                  onFocus={() => startHumanCheck("newsletter")}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </form>
@@ -496,8 +502,7 @@ export default function Footer({ year }) {
                 header globe is moving into the account menu (Sapir 04/12), which a
                 guest never opens, so the footer is a guest's way to /en and back
                 (MEH-1698: no page may be a one-way door). The link names the
-                target language in its own script. First in the row: the end of the
-                row sits under the floating chat launcher on desktop. */}
+                target language in its own script. */}
             <li>
               <LanguageToggle
                 variant="text"

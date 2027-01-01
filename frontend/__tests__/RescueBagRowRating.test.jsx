@@ -8,7 +8,7 @@
  * Shown red against the old row (PR body): no rating rendered.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";

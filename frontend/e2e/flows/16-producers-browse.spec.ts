@@ -12,23 +12,7 @@ test.describe("Producers directory", () => {
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 15_000 });
     await expect(page.locator("main, [role='main']").first()).toBeVisible();
 
-    // The page must resolve to one of the two valid states — cards OR a
-    // non-empty main region (empty-state copy). Either way, no crash.
-    const cards = page.locator('[data-testid="producer-card"]');
-    await page
-      .waitForFunction(
-        () => document.querySelectorAll('[data-testid="producer-card"]').length > 0,
-        { timeout: 10_000 },
-      )
-      .catch(() => {});
-    const cardCount = await cards.count();
-    if (cardCount > 0) {
-      await expect(cards.first()).toBeVisible();
-    } else {
-      // Empty DB: the main region still renders meaningful content.
-      const mainText = (await page.locator("main").first().innerText()).trim();
-      expect(mainText.length).toBeGreaterThan(0);
-    }
+    await expect(page.getByTestId("producer-card").first()).toBeVisible({ timeout: 15_000 });
   });
 
   test("a category-filtered URL renders without crashing", async ({ page }) => {
@@ -62,9 +46,9 @@ test("Hebrew mobile: no results explains the state and clears the search", async
   const empty = page.getByTestId("producers-filter-empty");
   await expect(empty.getByRole("status").getByRole("heading")).toContainText(query);
   expect(answered, "the empty answer came from this test").toContain(query);
-  const recover = empty.getByRole("button", { name: "ניקוי הכול" });
+  const recover = empty.getByRole("button", { name: "כל בתי העסק" });
   await expect(recover).toBeEnabled();
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await recover.focus();
   await expect(recover).toBeFocused();
   await recover.press("Enter");

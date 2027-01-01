@@ -49,14 +49,14 @@ def test_ordering_off_may_be_saved_without_a_business_number(client, db, flag_on
 @pytest.mark.parametrize(
     ("typed", "stored"),
     [
-        ("512345678", "512345678"),
-        ("51-234567-8", "512345678"),
-        (" 51 234 5678 ", "512345678"),
-        ("12345678", "012345678"),
+        ("512345679", "512345679"),
+        ("51-234567-9", "512345679"),
+        (" 51 234 5679 ", "512345679"),
+        ("12345674", "012345674"),
         # pasted from a Hebrew document: an RLM, a non-breaking hyphen, a no-break space
-        ("\u200f51\u2011234567\u00a08", "512345678"),
+        ("\u200f51\u2011234567\u00a09", "512345679"),
         # zero-width space and BOM, which some editors leave in a copy
-        ("\ufeff5123\u200b45678", "512345678"),
+        ("\ufeff5123\u200b45679", "512345679"),
     ],
 )
 def test_the_number_is_stored_as_nine_digits(client, db, flag_on, typed, stored):
@@ -104,7 +104,7 @@ def test_a_business_without_a_number_takes_no_orders(db):
     _, producer = _owner(db)
     row = ProducerOrderSettings(producer_id=producer.id, enabled=True)
     assert takes_orders(producer, row) is False
-    row.business_id_number = "512345678"
+    row.business_id_number = "512345679"
     assert takes_orders(producer, row) is True
 
 
@@ -128,7 +128,7 @@ def test_the_buyer_reads_the_business_number_on_asking(client, db, flag_on):
     producer = _menu_fixture(db)
     res = client.get(f"/producers/{producer.id}/seller")
     assert res.status_code == 200, res.text
-    assert res.json()["number"] == "512345678"
+    assert res.json()["number"] == "512345679"
 
 
 def test_a_personal_id_number_turns_ordering_on(client, db, flag_on):
@@ -140,3 +140,46 @@ def test_a_personal_id_number_turns_ordering_on(client, db, flag_on):
     assert res.status_code == 200, res.text
     assert res.json()["business_id_number"] == "039337423"
     assert res.json()["enabled"] is True
+
+
+CHECK_DIGIT = "המספר לא תקין. כדאי לבדוק אם נפלה טעות בהקלדה."
+
+
+# Company numbers printed in public filings (Leumi, Teva, Cellcom, Wix) and two
+# made-up ID numbers: ת״ז, עוסק and ח״פ share one check digit.
+@pytest.mark.parametrize(
+    "number",
+    ["520018078", "520013954", "511930125", "513881177", "123456782", "000000018"],
+)
+def test_a_real_number_passes_the_check_digit(client, db, flag_on, number):
+    owner, _ = _owner(db)
+    assert _put(client, owner, business_id_number=number).status_code == 200
+
+
+# one digit wrong, two neighbours swapped, all zeros
+@pytest.mark.parametrize("number", ["512345678", "512345697", "000000000"])
+def test_a_typing_mistake_is_refused_and_writes_nothing(client, db, flag_on, number):
+    owner, producer = _owner(db)
+    assert _put(client, owner, business_id_number="512345679").status_code == 200
+    res = _put(client, owner, business_id_number=number, lead_time_hours=7)
+    assert res.status_code == 422
+    assert res.json()["detail"] == CHECK_DIGIT
+    db.expire_all()
+    row = db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).one()
+    assert row.business_id_number == "512345679"
+    assert row.lead_time_hours != 7
+
+
+def test_a_mistake_saved_before_the_check_does_not_block_other_settings(
+    client, db, flag_on
+):
+    owner, producer = _owner(db)
+    db.add(
+        ProducerOrderSettings(
+            producer_id=producer.id, enabled=True, business_id_number="512345678"
+        )
+    )
+    db.commit()
+    res = _put(client, owner, business_id_number="512345678", enabled=False)
+    assert res.status_code == 200, res.text
+    assert res.json()["enabled"] is False

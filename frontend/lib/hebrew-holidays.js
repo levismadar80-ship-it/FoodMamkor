@@ -122,6 +122,7 @@ export function holidayDatesForYear(hebrewYear) {
       if (h.year === hebrewYear) anchors.set(`${h.month} ${h.day}`, t);
     }
   } catch {
+    // a runtime without the Hebrew calendar: no holiday dates, so no banner rather than a wrong date
     return {};
   }
 
@@ -156,6 +157,7 @@ export function holidayDatesOn(isoDay) {
   try {
     year = hebrewPartsOf(msOf(isoDay)).year;
   } catch {
+    // a runtime without the Hebrew calendar or a bad date: no holidays that day
     return {};
   }
   if (!Number.isFinite(year)) return {};

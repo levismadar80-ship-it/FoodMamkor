@@ -55,9 +55,9 @@ scan() {
     from=$(( line > 8 ? line - 8 : 1 ))
     # Excused only when the NEAREST newContext( above is a request context, so
     # a browser context opened after a request context is still reported.
-    sed -n "${from},${line}p" "$file" | grep -o '[A-Za-z_.]*newContext(' | tail -1 | grep -q 'request\.newContext(' && continue
-    sed -n "${line}p" "$file" | grep -qE '^[[:space:]]*(//|\*)' && continue
-    sed -n "$(( line > 1 ? line - 1 : 1 )),$(( line + 1 ))p" "$file" | grep -qE 'guard-ok: *[^ ]' && continue
+    grep -q 'request\.newContext(' < <(sed -n "${from},${line}p" "$file" | grep -o '[A-Za-z_.]*newContext(' | tail -1) && continue
+    grep -qE '^[[:space:]]*(//|\*)' < <(sed -n "${line}p" "$file") && continue
+    grep -qE 'guard-ok: *[^ ]' < <(sed -n "$(( line > 1 ? line - 1 : 1 )),$(( line + 1 ))p" "$file") && continue
     echo "  FAIL $file:$line"
     echo "      $(sed -n "${line}p" "$file" | sed 's/^[[:space:]]*//')"
     findings=$(( findings + 1 ))

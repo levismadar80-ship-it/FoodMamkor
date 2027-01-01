@@ -15,7 +15,8 @@ Related:  backend/app/routers/health.py (/health/places, /health/ai: same
           backend/app/services/outbound_guard.py:36 (is_production),
           .github/workflows/uptime.yml (the cron that calls the routes).
 History:  MEH-4132 (creation, 01/12/2026: the staging WhatsApp token expired
-          and was found by hand; nothing asked Meta or Resend on a schedule).
+          and was found by hand; nothing asked Meta or Resend on a schedule);
+          MEH-4467 (30/12/2026: says when Meta moved us to another version).
 """
 
 from __future__ import annotations
@@ -42,6 +43,10 @@ REPORT_WINDOW_SECONDS = 600.0
 RESEND_DOMAINS_URL = "https://api.resend.com/domains"
 # Graph error code for an expired, revoked or malformed access token.
 GRAPH_TOKEN_ERROR_CODE = 190
+# Meta names the version that really answered in this header. Once a version is
+# retired it answers with a newer one by itself, so the two differ (MEH-4467).
+GRAPH_VERSION_HEADER = "facebook-api-version"
+VERSION_MOVED = "version_moved"
 
 Result = tuple[int, dict[str, Any]]
 
@@ -57,7 +62,7 @@ def _not_configured() -> Result:
     return 200, {"status": "disabled"}
 
 
-def _json_dict(resp: httpx.Response) -> dict[str, Any] | None:
+def json_dict(resp: httpx.Response) -> dict[str, Any] | None:
     """The JSON object in the body, or None (not JSON, or not an object).
 
     A 2xx with no JSON object is not the provider: a captive page or a proxy
@@ -74,7 +79,9 @@ def whatsapp_probe() -> Result:
 
     disabled — not configured, outside production (200).
     ok       — Graph returned our phone-number object (an `id`) for the
-               token (200).
+               token (200). With code `version_moved` when Meta answered with
+               another version than the one we ask for: messages still go out,
+               so it is no outage, but the route reports it.
     error    — missing_config (production only), token_invalid (Graph code
                190), graph_<code> for any other Graph error, graph_unknown
                when the answer is not a Graph object, or the exception class
@@ -94,9 +101,17 @@ def whatsapp_probe() -> Result:
         )
     except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
         return 503, {"status": "error", "http": None, "code": type(exc).__name__}
-    body = _json_dict(resp) or {}
+    body = json_dict(resp) or {}
     error = body.get("error")
     if 200 <= resp.status_code < 300 and not isinstance(error, dict) and body.get("id"):
+        served = resp.headers.get(GRAPH_VERSION_HEADER)
+        if served and served != settings.whatsapp_api_version:
+            return 200, {
+                "status": "ok",
+                "code": VERSION_MOVED,
+                "asked": settings.whatsapp_api_version,
+                "served": served,
+            }
         return 200, {"status": "ok"}
     graph_code = error.get("code") if isinstance(error, dict) else None
     if graph_code == GRAPH_TOKEN_ERROR_CODE:
@@ -133,7 +148,7 @@ def email_probe() -> Result:
         )
     except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
         return 503, {"status": "error", "http": None, "code": type(exc).__name__}
-    body = _json_dict(resp)
+    body = json_dict(resp)
     if 200 <= resp.status_code < 300 and body is not None:
         return 200, {"status": "ok"}
     if resp.status_code == 429:
@@ -178,8 +193,10 @@ def report(name: str, body: dict[str, Any]) -> None:
             scope.set_tag("credential_probe", name)
             scope.set_tag("credential_probe_code", code)
             scope.fingerprint = ["credential-health", name, code]
-            sentry_sdk.capture_message(
-                f"{name} credentials are not working: {code}", level="error"
-            )
+            if code == VERSION_MOVED:
+                text = f"{name}: Meta retired {body['asked']} and answers with {body['served']}"
+            else:
+                text = f"{name} credentials are not working: {code}"
+            sentry_sdk.capture_message(text, level="error")
     except Exception:  # pragma: no cover — reporting must never raise
         log.debug("[health/%s] report to Sentry failed", name)

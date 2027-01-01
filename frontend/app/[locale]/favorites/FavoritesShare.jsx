@@ -231,7 +231,7 @@ export default function FavoritesShare({ count }) {
                 </>
               ) : (
                 <div ref={fresh ? focusButton : undefined}>
-                  <Button onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>
+                  <Button className="w-full sm:w-auto" onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>
                 </div>
               )}
               {failure && <InlineMessage>{failure}</InlineMessage>}

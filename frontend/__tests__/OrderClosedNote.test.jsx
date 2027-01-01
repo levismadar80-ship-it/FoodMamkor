@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import OrderClosedNote from "@/app/[locale]/order/[id]/OrderClosedNote";
 import he from "@/messages/he.json";
@@ -13,7 +13,6 @@ const draw = (over) =>
     </NextIntlClientProvider>,
   );
 
-afterEach(cleanup);
 
 describe("OrderClosedNote (MEH-4467)", () => {
   it.each(["handed", "declined", "cancelled", "expired", "no_show"])("%s says what day the order was for", (status) => {

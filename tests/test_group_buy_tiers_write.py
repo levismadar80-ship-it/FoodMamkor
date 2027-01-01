@@ -36,7 +36,7 @@ def mails(monkeypatch):
     monkeypatch.setattr(
         notifications,
         "_send_email",
-        lambda to, subject, body, test_cause=False, kind=None: sent.append((to, subject, body)),
+        lambda to, subject, body, test_cause=False, kind=None, about=None: sent.append((to, subject, body)),
     )
     return sent
 
@@ -215,7 +215,9 @@ def test_freeze_stamps_the_reached_tier_and_mails_each_participant(db, mails):
     assert expiry.freeze_tier_prices(db, now=NOW) == 1
     db.refresh(gb)
     assert gb.final_price_per_unit == Decimal("70.00")
-    assert sorted(m[0] for m in mails) == ["a@example.com", "b@example.com"]
+    told = {m[0] for m in mails}
+    assert len(mails) == 3  # the two members and the business (MEH-4467)
+    assert {"a@example.com", "b@example.com"} < told
     assert "המחיר הסופי ליחידה: 70₪ (במקום 90₪)" in mails[0][2]
     assert str(gb.id) in mails[0][2]
 

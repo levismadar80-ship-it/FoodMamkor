@@ -23,6 +23,7 @@ function producerIdOf(token) {
     const id = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"))?.producer_id;
     return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
   } catch {
+    // a token that is not a JWT: no business id, and the server checks the token itself
     return null;
   }
 }

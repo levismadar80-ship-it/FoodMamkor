@@ -194,7 +194,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
               href={`mailto:${CONTACT_EMAIL}`}
               // ui/EmailAddress, not break-all: break-all split the address after
               // its first letter at 390 (Sapir 22/11). It breaks only before «@».
-              className="text-primary underline"
+              className="tap-area text-primary underline"
               dir="ltr"
             >
               <EmailAddress email={CONTACT_EMAIL} />

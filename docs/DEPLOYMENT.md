@@ -369,6 +369,13 @@ app, mode `exempt`; no person is on the list. Nobody recorded who added it or wh
   on Mergify's draft (`effective_labels` in `scripts/ci/staging_health.py`). It
   skips no test: the draft still needs `CI gate`, `Deploy gate` and `E2E gate`
   green.
+- **After the fix merged.** Staging's own run takes about 35 minutes. Since
+  30/12/2026 (Sapir's card «כן, לבדוק מראש») PRs are tested in that time:
+  `Staging health` is `pending` while a newer staging run is going with no failed
+  job, and the queue takes such a PR. A batch reads `pending`, never `failure`, on
+  a red staging, so it waits and is not thrown out. Only `success` merges
+  (`merge_conditions`). On a red staging with no such run, PRs stay outside: a
+  batch would fail on staging's own fault.
 - **The queue itself is down** (Mergify outage). The owner sets the ruleset to
   Disabled in Settings → Rules, the PR is merged by hand under the two gates, and
   the ruleset goes back to Active the same hour.
@@ -663,6 +670,7 @@ AI fails open: chat, moderation, bio writing, menu reading and risk scoring go "
 WhatsApp and email fail open: a dead key makes `send_*` return False and log an ERROR, and no business is told its order never arrived. `GET /api/health/whatsapp` reads our own phone-number object from Graph (`?fields=id`), and `GET /api/health/email` lists Resend domains. Neither sends anything. Each is cached 10 minutes per process, and a failure goes to Sentry once per code.
 
 - `200 {"status":"ok"}` — the key works. `200 {"status":"disabled"}` — not configured, outside production only.
+- `200 code=version_moved` (WhatsApp only) — Meta retired the version in `WHATSAPP_API_VERSION` and answers with `served`. Messages still go out. Move the variable to a current version and test a send.
 - `503 code=missing_config` — production is missing `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN`, or `RESEND_API_KEY`. Set it in Railway.
 - `503 code=token_invalid` — the token expired or was revoked (Graph code 190; Resend 401/403). Issue a new system-user token in Meta Business Manager, or a new Resend key, and replace it in Railway.
 - `503 code=graph_<n>` / `http_<n>` / `graph_unknown` / `not_json` / an exception name — the provider answered something else, or did not answer. Check status.fb.com or resend-status.com first.
@@ -1078,10 +1086,10 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 |---|---|---|
 | Runner | `ubuntu-latest` | `self-hosted` (the runner on Sapir's PC) |
 | E2E on a PR | by paths or `run-e2e`, 4 shards | only with `run-e2e`, 2 shards |
-| E2E on push to staging | yes, 2 shards | none |
+| E2E on push to staging | the main paths, 1 shard; the whole suite, 3 shards, while staging is not green (MEH-4467) | none |
 | Nightly 01:30 UTC | Chromium + WebKit, skipped when staging is unchanged since a green run (MEH-3507) | Chromium, same skip |
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
-| WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
+| WebKit core, blocking (MEH-3153) | nightly + every `run-e2e` PR; after a push to staging only the main paths (MEH-4467) | every `run-e2e` PR only |
 | Burn-in of changed specs, non-blocking (MEH-4371) | every PR: the specs it adds or changes (at most 3) ×10, desktop + mobile, retries 0 | none |
 | pytest / vitest | 3 pytest shards, 4 vitest shards | 1 shard each |
 | Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |

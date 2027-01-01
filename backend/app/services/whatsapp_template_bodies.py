@@ -16,10 +16,12 @@ History:  MEH-3296 — order templates, copy approved by Sapir 18/11/2026
 from __future__ import annotations
 
 from app.market import MARKET
+from app.services import whatsapp_button_bodies as with_buttons
 
 SIGNATURE = "צוות מהמקור"
 
 _HE: dict[str, str] = {
+    **with_buttons.BODIES,  # MEH-4467: the link is on a button
     # 09/12/2026 (Refs MEH-4259): email to the business owner bounces and
     # Resend stops sending to the address. Copy pending Sapir's word-for-word OK.
     "owner_email_failing_v1": (
@@ -108,6 +110,20 @@ _HE: dict[str, str] = {
         "מועד: {{3}}, בין השעות {{4}} ל-{{5}}\n"
         "סכום לתשלום: {{6}} ₪. התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n"  # guard-ok: the body as Meta approved it
         "לכל פרטי ההזמנה: {{7}}\n"
+        "תודה, צוות מהמקור"
+    ),
+    # MEH-4467 (Sapir 28/12/2026): a buyer with no email on file hears at once
+    # that her order went out, with the link to its page.
+    "product_order_received_v1": (
+        "שלום, ההזמנה שלכם נשלחה אל בית העסק {{1}} ומחכה לאישור.\n"
+        "נעדכן אתכם כאן כשתהיה תשובה.\n"
+        "לכל פרטי ההזמנה: {{2}}\n"
+        "תודה, צוות מהמקור"
+    ),
+    "product_order_custom_received_v1": (
+        "שלום, הבקשה שלכם נשלחה אל בית העסק {{1}}. "
+        "בית העסק יחזור אליכם עם מחיר, ואז תוכלו לאשר אותו או לוותר.\n"
+        "לפרטי הבקשה: {{2}}\n"
         "תודה, צוות מהמקור"
     ),
     "product_order_change_v1": (

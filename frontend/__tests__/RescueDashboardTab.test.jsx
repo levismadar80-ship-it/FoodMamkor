@@ -10,7 +10,7 @@
  * the shipped Hebrew says something else.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 
 import heMessages from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
@@ -226,7 +226,7 @@ describe("handing a bag over", () => {
     mockOrders([order({ status: "handed", handed_at: "2026-11-04T16:42:00+00:00" })]);
     render(<RescueTab />);
     const handed = await screen.findByTestId("rescue-order-handed");
-    expect(handed.textContent).toContain("✓");
+    expect(within(handed).getByTestId("mark-done")).toBeInTheDocument();
     expect(screen.queryByTestId("rescue-order-hand")).toBeNull();
     expect(screen.queryByRole("button", { name: /^אפשרויות/ })).toBeNull();
   });
@@ -871,7 +871,7 @@ describe("MEH-2730 each message sits next to what caused it", () => {
   // (error.mapper.*), never whatever text the server or a proxy sent.
   for (const [label, err, key] of [
     ["an expired session (401)", { response: { status: 401, data: { detail: "Not authenticated" } } }, "error.mapper.unauthorized"],
-    ["too many attempts (429)", { response: { status: 429, data: { detail: "Rate limit exceeded: 5 per 1 minute" } } }, "error.mapper.rate_limited"],
+    ["too many attempts (429)", { response: { status: 429, data: { detail: "Rate limit exceeded: 5 per 1 minute" } } }, "error.api.rate_limited"],
     ["no response at all (network)", { message: "Network Error" }, "error.mapper.network"],
     ["a plain thrown Error (no response)", new Error("x"), "error.mapper.network"],
   ]) {

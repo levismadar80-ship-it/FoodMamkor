@@ -13,12 +13,20 @@ from app.models.email_outbox import EmailOutbox
 from app.models.product_orders import ProductOrderNotification
 from app.models.email_events import EmailLog
 from app.services import business_push, email, email_day_warning, email_outbox
+from app.services import group_buy_pickup_reminder, registration_reminders
 from app.services import product_order_outbox as orders
 from app.services.email_log import EMAIL_KINDS
 from app.services.email_quota_wait import TRUE_FOR_MINUTES, hold_order_email
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
+from tests.test_meh3227_delist_cascade import _business, _event, _signup
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import due_order, owe_now
+from tests.test_meh3610_group_buy_bag_parity import (
+    NOW,
+    _funded_with_pickup,
+    _join,
+    _producer_user,
+)
 
 QUOTA = RateLimitError("quota reached", "daily_quota_exceeded", 429)
 
@@ -122,18 +130,62 @@ TOO_MANY = RateLimitError("slow down", "rate_limit_exceeded", 429)
 REFUSED = ValidationError("bad address", "validation_error", 422)
 
 
-@pytest.mark.parametrize("error", [DOWN, TOO_MANY, ConnectionError("network")])
-def test_a_direct_email_that_failed_is_tried_again(db, resend, error):
+@pytest.mark.parametrize(
+    ("error", "kind"),
+    [
+        (DOWN, "rescue_cancelled"),
+        (TOO_MANY, "rescue_cancelled"),
+        (ConnectionError("network"), "rescue_cancelled"),
+        (DOWN, "delivery_city_opened"),
+    ],
+)
+def test_a_direct_email_that_failed_is_tried_again(db, resend, error, kind):
     """Until MEH-4467 one failed try lost it: the customer never heard that
     her workshop, group buy or bag was cancelled."""
     resend["answers"] = [error]
-    email.send_email("her@gmail.com", "נושא", "גוף", kind="rescue_cancelled")
+    email.send_email("her@gmail.com", "נושא", "גוף", kind=kind)
     row = db.query(EmailOutbox).one()
-    assert (row.kind, row.outcome, resend["sent"]) == ("rescue_cancelled", "pending", 0)
+    assert (row.kind, row.outcome, resend["sent"]) == (kind, "pending", 0)
 
     email_outbox.dispatch_due(db, now=utc_now() + timedelta(minutes=1))
     db.refresh(row)
     assert (row.outcome, resend["sent"]) == ("sent", 1)
+
+
+def test_an_evening_reminder_that_failed_is_tried_again(db, resend):
+    """The sign-up is stamped as reminded before the send, so the job never
+    came back to it: one failed try and she had no reminder at all."""
+    business, _ = _business(db)
+    event = _event(db, business)
+    event.event_date = israel_today() + timedelta(days=1)
+    db.commit()
+    _signup(db, event, "her@gmail.com")
+    resend["answers"] = [DOWN]
+    registration_reminders.send_registration_reminders(db)
+
+    email_outbox.dispatch_due(db)
+    row = db.query(EmailOutbox).one()
+    assert (row.kind, row.outcome) == ("registration_reminder", "sent")
+
+
+def test_a_pickup_reminder_that_failed_is_tried_again(db, resend):
+    business, _ = _producer_user(db, email="group@gmail.com")
+    group = _funded_with_pickup(db, business, NOW + timedelta(hours=16))
+    _join(db, group, "her@gmail.com")
+    resend["answers"] = [DOWN]
+    group_buy_pickup_reminder.send_pickup_reminders(db, now=NOW)
+
+    email_outbox.dispatch_due(db)
+    row = db.query(EmailOutbox).one()
+    assert (row.kind, row.outcome) == ("group_buy_pickup_reminder", "sent")
+
+
+def test_a_reminder_that_says_tomorrow_is_not_sent_the_next_day(db, resend):
+    resend["answers"] = [DOWN]
+    email.send_email("her@gmail.com", "נושא", "גוף", kind="registration_reminder")
+    email_outbox.dispatch_due(db, now=utc_now() + timedelta(days=1))
+    row = db.query(EmailOutbox).one()
+    assert (row.outcome, row.last_error, resend["sent"]) == ("skipped", "stale", 0)
 
 
 def test_what_a_second_try_cannot_help_is_not_queued(db, resend):

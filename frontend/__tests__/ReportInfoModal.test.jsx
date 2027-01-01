@@ -97,6 +97,14 @@ describe("ReportInfoModal (MEH-1443)", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("too many tries → the server's words, not «try again»", async () => {
+    apiPostSpy.mockRejectedValue({ response: { status: 429, data: { detail: { code: "rate_limited", message: "יותר מדי ניסיונות" } } } });
+    render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
+    fireEvent.change(screen.getByPlaceholderText(/מה לא מדויק/), { target: { value: "הכתובת השתנתה" } });
+    fireEvent.click(screen.getByRole("button", { name: "שליחת העדכון" }));
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("יותר מדי ניסיונות"));
+  });
+
   it("shows error toast on API failure", async () => {
     apiPostSpy.mockRejectedValue(new Error("network"));
     render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);

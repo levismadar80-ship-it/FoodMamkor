@@ -79,6 +79,13 @@ export const FEATURE_CLAIMS = {
     sha: "f7372831c151",
     claims: [{ says: "«תשלום מראש או מקדמה, שעובר ישירות אליכם» is a live tool of the page", check: () => hasFeature("prepay_deposit") }],
   },
+  "business_features.items.cart_reminder.label": {
+    sha: "9a5dcb279c6c",
+    claims: [
+      { says: "a customer can ask for a reminder about an order not sent", check: "vitest:__tests__/CartReminder.test.jsx::a tick turns it on, and a failed save unticks it with an error" },
+      { says: "the reminder goes out by email", check: "pytest:tests/test_cart_order_by.py::test_the_email_leaves_it_out" },
+    ],
+  },
   "business_features.items.restock_alerts.label": {
     sha: "816132cc9843",
     claims: [
@@ -258,7 +265,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.structured_data.tip": {
-    sha: "f01d8716549f",
+    sha: "92ae2a102f8c",
     claims: [
       { says: "name and details are in structured data", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
       { says: "place", check: "vitest:__tests__/seo.test.js::includes geo from a locations[] row when Producer.lat/lng are both null" },
@@ -351,7 +358,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.orders_from_ai.label": {
-    sha: "76160ffbedf9",
+    sha: "86aace96c8a8",
     claims: [
       { says: "Claude and ChatGPT can connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
       { says: "orders are managed from there", check: "pytest:tests/test_owner_mcp_orders.py::test_confirm_previews_first_and_applies_only_with_the_token" },
@@ -484,6 +491,19 @@ export const FEATURE_CLAIMS = {
     sha: "22e8b2d03c74",
     claims: [
       { says: "the WhatsApp button's prefilled message says she came through Mehamakor", check: "vitest:__tests__/PrimaryContactButton.test.jsx::whatsapp variant — green button with WhatsApp icon" },
+    ],
+  },
+  // The home page's link to the full list, once its own list is fully open.
+  "home.producers.all_businesses": {
+    sha: "7d72fee9358f",
+    claims: [
+      { says: "a filtered list gives no number, since the full page is not the filtered list", check: "vitest:__tests__/HomeFeedBudget.test.jsx::at the cap, filtered: no number, since /producers is not the filtered list" },
+    ],
+  },
+  "home.producers.all_businesses_count": {
+    sha: "d7c486be054e",
+    claims: [
+      { says: "the number is every business, and the link opens the full list", check: "vitest:__tests__/HomeFeedBudget.test.jsx::at the cap, unfiltered: the link names every business" },
     ],
   },
 };

@@ -59,7 +59,9 @@ describe("HomeSeasonalNow", () => {
     expect(screen.getAllByTestId("seasonal-card")).toHaveLength(3);
     expect(screen.getByRole("region", { name: "עכשיו בעונה" })).toBe(screen.getByTestId("home-seasonal-now"));
     expect(screen.getByRole("heading", { level: 2, name: "עכשיו בעונה" })).toBeTruthy();
-    expect(screen.getByTestId("home-season-hub-link")).toHaveAttribute("href", "/producers/season");
+    // One link, named by the heading; the arrow beside it says nothing aloud.
+    expect(screen.getByRole("link", { name: "עכשיו בעונה" })).toHaveAttribute("href", "/producers/season");
+    expect(screen.queryByText(/לעמוד/)).toBeNull();
   });
 
   it("tells the cards that its title already says «בעונה»", () => {

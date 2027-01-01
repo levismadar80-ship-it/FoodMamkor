@@ -18,12 +18,12 @@
  * Control:  the self-tests, one good form and one with each fault; and a form
  *           whose send button is not found fails, it is never skipped.
  */
-import { request, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
-import { EXAMPLE_LINKS, SCANNED } from "../axe-routes";
 import { FORMS, UPLOADS, type FormEntry, type UploadEntry } from "../form-list";
-import { GUEST_PAGES, keepRefreshedSession, resolvePath, sessionOf } from "./_every-page";
+import { keepRefreshedSession } from "./_every-page";
 import { faults, givePhotos, photoFaults, sendFourWays } from "./_form-check";
+import { addressOf, signedIn } from "./_listed-entry";
 
 test.use({ loadGuard: "off" });
 test.describe.configure({ timeout: 90_000 });
@@ -38,24 +38,9 @@ test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${i
 
 const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, ""), which].filter(Boolean).join(" · ");
 
-/** Who fills it in: nobody, the role's shared account, or an account of its own. */
-async function signedIn({ role, as, profile }: FormEntry | UploadEntry, baseURL: string, headers: Record<string, string>) {
-  if (role === "guest") return undefined;
-  if (!as) return sessionOf(role);
-  const ctx = await request.newContext({ baseURL, extraHTTPHeaders: headers });
-  const answer = await ctx.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
-  expect(answer.ok(), `${as} signs in`).toBe(true);
-  const { access_token: token } = (await answer.json()) as { access_token: string };
-  if (profile) expect((await ctx.patch("/api/users/me", { data: profile, headers: { Authorization: `Bearer ${token}` } })).ok(), `the profile of ${as} is set`).toBe(true);
-  const { cookies } = await ctx.storageState();
-  await ctx.dispose();
-  return { cookies, origins: [{ origin: baseURL, localStorage: [{ name: "token", value: token }] }] };
-}
-
-async function addressOf(page: Page, { role, at }: FormEntry | UploadEntry): Promise<string> {
-  const listed = (role === "guest" ? GUEST_PAGES : SCANNED[role]).find((p) => p.route === at);
-  return EXAMPLE_LINKS[at] ?? (listed ? resolvePath(page, listed) : at);
-}
+/** The line of the list as this try sends it: a second try has its own values where the list gives some. */
+const onThisTry = (entry: FormEntry | UploadEntry, retry: number) =>
+  retry && "onRetry" in entry ? { ...entry, values: { ...entry.values, ...entry.onRetry } } : entry;
 
 /** The rounds of one line of the list, and what is wrong in them. */
 async function roundsOf(page: Page, entry: FormEntry | UploadEntry, address: string) {
@@ -78,7 +63,7 @@ function check(entry: FormEntry | UploadEntry): void {
 
     test(`${nameOf(entry)}${"send" in entry ? "" : " · photo"}`, async ({ page }) => {
       const address = await addressOf(page, entry);
-      const { rounds, wrong } = await roundsOf(page, entry, address);
+      const { rounds, wrong } = await roundsOf(page, onThisTry(entry, test.info().retry), address);
       await test.info().attach("rounds", { body: JSON.stringify(rounds, null, 1), contentType: "application/json" });
       expect(wrong).toEqual([]);
       await keepSessionFor(page, entry);
@@ -122,7 +107,7 @@ document.querySelector("form").onsubmit = async (e) => {
 
 /** The good form behind a sign-in. Like ExperienceForm it asks the server about its text by itself, and it covers itself when told 401. */
 const ASKS_BY_ITSELF = (kept: string) => FORM("none", kept).replace("</main>", `</main>
-<div role="dialog" data-testid="sign-in-again" hidden><h2 tabindex="-1">צריך להתחבר שוב</h2><input id="again-email"><input id="again-password"><button type="button" data-testid="again-submit">התחברות</button></div>
+<div role="dialog" data-testid="sign-in-again" hidden><h2 tabindex="-1">צריך להיכנס שוב</h2><input id="again-email"><input id="again-password"><button type="button" data-testid="again-submit">התחברות</button></div>
 <script>
 const page = document.querySelector("main"), cover = document.querySelector("[data-testid=sign-in-again]"), ask = window.fetch;
 window.fetch = async (...sent) => {
@@ -163,6 +148,21 @@ test.describe("the check itself", () => {
     });
   }
 
+  test("a message with a link in it is read as one message", async ({ page }) => {
+    let kept = "";
+    // The button's own words are in the message, and the link cuts its line in two.
+    const linked = (html: string) => html.replaceAll('told.textContent = answer.ok ? "נשלח"', 'told.innerHTML = answer.ok ? "נשלח"').replace('"לא נשלח, נסו שוב"', "'לא נשלח, אפשר <a href=\"/contact\">לכתוב לנו</a>.'");
+    await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: linked(FORM("none", kept)) }));
+    await page.route("**/api/contact", (route) => {
+      kept = (route.request().postDataJSON() as { message: string }).message;
+      return route.fulfill({ json: {} });
+    });
+    const entry: FormEntry = { file: "self-test", role: "guest", at: "/form-self-test", send: "שליחה" };
+    const rounds = await sendFourWays(page, entry, entry.at);
+    expect(rounds.failed.said).toBe("לא נשלח, אפשר לכתוב לנו.");
+    expect(faults(entry, rounds)).toEqual([]);
+  });
+
   test("a form that asks the server about its text by itself", async ({ page }) => {
     let kept = "";
     await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: ASKS_BY_ITSELF(kept) }));
@@ -173,7 +173,7 @@ test.describe("the check itself", () => {
     await page.route("**/api/experiences/validate", (route) => route.fulfill({ json: {} }));
     const entry: FormEntry = { file: "self-test", role: "producer", at: "/form-self-test", send: "שליחה" };
     const rounds = await sendFourWays(page, entry, entry.at);
-    expect(rounds.ended.said, "the press on send is what finds the session ended").toBe("צריך להתחבר שוב");
+    expect(rounds.ended.said, "the press on send is what finds the session ended").toBe("צריך להיכנס שוב");
     expect(faults(entry, rounds)).toEqual([]);
   });
 

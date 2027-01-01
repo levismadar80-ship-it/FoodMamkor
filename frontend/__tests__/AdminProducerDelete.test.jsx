@@ -116,7 +116,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
   const openDialog = async () => {
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("שוק הירקות");
-    fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
+    fireEvent.click(screen.getByRole("button", { name: /^פעולות נוספות: / }));
     fireEvent.click(screen.getByRole("menuitem", { name: "מחקו" }));
     return screen.getByRole("dialog");
   };

@@ -45,7 +45,7 @@ async function mockBackend(page: Page, capture: { body: unknown }): Promise<void
 }
 
 async function reachDetails(page: Page): Promise<void> {
-  await page.goto("/register/producer");
+  await page.goto("/register/producer?way=form");
   await expect(page.getByTestId("register-frame-account")).toBeVisible();
   await page.getByTestId("register-account-name").fill("טסט בדיקה");
   await page.getByTestId("register-account-email").fill(`stand+${Date.now()}@mehamakor.online`);

@@ -451,3 +451,21 @@ describe("after a confirmed action focus lands on the card (MEH-2491)", () => {
     );
   });
 });
+
+// MEH-4467: the sentence under the off-site fields was on every card.
+describe("what the off-site fields count is said once", () => {
+  const HINT = "group_buys.dashboard.outside.hint";
+
+  it("above the cards, and both fields are described by it", async () => {
+    await renderWith([groupBuy({ id: "a" }), groupBuy({ id: "b" })]);
+    expect(screen.getAllByText(HINT)).toHaveLength(1);
+    const fields = screen.getAllByLabelText("group_buys.dashboard.outside.people_label");
+    expect(fields).toHaveLength(2);
+    for (const field of fields) expect(field).toHaveAccessibleDescription(expect.stringContaining(HINT));
+  });
+
+  it("not at all when no card has the fields", async () => {
+    await renderWith([groupBuy({ deadline: PAST })]);
+    expect(screen.queryByText(HINT)).toBeNull();
+  });
+});

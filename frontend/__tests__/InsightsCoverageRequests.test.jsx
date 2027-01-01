@@ -41,12 +41,12 @@ const baseAnalytics = {
   views_by_day: [],
   top_cities: [],
 };
-const approvedProfile = { status: "approved", name: "מאפיית השדה" };
+const approvedProfile = { status: "approved", name: "מאפיית השדה", coverage_cta_enabled: true };
 
-function mockApi(analytics) {
+function mockApi(analytics, profile = approvedProfile) {
   api.get.mockImplementation((url) => {
     if (url === "/producers/me/analytics") return Promise.resolve({ data: analytics });
-    if (url === "/producers/me") return Promise.resolve({ data: approvedProfile });
+    if (url === "/producers/me") return Promise.resolve({ data: profile });
     return Promise.resolve({ data: [] });
   });
 }
@@ -80,6 +80,18 @@ describe("Insights coverage-requests card (MEH-1676)", () => {
     renderPage();
     const line = await screen.findByTestId("insights-not-yet-coverage_requests");
     expect(line).toHaveTextContent(T.empty);
+  });
+
+  it("button off: no «not yet» line, and requests from before still show", async () => {
+    const off = { ...approvedProfile, coverage_cta_enabled: false };
+    mockApi({ ...baseAnalytics, coverage_requests: [] }, off);
+    const { unmount } = renderPage();
+    await screen.findByTestId("insights-period");
+    expect(screen.queryByTestId("insights-not-yet-coverage_requests")).toBeNull();
+    unmount();
+    mockApi({ ...baseAnalytics, coverage_requests: [{ city: "חיפה", count: 1 }] }, off);
+    renderPage();
+    expect(await screen.findAllByTestId("coverage-request-row")).toHaveLength(1);
   });
 
   it("1 request: one row with the city and the singular count", async () => {

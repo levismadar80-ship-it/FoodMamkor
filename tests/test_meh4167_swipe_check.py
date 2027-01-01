@@ -128,6 +128,38 @@ def test_webkit_log_no_gap_when_the_commit_comes_first():
 
 
 # --- exit codes (rule-5a review of PR #6256) ---------------------------------
+# Run 53164862567, 1/1/2027: `log stream` dropped the lines between «start» and
+# «completed». The page was shown 6 ms before the snapshot went.
+_LOST = "2027-01-01 16:23:{} Df SwipeHost[6012:5611] [com.apple.WebKit] {}"
+WK_HIDE_LINE_LOST = [
+    _LOST.format("54.819", "Swipe Snapshot Removal (0.00 ms) - start"),
+    _LOST.format("55.242", "hideContentUntilPendingUpdate completed"),
+    _LOST.format("55.248", "Swipe Snapshot Removal (428.69 ms) - removing snapshot"),
+]
+
+
+def test_webkit_log_without_the_hide_line_is_still_timed():
+    host = _load_host()
+    [sw] = host.wk_swipes(WK_HIDE_LINE_LOST)
+    assert sw["gap_ms"] == 0 and sw["commit_ms"] is None
+
+
+def test_webkit_log_without_the_hide_line_still_shows_a_gap():
+    host = _load_host()
+    start, shown, removed = WK_HIDE_LINE_LOST
+    early = removed.replace("55.248", "55.200")
+    [sw] = host.wk_swipes([start, early, shown])
+    assert sw["gap_ms"] == 42
+
+
+@pytest.mark.parametrize("lost", [1, 2])
+def test_webkit_log_without_a_deciding_line_proves_nothing(lost):
+    host = _load_host()
+    lines = [ln for i, ln in enumerate(WK_HIDE_LINE_LOST) if i != lost]
+    [sw] = host.wk_swipes(lines)
+    assert "incomplete" in sw and "gap_ms" not in sw
+
+
 def _rep(name, gaps, after=False, missing=False):
     return {"name": name, "after_swipe": after, "missing": missing,
             "webkit": [{"gap_ms": g} if g is not None else {} for g in gaps]}

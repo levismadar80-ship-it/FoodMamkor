@@ -24,7 +24,9 @@ from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.buyer_language import buyer_locale, words_in
 from app.services.order_destination_outbox import by_fulfilment
+from app.services.whatsapp_button_templates import ProductOrderTomorrowPickupV1
 from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
+from app.utils.clock import utc_now
 
 Templates = tuple[wt.WhatsAppTemplate, ...]
 
@@ -75,3 +77,15 @@ def _in_words(  # noqa: PLR0913 — what a message is made of
     elif isinstance(first, wt.ProductOrderTomorrowV3):
         rest = (v2,)
     return (first, *rest)
+
+
+def stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
+    """A reminder with buttons went out: from now on the business's card says
+    «עוד לא ענו» until she taps (Sapir 16/12). Committed with the row."""
+    asks = (
+        wt.ProductOrderTomorrowV3,
+        wt.ProductOrderTomorrowV4,
+        ProductOrderTomorrowPickupV1,
+    )
+    if isinstance(sent, asks) and order.arrival_asked_at is None:
+        order.arrival_asked_at = utc_now()

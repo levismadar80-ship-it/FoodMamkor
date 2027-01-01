@@ -42,9 +42,12 @@ describe("/help/cancel", () => {
     for (const button of [m.order_status.cancel, m.registration.cancel.confirm, m.group_buys.detail.cancel_cta, m.rescue.confirm.cancel]) {
       expect(page).toHaveTextContent(button);
     }
+    // MEH-4467: the right that stays after the site's own cancel button is gone.
+    expect(page).toHaveTextContent(m.order_status.return_terms);
+    expect(m.order_status.return_terms).toMatch(/14/);
     expect(screen.getByRole("link", { name: m.my_orders.title })).toHaveAttribute("href", "/my-orders");
     expect(screen.getAllByRole("link").at(-1)).toHaveAttribute("href", "/contact");
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(5);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(6);
     expect(page.textContent).not.toMatch(/<\w+>|\{\w+\}/);
   });
 
@@ -52,6 +55,6 @@ describe("/help/cancel", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
     const page = await open("he");
     expect(page).not.toHaveTextContent(he.home.whats_on.type.rescue);
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(5);
   });
 });

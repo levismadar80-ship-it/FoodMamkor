@@ -30,8 +30,8 @@ import { useAuth } from "@/lib/auth-context";
 
 /**
  * @param {string | null} path  null = no request yet
- * @param {{ params?: Record<string, unknown>, view?: string } & import("swr").SWRConfiguration} [options]
- *   `params` for the query string; the rest goes to SWR (e.g. `onError` for
+ * @param {{ params?: Record<string, unknown>, view?: string, transform?: (data: any) => any } & import("swr").SWRConfiguration} [options]
+ *   `params` for the query string; `transform` (with `view`) as in use-api.js; the rest goes to SWR (e.g. `onError` for
  *   a screen that toasts a failed read)
  */
 export function useAdminList(path, options = {}) {

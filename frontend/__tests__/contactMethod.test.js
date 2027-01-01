@@ -188,7 +188,7 @@ describe("getPrimaryContactLabel", () => {
 
   it("the WhatsApp greeting carries the business name in both locales", () => {
     expect(tHe("contact_cta.wa_greeting", { name: "חוות השקמה" })).toBe("היי חוות השקמה, הגעתי דרך מהמקור");
-    expect(tEn("contact_cta.wa_greeting", { name: "Shikma Farm" })).toBe("Hi Shikma Farm! I found you on Mehamakor");
+    expect(tEn("contact_cta.wa_greeting", { name: "Shikma Farm" })).toBe("Hi Shikma Farm, I found you on Mehamakor");
   });
 });
 

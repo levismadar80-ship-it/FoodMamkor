@@ -1,5 +1,5 @@
 /**
- * MEH-4590 — «ייבוא מוולט» and reading more than five files.
+ * MEH-4590 — «ייבוא מאפליקציית הזמנות» and reading more than five files.
  * Matrix (5-state rule): the Wolt panel closed / open; a read that finds 0, 1
  * and many rows; rows repeated across reads merged; one read of three failing;
  * more than 20 files. Rendered with the real he.json.
@@ -37,7 +37,7 @@ function openWolt() {
 
 beforeEach(() => vi.clearAllMocks());
 
-describe("«ייבוא מוולט» entry", () => {
+describe("«ייבוא מאפליקציית הזמנות» entry", () => {
   it("closed: one button beside «העלאת תפריט», no panel, on the strip and on the button row", () => {
     mount(0);
     const btn = screen.getByRole("button", { name: M.wolt_button });

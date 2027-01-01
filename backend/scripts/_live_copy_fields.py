@@ -42,7 +42,7 @@ COPIED: dict[str, frozenset[str]] = {
         is_no_added_sugar is_low_carb ingredients allergens may_contain
         storage_info gluten_detail nuts_detail no_allergens available_weekdays
         available_from available_until min_order_qty order_qty_step
-        lead_days position
+        lead_days position contains_alcohol alcohol_strong
         """.split()
     ),
     "ProductVariantOut": frozenset({"name", "price_agorot", "in_stock"}),
@@ -117,6 +117,7 @@ LEFT_OUT: dict[str, frozenset[str]] = {
         products_count delivery_count distance_km date_match trust_tier
         ambassador no_kashrut_certificate has_current_kashrut
         has_producer_license open_saturday noindex
+        can_request_ownership
         created_at plan
         """.split()
     ),

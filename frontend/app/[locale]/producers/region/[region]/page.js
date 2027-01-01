@@ -137,6 +137,7 @@ export default async function RegionOnlyLandingPage({ params }) {
 
   return (
     <LandingListingPage
+      mapHref={`/map?region=${regionKey}`}
       referrer="region-only-landing"
       jsonLd={jsonLd}
       heading={heading}

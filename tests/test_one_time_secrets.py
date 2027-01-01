@@ -217,6 +217,7 @@ SECRET_COLUMNS = {
     # hashed through services/one_time_secret
     "users.reset_token": "hash",
     "users.email_verify_token": "hash",
+    "users.pending_email_token": "hash",
     "phone_otp_tokens.code_hash": "hash",
     "user_phone_otp_tokens.code_hash": "hash",
     "product_order_phone_codes.code_hash": "hash",

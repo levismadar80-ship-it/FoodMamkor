@@ -5,7 +5,8 @@
  *           courier (order settings) is edited beside its own nationwide
  *           delivery (business page), and costs the same unless she once wrote
  *           two different prices. Pure rules: when the two share one price,
- *           what to save, and which delivery days have no order hours.
+ *           what to save, which delivery days have no order hours, and which
+ *           days a city or a zone can pick once there are such hours.
  * Touches:  nothing: pure functions of the two records and the form.
  * Does NOT: change a saved price on its own. Two different prices stay, and
  *           are named, until she picks one.
@@ -26,14 +27,22 @@ const TRANSIT_MAX = SHARED.shipping_transit_days_max;
 /** @param {any} value @returns {number | null} */
 const amount = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
-/** The page's delivery minimums the order minimum is read with (shekels).
+/** What the page states beside the order settings: its delivery minimums
+ * (shekels) and the days ahead it asks for.
  * @param {any} me  GET /producers/me, or null when the read failed */
 export function pageDelivery(me) {
   if (!me) return null;
   const areas = (me.delivery_areas || []).map((/** @type {any} */ a) => amount(a?.min_order));
   const minimums = me.offers_delivery ? [amount(me.delivery_min_order), ...areas].filter((m) => m !== null && m > 0) : [];
-  return { minimums: [...new Set(minimums)] };
+  return { minimums: [...new Set(minimums)], leadDays: amount(me.order_lead_days) };
 }
+
+/** What the page states after the order settings were saved. A changed notice
+ * changes the page's days too (page_days_after on the server), so the number read
+ * when the screen opened no longer names a choice (MEH-4467).
+ * @param {any} page @param {any} before @param {any} after  the settings */
+export const afterNotice = (page, before, after) =>
+  page && before.lead_time_hours !== after.lead_time_hours ? { ...page, leadDays: null } : page;
 
 /**
  * The page's nationwide terms, out of DeliveryCard's form or its last saved copy.
@@ -155,6 +164,31 @@ export function deliveryHourDays(windows) {
 }
 
 /**
+ * The days a city or a zone can pick: those of the shared delivery hours, plus
+ * one already stored, so a saved day never vanishes. No hours: every day.
+ * @param {string[]} hourDays @param {string[]} stored
+ */
+export const dayChoices = (hourDays, stored) =>
+  hourDays.length === 0 ? DELIVERY_DAYS : DELIVERY_DAYS.filter((day) => hourDays.includes(day) || stored.includes(day));
+
+/**
+ * MEH-3484: a city's stored days survive a save that left its select on the
+ * first of them; picking another day (or none) replaces the list.
+ * @param {string[] | null | undefined} stored @param {string | null | undefined} day
+ * @returns {string[]}
+ */
+export function keepDays(stored, day) {
+  const days = stored || [];
+  if (days.length > 1 && (day || "") === days[0]) return days;
+  return day ? [day] : [];
+}
+
+/** The business's one delivery day, when nothing else is stored: nothing to pick.
+ * @param {string[]} hourDays @param {string[]} stored @returns {string | null} */
+export const onlyDeliveryDay = (hourDays, stored) =>
+  hourDays.length === 1 && stored.every((day) => day === hourDays[0]) ? hourDays[0] : null;
+
+/**
  * Days chosen on the page that no order hour covers, so nobody can order for
  * them on the site. Nothing to say when there are no shared delivery hours.
  * @param {{ cities: string[], days: Record<string, string>, storedDays: Record<string, string[]>, zones: any[] }} form
@@ -165,7 +199,7 @@ export function daysWithNoHours(form, hours) {
   const zoned = new Set(form.zones.flatMap((zone) => zone.cities));
   const chosen = new Set([
     ...form.zones.filter((zone) => !hours.byZone[zone.savedName || zone.name]).flatMap((zone) => zone.days),
-    ...form.cities.filter((city) => !zoned.has(city)).map((city) => form.days[city]),
+    ...form.cities.filter((city) => !zoned.has(city)).flatMap((city) => keepDays(form.storedDays[city], form.days[city])),
   ]);
   return DELIVERY_DAYS.filter((day) => chosen.has(day) && !hours.shared.includes(day));
 }

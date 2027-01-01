@@ -34,6 +34,7 @@ from app.models.models import Experience, Registration, User
 from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.services import experience_sessions as sessions_svc
 from app.services import indexnow
+from app.services.booking_still_true import cause_ref
 from app.services.buyer_language import (
     booking_words,
     buyer_locale,
@@ -46,6 +47,8 @@ from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
 from app.services.registration_emails import Mail, _button, customer_shell
+from app.services.registrations import add_missing_note
+from app.services.sanitization import unlinked
 from app.utils.clock import utc_now
 
 INTEREST_LIST_LABEL = "לרשימת המתעניינים"
@@ -105,6 +108,7 @@ class OwnerInterestEmail:
     email: str
     party_size: int
     manage_url: str
+    note: str = ""  # MEH-4467
 
 
 def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
@@ -115,6 +119,8 @@ def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
     lines = [("שם", m.name), ("טלפון", m.phone), ("מייל", m.email)]
     if m.party_size > 1:
         lines.append(("כמה אנשים", str(m.party_size)))
+    if m.note:
+        lines.append(("הערה", unlinked(" ".join(m.note.split()))))
     body = (
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
@@ -140,6 +146,7 @@ def sign_up(
     waiting = _waiting_row(db, ex, str(data.email))
     if waiting is not None:
         # MEH-4467: nothing new, but her email follows the site she used last.
+        add_missing_note(waiting, data)
         waiting.buyer_locale = locale  # type: ignore[assignment]
         db.commit()
         return INTERESTED
@@ -151,6 +158,7 @@ def sign_up(
         cancel_token=secrets.token_urlsafe(32),
         status="interested",
         party_size=data.party_size,
+        note=data.note,
         buyer_locale=locale,
     )
     db.add(reg)
@@ -165,6 +173,7 @@ def sign_up(
                 email=str(reg.email),
                 party_size=int(reg.party_size or 1),
                 manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
+                note=str(reg.note or ""),
             )
         )
         # MEH-3535: queued in the sign-up's own transaction.
@@ -176,6 +185,7 @@ def sign_up(
             mail.body,
             html=mail.html,
             test_cause=host_test_cause(host),
+            about=cause_ref("registration", reg.id),
         )
     db.commit()
     return INTERESTED
@@ -306,5 +316,6 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
             m.body,
             html=m.html,
             test_cause=test,
+            about=cause_ref("registration", reg.id),
         )
     return len(rows)

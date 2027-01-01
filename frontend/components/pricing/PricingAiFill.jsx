@@ -25,7 +25,7 @@ import { useTranslations } from "next-intl";
 import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, refusalText } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -38,7 +38,7 @@ import {
   FillPricingCalculatorPricingAiFillPostResponse as PricingFillOut,
   ReadPricingPhotoPricingAiFillImagePostResponse as PhotoOut,
 } from "@/lib/generated/api.zod";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // The server's 3–6,000 (schemas/form_fill.py PricingFillIn): a question or a
 // fix can be a few words. TEXT_MAX REUSES page_fill's ceiling.
@@ -69,7 +69,7 @@ async function readText(body, t, host) {
 
 /**
  * A photo of the message → its text, or "" when it could not be read, with
- * the server's words when it took the sender for a robot.
+ * the server's words when it took the sender for a robot or for one try too many.
  * @param {File} file @param {Element | null} host
  * @returns {Promise<{ text: string, refused?: string | null }>}
  */
@@ -81,7 +81,7 @@ async function readMessagePhoto(file, host) {
     const parsed = PhotoOut.safeParse((await api.post("/pricing/ai-fill-image", fd, ...(await humanCheck("pricing_fill", host)))).data);
     return { text: parsed.success ? parsed.data.text.slice(0, TEXT_MAX) : "" };
   } catch (err) {
-    return { text: "", refused: robotRefusal(err) };
+    return { text: "", refused: refusalText(err) || robotRefusal(err) };
   }
 }
 
@@ -189,6 +189,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           rows={followUp ? 2 : 5}
           maxLength={TEXT_MAX}
           value={text}
+          onFocus={() => startHumanCheck("pricing_fill")}
           onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); startHumanCheck("pricing_fill"); }}
           disabled={photoReading}
           data-testid="pricing-ai-text"

@@ -24,7 +24,8 @@ and a content inventory of every place a text appears
 | Outside services, and what breaks first | [`SYSTEM_MAP.md`](./SYSTEM_MAP.md) |
 | Accounts, apps, secret names, expiry dates | [`ACCESS.md`](./ACCESS.md) |
 | Who may change which data | [`DATA_OWNERSHIP.md`](./DATA_OWNERSHIP.md) |
-| Privacy, terms, legal papers | [`privacy/`](./privacy/README.md), [`compliance/`](./compliance/), [`legal/`](./legal/README.md) |
+| Privacy and terms | [`privacy/`](./privacy/README.md) |
+| Legal and compliance papers, account details | Private Drive folder, never this repo: [`legal/README.md`](./legal/README.md) |
 | Contacting businesses: messages, facts sheet, leads | [`outreach/README.md`](./outreach/README.md), the skill `mehamakor-daily-outreach` |
 | Checks that run on a schedule | [`ops/recurring-checks.md`](./ops/recurring-checks.md) |
 | What to do when something breaks | [`runbooks/README.md`](./runbooks/README.md) |

@@ -76,7 +76,7 @@ describe("RegisterIdentityCheck (MEH-3884)", () => {
     apiPost.mockResolvedValue({ data: { match: { owner_email: "o***@farmerim.com" } } });
     render(<RegisterIdentityCheck phone={PHONE} />);
     await settle();
-    expect(screen.getByTestId("register-identity-check")).toHaveTextContent(`${ROOT}.producer.identity_check.title`);
+    expect(screen.getByTestId("register-identity-check")).toHaveTextContent(/identity_check\.title(?!_unowned)/);
     expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent("o***@farmerim.com");
     expect(screen.getByTestId("register-identity-check-login")).toHaveAttribute("href", "/login");
     expect(screen.getByTestId("register-identity-check-contact")).toHaveAttribute("href", "/contact");
@@ -86,6 +86,7 @@ describe("RegisterIdentityCheck (MEH-3884)", () => {
     apiPost.mockResolvedValue({ data: { match: { owner_email: null } } });
     render(<RegisterIdentityCheck phone={PHONE} />);
     await settle();
+    expect(screen.getByText(`${ROOT}.producer.identity_check.title_unowned`)).toBeInTheDocument();
     expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent(`${ROOT}.producer.identity_check.body_unowned`);
     expect(screen.queryByTestId("register-identity-check-login")).toBeNull();
     expect(screen.getByTestId("register-identity-check-contact")).toBeInTheDocument();
@@ -123,7 +124,7 @@ describe("RegisterIdentityCheck (MEH-3884)", () => {
 
 /**
  * MEH-4096 — «בקשת גישה». States: a page with an account and a requester
- * (button) / no account (no button) / no name or address to give the owner
+ * (button) / no account (the button asks us for the shop, MEH-4590) / no name or address to give the owner
  * (no button) / idle → sent (the button goes, a line says so) / idle → failed
  * (a line says so, the button stays for another try) / a new phone starts idle.
  */
@@ -174,12 +175,29 @@ describe("RegisterIdentityCheck — request access (MEH-4096)", () => {
     });
   });
 
-  it("a page with no account: no button", async () => {
-    answer({ data: { match: { owner_email: null } } }, () => Promise.reject(new Error("never")));
+  it("a page with no account: she asks us for the shop, and the staff line is not shown (MEH-4590)", async () => {
+    answer({ data: { match: { owner_email: null } } }, () => Promise.resolve({ data: { sent: true } }));
     render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
     await settle();
-    expect(screen.getByTestId("register-identity-check")).toBeInTheDocument();
+    expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent(`${ROOT}.producer.identity_check.body_unowned_request`);
+    expect(screen.queryByText(`${ROOT}.producer.identity_check.staff_hint`)).toBeNull();
+    expect(screen.getByTestId("register-identity-check-request")).toHaveTextContent(`${ROOT}.producer.identity_check.request_shop`);
+    await click();
+    expect(apiPost).toHaveBeenCalledWith("/producer-access-request", { phone: PHONE, name: ME.name, email: ME.email });
+    expect(screen.getByTestId("register-identity-check-request-sent")).toHaveTextContent(
+      `${ROOT}.producer.identity_check.request_shop_sent`
+    );
+    expect(screen.queryByTestId("register-identity-check-body")).toBeNull(); // «you can ask» is over
     expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+  });
+
+  it("a page with no account and no name yet: no button, write to us", async () => {
+    answer({ data: { match: { owner_email: null } } }, () => Promise.reject(new Error("never")));
+    render(<RegisterIdentityCheck phone={PHONE} requester={{ name: "", email: ME.email }} />);
+    await settle();
+    expect(screen.getByTestId("register-identity-check-body")).toHaveTextContent(/body_unowned$/);
+    expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+    expect(screen.getByTestId("register-identity-check-contact")).toBeInTheDocument();
   });
 
   it("no name or address to give the owner: no button", async () => {
@@ -211,5 +229,73 @@ describe("RegisterIdentityCheck — request access (MEH-4096)", () => {
     await settle();
     await click();
     expect(screen.getByTestId("register-identity-check-request-failed")).toBeInTheDocument();
+  });
+
+  const OTHER = { name: ME.name, email: "other@example.com" };
+  const receipt = () => screen.queryByTestId("register-identity-check-request-sent");
+
+  it("another requester with the same phone does not see the first one's receipt (MEH-4590)", async () => {
+    answer({ data: { match: { owner_email: null } } }, () => Promise.resolve({ data: { sent: true } }));
+    const { rerender } = render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await settle();
+    await click();
+    expect(receipt()).toBeInTheDocument();
+    rerender(<RegisterIdentityCheck phone={PHONE} requester={OTHER} />);
+    expect(receipt()).toBeNull();
+    expect(screen.getByTestId("register-identity-check-request")).toBeInTheDocument();
+  });
+
+  it("the page got an account after the request: the receipt for the prepared shop is gone (MEH-4590)", () => {
+    const hostRef = { current: null };
+    const card = (owner_email) => <IdentityCard hostRef={hostRef} match={{ owner_email }} phone={PHONE} requester={ME} />;
+    apiPost.mockResolvedValue({ data: { sent: true } });
+    const { rerender } = render(card(null));
+    return click().then(() => {
+      expect(receipt()).toBeInTheDocument();
+      rerender(card("d***@example.com"));
+      expect(receipt()).toBeNull();
+    });
+  });
+
+  it.each([
+    ["success", (d) => d.resolve({ data: { sent: true } })],
+    ["failure", (d) => d.reject(new Error("late"))],
+  ])("A, B, then A again: the first A's late %s does not replace the newer answer (MEH-4590)", async (_n, finish) => {
+    const calls = [];
+    answer(owned, () => new Promise((resolve, reject) => calls.push({ resolve, reject })));
+    const { rerender } = render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await settle();
+    await click();
+    rerender(<RegisterIdentityCheck phone={PHONE} requester={OTHER} />);
+    await click();
+    rerender(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await click();
+    expect(calls).toHaveLength(3);
+    await act(async () => finish(calls[0]));
+    // Still waiting for the third one: neither a receipt nor an error.
+    expect(receipt()).toBeNull();
+    expect(screen.queryByTestId("register-identity-check-request-failed")).toBeNull();
+    await act(async () => calls[2].resolve({ data: { sent: true } }));
+    expect(receipt()).toBeInTheDocument();
+  });
+
+  it("the receipt takes the focus after the press, and not from a field she types in (MEH-4590)", async () => {
+    answer(owned, () => Promise.resolve({ data: { sent: true } }));
+    const view = (requester) => (
+      <>
+        <input data-testid="field" />
+        <RegisterIdentityCheck phone={PHONE} requester={requester} />
+      </>
+    );
+    const { rerender } = render(view(ME));
+    await settle();
+    screen.getByTestId("register-identity-check-request").focus();
+    await click();
+    expect(receipt()).toHaveFocus();
+    rerender(view(OTHER));
+    screen.getByTestId("field").focus();
+    rerender(view(ME));
+    expect(receipt()).toBeInTheDocument();
+    expect(screen.getByTestId("field")).toHaveFocus();
   });
 });

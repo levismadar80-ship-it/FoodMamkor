@@ -38,6 +38,7 @@ function countAppOpen() {
     if (sessionStorage.getItem(OPEN_KEY)) return;
     sessionStorage.setItem(OPEN_KEY, "1");
   } catch {
+    // cannot read or write: this open is not counted
     return;
   }
   trackEvent("app_opened_from_icon");
@@ -96,10 +97,10 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
     if (deferred || !showInstructions) trackEvent("install_row_clicked", { way: deferred ? "browser_prompt" : inApp ? "in_app" : "ios_steps" });
     if (deferred) {
       try {
-        void Promise.resolve(deferred.prompt()).catch(() => {});
+        void Promise.resolve(deferred.prompt()).catch(() => { /* the browser refused its own install prompt: the row stays, she can tap again */ });
         void Promise.resolve(deferred.userChoice)
           .then((choice) => { if (choice) trackEvent("install_prompt_answered", { outcome: choice.outcome }); })
-          .catch(() => {});
+          .catch(() => { /* no answer from the prompt: the answer is not counted */ });
       } finally {
         publishPrompt(null);
       }

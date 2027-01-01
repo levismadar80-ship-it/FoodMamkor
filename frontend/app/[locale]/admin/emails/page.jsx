@@ -4,7 +4,8 @@
 /**
  * Module:   admin/emails
  * Purpose:  MEH-3404 — the emails the site sent in the last 30 days: what, to
- *           whom, when and whether each arrived, with «שליחה חוזרת».
+ *           whom, when and whether each arrived, with «שליחה חוזרת». A second
+ *           tab holds the coming holiday emails (HolidayEmails.jsx, MEH-4210).
  * Touches:  GET /admin/emails, POST /admin/emails/{id}/resend
  *           (backend/app/routers/admin_emails.py) only.
  * Does NOT: show an email's words (they are not kept), or list WhatsApp
@@ -12,7 +13,7 @@
  * Related:  backend/app/services/email_log.py (EMAIL_KINDS: every kind needs
  *           a name in admin.emails.kinds), admin/audit-log/page.jsx (the
  *           table and keyset paging this follows).
- * History:  MEH-3404 (creation)
+ * History:  MEH-3404 (creation); MEH-4210 (the holiday tab, 29/12/2026)
  */
 
 import { useRef, useState } from "react";
@@ -30,12 +31,16 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
+import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import EmailStops from "@/components/admin/EmailStops";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import HolidayEmails from "./HolidayEmails";
 
 const PAGE_SIZE = 50;
+const TABS = "admin-emails";
 
 /** @type {Record<string, string>} */
 const STATUS_TONE = {
@@ -152,6 +157,13 @@ function useSentEmails(search) {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
   });
+  // The counts come with the whole list. The same cached read, so they stay in
+  // place during a search and cost no second request.
+  const whole = useAdminList("/admin/emails", {
+    params: { limit: PAGE_SIZE, status: "all" },
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+  });
   /** @type {SentEmail[]} */
   const first = /** @type {any} */ (list.data)?.items ?? [];
   const page = list.data;
@@ -176,6 +188,9 @@ function useSentEmails(search) {
 
   return {
     rows,
+    /** @type {import("@/components/admin/EmailStops").StopRow[] | null} */
+    stops: /** @type {any} */ (whole.data)?.stops ?? null,
+    stopsLoading: whole.loading,
     loading: list.loading,
     error: list.error,
     retry: list.reload,
@@ -251,7 +266,7 @@ const emptyKey = ({ q, status }) => {
   return status === "problem" ? "emails.empty_problem" : "emails.empty";
 };
 
-export default function AdminEmailsPage() {
+function SentEmails() {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
   const [search, setSearch] = useState({ q: "", status: "all" });
@@ -270,10 +285,9 @@ export default function AdminEmailsPage() {
   return (
     <>
       <div className="space-y-6">
-        <div>
-          <PageTitle kind="tool">{t("emails.title")}</PageTitle>
-          <p className="text-muted text-sm mt-1">{t("emails.subtitle")}</p>
-        </div>
+        <p className="text-muted text-sm">{t("emails.subtitle")}</p>
+
+        <EmailStops rows={emails.stops} loading={emails.stopsLoading} />
 
         <EmailFilters search={search} onSearch={setSearch} />
 
@@ -290,7 +304,7 @@ export default function AdminEmailsPage() {
           <>
             <p className="text-fg-muted text-sm">{t("emails.resend_hint")}</p>
             {/* Focus comes back here when the pressed button is gone. */}
-            <div ref={listRef} tabIndex={-1} role="group" aria-label={t("emails.title")}>
+            <div ref={listRef} tabIndex={-1} role="group" aria-label={t("emails.tabs.sent")}>
               <EmailTable rows={emails.rows} onResend={setConfirm} />
             </div>
           </>
@@ -313,5 +327,29 @@ export default function AdminEmailsPage() {
         />
       )}
     </>
+  );
+}
+
+export default function AdminEmailsPage() {
+  const t = useTranslations("admin");
+  const [tab, setTab] = useState("sent");
+  return (
+    <div className="space-y-6">
+      <PageTitle kind="tool">{t("layout.nav.emails")}</PageTitle>
+      <PillTabs
+        label={t("layout.nav.emails")}
+        idPrefix={TABS}
+        tabs={[
+          { value: "sent", label: t("emails.tabs.sent") },
+          { value: "holidays", label: t("emails.tabs.holidays") },
+        ]}
+        value={tab}
+        onChange={setTab}
+        className="w-fit max-w-full"
+      />
+      <div role="tabpanel" id={pillPanelId(TABS, tab)} aria-labelledby={pillTabId(TABS, tab)}>
+        {tab === "holidays" ? <HolidayEmails /> : <SentEmails />}
+      </div>
+    </div>
   );
 }

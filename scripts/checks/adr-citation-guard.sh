@@ -75,7 +75,7 @@ check_citation() {
 # guard-ok: <reason> on the line or either neighbour (±1), per scripts/checks/README.md
 suppressed() {
   local file="$1" lineno="$2" from=$((lineno > 1 ? lineno - 1 : 1)) to=$((lineno + 1))
-  sed -n "${from},${to}p" "$file" 2>/dev/null | grep -q "guard-ok:"
+  grep -q "guard-ok:" < <(sed -n "${from},${to}p" "$file" 2>/dev/null)
 }
 
 scan_file() {

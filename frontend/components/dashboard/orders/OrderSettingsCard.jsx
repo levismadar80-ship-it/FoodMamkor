@@ -24,13 +24,14 @@
  *           Refs MEH-4467 (the parcel moved to the shop editor's delivery card)
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
+import SellerAddressField from "@/components/dashboard/orders/SellerAddressField";
 
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -56,9 +57,9 @@ import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
 const HOUR_CAP = Math.min(SHARED.order_max_cutoff_hours, SHARED.order_max_lead_hours);
 const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168].filter((h) => h <= HOUR_CAP);
 // MEH-4012: the server's default, for settings read before the field existed.
-const DEFAULT_HORIZON_DAYS = 14;
-// MEH-4389: how many days ahead a custom request must ask (the server's 1..30, default 3).
-const CUSTOM_DEFAULT_DAYS = 3;
+const DEFAULT_HORIZON_DAYS = SHARED.order_horizon_default_days;
+// MEH-4389: how many days ahead a custom request must ask (the server's default).
+const CUSTOM_DEFAULT_DAYS = SHARED.custom_request_default_lead_days;
 const CUSTOM_DAY_CHOICES = [1, 2, 3, 5, 7, 10, 14, 21, 30];
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
 // Keep in step with the problem keys toBody returns.
@@ -80,6 +81,19 @@ export function businessIdFromInput(typed) {
   return digits.padStart(BUSINESS_ID_DIGITS, "0");
 }
 
+/**
+ * Does the last digit fit the other eight? ת״ז, עוסק and ח״פ share one rule
+ * (backend twin: schemas/product_orders.py mistyped_business_id).
+ * @param {string} digits nine digits
+ */
+function businessIdAddsUp(digits) {
+  const total = [...digits].reduce((sum, d, i) => {
+    const n = Number(d) * (1 + (i % 2));
+    return sum + Math.floor(n / 10) + (n % 10);
+  }, 0);
+  return total > 0 && total % 10 === 0;
+}
+
 /** Settings → the form's string fields. */
 function toForm(settings) {
   return {
@@ -87,6 +101,7 @@ function toForm(settings) {
     cap: String(settings.auto_confirm_slot_cap ?? ""),
     minimum: (settings.min_order_agorot ?? null) === null ? "" : shekelsPlain(settings.min_order_agorot),
     businessId: settings.business_id_number ?? "",
+    sellerAddress: settings.seller_address ?? "",
   };
 }
 
@@ -98,6 +113,8 @@ export function toBody(form) {
   if (form.auto_confirm && !(cap && cap >= 1)) return { problem: "cap_required" };
   const businessId = businessIdFromInput(form.businessId);
   if (Number.isNaN(businessId)) return { problem: "business_id_format" };
+  // A number saved before this check stays: only a new one is held to it.
+  if (businessId && businessId !== form.business_id_number && !businessIdAddsUp(String(businessId))) return { problem: "business_id_check" };
   if (form.enabled && !businessId) return { problem: "business_id_required" };
   return {
     body: {
@@ -114,6 +131,7 @@ export function toBody(form) {
       time_mode: form.time_mode ?? "slots",
       horizon_days: form.horizon_days ?? DEFAULT_HORIZON_DAYS,
       business_id_number: businessId,
+      seller_address: form.sellerAddress?.trim() || null,
       // MEH-4389: custom requests (the «משהו שלא ברשימה?» row) and their days ahead.
       custom_requests: Boolean(form.custom_requests),
       custom_lead_days: form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS,
@@ -139,10 +157,18 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const costLink = (/** @type {string} */ href) => function CostLink(/** @type {any} */ chunks) {
     return <Link href={href} className="text-primary underline underline-offset-4">{chunks}</Link>;
   };
+  // MEH-4467: the stored notice stops at a week; a page that states more is
+  // what customers are held to, so the choice says the same number.
+  const tProducts = useTranslations("dashboard.producer.orders.products");
+  const leadLabel = (/** @type {number} */ hours) =>
+    hours === SHARED.order_max_lead_hours && page?.leadDays * 24 > hours
+      ? tProducts("lead_option", { n: page.leadDays })
+      : t("lead_hours", { hours });
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
   const opened = useSeen(settings); // MEH-3625: two windows on the same settings
-  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: string }} */ ({}));
+  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, idError?: string, saved?: string }} */ ({}));
+  const idField = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [advanced, setAdvanced] = useState(false);
   // A new draft fills the form while rendering (React's "adjust state on a
   // prop change"), once per draft.
@@ -172,6 +198,11 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
 
   const save = async () => {
     const { body, problem } = toBody(form);
+    // «המספר לא תקין» far down by the save button does not say which number.
+    if (problem?.startsWith("business_id_")) {
+      idField.current?.focus();
+      return setState({ idError: t(problem) });
+    }
     if (problem) {
       if (ADVANCED_PROBLEMS.has(problem) && !(problem === "cap_required" && capAskedHere(form))) setAdvanced(true);
       return setState({ error: t(problem) });
@@ -213,12 +244,13 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       </p>
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
-      <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
+      <BusinessIdField value={form.businessId} onChange={(value) => { set("businessId", value); setState((old) => ({ ...old, idError: undefined })); }} error={state.idError} inputRef={idField} />
+      <SellerAddressField value={form.sellerAddress} onChange={(value) => set("sellerAddress", value)} />
       <OrderApprovalChoice form={form} set={set} onPick={(picked) => setForm((old) => applyApproval(old, picked))} />
       <SettingsGroup title={t("group_ordering")}>
         <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
           <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
-            optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
+            optionLabel={leadLabel} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
         </Helped>
         {/* MEH-4389: a custom request, answered with a price. In view: a business
             that takes event orders looks for it here, not under «מתקדמות». */}

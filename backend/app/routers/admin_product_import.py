@@ -31,10 +31,14 @@ from app.schemas.catalog import (
     ProductImportResult,
 )
 from app.services.catalog_platform import detect_platform
-from app.services.owner_products import not_owner_removed  # ADR-044 §7
+from app.services.owner_products import (  # ADR-044 §7
+    not_owner_removed,
+    remove_synced_product,
+)
 from app.services.product_import import import_drafts
 from app.services.producer_queries import get_producer_or_404
-from app.api_errors import api_error_detail
+from app.api_errors import ITEM_DECIDED, api_error_detail
+from app.services.approval_queue import sheet_fingerprint
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-import"])
 logger = logging.getLogger(__name__)
@@ -117,6 +121,13 @@ def admin_approve_product_drafts(
     )
     if body.product_ids is not None:
         q = q.filter(Product.id.in_(body.product_ids))
+    if body.seen:
+        # Locked: the sheet is read again every hour, and what goes up is the
+        # words and the price she read.
+        for draft in q.order_by(Product.id).with_for_update():
+            expected = body.seen.get(draft.id)  # type: ignore[call-overload]  # body.seen is keyed by product UUID and draft.id is one; mypy sees Column[UUID] as the key
+            if expected is not None and expected != sheet_fingerprint(draft):
+                raise HTTPException(status_code=409, detail=ITEM_DECIDED)
     approved = q.update({Product.is_draft: False}, synchronize_session=False)
     db.commit()
     # Publishing a catalog in the owner's place leaves a trail.
@@ -146,6 +157,7 @@ def admin_delete_product_draft(
             Product.is_draft.is_(True),
             not_owner_removed(),  # ADR-044 §7: deleting it would let a sync re-create it
         )
+        .with_for_update()  # it may be going live right now
         .first()
     )
     if draft is None:
@@ -153,7 +165,13 @@ def admin_delete_product_draft(
             status_code=404,
             detail=api_error_detail("admin_import_draft_not_found", "טיוטה לא נמצאה"),
         )
-    db.delete(draft)
+    if draft.connection_id is not None:
+        # Her no holds: a deleted row would come back with the next read of the
+        # sheet (or once the owner connects it again) and could go live without
+        # her (publish_approved_drafts).
+        remove_synced_product(draft)
+    else:
+        db.delete(draft)
     db.commit()
     logger.info(
         "product draft deleted: producer=%s product=%s admin=%s",

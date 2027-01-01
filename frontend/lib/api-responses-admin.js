@@ -21,6 +21,7 @@ import {
   AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse,
   CreateOwnerInviteAdminProducersProducerIdOwnerInvitePostResponse,
   AdminTestimonialQueueAdminTestimonialsGetResponse,
+  ListRequestsAdminRequestsGetResponse,
   ListPendingProductStampsAdminProductStampsGetResponse,
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
@@ -82,6 +83,7 @@ export const PendingProductStampsSchema = ListPendingProductStampsAdminProductSt
 /** MEH-339: the admin's video review queue. */
 export const PendingVideosSchema = ListPendingVideosAdminVideosPendingGetResponse;
 
+export const AdminRequestsSchema = ListRequestsAdminRequestsGetResponse;
 export const AdminTestimonialQueueSchema = AdminTestimonialQueueAdminTestimonialsGetResponse;
 
 /** The site search, read by the admin's «מבית» picker for its businesses. */

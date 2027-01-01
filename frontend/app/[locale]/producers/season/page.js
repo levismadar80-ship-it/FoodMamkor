@@ -5,10 +5,11 @@
  *           that gathers the site's seasonal parts, so they are not four
  *           unrelated corners: the businesses in season now (the editor's mark
  *           or the category's calendar season, one rule in the backend), the
- *           recipes of those businesses, every holiday by its next date,
- *           and the owners' seasonal guide.
+ *           recipes of those businesses, a row of businesses for the nearest
+ *           holiday, every other holiday by its next date, and the owners'
+ *           seasonal guide.
  * Touches:  nothing — read-only against GET /producers?in_season=true and
- *           GET /recipes/in-season.
+ *           GET /recipes/in-season, and lib/season-holiday-shelf.js.
  * Does NOT: decide who is in season (backend/app/services/cert_badges.py
  *           in_season_now_clause), own the holidays or their pages
  *           (lib/holidays.js, lib/holiday-pages.js), or draw the home page's
@@ -17,11 +18,11 @@
  * Related:  app/[locale]/producers/holiday/[holidaySlug]/page.js (the
  *           template: MEH-1754 transport failure throws, connection() before
  *           the clock).
- * History:  MEH-4406 (creation, 14/12/2026).
+ * History:  MEH-4406 (creation, 14/12/2026; the holiday's businesses, 29/12/2026).
  */
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { CaretLeft } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, CaretLeft } from "@phosphor-icons/react/ssr";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
@@ -31,13 +32,16 @@ import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import CardRail from "@/components/ui/CardRail";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { landingMetadata } from "@/lib/landing-listing";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { holidaysByNextDate } from "@/lib/holiday-pages";
+import { fetchSeasonHolidayShelf } from "@/lib/season-holiday-shelf";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
+import MarkedText from "@/components/ui/MarkedText";
 
 export const instant = false;
 
@@ -75,6 +79,7 @@ async function fetchRecipes() {
     const rows = await res.json();
     return Array.isArray(rows) ? rows : [];
   } catch {
+    // serverFetch reported a failed read; the recipes block is left out
     return [];
   }
 }
@@ -104,11 +109,11 @@ function SeasonPager({ page, hasNext, t }) {
   if (page <= 1 && !hasNext) return null;
   /** @param {number} n */
   const href = (n) => (n <= 1 ? SEASON_PAGE_PATH : `${SEASON_PAGE_PATH}?page=${n}`);
-  const cls = "font-semibold text-primary underline underline-offset-4";
+  const cls = "font-semibold text-primary hover:underline underline-offset-4";
   return (
     <nav aria-label={t("aria_label")} className="mt-4 flex items-center justify-between gap-3" data-testid="season-pager">
-      {page > 1 ? <Link href={href(page - 1)} className={cls}>{t("prev")}</Link> : <span />}
-      {hasNext ? <Link href={href(page + 1)} className={cls}>{t("next")}</Link> : null}
+      {page > 1 ? <Link href={href(page - 1)} className={cls}><MarkedText mark="back">{t("prev")}</MarkedText></Link> : <span />}
+      {hasNext ? <Link href={href(page + 1)} className={cls}><MarkedText mark="next">{t("next")}</MarkedText></Link> : null}
     </nav>
   );
 }
@@ -126,6 +131,63 @@ function HolidayRow({ href, className, testId, children }) {
       {words}
       <CaretLeft size={20} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />
     </Link>
+  );
+}
+
+/** The nearest holiday as a row of businesses that fit it (Sapir's card,
+ *  29/12/2026): its name and date alone did not say what to buy.
+ *  @param {{ shelf: { rows: any[], href: string }, heading: string, dateLine: string, cta: string }} props */
+function NextHolidayShelf({ shelf, heading, dateLine, cta }) {
+  return (
+    <section className="mt-12" aria-labelledby="season-next-holiday" data-testid="season-holiday-shelf">
+      <SectionHeading id="season-next-holiday">{heading}</SectionHeading>
+      <p className="mt-1 text-base text-fg-muted">{dateLine}</p>
+      {/* xl: four whole cards, the same columns as the grid above. */}
+      <CardRail className="mt-4" colClassName="auto-cols-[78%] sm:max-md:auto-cols-[20rem] xl:auto-cols-[calc((100%-3rem)/4)]">
+        {shelf.rows.map((p) => (
+          <ProducerCard key={p.id} producer={p} referrer="season-hub" />
+        ))}
+      </CardRail>
+      <Link href={shelf.href} className="mt-1 inline-flex min-h-touch items-center gap-1 rounded text-sm font-semibold text-primary hover:text-primary-dark focus-ring">
+        {cta}
+        <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
+
+/** The holidays by date. 24/12/2026: the nearest one large, the rest quieter;
+ *  identical boxes gave a holiday next month and one a year away the same
+ *  weight. 29/12/2026: the rest are rows with a chevron, since bare text did
+ *  not show that it can be pressed.
+ *  @param {{ holidays: ReturnType<typeof holidaysByNextDate>, leading: boolean, heading: string, nameOf: (key: string) => string, dateOf: (h: { day?: string | null }) => string }} props
+ *    leading: draw the nearest one here, large; false when its businesses have
+ *    a row of their own above. */
+function HolidayList({ holidays, leading, heading, nameOf, dateOf }) {
+  const [next, ...later] = holidays;
+  if (!next || (!leading && later.length === 0)) return null;
+  return (
+    <section className="mt-12" aria-labelledby="season-holidays" data-testid="season-holidays">
+      <SectionHeading id="season-holidays">{heading}</SectionHeading>
+      {leading && (
+        <HolidayRow href={next.href} className="mt-4 pb-4" testId="season-next-holiday">
+          <span className={`block font-headline-display text-3xl font-bold md:text-5xl ${next.href ? "text-primary group-hover:underline" : "text-fg"}`}>{nameOf(next.key)}</span>
+          <span className="mt-1 block text-lg text-fg">{dateOf(next)}</span>
+        </HolidayRow>
+      )}
+      {later.length > 0 && (
+        <ul className={`grid border-t border-border sm:grid-cols-2 sm:gap-x-12 ${leading ? "" : "mt-4"}`} data-testid="season-later-holidays">
+          {later.map((h) => (
+            <li key={h.key} className="border-b border-border">
+              <HolidayRow href={h.href} className="min-h-[60px] py-2.5">
+                <span className="block font-semibold text-fg group-hover:text-primary">{nameOf(h.key)}</span>
+                <span className="block text-sm text-fg-muted">{dateOf(h)}</span>
+              </HolidayRow>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -153,7 +215,8 @@ export default async function SeasonHubPage({ params, searchParams }) {
   // eslint-disable-next-line no-restricted-syntax -- a server component after connection(): read once per request, never hydrated
   const today = israelToday();
   const holidays = holidaysByNextDate(today);
-  const [nextHoliday, ...laterHolidays] = holidays;
+  const nextHoliday = holidays[0];
+  const shelf = nextHoliday ? await fetchSeasonHolidayShelf(nextHoliday.key, items.map((p) => p.id)) : null;
   /** @param {{ day?: string | null }} h */
   const holidayDate = (h) =>
     formatDate(/** @type {string} */ (h.day), locale, String(h.day).slice(0, 4) === today.slice(0, 4) ? "long" : "longYear");
@@ -168,7 +231,6 @@ export default async function SeasonHubPage({ params, searchParams }) {
       <section className="mt-3" aria-labelledby="season-businesses">
         {/* The page title says the same just above, so it is for screen readers only. */}
         <SectionHeading id="season-businesses" className="sr-only">{t("businesses_heading")}</SectionHeading>
-        <p className="mt-2 max-w-read text-sm text-fg-muted">{t("businesses_note")}</p>
         {items.length === 0 ? (
           <div className="mt-6 max-w-3xl" data-testid="season-empty">
             <p className="text-base text-fg">{t("businesses_empty")}</p>
@@ -184,6 +246,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         {total > items.length && (
           <p className="mt-4 text-sm text-fg-muted">{tP("showing", { shown: items.length, total })}</p>
         )}
+        {items.length > 0 && <p className="mt-4 max-w-read text-sm text-fg-muted">{t("businesses_note")}</p>}
         <SeasonPager page={page} hasNext={(page - 1) * PER_PAGE + items.length < total} t={tPage} />
       </section>
 
@@ -198,31 +261,16 @@ export default async function SeasonHubPage({ params, searchParams }) {
         </section>
       )}
 
-      {holidays.length > 0 && (
-        <section className="mt-12" aria-labelledby="season-holidays" data-testid="season-holidays">
-          <SectionHeading id="season-holidays">{t("holidays_heading")}</SectionHeading>
-          {/* 24/12/2026: the nearest holiday large, the rest quieter; identical
-              boxes gave a holiday next month and one a year away the same
-              weight. 29/12/2026: the rest are rows with a chevron, since bare
-              text did not show that it can be pressed. */}
-          <HolidayRow href={nextHoliday.href} className="mt-4 pb-4" testId="season-next-holiday">
-            <span className={`block font-headline-display text-3xl font-bold md:text-5xl ${nextHoliday.href ? "text-primary group-hover:underline" : "text-fg"}`}>{tH(`${nextHoliday.key}.name`)}</span>
-            <span className="mt-1 block text-lg text-fg">{holidayDate(nextHoliday)}</span>
-          </HolidayRow>
-          {laterHolidays.length > 0 && (
-            <ul className="grid border-t border-border sm:grid-cols-2 sm:gap-x-12" data-testid="season-later-holidays">
-              {laterHolidays.map((h) => (
-                <li key={h.key} className="border-b border-border">
-                  <HolidayRow href={h.href} className="min-h-[60px] py-2.5">
-                    <span className="block font-semibold text-fg group-hover:text-primary">{tH(`${h.key}.name`)}</span>
-                    <span className="block text-sm text-fg-muted">{holidayDate(h)}</span>
-                  </HolidayRow>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {shelf && (
+        <NextHolidayShelf
+          shelf={shelf}
+          heading={tH.has(`${nextHoliday.key}.shelf_heading`) ? tH(`${nextHoliday.key}.shelf_heading`) : tH(`${nextHoliday.key}.name`)}
+          dateLine={tP("date_line", { name: tH(`${nextHoliday.key}.name`), date: holidayDate(nextHoliday) })}
+          cta={tH(`${nextHoliday.key}.cta`)}
+        />
       )}
+
+      <HolidayList holidays={holidays} leading={!shelf} heading={t("holidays_heading")} nameOf={(key) => tH(`${key}.name`)} dateOf={holidayDate} />
 
       <section className="mt-12 max-w-3xl" aria-labelledby="season-owners" data-testid="season-owners">
         <SectionHeading id="season-owners">{tAccount("biz_cta")}</SectionHeading>

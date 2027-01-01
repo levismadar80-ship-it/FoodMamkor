@@ -493,6 +493,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           count={orderCart.count}
           totalAgorot={orderCart.totalAgorot}
           minimumAgorot={orderCart.menu?.min_order_agorot}
+          sideColumn={sideColumn}
           onOpen={() => {
             if (!ownerOrderMenu) trackEvent("order_form_opened"); // not the owner's own preview
             setOrderSheetOpen(true);
@@ -506,6 +507,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           // start. From md the card has it, and the pill waits until it is gone.
           isBarVisible={siteOrders || isBarVisible}
           cardButtonGone={isBarVisible}
+          sideColumn={sideColumn}
         />
       )}
       <PendingAlerts producerId={producer.id} userId={user?.id} />

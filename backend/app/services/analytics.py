@@ -45,12 +45,14 @@ from app.data.cities import canonical_city, town_key
 from app.market import MARKET  # MEH-4444
 from app.models.utc_datetime import market_wall_clock
 from app.config import settings
+from app.database import rollback_or_log
 from app.models import (
     ContactClick,
     ProducerPageView,
     ProducerWhatsAppClick,
     User,
 )
+from app.sentry import capture_background_exception
 from app.services import search_terms  # MEH-4613
 
 if TYPE_CHECKING:
@@ -262,6 +264,7 @@ _ALLOWED_REFERRERS = frozenset(
         "region-landing",
         "diet-landing",
         "holiday-landing",  # MEH-4285
+        "cart-reminder",  # Refs MEH-4069: the email about an unsent order
         "season-hub",  # MEH-4406: /producers/season
         # MEH-4406 (#6011): the category and region-only landing pages that open at
         # 5 businesses.
@@ -404,10 +407,17 @@ def record_analytics_event(
         logger.warning(
             "[ANALYTICS] %s failed for producer=%s: %s", event, producer_id, exc
         )
-        try:
-            db.rollback()
-        except Exception:
-            pass
+        rollback_or_log(db, f"analytics {event}")
+
+
+def skip_insight(db: Session, exc: Exception, card: str) -> None:
+    """An insights card whose numbers can't be read (agent_gaps, busy_times,
+    page_payoffs): say so in the log and in Sentry, and free the session, which
+    the cards after it share. The caller returns its own empty value."""
+    capture_background_exception(exc, task=f"insight_{card}")
+    logger.warning("[INSIGHTS] %s left out: %s", card, type(exc).__name__)
+    # A failed statement aborts the Postgres transaction (MEH-4467).
+    rollback_or_log(db, f"insight {card}")
 
 
 def _user_agent_of(request: object) -> Optional[str]:

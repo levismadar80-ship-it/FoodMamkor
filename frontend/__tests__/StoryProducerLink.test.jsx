@@ -72,8 +72,8 @@ describe("MEH-4300 · the story's business link", () => {
 
   it("a found business: card and link", async () => {
     serverFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: "1", name: "חוות גינדי" }) });
-    const { container, queryByTestId } = await renderStory();
-    expect(queryByTestId("producer-card")).not.toBeNull();
+    const { container, getByTestId } = await renderStory();
+    expect(getByTestId("producer-card")).not.toBeNull();
     expect(businessLink(container)).not.toBeNull();
   });
 

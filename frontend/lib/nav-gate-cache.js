@@ -22,6 +22,7 @@ export function readGateCache(key, ttlMs) {
     const record = JSON.parse(sessionStorage.getItem(key) || "null");
     return typeof record?.at === "number" && Date.now() - record.at <= ttlMs ? record : null;
   } catch {
+    // unreadable or garbled record: no cached answer, the nav reads the server
     return null;
   }
 }

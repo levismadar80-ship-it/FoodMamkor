@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
+import MarkedText from "@/components/ui/MarkedText";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid, isOwed, setOrderPaid } from "@/lib/order-paid";
@@ -95,7 +96,7 @@ export default function OrderPaidControl({ order, onChanged, payLink = null }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {order.paid_at ? (
           <>
-            <span className="text-sm font-medium text-primary" data-testid="order-paid">{`✓ ${t("paid")}`}</span>
+            <span className="text-sm font-medium text-primary" data-testid="order-paid"><MarkedText mark="done">{t("paid")}</MarkedText></span>
             <Button variant="text" size="sm" loading={busy} onClick={() => press(false)} data-testid="order-paid-undo">
               {tRescue("unmark_paid")}
             </Button>

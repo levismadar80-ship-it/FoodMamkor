@@ -19,12 +19,14 @@ export async function pickDate(page: Page, field: Locator, iso: string): Promise
   // Days carry their date in `data-day`, so the month shown is known.
   const shown = async () => (await dialog.locator("[data-day]:not([data-outside])").first().getAttribute("data-day")) || "";
   // A far year (a licence that ran out in 2024): Shift+PageUp/Down jumps a
-  // year from the focused day, DayPicker's own keyboard. Focus opens on a day.
+  // year. A jump replaces the focused button. Target an enabled day in the
+  // newly rendered month each time, including the second jump across New Year.
+  const jumpFrom = dialog.locator("[data-day]:not([data-outside]) button:enabled").first();
   const year = Number(iso.slice(0, 4));
   for (let i = 0; i < 200; i += 1) {
     const from = await shown();
     if (Math.abs(year - Number(from.slice(0, 4))) <= 1) break;
-    await page.keyboard.press(iso > from ? "Shift+PageDown" : "Shift+PageUp");
+    await jumpFrom.press(iso > from ? "Shift+PageDown" : "Shift+PageUp");
     await expect.poll(shown).not.toBe(from);
   }
   const day = dialog.locator(`[data-day="${iso}"]:not([data-outside]) button`);

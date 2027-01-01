@@ -64,6 +64,7 @@ async function hasVerifiedListing(slug) {
     const res = await serverFetch(`${API_URL}/producers/by-slug/${slug}`, PRODUCER_CACHE, { timeoutMs: 2500, retries: 0 });
     return res.status === PUBLIC_LISTING_OK;
   } catch {
+    // serverFetch reported a failed read; false: the business is not linked as verified
     return false;
   }
 }

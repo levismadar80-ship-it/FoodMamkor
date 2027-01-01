@@ -79,7 +79,7 @@ describe("the business's order row", () => {
   it("a paid row says «שולם» and undo posts paid:false", async () => {
     serve([order({ paid_at: new Date().toISOString() })]);
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ שולם");
+    expect((await screen.findByTestId("rescue-order-paid")).textContent.trim()).toBe("שולם");
     openMenu();
     expect(screen.queryByTestId("rescue-order-mark-paid")).toBeNull();
     fireEvent.click(screen.getByTestId("rescue-order-unpaid"));
@@ -103,7 +103,7 @@ describe("the business's order row", () => {
   it("a mark made before the link was removed still shows, and can be undone", async () => {
     serve([order({ prepay: false, paid_at: new Date().toISOString() })]);
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ שולם");
+    expect((await screen.findByTestId("rescue-order-paid")).textContent.trim()).toBe("שולם");
     openMenu();
     expect(screen.getByTestId("rescue-order-unpaid")).toBeTruthy();
   });
@@ -129,12 +129,12 @@ describe("a deposit on the business's order row (MEH-4467)", () => {
   it("a marked deposit says the balance is still to collect", async () => {
     serve([order(paid)]);
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ המקדמה התקבלה · את היתרה גובים באיסוף");
+    expect((await screen.findByTestId("rescue-order-paid")).textContent.trim()).toBe("המקדמה התקבלה · את היתרה גובים באיסוף");
   });
   it("once handed, only that the deposit arrived", async () => {
     serve([order({ ...paid, status: "handed", handed_at: new Date().toISOString() })]);
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ המקדמה התקבלה");
+    expect((await screen.findByTestId("rescue-order-paid")).textContent.trim()).toBe("המקדמה התקבלה");
   });
 });
 

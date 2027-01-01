@@ -13,6 +13,7 @@ import { layoutSettled } from "./_layout-settled";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
 import { readList } from "./_list-read";
+import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 
 type Producer = {
   id: string;
@@ -30,7 +31,10 @@ async function servedBusiness(page: Page) {
   expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
   const rows = stableCatalog((await res.json()) as Producer[]);
   const found = rows.find(
-    (row) => row.offers_delivery && !row.delivery_nationwide && row.delivery_areas?.some((area) => area.city),
+    // Sapir 31/12: the checker is on the page only from seven towns.
+    (row) =>
+      !row.delivery_nationwide &&
+      isDeliveryCheckerOnPage({ offersDelivery: row.offers_delivery, nationwide: false, areas: row.delivery_areas }),
   );
   expect(found, "the seeded catalogue has a business that delivers to named cities").toBeTruthy();
   return { id: found!.id, city: found!.delivery_areas!.find((area) => area.city)!.city! };

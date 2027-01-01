@@ -18,7 +18,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { HeartStraight } from "@phosphor-icons/react";
 import he from "../messages/he.json";
+import { iconPaths } from "./helpers/icon-paths";
 import api from "@/lib/api";
 import { SITE_URL } from "@/lib/env";
 import InsightsPage from "@/app/[locale]/producer/dashboard/insights/page";
@@ -83,6 +85,14 @@ afterEach(() => {
 });
 
 describe("insights followers card, no share sheet (MEH-2884 item 9)", () => {
+  // Sapir 30/12: a leaf stood beside «שמרו אתכם במועדפים».
+  it("the number saved to favourites has a heart", async () => {
+    mockApi(APPROVED, 12);
+    renderPage();
+    const card = await screen.findByTestId("insights-audience");
+    expect(card.innerHTML).toContain(iconPaths(HeartStraight));
+  });
+
   it("the tap copies /p/{slug} instead", async () => {
     delete navigator.share;
     const writeText = vi.fn(() => Promise.resolve());

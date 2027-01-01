@@ -289,6 +289,7 @@ function productLine(product, t, locale) {
     availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values), locale),
     productDietKeys(product).map((key) => t(`${PRODUCTS}.diet.${key}`)).join(", "),
     ...allergenTerms(product, t),
+    product.contains_alcohol && t(`${PRODUCTS}.alcohol_warning.${product.alcohol_strong ? "strong" : "mild"}`),
   ])}`;
 }
 

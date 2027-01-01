@@ -26,6 +26,7 @@ vi.mock("@/lib/auth-context", () => {
 });
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() }, dismissToast: vi.fn() }));
 
+import { dismissToast } from "@/lib/toast";
 import ManageExperiencesPage from "@/app/[locale]/producer/dashboard/experiences/page";
 
 const M = he.dashboard.producer.manage_experiences;
@@ -199,6 +200,19 @@ describe("a number kept from before the dates", () => {
     expect(screen.queryByTestId("experience-old-count")).toBeNull();
   });
 
+  it("a refused removal puts it back and says why; the message leaves when she removes it again (MEH-4467)", async () => {
+    await dash({ sessions: [day(1)], participants_count: 5 });
+    api.put.mockRejectedValue({ response: { status: 500, data: {} } });
+    fireEvent.click(screen.getByRole("button", { name: M.old_count_remove }));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(await screen.findByTestId("experience-old-count")).toBeInTheDocument();
+    expect(showToast.error).toHaveBeenCalledTimes(1);
+    const [why, { id }] = showToast.error.mock.calls[0];
+    expect(why).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: M.old_count_remove }));
+    expect(dismissToast).toHaveBeenCalledWith(id);
+  });
+
   it("«ביטול» keeps it and sends nothing", async () => {
     await dash({ sessions: [day(1)], participants_count: 5 });
     fireEvent.click(screen.getByRole("button", { name: M.old_count_remove }));
@@ -218,5 +232,52 @@ describe("a number kept from before the dates", () => {
   it("no old number → no line", async () => {
     await dash({ sessions: [day(1, 2)] });
     expect(screen.queryByTestId("experience-old-count")).toBeNull();
+  });
+});
+
+describe("a minimum and no limit (MEH-4467)", () => {
+  const open = { max_participants: null, min_participants: 4 };
+
+  it("the workshop-wide number can be typed, with no «of N» and no line about places", async () => {
+    await dash({ ...open, is_recurring: false, event_date: "2099-11-05" });
+    const field = screen.getByRole("spinbutton");
+    api.put.mockResolvedValue({ data: { ...BASE, ...open, is_recurring: false, event_date: "2099-11-05", participants_count: 5 } });
+    type(field, 5);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/experiences/x-1", { participants_count: 5 }));
+    expect(screen.queryByText(M.signed_up_hint)).toBeNull();
+  });
+
+  it("each date has its own number", async () => {
+    await dash({ ...open, sessions: [day(5, 2, null), day(12, 0, null)] });
+    expect(fields()).toHaveLength(2);
+    api.put.mockResolvedValue({ data: { ...BASE, ...open, sessions: [day(5, 2, null), day(12, 6, null)] } });
+    type(fields()[1], 6);
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(counts(api.put.mock.calls[0])).toEqual([2, 6]);
+  });
+
+  it.each([null, 1])("minimum %s and no limit → nothing reads a number, no field", async (min) => {
+    await dash({ max_participants: null, min_participants: min, sessions: [day(5, 0, null)] });
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+  });
+});
+
+describe("calling off while an edit is in review (MEH-4467)", () => {
+  it.each([
+    ["pending", 2, true],
+    ["changes_requested", 1, true],
+    ["pending", 0, false],
+    ["rejected", 2, false],
+  ])("%s with %i sign-ups → «ביטול» offered: %s", async (status, registered_count, offered) => {
+    await dash({ status, registered_count, sessions: [] });
+    fireEvent.click(screen.getByRole("button", { name: /אפשרויות עבור/ }));
+    expect(await screen.findByRole("menuitem", { name: M.action_delete })).toBeInTheDocument();
+    expect(Boolean(screen.queryByRole("menuitem", { name: M.action_cancel }))).toBe(offered);
+  });
+
+  it("one that was called off can be switched back on", async () => {
+    await dash({ status: "pending", is_active: false, registered_count: 0, sessions: [] });
+    fireEvent.click(screen.getByRole("button", { name: /אפשרויות עבור/ }));
+    expect(await screen.findByRole("menuitem", { name: M.action_activate })).toBeInTheDocument();
   });
 });

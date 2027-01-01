@@ -102,7 +102,7 @@ function writeClipboard(textPromise) {
     // reads `blob`; a mint failing after that would leave `blob` rejected with
     // no handler — an unhandledrejection. The failure itself is reported
     // through `textPromise` by the caller, so this handler only absorbs it.
-    blob.catch(() => {});
+    blob.catch(() => { /* only absorbs a late rejection: the caller reports the failure through textPromise */ });
     return clip.write([new ClipboardItem({ "text/plain": blob })]);
   }
   if (clip?.writeText) return textPromise.then((s) => clip.writeText(s));

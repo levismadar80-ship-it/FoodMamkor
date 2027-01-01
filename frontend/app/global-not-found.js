@@ -8,8 +8,9 @@
  * Does NOT: render the full locale layout. This file replaces the root layout
  *           (app/[locale]/layout.js), so it builds its own <html>/<body> and
  *           provider stack — the minimum the site header and footer need
- *           (intl, auth, language). Chat, cookie banner, cursor and analytics
- *           stay out: an error page asks for one decision, not five.
+ *           (intl, auth, language). Cursor and analytics stay out, and the
+ *           cookie banner opens only from the footer's own button: an
+ *           error page asks for one decision, not five.
  * Related:  app/[locale]/not-found.js (the message + two links, reused here),
  *           app/global-error.js (sibling top-level boundary).
  * History:  MEH-918 (creation — soft-404 → real HTTP 404 for SEO).
@@ -33,6 +34,7 @@ import Header from "@/components/Header";
 import FooterSlot from "@/components/FooterSlot";
 import BottomNav from "@/components/BottomNav";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
+import CookieBanner from "@/components/CookieBanner";
 import NotFound from "./[locale]/not-found";
 import { languageOf, LANGUAGES, PREFIXED_LOCALES } from "@/i18n/languages";
 
@@ -65,7 +67,7 @@ export async function generateMetadata() {
 // carries `lang`/`dir` too, for a reader without JavaScript.
 const DIRECTIONS = JSON.stringify(Object.fromEntries(PREFIXED_LOCALES.map((l) => [l, LANGUAGES[l].dir])));
 const HTML_LOCALE_SCRIPT =
-  `(function(){var m=/^\\/(${PREFIXED_LOCALES.join("|")})(\\/|$)/.exec(location.pathname);if(m){var d=document.documentElement;d.lang=m[1];d.dir=${DIRECTIONS}[m[1]]}})()`;
+  '(function(){var l=location.pathname.split("/")[1],m=JSON.parse(document.currentScript.dataset.directions);if(Object.hasOwn(m,l)){var d=document.documentElement;d.lang=l;d.dir=m[l]}})()';
 
 /**
  * Something to paint while the content streams in. React shows a streamed part
@@ -82,7 +84,7 @@ export default function GlobalNotFound() {
   return (
     <html lang="he" dir="rtl" className={FONT_VARIABLES} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: HTML_LOCALE_SCRIPT }} />
+        <script data-directions={DIRECTIONS} dangerouslySetInnerHTML={{ __html: HTML_LOCALE_SCRIPT }} />
         {/* MEH-4353: the same pre-paint flags as the locale layout, so a
             visitor who chose dark gets a dark 404 from the first frame. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_FLAGS_SCRIPT }} />
@@ -113,6 +115,7 @@ async function GlobalNotFoundContent() {
           </main>
           <FooterSlot />
           <BottomNav />
+          <CookieBanner onRequestOnly />
           {/* The header, the search and the account menu open it (MEH-4821). */}
           <Suspense fallback={null}><ChatWidgetLazy /></Suspense>
         </AuthProvider>
