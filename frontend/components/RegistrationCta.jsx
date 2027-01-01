@@ -435,7 +435,6 @@ export default function RegistrationCta(props) {
   const [open, setOpen] = useState(null);
   // false = not sent · "registered" | "waitlisted" | "interested" = what the server answered
   const [done, setDone] = useState(/** @type {false | string} */ (false));
-  const openBtnRef = useRef(null);
   const inlineRef = useRef(null);
   const action = actionFor({ ...props, t });
   const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
@@ -476,7 +475,7 @@ export default function RegistrationCta(props) {
     // without scrolling: a sheet opened from the sticky bar must close onto
     // the same reading position. After a sign-up the button is gone and the
     // confirmation that replaced it takes focus by itself (DoneMessage).
-    requestAnimationFrame(() => openBtnRef.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => inlineRef.current?.querySelector("[data-inline-cta]")?.focus({ preventScroll: true }));
   }, []);
 
   if (!action) return frame({});
@@ -524,14 +523,23 @@ export default function RegistrationCta(props) {
   const countQuestion = () => trackQuestion(action, props.producerId, trackOffSite);
   const asks = formAction && action.questionHref;
   const openButton = (
-    <Pressable ref={openBtnRef} type="button" className={BTN} onClick={openForm} data-testid="registration-open" data-inline-cta="">
+    <Pressable type="button" className={BTN} onClick={openForm} data-testid="registration-open" data-inline-cta="">
       {signupLabel}
     </Pressable>
   );
+  const closeButton = (
+    <IconButton
+      type="button"
+      onClick={closeForm}
+      label={tCommon("close")}
+      className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
+      data-testid="registration-close"
+    >
+      <X size={20} aria-hidden="true" />
+    </IconButton>
+  );
   const slots = stubSlots({
-    action, label, done, open, form, formHeading, openButton, onActionClick, success, whenText, t,
-    closeLabel: tCommon("close"),
-    onClose: closeForm,
+    action, label, done, open, form, formHeading, openButton, closeButton, onActionClick, success, whenText, t,
     fullText: tEvents("no_places"),
     interestNote: interest ? t("interest_note") : null,
   });
@@ -601,7 +609,7 @@ function trackQuestion(action, producerId, trackOffSite) {
 }
 
 /** What stands beside the price, under it and under the button, by the state of the sign-up. */
-function stubSlots({ action, label, done, open, form, formHeading, openButton, closeLabel, onClose, onActionClick, fullText, success, whenText, interestNote, t }) {
+function stubSlots({ action, label, done, open, form, formHeading, openButton, closeButton, onActionClick, fullText, success, whenText, interestNote, t }) {
   const words = { none: t("none"), closed: t("closed"), full: fullText }[action.kind];
   if (words) return { status: <span data-testid={`registration-${action.kind}`}>{words}</span> };
   const full = (action.kind === "waitlist" || action.waitlist) && <span data-testid="registration-full">{fullText}</span>;
@@ -626,15 +634,7 @@ function stubSlots({ action, label, done, open, form, formHeading, openButton, c
           {/* MEH-3043: the heading names what is open, × closes it. */}
           <div className="relative mb-1">
             <Heading level={3} size={4} className="pe-12 min-h-touch flex items-center">{formHeading}</Heading>
-            <IconButton
-              type="button"
-              onClick={onClose}
-              label={closeLabel}
-              className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
-              data-testid="registration-close"
-            >
-              <X size={20} aria-hidden="true" />
-            </IconButton>
+            {closeButton}
           </div>
           {form}
         </div>

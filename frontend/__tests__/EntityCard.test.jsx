@@ -9,9 +9,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ prefetch: () => {} }),
-  Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 
 import EntityHead from "@/components/business/EntityHead";
