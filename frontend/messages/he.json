@@ -2346,6 +2346,7 @@
       "pickup_when": "איסוף: {when}"
     },
     "detail": {
+      "owner_page": "לעמוד של {name}",
       "more_from": "עוד קבוצות רכישה של {name}",
       "loading": "בטעינה…",
       "not_found_title": "קבוצת הרכישה לא נמצאה",

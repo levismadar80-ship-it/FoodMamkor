@@ -2346,6 +2346,7 @@
       "pickup_when": "Pickup: {when}"
     },
     "detail": {
+      "owner_page": "Go to {name}'s page",
       "more_from": "More group buys from {name}",
       "loading": "Loading…",
       "not_found_title": "Group buy not found",

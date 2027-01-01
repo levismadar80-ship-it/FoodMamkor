@@ -47,10 +47,15 @@ logger = logging.getLogger(__name__)
 # in a row failed, so a few bad days at Google heal on their own.
 MAX_FAILURES = 30
 
+# Before this day the owner's screen said that the shop changes only when she
+# presses. A sheet last read earlier joins after her next press, under the text
+# that says «once a day», so nobody's products change without having been told.
+SAID_DAILY_SINCE = datetime(2027, 1, 1, 21, 0)
+
 
 def _sheets_to_read(db: Session) -> list[UUID]:
     """Live sheets that write products, of a business whose page is live or
-    paused. Oldest read first."""
+    paused, last read since the screen says «once a day». Oldest read first."""
     failures = func.coalesce(CatalogConnection.failure_count, 0)
     rows = (
         db.query(CatalogConnection.id)
@@ -63,8 +68,9 @@ def _sheets_to_read(db: Session) -> list[UUID]:
                 and_(CatalogConnection.status == "error", failures < MAX_FAILURES),
             ),
             Producer.status.in_(("approved", "inactive")),
+            CatalogConnection.last_run_at >= SAID_DAILY_SINCE,
         )
-        .order_by(CatalogConnection.last_run_at.asc().nulls_first())
+        .order_by(CatalogConnection.last_run_at.asc())
     )
     return [row[0] for row in rows]
 

@@ -94,6 +94,16 @@ def test_a_page_not_approved_is_not_read(db, sheets):
     assert _price(db, conn) == 30
 
 
+def test_a_sheet_from_before_the_daily_text_waits_for_a_press(db, sheets):
+    """Its owner was told that the shop changes only when she presses."""
+    conn = _sheet(db, sheets, "told-otherwise")
+    conn.last_run_at = catalog_daily.SAID_DAILY_SINCE - timedelta(hours=1)
+    db.commit()
+    assert catalog_daily.update_connected_sheets(db, MONDAY) == 0
+    ingest_snapshot(db, conn, _items(), MONDAY - timedelta(days=1))  # her press
+    assert catalog_daily.update_connected_sheets(db, MONDAY) == 1
+
+
 def test_a_much_shorter_list_pauses_and_changes_nothing(db, sheets):
     conn = _sheet(db, sheets, "a")
     sheets[conn.source_url] = _items("33", n=1)

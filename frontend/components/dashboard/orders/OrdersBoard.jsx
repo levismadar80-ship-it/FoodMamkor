@@ -243,7 +243,10 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
     <section className="space-y-3" data-testid="orders-board">
       {searchable && (orders.length >= SEARCH_FROM || search.query) && <OrderSearchField search={search} />}
       {search.active ? (
-        <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
+        <>
+          {action}
+          <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
+        </>
       ) : (
         <BoardLists
           {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver, action }}
