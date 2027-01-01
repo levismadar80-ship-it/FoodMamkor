@@ -15,8 +15,7 @@
  *           (photos and a wide layout instead of a numbered column, 24/12/2026).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowLeft } from "@phosphor-icons/react/ssr";
-import { Link } from "@/i18n/navigation";
+import DiscoverNearbyLink from "@/components/about/DiscoverNearbyLink";
 import StockFoodPhoto, { STOCK_FOOD_PHOTOS } from "@/components/StockFoodPhoto";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import ReadingProgress from "@/components/ReadingProgress";
@@ -203,15 +202,7 @@ export default async function WhyLocalPage({ params }) {
       {/* Padded container (as the /about close): without it the button sat
           flush to both screen edges once a longer label (en) wrapped at 375. */}
       <div className="max-w-2xl mx-auto px-4">
-      <Link
-        href="/map"
-        data-testid="why-local-cta"
-        className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-full font-semibold text-lg hover:bg-background-alt hover:text-primary-dark transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
-      >
-        {t("cta")}
-        {/* Forward arrow: points left in Hebrew, flips to point right in English. */}
-        <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
-      </Link>
+      <DiscoverNearbyLink onDark testId="why-local-cta" />
       </div>
     </section>
     </>

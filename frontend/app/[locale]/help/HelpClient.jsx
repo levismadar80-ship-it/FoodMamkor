@@ -16,18 +16,22 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { buttonLook } from "@/components/ui/button-look";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
 import FaqRow from "@/components/FaqRow";
+import MyOrdersButton from "@/components/MyOrdersButton";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
+import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { offersMatching } from "@/lib/offer-search";
+import { useStoredValue } from "@/lib/use-client-store";
 
 /**
  * @typedef {{ id: string, question: string, answer: string, words: string, link: { href: string, label: string } | null }} Topic
@@ -43,11 +47,18 @@ const matching = (groups, query) => groups
 /** @param {Group[]} groups */
 const size = (groups) => groups.reduce((n, g) => n + g.topics.length, 0);
 
+/** The part the address asks for. */
+const readLinkedPart = () => (window.location.hash === "#business" ? "business" : "customers");
+
 /** @param {{ customers: Group[], business: Group[], guides: Guide[], guidesTitle: string }} props */
 export default function HelpClient({ customers, business, guides, guidesTitle }) {
   const t = useTranslations("help");
   const tNav = useTranslations("nav.footer");
   const [query, setQuery] = useState("");
+  // /help#business opens the business part, until a tab is picked.
+  const linked = useStoredValue(readLinkedPart, "customers");
+  const [picked, setPicked] = useState(/** @type {string | null} */ (null));
+  const part = picked ?? linked;
   const searching = query.trim().length > 0;
   const shownCustomers = matching(customers, query);
   const shownBusiness = matching(business, query);
@@ -78,23 +89,33 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
         <p role="status" className="sr-only">{searching ? t("count", { count }) : ""}</p>
 
         {showOrder && (
+          // Screen review 1/1/2027: the most asked-for help goes first, as in the
+          // big help centres, but as two buttons and one line, not a paragraph.
           <Card as="section" aria-labelledby="help-order-problem" className="mt-5">
             <Heading level={2} size={4} id="help-order-problem">{order[0].title}</Heading>
-            <p className="mt-1 text-base">
-              {t.rich("order_problem.body", { link: (chunks) => <Link href="/my-orders">{chunks}</Link> })}
-            </p>
-            <p className="mt-1 text-base">
-              {t.rich("order_problem.guest", { link: (chunks) => <Link href="/contact" className="whitespace-nowrap">{chunks}</Link> })}
-            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <MyOrdersButton />
+              <RouterLink href="/contact" className={buttonLook("outlined", "md")}>{tNav("contact")}</RouterLink>
+            </div>
+            <p className="mt-3 text-sm text-fg-muted">{t("order_problem.guest_short")}</p>
           </Card>
         )}
 
         {!searching && (
-          <nav aria-label={t("parts_aria")} className="mt-3 flex gap-6">
-            <Link href="#customers" className={JUMP}>{t("customers")}</Link>
-            <Link href="#business" className={JUMP}>{businessTitle}</Link>
-          </nav>
+          // One part at a time: the tab is the part's title, so the name is
+          // not written again under it.
+          <PillTabs
+            idPrefix="help"
+            label={t("parts_aria")}
+            tabs={[{ value: "customers", label: t("customers") }, { value: "business", label: businessTitle }]}
+            value={part}
+            onChange={setPicked}
+            equal
+            className="mt-6"
+          />
         )}
+
+        <noscript><style>{"[data-help-part]{display:block!important}"}</style></noscript>
 
         {count === 0 ? (
           <EmptyState
@@ -107,10 +128,10 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
         ) : (
           <>
             {shownCustomers.length > 0 && (
-              <Part id="customers" title={t("customers")} groups={shownCustomers} open={openOnly} searching={searching} />
+              <Part id="customers" title={t("customers")} groups={shownCustomers} open={openOnly} searching={searching} shown={part === "customers"} />
             )}
             {shownBusiness.length + shownGuides.length > 0 && (
-              <Part id="business" title={businessTitle} groups={shownBusiness} open={openOnly} searching={searching}>
+              <Part id="business" title={businessTitle} groups={shownBusiness} open={openOnly} searching={searching} shown={part === "business"}>
                 {shownGuides.length > 0 && (searching ? (
                   <div data-testid="help-guides">
                     <Heading level={3} className="mb-1">{guidesTitle}</Heading>
@@ -156,8 +177,6 @@ function GuideLinks({ guides, withPreview = false }) {
   );
 }
 
-const JUMP = "inline-flex min-h-touch items-center font-semibold";
-
 /** @param {{ topics: Topic[], open: boolean }} props */
 function Questions({ topics, open }) {
   return (
@@ -176,12 +195,17 @@ function Questions({ topics, open }) {
 /**
  * Every topic of a part is the same row; the first one is open and the others
  * closed, so the page opens as a short list. A search opens every match.
- * @param {{ id: string, title: string, groups: Group[], open: boolean, searching: boolean, children?: import("react").ReactNode }} props
+ * @param {{ id: string, title: string, groups: Group[], open: boolean, searching: boolean, shown: boolean, children?: import("react").ReactNode }} props
  */
-function Part({ id, title, groups, open, searching, children = null }) {
+function Part({ id, title, groups, open, searching, shown, children = null }) {
+  // A search looks in both parts, so both show, each under its name. Otherwise
+  // the closed part stays in the HTML (the page's text for readers without JS).
+  const panel = searching
+    ? { "aria-labelledby": `${id}-title` }
+    : { role: "tabpanel", id: pillPanelId("help", id), "aria-labelledby": pillTabId("help", id) };
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="mt-10 scroll-mt-24">
-      <SectionHeading size="content" id={`${id}-title`} className="mb-5">{title}</SectionHeading>
+    <section {...panel} data-help-part="" className={`${searching ? "mt-10" : "mt-4"} ${searching || shown ? "" : "hidden"}`}>
+      <SectionHeading size="content" id={`${id}-title`} className={searching ? "mb-5" : "sr-only"}>{title}</SectionHeading>
       <div className="border-b border-border" data-testid={`help-topics-${id}`}>
         {groups.map((g, i) => (
           // The key carries `searching`: a search opens every topic it found,

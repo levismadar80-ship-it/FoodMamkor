@@ -232,7 +232,6 @@ duplicate	2	לקוחות חדשים
 duplicate	2	לקוחות שכבר קנו עלולים לפספס כשיש אצלכם משהו חדש
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
-duplicate	2	מאומת: אישור פטור מהרשות המקומית.
 duplicate	2	מאושרת
 duplicate	2	מאפיית המחמצת
 duplicate	2	מאפים
@@ -253,7 +252,6 @@ duplicate	2	מוחקים…
 duplicate	2	מוכנה לאיסוף
 duplicate	2	מומלץ
 duplicate	2	מועד אחרון: {date}
-duplicate	2	מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו.
 duplicate	2	מוצר אחד מקרוב, עם התווית אם יש
 duplicate	2	מוצר חדש
 duplicate	2	מוצרים ומחירים

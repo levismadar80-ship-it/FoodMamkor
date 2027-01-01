@@ -367,7 +367,7 @@ export const ROUTE_NAMESPACES = {
   "producers/holiday": ["holidays"],
   // MEH-4406: the season hub; RecipeCard reads `recipes`, the page `holidays`.
   "producers/season": ["holidays", "recipes"],
-  "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this", "producer", "sweep_tail"],
+  "recommend": ["common", "contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this", "producer", "sweep_tail"],
   "register": ["auth", "forms"],
   "register/organizer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "register/producer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
@@ -467,7 +467,7 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
-  common: ["aria.close", "breadcrumb", "optional_suffix", "signup_note", "skeleton"],
+  common: ["aria.close", "breadcrumb", "discover_nearby", "optional_suffix", "signup_note", "skeleton"],
   // MEH-4785: what a guest's heart says (lib/use-guest-heart.js); it sits on
   // every business card, so on almost every page. ~1 KB of raw JSON.
   favorites: ["button", "guest"],

@@ -1277,7 +1277,9 @@
       "loading_businesses": "Loading businesses"
     },
     "contents": "Contents",
-    "change": "Change"
+    "change": "Change",
+    "discover_nearby": "Discover businesses near you",
+    "more_optional": "More details, optional"
   },
   "category": {
     "cooking": "Cooking",
@@ -5879,8 +5881,7 @@
     "not_found": {
       "heading": "We couldn't find this page",
       "message": "The link may have expired, or the page has moved.",
-      "home": "Back to home",
-      "discover": "Find businesses on the map"
+      "home": "Back to home"
     },
     "producer_not_found": {
       "heading": "This business wasn't found",
@@ -5928,8 +5929,7 @@
     "consumer": {
       "hero": {
         "heading": "You used to need to know who to ask. Not anymore",
-        "subheading": "Food from local businesses we've chosen, close to you, without searching for hours.",
-        "cta_map": "Discover businesses near you"
+        "subheading": "Food from local businesses we've chosen, close to you, without searching for hours."
       },
       "story": {
         "image_aria": "Photo of Sapir, founder of Mehamakor",
@@ -6017,7 +6017,6 @@
       "cta": {
         "heading": "Built a business that deserves a home? We'd love to meet you.",
         "register": "Add your business",
-        "explore": "Discover businesses near you",
         "why_local_link": "Why local?"
       },
       "contact": {
@@ -6076,14 +6075,14 @@
       "name_label": "Name",
       "submit": "Send request",
       "failed": "The request was not sent. Try again later, or <contact>write to us</contact>.",
-      "sent_title": "We got your request.",
+      "sent_title": "We got your request",
       "sent_body": "We will get back to you through the business phone or email we have on file.",
       "code_sent": "We sent a code on WhatsApp to the business phone we have on file.",
       "code_submit": "Continue to open an account",
       "code_wrong": "The code is wrong or has expired. You can try again.",
       "code_failed": "We couldn't check the code. Please try again in a moment.",
       "code_help": "No code? You can <contact>write to us</contact>.",
-      "link_title": "We sent a link.",
+      "link_title": "We sent a link",
       "link_body": "The link went to the business email we have on file. Open an account from it to get the shop."
     },
     "report_info": {
@@ -6609,12 +6608,12 @@
     "owner_line": "Have a business?",
     "field_name_label": "Business name",
     "field_city_label": "City",
-    "field_contact_label": "Instagram, phone or website",
-    "field_contact_hint": "One is enough, so we can reach them",
+    "field_contact_label": "How can we reach them?",
+    "field_contact_hint": "One is enough: Instagram, phone or website",
     "field_instagram_label": "Instagram",
     "field_website_label": "Website",
-    "field_reason_label": "What makes it special? (optional)",
-    "field_suggester_name_label": "Your name (optional)",
+    "field_reason_label": "What makes it special?",
+    "field_suggester_name_label": "Your name",
     "privacy_link": "Privacy Policy",
     "wants_update_label": "Let me know when the business joins",
     "submit": "Send recommendation",
@@ -12339,12 +12338,11 @@
       "og_description": "How a business is accepted to Mehamakor, and what's checked in every category."
     },
     "tier": {
-      "verified": "Verified",
-      "declared": "Declared"
+      "verified": "Verified"
     },
     "crosslink_from_about": "How we approve every business",
     "hero": {
-      "h1": "Every business here is approved, <em>before it goes live</em>.",
+      "h1": "Every business here is approved, <em>before it goes live</em>",
       "sub": "We go over the details and the story, and get in touch if needed. The \"Verified\" badge appears only on a business whose licensing documents we checked."
     },
     "steps": {
@@ -12378,12 +12376,11 @@
     "matrix": {
       "h2": "What's actually checked, by category",
       "intro": "We don't hide the criteria. Here, by category, is the document that earns the \"Verified\" badge.",
-      "path_or": "or",
       "groupA_title": "Categories where the law usually requires a license",
       "groupA_desc": "In these categories the law usually requires a production license from the Ministry of Health, or another approval of it. A business that showed us a valid license, which we checked, gets the \"verified\" badge. A business that hasn't shown one yet appears without the badge.",
       "groupA_doc": "A valid official license.",
       "groupB_title": "Other categories",
-      "groupB_desc": "In these categories the requirements depend on what the business does, and every business is responsible for checking what applies to it. A business that showed us a license, an exemption approval or a registration, which we checked, gets the \"Verified\" badge. \"Declared\" means the business declared that it is responsible for meeting the legal requirements, and that we checked no document.",
+      "groupB_desc": "In these categories the requirements depend on what the business does, and each business is responsible for checking what applies to it. A business that has not shown a document yet appears without the tag.",
       "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, <contact>talk to us</contact>, and we'll explain.",
       "catA": {
         "meat": "Meat",
@@ -12398,35 +12395,33 @@
       },
       "catB": {
         "vegetables": {
-          "label": "Vegetables",
-          "doc": "Verified: an exemption approval from the local authority.",
-          "declare": "Declared: a declaration that this is self-grown produce."
+          "label": "Vegetables"
         },
         "fruits": {
-          "label": "Fruits",
-          "doc": "Verified: an exemption approval from the local authority.",
-          "declare": "Declared: a declaration that this is self-grown produce."
+          "label": "Fruits"
         },
         "oils": {
-          "label": "Olive oil & oils",
-          "doc": "Verified: a production license, or an official exemption approval from the business-licensing department."
+          "label": "Olive oil & oils"
         },
         "spices": {
-          "label": "Spices & culinary herbs",
-          "doc": "Verified: a production license, or an official exemption approval."
+          "label": "Spices & culinary herbs"
         },
         "soaps": {
-          "label": "Natural soaps",
-          "doc": "Verified: registration in the cosmetics registry (Ministry of Health)."
+          "label": "Natural soaps"
         },
         "creams": {
-          "label": "Skin creams & oils",
-          "doc": "Verified: registration in the cosmetics registry."
+          "label": "Skin creams & oils"
         },
         "candles": {
-          "label": "Candles & aroma",
-          "note": "In this category there's no path to a badge. There's simply no document to verify, and that's perfectly fine."
+          "label": "Candles & aroma"
         }
+      },
+      "groupB_doc": "The document written under the category, once we have checked it.",
+      "docB": {
+        "permit": "A manufacturing licence, or an official exemption from the business licensing department",
+        "local": "An exemption from the local authority",
+        "cosmetics": "Registration in the Ministry of Health cosmetics register",
+        "none": "There is no document to check, so there is no badge"
       }
     },
     "closing": {
@@ -12436,8 +12431,7 @@
     },
     "cta": {
       "h2": "Have a business that deserves a home?",
-      "intro": "Tell us about it. We'll read it, get back to you, and start getting to know you.",
-      "submit": "To business registration"
+      "intro": "Tell us about it. We'll read it, get back to you, and start getting to know you."
     }
   },
   "filters": {
@@ -12498,7 +12492,8 @@
         "heading": "Automatic",
         "intro": "The badge appears and disappears on its own, based on activity on the site."
       }
-    }
+    },
+    "season_body": "It is in season now. Ask the business what they have at the moment."
   },
   "about_why_local": {
     "meta_title": "Why choose local food?",
@@ -12523,7 +12518,6 @@
     "changes_1": "From the business, straight to you.",
     "changes_2": "Fewer hands along the way. You know who you bought from.",
     "changes_3": "The price you see is the business's own, and the payment goes straight to it.",
-    "cta": "Discover businesses in your area",
     "sources_prefix": "Sources:",
     "source_sustain": "Sustain UK: What is local food and why does it matter?",
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"
@@ -12912,7 +12906,7 @@
       "pay_ahead": "Pay in advance: {price} ₪",
       "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup",
       "pay_rest": "Bag price: {price} ₪ · at pickup you pay only what you have not paid yet",
-      "title_handed": "You picked up the bag."
+      "title_handed": "You picked up the bag"
     },
     "review": {
       "title": "How was the bag?",
@@ -13089,7 +13083,6 @@
       "reserved_count": "{count, plural, =0 {no reservations yet} one {# reserved} other {# reserved}}",
       "schedule_count": "{count, plural, one {One point with a schedule} other {# points with a schedule}}",
       "schedule_none": "Not set yet",
-      "more_title": "More details, optional",
       "more_sub": "Value of the contents, allergens, free cancellation: {cancel}",
       "more_sub_item": "Free cancellation: {cancel}"
     },
@@ -15230,7 +15223,8 @@
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it.",
-      "open": "Open in <ui>{name}</ui>"
+      "open": "Open in <ui>{name}</ui>",
+      "add": "Add Mehamakor"
     },
     "goals": {
       "title": "What do you want to do?",
@@ -15304,7 +15298,9 @@
         "item_chatgpt": "On the <ui>Plugins</ui> page, select the plus button, choose <ui>Add custom MCP server</ui> and paste the address. Follow the steps on the screen up to <ui>Create as a plugin</ui>, then install the plugin you created.",
         "item_custom": "In Settings, add a <ui>custom connector</ui> and paste it.",
         "item_other": "In any other app, add a <code>streamable-http</code> server with this address.",
-        "sign_in": "Sign in with your Mehamakor account and approve."
+        "sign_in": "Sign in with your Mehamakor account and approve.",
+        "item_claude_prefill": "A window opens with the name and address already filled in. Check them and press <ui>Add</ui>, then follow the steps on screen.",
+        "item_claude_fallback": "Nothing opened? Copy the address, go to <ui>Customize</ui> and then <ui>Connectors</ui>, and paste it there."
       },
       "tools": {
         "title": "What you can search",
@@ -16043,7 +16039,8 @@
       "title": "Problem with an order?",
       "body": "Have an account? Go to “<link>My orders</link>”.",
       "guest": "Ordered without an account? The link comes on WhatsApp when the business answers. No link? <link>Write to us</link>.",
-      "words": "cancel refund did not arrive late missing change track status"
+      "words": "cancel refund did not arrive late missing change track status",
+      "guest_short": "Ordered without an account? The order link comes on WhatsApp when the business replies."
     },
     "parts_aria": "Parts of this page",
     "customers": "For customers",
@@ -16062,12 +16059,16 @@
       "meta_title": "How to cancel a transaction",
       "meta_description": "Where to cancel a transaction made on Mehamakor, and what to do when the link is missing.",
       "intro": "Your transaction is with the business. You cancel it here on the site or with the business.",
-      "order_body": "With an account: in “<link>My orders</link>”, with the “{button}” button. Without an account: on the page that opened after you sent the order, or through the WhatsApp link that comes once the business confirms.",
+      "order_account_title": "An order with an account",
+      "order_account_where": "On the <link>My orders</link> page",
+      "order_guest_title": "An order without an account",
+      "order_guest_where": "On the order page or through the WhatsApp link",
+      "registration_where": "Through the link in the confirmation email",
+      "group_buy_where": "On the group's page",
+      "rescue_where": "On the bag's page or in the reservation email",
+      "press": "Press \"{button}\"",
       "after_receiving_title": "After you receive the order",
       "registration_title": "A workshop, event or experience",
-      "registration_body": "Through the link in the confirmation email, with the “{button}” button.",
-      "group_buy_body": "On the group's page, with the “{button}” button.",
-      "rescue_body": "On the bag's page or in the reservation email, with the “{button}” button.",
       "other_title": "Can't find the link, or the time to cancel on the site has passed?",
       "other_body": "Write to the business or <link>to us</link>, with the name and phone on the order, and we will pass the request on."
     },

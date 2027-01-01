@@ -43,6 +43,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FRONTEND, REPO, hasFeature, SAMPLE, slot, sourceFilesWith } from "./helpers";
 import { AI_CUSTOMER_CLAIMS } from "./ledger-ai-customers";
+import { CANCEL_CLAIMS } from "./ledger-cancel";
 import { COMPARE_CLAIMS } from "./ledger-compare";
 import { FEATURE_CLAIMS } from "./ledger-features";
 import { GUIDE_CLAIMS } from "./ledger-guides";
@@ -1057,7 +1058,7 @@ export const SITE_CLAIMS = {
   "process.closing.attrib": { sha: "2c122b204170", noClaim: "the founder's signature" },
   "process.closing.quote": { sha: "f5ddb2fc268e", noClaim: "the founder's own words about why she built it" },
   "process.hero.h1": {
-    sha: "446b73e5b01f",
+    sha: "9215826da99c",
     claims: [
       { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
@@ -1082,6 +1083,7 @@ export const SITE_CLAIMS = {
   "join.how.heading": { sha: "e75a4e10b9f3", noClaim: "a heading; the three steps under it carry the claims" },
   ...JOIN_TYPES_CLAIMS,
   ...JOIN_WORKSHOPS_CLAIMS,
+  ...CANCEL_CLAIMS,
   ...PROCESS_CLAIMS,
   ...GUIDE_CLAIMS,
   ...BUSINESS_WORD_CLAIMS,
@@ -1093,7 +1095,7 @@ export const SITE_CLAIMS = {
     noClaim: "a column heading",
   },
   "join.features.heading": {
-    sha: "ee804368001c",
+    sha: "da6d9bb5a28c",
     noClaim: "a heading; the groups under it carry the claims",
   },
   "join.how.step2_title": {

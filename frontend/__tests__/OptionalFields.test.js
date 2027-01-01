@@ -21,6 +21,8 @@ const EXEMPT = {
   'app/[locale]/recommend/RecommendClient.jsx t("field_instagram_label")': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx PhoneField': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx t("field_website_label")': "one of three is needed, and the group says so",
+  'app/[locale]/recommend/RecommendClient.jsx t("field_reason_label")': "stands under the heading «לא חובה»",
+  'app/[locale]/recommend/RecommendClient.jsx t("field_suggester_name_label")': "stands under the heading «לא חובה»",
   'app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx t("unit_label")': "no visible label",
   'app/[locale]/register/producer/steps/MarketStandsField.jsx t("market_stands.hours")': "the words say it; `t` comes in as a prop, so this check cannot read them",
   'components/ExperienceForm.jsx t("is_recurring")': "no visible label",

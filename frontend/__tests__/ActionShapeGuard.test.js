@@ -171,6 +171,7 @@ describe("MEH-3058 — actions are pills on every element", () => {
     // 10 on 25/12: the same move, on top of one more link that takes buttonLook().
     // Then the admin «שינויים» buttons became <Button>: 9.
     // 26/12: seven owner links and buttons moved to buttonLook() / <Button>: 6.
-    expect(seen.actions, "corpus control").toBeGreaterThan(5);
+    // 1/1/2027: the /about close moved its links to buttonLook(): 5.
+    expect(seen.actions, "corpus control").toBeGreaterThan(4);
   }, 60_000);
 });
