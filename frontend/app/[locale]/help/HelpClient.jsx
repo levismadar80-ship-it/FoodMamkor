@@ -20,6 +20,7 @@ import { buttonLook } from "@/components/ui/button-look";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
 import FaqRow from "@/components/FaqRow";
+import MyOrdersButton from "@/components/MyOrdersButton";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
@@ -90,7 +91,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
           <Card as="section" aria-labelledby="help-order-problem" className="mt-5">
             <Heading level={2} size={4} id="help-order-problem">{order[0].title}</Heading>
             <div className="mt-3 flex flex-wrap gap-2">
-              <RouterLink href="/my-orders" className={buttonLook("outlined", "md")}>{t("order_problem.orders_cta")}</RouterLink>
+              <MyOrdersButton />
               <RouterLink href="/contact" className={buttonLook("outlined", "md")}>{tNav("contact")}</RouterLink>
             </div>
             <p className="mt-3 text-sm text-fg-muted">{t("order_problem.guest_short")}</p>

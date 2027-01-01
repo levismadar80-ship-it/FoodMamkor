@@ -5923,8 +5923,7 @@
     "consumer": {
       "hero": {
         "heading": "You used to need to know who to ask. Not anymore",
-        "subheading": "Food from local businesses we've chosen, close to you, without searching for hours.",
-        "cta_map": "Discover businesses near you"
+        "subheading": "Food from local businesses we've chosen, close to you, without searching for hours."
       },
       "story": {
         "image_aria": "Photo of Sapir, founder of Mehamakor",
@@ -12322,8 +12321,7 @@
       "og_description": "How a business is accepted to Mehamakor, and what's checked in every category."
     },
     "tier": {
-      "verified": "Verified",
-      "declared": "Declared"
+      "verified": "Verified"
     },
     "crosslink_from_about": "How we approve every business",
     "hero": {
@@ -12361,7 +12359,6 @@
     "matrix": {
       "h2": "What's actually checked, by category",
       "intro": "We don't hide the criteria. Here, by category, is the document that earns the \"Verified\" badge.",
-      "path_or": "or",
       "groupA_title": "Categories where the law usually requires a license",
       "groupA_desc": "In these categories the law usually requires a production license from the Ministry of Health, or another approval of it. A business that showed us a valid license, which we checked, gets the \"verified\" badge. A business that hasn't shown one yet appears without the badge.",
       "groupA_doc": "A valid official license.",
@@ -12381,34 +12378,25 @@
       },
       "catB": {
         "vegetables": {
-          "label": "Vegetables",
-          "doc": "Verified: an exemption approval from the local authority.",
-          "declare": "Declared: a declaration that this is self-grown produce."
+          "label": "Vegetables"
         },
         "fruits": {
-          "label": "Fruits",
-          "doc": "Verified: an exemption approval from the local authority.",
-          "declare": "Declared: a declaration that this is self-grown produce."
+          "label": "Fruits"
         },
         "oils": {
-          "label": "Olive oil & oils",
-          "doc": "Verified: a production license, or an official exemption approval from the business-licensing department."
+          "label": "Olive oil & oils"
         },
         "spices": {
-          "label": "Spices & culinary herbs",
-          "doc": "Verified: a production license, or an official exemption approval."
+          "label": "Spices & culinary herbs"
         },
         "soaps": {
-          "label": "Natural soaps",
-          "doc": "Verified: registration in the cosmetics registry (Ministry of Health)."
+          "label": "Natural soaps"
         },
         "creams": {
-          "label": "Skin creams & oils",
-          "doc": "Verified: registration in the cosmetics registry."
+          "label": "Skin creams & oils"
         },
         "candles": {
-          "label": "Candles & aroma",
-          "note": "In this category there's no path to a badge. There's simply no document to verify, and that's perfectly fine."
+          "label": "Candles & aroma"
         }
       },
       "groupB_doc": "The document written under the category, once we have checked it.",
@@ -16030,7 +16018,6 @@
       "body": "Have an account? Go to “<link>My orders</link>”.",
       "guest": "Ordered without an account? The link comes on WhatsApp when the business answers. No link? <link>Write to us</link>.",
       "words": "cancel refund did not arrive late missing change track status",
-      "orders_cta": "My orders",
       "guest_short": "Ordered without an account? The order link comes on WhatsApp when the business replies."
     },
     "parts_aria": "Parts of this page",

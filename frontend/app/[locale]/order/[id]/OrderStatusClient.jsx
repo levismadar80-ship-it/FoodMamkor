@@ -32,6 +32,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
+import MyOrdersButton from "@/components/MyOrdersButton";
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Card from "@/components/ui/Card";
 import ImageWithFallback from "@/components/ImageWithFallback";
@@ -730,9 +731,10 @@ export default function OrderStatusClient({ orderId }) {
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="leading-relaxed text-text">
           {t.rich("link_inactive", {
-            orders: (chunks) => <Link href="/my-orders" className="text-primary text-link">{chunks}</Link>,
+            orders: (chunks) => chunks, // the button under the text is the way there
           })}
         </p>
+        <MyOrdersButton />
       </div>
     );
   return (

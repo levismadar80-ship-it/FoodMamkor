@@ -17,7 +17,6 @@
 
 import {
   SealCheck,
-  Note,
   HandHeart,
   Cursor,
 } from "@phosphor-icons/react";
@@ -99,12 +98,6 @@ export default function AboutProcessClient() {
     <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
-    </span>
-  );
-  const DeclaredTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-green-50 text-primary-dark border border-primary/20 whitespace-nowrap">
-      <Note size={14} aria-hidden />
-      <span className="ms-[0.14em]">{t("tier.declared")}</span>
     </span>
   );
 
