@@ -9,6 +9,7 @@ import pytest
 from app import pricing
 from app.models.billing import BusinessBilling
 from app.models.email_outbox import EmailOutbox
+from app.services import email_still_true
 from app.services import order_mark_reminder as reminder
 from app.services import owner_email_prefs as prefs
 from app.services.email_layout import text_to_html
@@ -145,3 +146,24 @@ def test_a_charged_business_gets_the_billing_reminder_instead(db, monkeypatch):
     assert _run(db) == 0
     monkeypatch.setattr(pricing, "UNMARKED_ORDERS_COUNT", False)
     assert _run(db) == 1
+
+
+@pytest.mark.parametrize(
+    ("status", "stopped", "goes"),
+    [
+        ("confirmed", False, True),
+        ("handed", False, False),
+        ("no_show", False, False),
+        ("confirmed", True, False),
+    ],
+)
+def test_an_email_that_waited_goes_only_while_it_is_true(db, status, stopped, goes):
+    shop = Shop(db)
+    order = _order(db, shop)
+    assert _run(db) == 1
+    (mail,) = _mails(db)
+    order.status = status
+    if stopped:
+        prefs.opt_out(shop.producer, prefs.ORDER_REMINDERS)
+    db.commit()
+    assert email_still_true.still_true(db, mail, NOW) is goes

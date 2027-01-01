@@ -37,6 +37,10 @@ from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.services import owner_email_prefs as prefs
 from app.services.billing_month import BILLED_STATES
+from app.services.booking_still_true import (
+    _cause,  # noqa: PLC2701 — one way to read what an email is about
+    cause_ref,
+)
 from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_actions import ACCEPTED_ORDER_STATUSES
@@ -81,6 +85,20 @@ def build_mark_reminder(order: Any) -> tuple[str, str]:
         # The sign-off puts the stop link in the small print, not on a button.
         f"{MARK_REMINDER_BODY.format(day=day, link=business_link())}"
         f"\n\nצוות מהמקור\n\n{stop}",
+    )
+
+
+def still_unmarked(db: Session, row: Any, now: datetime) -> bool:
+    """The email waited in the queue: nobody marked the order since, and the
+    business did not press the stop link (email_still_true.CHECKS)."""
+    if not row.about:
+        return True
+    order = _cause(db, row, "order", ProductOrder)
+    if order is None or order.status not in ACCEPTED_ORDER_STATUSES:
+        return False
+    producer = db.get(Producer, order.producer_id)
+    return producer is not None and not prefs.has_stopped(
+        producer, prefs.ORDER_REMINDERS
     )
 
 
@@ -143,6 +161,7 @@ def _remind(db: Session, producer: Any, now: datetime) -> bool:
         # Always False here: a test owner and a test business are refused above.
         test_cause=bool(owner.is_test or producer.is_test),
         row_id=row_id(order.id),
+        about=cause_ref("order", order.id),
     )
     return True
 
