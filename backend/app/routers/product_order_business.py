@@ -73,6 +73,7 @@ from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_punch import owner_cards
+from app.services.product_order_reach import buyers_not_reached
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_search import (
     SEARCH_MAX,
@@ -213,6 +214,7 @@ def _views(
     # MEH-3962: the page's payment logs in one query, not one per order.
     paid = payments_by_order(db, (o.id for o in orders))
     punch = owner_cards(db, access.producer_id, phones)
+    not_reached = buyers_not_reached(db, orders, utc_now())
     views = []
     for order in orders:
         if order.producer_id not in only:
@@ -226,6 +228,7 @@ def _views(
                 no_shows=no_shows,
                 payments=paid,
                 punch=punch,
+                not_reached=not_reached,
                 owner=access.is_owner,
             )
         )

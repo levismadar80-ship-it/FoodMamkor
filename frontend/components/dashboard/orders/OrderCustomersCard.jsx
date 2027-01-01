@@ -76,8 +76,8 @@ export default function OrderCustomersCard() {
   }
   if (customers === null) return null;
   /** MEH-4038: save one customer's note and keep the list in step. */
-  const saveNote = async (/** @type {string} */ phone, /** @type {string} */ text) => {
-    const saved = await saveCustomerNote(phone, text);
+  const saveNote = async (/** @type {string} */ phone, /** @type {string} */ text, /** @type {string | null} */ opened) => {
+    const saved = await saveCustomerNote(phone, text, opened);
     // guard-ok: the phone of the row itself
     setCustomers((rows) => (rows ?? []).map((c) => (c.phone === phone ? { ...c, note: saved.note } : c)));
     return saved.note;
@@ -144,7 +144,7 @@ export default function OrderCustomersCard() {
                     </span>
                   )}
                 </div>
-                <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text) => saveNote(c.phone, text)} />
+                <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text, opened) => saveNote(c.phone, text, opened)} />
               </li>
             ))}
           </ul>

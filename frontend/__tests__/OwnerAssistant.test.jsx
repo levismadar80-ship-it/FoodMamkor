@@ -207,7 +207,8 @@ describe("OwnerAssistant", () => {
     // Untick the phone, keep the description.
     fireEvent.click(screen.getByLabelText(he.page_fill.fields.phone));
     fireEvent.click(screen.getByTestId("page-fill-save"));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { description: "לחם מחמצת" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", expect.objectContaining({ description: "לחם מחמצת" })));
+    expect(api.put.mock.calls[0][1]).not.toHaveProperty("phone");
     expect((await screen.findByTestId("owner-assistant-saved")).textContent).toBe(A.done.fields);
     expect(updated).toHaveBeenCalledTimes(1);
     window.removeEventListener("mehamakor:owner-page-updated", updated);

@@ -49,7 +49,7 @@ export const same = (/** @type {string} */ key, /** @type {any} */ a, /** @type 
   key === "phone" ? phoneKey(a) === phoneKey(b) : a === b;
 
 /** @param {any} profile */
-function primaryLocation(profile) {
+export function primaryLocation(profile) {
   const locs = Array.isArray(profile?.locations) ? profile.locations : [];
   return locs.find((l) => l?.is_primary) ?? null;
 }

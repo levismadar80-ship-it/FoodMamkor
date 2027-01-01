@@ -13,8 +13,10 @@ Related:  services/product_order_paid.py (PAYABLE_STATUSES, the manual mark),
           services/product_order_outbox.py:413 (_to_pay, the same price),
           routers/product_order_payments.py
 History:  MEH-3962 (creation, 09/12/2026)
+          MEH-4467 (27/12/2026: the same form sent twice is one payment)
 """
 
+import uuid
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date
@@ -86,9 +88,19 @@ def add_payment(  # noqa: PLR0913 — one payment's fields
     method: str,
     paid_on: date | None,
     user_id: Any,
+    idempotency_key: uuid.UUID | None = None,
 ) -> ProductOrder:
-    """Log one payment. Paid in full (or more) marks the order paid."""
+    """Log one payment. Paid in full (or more) marks the order paid.
+
+    The same form sent again (its first answer got lost) has the same key, so it
+    gives the same row id: the order comes back as it is, with one payment. The
+    order row is locked first, so two sends at once are read one by one."""
     order = _locked_order(db, order_id)
+    row_id = uuid.uuid4()
+    if idempotency_key is not None:
+        row_id = uuid.uuid5(order.id, str(idempotency_key))  # type: ignore[arg-type]  # a loaded row: order.id is a UUID here
+        if db.get(ProductOrderPayment, row_id) is not None:
+            return order
     if order.status not in PAYABLE_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=NOT_PAYABLE_DETAIL
@@ -110,6 +122,7 @@ def add_payment(  # noqa: PLR0913 — one payment's fields
         )
     db.add(
         ProductOrderPayment(
+            id=row_id,
             order_id=order.id,
             amount_agorot=amount_agorot,
             method=method,

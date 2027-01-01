@@ -6207,6 +6207,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
+          },
           "buyer_says_came": {
             "default": false,
             "title": "Buyer Says Came",
@@ -7337,6 +7342,11 @@
           "time_coordinated": {
             "default": false,
             "title": "Time Coordinated",
+            "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
             "type": "boolean"
           }
         },
@@ -8704,6 +8714,18 @@
             "minLength": 1,
             "title": "Phone",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -19128,6 +19150,11 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
+            "type": "boolean"
           }
         },
         "required": [
@@ -20467,13 +20494,25 @@
       },
       "OrderPaymentIn": {
         "additionalProperties": false,
-        "description": "One payment. No day = today in Israel.",
+        "description": "One payment. No day = today in Israel. `idempotency_key`: the same form\nsent again carries the same key and is one payment; none = an older form.",
         "properties": {
           "amount_agorot": {
             "maximum": 10000000.0,
             "minimum": 1.0,
             "title": "Amount Agorot",
             "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
           },
           "method": {
             "enum": [
@@ -22387,6 +22426,18 @@
               }
             ],
             "title": "Note"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "OwnerNoteIn",
@@ -22696,6 +22747,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
           },
           "buyer_says_came": {
             "default": false,
@@ -42289,6 +42345,18 @@
             "maxLength": 1000,
             "title": "Reply",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [

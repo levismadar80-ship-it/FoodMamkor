@@ -21,6 +21,7 @@ Does NOT: send alerts (routers/alerts.py fire_alerts reads `can_get_whatsapp`).
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, cast
 from datetime import datetime, timedelta, timezone
@@ -90,15 +91,18 @@ TAP_BODY = "[button]"
 def is_opted_out(db: Session, canonical: str) -> bool:
     """True when the latest message from `canonical` is an opt-out word (MEH-3640:
     also read by the WhatsApp send layer before every template)."""
+    return bool(opted_out_phones(db, [canonical]))
+
+
+def opted_out_phones(db: Session, phones: Iterable[str]) -> set[str]:
+    """Which of these numbers opted out (is_opted_out), in one query."""
     latest = (
-        db.query(InboundMessage)
-        .filter(InboundMessage.from_phone == canonical, InboundMessage.body != TAP_BODY)
-        .order_by(InboundMessage.received_at.desc())
-        .first()
+        db.query(InboundMessage.from_phone, InboundMessage.body)
+        .filter(InboundMessage.from_phone.in_(set(phones)), InboundMessage.body != TAP_BODY)
+        .order_by(InboundMessage.from_phone, InboundMessage.received_at.desc())
+        .distinct(InboundMessage.from_phone)
     )
-    if latest is None:
-        return False
-    return is_optout_word(latest.body)
+    return {str(phone) for phone, body in latest if is_optout_word(body)}
 
 
 def prepare_send(
