@@ -22,9 +22,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Check } from "@phosphor-icons/react";
+import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
-import { MARK, MARK_OFF, MARK_ON, TILE_OFF, TILE_ON } from "@/components/ui/ToggleChips";
+import { CHOICE_ROW, CHOICE_ROW_OFF, CHOICE_ROW_ON } from "@/components/ui/RadioCard";
 import Heading from "@/components/ui/Heading";
 import PresenceResult from "@/components/join/PresenceResult";
 import { trackEvent } from "@/lib/analytics";
@@ -119,12 +119,11 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
           <li key={a.id}>
             <button
               type="button"
-              className={`flex min-h-14 w-full items-center gap-3 rounded-lg border px-4 py-3 text-start font-medium text-text transition focus-ring ${chosen === a.id ? TILE_ON : TILE_OFF}`}
+              className={`${CHOICE_ROW} w-full min-h-touch text-start font-medium text-text transition hover:border-primary focus-ring ${chosen === a.id ? CHOICE_ROW_ON : CHOICE_ROW_OFF}`}
               aria-pressed={chosen === a.id}
               onClick={() => onAnswer(q.id, a.id)}
               data-testid={`presence-answer-${a.id}`}
             >
-              <span aria-hidden="true" className={`${MARK} ${chosen === a.id ? MARK_ON : MARK_OFF}`}>{chosen === a.id && <Check size={14} weight="bold" />}</span>
               {t(`q.${q.id}.a.${a.id}`)}
             </button>
           </li>

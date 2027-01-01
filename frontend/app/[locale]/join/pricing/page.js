@@ -1,25 +1,19 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import {
-  Check,
-  Gift,
-  Prohibit,
-} from "@phosphor-icons/react/ssr";
+import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import FaqRow, { FaqList } from "@/components/FaqRow";
-import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
+import { PRICING_PATH, UNMARKED_ORDERS_COUNT, comparisonRows, pricingCopyKey } from "@/lib/pricing";
 import { comingPricesToday, launchEndToday, pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
-import MoreDetails from "@/components/join/MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
@@ -28,11 +22,10 @@ import { JOIN_CTA } from "@/components/join/join-cta";
  * Purpose:  The public price list for businesses (MEH-3166, ADR-042 §2:
  *           prices are published from day one). Order: what the page is →
  *           three steps: nothing now, the first paying months, then
- *           your choice (Sapir, 25/12/2026) → what is free
- *           → the two ways to pay once there are results, each with its price
- *           and percent in view and its detail in a closed row → joining
- *           during the launch → closed questions about being charged → what
- *           is never for sale → the join band.
+ *           your choice (Sapir, 25/12/2026) → what is free → one table,
+ *           without a subscription beside with one → closed questions:
+ *           joining during the launch, what the commission is on, being
+ *           charged, what is never for sale → the join band.
  * Touches:  nothing — a static server page, no fetch.
  * Does NOT: hold a single number. Every figure is an ICU value from
  *           lib/pricing.js; PricingCopyGuard.test.js fails on a number
@@ -40,7 +33,9 @@ import { JOIN_CTA } from "@/components/join/join-cta";
  *           state — the «תוכנית וחיוב» dashboard screen is MEH-3165.
  * Related:  lib/pricing.js (numbers) · docs/PRICING.md (the same list for
  *           people) · app/[locale]/join/page.js (the FAQ that links here).
- * History:  MEH-3166 (creation, 2026-11-14).
+ * History:  MEH-3166 (creation, 2026-11-14) · MEH-4821 1/1/2027 (Sapir:
+ *           less text; the two option cards became one table, and the link
+ *           back to /join left).
  *
  * DO NOT link this page from the header or the home page — readers do not
  * need it (placement, MEH-3166). Entry points: the cost question on /join,
@@ -67,7 +62,7 @@ const BAG_ONLY_ITEMS = ["fee_item_bag"];
 // The questions a business asks about being charged, each a closed row
 // (Sapir 23/12: keep the detail one tap away). What a business must know
 // before choosing (price, percent, the month's threshold) is never in a row.
-// Same order as NOTES in lib/pricing-md.js, which opens with "early".
+// Same order as NOTES in lib/pricing-md.js, which has the same rows around it.
 const NOTES = ["counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /** @param {{ items: string[] }} props */
@@ -84,17 +79,6 @@ function CheckList({ items }) {
   );
 }
 
-/** @param {{ label: string, price: string, children: import("react").ReactNode, testId: string }} props */
-function OptionCard({ label, price, children, testId }) {
-  return (
-    <div className={`${CARD} flex flex-col gap-3`} data-testid={testId}>
-      <p className="text-sm font-medium text-fg-muted">{label}</p>
-      <p className="font-headline-lg text-3xl font-bold leading-tight text-text">{price}</p>
-      {children}
-    </div>
-  );
-}
-
 export default async function PricingPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -106,13 +90,6 @@ export default async function PricingPage({ params }) {
   const coming = await comingPricesToday(bags);
   const launchEnds = await launchEndToday();
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
-
-  const rows = [
-    [t("table_monthly"), t("table_none"), t("table_sub_price", v)],
-    [t("table_fee"), `${v.percent}%`, `${v.subPercent}%`, true],
-    ...(bags ? [[t("table_bag"), `${v.bagFee} ₪`, `${v.subBagFee} ₪`]] : []),
-    [t("table_fit"), t("table_fit_plain"), t("table_fit_sub", v)],
-  ];
 
   return (
     <div className="min-h-svh bg-background text-text" data-testid="pricing-page">
@@ -146,6 +123,9 @@ export default async function PricingPage({ params }) {
             <li className="rounded-lg bg-primary p-5 text-background" data-testid="pricing-launch">
               <Heading level={3} size={3} className="text-background">{t("launch_title", v)}</Heading>
               <p className="mt-1 leading-relaxed text-background">{t("launch_body", v)}</p>
+              {launchEnds && (
+                <p className="mt-1 leading-relaxed text-background" data-testid="pricing-launch-end">{t("early_ends", { until: launchEnds })}</p>
+              )}
               <p className="mt-3">
                 <Link
                   href={JOIN_TOOLS_PATH}
@@ -165,6 +145,12 @@ export default async function PricingPage({ params }) {
           </ul>
         </section>
 
+        {/* What every business gets, in view: it is the offer, not a detail (Sapir 1/1/2027). */}
+        <section className="mb-10 sm:mb-14" data-testid="pricing-free">
+          <SectionHeading className="mb-4">{t("free_title")}</SectionHeading>
+          <CheckList items={FREE_ITEMS.map((key) => t(key))} />
+        </section>
+
         {/* ── Once there are results: two ways ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-results">
           {/* The no-break space keeps the last two words together, so no browser leaves the last one alone on a line. */}
@@ -179,16 +165,16 @@ export default async function PricingPage({ params }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(([label, plain, sub, strong]) => (
+              {comparisonRows(bags).map(({ label, plain, sub, big }) => (
                 <tr key={label}>
-                  <th scope="row" className="border-t border-border px-3 py-3 text-start align-top text-sm font-medium text-fg-muted">{label}</th>
-                  <td className={`border-t border-border px-3 py-3 align-top ${strong ? "text-2xl font-bold" : "leading-snug"}`}>{plain}</td>
-                  <td className={`border-t border-border px-3 py-3 align-top ${strong ? "text-2xl font-bold" : "leading-snug"}`}>{sub}</td>
+                  <th scope="row" className="border-t border-border px-3 py-3 text-start align-top text-sm font-medium text-fg-muted">{t(label)}</th>
+                  <td className={`border-t border-border px-3 py-3 align-top ${big ? "text-2xl font-bold" : "leading-snug"}`}>{t(plain, v)}</td>
+                  <td className={`border-t border-border px-3 py-3 align-top ${big ? "text-2xl font-bold" : "leading-snug"}`}>{t(sub, v)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-sub-note">{t("table_note")}</p>
+          <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-sub-note">{t("fee_note", v)} {t("table_note")}</p>
           <p className="mt-2 leading-relaxed text-text/85" data-testid="pricing-fee-off">{t("fee_off")}</p>
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
@@ -208,7 +194,6 @@ export default async function PricingPage({ params }) {
         <section className="mb-12 sm:mb-16" data-testid="pricing-notes">
           <SectionHeading className="mb-5">{t("notes_title")}</SectionHeading>
           <FaqList>
-            <FaqRow question={t("free_title")} asHeading testId="pricing-note"><CheckList items={FREE_ITEMS.map((key) => t(key))} /></FaqRow>
             <FaqRow question={t("early_title")} asHeading testId="pricing-note">{t(pricingCopyKey("early_body", bags), v)}</FaqRow>
             <FaqRow question={t("fee_more")} asHeading testId="pricing-note"><CheckList items={feeItems.map((key) => t(key, v))} /></FaqRow>
             <FaqRow question={t("sub_more")} asHeading testId="pricing-note">{t("sub_example", v)}</FaqRow>
@@ -222,7 +207,7 @@ export default async function PricingPage({ params }) {
           </FaqList>
         </section>
 
-        <p className="mb-6 text-center text-sm text-fg-muted" data-testid="pricing-as-of">
+        <p className="pb-14 text-center text-sm text-fg-muted sm:pb-20" data-testid="pricing-as-of">
           {t("as_of", v)}
           <span className="block" data-testid="pricing-vat">
             {t("vat")}
@@ -237,9 +222,6 @@ export default async function PricingPage({ params }) {
           </Link>
         </p>
 
-        <p className="pb-14 text-center sm:pb-20">
-          <BackLink href="/join" label={t("back_link")} data-testid="pricing-back" />
-        </p>
       </div>
 
       <ClosingCtaBand

@@ -11,7 +11,6 @@ import ComparisonTable from "@/components/ui/ComparisonTable";
 import Card from "@/components/ui/Card";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import HowSteps from "@/components/offer-detail/HowSteps";
-import BackLink from "@/components/ui/BackLink";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -216,7 +215,6 @@ export default async function JoinComparePage({ params }) {
   const t = await getTranslations({ locale, namespace: "join" });
   const tPage = (/** @type {string} */ key) => t(`compare_page.${key}`);
   const tAbout = await getTranslations({ locale, namespace: "about_business" });
-  const tPricing = await getTranslations({ locale, namespace: "pricing" });
   // What will be charged, so the last price list and not the one in force today:
   // nobody pays during the launch (list 2 has another percent).
   const pricingValues = pricingCopyValues(latestPriceList());
@@ -224,7 +222,6 @@ export default async function JoinComparePage({ params }) {
   return (
     <div className="min-h-svh bg-background text-text">
       <div className={`${WRAP} pt-4 sm:pt-6`}>
-        <BackLink href="/join" label={tPricing("page.back_link")} data-testid="join-compare-page-back" />
         <div className="pb-4 pt-3 sm:pt-6 lg:pt-10">
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-5 sm:gap-y-8 lg:grid-cols-[1.15fr_1fr]">
             <header>

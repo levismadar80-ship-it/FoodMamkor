@@ -25,7 +25,6 @@ import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { JOIN_CTA } from "@/components/join/join-cta";
 import SampleScreen from "@/components/join/SampleScreen";
 import RememberGuide from "@/components/RememberGuide";
-import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StepNumber from "@/components/ui/StepNumber";
@@ -283,7 +282,6 @@ function GuideFooter({ ctx, tOrders }) {
     <div className="flex flex-col items-start gap-x-8 gap-y-4 md:flex-row md:items-center">
       <Link href={ctaHref} className={JOIN_CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
       <p className="text-text/85">{tOrders.rich("contact_line", { link: linkTo("/contact", `${testId}-contact`) })}</p>
-      <p className="md:ms-auto"><BackLink href="/join" label={tOrders("back_link")} data-testid={`${testId}-back`} /></p>
     </div>
   );
 }

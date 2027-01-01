@@ -274,7 +274,7 @@ export const PRICING_PATH = "/join/pricing";
  * without them, used while the rescue-bag pilot is off. PricingCopyGuard
  * fails when a `pricing.page` sentence mentions bags and is not listed here.
  */
-export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "counted_unmarked", "early_body", "unpaid_body"]);
+export const RESCUE_COPY_KEYS = Object.freeze(["counted_body", "counted_unmarked", "early_body", "unpaid_body"]);
 
 /** Is «an order you did not mark is counted» on the price page and its .md (MEH-3180)? */
 export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;
@@ -286,3 +286,16 @@ export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;
 export function pricingCopyKey(key, bagsOn) {
   return !bagsOn && RESCUE_COPY_KEYS.includes(key) ? `${key}_no_rescue` : key;
 }
+
+/**
+ * The comparison table «without a subscription / with one», as message keys:
+ * one list for /join/pricing and for /pricing.md, so a row cannot be in only one.
+ * @param {boolean} bagsOn `rescueBagsEnabled()`
+ * @returns {{ label: string, plain: string, sub: string, big?: boolean }[]}
+ */
+export const comparisonRows = (bagsOn) => [
+  { label: "table_monthly", plain: "table_none", sub: "table_sub_price" },
+  { label: "table_fee", plain: "table_fee_plain", sub: "table_fee_sub", big: true },
+  ...(bagsOn ? [{ label: "table_bag", plain: "table_bag_plain", sub: "table_bag_sub" }] : []),
+  { label: "table_fit", plain: "table_fit_plain", sub: "table_fit_sub" },
+];

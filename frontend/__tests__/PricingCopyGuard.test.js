@@ -183,7 +183,13 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["pricing.page.launch_body", ["noticeDays"]],
     ["pricing.page.step2_title", ["earlyMonths", "subPercent"]],
     ["pricing.page.step2_body", ["monthAbove", "monthAboveSubFee", "threshold"]],
-    ["pricing.page.step3_body", ["monthly", "percent", "subPercent", "threshold"]],
+    ["pricing.page.results_lead", ["threshold"]],
+    ["pricing.page.table_sub_price", ["monthly", "yearly"]],
+    ["pricing.page.table_fee_plain", ["percent"]],
+    ["pricing.page.table_fee_sub", ["subPercent"]],
+    ["pricing.page.table_bag_plain", ["bagFee"]],
+    ["pricing.page.table_bag_sub", ["subBagFee"]],
+    ["pricing.page.table_fit_sub", ["breakEven"]],
     ["pricing.page.early_body", ["earlyMonths", "minCharge", "noticeDays", "subBagFee", "subPercent"]],
     ["pricing.page.early_body_no_rescue", ["earlyMonths", "minCharge", "noticeDays", "subPercent"]],
     ["pricing.page.dispute_body", ["disputeDays"]],
@@ -194,7 +200,6 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["terms_business.sections.pricing.several_pages", ["threshold"]],
     ["terms_business.sections.pricing.small", ["minCharge", "minCharge", "minCharge"]],
     ["terms_business.sections.pricing.refunded", ["disputeDays"]],
-    ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "threshold"]],
     ["pricing.page.notice_body", ["noticeDays"]],
   ])("%s carries its own number", (key, expected) => {
     expect(placeholders(MESSAGES.he[key]).sort()).toEqual(expected);

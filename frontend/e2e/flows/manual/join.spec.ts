@@ -160,7 +160,7 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(cta).toHaveCount(1);
     await expect(hero.getByTestId("join-cta")).toHaveText(COPY.cta);
     await expect(cta).toHaveAttribute("href", /\/register\/producer(?:[/?#]|$)/);
-    await expect(hero).toContainText(COPY.trust_hint);
+    await expect(hero).toContainText(COPY.import_link);
     // MEH-3166 (ADR-042): the hint under the button is «חינם להצטרף» and no
     // longer names fees, so the whole hero is checked — nothing is taken out
     // first. The price answer lives in the FAQ and on /join/pricing.
