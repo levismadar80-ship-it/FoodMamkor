@@ -387,11 +387,16 @@ def approve(
     (customer, app) — a new approval replaces the old one. Returns the
     redirect URL with the code. customer_details: the owner ticked «customer
     details» on the consent page; nothing for the other audiences."""
-    # Imported here: app.auth reaches this module (see require_admin below).
-    from app.auth import account_under_lock
+    # Imported here: like admin_passkey below, app.auth is not
+    # pulled in at import time.
+    from app.auth import account_gone
 
-    # Serialize approvals of one user, so two tabs cannot leave two rows.
-    user = account_under_lock(db, user)
+    # Serialize approvals of one user, so two tabs cannot leave two rows. Only
+    # the lock: reading the account again here would stamp the connection with
+    # a token_version this session never had, and a session revoked while it
+    # waited for the lock would leave a connection that outlives it.
+    if not db.query(User.id).filter(User.id == user.id).with_for_update().first():
+        raise account_gone()
     if req.audience == CUSTOMER:
         return _approve_customer(db, user, req)
     if req.audience == ADMIN:

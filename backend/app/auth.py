@@ -57,7 +57,7 @@ def _invalid_token() -> HTTPException:
     )
 
 
-def _account_gone() -> HTTPException:
+def account_gone() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="משתמש לא נמצא",
@@ -504,7 +504,7 @@ def get_current_user(
 
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
-        raise _account_gone()
+        raise account_gone()
     if user.is_blocked:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="חשבון חסום")
 
@@ -685,8 +685,8 @@ def account_under_lock(db: Session, user: User) -> User:
 
     `user` was loaded before any lock, so a second request of the same account
     would decide on what it was. populate_existing() is what re-reads it:
-    without it SQLAlchemy hands back the same stale attributes. Lock order is
-    always account, then business."""
+    without it SQLAlchemy hands back the same stale attributes. A caller that
+    stores token_version must compare it with the one from before the lock."""
     locked = (
         db.query(User)
         .filter(User.id == user.id)
@@ -695,7 +695,7 @@ def account_under_lock(db: Session, user: User) -> User:
         .first()
     )
     if locked is None:  # deleted between sign-in and the lock
-        raise _account_gone()
+        raise account_gone()
     return locked
 
 

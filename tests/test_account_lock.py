@@ -47,6 +47,26 @@ def test_approving_an_app_from_a_deleted_account_is_signed_out(db):
     assert refused.value.status_code == 401
 
 
+def test_a_session_revoked_during_an_approval_leaves_no_live_connection(
+    db, monkeypatch
+):
+    """The approval waited for the lock while the owner signed out everywhere:
+    the connection keeps the version the session had, so it is refused."""
+    user = make_user(db)
+    had = user.token_version or 0
+    db.query(User).filter(User.id == user.id).update(
+        {"token_version": had + 1}, synchronize_session=False
+    )
+    stamped = []
+    monkeypatch.setattr(
+        oauth_server,
+        "_approve_customer",
+        lambda _db, account, _req: stamped.append(account.token_version or 0),
+    )
+    oauth_server.approve(db, user, SimpleNamespace(audience="customer"))
+    assert stamped == [had]
+
+
 def test_nothing_else_locks_an_account_by_itself():
     copies = {
         str(path.relative_to(APP)): n
