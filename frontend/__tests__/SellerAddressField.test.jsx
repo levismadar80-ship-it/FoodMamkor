@@ -12,6 +12,7 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/i18n/navigation", () => ({ Link: (/** @type {any} */ { href, children }) => <span data-href={href}>{children}</span> }));
 
 import OrderSettingsCard, { toBody } from "@/components/dashboard/orders/OrderSettingsCard";
+import { shownText } from "./helpers/shown-text";
 
 const S = he.dashboard.producer.orders.settings;
 const SETTINGS = {
@@ -47,7 +48,7 @@ describe("SellerAddressField", () => {
     show(SETTINGS);
     expect(field().value).toBe("");
     expect(field().placeholder).toBe("");
-    expect(screen.getByText(S.seller_address_help)).toBeVisible();
+    expect(screen.getByText(shownText(S.seller_address_help))).toBeVisible();
     const number = screen.getByTestId("orders-business-id");
     expect(number.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

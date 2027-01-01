@@ -340,7 +340,7 @@ def test_a_deleted_update_is_quoted_and_an_expired_one_is_silent(
         assert client.delete(url, headers=admin).status_code == 200
         assert client.delete(url, headers=admin).status_code == 404
     assert len(mails) == 1
-    assert "\"חלות לשבת" in mails[0]["body"] and "…»" in mails[0]["body"]
+    assert "\"חלות לשבת" in mails[0]["body"] and "…\"" in mails[0]["body"]
     assert f"{israel_today():%d.%m.%Y}" in mails[0]["body"]
 
 

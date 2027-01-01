@@ -46,9 +46,9 @@ example = count()  # one number per played sequence, so addresses never repeat
 reached: Counter = Counter()  # what the played sequences got to, per test
 
 
-def play_part(machine, part):
-    """One part's share of the sequences."""
-    share = settings(RUNS, max_examples=RUNS.max_examples // len(PARTS))
+def play_sequences(machine, number=1, **how):
+    """The same sequences on every run, whatever else the run loaded and however
+    a message in the test file is worded. `number` picks another set of them."""
     with pytest.MonkeyPatch.context() as patch:
         # Hypothesis also draws numbers it finds in the source of every loaded
         # module of the project, so a seed played other sequences after other
@@ -56,7 +56,14 @@ def play_part(machine, part):
         # it must reach (30/12). It has no public switch for this. If an upgrade
         # renames the method, setattr fails here and says so.
         patch.setattr(HypothesisProvider, "_maybe_draw_constant", lambda *_, **__: None)
-        run_state_machine_as_test(seed(part)(machine), settings=share)
+        # Without a seed of its own it takes one from the test's source, and a
+        # change of quotation marks there played other sequences (1/1, MEH-4467).
+        run_state_machine_as_test(seed(number)(machine), settings=settings(RUNS, **how))
+
+
+def play_part(machine, part):
+    """One part's share of the sequences."""
+    play_sequences(machine, part, max_examples=RUNS.max_examples // len(PARTS))
 
 
 class Mails(list):

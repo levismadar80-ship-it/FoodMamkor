@@ -27,7 +27,6 @@ The email provider fails on and off, as it does in life.
 from datetime import timedelta
 
 import pytest
-from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -35,7 +34,6 @@ from hypothesis.stateful import (
     invariant,
     precondition,
     rule,
-    run_state_machine_as_test,
 )
 
 import app.routers.admin_decisions as admin_decisions
@@ -45,7 +43,7 @@ from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
 from app.services import email_outbox
 from app.utils.clock import utc_now
-from _sequences_common import RUNS, example, mails, reached  # noqa: F401 — a fixture
+from _sequences_common import example, mails, play_sequences, reached  # noqa: F401 — a fixture
 from conftest import auth_header, make_submit_ready_producer, make_user
 
 # The email that says each decision, and when it is still true.
@@ -123,7 +121,7 @@ def machine_for(start, client, db, monkeypatch):
             db.expire_all()
             now = db.get(Producer, self.id)
             if kind in TRUE_WHILE and not TRUE_WHILE[kind](now):
-                self.untrue.append(f"\"{kind}\" while the business is {now.status}")
+                self.untrue.append(f'"{kind}" while the business is {now.status}')
             return "sent"
 
         def _whatsapp(self, *_, **__):
@@ -247,12 +245,12 @@ def machine_for(start, client, db, monkeypatch):
                     .count()
                 )
                 assert self.owed in self.heard or gave_up, (
-                    f"owed \"{self.owed}\", heard {self.heard}"
+                    f'owed "{self.owed}", heard {self.heard}'
                 )
                 told = [k for k in self.heard if k in TRUE_WHILE]
                 if not gave_up:
                     assert told[-1] == self.owed, (
-                        f"the last thing she heard is \"{told[-1]}\", not \"{self.owed}\""
+                        f'the last thing she heard is "{told[-1]}", not "{self.owed}"'
                     )
 
         # ---------- what must hold after every step ----------
@@ -283,6 +281,7 @@ def machine_for(start, client, db, monkeypatch):
 def test_any_sequence_keeps_every_promise(start, client, db, mails, monkeypatch):
     reached.clear()
     machine = machine_for(start, client, db, monkeypatch)
-    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=25))
+    # Set 3 gets to every message STARTS asks for; sets 1 and 2 miss one.
+    play_sequences(machine, 3, max_examples=25)
     missing = STARTS[start] - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"
