@@ -318,6 +318,43 @@ def test_an_order_under_the_minimum_is_refused_in_every_place(everywhere, case):
     assert at.db.query(ProductOrder).count() == 0
 
 
+@pytest.mark.parametrize(
+    ("where", "first", "then", "fee"),
+    [
+        ({"free_from": 100}, 3, 4, 0),  # 84 -> 112
+        ({"free_from": 200}, 3, 4, 3000),
+        ({"free_from": 200, "city_free_from": 100}, 3, 4, 0),
+        ({"offer_from": 100}, 3, 4, 0),
+        ({"free_from": 100}, 4, 3, 0),  # it shrank: the free delivery stays free
+        ({"free_from": 50}, 1, 1, 3000),  # nothing grew
+    ],
+)
+def test_an_order_that_grows_to_free_delivery_stops_paying_for_it(
+    everywhere, where, first, then, fee
+):
+    at = everywhere({"qty": first, "delivery": 30, **where})
+    order_id = at.order().json()["id"]
+    at.owner_does(order_id, "confirm")
+    url = f"{ORDERS}/{order_id}"
+    who = at.shop.headers
+    shown = at.client.get(f"{url}/free-delivery", headers=who).json()
+    line = at.views(order_id)["the business's list"]["items"][0]
+    seen = [{"line_id": line["id"], "qty": first}]
+    keep = [{"line_id": line["id"], "qty": then}]
+    edited = at.client.put(
+        f"{url}/lines", json={"seen": seen, "keep": keep}, headers=who
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["delivery_fee_agorot"] == fee
+    price = line["unit_price_agorot"]
+    totals = at.totals(order_id)
+    assert totals == _all(totals, price * then + fee)
+    # The form works its total out from this sum, before it is saved.
+    free_from = shown["free_above_agorot"]
+    if then > first:
+        assert (free_from is not None and price * then >= free_from) is (fee == 0)
+
+
 def test_a_new_price_the_business_offers_is_said_with_the_delivery(everywhere):
     at = everywhere({"qty": 3, "delivery": 30})
     order_id = at.order().json()["id"]

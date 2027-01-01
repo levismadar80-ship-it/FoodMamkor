@@ -19559,6 +19559,27 @@
         "title": "OrderFeedStateOut",
         "type": "object"
       },
+      "OrderFreeDeliveryOut": {
+        "description": "The products' sum from which this order's delivery becomes free; None\nwhen it pays no fee, or nothing makes it free.",
+        "properties": {
+          "free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Above Agorot"
+          }
+        },
+        "required": [
+          "free_above_agorot"
+        ],
+        "title": "OrderFreeDeliveryOut",
+        "type": "object"
+      },
       "OrderHistoryEventOut": {
         "description": "«היסטוריית ההזמנה»: one status change of one order.",
         "properties": {
@@ -66267,6 +66288,55 @@
           }
         ],
         "summary": "Decline Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/free-delivery": {
+      "get": {
+        "description": "The sum the edit form needs to show what the order will come to.",
+        "operationId": "order_free_delivery_producers_me_product_orders__order_id__free_delivery_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFreeDeliveryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Order Free Delivery",
         "tags": [
           "product-orders"
         ]
