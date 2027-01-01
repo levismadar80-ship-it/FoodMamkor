@@ -25,6 +25,8 @@ Three steps, each safe to run twice:
       After she merged the release PR: tags the merge commit, publishes the
       GitHub Release with the same notes and the rollback target, and opens the
       main -> staging back-merge PR. Done parts print «already done».
+      Nobody has to remember it: release-check.yml does the same every hour
+      for a release that was merged and not published (register_release.py).
 
 No new rollback here: post-deploy-checks.yml already rolls Vercel back when
 the render check fails (vercel_rollback.mjs), and docs/release/ROLLBACK.md is
@@ -93,8 +95,8 @@ def newest_tag() -> str:
 def last_release() -> tuple[str, str]:
     """Version and time of the newest merged release PR.
 
-    Not the newest tag: `finish` is run by hand, and v1.5.53 to v1.5.55 went
-    out without one, so `ready` accepted a phone round from three releases
+    Not the newest tag: `finish` was only run by hand, and v1.5.53 to v1.5.55
+    went out without one, so `ready` accepted a phone round from three releases
     earlier and `prepare` offered a number already used (MEH-4821).
     """
     prs = gh(f"repos/{REPO}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50") or []
@@ -108,7 +110,8 @@ def last_release() -> tuple[str, str]:
 
 def untagged(version: str) -> str | None:
     """A release that `finish` was never run for."""
-    return None if newest_tag() == version else f"{version} has no tag or GitHub Release: release.py finish <its PR number>"
+    return None if newest_tag() == version else (
+        f"{version} has no tag or GitHub Release: release-check.yml publishes it within an hour of the merge, see its last run")
 
 
 def group_notes(subjects: list[str]) -> str:
@@ -296,7 +299,7 @@ def prepare(minor: bool, dry: bool) -> None:
 
 Promotes staging (`{staging}`) to main. Previous release: {last}.
 Before «go merge»: `python scripts/release/release.py ready` says READY.
-Merging this PR is Sapir's step («go merge»); after it, run `python scripts/release/release.py finish <PR number>`.
+Merging this PR is Sapir's step («go merge»); within an hour after it `release-check.yml` publishes the tag and the Release and opens the back-merge PR.
 
 «מה חדש» entry for {version[1:]}: {wn}
 
@@ -325,6 +328,42 @@ docs/RELEASE_CHECKLIST.md, sections א׳–ו׳, each line with its evidence.
     print(f"opened #{pr['number']} {pr['html_url']}")
 
 
+def publish(rel: dict, version: str, sha: str, notes: str, *, newest: bool = True) -> None:
+    """Tag the release's merge commit and publish its GitHub Release, once."""
+    if sh("git", "tag", "--list", version):
+        if sh("git", "rev-parse", f"refs/tags/{version}^{{commit}}") != sha:
+            sys.exit(f"error: the release tag {version} already points to a different commit")
+        # A tag can exist without release notes. A failed lookup must not create a release.
+        # The list, not releases/tags/<tag>: that one hides a draft. Not GraphQL: a
+        # cloud thread is refused it, so `finish` could not run there (MEH-4821).
+        existing = [x for x in gh(f"repos/{REPO}/releases?per_page=100") if x["tag_name"] == version]
+        if existing:
+            if existing[0]["draft"]:
+                sys.exit(f"error: release {version} exists as a draft; review it before continuing")
+            print(f"already done: release {version}")
+            return
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "notes.md"
+        path.write_text(notes + f"\n\nRelease PR: #{rel['number']}\n", encoding="utf-8")
+        r = gh(f"repos/{REPO}/releases", "-f", f"tag_name={version}", "-f", f"target_commitish={sha}",
+               "-f", f"name={version}", "-f", f"make_latest={'true' if newest else 'false'}", "-F", f"body=@{path}")
+    print(f"published {r['html_url']}")
+
+
+def back_merge(version: str) -> None:
+    back = gh(f"repos/{REPO}/pulls?state=open&base=staging&head=levismadar80-ship-it:main") or []
+    ahead = sh("git", "rev-list", "--count", "origin/staging..origin/main")
+    if back:
+        print(f"already open: back-merge #{back[0]['number']}")
+    elif ahead == "0":
+        print("already done: staging has everything main has")
+    else:
+        pr = gh(f"repos/{REPO}/pulls", "-f", "base=staging", "-f", "head=main",
+                "-f", f"title=chore: back-merge main after {version}",
+                "-f", f"body=Brings the {version} merge commit back to staging (release.py finish).")
+        print(f"opened back-merge #{pr['number']} {pr['html_url']}")
+
+
 def finish(pr_number: int) -> None:
     if pr_number < 1:
         sys.exit("error: pass the approved release PR number")
@@ -350,38 +389,8 @@ def finish(pr_number: int) -> None:
     if not re.fullmatch(r"[a-f0-9]{40}", sha) or sha != sh("git", "rev-parse", "origin/main"):
         sys.exit("error: the selected release is not the current commit on main")
     check_notes(rel, head.get("sha") or "")
-    published = False
-    if sh("git", "tag", "--list", version):
-        if sh("git", "rev-parse", f"refs/tags/{version}^{{commit}}") != sha:
-            sys.exit("error: the release tag already points to a different commit")
-        # A tag can exist without release notes. A failed lookup must not create a release.
-        result = gh("graphql", "-f", 'query=query($tag:String!){repository(owner:"levismadar80-ship-it",'
-                    'name:"FoodMamkor"){release(tagName:$tag){isDraft}}}', "-f", f"tag={version}")
-        existing = result["data"]["repository"]["release"]
-        if existing is not None:
-            if existing["isDraft"]:
-                sys.exit("error: release exists as a draft; review it before continuing")
-            published = True
-            print(f"already done: release {version}")
-    if not published:
-        notes = release_body(rel).replace(MARK, "").strip()
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "notes.md"
-            path.write_text(notes + f"\n\nRelease PR: #{rel['number']}\n", encoding="utf-8")
-            r = gh(f"repos/{REPO}/releases", "-f", f"tag_name={version}", "-f", f"target_commitish={sha}",
-                   "-f", f"name={version}", "-F", f"body=@{path}")
-        print(f"published {r['html_url']}")
-    back = gh(f"repos/{REPO}/pulls?state=open&base=staging&head=levismadar80-ship-it:main") or []
-    ahead = sh("git", "rev-list", "--count", "origin/staging..origin/main")
-    if back:
-        print(f"already open: back-merge #{back[0]['number']}")
-    elif ahead == "0":
-        print("already done: staging has everything main has")
-    else:
-        pr = gh(f"repos/{REPO}/pulls", "-f", "base=staging", "-f", "head=main",
-                "-f", f"title=chore: back-merge main after {version}",
-                "-f", f"body=Brings the {version} merge commit back to staging (release.py finish).")
-        print(f"opened back-merge #{pr['number']} {pr['html_url']}")
+    publish(rel, version, sha, release_body(rel).replace(MARK, "").strip())
+    back_merge(version)
     old = sh("git", "rev-parse", f"{sha}^1")
     print("next, 30 to 60 minutes after the deploy (docs/SLO.md): release-check.yml, or by hand "
           f"python scripts/release/reliability.py queries --new {sha} --old {old}")

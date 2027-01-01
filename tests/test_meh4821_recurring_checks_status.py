@@ -2,6 +2,7 @@
 
 import datetime as dt
 import importlib.util
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -97,3 +98,40 @@ def test_reader_goes_past_the_first_page_and_asks_once():
     for _ in range(2):
         assert len(read("a/runs?per_page=30")["workflow_runs"]) == 130
     assert len(asked) == 2
+
+
+NOW = dt.datetime(2027, 1, 10, 12, 0, tzinfo=dt.timezone.utc)
+
+
+def status_page(last_run):
+    """The page as the Worker itself writes it, so a change there is seen here."""
+    worker = (ROOT / "infra/cloudflare/uptime-probe/worker.js").as_uri()
+    history = '[{"name": "home", "start": "2027-01-10T11:50:00Z", "end": "2027-01-10T11:58:00Z"}]'
+    status = f'{{"at": "{last_run}", "first": "2026-12-01T00:00:00Z", "parts": {{}}, "history": {history}}}' if last_run else "null"
+    code = f'import {{ statusHtml }} from "{worker}"; console.log(statusHtml({status}, "he", new Date("2027-01-10T12:00:00Z")))'
+    done = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True)
+    return done.stdout
+
+
+@pytest.mark.parametrize(
+    ("last_run", "kind"),
+    # The second has a newer hour further down, in the history: it is not the last run.
+    [("2027-01-10T11:45:00Z", "ok"), ("2027-01-10T10:00:00Z", "late"), (None, "unread")],
+)
+def test_the_cloudflare_check_is_read_from_its_public_page(last_run, kind):
+    html = status_page(last_run)
+    assert mod.page_state(NOW, lambda: html)[0] == kind
+
+
+def test_a_page_that_does_not_answer_is_not_ok():
+    def broken():
+        raise OSError("timed out")
+
+    assert mod.page_state(NOW, broken)[0] == "unread"
+
+
+def test_only_the_check_with_a_page_may_say_so():
+    head = "| a | b | c | d | מצב | e |\n|---|---|---|---|---|---|\n"
+    row = "| {} | b | {} | x | לפי עמוד המצב | e |\n"
+    text = head + row.format("probe", "`infra/cloudflare/uptime-probe/` (Worker)") + row.format("other", "Sentry")
+    assert [t.split(",")[1].split(":")[0].strip() for t in mod.typed_states(text, ROOT / ".github/workflows")] == ["other"]

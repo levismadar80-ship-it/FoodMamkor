@@ -71,10 +71,9 @@ def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, erro
     reads = []
 
     def api(path, *extra):
-        if path == "graphql" and case in {"same_tag", "tag_only", "draft"}:
-            assert "tag=v1.5.49" in extra
-            entry = None if case == "tag_only" else {"isDraft": case == "draft"}
-            return {"data": {"repository": {"release": entry}}}
+        if "/releases?" in path and case in {"same_tag", "tag_only", "draft"}:
+            other = {"tag_name": "v1.5.48", "draft": False}
+            return [other] if case == "tag_only" else [other, {"tag_name": "v1.5.49", "draft": case == "draft"}]
         if path.endswith("/releases") and case == "tag_only":
             body = Path(extra[-1].split("@", 1)[1]).read_text(encoding="utf-8")
             assert "עברית" in body and "Release PR: #7071" in body

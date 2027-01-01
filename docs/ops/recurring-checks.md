@@ -10,6 +10,7 @@
 1. בדיקה חדשה, או בדיקה שהשתנתה: משנים את השורה כאן, באותו יום. workflow חדש עם `schedule:` מקבל את השורה באותו PR (`scripts/checks/recurring-checks-row-guard.sh` חוסם בלעדיה); כל שינוי אחר, ב-PR של מסמכים בלבד.
 2. העמודה «מצב» אומרת מאיפה יודעים, ואין בה תאריך (אותו שומר חוסם):
    - «לפי הריצה»: workflow ב-GitHub. הסקריפט קורא את הריצה האחרונה.
+   - «לפי עמוד המצב»: הבדיקה ב-Cloudflare. הסקריפט קורא מ-`status.mehamakor.co.il` מתי היא רצה לאחרונה.
    - «לא נקרא מכאן: …»: רצה מחוץ ל-GitHub. כתוב איפה רואים.
    - «מושהית», «כובתה» או «ידנית»: החלטה של אדם. בדיקה שמושהית לא נמחקת.
 3. **משימה מתוזמנת רצה בחשבון אחד בלבד.** העמודה «חשבון» אומרת באיזה. משימה שמופעלת בשני החשבונות רצה פעמיים, ומבזבזת מכסה בשניהם.
@@ -22,14 +23,15 @@
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
 | זמינות האתר | שהאתר והשרת עונים | `.github/workflows/uptime.yml` | GitHub | לפי הריצה | issue ב-GitHub כשנופל |
-| זמינות האתר מ-Cloudflare | אותן בדיקות בלי מסע המשתמש ובלי Google Places, בלי תור של GitHub, ומהן נבנה גם עמוד המצב הציבורי `status.mehamakor.co.il`. ה-workflow נשאר הגיבוי | `infra/cloudflare/uptime-probe/` (Worker, cron :15/:45) | Cloudflare | לא נקרא מכאן: Cloudflare, Workers, `uptime-probe` | issue ב-GitHub כשנופל |
+| זמינות האתר מ-Cloudflare | אותן בדיקות בלי מסע המשתמש ובלי Google Places, בלי תור של GitHub, ומהן נבנה גם עמוד המצב הציבורי `status.mehamakor.co.il`. ה-workflow נשאר הגיבוי | `infra/cloudflare/uptime-probe/` (Worker, cron :15/:45) | Cloudflare | לפי עמוד המצב | issue ב-GitHub כשנופל |
 | האתר איטי או מחזיר שגיאות | 100+ קריאות של מבקרים מעל 2 שניות בחצי שעה, או 50+ תשובות 5xx ברבע שעה (ספים והסבר: [SLO.md](../SLO.md)) | Sentry, monitors 11362896 ו-11362901, רצים כל הזמן | Sentry | לא נקרא מכאן: Sentry, Monitors | מייל לחשבון ה-Sentry (levismadar80) |
 
 ## כל שעה
 
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
-| אחרי גרסה | ביממה הראשונה של גרסה: שגיאות ואיטיות מול הגרסה שלפניה (ספים והסבר: [SLO.md](../SLO.md)) | `.github/workflows/release-check.yml`, בדקה 37 | GitHub | לפי הריצה | issue כשהגרסה החדשה גרועה יותר, ונסגר לבד כשתקין |
+| אחרי גרסה | ביממה הראשונה של גרסה: שגיאות ואיטיות מול הגרסה שלפניה (ספים והסבר: [SLO.md](../SLO.md)) | `.github/workflows/release-check.yml` (job check), בדקה 37 | GitHub | לפי הריצה | issue כשהגרסה החדשה גרועה יותר, ונסגר לבד כשתקין |
+| רישום גרסה ב-GitHub | גרסה שמוזגה ל-main ואין לה tag ו-GitHub Release: מפרסם אותם ופותח את ה-PR שמחזיר את main ל-staging. לא ממזג | `.github/workflows/release-check.yml` (job register), בדקה 37 | GitHub | לפי הריצה | שורת `NOT REGISTERED` ב-log, ובבדיקה השבועית |
 
 ## כל יום
 

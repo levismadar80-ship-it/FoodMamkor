@@ -4,9 +4,9 @@ Module:   recurring_checks_status
 Purpose:  The state of each check in docs/ops/recurring-checks.md, read from its
           last run on GitHub instead of typed by hand (Sapir, 01/01/2027).
 Touches:  reads the register, .github/workflows and, online only, the GitHub
-          Actions API through `gh`. Writes nothing.
-Does NOT: read checks that run outside GitHub (Cloudflare, Apps Script, Sentry,
-          Claude tasks): their row says where to look. Does not replace the
+          Actions API through `gh` and our public status page. Writes nothing.
+Does NOT: read checks that run in Apps Script, Sentry, our server or a Claude
+          task: their row says where to look. Does not replace the
           weekly tracker (check_tracker.py, docs/checks/automated.tsv): the
           reader of a run is its own, and --weekly leaves its rows to it.
 Related:  scripts/ops/check_tracker.py (last_real_run),
@@ -27,6 +27,7 @@ import datetime as dt
 import re
 import subprocess
 import sys
+import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
@@ -37,6 +38,10 @@ from check_tracker import gh_json, last_real_run, read_tsv  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "levismadar80-ship-it/FoodMamkor"
 FROM_RUN = "לפי הריצה"
+FROM_PAGE = "לפי עמוד המצב"
+PROBE = "infra/cloudflare/uptime-probe/"  # the one check whose last run is public
+PAGE = "https://status.mehamakor.co.il/"
+PAGE_LATE = dt.timedelta(minutes=90)  # it runs every 30, so three were missed
 ELSEWHERE = "לא נקרא מכאן: "  # and then where to look
 DECIDED = ("מושהית", "כובתה", "ידנית")  # a person's decision, no run to read
 DATE = re.compile(r"\d{1,2}/\d{1,2}|\d{4}-\d{2}|#\d{3,}|מהמיזוג|מהעלייה")
@@ -118,6 +123,8 @@ def typed_states(text: str, folder: Path) -> list[str]:
             why = "a typed date or PR number"
         elif r.state == FROM_RUN:
             why = "" if readable else "it names no workflow file and job that exist"
+        elif r.state == FROM_PAGE:
+            why = "" if PROBE in r.where else f"only the check in `{PROBE}` has a page"
         elif readable and not decided:
             why = f"it runs on GitHub, so write «{FROM_RUN}»"
         elif decided or (r.state.startswith(ELSEWHERE) and r.state != ELSEWHERE.strip()):
@@ -189,6 +196,28 @@ def state(t: Target, known: dict[str, dict], today: dt.date, get: Callable[[str]
     return "ok", f"עברה ב-{day}"
 
 
+def read_page() -> str:
+    request = urllib.request.Request(PAGE, headers={"User-Agent": "recurring-checks-status"})
+    with urllib.request.urlopen(request, timeout=20) as answer:  # a constant https address
+        return answer.read().decode("utf-8")
+
+
+def page_state(now: dt.datetime, read: Callable[[], str] = read_page) -> tuple[str, str]:
+    """When the Cloudflare check last ran. A part that is down has its own issue."""
+    try:
+        html = read()
+        box = re.search(r'<div class="now">.*?</div>', html, re.S)
+        at = re.search(r'<time datetime="([^"]+)"', box[0]) if box else None
+        if not box or not at:
+            return "unread", f"אין בעמוד {PAGE} שעה של בדיקה אחרונה"
+        ran = dt.datetime.fromisoformat(at[1].replace("Z", "+00:00"))
+        late = now - ran > PAGE_LATE
+    except (OSError, ValueError, TypeError) as exc:
+        return "unread", f"לא הצלחתי לקרוא את {PAGE} ({exc})"
+    when = f"{ran:%Y-%m-%d %H:%M} UTC"
+    return ("late", f"רצה לאחרונה ב-{when}, וצריכה לרוץ כל חצי שעה") if late else ("ok", f"רצה ב-{when}")
+
+
 def reported_elsewhere(t: Target, kind: str, root: Path) -> bool:
     """The weekly tracker covers its own list; a red run of a watched workflow
     has its own issue (scheduled-failure-alert.yml)."""
@@ -231,9 +260,15 @@ def main() -> int:
             continue
         bad += problem
         print(f"CHECK {kind}: {row.name} (`{t.workflow}`): {text}")
+    for row in listed:
+        if row.state == FROM_PAGE:
+            kind, text = page_state(dt.datetime.now(dt.timezone.utc))
+            bad += kind != "ok"
+            if kind != "ok" or not weekly:
+                print(f"CHECK {kind}: {row.name}: {text}")
     if not weekly:
         for row in listed:
-            if row.state != FROM_RUN:
+            if row.state not in (FROM_RUN, FROM_PAGE):
                 print(f"NOT READ: {row.name}: {row.state}")
     return 1 if bad else 0
 
