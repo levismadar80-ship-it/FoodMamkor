@@ -22,7 +22,6 @@ import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
-import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
 import DeliveryAskTown from "@/components/DeliveryAskTown";
@@ -366,7 +365,6 @@ function PickupRow({ loc, t, tMap, producer = null }) {
         <PickupSchedule
           loc={loc}
           producer={producer}
-          hours={loc.opening_hours ? <HoursText text={loc.opening_hours} /> : null}
           hoursText={loc.opening_hours || ""}
         />
         {/* MEH-2477: the stand's own number (LocationsEditor), tap-to-call —
