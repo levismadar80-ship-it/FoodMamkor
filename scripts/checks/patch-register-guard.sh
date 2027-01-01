@@ -108,7 +108,7 @@ while IFS= read -r line; do
   [ -z "${line//[[:space:]]/}" ] && continue
   loc="$REG:$lineno"
   ncol=$(printf '%s' "$line" | awk -F'\t' '{print NF}')
-  if [ "$ncol" -ne 6 ] || printf '%s' "$line" | grep -q $'\t\t'; then
+  if [ "$ncol" -ne 6 ] || grep -q $'\t\t' < <(printf '%s' "$line"); then
     echo "$loc: need exactly 6 tab-separated, non-empty fields (use - for none), got $ncol"
     fail=1
     continue
@@ -135,7 +135,7 @@ while IFS= read -r line; do
         echo "$loc: '$patch' is marked applied but its marker is not in $target: $marker"
         fail=1
       fi
-      if head -n 15 "$doc" | grep -q 'NOT APPLIED'; then
+      if grep -q 'NOT APPLIED' < <(head -n 15 "$doc"); then
         echo "$doc:1: register says applied, but the doc's status still says NOT APPLIED"
         fail=1
       fi

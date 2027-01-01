@@ -199,8 +199,8 @@ self_test() {
   [ "$status" -eq 1 ] || { echo "[XX] missing server cap slipped through"; st=1; }
 
   # …and a hand copy in a frontend file is caught by the copy pattern.
-  printf 'const OWNER_BIO_MAX = 300;\n' | grep -qE "$COPY_RE" || { echo "[XX] copy pattern missed a hand copy"; st=1; }
-  printf 'import { OWNER_BIO_MAX } from "x";\n' | grep -qE "$COPY_RE" && { echo "[XX] copy pattern flagged an import"; st=1; }
+  grep -qE "$COPY_RE" < <(printf 'const OWNER_BIO_MAX = 300;\n') || { echo "[XX] copy pattern missed a hand copy"; st=1; }
+  grep -qE "$COPY_RE" < <(printf 'import { OWNER_BIO_MAX } from "x";\n') && { echo "[XX] copy pattern flagged an import"; st=1; }
 
   if [ "$st" -eq 0 ]; then
     echo "self-test OK — all 8 cases behaved as specified."

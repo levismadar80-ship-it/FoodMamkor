@@ -17,7 +17,9 @@ import { LOCAL_BACKEND, NONE, NO_LOCAL_BACKEND } from "./_delivery-days-shared";
  * Does NOT: send an order (57-order-journey does).
  */
 
-const BREAD_PRICE = 25; // backend/scripts/seed_order_journey_demo.py, the first product
+/** backend/scripts/seed_order_journey_demo.py. By name: with no order set by the business, either product can come first on the page. */
+const BREAD = "חלת דמו להזמנה";
+const BREAD_PRICE = 25;
 
 // The page kept behind the current one is still in the document, hidden.
 const shown = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true });
@@ -111,7 +113,7 @@ async function readMenuOnce(page: Page) {
 /** One loaf in the cart from the business page, then /cart through the header, as a buyer goes. */
 async function addOneAndOpenCart(page: Page) {
   await page.goto(`/${NONE.slug}`);
-  const add = shown(page, "order-add").first();
+  const add = shown(page, "order-add").and(page.getByRole("button", { name: BREAD })).first();
   await expect(add).toBeVisible({ timeout: 20_000 });
   await add.click();
   await expect(shown(page, "order-bar-open")).toBeVisible();
