@@ -12544,11 +12544,11 @@
       "ask_about": "Ask about {name}",
       "guide_title": "Ask the AI assistant about this guide",
       "opening": {
-        "event": "I'm an AI. You can ask me about {name}: when, where, how much and how to sign up. I answer only from the details on the site.",
-        "group_buy": "I'm an AI. You can ask me about {name}: the price, the last day to join and how you get your order. I answer only from the details on the site.",
-        "rescue_bag": "I'm an AI. You can ask me about {name}: the price, when to pick it up and how late you can cancel. I answer only from the details on the site.",
-        "organizer": "I'm an AI. You can ask me about {name} and their upcoming events. I answer only from the details on the site.",
-        "guide": "I'm an AI. You can ask me about the guide \"{name}\". I answer only from what is written in it."
+        "event": "I'm Mehamakor's AI assistant. You can ask me about {name}: when, where, how much and how to sign up. I answer only from the details on the site.",
+        "group_buy": "I'm Mehamakor's AI assistant. You can ask me about {name}: the price, the last day to join and how you get your order. I answer only from the details on the site.",
+        "rescue_bag": "I'm Mehamakor's AI assistant. You can ask me about {name}: the price, when to pick it up and how late you can cancel. I answer only from the details on the site.",
+        "organizer": "I'm Mehamakor's AI assistant. You can ask me about {name} and their upcoming events. I answer only from the details on the site.",
+        "guide": "I'm Mehamakor's AI assistant. You can ask me about the guide \"{name}\". I answer only from what is written in it."
       },
       "prompts": {
         "places": "Are there places left?",
@@ -12618,7 +12618,7 @@
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
       "ask_business_aria": "Ask {name} directly (opens in a new tab)",
-      "opening": "I'm an AI. You can ask me about {name}: opening hours, delivery, products and allergens. I answer only from what is written on the business's page.",
+      "opening": "I'm Mehamakor's AI assistant. You can ask me about {name}: opening hours, delivery, products and allergens. I answer only from what is written on the business's page.",
       "prompts": {
         "hours": "When is the business open?",
         "delivery": "Where do they deliver?",
