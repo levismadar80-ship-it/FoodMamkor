@@ -106,7 +106,7 @@
 | `WEBAUTHN_RP_ID` | `str` | ריק | MEH-3305: admin passkeys (WebAuthn). |
 | `WEEKLY_OWNER_SUMMARY_ENABLED` | `bool` | יש | — |
 | `WHATSAPP_ACCESS_TOKEN` | `str` | ריק | — |
-| `WHATSAPP_API_VERSION` | `str` | יש | — |
+| `WHATSAPP_API_VERSION` | `str` | יש | MEH-4467: לא משפיע יותר. גרסת Graph היא `GRAPH_VERSION` ב-`backend/app/services/whatsapp.py`. |
 | `WHATSAPP_APP_SECRET` | `str` | ריק | MEH-509 PR2c — inbound webhook receiver (GET challenge + POST receive). |
 | `WHATSAPP_BUSINESS_ID` | `str` | ריק | — |
 | `WHATSAPP_COMMUNITY_INVITE_URL` | `str` | ריק | MEH-2134 — invite link to the "מהמקור · עדכונים לבתי עסק" WhatsApp community, offered in the producer-approval email and, since 27/11, in the dashboard home... |

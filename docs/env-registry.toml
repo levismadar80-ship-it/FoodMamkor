@@ -1236,7 +1236,7 @@ integration = "whatsapp"
 secret = false
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
-purpose = "WhatsApp Cloud API ids and Graph version."
+purpose = "MEH-4467 (01/01/2027): no longer read by any call. The Graph version is GRAPH_VERSION in backend/app/services/whatsapp.py; the field in config.py and the Railway values stay until Sapir removes them."
 
 [vars.WHATSAPP_APP_SECRET]
 owner = "api"
