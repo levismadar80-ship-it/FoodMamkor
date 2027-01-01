@@ -93,7 +93,9 @@ describe("buttons the AI helper names", () => {
   const shown = shownTexts(he);
   // The prompt is text inside Python, so it is read as text on purpose.
   const prompt = fs.readFileSync(path.resolve(__dirname, "../../backend/app/routers/chat.py"), "utf8");
-  const sources = { "backend/app/routers/chat.py": prompt, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
+  // Answers that moved out of the prompt (chat_site_knowledge.answers_section).
+  const answers = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../backend/app/data/chat_answers.json"), "utf8")).items.map((i) => `${i.q} ${i.a}`).join("\n");
+  const sources = { "the helper's instructions": prompt + answers, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
 
   for (const [where, source] of Object.entries(sources)) {
     it(`${where}: every button is on the site`, () => {
@@ -105,7 +107,7 @@ describe("buttons the AI helper names", () => {
 
   it("every «name» in its facts is on the site", () => {
     // The facts only: the comments and the code around them quote other things.
-    const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).join("\n");
+    const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).concat(answers).join("\n");
     const names = [...facts.matchAll(/«([^«»]+)»/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
     expect(names.length).toBeGreaterThan(10);
     expect(names.filter((n) => !isShown(n, shown))).toEqual([]);

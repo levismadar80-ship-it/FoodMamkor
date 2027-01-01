@@ -52,7 +52,7 @@ describe("VideoChip", () => {
 
   it("the video's window closes on its X and on Escape, and the page behind it does not scroll", () => {
     wrap(<VideoChip video={YT} producerName="מאפייה" />);
-    const open = () => fireEvent.click(screen.getByRole("button", { name: G.video_open_aria.replace("{name}", "מאפייה") }));
+    const open = () => fireEvent.click(screen.getByRole("button", { name: G.video_dialog_title.replace("{name}", "מאפייה") }));
     open();
     expect(document.body.style.overflow).toBe("hidden");
     // YouTube allows nothing over its player: the X is not inside the player's box.
