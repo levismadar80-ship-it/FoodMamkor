@@ -75,6 +75,32 @@ export const CITY_ALIASES = {
   "סח'נין": "סחנין",
   "באקה אל-גרביה": "בקה אל-גרבייה",
   "בני עיש": "בני עי״ש",
+  // Refs MEH-4467: other spellings of the same official name.
+  "הרצלייה": "הרצליה",
+  "נהרייה": "נהריה",
+  "טברייה": "טבריה",
+  "קיסרייה": "קיסריה",
+  "זיכרון יעקב": "זכרון יעקב",
+  "יהוד": "יהוד-מונוסון",
+  "אום אלפחם": "אום אל-פחם",
+  "בקה אל-גרביה": "בקה אל-גרבייה",
+  "יוקנעם עילית": "יקנעם עילית",
+  "כוכב יאיר": "כוכב יאיר-צור יגאל",
+  "צור יגאל": "כוכב יאיר-צור יגאל",
+  "מגדל שמס": "מג'דל שמס",
+};
+
+// Neighbourhoods the pick list offers beside the towns, and the town whose
+// delivery reaches them. The same list as the server's _TOWN_OF_PART.
+export const TOWN_OF_PART = {
+  "יפו": "תל אביב-יפו",
+  "פלורנטין": "תל אביב-יפו",
+  "נווה צדק": "תל אביב-יפו",
+  "הצפון הישן": "תל אביב-יפו",
+  "רמת אביב": "תל אביב-יפו",
+  "רחביה": "ירושלים",
+  "קטמון": "ירושלים",
+  "הדר הכרמל": "חיפה",
 };
 
 /** The one spelling a city is matched on: a known alias folds to its official

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -38,6 +40,14 @@ def test_the_page_without_an_owner_is_the_one_the_form_opens() -> None:
     forms = (FRONTEND / "e2e" / "form-list.ts").read_text(encoding="utf-8")
     line = next(row for row in forms.splitlines() if "OwnershipRequestModal" in row)
     assert f'at: "/{windows.NO_OWNER_SHOP}"' in line
+
+
+def test_the_shop_without_an_account_has_the_text_its_line_stands_under() -> None:
+    """The line is part of «אודות», which the page draws only for a business
+    with a description (ProducerSections.jsx)."""
+    added: list[Any] = []
+    windows.no_owner(SimpleNamespace(add=added.append, flush=lambda: None))
+    assert added[0].description
 
 
 @pytest.mark.parametrize("name", [windows.SALE_PRODUCT, windows.BAG_CODE])

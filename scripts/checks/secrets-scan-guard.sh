@@ -88,11 +88,11 @@ ALLOW='(process\.env|os\.environ|getenv|<[A-Za-z_]+>|\$\{|xxx+|your[_-]|example|
 looks_like_secret() {
   local line="$1" p
   for p in "${HIGH_CONFIDENCE[@]}"; do
-    echo "$line" | grep -qiE -- "$p" && return 0
+    grep -qiE -- "$p" <<<"$line" && return 0
   done
-  echo "$line" | grep -qiE -- "$ALLOW" && return 1
+  grep -qiE -- "$ALLOW" <<<"$line" && return 1
   for p in "${HEURISTIC[@]}"; do
-    echo "$line" | grep -qiE -- "$p" && return 0
+    grep -qiE -- "$p" <<<"$line" && return 0
   done
   return 1
 }
@@ -181,7 +181,7 @@ suppressed() {
   local file="$1" line="$2" from to
   from=$(( line > 1 ? line - 1 : 1 ))
   to=$(( line + 1 ))
-  sed -n "${from},${to}p" "$file" 2>/dev/null | grep -q 'guard-ok:'
+  grep -q 'guard-ok:' < <(sed -n "${from},${to}p" "$file" 2>/dev/null)
 }
 
 # Walk the diff tracking `+++ b/<path>` and the `@@ … +N @@` hunk header so a

@@ -219,6 +219,102 @@
       "delivery_fee": 25,
       "served": true,
       "fee": 35
+    },
+    {
+      "name": "a part of a town on the list",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "תל אביב-יפו",
+          "zone_name": null,
+          "delivery_fee": 30,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 30
+    },
+    {
+      "name": "a part of a town with a row of its own",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "תל אביב-יפו"
+      ],
+      "areas": [
+        {
+          "city": "יפו",
+          "zone_name": null,
+          "delivery_fee": 10,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 10
+    },
+    {
+      "name": "a part of a town that was left out, its row still there",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "תל אביב-יפו"
+      ],
+      "areas": [
+        {
+          "city": "תל אביב-יפו",
+          "zone_name": null,
+          "delivery_fee": 30,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "a part left out of a town on the list",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "יפו"
+      ],
+      "areas": [
+        {
+          "city": "תל אביב-יפו",
+          "zone_name": null,
+          "delivery_fee": 30,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "the whole town when only a part is on the list",
+      "city": "תל אביב",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "יפו",
+          "zone_name": null,
+          "delivery_fee": 10,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
     }
   ]
 }

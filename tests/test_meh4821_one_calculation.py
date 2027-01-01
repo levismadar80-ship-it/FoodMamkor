@@ -23,7 +23,7 @@ from app.services.mcp_owner_orders import _order_detail, _order_summary
 from app.services.product_order_delivery import (
     DeliveryFacts,
     DeliveryRefused,
-    _canonical_set,
+    area_of,
     quote,
 )
 from app.services.product_order_paid import to_pay_agorot
@@ -49,15 +49,16 @@ def test_a_group_with_no_pickup(case):
 @pytest.mark.parametrize("case", _cases("delivery_town_cases.json"))
 def test_the_order_and_the_assistant_agree_on_a_town(case):
     city = canonical_city(case["city"])
-    row = next((a for a in case["areas"] if canonical_city(a["city"]) == city), None)
+    rows = [SimpleNamespace(**a) for a in case["areas"]]
+    row = area_of(rows, city, case["excluded"] if case["nationwide"] else ())
     facts = DeliveryFacts(
         offers_delivery=case["offers_delivery"],
         nationwide=case["nationwide"],
-        excluded_cities=_canonical_set(case["excluded"]),
+        excluded_cities=frozenset(case["excluded"]),
         fee=case["delivery_fee"],
         free_above=None,
         has_area=row is not None,
-        area_fee=row["delivery_fee"] if row else None,
+        area_fee=row.delivery_fee if row else None,
     )
     try:
         fee = quote(facts, city, 10_000) // 100
@@ -68,7 +69,7 @@ def test_the_order_and_the_assistant_agree_on_a_town(case):
         offers_delivery=case["offers_delivery"],
         delivery_nationwide=case["nationwide"],
         delivery_excluded_cities=case["excluded"],
-        delivery_areas=[SimpleNamespace(**a) for a in case["areas"]],
+        delivery_areas=rows,
     )
     assert _delivers_to(business, case["city"]) is case["served"]
 

@@ -488,7 +488,7 @@ for line in chunks:
 # screenshots were read by eye only»). The skill is the step that reads the
 # captures against a checklist; «by eye» is what let the broken row through.
 skipped_screenshot_review() {
-  grep -iE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Skills:' <<<"$1" | grep -qiE 'screenshot-review[^,;]*not run'
+  grep -qiE 'screenshot-review[^,;]*not run' < <(grep -iE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Skills:' <<<"$1")
 }
 
 check() {

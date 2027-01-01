@@ -12,7 +12,7 @@ import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: () => Promise.resolve({ data: [] }) } }));
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 vi.mock("next/dynamic", async () => ({

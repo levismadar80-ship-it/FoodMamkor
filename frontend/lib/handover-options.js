@@ -18,7 +18,7 @@
 import { nextDeliveryDate, daysOfRow, cutoffOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { getSingleOrderCutoff } from "@/lib/order-window-status";
-import { sameTown } from "./city-key";
+import { townKey, townKeys } from "@/lib/town-key";
 
 /**
  * @typedef {{ date: string, dayIndex: number } | null} NextDate
@@ -110,10 +110,15 @@ function deliveryOptions(producer, ctx) {
   const loose = areas.filter((a) => !a.zone_name);
   const outsideZones = loose.length > 0 || zones.size === 0 || producer?.delivery_nationwide;
   if (!outsideZones) return out;
-  // Same city match as DeliveryChecker (canonical name, aliases folded).
-  const excluded = (producer?.delivery_excluded_cities || []).some((/** @type {string} */ c) => sameTown(c, ctx.city));
-  if (excluded) return out;
-  const mine = ctx.city ? loose.filter((a) => sameTown(a.city, ctx.city)) : [];
+  // Same city match as DeliveryChecker: the town's own rows, else its whole
+  // town's, and none for a town the business left out.
+  /** @type {any[]} */
+  let mine = [];
+  for (const key of townKeys(ctx.city)) {
+    if ((producer?.delivery_excluded_cities || []).some((/** @type {string} */ c) => townKey(c) === key)) return out;
+    mine = loose.filter((a) => townKey(a.city) === key);
+    if (mine.length > 0) break;
+  }
   if (mine.length > 0) {
     out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: mine[0].city, placeKind: "city", ...nextForRows(producer, mine, ctx) });
   } else if (sameDays(loose)) {

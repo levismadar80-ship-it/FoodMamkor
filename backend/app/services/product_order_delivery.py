@@ -16,9 +16,11 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3970 (the fee
           before the minimum; can_price_some_city for the menu); MEH-3971
           (the minimum refusal names the amounts); MEH-903 (the served
           cities come from delivery_areas only, not the old
-          producers.delivery_cities)
+          producers.delivery_cities); Refs MEH-4467 (towns are compared by
+          town_keys, and a town nobody knows is refused by name)
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -27,13 +29,17 @@ from sqlalchemy.orm import Session, aliased
 
 from app.api_errors import api_error_detail
 from app.market import MARKET  # MEH-4443
-from app.data.cities import canonical_city
+from app.data.cities import town_key, town_keys
 from app.models.models import DeliveryArea, Producer
+from app.services.listed_town import listed_town
 from app.utils.money import AGOROT_PER_SHEKEL, shekels_text
 
 NO_DELIVERY_DETAIL = api_error_detail("order_no_delivery", "בית העסק לא עושה משלוחים")
 CITY_NOT_SERVED_DETAIL = api_error_detail(
     "city_not_served", "בית העסק לא עושה משלוחים לעיר הזאת"
+)
+CITY_UNKNOWN_DETAIL = api_error_detail(
+    "city_unknown", "לא מצאנו את העיר הזאת. צריך לבחור עיר מהרשימה"
 )
 FEE_NOT_PUBLISHED_DETAIL = api_error_detail(
     "order_delivery_fee_unpublished",
@@ -88,7 +94,7 @@ def quote(
 ) -> int:
     """The delivery fee in agorot for `city`, or DeliveryRefused.
 
-    `city` is already canonical. Order of the fee: the city's own override,
+    `city` comes from `buyer_city`. Order of the fee: the city's own override,
     else the business's fee; then the free-delivery threshold zeroes it.
     0 is a real fee ("free"), None is "not stated" — never mixed.
     MEH-4467: `for_owner`, an order the business adds itself, is not held to
@@ -120,13 +126,16 @@ def delivers_to(facts: DeliveryFacts, city: str) -> bool:
     (chat_business_context) answer the same: tests/fixtures/delivery_town_cases.json."""
     if not facts.offers_delivery:
         return False
-    if facts.nationwide:
-        return city not in facts.excluded_cities
-    return facts.has_area
+    keys = town_keys(city)
+    excluded = {town_key(name) for name in facts.excluded_cities}
+    # Her own town on the exclusion list wins over a row of the town around it.
+    if facts.nationwide and excluded.intersection(keys[:1]):
+        return False
+    return facts.has_area or (facts.nationwide and excluded.isdisjoint(keys))
 
 
 def refuse_unserved(facts: DeliveryFacts, city: str) -> None:
-    """DeliveryRefused unless the business delivers to `city` (canonical).
+    """DeliveryRefused unless the business delivers to `city`.
     The first half of `quote`; a custom request (MEH-4390), priced later by
     the business, needs only this half."""
     if not facts.offers_delivery:
@@ -212,10 +221,6 @@ def free_above_agorot(facts: DeliveryFacts) -> int | None:
     return facts.free_above * AGOROT_PER_SHEKEL
 
 
-def _canonical_set(values: Any) -> frozenset[str]:
-    return frozenset(canonical_city(v) or "" for v in (values or []))
-
-
 def _free_above(area: DeliveryArea | None, producer: Producer) -> int | None:
     # MEH-3484: the city's zone threshold first, else the business's.
     if area is not None and area.free_delivery_above is not None:
@@ -229,13 +234,46 @@ def _min_order(area: DeliveryArea | None, producer: Producer) -> int | None:
     return cast("int | None", producer.delivery_min_order)
 
 
+def _delivery_rows(db: Session, producer: Producer) -> list[DeliveryArea]:
+    return db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
+
+
+def area_of(
+    areas: list[DeliveryArea], city: str | None, excluded: Iterable[str] = ()
+) -> DeliveryArea | None:
+    """The row that reaches the buyer's town: the town's own, else that of the
+    town it is part of («יפו» → «תל אביב-יפו»). An excluded town has none, even
+    when a row was left on it."""
+    left_out = {town_key(name) for name in excluded}
+    by_key = {town_key(str(area.city)): area for area in reversed(areas)}
+    for key in town_keys(city):
+        if key in left_out:
+            return None
+        if key in by_key:
+            return by_key[key]
+    return None
+
+
+def buyer_city(db: Session, producer: Producer, typed: str | None) -> str:
+    """The town a buyer typed, in the one spelling it is stored in («Haifa» →
+    «חיפה»). DeliveryRefused for a town in no list, unless the business itself
+    delivers there under that name."""
+    if not producer.offers_delivery:
+        raise DeliveryRefused(NO_DELIVERY_DETAIL)
+    area = area_of(_delivery_rows(db, producer), typed)
+    city = listed_town(db, typed) or (str(area.city) if area is not None else None)
+    if city is None:
+        raise DeliveryRefused(CITY_UNKNOWN_DETAIL)
+    return city
+
+
 def facts_for(db: Session, producer: Producer, city: str) -> DeliveryFacts:
-    areas = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
-    area = next((a for a in areas if canonical_city(str(a.city)) == city), None)
+    excluded = frozenset(producer.delivery_excluded_cities or [])
+    area = area_of(_delivery_rows(db, producer), city, excluded)
     return DeliveryFacts(
         offers_delivery=bool(producer.offers_delivery),
         nationwide=bool(producer.delivery_nationwide),
-        excluded_cities=_canonical_set(producer.delivery_excluded_cities),
+        excluded_cities=excluded,
         fee=producer.delivery_fee,  # type: ignore[arg-type]
         free_above=_free_above(area, producer),
         has_area=area is not None,

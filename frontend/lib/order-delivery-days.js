@@ -8,16 +8,15 @@
  * Touches:  nothing: a pure function of the menu slots and the business's
  *           delivery_areas.
  * Related:  backend/app/services/order_delivery_days.py (the same rule; the
- *           server refuses an hour this would hide) · lib/handover-options.js
- *           (a looser city match).
+ *           server refuses an hour this would hide).
  * History:  MEH-4207 (creation); Refs MEH-4467 (an hour whose city stopped
  *           taking orders for that day is not offered).
  */
 
-import { cityMatchKey } from "./city-key";
 import { DELIVERY_DAYS } from "./delivery-days";
 import { cutoffMoment, cutoffOfRow, cutoffPassed } from "./next-delivery";
 import { israelWeekday } from "./product-weekdays";
+import { findByTown } from "./town-key";
 
 /**
  * The buyer's city as the delivery rules see it.
@@ -26,8 +25,7 @@ import { israelWeekday } from "./product-weekdays";
  * @returns {{ zone: string | null, days: Set<number>, cutoff: { dayIndex: number, close: string } | null }}
  */
 export function cityDays(areas, city) {
-  const wanted = cityMatchKey(city);
-  const row = wanted ? (areas || []).find((a) => a && cityMatchKey(a.city) === wanted) : null;
+  const row = findByTown(areas, (a) => a?.city, city);
   if (!row) return { zone: null, days: new Set(), cutoff: null };
   const days = new Set((row.delivery_days || []).map((/** @type {string} */ d) => DELIVERY_DAYS.indexOf(d)).filter((/** @type {number} */ i) => i >= 0));
   return { zone: row.zone_name || null, days, cutoff: cutoffOfRow(row) };
