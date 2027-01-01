@@ -7,7 +7,7 @@ import { LIST_CONTROLS, LIST_PAGES, hasControl, listPageOf } from "@/lib/list-pa
 const ROOT = path.resolve(__dirname, "..");
 const APP = path.join(ROOT, "app/[locale]");
 /** What a list is drawn with: of businesses, events and workshops, surprise bags, group buys. */
-const DRAWS_LIST = /<(BusinessCardGrid|BusinessListBar|ProducerCard|EventEntryRow|BagRow|GroupBuyListRow)\b/;
+const DRAWS_LIST = /<(BusinessCardGrid|BusinessListBar|(?:Map)?ProducerCard|EventEntryRow|BagRow|GroupBuyListRow)\b/;
 /** Parts that draw cards without making their page a list, each with its why. */
 const NOT_ITS_LIST = {
   "app/[locale]/producer/[id]/components/OtherBusinesses.jsx": "other businesses at the foot of a business's page",

@@ -359,8 +359,9 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
           // map mounts when scrolled to: its DOM is the library's, not ours.
           if (el.closest("[data-parity-trim], [aria-hidden='true'], .leaflet-container")) continue;
           // The phone's «מיון» is a clear native select over its painted face
-          // (ui/SortSelect.jsx), so what must be painted there is the box around it.
-          const painted = el.tagName === "SELECT" ? el.parentElement! : el;
+          // (ui/SortSelect.jsx), so what must be painted there is that face.
+          const face = innerWidth < 768 && el.tagName === "SELECT" && el.parentElement!.querySelector(":scope > [aria-hidden] svg");
+          const painted = face ? face : el;
           if (!painted.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
           // A floating button (back to top, a chat launcher) follows the
           // scroll position, not the page's content.

@@ -56,9 +56,11 @@ def test_stacked_cache_window_stays_within_the_documented_bound():
     page = frontend / "app" / "[locale]" / "producers" / "page.jsx"
     # The number lives in lib/ (MEH-4821: the home and category pages read it
     # too); the list page must still cache by that name, not by a literal.
-    assert "next: { revalidate: CATALOG_REVALIDATE_SECONDS }" in page.read_text(
-        encoding="utf-8"
-    ), "producers/page.jsx no longer caches by CATALOG_REVALIDATE_SECONDS"
+    assert re.search(
+        r"/producers\?limit=[^`]*`,\s*"
+        r"\{ next: \{ revalidate: CATALOG_REVALIDATE_SECONDS \} \}",
+        page.read_text(encoding="utf-8"),
+    ), "the list read in producers/page.jsx no longer caches by the shared number"
     source = (frontend / "lib" / "rating-sort-source.js").read_text(encoding="utf-8")
 
     match = re.search(r"const CATALOG_REVALIDATE_SECONDS = (\d+)", source)

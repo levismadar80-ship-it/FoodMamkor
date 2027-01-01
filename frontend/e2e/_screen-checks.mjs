@@ -1430,7 +1430,7 @@ export async function headingSpaceChecks(page) {
     main.querySelectorAll("h2,h3").forEach((h) => {
       if (!visible(h) || floats(h) || h.closest('article,li,[role="listitem"]')) return;
       const box = h.getBoundingClientRect();
-      if (box.width <= 1 && box.height <= 1) return;
+      if (box.width <= 1 && box.height <= 1 && getComputedStyle(h).overflow === "hidden") return;
       const ink = inkOf(h);
       if (ink.width < 2 || ink.height < 2) return;
       headings += 1;
