@@ -13,7 +13,7 @@ from dataclasses import replace
 
 import pytest
 
-from app.pricing import current_price_list
+from app.pricing import SUBSCRIPTION_BLOCKERS, current_price_list
 from app.routers import chat
 from app.services.chat_site_knowledge import price_section
 
@@ -40,8 +40,8 @@ def _numbers(text: str) -> set[str]:
 
 def test_every_number_comes_from_the_price_list() -> None:
     # Equality, not «contains»: a typed number would be left over.
-    assert _numbers(price_section(ODD, bags_on=False)) == ODD_NUMBERS
-    assert _numbers(price_section(ODD, bags_on=True)) == ODD_NUMBERS | {"8.50", "3.50"}
+    assert _numbers(price_section(ODD, bags_on=False, subscription_sold=False)) == ODD_NUMBERS
+    assert _numbers(price_section(ODD, bags_on=True, subscription_sold=False)) == ODD_NUMBERS | {"8.50", "3.50"}
 
 
 @pytest.mark.parametrize(
@@ -58,16 +58,26 @@ def test_every_number_comes_from_the_price_list() -> None:
 )
 def test_each_number_stands_in_its_own_sentence(said: str) -> None:
     # The set above cannot see two numbers that changed places.
-    assert said in price_section(ODD, bags_on=True)
+    assert said in price_section(ODD, bags_on=True, subscription_sold=False)
 
 
 @pytest.mark.parametrize("bags_on", [False, True])
 def test_bags_are_named_only_while_they_are_open(bags_on: bool) -> None:
-    assert ("סל הפתעה" in price_section(ODD, bags_on=bags_on)) is bags_on
+    assert ("סל הפתעה" in price_section(ODD, bags_on=bags_on, subscription_sold=False)) is bags_on
+
+
+@pytest.mark.parametrize("sold", [False, True])
+def test_a_subscription_nobody_can_buy_yet_is_not_offered(sold: bool) -> None:
+    text = price_section(ODD, bags_on=False, subscription_sold=sold)
+    assert ("אי אפשר עדיין לקנות מנוי" in text) is not sold
 
 
 def test_the_prompt_carries_todays_prices_and_no_rule_against_them() -> None:
     prompt = chat._base_system_prompt()
-    assert price_section(current_price_list(), bags_on=False) in prompt
+    assert price_section(
+        current_price_list(),
+        bags_on=False,
+        subscription_sold=not SUBSCRIPTION_BLOCKERS,
+    ) in prompt
     assert "אל תנקבי במחירים" not in prompt
     assert "אל תחשבי סכום לבית עסק מסוים" in prompt

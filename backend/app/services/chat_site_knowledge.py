@@ -76,7 +76,7 @@ def faq_section(flag_on: Callable[[str], bool]) -> str:
     )
 
 
-def price_section(prices: PriceList, *, bags_on: bool) -> str:
+def price_section(prices: PriceList, *, bags_on: bool, subscription_sold: bool) -> str:
     """What a business pays, in the numbers of the list in force. The model is
     told not to work out a sum: a wrong one is a promise the site did not make."""
     percent, sub_percent = (
@@ -94,11 +94,15 @@ def price_section(prices: PriceList, *, bags_on: bool) -> str:
     )
     lines = [
         f"- עכשיו, בתקופת ההשקה, הכול בחינם. נודיע בכתב {prices.notice_days} יום לפני שמתחילים לגבות, ולא נחייב בית עסק לפני שאישר את תנאי התשלום. מי שלא יאשר: החנות נשארת בחינם, ורק הזמנות חדשות בתשלום דרך מהמקור נעצרות עד שיאשר.",
-        f"- מי שמצטרף בתקופת ההשקה: ב-{prices.launch_joiner_months} חודשי התשלום הראשונים העמלה היא {sub_percent}, בלי דמי מנוי. חודש שהעמלה בו נמוכה מ-{min_charge} לא נספר בהם. אחריהם בוחרים איך להמשיך.",
+        f"- מי שמצטרף בתקופת ההשקה: ב-{prices.launch_joiner_months} חודשי התשלום הראשונים העמלה היא {sub_percent}, בלי דמי מנוי. חודש שהעמלה בו נמוכה מ-{min_charge} לא נספר בהם. לקראת סופם בוחרים איך להמשיך.",
         f"- המחיר הרגיל: {percent} בלי מנוי, או {sub_percent} עם מנוי של {monthly} לחודש או {yearly} לשנה. מנוי משולם גם בחודש בלי הזמנות.",
         f"- מי שמצטרף אחרי תקופת ההשקה לא משלם עמלה ב-{prices.trial_days} הימים הראשונים, ואחריהם משלם את המחיר הרגיל.",
         f"- העמלה היא רק על הזמנות והרשמות בתשלום שהגיעו דרך מהמקור, ורק על מה שמעבר ל-{threshold} בחודש. היא לא נגבית על דמי משלוח, על הרשמה בחינם או על פנייה בוואטסאפ, בטלפון או במייל. חיוב נמוך מ-{min_charge} לא נגבה באותו חודש, ועובר לחודש הבא.",
     ]
+    if not subscription_sold:
+        lines.append(
+            "- אי אפשר עדיין לקנות מנוי. מי ששואל איך מצטרפים למנוי: אמרי שהוא עוד לא נפתח."
+        )
     if bags_on:
         lines.append(
             f"- על סל הפתעה שנאסף: {shekels_text(prices.rescue_bag_fee_agorot)} ₪ בלי מנוי, "

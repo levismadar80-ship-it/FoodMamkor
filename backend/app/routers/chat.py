@@ -37,7 +37,7 @@ from app.config import (
     ai_fast_request_kwargs,
 )
 from app.database import get_db
-from app.pricing import current_price_list
+from app.pricing import SUBSCRIPTION_BLOCKERS, current_price_list
 from app.rate_limit import limiter
 
 # MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
@@ -336,7 +336,9 @@ def _base_system_prompt(db: Session | None = None) -> str:
     tools = chat_site_knowledge.business_tools_section(flag_on)
     faq = chat_site_knowledge.faq_section(flag_on)  # MEH-4467
     prices = chat_site_knowledge.price_section(
-        current_price_list(), bags_on=rescue is not None
+        current_price_list(),
+        bags_on=rescue is not None,
+        subscription_sold=not SUBSCRIPTION_BLOCKERS,
     )
     intro = _with_live_types(SYSTEM_PROMPT, db)
     return "\n\n".join(p for p in (intro, prices, rescue, faq, tools, pages) if p)
