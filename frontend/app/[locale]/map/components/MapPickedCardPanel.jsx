@@ -76,7 +76,8 @@ export default function MapPickedCardPanel({ producer, location = null, onClose 
 
   return (
     <>
-      {locationLabel ? (
+      {/* A pickup pin says its name in the pickup summary's quiet line (Sapir 1/1/2027, option A). */}
+      {locationLabel && !isPickupPoint(location) ? (
         <p className="flex items-center gap-1 px-3 pt-2 text-xs text-fg-muted">
           <MapPin size={14} weight="fill" className="shrink-0 text-primary" aria-hidden="true" />
           <span data-testid="map-selected-card-location" className="truncate">{locationLabel}</span>
@@ -86,6 +87,7 @@ export default function MapPickedCardPanel({ producer, location = null, onClose 
       <MapPickupPointPanel
         producer={producer}
         location={location}
+        placeName={locationLabel}
         lead={<MapPickedCardActions producer={producer} part="contact" />}
         actions={
           <>

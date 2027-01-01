@@ -14,7 +14,7 @@
  *           days, next pickup, «הוראות איסוף») — MEH-3756.
  * Does NOT: render the business card (MapProducerCard.jsx, central, untouched)
  *           or decide when it is shown (MobileSheetSelectedCard.jsx). Does not
- *           compute the days or the next date (components/PickupSchedule.jsx),
+ *           say when to collect (MapPickupSummary.jsx, Sapir 1/1/2027),
  *           or build a nav URL (lib/nav-links.js). The main-channel contact
  *           button comes in as `lead` and the heart as `actions` (MapPickedCardActions
  *           in MapPickedCardExtras.jsx, MEH-4622).
@@ -35,12 +35,9 @@ import { useTranslations } from "next-intl";
 import { GoogleMapsGlyph, WazeGlyph } from "@/components/NavAppGlyphs";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL } from "@/components/ui/overlay-icon-button";
-import PickupSchedule from "@/components/PickupSchedule";
-import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
-import { pickupNoteText } from "@/lib/pickup-note-link";
+import MapPickupSummary from "./MapPickupSummary"; // Sapir 1/1/2027, option A
 import { coordsNavLinks } from "@/lib/nav-links";
 import { producerPoints } from "@/lib/producer-points";
-import { hebrewLang } from "@/lib/hebrew-lang";
 
 const SECONDARY_KINDS = new Set(["pickup", "market_stand"]);
 
@@ -73,32 +70,22 @@ export function isExactPoint(point) {
 }
 
 /**
- * @param {{ producer: any, location: any, lead?: import("react").ReactNode, actions?: import("react").ReactNode }} props
+ * @param {{ producer: any, location: any, placeName?: string | null, lead?: import("react").ReactNode, actions?: import("react").ReactNode }} props
+ * `placeName`: the tapped point's name, said in the pickup summary's quiet line.
  * `lead`: the business's main-channel contact button, first in the row (Sapir 21/12: most
  * businesses work by order or delivery, so contact comes before the way there).
  * `actions`: the route tile (MEH-4784) and the heart, last in the row, after the nav icons.
  */
-export default function MapPickupPointPanel({ producer, location, lead = null, actions = null }) {
+export default function MapPickupPointPanel({ producer, location, placeName = null, lead = null, actions = null }) {
   const tMini = useTranslations("map.mini");
   const point = panelPoint(producer, location);
   // Pickup details only for a pickup pin she actually tapped.
   const pickup = isPickupPoint(location);
   const navLinks = isExactPoint(point) ? coordsNavLinks(point.lat, point.lng) : null;
-  const hours = pickup ? location.opening_hours || "" : "";
-  // MEH-4195: the invite shows as its own link, not inside the note's text.
-  const note = pickup ? pickupNoteText(location.pickup_note, location.pickup_group_url) : "";
   if (!pickup && !navLinks && !lead && !actions) return null;
   return (
-    <div className="border-t border-border pt-3" data-testid="map-pickup-panel">
-      {pickup && (
-        <div className="px-4 pb-2 space-y-1">
-          <PickupSchedule loc={location} producer={producer} hoursText={hours} />
-          {note && (
-            <p className="text-xs text-fg-muted" data-testid="map-pickup-note" lang={hebrewLang(note)}>{note}</p>
-          )}
-          <PickupGroupLink href={location.pickup_group_url} producerId={producer?.id} />
-        </div>
-      )}
+    <div className="pt-1" data-testid="map-pickup-panel">
+      {pickup && <MapPickupSummary location={location} producer={producer} placeName={placeName} />}
       {/* Sapir 20/12 («יותר מידי כפתורים»): ONE row of actions, Google Maps
           place-card style: contact, Waze, Google Maps and the heart
           as same-size round icons. Sapir 21/12 («למה צריך את הכפתור של לדף
