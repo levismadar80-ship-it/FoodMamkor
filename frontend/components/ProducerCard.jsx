@@ -169,7 +169,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const offerFreeAbove = freeDeliveryThreshold(producer.active_offer, today);
   // Sapir 26/12: under «משלוח חינם» a card stated only the fee for a business
   // whose terms say free from an order total (the filter counts that, MEH-4074).
-  // The business's own threshold now reaches the card too; an offer's wins.
+  // The business's own threshold now reaches the card too. MEH-4821: it already
+  // holds an offer counted in shekels (the lower of the two, as an order is
+  // charged), so the offer itself is read only for one in units, litres or kilos.
   // Not when a delivery city sets a different total of its own: the card has
   // no city, so it would promise a total that holds in none of them.
   const ownTotal = producer.free_delivery_above;
@@ -178,7 +180,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     .filter((total) => total != null && total !== ownTotal);
   const ownFreeAbove = ownTotal != null && producer.delivery_fee !== 0 && areaTotals.length === 0
     ? { value: ownTotal, unit: "ils" } : null;
-  const freeAbove = offerFreeAbove ?? ownFreeAbove;
+  const freeAbove = offerFreeAbove && offerFreeAbove.unit !== "ils" ? offerFreeAbove : ownFreeAbove;
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
   // visible pills and the detail page read.

@@ -458,17 +458,14 @@ class ProducerListOut(BaseModel):
 
     @model_validator(mode="after")
     def _no_delivery_rows_without_delivery(self) -> Self:
-        # MEH-1848, MEH-4821: rows left from when the business delivered are no
-        # promise. Dropped here, so a place that forgets to check
-        # `offers_delivery` has nothing wrong to show.
+        # MEH-1848, MEH-4821: rows from when the business delivered are no promise.
         if not self.offers_delivery and not self._DELIVERY_ROWS_RAW:
             self.delivery_areas = []
         return self
 
     @model_validator(mode="after")
     def _delivery_terms_that_hold(self) -> Self:
-        # MEH-4821: the free-delivery offer and the site's own minimum are in
-        # the fields every place reads, so none has to know of them.
+        # MEH-4821: the offer and the site's minimum, in the fields every place reads.
         if self.offers_delivery and not self._DELIVERY_ROWS_RAW:
             hold_terms(self)
         return self

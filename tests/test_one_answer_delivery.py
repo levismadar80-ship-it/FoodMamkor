@@ -178,6 +178,15 @@ def test_an_offer_with_no_total_frees_every_delivery(client, db, flag_on):
     assert (quote["delivery_fee_agorot"], quote["free_above_agorot"]) == (0, None)
 
 
+def test_an_offer_with_no_total_waives_only_a_fee_that_was_stated(client, db, flag_on):
+    s = _shop(db, offer={"threshold_unit": None})
+    s.producer.delivery_fee = None
+    s.producer.delivery_areas[0].delivery_fee = None
+    db.commit()
+    assert _quote(client, s, 10).status_code == 409
+    assert client.get("/producers", params={"free_delivery": True}).json() == []
+
+
 @pytest.mark.parametrize(("value", "small_fee"), [(100, 4000), (None, 0)])
 def test_the_offer_covers_a_parcel_too(client, db, flag_on, value, small_fee):
     s = _shop(
