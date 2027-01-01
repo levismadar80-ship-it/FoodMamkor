@@ -108,14 +108,14 @@ describe("admin/AdminRowMenu", () => {
     renderMenu([
       {
         key: "delete",
-        label: "מחקו",
+        label: "מחיקה",
         tone: "danger",
         disabled: true,
         onSelect,
       },
     ]);
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
-    const item = screen.getByRole("menuitem", { name: "מחקו" });
+    const item = screen.getByRole("menuitem", { name: "מחיקה" });
     expect(item).toHaveAttribute("aria-disabled", "true");
     item.focus();
     expect(document.activeElement).toBe(item); // keyboard users can reach it (APG)

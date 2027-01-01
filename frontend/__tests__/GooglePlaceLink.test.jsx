@@ -140,7 +140,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
     fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
-    expect(await screen.findByText("שומרת…")).toBeInTheDocument();
+    expect(await screen.findByText("בשמירה…")).toBeInTheDocument();
     expect(api.put).toHaveBeenCalledWith("/admin/producers/p1/google-place-id", { google_place_id: "ChIJ_a" });
     resolvePut({ data: {} });
     expect(await screen.findByText("מקושר ✓")).toBeInTheDocument();
@@ -166,7 +166,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     render(<GooglePlaceLink producerId="p1" placeId={null} onLinked={onLinked} />);
     fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
-    await screen.findByText("השמירה נכשלה, נסי שוב");
+    await screen.findByText("לא הצלחנו לשמור. נסו שוב.");
     expect(onLinked).not.toHaveBeenCalled();
   });
 
@@ -176,7 +176,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
     fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
-    expect(await screen.findByText("השמירה נכשלה, נסי שוב")).toBeInTheDocument();
+    expect(await screen.findByText("לא הצלחנו לשמור. נסו שוב.")).toBeInTheDocument();
     expect(screen.queryByText("מקושר ✓")).toBeNull();
   });
 });

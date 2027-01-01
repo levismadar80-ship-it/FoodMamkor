@@ -940,7 +940,7 @@ test.describe("/admin/content — categories", () => {
     await askToDelete(page, "דבש ומרקחות");
     const d = categoryDialog(page);
     await d.getByRole("button", { name: "מחיקה" }).click();
-    await expect(d.getByRole("button", { name: "מוחקים…" })).toBeDisabled();
+    await expect(d.getByRole("button", { name: "במחיקה…" })).toBeDisabled();
     await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
     await expect(d).toHaveCount(0, { timeout: 10_000 });
     expect(writes).toEqual([{ method: "DELETE", url: "/admin/categories/5", body: null }]);

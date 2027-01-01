@@ -90,7 +90,7 @@ const VISITOR: WindowEntry[] = [
   { file: "app/[locale]/order/[id]/OrderStatusClient.jsx", which: "cancel", role: "guest", at: "/order/[id]", open: ["#order-cancel"], is: "#order-cancel-dialog" },
   { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", open: ["#group-buy-member-cancel"], is: "לבטל" },
   { file: "components/group-buy/GroupBuyWaitlistPanel.jsx", role: "consumer", at: "/group-buys/[id] (waiting)", open: ["יציאה מרשימת ההמתנה"], is: "#ask-first" },
-  { file: "components/auth/SignInAgain.jsx", role: "consumer", at: "/settings", open: ["profile-name=נועה", "שמרו"], saves: { status: 401, json: { detail: "ended" } }, is: "#sign-in-again", held: "what was typed is behind it, and nothing can be saved before a new sign-in" },
+  { file: "components/auth/SignInAgain.jsx", role: "consumer", at: "/settings", open: ["profile-name=נועה", "שמירה"], saves: { status: 401, json: { detail: "ended" } }, is: "#sign-in-again", held: "what was typed is behind it, and nothing can be saved before a new sign-in" },
 ];
 
 /** What a business owner opens in the dashboard. */
@@ -101,10 +101,10 @@ const OWNER: WindowEntry[] = [
   { file: "components/producer/TestimonialsCard.jsx", role: "producer", at: "/producer/dashboard/reviews", open: ["מחיקה"], is: "#ask-first" },
   { file: "components/producer/BillingStatements.jsx", role: "producer", at: "/producer/dashboard/billing", open: ["#billing-report-open"], reads: [[/\/billing\/statements\/[^/]+$/, (answer) => ({ ...answer, rows: [{ ...COUNTED, counted_at: answer.sent_at ?? `${answer.month}-10T09:00:00Z` }] })]], is: "לדווח" },
   ofForm("components/CategoryRequestModal.jsx", "קטגוריה"),
-  { file: `${EDITOR}/LocationsEditor.jsx`, role: "producer", at: `${EDIT}#locations`, open: ["אפשרויות עבור: איסוף", "מחקו מיקום"], is: "#ask-first" },
+  { file: `${EDITOR}/LocationsEditor.jsx`, role: "producer", at: `${EDIT}#locations`, open: ["אפשרויות עבור: איסוף", "מחיקת המיקום"], is: "#ask-first" },
   { file: "components/ProductsSection.jsx", which: "delete", role: "producer", at: `${EDIT}#products`, open: ["אפשרויות עבור: לחם מחמצת כפרי", "מחיקה"], is: "למחוק" },
   { file: "components/ProductsSection.jsx", which: "same name", role: "producer", at: `${EDIT}#products`, open: ["הוספת מוצר", "שם המוצר=חלה קלועה לשבת", "הוספת מוצר"], is: "יש כבר מוצר" },
-  { file: "components/dashboard/ProductSaleField.jsx", role: "producer", as: "farm-owner@example.com", at: `${EDIT}#products`, open: ["ערכו סלסלת ביצים (דמו)", "#product-sale-end"], is: "#ask-first" },
+  { file: "components/dashboard/ProductSaleField.jsx", role: "producer", as: "farm-owner@example.com", at: `${EDIT}#products`, open: ["עריכת סלסלת ביצים (דמו)", "#product-sale-end"], is: "#ask-first" },
   { file: "components/dashboard/PhotoCoachDialog.jsx", role: "producer", at: `${EDIT}#images`, open: ["file=public/icon-512.png"], is: "#photo-coach" },
   { file: "components/dashboard/options/OptionGroupEditor.jsx", role: "producer", at: `${EDIT}#products`, open: ["#option-groups-open", "#option-group-new"], is: "#option-group-editor" },
   { file: "app/[locale]/producer/dashboard/events/page.js", which: "cancel", role: "producer", at: "/producer/dashboard/events", open: ["אפשרויות עבור", "ביטול"], is: "#ask-first" },
@@ -175,7 +175,7 @@ const TEAM: WindowEntry[] = [
   { file: `${ADMIN}/reports/page.js`, role: "admin", at: "/admin/reports", open: ["התעלם"], is: "להתעלם" },
   { file: `${ADMIN}/reviews/page.jsx`, role: "admin", at: "/admin/reviews", open: ["מחקי"], is: "למחוק את הביקורת" },
   { file: "components/admin/AdminReviewReply.jsx", role: "admin", at: "/admin/reviews", open: ["#review-remove-reply"], is: "להסיר את התגובה" },
-  { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב שוק שישי: עקיפה ידנית פעילה", "שמרו הגדרות"], is: "#ask-first" },
+  { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב שוק שישי: עקיפה ידנית פעילה", "שמירת ההגדרות"], is: "#ask-first" },
   { file: `${ADMIN}/users/page.js`, which: "promote", role: "admin", at: PEOPLE, open: ["פעולות נוספות", "העלי לאדמין"], is: "אדמין" },
   { file: `${ADMIN}/users/page.js`, which: "delete", same: true, role: "admin", at: PEOPLE, open: ["פעולות נוספות", "מחיקה"], is: "למחוק" },
   { file: "components/admin/BlockUserConfirm.jsx", role: "admin", at: PEOPLE, open: ["חסימה"], is: "לא תהיה אפשרות" },

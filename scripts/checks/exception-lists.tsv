@@ -9,6 +9,7 @@
 scripts/checks/api-docs-baseline.txt	probe	scripts/checks/api-docs-route-guard.sh	/gone	-
 scripts/checks/backend-error-copy-baseline.txt	probe	scripts/checks/backend-error-copy-guard.sh	2 backend/app/gone.py	python3 scripts/checks/lib/backend_error_copy.py --write-baseline
 scripts/checks/brand-lexicon-baseline.txt	probe	scripts/checks/brand-lexicon-guard.sh	backend/app/gone.py{TAB}singular-address{TAB} שלך	-
+scripts/checks/button-destinations.tsv	probe	scripts/checks/button-destinations-guard.sh	/gone{TAB}תווית{TAB}a reason	-
 scripts/checks/clone-baseline.txt	probe	scripts/checks/clone-ratchet.sh	2 backend/app/gone.py|backend/app/gone2.py	bash scripts/checks/clone-ratchet.sh --update-baseline
 scripts/checks/copy-length-baseline.txt	probe	scripts/checks/copy-length-guard.sh	gone.key{TAB}9{TAB}button	bash scripts/checks/copy-length-guard.sh --update-baseline
 scripts/checks/copy-repeat-baseline.txt	probe	scripts/checks/copy-repeat-guard.sh	pair{TAB}gone.key	bash scripts/checks/copy-repeat-guard.sh --update-baseline
