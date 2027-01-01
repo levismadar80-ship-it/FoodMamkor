@@ -105,3 +105,10 @@ def test_a_redirect_inside_the_site_stays_on_the_relay(relay):
 def test_a_missing_page_stays_missing(relay):
     with _get(relay({KEY: "s3cret"}) + "/none") as answer:
         assert answer.status == 404
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
+def test_nothing_is_written_to_the_site(relay, method):
+    req = urllib.request.Request(relay({KEY: "s3cret"}) + "/", data=b"x", method=method)
+    with _get(req) as answer:
+        assert answer.status == 405

@@ -3,7 +3,7 @@ Module:   site_relay
 Purpose:  Safari on the simulator opens the checked site through an address on
           this runner (http://127.0.0.1:<port>), and the relay asks the real
           site for it, with the Vercel bypass header when there is one.
-Touches:  the target site; listens on 127.0.0.1 only.
+Touches:  the target site, GET and HEAD only; listens on 127.0.0.1 only.
 Does NOT: hand the secret to the browser, a URL or a log. Does NOT follow a
           redirect itself: the browser does, through the relay.
 Related:  scripts/ios-sim/side_swipe_check.py (the one caller).
@@ -48,11 +48,8 @@ def start(origin, headers):
         protocol_version = "HTTP/1.1"
 
         def relay(self):
-            size = int(self.headers.get("Content-Length") or 0)
             sent = {k: v for k, v in self.headers.items() if k.lower() not in {"host", "connection", "content-length"}}
-            if "Origin" in sent:
-                sent["Origin"] = origin
-            req = urllib.request.Request(origin + self.path, data=self.rfile.read(size) if size else None, headers={**sent, **headers}, method=self.command)
+            req = urllib.request.Request(origin + self.path, headers={**sent, **headers}, method=self.command)
             try:
                 answer = opener.open(req, timeout=60)
             except urllib.error.HTTPError as exc:  # a 3xx or 4xx is an answer too
@@ -72,7 +69,14 @@ def start(origin, headers):
             if self.command != "HEAD":
                 self.wfile.write(body)
 
-        do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = relay
+        def refuse(self):
+            """The check reads the site and changes nothing there: a page's own
+            counters and forms stop here."""
+            self.close_connection = True  # its body was not read
+            self.send_error(405)
+
+        do_GET = do_HEAD = relay
+        do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = refuse
 
         def log_message(self, *_):
             """Quiet: a page is some hundred requests."""
