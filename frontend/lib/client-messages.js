@@ -373,7 +373,7 @@ export const ROUTE_NAMESPACES = {
   "register/producer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "rescue/[offerId]": ["badges", "ticket", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
+  "rescue/[offerId]": ["badges", "ticket", "directory", "map", "order_status", "prepay", "reviews", "settings", "producer", "sweep_tail"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "choice_disclosure", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],
@@ -610,7 +610,9 @@ export const ROUTE_KEEPS = {
     map: ["applied", "chip_scroll", "client", "errors", "filter", "producer_card"],
   },
   // MEH-4467: the note a member wrote, in the order page's words (GroupBuyMemberPanel).
-  "group-buys/[id]": { order_status: ["my_note"] },
+  // MEH-4821: and the card with the pickup code (PickupPass), the same on a surprise bag.
+  "group-buys/[id]": { order_status: ["code", "my_note", "share"] },
+  "rescue/[offerId]": { order_status: ["code"] },
   // MEH-4467: the allergens block (AllergenSection) and the allergen names.
   "experiences/[id]": { rescue: ["section"], settings: ["products"] },
 };

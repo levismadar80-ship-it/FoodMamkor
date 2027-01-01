@@ -65,7 +65,7 @@ function joinedJustNow(el) {
 /** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, cancelError?: string, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, pickup?: { when: string | null, address: string | null, links: any } | null, justJoined?: boolean }} props pickup: when and where, as the page shows them; justJoined: she joined on this page a moment ago; cancelError: why leaving failed */
 export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, cancelError = "", onChanged, prepay = null, pickup = null, justJoined = false }) {
   const t = useTranslations("group_buys.detail");
-  const tOrder = useTranslations("order_status");
+  const tOrder = useTranslations("order_status.share");
   const tBag = useTranslations("rescue");
   const locale = useLocale();
   // MEH-3610: the join confirmation says until when she can leave.
@@ -84,7 +84,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   const code = stillOn ? gb.user_commit?.pickup_code : null;
   // For whoever collects instead of her: the same lines an order sends.
   const shareText = () => [
-    hyphenBeforeLatin(tOrder("share.line_code_at", { business: gb.producer_name, code })),
+    hyphenBeforeLatin(tOrder("line_code_at", { business: gb.producer_name, code })),
     pickup?.when,
     pickup?.address,
     tBag("confirm.say_at_counter"),
