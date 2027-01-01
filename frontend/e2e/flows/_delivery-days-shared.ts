@@ -18,13 +18,14 @@ import { fixturePath } from "../auth-fixture";
 import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
 
 const API = process.env.E2E_API_URL || "";
-export const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(API);
+const onThisMachine = (url: string) => /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(url);
+export const LOCAL_BACKEND = onThisMachine(API);
 /**
  * The same fact for a spec that walks no order: this run seeded its own data, so
  * an empty list is a fault. A name of its own, because the nightly's order walk
  * (e2e.yml) takes every spec that names the one above and fails on any skip.
  */
-export const SEEDED_RUN = LOCAL_BACKEND;
+export const SEEDED_RUN = onThisMachine(API);
 export const NO_LOCAL_BACKEND = "needs the PR run's local backend (E2E_API_URL); staging has no delivery-days business";
 
 // The seed (backend/scripts/seed_delivery_days_demo.py). Each place has hours
