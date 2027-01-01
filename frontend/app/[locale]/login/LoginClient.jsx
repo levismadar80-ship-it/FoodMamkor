@@ -7,7 +7,6 @@ import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
-import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import PasskeyRecoveryPanel from "@/components/PasskeyRecoveryPanel"; // MEH-3305
@@ -24,9 +23,10 @@ import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import EmailField from "@/components/ui/EmailField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
-import Pressable from "@/components/ui/Pressable";
+import PasswordField from "@/components/ui/PasswordField";
 import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
@@ -96,6 +96,7 @@ function LoginPageBody() {
   const t = useTranslations("auth.login");
   // MEH-848: shared generic error copy (collapsed from auth.login.generic_error).
   const tError = useTranslations("error");
+  const tMissing = useTranslations("forms.missing");
   const router = useRouter();
   // null until QueryReader has read the URL (one effect after mount).
   const [query, setQuery] = useState(/** @type {URLSearchParams | null} */ (null));
@@ -143,8 +144,6 @@ function LoginPageBody() {
   // MEH-2623: true after the first submit attempt — an empty email then shows
   // its inline message too (before that, an untouched empty field stays quiet).
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  // Eye-icon toggle for password visibility
-  const [showPassword, setShowPassword] = useState(false);
 
   // Once the URL is read: ?email= prefills an untouched field, ?reset=1 toasts.
   // Stable on purpose: QueryReader re-runs on a new identity, and a second run
@@ -354,12 +353,12 @@ function LoginPageBody() {
               >
                 {t.rich(oauthTermsKey(googleConfigured, appleConfigured), {
                   tos: (chunks) => (
-                    <LocaleLink href="/terms" target="_blank" className="text-primary underline">
+                    <LocaleLink href="/terms" target="_blank" className="text-primary text-link">
                       {chunks}
                     </LocaleLink>
                   ),
                   privacy: (chunks) => (
-                    <LocaleLink href="/privacy" target="_blank" className="text-primary underline">
+                    <LocaleLink href="/privacy" target="_blank" className="text-primary text-link">
                       {chunks}
                     </LocaleLink>
                   ),
@@ -386,56 +385,23 @@ function LoginPageBody() {
             query string, i.e. the password in the URL. */}
         {!passkeyTicket && (
         <form onSubmit={handleSubmit} noValidate method="post" data-no-native-submit className="grid gap-4">
-          <div className="grid gap-2 text-start">
-            <label htmlFor="login-email" className="text-sm font-semibold text-text">
-              {t("email_label")}
-            </label>
-            {/* dir=ltr wrapper → logical start/end resolve to left/right for the
-                LTR email value, so the padding stays aligned. */}
-            <div dir="ltr" className="relative">
-              <input
-                id="login-email"
-                // MEH-1599: locators for the ?redirect= round-trip spec
-                // (25-role-reachability), per docs/E2E-LOCATORS.md.
-                data-testid="login-email"
-                name="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onBlur={() => setEmailTouched(true)}
-                required
-                autoComplete="username"
-                // MEH-991 (LOGIN-04): S9 email field shows a format example.
-                // MEH-1617: value moved to auth.login.email_placeholder.
-                placeholder={t("email_placeholder")}
-                aria-invalid={emailInvalid || undefined}
-                // MEH-3191: point the field at its error so a screen reader reads it.
-                aria-describedby={emailInvalid ? "login-email-error" : undefined}
-                className={`w-full min-h-touch rounded-sm ps-3 pe-4 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
-                  emailInvalid
-                    ? "border border-danger-400"
-                    : emailValid
-                      ? "border border-primary"
-                      : "border border-control focus:border-primary"
-                }`}
-              />
-            </div>
-            {/* Keeps its height while empty, as the password line below. */}
-            <div className="-mb-3 min-h-5 md:min-h-4">
-            {emailInvalid && (
-              <InlineMessage id="login-email-error" size="xs" className="text-start">{t("email_invalid")}</InlineMessage>
-            )}
-            {/* MEH-3816: no green tick next to a refused login — it read as «the password is right». */}
-            {emailValid && !error && (
-              <p className="text-xs text-primary text-start"><MarkedText mark="done">{t("valid")}</MarkedText></p>
-            )}
-            </div>
-          </div>
+          <EmailField
+            id="login-email"
+            data-testid="login-email"
+            name="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setEmailTouched(true)}
+            autoComplete="username"
+            aria-required="true"
+            invalid={emailInvalid}
+            holdLine
+          />
 
           <div className="grid gap-2 text-start">
             {/* label-row: field label at inline-start, forgot link at inline-end */}
             <div className="flex items-baseline justify-between gap-3">
-              <label htmlFor="login-password" className="text-sm font-semibold text-text">
+              <label htmlFor="login-password" className="text-sm font-medium text-text">
                 {t("password_label")}
               </label>
               {/* MEH-215 journey C: locator for the login → forgot-password
@@ -444,57 +410,35 @@ function LoginPageBody() {
                 href="/forgot-password"
                 onClick={() => carryEmail(email || fieldValue("login-email"))}
                 data-testid="login-forgot-link"
-                className="tap-area text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                className="tap-area text-xs font-medium text-primary text-link"
               >
                 {t("forgot_password")}
               </Link>
             </div>
-            <div dir="ltr" className="relative">
-              <input
-                id="login-password"
-                data-testid="login-password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onBlur={() => setPasswordTouched(true)}
-                required
-                autoComplete="current-password"
-                // MEH-835: DO NOT add a minLength floor — login validates the
-                // stored hash only (OWASP), so legacy <8-char accounts must be
-                // able to sign in. Empty-submit is still blocked in handleSubmit
-                // (MEH-2623). Regression of MEH-418.
-                aria-invalid={passwordInvalid || undefined}
-                aria-describedby={passwordInvalid ? "login-password-error" : undefined}
-                className={`w-full min-h-touch rounded-sm ps-3 pe-12 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
-                  passwordInvalid
-                    ? "border border-danger-400"
-                    : passwordValidLength
-                      ? "border border-primary"
-                      : "border border-control focus:border-primary"
-                }`}
-              />
-              {/* rtl-ok: eye toggle pinned to the inline-end of a dir="ltr" field (logical end-, documented exception) */}
-              <Pressable
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute end-2 top-1/2 -translate-y-1/2 grid place-items-center w-11 h-11 rounded-full text-fg-muted hover:text-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                aria-label={showPassword ? t("password_hide") : t("password_show")}
-                aria-pressed={showPassword}
-              >
-                {showPassword ? (
-                  <EyeSlash size={20} weight="regular" aria-hidden="true" />
-                ) : (
-                  <Eye size={20} weight="regular" aria-hidden="true" />
-                )}
-              </Pressable>
-            </div>
+            {/* MEH-835: DO NOT add a minLength floor: login validates the stored
+                hash only (OWASP), so legacy <8-char accounts must be able to
+                sign in. Empty-submit is still blocked in handleSubmit
+                (MEH-2623). Regression of MEH-418. */}
+            <PasswordField
+              id="login-password"
+              data-testid="login-password"
+              name="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onBlur={() => setPasswordTouched(true)}
+              required
+              autoComplete="current-password"
+              invalid={passwordInvalid}
+              aria-describedby={passwordInvalid ? "login-password-error" : undefined}
+              showLabel={t("password_show")}
+              hideLabel={t("password_hide")}
+            />
             {/* The line keeps its height while empty. The message appears on
                 leaving the field, and that is the press on «כניסה»: a button
                 that moved under the finger missed the press (MEH-4467). */}
             <div className="-mb-2 min-h-5 md:min-h-4">
             {passwordInvalid && (
-              <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>
+              <InlineMessage id="login-password-error" size="xs" className="text-start">{tMissing("password")}</InlineMessage>
             )}
             {passwordValidLength && !error && (
               <p className="text-xs text-primary text-start" data-testid="login-password-valid"><MarkedText mark="done">{t("valid")}</MarkedText></p>
@@ -539,7 +483,7 @@ function LoginPageBody() {
           <Link
             href={registerHref}
             data-testid="login-register-link"
-            className="font-medium text-primary underline underline-offset-4 hover:text-primary-dark transition"
+            className="font-medium text-primary text-link hover:text-primary-dark transition"
           >
             {t("register_cta")}
           </Link>

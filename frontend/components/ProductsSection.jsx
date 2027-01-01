@@ -712,7 +712,7 @@ export default function ProductsSection({
             `_has_offering`), and every «מוצר ראשון או סדנה» row lands here. */}
         {!hasWorkshops && (
           <p className="text-center -mt-6 mb-4">
-            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus-ring rounded">
+            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary text-link hover:text-primary-dark focus-ring rounded">
               {t("empty.workshop_link")}
             </Link>
           </p>
@@ -1192,7 +1192,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
             display:none removes it and the wrapping label is not natively
             focusable (WCAG 2.1.1). Ring on focus-within is the keyboard
             affordance; this label has no border, so the ring alone carries it. */}
-        <label className="cursor-pointer text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus-within:ring-2 focus-within:ring-primary">
+        <label className="cursor-pointer text-sm text-primary text-link rounded focus-within:ring-2 focus-within:ring-primary">
           {uploading ? tForm("image_uploading") : tForm("image_replace")}
           <input
             type="file"
@@ -1203,7 +1203,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
             disabled={uploading}
           />
         </label>
-        <Pressable type="button" onClick={onRemove} className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
+        <Pressable type="button" onClick={onRemove} className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-error text-link">
           {tForm("image_remove")}
         </Pressable>
       </div>

@@ -473,7 +473,7 @@ export default function ProducerSections({
           {listRows.length > 0 && ownerTakesOrders && (
             <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
               {t("producer.detail.order_cart.owner_line")}{" "}
-              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
+              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold text-link">
                 {t("producer.detail.order_cart.owner_link")}
               </LocaleLink>
             </p>
@@ -758,7 +758,7 @@ export default function ProducerSections({
             onClick={() => setReportOpen(true)}
             // MEH-3195: 44px to press on a 16px line. tap-area stays 44px at 200%
             // text; min-h-11 grew to 88 and reached into the line below it.
-            className="tap-area underline hover:text-text transition"
+            className="tap-area text-link hover:text-text transition"
           >
             {t("producer.detail.contact_card.report_info_link")}
           </Pressable>

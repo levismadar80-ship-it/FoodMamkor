@@ -725,7 +725,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
         <p>
           <span data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</span>{" "}
           <span data-testid="order-sheet-site-terms">
-            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary text-link">{chunks}</Link> })}
           </span>
         </p>
       )}

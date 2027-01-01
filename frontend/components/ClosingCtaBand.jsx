@@ -45,7 +45,7 @@ function ContactLine() {
       {tJoin("join.closing.question")}{" "}
       <Link
         href="/contact"
-        className="underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+        className="text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
       >
         {tJoin("join.draft.cta")}
       </Link>

@@ -138,7 +138,7 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
         <Link
           href={loginLinkFor(href, localePrefix(locale))}
           data-testid="host-gate-login"
-          className="mt-3 min-h-touch inline-flex items-center text-sm font-medium text-primary underline underline-offset-4"
+          className="mt-3 min-h-touch inline-flex items-center text-sm font-medium text-primary text-link"
         >
           {t("login")}
         </Link>

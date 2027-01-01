@@ -24,7 +24,11 @@ import { buttonLook } from "@/components/ui/button-look";
  *
  * Does NOT: carry copy. Every string arrives from the caller's namespace.
  *
- * Actions:  `primary` / `secondary` = { label, href } for a link, or
+ * Second action (Sapir 1/1/2027, DESIGN.md «Two buttons or a button and a
+ *           link»): `secondary` is another answer to the same question, a button
+ *           as wide as the first. `exit` is a way out or a side road (home,
+ *           contact, another account): a link.
+ * Actions:  `primary` / `secondary` / `exit` = { label, href } for a link, or
  *           { label, onClick, disabled?, busy? } for a button (retry, cancel a sign-up; `busy` while its request runs). `testid` passes through.
  *           `danger` on primary: it cancels or stops something, so it is red (button-row rule).
  *           `children` renders between the body and the actions.
@@ -35,6 +39,9 @@ const PRIMARY =
 const DANGER = `${buttonLook("danger", "lg")} w-full`;
 const SECONDARY =
   "min-h-touch w-full inline-flex items-center justify-center border border-transparent quiet-fill text-text px-6 py-3 rounded-full transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
+
+/** A way out, not a second choice: quiet, so one button leads the page. */
+const LINK = "min-h-touch inline-flex items-center justify-center px-4 text-primary font-medium text-link rounded-sm";
 
 function Action({ action, className }) {
   if (!action) return null;
@@ -58,7 +65,7 @@ function Action({ action, className }) {
 const SEED_ICON = "seed";
 const SEED_MARK_PX = 76;
 
-/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, disabled?: boolean, busy?: boolean, danger?: boolean, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, busy?: boolean, testid?: string }, children?: import("react").ReactNode, testid?: string, stickyActions?: boolean }} props */
+/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, disabled?: boolean, busy?: boolean, danger?: boolean, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, busy?: boolean, testid?: string } | null, exit?: { label: import("react").ReactNode, href?: string, onClick?: () => void, busy?: boolean, testid?: string } | null, children?: import("react").ReactNode, testid?: string, stickyActions?: boolean }} props */
 export default function StatusPage({
   icon: Icon,
   eyebrow,
@@ -67,6 +74,7 @@ export default function StatusPage({
   bodyRole,
   primary,
   secondary,
+  exit,
   children,
   testid,
   stickyActions = false,
@@ -119,6 +127,9 @@ export default function StatusPage({
             <Action action={primary} className={primary?.danger ? DANGER : PRIMARY} />
             <Action action={secondary} className={SECONDARY} />
           </ActionRow>
+        )}
+        {exit && (
+          <div className={primary || secondary ? "mt-3" : "mt-8"}><Action action={exit} className={LINK} /></div>
         )}
       </div>
     </div>

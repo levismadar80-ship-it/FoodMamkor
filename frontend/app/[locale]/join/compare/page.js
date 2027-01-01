@@ -200,7 +200,7 @@ function Cost({ title, now, later, linkLabel, children }) {
         </ul>
         <Link
           href={PRICING_PATH}
-          className="tap-area mt-1 inline-block rounded font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area mt-1 inline-block rounded font-semibold text-primary text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {linkLabel}
         </Link>

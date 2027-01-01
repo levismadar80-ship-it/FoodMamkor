@@ -15,7 +15,7 @@ export default function ProducerNotFound() {
       title={t("heading")}
       body={t("message")}
       primary={{ href: "/map", label: nav("discover") }}
-      secondary={{ href: "/", label: nav("home") }}
+      exit={{ href: "/", label: nav("home") }}
     />
   );
 }

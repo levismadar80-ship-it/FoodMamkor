@@ -150,7 +150,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
             required
           />
           {shownDays.length < days.length && (
-            <Button variant="text" size="sm" onClick={() => setAllDays(true)} className="mt-1 underline" data-testid="order-sheet-more-days">
+            <Button variant="text" size="sm" onClick={() => setAllDays(true)} className="mt-1 text-link" data-testid="order-sheet-more-days">
               {t("more_days")}
             </Button>
           )}
@@ -185,7 +185,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         />
       )}
       {!dayOnly && (
-        <Button variant="text" size="sm" onClick={onOtherTime} className="underline" data-testid="order-sheet-other-time">
+        <Button variant="text" size="sm" onClick={onOtherTime} className="text-link" data-testid="order-sheet-other-time">
           {t("other_time")}
         </Button>
       )}

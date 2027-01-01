@@ -177,7 +177,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
       <summary className="flex min-h-touch cursor-pointer list-none items-start gap-2 rounded-lg px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
         <NotePencil size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
         <span className="min-w-0">
-          <span className="block font-semibold text-text underline-offset-4 group-hover:underline">{t("ai_fill.title")}</span>
+          <span className="block font-semibold text-text group-hover:underline">{t("ai_fill.title")}</span>
           <span className="block max-w-read text-sm text-fg-muted">{t("ai_fill.intro")}</span>
         </span>
       </summary>

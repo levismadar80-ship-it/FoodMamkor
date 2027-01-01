@@ -42,7 +42,7 @@ function Contents({ label, sections }) {
     <div>
       <DisclosureRow label={label} look="card" testId="legal-contents" className="mb-8 lg:hidden">
         <nav aria-label={label}>
-          <SectionLinks sections={sections} rowClass="flex min-h-touch items-center text-primary underline underline-offset-4" />
+          <SectionLinks sections={sections} rowClass="flex min-h-touch items-center text-primary text-link" />
         </nav>
       </DisclosureRow>
       <nav
@@ -53,7 +53,7 @@ function Contents({ label, sections }) {
         className="hidden lg:block sticky top-24 max-h-[calc(100svh-8rem)] overflow-y-auto -mx-1 px-1 pb-1"
       >
         <p className="mb-2 font-semibold text-text" aria-hidden="true">{label}</p>
-        <SectionLinks sections={sections} rowClass="block rounded-sm py-1.5 text-sm text-fg-muted hover:text-primary hover:underline underline-offset-4 focus-ring" />
+        <SectionLinks sections={sections} rowClass="block rounded-sm py-1.5 text-sm text-fg-muted hover:text-primary hover:underline focus-ring" />
       </nav>
     </div>
   );

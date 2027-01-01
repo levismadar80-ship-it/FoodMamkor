@@ -46,8 +46,8 @@ const TONES = {
   // error, no warning — and all eight notices silently inherited their
   // parent's colour instead of the brand's muted ink. `fg-muted` is the
   // house token (171 files) and measures ~6.5:1 on cream (globals.css:420).
-  default: { text: "text-fg-muted", link: "text-primary underline" },
-  "on-dark": { text: "text-green-100", link: "text-green-50 underline hover:text-white" },
+  default: { text: "text-fg-muted", link: "text-primary text-link" },
+  "on-dark": { text: "text-green-100", link: "text-green-50 text-link hover:text-white" },
 };
 
 /**

@@ -46,6 +46,8 @@ import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builde
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { trackEvent } from "@/lib/analytics";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
+import PhoneField from "@/components/ui/PhoneField";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -153,10 +155,11 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     /** @type {Record<string, string>} */
     const errs = {};
     if (hasSessions && !chosen) errs.session = t("session_required");
-    for (const f of ["name", "phone", "email"]) if (!form[f].trim()) errs[f] = t("required");
+    if (!form.name.trim()) errs.name = t("required");
     if (!errs.name && (form.name.match(LETTERS_RE) || []).length < 2) errs.name = t("name_short");
-    if (!errs.email && !validateEmail(form.email)) errs.email = t("email_invalid");
-    if (!errs.phone && String(form.phone).replace(/\D/g, "").length < 9) errs.phone = t("phone_invalid");
+    // EmailField and PhoneField hold their own texts.
+    if (!validateEmail(form.email)) errs.email = true;
+    if (String(form.phone).replace(/\D/g, "").length < 9) errs.phone = true;
     return errs;
   };
 
@@ -194,8 +197,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       const detail = err.response?.data?.detail;
       const tooLong = tooLongRefusal(err);
       const fields = err.response?.status === 422 && !tooLong ? fieldsFrom(detail) : [];
-      const own = { name: "name_short", phone: "phone_invalid", email: "email_invalid" };
-      if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, t(own[f])])));
+      if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, f === "name" ? t("name_short") : true])));
       // A full waiting list takes nobody: the form has nothing left to do.
       // With dates, only the chosen date's list is full: keep the form.
       else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detail.message);
@@ -234,7 +236,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           type="button"
           busy={sending}
           onClick={(e) => submit(e, true)}
-          className="block w-full text-center text-sm text-primary underline underline-offset-2 min-h-touch"
+          className="block w-full text-center text-sm text-primary text-link min-h-touch"
           data-testid="registration-join-waitlist"
         >
           {t("waitlist_submit")}
@@ -248,29 +250,22 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         </p>
       )}
       <Input id="signup-name" {...serverTextLimit(SHARED.field_max.RegistrationCreate.name)} label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
-      <Input
+      <PhoneField
         id="signup-phone"
-        type="tel"
-        label={t("phone")}
         required
         autoComplete="tel"
-        inputMode="tel"
-        dir="ltr"
         value={form.phone}
         onChange={set("phone")}
-        error={errors.phone}
+        invalid={!!errors.phone}
       />
-      <Input
+      <EmailField
         id="signup-email"
         {...serverTextLimit(SHARED.field_max.RegistrationCreate.email)}
-        type="email"
-        label={t("email")}
         required
         autoComplete="email"
-        dir="ltr"
         value={form.email}
         onChange={set("email")}
-        error={errors.email}
+        invalid={!!errors.email}
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       <PartySizeSelect t={t} interest={interest} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
@@ -532,7 +527,7 @@ export default function RegistrationCta(props) {
         trackChannelClick(props.producerId, action.questionExternal ? "whatsapp" : "phone");
         if (action.questionExternal) trackOffSite("question");
       }}
-      className="block text-center text-sm text-primary underline underline-offset-2 min-h-touch leading-[44px]"
+      className="block text-center text-sm text-primary text-link min-h-touch leading-[44px]"
       data-testid="registration-question"
     >
       {t("question")}

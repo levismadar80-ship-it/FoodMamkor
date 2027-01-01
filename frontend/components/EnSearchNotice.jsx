@@ -71,7 +71,7 @@ export default function EnSearchNotice({ className = "" }) {
       <LanguageToggle
         to={DEFAULT_LOCALE}
         variant="bare"
-        className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline underline-offset-2 hover:text-primary-dark"
+        className="inline-flex min-h-11 items-center gap-1 font-medium text-primary text-link hover:text-primary-dark"
       >
         {t("cta")}
       </LanguageToggle>

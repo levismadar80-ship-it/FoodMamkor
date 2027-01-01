@@ -28,7 +28,7 @@ export default function ChatMessageText({ text, links = [] }) {
           <Link
             key={i}
             href={part.href}
-            className="underline underline-offset-2 text-primary font-medium"
+            className="text-link text-primary font-medium"
             data-testid="chat-site-link"
           >
             {"key" in part ? t(part.key) : part.label}

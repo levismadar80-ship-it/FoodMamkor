@@ -36,7 +36,7 @@ import VisitStopHours from "./VisitStopHours";
 function StopName({ stop, onClose }) {
   const lines = (
     <>
-      <span className={`truncate own-direction font-medium text-text ${stop.path ? "underline decoration-primary/35 underline-offset-4" : ""}`}>{stop.name}</span>
+      <span className={`truncate own-direction font-medium text-text ${stop.path ? "text-link" : ""}`}>{stop.name}</span>
       {stop.place && <span className="truncate text-xs text-fg-muted">{stop.place}</span>}
     </>
   );

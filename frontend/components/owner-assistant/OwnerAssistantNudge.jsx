@@ -37,7 +37,7 @@ export default function OwnerAssistantNudge({ producer, variant = "card" }) {
         {/* Only the sentence and its link may wrap: the icon stays beside them. */}
         <span className="flex flex-wrap items-center gap-x-2">
           <span>{t("body")}</span>
-          <Button variant="text" size="sm" onClick={() => openOwnerAssistant("next_step")} className="!px-0 underline underline-offset-2">
+          <Button variant="text" size="sm" onClick={() => openOwnerAssistant("next_step")} className="!px-0 text-link">
             {t("cta")}
           </Button>
         </span>

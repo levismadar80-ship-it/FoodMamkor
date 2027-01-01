@@ -71,7 +71,7 @@ export default function RescueHomeModule({ city = "" }) {
         <Link
           href="/rescue"
           data-testid="rescue-home-all"
-          className="tap-area font-body-sm text-sm text-primary font-semibold hover:underline underline-offset-[5px] shrink-0"
+          className="tap-area font-body-sm text-sm text-primary font-semibold hover:underline shrink-0"
         >
           {total > 1 ? <MarkedText mark="next">{t("home.all_count", { count: total })}</MarkedText> : t("home.all")}
         </Link>

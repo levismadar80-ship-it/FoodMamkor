@@ -318,7 +318,7 @@ export default function ProducerHeader({
             MEH-2831 here): the icon and the dark ink are the cue. */}
         <span
           data-testid="producer-header-category-name"
-          className="underline-offset-[5px] group-hover:underline group-focus-visible:underline"
+          className="group-hover:underline group-focus-visible:underline"
         >
           {categoryLabel(t, primaryCategory)}
         </span>
@@ -343,7 +343,7 @@ export default function ProducerHeader({
           className="group tap-area inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
         >
           <MapPin size={14} aria-hidden="true" className="shrink-0" />
-          <span className="underline-offset-[5px] group-hover:underline group-focus-visible:underline">
+          <span className="group-hover:underline group-focus-visible:underline">
             {cityLabel(producer.city)}
           </span>
         </a>

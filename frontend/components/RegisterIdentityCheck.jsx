@@ -218,11 +218,11 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
       )}
       <p className="mt-1 flex flex-wrap gap-x-4">
         {owned && (
-          <Link href="/login" data-testid="register-identity-check-login" className="inline-flex min-h-11 items-center underline focus-ring md:min-h-8">
+          <Link href="/login" data-testid="register-identity-check-login" className="inline-flex min-h-11 items-center text-link focus-ring md:min-h-8">
             {t("consumer.login_link")}
           </Link>
         )}
-        <Link href="/contact" data-testid="register-identity-check-contact" className="inline-flex min-h-11 items-center underline focus-ring md:min-h-8">
+        <Link href="/contact" data-testid="register-identity-check-contact" className="inline-flex min-h-11 items-center text-link focus-ring md:min-h-8">
           {t("producer.name_check.contact_cta")}
         </Link>
       </p>

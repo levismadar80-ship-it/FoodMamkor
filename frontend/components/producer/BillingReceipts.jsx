@@ -58,7 +58,7 @@ export default function BillingReceipts({ onRead }) {
                 <p className="min-w-0 text-fg-muted">
                   {receipt.month ? t("line", { date, month: monthName(receipt.month, locale) }) : date}
                 </p>
-                <ExternalLink href={receipt.document_url} newTab className="inline-flex min-h-touch shrink-0 items-center gap-2 text-primary underline">
+                <ExternalLink href={receipt.document_url} newTab className="inline-flex min-h-touch shrink-0 items-center gap-2 text-primary text-link">
                   <DownloadSimple size={16} aria-hidden="true" />
                   {t("open")}
                   <span className="sr-only">{`, ${name}`}</span>

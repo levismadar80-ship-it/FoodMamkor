@@ -250,7 +250,7 @@ function AttentionRow({ row, onHide, slot }) {
       <span className="flex-1 min-w-24 text-sm text-text">{text}</span>
       <Link
         href={row.href}
-        className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+        className="min-h-touch inline-flex items-center text-sm text-primary font-medium text-link shrink-0"
       >
         {tA(row.cta)}
       </Link>

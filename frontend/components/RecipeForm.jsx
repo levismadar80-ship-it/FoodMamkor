@@ -280,8 +280,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           max={FORM_SHARED.field_range.ProducerRecipeBase.prep_time_min.max}
           value={form.prep_time_min}
           onChange={set("prep_time_min")}
-          className="text-end"
-          dir="ltr"
         />
         </div>
         <div>
@@ -293,8 +291,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           max={FORM_SHARED.field_range.ProducerRecipeBase.cook_time_min.max}
           value={form.cook_time_min}
           onChange={set("cook_time_min")}
-          className="text-end"
-          dir="ltr"
         />
         </div>
         <div>
@@ -306,8 +302,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           max={FORM_SHARED.field_range.ProducerRecipeBase.servings.max}
           value={form.servings}
           onChange={set("servings")}
-          className="text-end"
-          dir="ltr"
         />
         </div>
       </div>
@@ -332,7 +326,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             <Pressable
               type="button"
               onClick={() => setForm({ ...form, image_url: "" })}
-              className="inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
+              className="inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-danger-600 text-link"
             >
               {t("image_remove")}
             </Pressable>

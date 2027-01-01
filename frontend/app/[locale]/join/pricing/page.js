@@ -142,7 +142,7 @@ export default async function PricingPage({ params }) {
               <p className="mt-3">
                 <Link
                   href={JOIN_TOOLS_PATH}
-                  className="tap-area rounded-sm font-semibold text-background underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+                  className="tap-area rounded-sm font-semibold text-background text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                   data-testid="pricing-tools-link"
                 >
                   {t("tools_link")}
@@ -259,7 +259,7 @@ export default async function PricingPage({ params }) {
           {/* MEH-4815: the binding text of these prices, one tap from them (Etsy and Wolt link seller terms beside the fees). */}
           <Link
             href={BUSINESS_TERMS_PATH}
-            className="tap-area mt-1 inline-block underline underline-offset-4 hover:no-underline"
+            className="tap-area mt-1 inline-block text-link"
             data-testid="pricing-business-terms"
           >
             {tFooter("business_terms")}

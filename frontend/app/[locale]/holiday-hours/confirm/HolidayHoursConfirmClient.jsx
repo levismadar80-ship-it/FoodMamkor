@@ -69,7 +69,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
           title={t("done_title")}
           body={orders === null ? tClosed("check_failed") : tClosed("count", { count: orders })}
           primary={{ href: ORDERS_HREF, label: tClosed("action"), testid: "holiday-hours-orders" }}
-          secondary={home}
+          exit={home}
           testid="holiday-hours-done"
         />
       );
@@ -109,7 +109,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
         icon={LinkBreak}
         title={tErr("generic")}
         primary={{ label: tErr("retry"), onClick: send, testid: "holiday-hours-retry" }}
-        secondary={other}
+        exit={other}
       />
     );
   }

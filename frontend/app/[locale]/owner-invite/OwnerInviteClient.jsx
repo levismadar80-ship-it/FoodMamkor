@@ -28,7 +28,7 @@ import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
@@ -432,7 +432,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         <p className="text-sm text-fg-muted mb-4" data-testid="owner-invite-has-account">
           {t("existing.has_account")}{" "}
           {/* eslint-disable-next-line design-system/no-html-anchor -- loginHrefBackHere() already carries the /en prefix; ui/Link would add a second one */}
-          <a href={loginHrefBackHere()} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current" data-testid="owner-invite-login-link">
+          <a href={loginHrefBackHere()} className="text-primary text-link" data-testid="owner-invite-login-link">
             {t("existing.login_link")}
           </a>
         </p>
@@ -453,13 +453,11 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       )}
       <form onSubmit={submit} noValidate data-testid="owner-invite-form" className="space-y-4">
         <div>
-          <Input
-            label={t("email_label")}
+          <EmailField
             id="owner-invite-email"
+            aria-required="true"
             data-testid="owner-invite-email"
-            type="email"
             autoComplete="email"
-            dir="ltr"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
