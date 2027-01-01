@@ -2231,6 +2231,7 @@
     "status": {
       "pending": "ממתין לאישור",
       "approved": "אושר ופורסם",
+      "approved_not_live": "אושר",
       "rejected": "נדחה",
       "needs_revision": "צריך תיקון"
     },

@@ -1278,7 +1278,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             if alt_total:
                 q, count_q, total_count = alt_q, alt_count_q, alt_total
     # Logged as typed; a spelling re-run passes log_search=False (MEH-4562).
-    if filters.get("log_search", True):
+    # One search, one row: the next pages of a long answer are the same search.
+    if filters.get("log_search", True) and not offset:
         _log_search(db, search_q, total_count, _searched_city(filters))
     results = _finalize_results(
         q,

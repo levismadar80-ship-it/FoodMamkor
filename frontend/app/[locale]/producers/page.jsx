@@ -219,6 +219,8 @@ export default async function ProducersIndexPage(props) {
   const listUrl = urlForLocalePath("/producers", pageLocale);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = clampPage(requestedPage, totalPages);
+  // The filters run in the browser, so with one the list below is not `items`.
+  const filtered = Object.keys(searchParams ?? {}).some((key) => key !== "page");
 
   // Phone: the sticky search and category rail (ProducersClient's
   // producers-sticky-controls) has the div below as its containing block. With
@@ -227,7 +229,7 @@ export default async function ProducersIndexPage(props) {
   // max-md:min-h-svh keeps the rail pinned until <main> itself ends.
   return (
     <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8 max-md:min-h-svh">
-      {items.length > 0 ? (
+      {items.length > 0 && !filtered ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
           "@context": "https://schema.org",
           ...buildItemListNode({

@@ -114,8 +114,8 @@ Review every new E2E assertion for these shapes.
 **A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job of
 `e2e.yml` (once the PR has `merge-queue` or `run-e2e`, and on the batch) runs every
 spec the PR adds or changes (at most 3) ten times (fewer
-for a large spec) on desktop and mobile, retries 0. It blocks through
-`E2E gate`: a red one is a flake to fix before it lands. Locally: `npx playwright test <spec>
+for a large spec) on desktop and mobile, retries 0. It blocks the PR through
+`E2E gate` (a batch only reports it): a red one is a flake to fix before it lands. Locally: `npx playwright test <spec>
 --project=desktop --project=mobile --repeat-each=10 --retries=0`.
 
 - **No wall-clock budget on a CI runner.** "X within N ms" fails on a loaded

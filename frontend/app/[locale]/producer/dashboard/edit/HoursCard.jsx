@@ -224,7 +224,7 @@ export default function HoursCard({
 
   return (
     <EditAccordionCard anchorId="hours" title={tTitle("heading")} summary={summary} marker={undefined} preview={undefined} open={open} onToggle={onToggle}>
-      <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-business-hours" testId="view-on-page-hours" />
+      {resolveStoreHours({ ...profile, locations }) ? <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-business-hours" testId="view-on-page-hours" /> : null}
       <div className="space-y-4">
         <HoursSection title={tFields("hours")} testId="hours-section-opening">
           {locations.length === 0 ? (

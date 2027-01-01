@@ -1011,7 +1011,8 @@ function EditPageInner() {
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >
-          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" testId="view-on-page-pricing" />
+          {/* MEH-4467: the page has no such part while it is empty, so there is nothing to look at. */}
+          {(profile.top_product_name || profile.price_range || productsForMarker > 0) ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" testId="view-on-page-pricing" /> : null}
           <PricingCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
@@ -1096,7 +1097,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
-          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" />
+          {locationCount > 0 && profile.has_physical_location !== false ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" /> : null}
           <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
@@ -1123,7 +1124,7 @@ function EditPageInner() {
           open={openKey === "delivery"}
           onToggle={() => toggleKey("delivery")}
         >
-          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" />
+          {(profile.offers_delivery || locationCount > 0 || (profile.partner_stores || []).length > 0) ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" /> : null}
           <DeliveryCard
             profile={profile}
             catalog={catalogDelivery}

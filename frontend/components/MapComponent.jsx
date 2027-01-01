@@ -879,7 +879,11 @@ export default function MapComponent({
       },
     });
     // The plugin opens a group on Enter only; Space does what Enter does.
-    openOnKeys(clusterGroupRef.current, (e) => e.layer.fire("click", undefined, true), { event: "clusterkeydown", keys: [" "] });
+    openOnKeys(clusterGroupRef.current, (e) => {
+      e.layer.fire("click", undefined, true);
+      // The group it opens leaves the page, so the focus goes to the map, as on Enter.
+      mapInstanceRef.current?.getContainer().focus();
+    }, { event: "clusterkeydown", keys: [" "] });
     mapInstanceRef.current.addLayer(clusterGroupRef.current);
     // MEH-3066: re-place name labels when the view or the clusters change.
     pinLabelsRef.current = installPinLabels(mapInstanceRef.current, () => activeIdRef.current);

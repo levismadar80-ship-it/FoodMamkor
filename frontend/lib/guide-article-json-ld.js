@@ -8,7 +8,7 @@
  */
 import { BRAND_NAME } from "@/lib/constants";
 import { SITE_URL } from "@/lib/seo";
-import { knownLocale, languageOf, LOCALES } from "../i18n/languages";
+import { languageOf } from "../i18n/languages";
 
 /**
  * Article data of one guide for business owners. No dates: the guides carry

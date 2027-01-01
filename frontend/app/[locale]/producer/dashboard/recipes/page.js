@@ -152,7 +152,7 @@ export default function ProducerRecipesPage() {
                     <Heading level={2} size={4} className="break-words">
                       <bdi>{r.title}</bdi>
                     </Heading>
-                    <RecipeStatusBadge status={r.moderation_status} />
+                    <RecipeStatusBadge status={r.moderation_status} live={!user.producer_status || user.producer_status === "approved"} />
                   </div>
                   {r.description && (
                     <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">

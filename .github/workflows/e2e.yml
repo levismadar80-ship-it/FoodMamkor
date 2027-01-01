@@ -933,7 +933,7 @@ jobs:
   # executions (a PR shard runs ~775 in its 30 minutes).
   # A leg of e2e-gate since 01/01/2027 (MEH-4467): it reported only from 06/12,
   # and all 11 runs that had a spec to repeat were green. Where it did not run
-  # the gate accepts `skipped`.
+  # the gate accepts `skipped`, and on a merge-queue batch it only reports.
   # Public CI mode only: in private mode the runner is Sapir's PC (MEH-3453).
   # ─────────────────────────────────────────────────────────────────
   e2e-burn-in:
@@ -2636,6 +2636,7 @@ jobs:
           WEBKIT_CORE_MUST_RUN: ${{ ((github.event_name == 'push' || github.event.schedule == '30 1 * * *') && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
           R_E2E_REPORT: ${{ needs.e2e-report.result }}
           R_BURN_IN: ${{ needs.e2e-burn-in.result }}
+          IS_BATCH: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
           # MEH-2956: the backend output only starts the suite on a PR (a
           # push ignores it, see the paths filter), so it only
@@ -2709,7 +2710,13 @@ jobs:
           check "E2E report (a test nobody ran, a shard with no report)" "$R_E2E_REPORT"
 
           # MEH-4371: a spec this PR adds or changes, ten times with no retry.
-          check "E2E burn-in (changed specs x10)" "$R_BURN_IN"
+          # On a merge-queue batch it only reports: with no retry, one unlucky
+          # test would throw up to ten PRs out of the queue.
+          if [ "$IS_BATCH" = "true" ]; then
+            echo "  INFO E2E burn-in (changed specs x10), reported only on a batch: $R_BURN_IN"
+          else
+            check "E2E burn-in (changed specs x10)" "$R_BURN_IN"
+          fi
 
           if [ "$fail" -ne 0 ]; then
             echo "::error::E2E gate failed — Playwright E2E (mobile Pixel 5 + VRT) did not pass."

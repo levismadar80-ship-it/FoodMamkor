@@ -2231,6 +2231,7 @@
     "status": {
       "pending": "Pending approval",
       "approved": "Approved & published",
+      "approved_not_live": "Approved",
       "rejected": "Rejected",
       "needs_revision": "Needs revision"
     },
