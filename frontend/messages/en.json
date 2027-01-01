@@ -3107,9 +3107,9 @@
       },
       "new": {
         "title": "Add new business",
-        "subtitle": "The business will be saved immediately as approved and appear on the site.",
+        "subtitle": "The business is saved as a draft and does not appear on the site, unless you tick publish now at the end of the form.",
         "import": {
-          "banner": "Details were filled from {source} and will be saved as a draft. Check every field before «Create».",
+          "banner": "Details were filled from {source} and will be saved as a draft. Check every field before saving.",
           "source_google_maps": "Google Maps",
           "notes_header": "Created with the «Add to Mehamakor» extension from {source}",
           "notes_source": "Source",
@@ -3154,7 +3154,8 @@
           "unsaved_sections": "Unsaved changes: {sections}. Save each section with its own Save button, then save here.",
           "save": "We could not save the business. Try again."
         },
-        "submit_create": "Create business",
+        "submit_create": "Save draft",
+        "submit_publish": "Publish on the site",
         "submit_update": "Save changes",
         "uploading": "Uploading…",
         "category_cap_hint": "Your first pick shows on the business card · up to 5 categories",
@@ -3166,6 +3167,7 @@
         "sections": {
           "basic": "Basic details",
           "categories_tags": "Categories and tags",
+          "publish": "Publishing",
           "business_type": "Business type",
           "delivery_pickup": "Delivery and pickup",
           "description_price": "Description and pricing",
@@ -3265,8 +3267,8 @@
           "avail_accepting": "Accepting orders",
           "avail_vacation": "On break",
           "vacation_until": "Return date (empty = “Temporarily closed”)",
-          "as_draft": "Draft the owner will receive by invite link",
-          "as_draft_hint": "The business is saved as a draft with no owner. After saving you can create an invite link and send it to the owner.",
+          "publish_now": "Publish on the site now",
+          "publish_now_hint": "Only after the business agreed in writing. Without the tick a draft is saved, and you can send the owner an invite link.",
           "owner_bio": "Behind the business: a line from the owner",
           "owner_photo": "Owner photo",
           "owner_photo_remove": "Remove photo",
@@ -3315,7 +3317,6 @@
         "has_owner": "This page has an owner. It is already linked to their account, so no link is needed."
       },
       "claim": {
-        "title": "Invite link for the business owner",
         "intro": "The owner opens an account and accepts the declaration and the terms, and the page becomes hers. It stays a draft until she submits it for review, unless it was already published with her consent. A new link cancels the earlier one.",
         "create": "Create link",
         "creating": "Creating link…",
@@ -3526,7 +3527,10 @@
         "draft_group": "Group: {name}"
       },
       "test_business": {
-        "label": "Test business, hidden from the site"
+        "label": "Test business, hidden from the site",
+        "ask_title": "Hide the business from the site?",
+        "ask_body": "The page comes off the site at once, and customers cannot find it or order from it. The same switch brings it back.",
+        "ask_confirm": "Hide from the site"
       },
       "video": {
         "label": "The video on the page now",
@@ -4966,7 +4970,7 @@
           "q": "How do I prepare a page for a business that has not signed up?",
           "steps": [
             "On “Businesses”, click “+ New business”.",
-            "Tick “Draft the owner receives by invite link”, fill in and save.",
+            "Fill in the details and click “Save draft”.",
             "On the draft row, click “Copy message with link” and send it to her on WhatsApp.",
             "The link is valid for 14 days. Once she submits for review, the page reaches the approvals queue."
           ]

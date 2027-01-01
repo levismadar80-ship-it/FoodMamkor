@@ -201,7 +201,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [form, setForm] = useState(() => (initial ? formFromInitial(initial) : EMPTY_PRODUCER_FORM));
   // MEH-2325: create-only. Kept out of `form` so the edit payload can never
   // carry it — a draft is born as a draft, never turned into one later.
-  const [asDraft, setAsDraft] = useState(false);
+  // MEH-4821 (Sapir 1/1/2027): a draft unless she ticks «publish now», because
+  // a page goes live only after the business agreed; the tick used to be «draft».
+  const [publishNow, setPublishNow] = useState(false);
   // MEH-3883: create-only. The 409 list of businesses we already have, with
   // the compared values it was checked against; a second, explicit click
   // resends the form with allow_duplicate. Edit a compared field and the list
@@ -273,7 +275,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   }, [reportDirty, unsaved]);
 
   // MEH-4049: the extension's values, on the create form only, once.
-  useExtensionPrefill(prefill, producerId, setForm, setAsDraft, onPrefillApplied);
+  useExtensionPrefill(prefill, setForm, onPrefillApplied);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -483,7 +485,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           }, initial));
           setStored(form);
           showToast.success(tRoot("settings.profile.saved_msg"));
-        } else if (asDraft) {
+        } else if (!publishNow) {
           // MEH-2325: land on the draft's edit page, where the claim-link
           // panel lives — the next thing the admin does is mint the link.
           const r = await api.post("/admin/producers", { ...payload, as_draft: true, allow_duplicate: allowDuplicate });
@@ -1300,17 +1302,17 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
 
       {!producerId && (
-        <Section title={t("producers.claim.title")} testId="as-draft-section">
+        <Section title={t("producers.form.sections.publish")} testId="publish-now-section">
           <Checkbox
             className="flex items-start gap-2"
             boxClassName="mt-1"
-            data-testid="as-draft-checkbox"
-            checked={asDraft}
-            onChange={(e) => setAsDraft(e.target.checked)}
+            data-testid="publish-now-checkbox"
+            checked={publishNow}
+            onChange={(e) => setPublishNow(e.target.checked)}
           >
             <span>
-              <span className="block text-sm font-medium">{t("producers.form.fields.as_draft")}</span>
-              <span className="block text-xs text-muted mt-1">{t("producers.form.fields.as_draft_hint")}</span>
+              <span className="block text-sm font-medium">{t("producers.form.fields.publish_now")}</span>
+              <span className="block text-xs text-muted mt-1">{t("producers.form.fields.publish_now_hint")}</span>
             </span>
           </Checkbox>
         </Section>
@@ -1345,7 +1347,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         </InlineMessage>
       )}
       <SubmitCancelRow
-        submitLabel={isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
+        submitLabel={isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t(publishNow ? "producers.form.submit_publish" : "producers.form.submit_create")}
         disabled={
           isBusy("producer-save") ||
           // MEH-3915: a save mid-upload wrote the gallery without the photos
