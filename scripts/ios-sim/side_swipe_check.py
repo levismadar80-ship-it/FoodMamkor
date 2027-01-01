@@ -9,7 +9,7 @@ Touches:  the booted simulator (xcrun simctl), Appium's XCUITest driver
           (swipe_check.install_appium), the target site (GET only).
 Does NOT: sign in, so rows inside the dashboard are not seen; judge how a row
           looks; or run on Chromium, where the fault below never shows.
-Related:  scripts/ios-sim/swipe_check.py, .github/workflows/ios-safari-check.yml,
+Related:  scripts/ios-sim/site_relay.py, scripts/ios-sim/swipe_check.py, .github/workflows/ios-safari-check.yml,
           frontend/components/CardPhotoSwipe.jsx.
 History:  MEH-4467 (31/12/2026, Sapir: «אי אפשר לגלול בין התמונות בצד»). The
           large card faded a little under the finger, and Safari then dropped the
@@ -24,6 +24,7 @@ import sys
 import time
 import urllib.request
 
+import site_relay
 import swipe_check
 
 PAGES = ["/", "/producers", "/producers?q=%D7%9C%D7%97%D7%9D", "/events", "/group-buys", "/rescue", "/map", "/join"]
@@ -53,6 +54,8 @@ const at = (x) => { const hit = document.elementFromPoint(x, y); return !!hit &&
 const a = x0 + (x1 - x0) * 0.2, b = x0 + (x1 - x0) * 0.8;
 return { a: Math.round(a), b: Math.round(b), y: Math.round(y), free: at(a) && at(b), rtl: getComputedStyle(el).direction === 'rtl' };
 """
+# Every page of the site has the bar with its name; a sign-in page of someone else does not.
+OURS_JS = "return !!document.querySelector('header a[href], [data-testid=bottom-nav]') && /מהמקור/.test(document.title)"
 LEFT_JS = "const el = document.querySelector(arguments[0]); return el ? Math.round(Math.abs(el.scrollLeft)) : null"
 # The galleries that listen to the finger: which photo is on.
 GALLERY_JS = "return document.querySelector('[data-testid=\"gallery-carousel\"] button')?.getAttribute('aria-label') ?? null"
@@ -163,38 +166,24 @@ def open_page(driver, url):
     time.sleep(SETTLE_S)
 
 
-def bypass_cookies(origin, secret):
-    """Staging sits behind Vercel's protection. The secret goes in a header from
-    here, never into the browser, a URL or a log; the page gets the cookie."""
-    class Stay(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *_):
-            return None
-
-    req = urllib.request.Request(origin + "/", headers={"x-vercel-protection-bypass": secret, "x-vercel-set-bypass-cookie": "true"})
-    try:
-        answer = urllib.request.build_opener(Stay).open(req, timeout=30)
-    except urllib.error.HTTPError as exc:
-        answer = exc
-    pairs = [c.split(";", 1)[0].split("=", 1) for c in answer.headers.get_all("Set-Cookie") or []]
-    return [{"name": n, "value": v} for n, v in pairs]
-
-
-def business_pages(origin, headers):
+def business_pages(origin):
     """The two shops with the most photos: the most to swipe."""
-    with urllib.request.urlopen(urllib.request.Request(origin + "/api/producers?limit=100", headers=headers), timeout=60) as r:
+    with urllib.request.urlopen(origin + "/api/producers?limit=100", timeout=60) as r:
         shops = json.load(r)
     shops.sort(key=lambda p: (len(p.get("images") or []), p.get("products_count") or 0), reverse=True)
     return ["/" + p["slug"] for p in shops[:2]]
 
 
-def check(driver, origin, headers):
+def check(driver, origin):
     open_page(driver, origin + "/")
+    if not driver.execute_script(OURS_JS):
+        raise RuntimeError(f"this is not our site ({driver.title!r}): nothing was checked")
     driver.execute_script("localStorage.setItem('meh_card_view', 'large'); localStorage.setItem('cookieConsent', 'essential')")
     open_page(driver, origin + "/")
     finger = Finger(driver)
     finger.calibrate()
     results = []
-    for page in PAGES + business_pages(origin, headers):
+    for page in PAGES + business_pages(origin):
         try:
             open_page(driver, origin + page)
             results += check_rows(driver, finger, page)
@@ -228,14 +217,12 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     origin = args.base.rstrip("/")
     secret = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET", "") if origin == os.environ.get("BYPASS_ORIGIN") else ""
+    here, stop_relay = site_relay.start(origin, {"x-vercel-protection-bypass": secret} if secret else {})
     server, driver = swipe_check.start_safari(args.udid)
     try:
-        if secret:
-            driver.get(origin + "/robots.txt")
-            for cookie in bypass_cookies(origin, secret):
-                driver.add_cookie(cookie)
-        results = check(driver, origin, {"x-vercel-protection-bypass": secret} if secret else {})
+        results = check(driver, here)
     finally:
+        stop_relay()
         try:
             driver.quit()
         finally:

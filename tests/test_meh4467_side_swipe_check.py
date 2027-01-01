@@ -77,3 +77,18 @@ def test_a_page_that_never_hears_a_touch_stops_the_run(monkeypatch):
     monkeypatch.setattr(side.time, "sleep", lambda _s: None)
     with pytest.raises(RuntimeError, match="nothing was checked"):
         side.Finger(_Phone(hears=99)).calibrate()
+
+
+def test_a_page_that_is_not_ours_is_never_read_as_checked(monkeypatch):
+    class SignIn:
+        title = "Log in to Vercel"
+
+        def get(self, _url):
+            pass
+
+        def execute_script(self, _script, *_):
+            return False
+
+    monkeypatch.setattr(side.time, "sleep", lambda _s: None)
+    with pytest.raises(RuntimeError, match="not our site"):
+        side.check(SignIn(), "http://127.0.0.1:1")
