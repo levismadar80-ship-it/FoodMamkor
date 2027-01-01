@@ -65,7 +65,7 @@ from app.services.producer_approval import (
     approval_refusal,
     assert_slug_decided,
 )
-from app.services.producer_video import video_dict
+from app.utils.video_link import video_dict
 from app.services.trust_tier import RABBINATE_CODE, STANDALONE_CODES
 
 # Lower is handled first (Sapir 30/12/2026: a customer's report before a photo).

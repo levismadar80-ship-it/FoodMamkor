@@ -22,15 +22,8 @@ import sys
 import pytest
 
 from app.models.models import Category
-from app.services.category_slug import (
-    CATEGORY_GROUPS,
-    NAME_TO_SLUG,
-    SLUG_MAX,
-    bulk_slugs,
-    resolve_unique_slug,
-    slug_for_name,
-    transliterate,
-)
+from app.services.category_slug import CATEGORY_GROUPS, bulk_slugs, resolve_unique_slug
+from app.utils.hebrew_slug import NAME_TO_SLUG, SLUG_MAX, slug_for_name, transliterate
 
 # ── the three branches ───────────────────────────────────────────────────────
 

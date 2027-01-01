@@ -42,7 +42,8 @@ from app.models.models import (
 )
 
 from app.models.product_orders import NOT_A_SALE
-from app.services import agent_usage, product_multi_buy, product_sale
+from app.services import agent_usage
+from app.models import product_prices
 from app.services.admin_waiting import queue_counts
 from app.services.analytics import (
     count_by_town,
@@ -291,10 +292,12 @@ def product_discounts(db: Session, now: datetime) -> dict[str, int]:
         .all()
     )
     kinds: dict[str, set[Any]] = {
-        "sale": {p.producer_id for p in products if product_sale.sale_running(p, now)},
-        "set": {p.producer_id for p in products if product_multi_buy.deal_of(p, now)},
+        "sale": {
+            p.producer_id for p in products if product_prices.sale_running(p, now)
+        },
+        "set": {p.producer_id for p in products if product_prices.deal_of(p, now)},
         "percent": {
-            p.producer_id for p in products if product_multi_buy.public_steps(p, now)
+            p.producer_id for p in products if product_prices.public_steps(p, now)
         },
     }
     return {

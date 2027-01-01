@@ -27,7 +27,7 @@ from typing import Any, Callable, cast
 from uuid import UUID
 
 from app.models import Product
-from app.services import product_multi_buy, product_sale
+from app.models import product_prices
 from app.services.holiday_hours import HOLIDAY_NAMES, question_for
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
@@ -139,7 +139,7 @@ def discount_view(product: Product) -> dict[str, Any] | None:
     """The product's one discount, as the dashboard holds it, or None. A
     quantity price the page does not apply now (the regular price changed
     under it, or a sale runs) says so in `applies_now`."""
-    sale = product_sale.public_sale(product)
+    sale = product_prices.public_sale(product)
     if sale is not None:
         # A percent sale is on options with prices of their own: no one price.
         one_price = sale.get("percent") is None
@@ -158,7 +158,7 @@ def discount_view(product: Product) -> dict[str, Any] | None:
             "kind": "set",
             "units": int(product.multi_buy_qty),
             "price_ils": _agorot_text(product.multi_buy_price_agorot),
-            "applies_now": product_multi_buy.deal_of(product) is not None,
+            "applies_now": product_prices.deal_of(product) is not None,
         }
     if product.qty_discounts:
         return {
@@ -167,7 +167,7 @@ def discount_view(product: Product) -> dict[str, Any] | None:
                 {"from_units": int(s["min_qty"]), "percent": int(s["percent"])}
                 for s in product.qty_discounts
             ],
-            "applies_now": product_multi_buy.public_steps(product) is not None,
+            "applies_now": product_prices.public_steps(product) is not None,
         }
     return None
 

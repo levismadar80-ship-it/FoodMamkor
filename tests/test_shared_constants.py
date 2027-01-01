@@ -34,7 +34,7 @@ def test_popular_category_slugs_exist() -> None:
     # Replaces test_category_popular_drift.py, which compared a hand copy of
     # Hebrew names; CategorySelector.jsx is keyed by slug since MEH-2139.
     # Reads the component as text: POPULAR is a registry, nothing here runs it.
-    from app.services.category_slug import slug_for_name
+    from app.utils.hebrew_slug import slug_for_name
     from seed_data import CATEGORIES
 
     src = (ROOT / "frontend/components/CategorySelector.jsx").read_text(

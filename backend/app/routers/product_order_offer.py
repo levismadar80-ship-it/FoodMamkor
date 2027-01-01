@@ -59,7 +59,7 @@ from app.schemas.product_order_offer import (
 )
 from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
-from app.services import product_options  # MEH-4572
+from app.models import product_prices
 from app.services import product_variants  # MEH-4467: is_priced
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
@@ -168,7 +168,7 @@ def _one_tap(p: Product) -> bool:
     return not (
         p.contains_alcohol
         or len(p.variants) > 1
-        or product_options.dish_groups(p)
+        or product_prices.dish_groups(p)
         or season_is_over(p)
     )
 

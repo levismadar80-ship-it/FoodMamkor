@@ -49,7 +49,8 @@ from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
 from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
 from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
-from app.services import product_restock, product_sale
+from app.services import product_restock
+from app.models import product_prices
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled, _validated
 from app.services.mcp_owner_page import (
@@ -756,7 +757,7 @@ def _sale_note(product: Product, before: Any, after: Any) -> dict[str, str]:
     regular price under it."""
     keys = (*_PRICE_ARGS, "price_unit")
     changed = any(before.get(key) != after.get(key) for key in keys)
-    if not changed or not product_sale.sale_running(product):
+    if not changed or not product_prices.sale_running(product):
         return {}
     return {"note": _ENDS_SALE_NOTE}
 

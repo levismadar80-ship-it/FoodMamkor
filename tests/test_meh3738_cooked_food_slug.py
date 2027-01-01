@@ -9,7 +9,7 @@ CategorySelector REST_DESC_SLUGS, category_names / rest_descs i18n keys); if
 either side changes, those keys go dead without an error. Same shape as
 tests/test_meh3401_coffee_slug.py."""
 
-from app.services.category_slug import NAME_TO_SLUG, slug_for_name
+from app.utils.hebrew_slug import NAME_TO_SLUG, slug_for_name
 
 
 def test_cooked_food_is_not_in_the_frozen_table():
