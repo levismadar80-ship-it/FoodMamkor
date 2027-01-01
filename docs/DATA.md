@@ -523,7 +523,7 @@ products       (id, producer_id FK, name, description,
                 gluten_detail Text NULL,                         -- MEH-3442: «איזה דגן?», ≤80 chars, bleached; dropped when gluten is in neither list (detail_if_declared). Migration c9e1a5d3f7b2
                 nuts_detail Text NULL,                           -- MEH-3442: «איזה אגוז?», same rule for tree_nuts
                 no_allergens Boolean NOT NULL DEFAULT false,     -- MEH-3445: «אין במוצר אלרגנים מהרשימה»; never true while a code is in allergens/may_contain
-                packaging_supervisor Text NULL,                  -- MEH-4254: the supervising body as printed on the package («על האריזה: בהשגחת X»); a product fact, never the business kashrut badge. Migration e5b7d9f1a3c6
+                packaging_supervisor Text NULL,                  -- MEH-4254: the supervising body as printed on the package («כשרות: X»); a product fact, never the business kashrut badge. Migration e5b7d9f1a3c6
                 packaging_stamp_url Text NULL,                   -- MEH-4254: the owner's photo of the package stamp (Cloudinary)
                 packaging_stamp_status String(10) NULL,           -- MEH-4254: pending / approved / rejected, NULL = nothing submitted; public only on approved; CHECK products_packaging_stamp_status_check
                 cost_materials_agorot Integer NULL,              -- MEH-3962: what one unit costs her in materials and packaging; owner-only (OwnerProductOut, POST/PUT /producers/me/products); CHECK 0..1,000,000. Migration c6d3c555b20c
@@ -3316,7 +3316,7 @@ POST   /admin/product-stamps/{id}/reject       admin — pending → rejected; e
                                                a new product name takes approved back to pending (MEH-4900).
                                                Owner routes answer OwnerProductOut (raw 3 fields); every public product
                                                read carries only packaging_stamp {supervisor, stamp_url}, set when
-                                               approved — «על האריזה: בהשגחת X», never «כשר».
+                                               approved — «כשרות: X», never «כשר».
 GET    /admin/producers/rejection-presets      admin — MEH-226: the 5 canonical rejection reasons as [{key,label}].
                                                Backend is the single owner of the Hebrew labels; the admin reject
                                                modal renders this list rather than carrying its own copy, so the

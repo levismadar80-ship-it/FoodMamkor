@@ -81,6 +81,7 @@ function CertModal({ src, expiryText, onClose, t }) {
         )}
         <div className="mt-3 space-y-1 text-sm">
           {expiryText && <p className="font-medium text-text">{expiryText}</p>}
+          <p className="text-fg-muted">{t("cert.source")}</p>
           <p className="text-fg-muted">{t("cert.verified_by")}</p>
           {/* Over-claim guard (MEH-579): we show the document and say who
               checked it — we never assert the business "is kosher". */}
