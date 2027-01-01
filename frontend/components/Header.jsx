@@ -85,8 +85,11 @@ const HEADER_MENU_ORDER = [
 
 // --header-side (globals.css) is what the logo and the page links take. Home's
 // search docks between the two sides by the same number (HomeHero.jsx).
-const HEADER_SIDE = "md:min-w-[var(--header-side)]";
-const HEADER_SIDE_WIDE = "md:min-w-[max(12.5rem,var(--header-side))]";
+// With enlarged text on a tablet two such sides are wider than the screen, and
+// the account was pushed out of it: each side is then as wide as what it holds.
+const SIDE_IF_BIG_TEXT = "[@container_(max-width:47.9rem)]:!min-w-max";
+const HEADER_SIDE = `md:min-w-[var(--header-side)] ${SIDE_IF_BIG_TEXT}`;
+const HEADER_SIDE_WIDE = `md:min-w-[max(12.5rem,var(--header-side))] ${SIDE_IF_BIG_TEXT}`;
 
 const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
 
