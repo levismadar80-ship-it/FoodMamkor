@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { uuidFor } from "./helpers/contract-row";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 // MEH-1709 — the producer group-buys dashboard, seen by a business owner in
 // the window between registering and being approved.

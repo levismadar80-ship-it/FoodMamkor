@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
@@ -46,13 +46,13 @@ describe("SuggestionsCard", () => {
   it("the ⋮ hides one under its number; «ביטול» brings it back, even when it was the last", async () => {
     show(<SuggestionsCard producer={{ id: "7", dismissed_hints: [] }} analytics={{ profile_views: w(40), whatsapp_clicks: w(0), contact_clicks: w(0) }} />);
     put.mockResolvedValueOnce({ data: { dismissed_hints: ["insight:no_contacts:40"] } });
-    fireEvent.click(screen.getByTestId("insights-hide-no_contacts").querySelector("button"));
+    fireEvent.click(within(screen.getByTestId("insights-hide-no_contacts")).getByRole("button"));
     fireEvent.click(screen.getByRole("menuitem", { name: he.dashboard.producer.questions.not_relevant }));
     const notice = await screen.findByTestId("insights-suggestion-hidden");
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "insight:no_contacts:40", dismissed: true });
     expect(screen.queryByTestId("insights-suggestion-no_contacts")).toBeNull();
     put.mockResolvedValueOnce({ data: { dismissed_hints: [] } });
-    fireEvent.click(notice.querySelector("button"));
+    fireEvent.click(within(notice).getByRole("button"));
     expect(await screen.findByTestId("insights-suggestion-no_contacts")).toBeInTheDocument();
   });
 });

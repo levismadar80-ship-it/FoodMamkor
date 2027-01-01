@@ -14,9 +14,9 @@
  * History:  MEH-4821 (creation)
  */
 import { useId } from "react";
-import { CaretDown } from "@phosphor-icons/react";
 
 import Card from "@/components/ui/Card";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import Heading from "@/components/ui/Heading";
 
 /** @param {{ title: string, children: any, "data-testid"?: string }} props */
@@ -37,16 +37,16 @@ export function SettingRows({ title, children, "data-testid": testId }) {
  */
 export default function SettingRow({ icon: Icon, title, state = null, open = false, id, children, "data-testid": testId }) {
   return (
-    <details open={open} id={id} data-testid={testId} className="scroll-mt-36">
-      <summary className="flex items-center gap-3 min-h-touch py-3 cursor-pointer list-none focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <Heading level={3} size={4} variant="sans" className="font-semibold">{title}</Heading>
-          {state ? <span className="block text-sm text-fg-muted" data-testid={testId ? `${testId}-state` : undefined}>{state}</span> : null}
-        </span>
-        <CaretDown size={18} aria-hidden="true" className="shrink-0 text-primary transition-transform [details[open]>summary>&]:rotate-180 motion-reduce:transition-none" />
-      </summary>
+    <DisclosureRow
+      id={id}
+      testId={testId}
+      defaultOpen={open}
+      className="border-t-0 scroll-mt-36"
+      icon={<Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />}
+      label={<Heading level={3} size={4} variant="sans" className="font-semibold">{title}</Heading>}
+      sub={state && <span data-testid={testId ? `${testId}-state` : undefined}>{state}</span>}
+    >
       <div className="space-y-3 pb-4">{children}</div>
-    </details>
+    </DisclosureRow>
   );
 }

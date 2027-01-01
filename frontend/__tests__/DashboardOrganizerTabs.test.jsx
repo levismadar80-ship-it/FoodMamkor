@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readdirSync } from "node:fs";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 const authState = { user: null };
 const nav = { pathname: "/producer/dashboard" };

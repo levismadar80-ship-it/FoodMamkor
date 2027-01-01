@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -80,9 +80,9 @@ describe("the form", () => {
     show();
     open();
     expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["15 דקות10:15", "30 דקות10:30", "שעה11:00", "שעה אחרת"]);
-    expect(document.querySelectorAll("[role=radio] svg")).toHaveLength(0);
+    expect(screen.queryByTestId("pill-tick")).toBeNull();
     choose(L.in_15);
-    expect(screen.getByRole("radio", { checked: true }).querySelector("svg")).not.toBeNull();
+    expect(within(screen.getByRole("radio", { checked: true })).getByTestId("pill-tick")).toBeTruthy();
     expect(screen.queryByRole("button", { name: he.common.back })).toBeNull();
     fireEvent.click(screen.getByTestId("order-late-close"));
     expect(screen.queryByTestId("order-late-dialog")).toBeNull();

@@ -10,7 +10,6 @@ import he from "../messages/he.json";
 const load = vi.hoisted(() => ({ loadDestinations: vi.fn() }));
 vi.mock("@/lib/order-destinations", async (real) => ({ ...(await real()), ...load }));
 vi.mock("@/lib/product-orders", async (real) => ({ ...(await real()), saveWindows: vi.fn(async (rows) => rows) }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a> }));
 
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
 import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";

@@ -33,7 +33,6 @@ import { Basket } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
 import { buttonLook } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
-import Button from "@/components/ui/Button";
 import { LIST_KEYS, groupOrders, pastDueOrders } from "@/lib/product-orders";
 import { owedOrders } from "@/lib/order-paid";  // MEH-3962
 import { useAddedOrder } from "@/lib/added-order";  // MEH-4200

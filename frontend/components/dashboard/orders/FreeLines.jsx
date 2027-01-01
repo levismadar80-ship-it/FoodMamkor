@@ -23,6 +23,7 @@ import { Plus, Trash } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import IconButton from "@/components/ui/IconButton";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import { isolate } from "@/lib/bidi";
 import { formatAgorot } from "@/lib/money";
@@ -106,18 +107,16 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu })
   return (
     <div ref={box} className="space-y-3 rounded-lg border border-border-subtle p-3" data-testid="free-line-form">
       <Input label={t("name")} placeholder={t("name_example")} maxLength={FREE_NAME_MAX} value={typed.name} onChange={(e) => type("name", e.target.value)} error={error === "name" ? t("error_name") : undefined} onKeyDown={enterAdds} data-testid="free-line-name" />
-      <div aria-live="polite" className="empty:hidden">
-        {found.length > 0 && (
-          <div className="space-y-1 rounded-md bg-green-50 p-3 text-sm text-text" data-testid="free-line-on-menu">
-            <p>{found.length === 1 ? t("on_menu", { name: isolate(found[0].name), price: shekelsText(found[0].priceAgorot) }) : t("on_menu_many", { name: isolate(found[0].base) })}</p>
+      {found.length > 0 && (
+          <InlineMessage as="div" tone="success" variant="box" className="space-y-1 rounded-md p-3" data-testid="free-line-on-menu">
+            <p className="text-text">{found.length === 1 ? t("on_menu", { name: isolate(found[0].name), price: shekelsText(found[0].priceAgorot) }) : t("on_menu_many", { name: isolate(found[0].base) })}</p>
             {found.map((row) => (
               <Button key={row.key} type="button" variant="text" size="sm" className="-mx-2 !px-2" onClick={() => addFromMenu(row)} data-testid="free-line-from-menu">
                 {found.length === 1 ? t("from_menu") : t("menu_option", { name: row.name, price: shekelsText(row.priceAgorot) })}
               </Button>
             ))}
-          </div>
-        )}
-      </div>
+          </InlineMessage>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Input label={tUnits("units")} type="number" inputMode="numeric" min={1} max={FREE_QTY_MAX} value={typed.qty} onChange={(e) => type("qty", e.target.value)} error={error === "qty" ? t("error_qty", { max: FREE_QTY_MAX }) : undefined} onKeyDown={enterAdds} data-testid="free-line-qty" />
         <Input label={t("price")} startAdornment={MARKET.currencySymbol} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0" value={typed.price} onChange={(e) => type("price", e.target.value)} error={error === "price" ? t("error_price") : undefined} onKeyDown={enterAdds} data-testid="free-line-price" />

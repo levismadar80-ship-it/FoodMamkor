@@ -115,8 +115,8 @@ describe("MEH-4375 — the orders page tabs", () => {
   it("«צפייה בטופס ההזמנה» and «איך זה עובד?» open the settings tab", async () => {
     await renderPage();
     const links = screen.getByTestId("orders-settings-links");
-    expect(panel("settings").firstElementChild).toBe(links);
-    expect([...links.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/producer/dashboard/orders/preview", "/join/orders"]);
+    expect(links.compareDocumentPosition(within(panel("settings")).getByTestId("orders-rows-taking"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(links).getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"))).toEqual(["/producer/dashboard/orders/preview", "/join/orders"]);
   });
 
   it("MEH-4464: not set up and no group buy or bag → the settings open first", async () => {

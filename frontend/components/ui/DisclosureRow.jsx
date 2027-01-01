@@ -67,13 +67,13 @@ const LOOK = {
  * The caret turns by its own <details>, not by a `group` above it: a row inside
  * an open row keeps its caret down until it opens (MEH-4821).
  *
- * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline" | "fields" | "box" | "strip", tint?: boolean, testId?: string, className?: string, defaultOpen?: boolean, icon?: import("react").ReactNode, onToggle?: import("react").ReactEventHandler<HTMLDetailsElement>, summaryTestId?: string }} props
+ * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline" | "fields" | "box" | "strip", tint?: boolean, testId?: string, className?: string, defaultOpen?: boolean, icon?: import("react").ReactNode, onToggle?: import("react").ReactEventHandler<HTMLDetailsElement>, summaryTestId?: string, id?: string }} props
  */
-export default function DisclosureRow({ label, sub, children, look = "list", tint = false, testId, className = "", defaultOpen = false, icon = null, onToggle, summaryTestId }) {
+export default function DisclosureRow({ label, sub, children, look = "list", tint = false, testId, className = "", defaultOpen = false, icon = null, onToggle, summaryTestId, id }) {
   const cls = LOOK[look];
   const ground = look === "box" ? (tint ? "bg-background-alt" : "bg-surface") : "";
   return (
-    <details open={defaultOpen} data-testid={testId} className={`group ${cls.box} ${ground} ${className}`} onToggle={onToggle}>
+    <details open={defaultOpen} id={id} data-testid={testId} className={`group ${cls.box} ${ground} ${className}`} onToggle={onToggle}>
       <summary data-testid={summaryTestId} className={`flex items-center min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold ${cls.summary}`}>
         {icon}
         <span className="min-w-0 flex-1">

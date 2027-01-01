@@ -45,7 +45,7 @@ describe("the photo beside each line", () => {
   const thumbs = () => screen.queryAllByTestId("product-thumb");
   // next/image wraps the Cloudinary URL (with its width transform) in ?url=.
   const fileOf = (thumb) => {
-    const src = new URL(thumb.querySelector("img").getAttribute("src"), "https://x.test");
+    const src = new URL(within(thumb).getByRole("presentation", { hidden: true }).getAttribute("src"), "https://x.test");
     return (src.searchParams.get("url") ?? src.href).split("/").pop();
   };
 
@@ -57,13 +57,13 @@ describe("the photo beside each line", () => {
   it("1 of 2 with a photo: the other gets its letter, so the names stay in one line", () => {
     renderCard({ items: [line("עוגה מיוחדת"), line("חלה", PHOTO_A)] });
     expect(thumbs()).toHaveLength(2);
-    expect(thumbs()[0].querySelector("img")).toBeNull();
+    expect(within(thumbs()[0]).queryByRole("presentation", { hidden: true })).toBeNull();
     expect(fileOf(thumbs()[1])).toBe("a.jpg");
   });
 
   it("many with a photo: each its own, and an http URL is not loaded", () => {
     renderCard({ items: [line("א", "http://x/a.jpg"), line("ב", PHOTO_B), line("ג", PHOTO_A)] });
-    expect(thumbs()[0].querySelector("img")).toBeNull();
+    expect(within(thumbs()[0]).queryByRole("presentation", { hidden: true })).toBeNull();
     expect(thumbs().slice(1).map(fileOf)).toEqual(["b.jpg", "a.jpg"]);
   });
 });
