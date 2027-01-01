@@ -13540,7 +13540,7 @@
       "cancel_terms": "You can cancel with the link in the confirmation email. Refunds are between you and the business, under the Consumer Protection Law.",
       "preview_submit": "Preview only",
       "note_help": "For example an allergy. Only the business sees it.",
-      "note_open": "A note to the business, such as an allergy"
+      "note_open": "+ A note to the business, such as an allergy"
     },
     "cancel": {
       "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",

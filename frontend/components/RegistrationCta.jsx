@@ -37,7 +37,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { detailToMessage, tooLongRefusal } from "@/lib/errors";
@@ -59,7 +59,7 @@ import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
 import Pressable from "@/components/ui/Pressable";
-import Button from "@/components/ui/Button";
+import AddNoteLink from "@/components/AddNoteLink";
 import DateTile from "@/components/DateTile";
 import DoneMessage from "@/components/ui/DoneMessage";
 import { bloomOnShow } from "@/lib/bloom-on-show";
@@ -132,11 +132,7 @@ function SignupNote({ t, value, onChange }) {
   const [asked, setAsked] = useState(false);
   useEffect(() => { if (asked) document.getElementById("signup-note")?.focus(); }, [asked]);
   if (!asked && !value) {
-    return (
-      <Button type="button" variant="text" leadingIcon={<Plus size={18} aria-hidden="true" />} onClick={() => setAsked(true)} className="-ms-5 text-start text-link" data-testid="registration-note-open">
-        {t("note_open")}
-      </Button>
-    );
+    return <AddNoteLink onClick={() => setAsked(true)} testId="registration-note-open">{t("note_open")}</AddNoteLink>;
   }
   return <Textarea id="signup-note" label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={value} onChange={onChange} data-testid="registration-note" />;
 }

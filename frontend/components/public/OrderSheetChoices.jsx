@@ -30,7 +30,7 @@ import PillChoice from "@/components/ui/PillChoice";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
-import Pressable from "@/components/ui/Pressable";
+import AddNoteLink from "@/components/AddNoteLink";
 import { SERVED_CITIES_SHOWN } from "@/lib/order-sheet";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -119,9 +119,7 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }, [ask]);
   if (!shown) {
     return (
-      <Pressable type="button" onClick={() => setOpen(true)} className="min-h-touch self-start text-sm text-primary text-link focus-ring" data-testid="order-sheet-add-note">
-        {t("add_note")}
-      </Pressable>
+      <AddNoteLink onClick={() => setOpen(true)} testId="order-sheet-add-note">{t("add_note")}</AddNoteLink>
     );
   }
   return (
