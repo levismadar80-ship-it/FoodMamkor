@@ -15886,6 +15886,10 @@
         "q": "How do I know a payment request is real?",
         "a": "Before you pay, check that it names the business you ordered from, and that the amount or the deposit matches your order. Pay only that business: Mehamakor does not charge you, and never asks for card details in a message or by phone. Something not clear? Contact the business through its page on the site, not through the message. Already paid and think it is a scam? Contact your bank or card company right away, and tell us too."
       },
+      "refund": {
+        "q": "I cancelled after paying ahead. Who gives me the money back?",
+        "a": "The business does, directly to you. Your payment went to the business, not through Mehamakor, so the refund comes from it too."
+      },
       "pickup": {
         "q": "Can I get delivery, or only pick up?",
         "a": "Each business decides. If there is pickup, its page says where. If there is delivery, it says which cities. In an order on the site you choose among the ways the business offers before sending."
@@ -16110,6 +16114,7 @@
       "shoppers": {
         "pay": "payment credit card money",
         "payment_request": "scam fraud fake phishing credit card link",
+        "refund": "refund money back cancel",
         "pickup": "delivery pickup",
         "who": "trust safe badge",
         "my_area": "city"
