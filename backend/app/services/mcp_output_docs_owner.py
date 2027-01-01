@@ -916,6 +916,7 @@ OUTPUT_DOCS.update(
             **_both("sizes[].", _SIZE),
             "sizes": "Its sizes as saved.",
             **_under("sizes[].", _SIZE),
+            "note": "Something she should know before she says yes.",
         },
         "list_addon_groups": {
             "addon_groups": "Her add-on groups, in order.",
