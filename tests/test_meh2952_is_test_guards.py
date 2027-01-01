@@ -182,6 +182,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "the feed; adds not_test_producer()",
     ),
+    "backend/app/services/catalog_daily.py": (
+        1,
+        "not public: whose connected sheet is read once a day, a test page too",
+    ),
     "backend/app/services/offer_supply.py": (
         1,
         "the events customers see (moved from routers/events.py); adds "
