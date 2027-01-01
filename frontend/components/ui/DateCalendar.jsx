@@ -47,10 +47,15 @@ function TodayFirst({ day, modifiers, ...props }) {
 // widens its padding (ui/Dialog: at most 5vw + 7.5vw a side), not the screen.
 const DAY_WIDTH = "min(44px, calc(75vw / 7))";
 
+// A digit's own box is up to 1.47 of its size (Heebo), so at 200% text a row of
+// 44px let the days of two weeks overlap by a pixel. At the usual size: 44px.
+const DAY_HEIGHT = "max(44px, 1.6em)";
+
 const ACCENT = /** @type {import("react").CSSProperties} */ ({
   "--rdp-accent-color": "rgb(var(--color-primary))",
   "--rdp-accent-background-color": "rgb(var(--color-primary) / 0.12)",
-  "--rdp-day_button-height": "44px",
+  "--rdp-day_button-height": DAY_HEIGHT,
+  "--rdp-day-height": DAY_HEIGHT,
   "--rdp-day_button-width": DAY_WIDTH,
   "--rdp-day-width": DAY_WIDTH,
   "--rdp-nav_button-height": "44px",

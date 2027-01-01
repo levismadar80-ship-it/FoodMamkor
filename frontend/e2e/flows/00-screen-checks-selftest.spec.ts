@@ -760,6 +760,7 @@ test.describe("headingSpaceChecks self-test", () => {
     ["a heading for a screen reader only", `${BAND}${unseen(head(4, 32))}<div style="height:120px"></div>${CARDS}`, 0],
     ["a heading named for a screen reader, but drawn", `${BAND}${head(4, 32).replace("<h2", '<h2 class="sr-only"')}${CARDS}`, 1],
     ["a heading under words for a screen reader", `${BAND}${unseen("<p>רשימה</p>")}${head(4, 32)}${CARDS}`, 1],
+    ["a heading for screen readers only", `${BAND}<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:-1px">רשימת בתי העסק</h2><div style="height:32px"></div>${CARDS}`, 0],
     ["a heading in a closed details", `${BAND}<details><summary>פתיחה</summary>${head(4, 32)}${CARDS}</details>`, 0],
   ] as const) {
     test(what, async ({ page }) => {

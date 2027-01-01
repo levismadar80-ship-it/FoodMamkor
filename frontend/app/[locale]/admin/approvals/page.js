@@ -12,7 +12,7 @@
  * Related:  backend/app/services/approval_queue.py; ../page.js (the home card).
  * History:  MEH-2359 (creation; Sapir 30/12/2026).
  */
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -52,6 +52,8 @@ function TheEnd({ tally, done }) {
 function Walk({ queue }) {
   const t = useApprovalWords();
   const { current, left, done } = queue;
+  // «First» is the item nobody came to from another: after a skip `done` is still 0.
+  const [moved, setMoved] = useState(false);
   // A list that could not be read is never «סיימת».
   if (!current && queue.error) return <AdminLoadError testId="approvals-load-error" onRetry={() => queue.reload()} />;
   if (!current) return <TheEnd tally={queue.tally} done={done} />;
@@ -75,7 +77,9 @@ function Walk({ queue }) {
       <ItemScreen
         key={`${current.key}@${versionOf(current)}`}
         item={current} draft={queue.draft} setDraft={queue.setDraft}
-        first={done === 0} last={left === 1} decide={queue.decide} skip={queue.skip} undo={queue.undo}
+        first={!moved} last={left === 1} undo={queue.undo}
+        decide={(...answer) => { setMoved(true); return queue.decide(...answer); }}
+        skip={() => { setMoved(true); queue.skip(); }}
       />
     </>
   );

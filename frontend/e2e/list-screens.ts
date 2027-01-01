@@ -58,16 +58,16 @@ export type ListScreen = {
   given?: { feed: string; change: Record<string, unknown> };
   /** Only the read with these parameters is answered. */
   query?: Record<string, string>;
-  /** What to change in the row, the server's own or the one contract-row.ts makes, so that the screen draws it. */
+  /** What to change in the row, the server's own or the one contract-row.ts makes, so that the screen draws it: a real one may be folded away. */
   sample?: Record<string, unknown>;
   /** Other fields that keep two copies of one row from being the same row. */
   own?: Record<string, (n: number) => unknown>;
 };
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
-/** The seed's orders were added by the business, so no buyer has one. */
 /** An ended group buy is in the owner's closed «ended» section, so a run whose newest one has ended showed no row (staging, 1/1/2027). */
 const OPEN_GROUP_BUY = { status: "open", deadline: inHours(48) };
+/** The seed's orders were added by the business, so no buyer has one. */
 const BUYER_ORDER = { status: "confirmed", slot_start: inHours(24), slot_end: inHours(26) };
 
 const LINES = SHARED.order_max_lines;

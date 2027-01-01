@@ -377,6 +377,7 @@ duplicate	2	שומשום
 duplicate	2	שיחזרו לקנות
 duplicate	2	שימוש אחרון ב-{date}
 duplicate	2	שימצאו אתכם
+duplicate	2	שינוי מחיר לכמה מוצרים
 duplicate	2	שינוי סיסמה
 duplicate	2	שינויים
 duplicate	2	שיסמכו עליכם

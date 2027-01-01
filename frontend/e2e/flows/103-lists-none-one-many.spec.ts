@@ -21,7 +21,7 @@ import { contractRow } from "../contract-row";
 import { LIST_SCREENS, uuid, type ListScreen } from "../list-screens";
 import { ONE_IN_PLURAL } from "../one-in-plural";
 import { LOCAL_BACKEND, NO_LOCAL_BACKEND, ownerContext } from "./_delivery-days-shared";
-import { keepRefreshedSession, notProvisioned, openWhole, sessionOf } from "./_every-page";
+import { expectLoaded, keepRefreshedSession, notProvisioned, openReads, openWhole, sessionOf } from "./_every-page";
 import { buildHasFlagOn } from "./_owner-sweep";
 import { CUT_ON_PURPOSE } from "./_cut-labels";
 import { cutAt, sidewaysOverflow } from "./_page-looks";
@@ -194,10 +194,13 @@ async function expectNoneOneMany(page: Page, screen: ListScreen) {
     const what = `${screen.route} with ${n}`;
     const unread = await withRows(page, screen, n);
     if (screen.cartOf) await fillCart(page, screen.cartOf, n);
+    const reads = openReads(page);
     await openWhole(page, address);
-    await textStill(page);
+    // A list drawn on the server looks loaded before its page asks again, so the read is waited for.
     // An empty cart asks for no menu.
-    if (n > 0 || !screen.cartOf) expect(unread(), "control: reads that were not asked").toEqual([]);
+    if (n > 0 || !screen.cartOf) await expect.poll(unread, { message: "control: reads that were not asked" }).toEqual([]);
+    await expectLoaded(page, reads, address);
+    await textStill(page);
     words[n] = await wordsOf(page);
     await expectFits(page, what);
     const due = n === 1 && screen.alone ? 0 : n;
