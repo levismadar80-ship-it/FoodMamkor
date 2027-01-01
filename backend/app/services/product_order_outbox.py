@@ -35,7 +35,7 @@ stuck in.
 
 import logging
 from collections.abc import Callable
-from typing import Any, cast
+from typing import Any
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
 from types import ModuleType
@@ -74,7 +74,8 @@ from app.services.product_order_news import (
     change_reminder_at,
     still_relevant,
 )
-from app.services.product_order_news import starts_at as _starts
+from app.services.product_order_handover import agreed_end, agreed_start
+from app.services.product_order_paid import to_pay_agorot
 from app.schemas.payment_link import refund_timing
 from app.services.prepay_copy import (
     CUSTOMER_CANCEL_DEPOSIT,
@@ -101,11 +102,9 @@ from app.services.product_order_copy import (  # MEH-4467
 from app.services.product_order_business_text import REMIND_BUSINESS_AFTER_HOURS
 from app.services.product_order_facts import (
     _day,
-    _ends,
     _fulfilment_text,
     _hhmm,
     _shipping,
-    _to_pay,
     _when_day,
     business_pickup_place,
     buyer_link,
@@ -193,7 +192,7 @@ def _day_of_at(order: ProductOrder) -> datetime | None:
     (nobody comes for a delivery; an early window leaves no time for it)."""
     if not PICKUP_TODAY_LIVE or str(order.fulfilment) != "pickup":
         return None
-    start = as_utc(cast(datetime, _starts(order)))
+    start = as_utc(agreed_start(order))
     day = start.astimezone(ISRAEL_TZ).date()
     earliest = datetime.combine(day, DAY_OF_EARLIEST, ISRAEL_TZ).astimezone(
         timezone.utc
@@ -307,7 +306,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
 def _owe_reminders(db: Session, order: ProductOrder, now: datetime) -> None:
     """The day-before reminder, and the pickup-day one for whoever does not
     answer it (MEH-4772)."""
-    slot_start = _starts(order)  # MEH-4012: the agreed hour, if any
+    slot_start = agreed_start(order)  # MEH-4012: the agreed hour, if any
     if (
         not isinstance(slot_start, datetime)
         or slot_start - now < DAY_BEFORE_MIN_NOTICE
@@ -487,8 +486,8 @@ def _tomorrow_v2(
     return wt.ProductOrderTomorrowV2(
         business_name=name,
         fulfilment=_fulfilment_text(order, place, words),
-        starts=_hhmm(_starts(order)),
-        ends=_hhmm(_ends(order)),
+        starts=_hhmm(agreed_start(order)),
+        ends=_hhmm(agreed_end(order)),
         link=link,
     )
 
@@ -504,8 +503,8 @@ def _tomorrow_v3(
     return wt.ProductOrderTomorrowV3(
         business_name=name,
         fulfilment=_fulfilment_text(order, place, words),
-        starts=_hhmm(_starts(order)),
-        ends=_hhmm(_ends(order)),
+        starts=_hhmm(agreed_start(order)),
+        ends=_hhmm(agreed_end(order)),
         link=link,
         payload=product_order_arrival.payload_for(order),
     )
@@ -525,8 +524,8 @@ def _tomorrow(
         return wt.ProductOrderTomorrowV4(
             business_name=name,
             fulfilment=_fulfilment_text(order, place, words),
-            starts=_hhmm(_starts(order)),
-            ends=_hhmm(_ends(order)),
+            starts=_hhmm(agreed_start(order)),
+            ends=_hhmm(agreed_end(order)),
             link=link,
             payload=product_order_arrival.payload_for(order),
             cant_payload=product_order_arrival.cant_payload_for(order),
@@ -544,9 +543,9 @@ def _confirmed(
         business_name=name,
         fulfilment=_fulfilment_text(order, place, words),
         day=_when_day(order, words),
-        starts=_hhmm(_starts(order)),
-        ends=_hhmm(_ends(order)),
-        total=shekels_text(_to_pay(order)),
+        starts=_hhmm(agreed_start(order)),
+        ends=_hhmm(agreed_end(order)),
+        total=shekels_text(to_pay_agorot(order)),
         link=link,
     )
 
@@ -563,8 +562,8 @@ def _today(
     return wt.ProductOrderTodayV1(
         business_name=name,
         fulfilment=_fulfilment_text(order, place, words),
-        starts=_hhmm(_starts(order)),
-        ends=_hhmm(_ends(order)),
+        starts=_hhmm(agreed_start(order)),
+        ends=_hhmm(agreed_end(order)),
         link=link,
         payload=product_order_arrival.payload_for(order),
         cant_payload=product_order_arrival.cant_payload_for(order),
@@ -584,8 +583,8 @@ def _ready(
         business_name=name,
         fulfilment=_fulfilment_text(order, place, words),
         day=_when_day(order, words),
-        starts=_hhmm(_starts(order)),
-        ends=_hhmm(_ends(order)),
+        starts=_hhmm(agreed_start(order)),
+        ends=_hhmm(agreed_end(order)),
         link=link,
     )
 

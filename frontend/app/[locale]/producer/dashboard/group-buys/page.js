@@ -41,6 +41,7 @@ import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOutsideCounts, { OUTSIDE_HINT_ID } from "@/components/group-buy/GroupBuyOutsideCounts";
+import { isDeliveryOnlyGroup } from "@/lib/group-buy-pickup";
 import { groupBuyJoined } from "@/lib/group-buy-progress";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
@@ -734,7 +735,7 @@ export default function ProducerGroupBuysPage() {
     const showSettings = isRunning(gb, now);
     const showPickups =
       (gb.status === "funded" || gb.status === "fulfilled") &&
-      !(Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note);
+      !isDeliveryOnlyGroup(gb);
     return (
       <div
         key={gb.id}

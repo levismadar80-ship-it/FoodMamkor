@@ -45,6 +45,17 @@ NOT_PAYABLE_DETAIL = api_error_detail(  # MEH-1943
 )
 
 
+def to_pay_agorot(order: ProductOrder) -> int:
+    """What the buyer owes in all: the final price, else the estimate, plus
+    delivery. The one sum for every email, file and AI tool; the site's twin is
+    toPayAgorot (lib/product-orders.js), held to
+    tests/fixtures/order_to_pay_cases.json."""
+    goods = order.final_total_agorot
+    if goods is None:
+        goods = order.estimated_total_agorot
+    return int(goods) + int(order.delivery_fee_agorot or 0)
+
+
 def is_owed(order: ProductOrder) -> bool:
     """Taken on and not marked paid; a handed order only from the cutoff on.
     The one definition: the business view's `owed` and only_unpaid() agree."""

@@ -40,7 +40,6 @@ from app.services.mcp_owner_orders import (
     _CONFIRM,
     _ORDER_ID,
     _WRITE,
-    GOODS_ONLY,
     NOT_TOLD,
     _only,
     _run,
@@ -233,9 +232,9 @@ ORDER_EDIT_TOOLS: list[dict[str, Any]] = [
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
                     "description": (
-                        "The new final total. Needed only when the order has a "
-                        "final total and the change touches an estimated line. "
-                        + GOODS_ONLY
+                        "The new final total of the products, before "
+                        "delivery. Needed only when the order has a "
+                        "final total and the change touches an estimated line."
                     ),
                 },
                 **_CONFIRM,

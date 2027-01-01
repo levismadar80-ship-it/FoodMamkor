@@ -9,7 +9,7 @@ import pytest
 from _test_meh3263_order_route__common import stored_order
 from app.services import mcp_customer_orders, mcp_owner_orders
 from app.services.mcp_output_docs import OUTPUT_DOCS
-from app.services.product_order_payments import to_pay_agorot
+from app.services.product_order_paid import to_pay_agorot
 from test_meh3263_order_route import Shop
 from test_owner_mcp_oauth import _call
 import test_owner_mcp_orders as owner_orders
@@ -72,7 +72,7 @@ def test_the_app_is_told_which_sum_is_which():
         ("propose_order_change", "total_agorot"),
     ):
         told = tools[name]["inputSchema"]["properties"][field]["description"]
-        assert "products alone" in told and "goods_agorot" in told
+        assert "products only, before delivery" in told
     for name in ("get_order", "get_my_order"):
         assert "delivery fee included" in OUTPUT_DOCS[name]["total"]
 

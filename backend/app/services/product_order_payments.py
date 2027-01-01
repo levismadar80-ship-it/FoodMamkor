@@ -10,7 +10,7 @@ Does NOT: move money (ADR-042 §5). Does NOT change `status` (the state
           service is its only writer). Does NOT decide who may reach the
           order: the router does, with visible_orders.
 Related:  services/product_order_paid.py (PAYABLE_STATUSES, the manual mark),
-          services/product_order_outbox.py:413 (_to_pay, the same price),
+          services/product_order_paid.py (to_pay_agorot, the price),
           routers/product_order_payments.py
 History:  MEH-3962 (creation, 09/12/2026)
 """
@@ -31,7 +31,11 @@ from app.models.product_order_payments import (
 )
 from app.models.product_orders import ProductOrder
 from app.services.product_order_actions import NOT_FOUND_DETAIL
-from app.services.product_order_paid import NOT_PAYABLE_DETAIL, PAYABLE_STATUSES
+from app.services.product_order_paid import (
+    NOT_PAYABLE_DETAIL,
+    PAYABLE_STATUSES,
+    to_pay_agorot,
+)
 from app.utils.clock import israel_today, utc_now
 
 TOO_MANY_DETAIL = api_error_detail(
@@ -42,28 +46,6 @@ TOO_MANY_DETAIL = api_error_detail(
 FUTURE_DAY_DETAIL = api_error_detail(
     "order_payment_future_day", "תאריך התשלום לא יכול להיות אחרי היום"
 )
-
-
-def goods_agorot(order: ProductOrder) -> int:
-    """The products alone: the final price, else the estimate. This, and not
-    the sum to pay, is what the business sets as final_total_agorot."""
-    goods = order.final_total_agorot
-    return int(order.estimated_total_agorot if goods is None else goods)
-
-
-def to_pay_agorot(order: ProductOrder) -> int:
-    """What the buyer owes in all: the products, plus delivery.
-    REUSES: services/product_order_outbox.py:413 (_to_pay)."""
-    return goods_agorot(order) + int(order.delivery_fee_agorot or 0)
-
-
-def offered_to_pay_agorot(order: ProductOrder) -> int | None:
-    """The same sum for the total a change proposal offers; None when it
-    changes only the time. The site adds the fee there too (OrderCard.jsx)."""
-    offered = order.proposed_total_agorot
-    return (
-        None if offered is None else int(offered) + int(order.delivery_fee_agorot or 0)
-    )
 
 
 def left_agorot(order: ProductOrder, paid: int) -> int:

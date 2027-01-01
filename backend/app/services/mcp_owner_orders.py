@@ -55,11 +55,7 @@ from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
-from app.services.product_order_payments import (
-    goods_agorot,
-    offered_to_pay_agorot,
-    to_pay_agorot,
-)
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -158,7 +154,7 @@ def _agorot(value: Any) -> int | None:
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
-    total, goods = to_pay_agorot(order), goods_agorot(order)
+    total, fee = to_pay_agorot(order), int(order.delivery_fee_agorot or 0)
     return {
         "id": str(order.id),
         "status": order.status,
@@ -176,8 +172,8 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         "total": _shekels(total),
         "total_agorot": total,
         # What final_total_agorot replaces: the fee is added to it.
-        "goods": _shekels(goods),
-        "goods_agorot": goods,
+        "goods": _shekels(total - fee),
+        "goods_agorot": total - fee,
         "delivery_fee": _shekels(order.delivery_fee_agorot),
         "delivery_fee_agorot": _agorot(order.delivery_fee_agorot),
         "is_custom": bool(order.is_custom),
@@ -226,12 +222,14 @@ def _town(order: ProductOrder) -> str | None:
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
-        offered = offered_to_pay_agorot(order)
+        offered: Any = order.proposed_total_agorot
+        if offered is not None:
+            offered = int(offered) + int(order.delivery_fee_agorot or 0)
         proposal = {
             "slot_start": _iso_time(order.proposed_slot_start),
             "slot_end": _iso_time(order.proposed_slot_end),
             "total": _shekels(offered),
-            "total_agorot": offered,
+            "total_agorot": _agorot(offered),
             "note": order.proposal_note,
         }
     return {
@@ -693,11 +691,6 @@ _WRITE = {
     "openWorldHint": True,
     "idempotentHint": False,
 }
-# An app that reads `total` and sends it back here would charge the fee twice.
-GOODS_ONLY = (
-    "In agorot, the products alone: compare with goods_agorot, not with "
-    "total_agorot. The delivery fee is added to it."
-)
 _NOTE = {
     "type": "string",
     "maxLength": ORDER_NOTE_MAX,
@@ -772,7 +765,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
-                    "description": GOODS_ONLY,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 **_HANDOVER,
                 **_CONFIRM,
@@ -818,7 +814,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
-                    "description": GOODS_ONLY,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 "note": _NOTE,
                 **_HANDOVER,

@@ -110,6 +110,11 @@ def _bundled() -> tuple[dict[str, Centroid], dict[str, Centroid]]:
         return {}, {}
 
 
+def bundled_town_names() -> list[str]:
+    """Every locality the bundled file names (services/listed_town.py)."""
+    return list(_bundled()[0])
+
+
 def _bundled_centroid(clean: str) -> Centroid | None:
     exact, by_key = _bundled()
     found = exact.get(clean)
