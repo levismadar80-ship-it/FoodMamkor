@@ -128,7 +128,6 @@ sibling	admin.producers.kashrut_grant.expires_label	admin.producers.kashrut_gran
 sibling	admin.producers.orders_on_behalf.title	admin.producers.orders_on_behalf.intro
 sibling	admin.producers.review_link.title	admin.producers.review_link.intro
 sibling	admin.recipes.title	admin.recipes.subtitle
-sibling	admin.settings.sections.friday_tooltip_label	admin.settings.sections.friday_hint
 sibling	auth.register.producer.fields.license_optional_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.heading	auth.register.producer.default_description

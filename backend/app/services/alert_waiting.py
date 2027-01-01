@@ -42,6 +42,8 @@ _WAITS_FOR = timedelta(days=4)
 # Picked up today: tomorrow there is nothing left to tell.
 _NEVER_WAITS = frozenset({"new_rescue"})
 
+_KEPT = ("user_id", "producer_id", "post_id", "alert_type", "content", "created_at")
+
 # The channel `tell_one` answers with: nothing went out yet, and it will.
 WAITING = "waiting"
 
@@ -125,6 +127,7 @@ def _send_first(db: Session, user_id: UUID) -> int:
         alert_type = str(row.alert_type)
         content = AlertContent(**cast("dict[str, Any]", row.content))
         producer_id = cast(UUID, row.producer_id)
+        kept = {name: getattr(row, name) for name in _KEPT}
         # Gone before the send, so two servers during a release never both send it.
         mine = db.query(WaitingAlert).filter(WaitingAlert.id == row_id)
         claimed = mine.delete(synchronize_session=False)
@@ -133,10 +136,14 @@ def _send_first(db: Session, user_id: UUID) -> int:
             continue
         if _recently_told(db, user_id, producer_id, alert_type):
             continue
-        sent += tell_one(db, alert, alert_type, content, content.body) in (
-            "whatsapp",
-            "push",
-        )
+        channel = tell_one(db, alert, alert_type, content, content.body)
+        if channel is None:
+            # WhatsApp is down or refused it: this one goes back with its own
+            # age, and the next run tries again. Newer news that came stays.
+            db.execute(insert(WaitingAlert).values(**kept).on_conflict_do_nothing())
+            db.commit()
+            return sent
+        sent += channel != WAITING
     return sent
 
 
@@ -158,6 +165,19 @@ def _is_over(db: Session, url: str) -> bool:
             or buy.deadline <= utc_now()
         )
     return False
+
+
+def _newer_is_held(db: Session, post: ProducerPost) -> bool:
+    """A newer update of the business goes out this morning
+    (producer_posts.send_held_alerts): the older one would take its week."""
+    newer = db.query(ProducerPost.id).filter(
+        ProducerPost.producer_id == post.producer_id,
+        ProducerPost.created_at > post.created_at,
+        ProducerPost.alert_due_at <= utc_now(),
+        ProducerPost.alert_sent_at.is_(None),
+        ProducerPost.expires_at > utc_now(),
+    )
+    return newer.first() is not None
 
 
 def _still_wanted(db: Session, row: WaitingAlert) -> FavoriteAlert | None:
@@ -182,6 +202,6 @@ def _still_wanted(db: Session, row: WaitingAlert) -> FavoriteAlert | None:
     if row.post_id is None:
         return alert
     post = db.get(ProducerPost, row.post_id)
-    if post is None or post.expires_at <= utc_now():
+    if post is None or post.expires_at <= utc_now() or _newer_is_held(db, post):
         return None
     return None if _hidden_claim(alert.producer, str(post.body)) else alert

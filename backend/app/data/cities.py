@@ -215,6 +215,9 @@ _CITY_REVERSED_PARENS = re.compile(r"\)([^()]*)\(")
 # MEH-2602: the official list spells «קרית» (one yod), the site's static list
 # and most owners type «קריית». Same town, so one key.
 _KIRYAT_DOUBLE_YOD = re.compile(r"(?<!\S)קריית(?!\S)")
+# The same with «נוה ים» / «נווה ים» and «גני תקוה» / «גני תקווה».
+_SINGLE_VAV = re.compile(r"(?<!\S)(נו|תקו)ה(?!\S)")
+_DOUBLE_VAV = re.compile(r"(?<!\S)(נו|תקו)וה(?!\S)")
 _HYPHEN = re.compile(r"(?:(?<!\s)\s+)?-\s*")
 
 
@@ -237,6 +240,7 @@ def city_key(value: str | None) -> str:
     text = _CITY_SEPARATORS.sub(" ", fold_marks(fix_reversed_parens(value)))
     text = text.strip(_EDGE_PUNCTUATION)
     text = _KIRYAT_DOUBLE_YOD.sub("קרית", text)
+    text = _SINGLE_VAV.sub(r"\1וה", text)
     return re.sub(r"\s+", " ", text).strip().casefold()
 
 
@@ -445,5 +449,7 @@ def city_variants(value: str) -> list[str]:
         for f in list(forms):
             forms.add(_KIRYAT_DOUBLE_YOD.sub("קרית", f))
             forms.add(re.sub(r"(?<!\S)קרית(?!\S)", "קריית", f))
+            forms.add(_SINGLE_VAV.sub(r"\1וה", f))
+            forms.add(_DOUBLE_VAV.sub(r"\1ה", f))
         out |= {m.casefold() for f in forms if f for m in mark_forms(f)}
     return sorted(out)

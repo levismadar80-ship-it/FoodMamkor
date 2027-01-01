@@ -188,14 +188,17 @@ def method_problem(
     return None
 
 
-def add_missing_note(row: Registration, data: RegistrationCreate) -> None:
+def add_missing_note(row: Registration, data: RegistrationCreate) -> bool:
     """MEH-4467: she signed up, then sends the form again to add an allergy.
 
     A row with no note takes it. A written one never changes, and the phone has
-    to match: the form needs no sign-in, so an address alone proves nothing."""
-    if (
+    to match: the form needs no sign-in, so an address alone proves nothing.
+    True when the note was taken."""
+    if not (
         data.note
         and not row.note
         and phone_key(str(row.phone)) == phone_key(data.phone)
     ):
-        row.note = data.note  # type: ignore[assignment]  # note is a nullable Column() string; the second form's note replaces it
+        return False
+    row.note = data.note  # type: ignore[assignment]  # note is a nullable Column() string; the second form's note replaces it
+    return True

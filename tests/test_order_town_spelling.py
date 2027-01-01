@@ -96,6 +96,15 @@ def test_a_town_in_no_list_is_asked_for_from_the_list(client, db):
     }
 
 
+def test_an_order_nobody_can_pick_a_town_for_takes_it_as_written(client, db):
+    # The business writes the order itself, or a week of a repeat order is made.
+    shop = delivering(db, nationwide=True)
+    place = "מקום שלא ברשימה"
+    with pytest.raises(delivery.DeliveryRefused):
+        delivery.buyer_city(db, shop.producer, place)
+    assert delivery.buyer_city(db, shop.producer, place, as_typed=True) == place
+
+
 def test_a_place_the_business_itself_listed_is_accepted(client, db):
     shop = delivering(db, "שכונת הפרדסים")
     assert to(client, shop, "שכונת הפרדסים").status_code == 200
