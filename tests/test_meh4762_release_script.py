@@ -194,3 +194,32 @@ def test_ready_needs_an_order_on_real_phones_since_the_last_release(runs, says):
 def test_the_phone_round_has_the_name_the_script_looks_for():
     flow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "iphone-real-device.yml"
     assert f"inputs.what == 'order' && '{release.PHONES}'" in flow.read_text(encoding="utf-8")
+
+
+def _pr(title, merged_at):
+    return {"title": title, "merged_at": merged_at}
+
+
+def test_the_last_release_is_the_newest_merged_one_also_without_a_tag(monkeypatch):
+    """v1.5.53 to v1.5.55 went out with no tag, and a phone round from before them counted."""
+    monkeypatch.setattr(release, "gh", lambda path: [
+        _pr("Release v1.5.54 to production", "2026-12-29T20:12:08Z"),
+        _pr("Release v1.5.55 to production", "2026-12-31T10:42:00Z"),
+        _pr("Release v1.5.56 to production", None),
+        _pr("hotfix: login", "2027-01-01T10:00:00Z"),
+    ])
+    monkeypatch.setattr(release, "newest_tag", lambda: "v1.5.52")
+    version, since = release.last_release()
+    assert (version, since) == ("v1.5.55", "2026-12-31T10:42:00Z")
+    assert "v1.5.55 has no tag" in release.untagged(version)
+    assert release.phones_problem([_run(created_at="2026-12-29T08:00:00Z")], since)
+
+
+@pytest.mark.parametrize(("number", "state"), [(None, "MISSING"), ("b" * 40, "MISSING"), ("a" * 40, "OK")])
+def test_release_pr_row(monkeypatch, number, state):
+    monkeypatch.setattr(release, "whats_new_has", lambda version: version == "v1.5.56")
+    pr = number and {"title": "Release v1.5.56 to production", "html_url": "u",
+                     "body": release.MARK + f"\nPromotes staging (`{number}`) to main."}
+    row, news = release.release_rows(pr, "a" * 40, "v1.5.55")
+    assert (row.state, news.state) == (state, "OK")
+    assert bool(row.problem()) is (state != "OK")

@@ -4,7 +4,7 @@
 Three steps, each safe to run twice:
 
   python scripts/release/release.py prepare [--minor] [--dry-run]
-      Works out the next version from the newest v* tag, groups the PRs merged
+      Works out the next version from the newest merged release PR, groups the PRs merged
       to staging since main into release notes, names the rollback target
       (production's current commit and its Vercel / Railway deployments, read
       from GitHub's deployment records), and opens the staging -> main PR as a
@@ -14,8 +14,10 @@ Three steps, each safe to run twice:
   python scripts/release/release.py ready [--no-phones "<why>"]
       Says whether staging, as it is now, may go out: a full browser run on this
       very commit is green, and a whole order passed on a real iPhone and a real
-      Android since the last release (Sapir 30/12/2026). Reads only; exits 1
-      with what to start when one is missing. Run it before «go merge».
+      Android since the last release (Sapir 30/12/2026). It also prints a line
+      for every row of RELEASE_CHECKLIST.md a script can read (ready_reads.py):
+      OK, MISSING, or NOT READ with where to look. Reads only; exits 1 with what
+      to start when a row that must hold is missing. Run it before «go merge».
       --no-phones is for BrowserStack having no minutes left (the free plan is
       100 in all, a round takes about 6): the why goes in the release PR.
 
@@ -42,6 +44,9 @@ import subprocess
 import sys
 from pathlib import Path
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ready_reads import MISSING, NOT_READ, OK, Row, rows  # noqa: E402
 
 REPO = "levismadar80-ship-it/FoodMamkor"
 GROUPS = [  # (title, conventional-commit prefixes)
@@ -83,6 +88,27 @@ def newest_tag() -> str:
     if not tags:
         sys.exit("error: no vX.Y.Z tag")
     return tags[0]
+
+
+def last_release() -> tuple[str, str]:
+    """Version and time of the newest merged release PR.
+
+    Not the newest tag: `finish` is run by hand, and v1.5.53 to v1.5.55 went
+    out without one, so `ready` accepted a phone round from three releases
+    earlier and `prepare` offered a number already used (MEH-4821).
+    """
+    prs = gh(f"repos/{REPO}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50") or []
+    merged = [(p["merged_at"], m.group(1)) for p in prs
+              if p["merged_at"] and (m := re.match(r"Release (v\d+\.\d+\.\d+)\b", p["title"]))]
+    if not merged:
+        sys.exit("error: no merged release PR")
+    when, version = max(merged)
+    return version, when
+
+
+def untagged(version: str) -> str | None:
+    """A release that `finish` was never run for."""
+    return None if newest_tag() == version else f"{version} has no tag or GitHub Release: release.py finish <its PR number>"
 
 
 def group_notes(subjects: list[str]) -> str:
@@ -153,11 +179,14 @@ def release_body(pr: dict) -> str:
     return ATTRIBUTION.sub("", pr.get("body") or "")
 
 
-def check_notes(pr: dict, sha: str) -> None:
+def notes_match(pr: dict, sha: str) -> bool:
     body = release_body(pr)
-    if not re.fullmatch(r"[0-9a-f]{40}", sha) or not body.startswith(MARK) or (
-        f"Promotes staging (`{sha}`) to main." not in body
-    ):
+    return bool(re.fullmatch(r"[0-9a-f]{40}", sha)) and body.startswith(MARK) and (
+        f"Promotes staging (`{sha}`) to main." in body)
+
+
+def check_notes(pr: dict, sha: str) -> None:
+    if not notes_match(pr, sha):
         sys.exit("error: release notes do not match staging; run prepare --dry-run and review the PR body")
 
 
@@ -194,10 +223,28 @@ def phones_problem(runs: list[dict], since: str) -> str | None:
     return None if run["conclusion"] == "success" else f"the order on real phones is red: {run['html_url']}"
 
 
+def job_log(job: int) -> str:
+    return sh("gh", "api", f"repos/{REPO}/actions/jobs/{job}/logs")
+
+
+def release_rows(pr: dict | None, sha: str, last: str) -> list[Row]:
+    """The release PR and the «what's new» entry of the version it carries."""
+    titled = re.fullmatch(r"Release (v\d+\.\d+\.\d+) to production", (pr or {}).get("title") or "")
+    version = titled.group(1) if titled else bump(last, minor=False)
+    has = whats_new_has(version)
+    news = Row(OK if has else MISSING, "what's new", f"{'has' if has else 'no'} entry for {version} in whats-new.js")
+    if not pr:
+        return [Row(MISSING, "release PR", "not open: release.py prepare"), news]
+    good = notes_match(pr, sha)
+    return [Row(OK if good else MISSING, "release PR",
+                f"{'its notes are of this commit' if good else 'its notes are of another commit: prepare --dry-run'}: "
+                f"{pr['html_url']}"), news]
+
+
 def ready(no_phones: str | None = None) -> None:
     sh("git", "fetch", "-q", "origin", "staging", "--tags")
     sha = sh("git", "rev-parse", "origin/staging")
-    since = sh("git", "log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", newest_tag(), env={"TZ": "UTC"})
+    last, since = last_release()
     actions = f"repos/{REPO}/actions"
     full = [r for event in ("workflow_dispatch", "schedule")
             for r in gh(f"{actions}/workflows/e2e.yml/runs?head_sha={sha}&event={event}&per_page=20")["workflow_runs"]]
@@ -205,7 +252,14 @@ def ready(no_phones: str | None = None) -> None:
     jobs = gh(f"{actions}/runs/{full[0]['id']}/jobs?per_page=100")["jobs"] if full else []
     phones = gh(f"{actions}/workflows/iphone-real-device.yml/runs?branch=staging&per_page=30")["workflow_runs"]
     phones_say = None if no_phones else phones_problem(phones, since)
-    problems = [p for p in (full_run_problem(full, jobs), phones_say) if p]
+    pr = open_release_pr()
+    no_tag = untagged(last)
+    found = [*release_rows(pr, sha, last), *rows(gh, job_log, REPO, sha, pr),
+             Row(MISSING if no_tag else OK, "last release", no_tag or f"{last} is tagged", blocks=False)]
+    for row in found:
+        print(f"{row.state:<8} {row.name}: {row.text}")
+    print(f"The other rows of docs/RELEASE_CHECKLIST.md are ticked by hand, and {NOT_READ} is not a pass.\n", flush=True)
+    problems = [p for p in (full_run_problem(full, jobs), phones_say, *(row.problem() for row in found)) if p]
     if problems:
         sys.exit(f"NOT READY, staging {sha[:10]}:\n" + "\n".join(f"- {p}" for p in problems))
     on_phones = f"real phones were NOT checked: {no_phones}" if no_phones else "a whole order passed on real phones"
@@ -224,7 +278,9 @@ def prepare(minor: bool, dry: bool) -> None:
             sys.exit("error: rollback target changed; regenerate and review release notes")
         print(f"already open: #{existing['number']} {existing['html_url']}")
         return
-    last = newest_tag()
+    last = last_release()[0]
+    if no_tag := untagged(last):
+        print(f"note: {no_tag}")
     version = bump(last, minor)
     subjects = sh("git", "log", "--first-parent", "--format=%s", "origin/main..origin/staging").splitlines()
     if not subjects:
