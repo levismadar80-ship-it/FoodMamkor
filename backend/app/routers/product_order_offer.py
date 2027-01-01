@@ -26,6 +26,7 @@ A file of its own because producer_me.py is on the file-size baseline and
 does not grow (code-execution.md §16).
 """
 
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -52,6 +53,7 @@ from app.schemas.product_order_offer import (
     BULK_FIELDS,
     MyProductsOrderingOut,
     OrderMenuOut,
+    PrepDoneIn,
     PrepListOut,
     OrderWindowsIn,
     OrderWindowsOut,
@@ -62,6 +64,7 @@ from app.schemas.product_order_offer import (
 )
 from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
+from app.services import prep_done  # MEH-4821
 from app.services import product_options  # MEH-4572
 from app.services import product_variants  # MEH-4467: is_priced
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
@@ -509,3 +512,24 @@ def get_my_prep_list(
             db, access.producer_id, israel_today(), access.scope
         )
     }
+
+
+@me_router.put(
+    "/producers/me/orders/prep/done",
+    status_code=204,
+    dependencies=[Depends(require_product_orders_enabled)],
+)
+@limiter.limit("240/minute")
+def put_my_prep_done(
+    request: Request,
+    body: PrepDoneIn,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> None:
+    """MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff
+    too. Only a day the list shows; an unknown key marks nothing anyone sees."""
+    today = israel_today()
+    if not today <= body.day < today + timedelta(days=product_daily_stock.PREP_DAYS):
+        raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
+    prep_done.mark(db, access.producer_id, body.day, body.key, body.qty, today)
+    db.commit()

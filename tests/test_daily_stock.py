@@ -18,10 +18,13 @@ import pytest
 
 from app.models.catalog import ProductVariant
 from app.models.product_orders import ProductOrder, ProductOrderItem
+from app.models.prep_done import PrepDoneMark
+from app.services import prep_done
 from app.services import product_daily_stock as ds
 from app.services import product_order_outbox as outbox
 from app.routers import product_order_buyer, product_order_offer
-from app.utils.clock import ISRAEL_TZ, israel_now
+from app.services.order_scope import ALL_ORDERS, OrderScope
+from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     OTHER_PHONE,
     Shop,
@@ -649,3 +652,83 @@ def test_the_sent_new_order_email_carries_the_sold_out_line(db, monkeypatch):
     outbox.dispatch_due(db)
     (mail,) = wire.mail
     assert "כבר אזל: «חלה»" in mail[2]
+
+
+# --- «הוכן» on a line of the prep list (MEH-4821) ---------------------------------
+
+
+def _mark(client, headers, day, key, qty):
+    body = {"day": day, "key": key, "qty": qty}
+    return client.put("/producers/me/orders/prep/done", json=body, headers=headers)
+
+
+def test_a_marked_line_stays_marked_and_opens_when_more_is_ordered(client, db, flag_on):
+    shop = Shop(db)
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    _booked(db, shop, slot, shop.cheese, 1, status="confirmed")
+    (day,) = _prep(client, shop)
+    bread = next(line for line in day["lines"] if line["name"] == "חלה")
+    assert bread["done"] == 0
+    assert _mark(client, shop.headers, day["day"], bread["key"], 3).status_code == 204
+    _booked(db, shop, slot, shop.bread, 2, status="pending")
+    (after,) = _prep(client, shop)
+    got = {
+        line["name"]: (line["done"], line["confirmed"] + line["waiting"])
+        for line in after["lines"]
+    }
+    assert got == {"חלה": (3, 5), "גבינה": (0, 1)}
+
+
+def test_a_second_tap_replaces_the_mark_and_zero_takes_it_off(client, db, flag_on):
+    shop = Shop(db)
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    (day,) = _prep(client, shop)
+    key = day["lines"][0]["key"]
+    for qty in (3, 5, 0):
+        assert _mark(client, shop.headers, day["day"], key, qty).status_code == 204
+        assert _prep(client, shop)[0]["lines"][0]["done"] == qty
+    assert db.query(PrepDoneMark).count() == 0
+
+
+def test_a_mark_stays_in_its_own_business(client, db, flag_on):
+    shop, other = Shop(db), Shop(db)
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    (day,) = _prep(client, shop)
+    key = day["lines"][0]["key"]
+    assert _mark(client, other.headers, day["day"], key, 3).status_code == 204
+    assert _prep(client, shop)[0]["lines"][0]["done"] == 0
+
+
+def test_the_mark_of_one_branch_is_not_the_mark_of_the_whole_business(db):
+    branch = OrderScope("point", uuid.uuid4())
+    assert prep_done.line_key(ALL_ORDERS, "bags", 1) != prep_done.line_key(
+        branch, "bags", 1
+    )
+
+
+def test_a_mark_outside_the_week_is_refused_and_past_days_are_swept(
+    client, db, flag_on
+):
+    shop = Shop(db)
+    today = israel_today()
+    key = "a" * 64
+    for day in (today - timedelta(days=1), today + timedelta(days=ds.PREP_DAYS)):
+        assert _mark(client, shop.headers, str(day), key, 1).status_code == 404
+    assert _mark(client, shop.headers, str(today), "not-a-key", 1).status_code == 422
+    old = today - timedelta(days=3)
+    prep_done.mark(db, shop.producer.id, old, key, 1, old)
+    db.commit()
+    assert _mark(client, shop.headers, str(today), key, 1).status_code == 204
+    assert [row.day for row in db.query(PrepDoneMark)] == [today]
+
+
+def test_a_mark_needs_an_account_with_order_access(client, db, flag_on):
+    body = {"day": str(israel_today()), "key": "a" * 64, "qty": 1}
+    assert client.put("/producers/me/orders/prep/done", json=body).status_code == 401
+    customer = make_user(db, email=f"c{uuid.uuid4().hex[:8]}@example.com")
+    db.commit()
+    res = _mark(client, auth_header(customer), body["day"], body["key"], 1)
+    assert res.status_code in (403, 404)

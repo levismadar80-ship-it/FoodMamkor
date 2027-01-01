@@ -39,6 +39,7 @@ from app.models.product_orders import (
     ProductOrderItem,
 )
 from app.services.order_scope import ALL_ORDERS, OrderScope
+from app.services import prep_done  # MEH-4821
 from app.services import prep_other_tools  # MEH-4462
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.models.utc_datetime import as_utc
@@ -514,7 +515,7 @@ def prep_list(
     )
     bags = prep_other_tools.bags_by_day(db, producer_id, days, scope, now)
     every_day = set(by_day) | set(group_buys) | set(bags)
-    return [
+    out = [
         {
             "day": day,
             "lines": by_day.get(day, []),
@@ -523,6 +524,8 @@ def prep_list(
         }
         for day in sorted(every_day)
     ]
+    prep_done.add_marks(db, producer_id, out, scope)
+    return out
 
 
 def _limits(db: Session, product_ids: set[Any]) -> dict[Any, int | None]:

@@ -1850,7 +1850,11 @@
           "add": "Add to the order",
           "error_name": "Write a name of at least two letters",
           "error_qty": "A quantity from 1 to {max}",
-          "error_price": "Write a price, 0 or more"
+          "error_price": "Write a price, 0 or more",
+          "only_here": "It is added to this order only, not to your menu.",
+          "on_menu": "\"{name}\" is already on your menu, for ₪{price}.",
+          "on_menu_many": "\"{name}\" is already on your menu. Which one did they order?",
+          "from_menu": "Add from the menu"
         },
         "title": "Your order",
         "title_at": "Your order from {name}",
@@ -10634,10 +10638,13 @@
           "bags_of": "out of {total}",
           "codes_link": "Pickup codes",
           "from_hour": "From {time}",
-          "over": "Pickup time has passed"
+          "over": "Pickup time has passed",
+          "progress": "{done} of {total} ready",
+          "mark": "Mark as ready: {name}",
+          "added": "{done} ready, {added} added in a new order",
+          "added_weight": "More was added in a new order"
         },
         "sold_out": {
-          "button_label": "Mark sold out: {name}",
           "confirm": "Remove {name} from every open order for {day}? Each order's total is updated. An order with only {name} in it is cancelled, and a customer who ordered on the site gets a message about it.",
           "confirm_menu": "The product is also marked «sold out» on the site, for every day, until you mark it available again.",
           "yes": "Yes, remove from the orders",

@@ -3,7 +3,7 @@
  * Module:   daily-stock-owner
  * Purpose:  The owner's side of daily stock: read the week's prep list
  *           («מה להכין») and name its days.
- * Touches:  GET /producers/me/orders/prep.
+ * Touches:  GET /producers/me/orders/prep · PUT …/prep/done («הוכן»).
  * Does NOT: set a limit — lib/orderable-products.js saves the product row
  *           (saveProductOrdering). Does NOT count: the server does.
  * Related:  components/dashboard/orders/OrderPrepList.jsx,
@@ -24,6 +24,23 @@ export async function loadPrepList() {
   return GetMyPrepListProducersMeOrdersPrepGetResponse.parse(data).days;
 }
 
+/** How many a row asks for: an order line, a group buy's units or a bag's reserved. */
+export const prepTotal = (/** @type {any} */ item) => item.units ?? item.reserved ?? item.confirmed + item.waiting;
+
+/** Every row that can be marked «הוכן»; none from a server without the mark. @param {any} day @returns {any[]} */
+export const markable = (day) => [...(day.lines ?? []), ...(day.group_buys ?? []), ...(day.bags ?? [])].filter((item) => item.key);
+
+/** Ready: the mark holds all of it. An order that came after it opens the row again. */
+export const isPrepDone = (/** @type {any} */ item) => Boolean(item.key) && item.done > 0 && item.done >= prepTotal(item);
+
+/** «הוכן» on one row: saves how many the screen shows, or 0 to take it off. @param {string} day @param {string} key @param {number} qty */
+export const savePrepDone = (day, key, qty) => api.put("/producers/me/orders/prep/done", { day, key, qty });
+
+/** The days with one row's mark changed. @param {any[]} days @param {string} day @param {string} key @param {number} done @returns {any[]} */
+export function withPrepDone(days, day, key, done) {
+  const set = (/** @type {any[] | undefined} */ list) => list?.map((item) => (item.key === key ? { ...item, done } : item));
+  return days.map((d) => (d.day === day ? { ...d, lines: set(d.lines), group_buys: set(d.group_buys), bags: set(d.bags) } : d));
+}
 
 /**
  * «היום» / «מחר» / «יום שישי 4.12».
