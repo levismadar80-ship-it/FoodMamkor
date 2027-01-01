@@ -18,7 +18,7 @@
 import { nextDeliveryDate, daysOfRow, cutoffOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { getSingleOrderCutoff } from "@/lib/order-window-status";
-import { canonicalCity } from "@/data/cities";
+import { sameTown } from "./city-key";
 
 /**
  * @typedef {{ date: string, dayIndex: number } | null} NextDate
@@ -81,9 +81,6 @@ function sameDays(rows) {
   return rows.length > 0 && rows.every((r) => key(r) === key(rows[0]));
 }
 
-/** @param {string | null | undefined} s */
-const handoverCityKey = (s) => canonicalCity(s || "").toLowerCase();
-
 /**
  * Zones → one option each. Areas outside every zone (a nationwide business
  * whose zones are only the exceptions, services/delivery_zones.py) → the
@@ -114,7 +111,7 @@ function deliveryOptions(producer, ctx) {
   const outsideZones = loose.length > 0 || zones.size === 0 || producer?.delivery_nationwide;
   if (!outsideZones) return out;
   // Same city match as DeliveryChecker (canonical name, aliases folded).
-  const mine = ctx.city ? loose.filter((a) => handoverCityKey(a.city) === handoverCityKey(ctx.city)) : [];
+  const mine = ctx.city ? loose.filter((a) => sameTown(a.city, ctx.city)) : [];
   if (mine.length > 0) {
     out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: mine[0].city, placeKind: "city", ...nextForRows(producer, mine, ctx) });
   } else if (sameDays(loose)) {

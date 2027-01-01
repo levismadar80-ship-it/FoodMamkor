@@ -114,14 +114,24 @@ def quote(
     return fee * AGOROT_PER_SHEKEL
 
 
+def delivers_to(facts: DeliveryFacts, city: str) -> bool:
+    """Nationwide means every town but the excluded ones; otherwise the towns
+    that have a row. The page's checker (DeliveryChecker.jsx) and the assistant
+    (chat_business_context) answer the same: tests/fixtures/delivery_town_cases.json."""
+    if not facts.offers_delivery:
+        return False
+    if facts.nationwide:
+        return city not in facts.excluded_cities
+    return facts.has_area
+
+
 def refuse_unserved(facts: DeliveryFacts, city: str) -> None:
     """DeliveryRefused unless the business delivers to `city` (canonical).
     The first half of `quote`; a custom request (MEH-4390), priced later by
     the business, needs only this half."""
     if not facts.offers_delivery:
         raise DeliveryRefused(NO_DELIVERY_DETAIL)
-    served = facts.has_area or (facts.nationwide and city not in facts.excluded_cities)
-    if not served:
+    if not delivers_to(facts, city):
         raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
 
 

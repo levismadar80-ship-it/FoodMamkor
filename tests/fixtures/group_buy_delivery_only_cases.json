@@ -1,0 +1,47 @@
+{
+  "_comment": "A group with no pickup at all: it says how it is delivered, and says nothing about pickup or another way. Read by tests/test_meh4821_one_calculation.py (is_delivery_only) and frontend/__tests__/OneCalculationShared.test.js (isDeliveryOnlyGroup).",
+  "cases": [
+    {
+      "name": "only delivery",
+      "pickup_note": null,
+      "delivery_note": "עד הבית",
+      "fulfillment_note": null,
+      "delivery_only": true
+    },
+    {
+      "name": "empty pickup text",
+      "pickup_note": "",
+      "delivery_note": "עד הבית",
+      "fulfillment_note": "",
+      "delivery_only": true
+    },
+    {
+      "name": "pickup and delivery",
+      "pickup_note": "רחוב הדקל 1",
+      "delivery_note": "עד הבית",
+      "fulfillment_note": null,
+      "delivery_only": false
+    },
+    {
+      "name": "another way too",
+      "pickup_note": null,
+      "delivery_note": "עד הבית",
+      "fulfillment_note": "איסוף בתיאום",
+      "delivery_only": false
+    },
+    {
+      "name": "pickup only",
+      "pickup_note": "רחוב הדקל 1",
+      "delivery_note": null,
+      "fulfillment_note": null,
+      "delivery_only": false
+    },
+    {
+      "name": "nothing said",
+      "pickup_note": null,
+      "delivery_note": null,
+      "fulfillment_note": null,
+      "delivery_only": false
+    }
+  ]
+}

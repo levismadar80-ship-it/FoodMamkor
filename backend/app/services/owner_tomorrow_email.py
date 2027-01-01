@@ -49,12 +49,10 @@ from app.services.product_order_facts import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
 )
+from app.services.product_order_handover import agreed_start
 from app.services.product_order_paid import is_owed
-from app.services.product_order_payments import (
-    left_agorot,
-    paid_by_order,
-    to_pay_agorot,
-)
+from app.services.product_order_payments import left_agorot, paid_by_order
+from app.services.product_order_paid import to_pay_agorot
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
 )
@@ -123,7 +121,7 @@ def build_tomorrow_email(
         )
     lines = [GREETING.format(business=_no_links(business))]
     if listed:
-        ordered = sorted(listed, key=lambda o: o.handover_start or o.slot_start)
+        ordered = sorted(listed, key=agreed_start)
         lines += ["", INTRO.format(day=_day(ordered[0].slot_start))]
         for order in ordered:
             lines.append(

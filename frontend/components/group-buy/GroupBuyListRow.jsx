@@ -24,7 +24,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import { distinctFrom } from "@/lib/distinct-text";
 import { groupBuyDeadlineParts } from "@/lib/group-buy-deadline";
 import { groupBuyJoinState } from "@/lib/group-buy-join";
-import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
+import { isDeliveryOnlyGroup, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { groupBuyDiscountPct, groupBuyJoined, groupBuyProgressPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
@@ -118,7 +118,7 @@ function GroupBuyFacts({ gb }) {
   // Full or stopped: the row must not ask for more people.
   const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   // MEH-3597: no pickup time on a delivery-only group.
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const deliveryOnly = isDeliveryOnlyGroup(gb);
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   // MEH-3289 · MEH-3588: from the minimum on, the count alone — «5 מתוך 5»
   // read as «full» (see detail page).

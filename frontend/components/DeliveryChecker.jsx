@@ -13,7 +13,7 @@ import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import { formatPrice } from "@/lib/utils";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
-import { canonicalCity } from "@/data/cities";
+import { cityMatchKey } from "@/lib/city-key";
 import CitySearch from "@/components/CitySearch";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -70,7 +70,9 @@ import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 // (producer_listing.py:436). The checker was the one surface that did not, so
 // a business holding a pre-MEH-2602 «בנימינה» told a visitor who picked the
 // only spelling the autocomplete offers that it does not deliver there.
-const norm = (s) => canonicalCity(s).toLowerCase();
+//
+// MEH-4821: cityMatchKey (lib/city-key.js) also evens out dashes and
+// «קרית/קריית», as the server does when it takes the order.
 
 /**
  * Pure match logic, exported for unit coverage. Returns null while the field is
@@ -83,21 +85,20 @@ const norm = (s) => canonicalCity(s).toLowerCase();
  * echoes the producer's own spelling rather than the visitor's casing.
  */
 export function matchDeliveryCity({ city, nationwide, excluded = [], areas = [] }) {
-  const q = norm(city);
+  const q = cityMatchKey(city);
   if (!q) return null;
   const typed = (city || "").trim();
 
   // MEH-1255: nationwide is an EXCLUSION model — everywhere except the list.
   if (nationwide) {
-    const hit = excluded.find((c) => norm(c) === q);
+    const hit = excluded.find((c) => cityMatchKey(c) === q);
     if (hit) return { status: "no", city: hit };
-    // MEH-3511: a zone city gets its zone's terms; any other city «כל הארץ».
-    const zone = areas.find((a) => a?.zone_name && norm(a.city) === q);
-    if (!zone) return { status: "yes_nationwide", city: typed };
   }
 
-  const area = areas.find((a) => norm(a?.city) === q);
-  if (!area) return { status: "no", city: typed };
+  // MEH-3511: a city with a row gets the row's terms, the ones its order is
+  // charged by, in a zone or not; any other city «כל הארץ».
+  const area = areas.find((a) => cityMatchKey(a?.city) === q);
+  if (!area) return { status: nationwide ? "yes_nationwide" : "no", city: typed };
   return {
     status: "yes",
     city: area.city,

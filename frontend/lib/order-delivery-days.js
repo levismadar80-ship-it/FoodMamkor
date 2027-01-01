@@ -14,36 +14,10 @@
  *           taking orders for that day is not offered).
  */
 
-import { CITY_ALIASES } from "@/data/cities";
+import { cityMatchKey } from "./city-key";
 import { DELIVERY_DAYS } from "./delivery-days";
 import { cutoffMoment, cutoffOfRow, cutoffPassed } from "./next-delivery";
 import { israelWeekday } from "./product-weekdays";
-
-/** backend/app/data/cities.py city_key: geresh/gershayim, dashes and «קריית»
- *  evened out, spaces collapsed. @param {string | null | undefined} value */
-function plainKey(value) {
-  return (value || "")
-    .replace(/׳/g, "'")
-    .replace(/״/g, '"')
-    .replace(/[-־–—]/g, " ")
-    .replace(/(^|\s)(קרי)י(ת)(?=\s|$)/g, "$1$2$3") // drop the double yod: a regex, not copy (MEH-1687)
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-const ALIAS_BY_KEY = new Map(Object.entries(CITY_ALIASES).map(([alias, city]) => [plainKey(alias), city]));
-
-/**
- * The form a city is compared in, the same as the server's (alias folded,
- * then city_key), so «קרית גת» finds a row saved as «קריית גת».
- * @param {string | null | undefined} value
- */
-export function cityMatchKey(value) {
-  const key = plainKey(value);
-  const official = ALIAS_BY_KEY.get(key);
-  return official ? plainKey(official) : key;
-}
 
 /**
  * The buyer's city as the delivery rules see it.

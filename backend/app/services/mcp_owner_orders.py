@@ -55,6 +55,7 @@ from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -153,11 +154,7 @@ def _agorot(value: Any) -> int | None:
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
-    total = (
-        order.final_total_agorot
-        if order.final_total_agorot is not None
-        else order.estimated_total_agorot
-    )
+    total = to_pay_agorot(order)
     return {
         "id": str(order.id),
         "status": order.status,
@@ -220,11 +217,14 @@ def _town(order: ProductOrder) -> str | None:
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
+        offered: Any = order.proposed_total_agorot
+        if offered is not None:
+            offered = int(offered) + int(order.delivery_fee_agorot or 0)
         proposal = {
             "slot_start": _iso_time(order.proposed_slot_start),
             "slot_end": _iso_time(order.proposed_slot_end),
-            "total": _shekels(order.proposed_total_agorot),
-            "total_agorot": _agorot(order.proposed_total_agorot),
+            "total": _shekels(offered),
+            "total_agorot": _agorot(offered),
             "note": order.proposal_note,
         }
     return {
@@ -744,6 +744,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 **_HANDOVER,
                 **_CONFIRM,
@@ -789,6 +793,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 "note": _NOTE,
                 **_HANDOVER,

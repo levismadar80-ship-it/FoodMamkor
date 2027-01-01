@@ -32,6 +32,7 @@ from app.services.one_time_secret import new_token, token_hash
 
 from app.services.product_order_copy import _no_links, order_item_text
 from app.models.utc_datetime import as_utc
+from app.services.product_order_handover import agreed_end, agreed_start
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 # Orders the owner is going to hand over or has handed: a pending order is
@@ -129,10 +130,7 @@ def items_text(order: ProductOrder) -> str:
 def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
     # MEH-4012: a day order whose hour was agreed shows that hour; MEH-4035:
     # so does any order whose business said it runs late.
-    if order.handover_start is not None:
-        end = order.handover_end or order.handover_start
-        return order.handover_start, end  # type: ignore[return-value]
-    return order.slot_start, order.slot_end
+    return agreed_start(order), agreed_end(order)
 
 
 def _event_times(order: ProductOrder) -> list[str]:

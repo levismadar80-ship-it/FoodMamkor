@@ -1,0 +1,464 @@
+{
+  "_comment": "Is a choice of add-ons allowed, and what does it add to the price (null: not allowed). Read by tests/test_meh4821_one_calculation.py (choose_options) and frontend/__tests__/OneCalculationShared.test.js (choiceValid, optionsAgorot).",
+  "cases": [
+    {
+      "name": "nothing, and nothing is needed",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [],
+      "extra_agorot": 0
+    },
+    {
+      "name": "nothing, and one is needed",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 1,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [],
+      "extra_agorot": null
+    },
+    {
+      "name": "two add up",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000003"
+      ],
+      "extra_agorot": 800
+    },
+    {
+      "name": "over the most allowed",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000001",
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000003"
+      ],
+      "extra_agorot": null
+    },
+    {
+      "name": "the same one twice, once allowed",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000002"
+      ],
+      "extra_agorot": null
+    },
+    {
+      "name": "the same one twice, twice allowed",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 2,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000002"
+      ],
+      "extra_agorot": 600
+    },
+    {
+      "name": "a price of its own for the size",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": "גדול",
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000003"
+      ],
+      "extra_agorot": 700
+    },
+    {
+      "name": "a size with no price of its own",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        }
+      ],
+      "size": "קטן",
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000003"
+      ],
+      "extra_agorot": 500
+    },
+    {
+      "name": "sold out",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 2,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": false,
+              "is_default": false,
+              "size_prices": null
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000002"
+      ],
+      "extra_agorot": null
+    },
+    {
+      "name": "two groups",
+      "groups": [
+        {
+          "id": "00000000-0000-0000-0000-000000000064",
+          "name": "g",
+          "min_select": 1,
+          "max_select": 1,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "o1",
+              "price_agorot": 0,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000002",
+              "name": "o2",
+              "price_agorot": 300,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000003",
+              "name": "o3",
+              "price_agorot": 500,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": {
+                "גדול": 700
+              }
+            }
+          ]
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000065",
+          "name": "g",
+          "min_select": 0,
+          "max_select": 1,
+          "max_per_option": 1,
+          "options": [
+            {
+              "id": "00000000-0000-0000-0000-00000000000b",
+              "name": "o11",
+              "price_agorot": 150,
+              "in_stock": true,
+              "is_default": false,
+              "size_prices": null
+            }
+          ]
+        }
+      ],
+      "size": null,
+      "option_ids": [
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-00000000000b"
+      ],
+      "extra_agorot": 450
+    }
+  ]
+}
