@@ -25,12 +25,12 @@ from typing import Any
 
 from app.market import MARKET  # MEH-4443
 from app.services.prepay_copy import buyer_refund_line as paid_refund_line
-from app.utils.weekdays import DAY_NAMES_HE_FROM_MONDAY
+from app.utils import weekdays
 
 __all__ = ["paid_refund_line"]  # a buyer's words too; the English one is in the twin
 
 # Python's weekday(): Monday = 0.
-DAYS = DAY_NAMES_HE_FROM_MONDAY
+DAYS = weekdays.DAY_NAMES_HE_FROM_MONDAY
 DAY_TEXT = "יום {name} {day}.{month}"
 DAY_AND_TIME = "{day} {time}"
 DEADLINE = "{day} בשעה {time}"
