@@ -15888,7 +15888,7 @@
       },
       "refund": {
         "q": "I cancelled after paying ahead. Who gives me the money back?",
-        "a": "The business does, directly to you. Your payment went to the business, not through Mehamakor, so the refund comes from it too."
+        "a": "If you are due a refund, it comes from the business, because your payment went to it and not through Mehamakor."
       },
       "pickup": {
         "q": "Can I get delivery, or only pick up?",

@@ -139,7 +139,7 @@ export const SITE_CLAIMS = {
   "help.words.shoppers.payment_request": { sha: "2dfe74fa2c5c", noClaim: "extra search words, not shown on the page" },
   "shopper_faq.items.refund.q": { sha: "f474e9b6725f", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.refund.a": {
-    sha: "fd465a2d5042",
+    sha: "cb6ea02614e1",
     claims: [
       { says: "the payment goes to the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
       { says: "the terms say the same: the refund is the business's responsibility", check: () => he.terms.sections.orders.p7.includes("ההחזר הוא באחריותו") },
