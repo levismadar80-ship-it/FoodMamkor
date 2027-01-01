@@ -281,11 +281,30 @@ def _detail_of(call: ast.Call) -> ast.AST | None:
     return detail
 
 
-def scan(source: str) -> tuple[list[tuple[int, ast.AST, str]], list[tuple[int, str, str, frozenset[str] | None]]]:
+def constants_imported(
+    source: str, of_module: dict[str, dict[str, ast.AST]]
+) -> dict[str, ast.AST]:
+    """The constants `source` takes from other modules, by what it writes:
+    `NAME` after `from app.x import NAME`, `x.NAME` after `from app import x`.
+    `of_module`: module path -> its constants."""
+    out: dict[str, ast.AST] = {}
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.ImportFrom):
+            continue
+        for alias in node.names:
+            used = alias.asname or alias.name
+            if alias.name in of_module.get(node.module or "", {}):
+                out[used] = of_module[node.module][alias.name]
+            for name, value in of_module.get(f"{node.module}.{alias.name}", {}).items():
+                out[f"{used}.{name}"] = value
+    return out
+
+
+def scan(source: str, imported: dict[str, ast.AST] | None = None) -> tuple[list[tuple[int, ast.AST, str]], list[tuple[int, str, str, frozenset[str] | None]]]:
     """(raw Hebrew details as (line, node, text), helper calls as
     (line, code, message, keyword names — None when a **splat hides them))."""
     tree = ast.parse(source)
-    consts = _module_constants(tree)
+    consts = {**(imported or {}), **_module_constants(tree)}
     raw: list[tuple[int, ast.AST, str]] = []
     coded: list[tuple[int, str, str, frozenset[str] | None]] = []
     for node in ast.walk(tree):
@@ -306,8 +325,9 @@ def scan(source: str) -> tuple[list[tuple[int, ast.AST, str]], list[tuple[int, s
         if detail is None:
             continue
         line = node.lineno
-        if isinstance(detail, ast.Name) and detail.id in consts:
-            detail = consts[detail.id]  # a module constant: read its text
+        if isinstance(detail, (ast.Name, ast.Attribute)):
+            # a module constant, here or in another module: read its text
+            detail = consts.get(ast.unparse(detail), detail)
         text = _text(detail)
         if text is not None and HEBREW.search(text):
             raw.append((line, detail, text))
@@ -447,10 +467,14 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
             fails.extend(f"{rel}:{node.lineno}: E5 {name} quotes «{label}», which {gone}"
                          for text in _strings_in(node)
                          for label in LABEL.findall(text) if label not in he_live)
+    of_module = {
+        path.relative_to(root / "backend").with_suffix("").as_posix().replace("/", "."): _module_constants(ast.parse(path.read_text()))
+        for path in paths
+    }
     for path in paths:
         rel = path.relative_to(root).as_posix()
         source = path.read_text()
-        raw, coded = scan(source)
+        raw, coded = scan(source, constants_imported(source, of_module))
         if raw:
             counts[rel] = len(raw)
         for line, node, text in raw:
@@ -554,6 +578,14 @@ def self_test() -> int:
     expect("geresh (צ'יפס) is not a quote", by_line.get(9) == [])
     expect("plain count interpolation passes", by_line.get(10) == [])
     expect("raw count = 11: % and .format and a function local are counted, the helper call is not", len(raw) == 11)
+    elsewhere = {"app.services.link": _module_constants(ast.parse('_GONE = "הקישור לא תקף"\n'))}
+    refusal = "from app.services.link import _GONE as G\nraise HTTPException(404, detail=G)\n"
+    expect("a refusal whose text another module holds is counted",
+           [t for _, _, t in scan(refusal, constants_imported(refusal, elsewhere))[0]] == ["הקישור לא תקף"])
+    by_module = "from app.services import link\nraise HTTPException(404, detail=link._GONE)\n"
+    expect("and when the module itself is imported",
+           len(scan(by_module, constants_imported(by_module, elsewhere))[0]) == 1)
+    expect("control: without the import it is not seen", scan(refusal)[0] == [])
     shared = error_constants('BAD_MESSAGE = "אין כזה cert_url"\nOTHER = "שלום"\n')
     expect("an error constant is collected, another constant is not", set(shared) == {"BAD_MESSAGE"})
     for call in ("BAD_MESSAGE", "BAD_MESSAGE.format(x=1)"):

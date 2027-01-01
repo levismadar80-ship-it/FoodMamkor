@@ -9,13 +9,11 @@
 1 backend/app/models/producer_posts.py|backend/app/models/recipes.py
 2 backend/app/models/product_orders.py|backend/app/routers/product_order_business.py
 1 backend/app/routers/admin_experiences.py|backend/app/routers/experiences.py
-4 backend/app/routers/auth.py|backend/app/routers/auth_register_producer.py
-2 backend/app/routers/producer_owner_invite.py|backend/app/routers/producer_owner_invite_existing.py
+3 backend/app/routers/auth.py|backend/app/routers/auth_register_producer.py
 4 backend/app/schemas/events.py|backend/app/schemas/experiences.py
 3 backend/app/schemas/owner_invite_existing.py|backend/app/schemas/registration.py
 1 backend/app/schemas/producer.py|backend/app/schemas/registration.py
 5 backend/app/services/experience_moderation.py|backend/app/services/producer_recipe_moderation.py
-1 backend/app/services/mcp_owner_punch_card.py|backend/app/services/mcp_owner_reviews.py
 4 backend/app/services/page_freshness.py|backend/app/services/weekly_owner_summary.py
 1 frontend/app/[locale]/about/why-local/page.js|frontend/app/[locale]/map/page.js
 3 frontend/app/[locale]/admin/experiences/page.js|frontend/app/[locale]/admin/recipes/page.js
