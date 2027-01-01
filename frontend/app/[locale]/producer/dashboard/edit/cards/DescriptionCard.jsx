@@ -318,7 +318,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
           onChange={(e) => { setDescription(e.target.value); setSaved(false); }}
           id={descId}
           placeholder={t("desc_placeholder")}
-          className={`resize-none h-48 !duration-500 ${
+          className={`resize-none h-48 !duration-slow ${
             // The save flash outranks the tinted fill and border (MEH-4467).
             highlight ? "!border-primary !bg-primary/10 ring-2 ring-primary/20" : ""
           }`}

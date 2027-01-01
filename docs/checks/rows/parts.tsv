@@ -93,3 +93,4 @@ part	ui/SlowLoadingWatch	look	2	unchecked
 part	ui/BusinessRating	look	2	unchecked					
 part	ui/OpenCaret	look	2	unchecked					
 part	ui/AvatarPhoto	look	2	unchecked					
+part	ui/ProgressBar	look	2	unchecked					

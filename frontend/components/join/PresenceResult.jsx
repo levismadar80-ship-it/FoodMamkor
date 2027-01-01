@@ -46,6 +46,7 @@ import { MARKET } from "@/lib/site-region";
 import PageTitle from "@/components/ui/PageTitle";
 import Notice from "@/components/ui/Notice";
 import PresenceActions, { PresenceSignup } from "@/components/join/PresenceActions";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 // Our public score there (Sapir 23/12). The line says the grade and no number: it moves between scans.
 const ORA_SCORE = `https://ora.ai/score/${MARKET.siteDomain}`;
@@ -97,9 +98,7 @@ function CategoryBars({ categories }) {
               <span className="font-medium">{t(`part.${c}`)}</span>
               <span className="numeric text-fg-muted">{t("part_score", { score, max })}</span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((score / max) * 100)}%` }} />
-            </div>
+            <ProgressBar share={score / max} />
             <p className="mt-1 text-sm text-fg-muted" data-testid={`presence-verdict-${c}`}>{t(`part_verdict.${c}.${partBand({ score, max })}`)}</p>
           </li>
         );

@@ -160,6 +160,10 @@ module.exports = {
   },
   theme: {
     extend: {
+      // The three speeds and the one curve (docs/DESIGN.md «Motion»). Held by
+      // __tests__/StateTokensGuard.test.js: a class with its own ms is red.
+      transitionDuration: { fast: "180ms", base: "420ms", slow: "640ms" },
+      transitionTimingFunction: { quart: "cubic-bezier(0.25, 1, 0.5, 1)" },
       // MEH-4059: `h-screen` / `min-h-screen` / `max-h-screen` mean the
       // height with Safari's toolbar SHOWN (100svh), not Tailwind 3's 100vh,
       // which is taller than an iPhone screen while the toolbar shows. The

@@ -31,6 +31,7 @@ import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useNow } from "@/lib/use-israel-today";
 import { formatPrice } from "@/lib/utils";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 // One known prefix per pass, with an explicit separator; repeated prefixes
 // are removed one at a time (a nested quantifier here is a ReDoS shape).
@@ -135,9 +136,7 @@ function GroupBuyFacts({ gb }) {
   return (
     <>
       <div className="mt-3 max-w-sm">
-        <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-          <div className="h-2 rounded-full bg-primary" style={{ width: `${groupBuyProgressPct(joined, gb.min_participants)}%` }} />
-        </div>
+        <ProgressBar share={groupBuyProgressPct(joined, gb.min_participants) / 100} />
         <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">{progress}</p>
       </div>
       <div className="mt-2 flex flex-col gap-1 text-sm text-fg-muted">

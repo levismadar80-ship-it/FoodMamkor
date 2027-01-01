@@ -64,6 +64,8 @@ import { countLetters } from "@/lib/count-letters";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-form-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
+import ProgressBar from "@/components/ui/ProgressBar";
+import Textarea from "@/components/ui/Textarea";
 
 const STATUS_TONE = {
   open: "info",
@@ -241,14 +243,14 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <div className="sm:col-span-2">
           {/* MEH-3191: the label was a bare sibling, so the textarea had no name. */}
           <label htmlFor="group-buy-description" className="block text-sm font-medium mb-1">{t("description_label")}</label>
-          <textarea
+          <Textarea
             id="group-buy-description"
             {...serverTextLimit(SHARED.field_max.GroupBuyCreate.description)}
             value={form.description}
             onChange={set("description")}
             placeholder={t("description_placeholder")}
             rows={2}
-            className="w-full border border-control rounded-sm px-3 py-2 text-start resize-none focus-ring"
+            className="resize-none"
             dir="rtl"
           />
           <OrganicHint texts={[form.title, form.product_name, form.description]} className="mt-1" />
@@ -397,7 +399,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                 <label htmlFor={`gb-${kind}`} className="text-sm text-text">
                   {t(`${kind}_label`)}
                 </label>
-                <textarea
+                <Textarea
                   id={`gb-${kind}`}
                   ref={ref}
                   value={form[`${kind}_note`]}
@@ -407,14 +409,12 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                   }}
                   placeholder={t(`${kind}_placeholder`)}
                   {...serverTextLimit(SHARED.field_max.GroupBuyCreate[`${kind}_note`])}
-                  aria-invalid={invalid || undefined}
+                  invalid={invalid}
                   aria-describedby={
                     invalid ? "gb-fulfillment-helper gb-fulfillment-error" : "gb-fulfillment-helper"
                   }
                   rows={2}
-                  className={`w-full border rounded-sm px-3 py-2 text-start resize-none focus-ring ${
-                    invalid ? "border-error" : "border-control"
-                  }`}
+                  className="resize-none"
                   dir="rtl"
                 />
               </div>
@@ -711,7 +711,6 @@ export default function ProducerGroupBuysPage() {
     const deadlinePassed = groupBuyDeadlinePassed(gb, now);
     const actions = ownerActions(gb, deadlinePassed);
     const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
-    const pct = Math.min(100, Math.round((joined / gb.min_participants) * 100));
     const publicHref = `/group-buys/${gb.id}?preview=1`;
     const viewLink = (
       <Link
@@ -780,12 +779,7 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mb-1">
                 {t("progress_label", { commits: joined, min: gb.min_participants })}
               </p>
-              <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-                <div
-                  className={`h-2 rounded-full ${gb.status === "funded" || gb.status === "fulfilled" ? "bg-primary" : "bg-primary/40"}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+              <ProgressBar share={joined / gb.min_participants} />
             </div>
           </>
         )}

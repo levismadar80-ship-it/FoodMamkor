@@ -62,6 +62,7 @@ import { numberFormat } from "@/lib/intl-cache";
 import { formatDate } from "@/lib/format-date";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -752,19 +753,13 @@ function TopCitiesBarChart({ data }) {
   return (
     <ul className="space-y-2">
       {data.map((row) => {
-        const pct = (row.count / maxV) * 100;
         return (
           <li key={row.city} className="text-sm">
             <div className="flex items-center justify-between mb-1">
               <span className="text-text"><CityName city={row.city} /></span>
               <span className="text-fg-muted">{row.count}</span>
             </div>
-            <div data-testid="city-bar" className="h-2 bg-green-50 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <ProgressBar testId="city-bar" share={row.count / maxV} />
           </li>
         );
       })}

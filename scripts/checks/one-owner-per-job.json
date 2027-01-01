@@ -1,6 +1,19 @@
 {
   "_doc": "One file owns each job, on the site and on the server. A second file that does the job fails scripts/checks/one-owner-per-job.sh. `known` = copies that existed on 15/12/2026; it only shrinks (fold the copy into the owner, then delete its line). Findings and fold plan: docs/audits/2026-12-duplicate-components.md.",
   "jobs": [
+  {
+   "id": "fill-bar",
+   "what": "draw a bar that fills by a share (towards a minimum, a goal, out of the largest row)",
+   "owner": "frontend/components/ui/ProgressBar.jsx",
+   "instead": "Use ui/ProgressBar with share={0 to 1}",
+   "signal": "className=\\{?[\"'`](?=[^\"'`]*\\brounded-full\\b)(?=[^\"'`]*\\bh-(1|1\\.5|2|2\\.5|3)\\b)(?=[^\"'`]*\\bbg-(border|primary/10|green-50)\\b)|role(=|: )\"progressbar\"|<progress\\b",
+   "known": [
+    {
+     "file": "frontend/components/NavigationProgress.jsx",
+     "note": "the line over the header while a page loads; it has no share, it runs by itself."
+    }
+   ]
+  },
     {
       "id": "site-search",
       "what": "search businesses and products from a free-text box (suggestions from /search, results at /producers?q=)",

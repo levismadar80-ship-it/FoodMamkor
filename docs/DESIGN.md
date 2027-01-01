@@ -1778,8 +1778,12 @@ are not a second authority either: a Tailwind plugin generates them from
 `tailwind.tokens.json` and `theme-dark.tokens.json`, both generated from this
 file, and nobody writes their values by hand (see «Dark mode palette»):
 
-- Motion: `.duration-fast|base|slow` (180/420/640ms) + `.ease-quart`
+- Motion (in `tailwind.config.js`, so every prefix works): `duration-fast`
+  (180ms: colour, opacity, a press), `duration-base` (420ms: a photo that grows
+  on hover, a bar that fills), `duration-slow` (640ms) + `ease-quart`
   (`cubic-bezier(.25,1,.5,1)` — the same curve already used by `.scroll-hint`).
+  A class with its own ms or curve fails `StateTokensGuard.test.js` (MEH-4821);
+  the bottom bar keeps the timings of the recording it was copied from.
 - **How a window opens (MEH-4467):** `.enter-sheet` (a phone sheet rises from
   the bottom edge, 280ms), `.enter-dialog` (a centred dialog grows from 0.96,
   200ms), `.enter-popover` (a bubble or a small panel grows from 0.97 out of

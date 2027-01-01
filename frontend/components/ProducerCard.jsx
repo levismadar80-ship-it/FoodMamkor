@@ -416,7 +416,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 src={imgSrc}
                 alt={producer.name}
                 fill
-                className="object-cover object-center transition-transform duration-300 ease-quart group-hover:scale-[1.02]"
+                className="object-cover object-center transition-transform duration-base ease-quart group-hover:scale-[1.02]"
                 sizes={`(max-width: 768px) ${large ? 100 : 50}vw, (max-width: 1200px) 33vw, 25vw`}
                 // MEH-2233: a card in the first screen of a grid can be the
                 // page's LCP element; lazy makes the browser wait for layout

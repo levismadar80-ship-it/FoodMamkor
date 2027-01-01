@@ -82,6 +82,7 @@ frontend/__tests__/RatingCompactGuard.test.js::ALLOWED	test	frontend/__tests__/R
 frontend/__tests__/SectionHeadingRatchet.test.js::ALLOWED	test	frontend/__tests__/SectionHeadingRatchet.test.js	a count above the real one is red	-
 frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx::EXEMPT	test	frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx	a listed file that is stale is red	-
 frontend/__tests__/StateTokensGuard.test.js::EXEMPT	test	frontend/__tests__/StateTokensGuard.test.js	a file with nothing left to exempt is red	-
+frontend/__tests__/StateTokensGuard.test.js::MOTION_EXEMPT	test	frontend/__tests__/StateTokensGuard.test.js	a file with no motion of its own left is red	-
 frontend/__tests__/VisualOrderGuard.test.js::ALLOWED	note	nothing fails on a stale line yet; holds: file (relative to frontend/) → exact count of reorder tokens allowed, and why.		
 frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED	test	frontend/__tests__/backend-contract-parity.test.js	a field the backend no longer serves is red	-
 frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED_NESTED	test	frontend/__tests__/backend-contract-parity.test.js	a field the backend no longer serves is red	-

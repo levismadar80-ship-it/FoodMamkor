@@ -20,6 +20,7 @@ import { formatAgorot } from "@/lib/money";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 /**
  * Module:   admin/billing/page
@@ -90,15 +91,7 @@ function ReadyCard({ data, charging }) {
           amount: amountOf(data.threshold_agorot),
         })}
       </p>
-      <div
-        className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-border"
-        aria-hidden="true"
-      >
-        <div
-          className="h-full rounded-full bg-primary"
-          style={{ width: `${Math.min(100, (count / goal) * 100)}%` }}
-        />
-      </div>
+      <ProgressBar className="mt-3 max-w-md" share={count / goal} />
       <p
         className="mt-2 text-sm font-medium text-text"
         data-testid="admin-billing-two-months"

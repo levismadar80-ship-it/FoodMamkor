@@ -463,7 +463,7 @@ function CardPicture({ entry, children, show, wide = false }) {
       {image ? (
         <div
           data-testid="whats-on-image"
-          className="absolute inset-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-[1.02]"
+          className="absolute inset-0 bg-cover bg-center transition-transform duration-base ease-quart group-hover:scale-[1.02]"
           style={{ backgroundImage: cssUrl(image) }}
         />
       ) : (
