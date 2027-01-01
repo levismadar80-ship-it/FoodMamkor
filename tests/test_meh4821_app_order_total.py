@@ -11,6 +11,11 @@ from app.services import mcp_customer_orders, mcp_owner_orders
 from app.services.mcp_output_docs import OUTPUT_DOCS
 from app.services.product_order_payments import to_pay_agorot
 from test_meh3263_order_route import Shop
+from test_owner_mcp_oauth import _call
+import test_owner_mcp_orders as owner_orders
+from test_owner_mcp_orders import _ok, _shop_and_token
+
+flag_on = owner_orders.flag_on
 
 FEE = 1500
 
@@ -70,3 +75,26 @@ def test_the_app_is_told_which_sum_is_which():
         assert "products alone" in told and "goods_agorot" in told
     for name in ("get_order", "get_my_order"):
         assert "delivery fee included" in OUTPUT_DOCS[name]["total"]
+
+
+def test_the_preview_of_a_new_price_says_what_the_customer_will_pay(
+    client, db, flag_on
+):
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop, fulfilment="delivery", delivery_fee_agorot=FEE)
+    args = {"order_id": str(order.id), "total_agorot": 6000, "note": "המחיר עלה"}
+    shown = _ok(_call(client, token, "propose_order_change", args))
+    assert shown["will_apply"]["total_agorot"] == 6000
+    assert shown["customer_pays_agorot"] == 6000 + FEE
+    done = _ok(
+        _call(
+            client,
+            token,
+            "propose_order_change",
+            {**args, "confirm": True, "confirm_token": shown["confirm_token"]},
+        )
+    )
+    assert done["order"]["proposal"]["total_agorot"] == shown["customer_pays_agorot"]
+    plain = stored_order(db, shop, idempotency_key="0" * 32)
+    shown = _ok(_call(client, token, "confirm_order", {"order_id": str(plain.id)}))
+    assert "customer_pays" not in shown

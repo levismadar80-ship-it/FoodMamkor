@@ -372,6 +372,16 @@ def _after(
         trial.rollback()
 
 
+def _pays_after(order: ProductOrder, args: dict[str, Any]) -> dict[str, Any]:
+    """What the customer will pay once a price given for the products is in,
+    so the owner says yes to that sum and not to one without the delivery."""
+    goods = args.get("final_total_agorot", args.get("total_agorot"))
+    if goods is None:
+        return {}
+    pays = int(goods) + int(order.delivery_fee_agorot or 0)
+    return {"customer_pays": _shekels(pays), "customer_pays_agorot": pays}
+
+
 def _run(  # noqa: PLR0913 — a write tool's whole shape
     ctx: Any,
     arguments: dict[str, Any],
@@ -425,6 +435,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
             "action": describe,
             "will_apply": will_apply,
             **would_be,
+            **({} if try_first else _pays_after(order, args)),
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
             "next_step": NEXT_STEP + effect,
