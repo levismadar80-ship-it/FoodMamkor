@@ -22,6 +22,11 @@ History:  MEH-530 (creation, 2026-05-15) — producer license-required
 PICKUP_CODE_DIGITS = 4
 PICKUP_CODE_PATTERN = rf"^[0-9]{{{PICKUP_CODE_DIGITS}}}$"
 
+# MEH-4821: «בדרך כלל תוך 3 ימי עסקים», our answer to a shop sent for review and
+# to a message. A promise people keep, so nothing here times it; every text that
+# says it is held to this number by scripts/checks/text-numbers-guard.sh.
+REPLY_BUSINESS_DAYS = 3
+
 # MEH-530: categories whose producers must declare a manufacturer license
 # (`producer_license_number`) when registering or being created. Stored as
 # Hebrew NAMES because category IDs are assigned by seed ordering — pinning

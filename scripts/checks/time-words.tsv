@@ -1,5 +1,6 @@
-# Texts in he.json with a time word and no date that cannot go stale, and why
-# (MEH-4467). TAB-separated: key, reason. Read by time-words-guard.sh, which also
+# Texts with a time word and no date that cannot go stale, and why
+# (MEH-4467). TAB-separated: key, reason; for a server text the key
+# is file#word (MEH-4821). Read by time-words-guard.sh, which also
 # fails a line whose text is gone or has no such word any more.
 about_business.faq.analytics.a	describes a counter that always shows the current week
 auth.register.producer.default_description	a placeholder; submission_gate.py does not count it as a description
@@ -45,3 +46,24 @@ terms.sections.orders.p2	the last week that was approved, in any order
 terms_business.sections.pricing.cancel	the month that was paid for
 terms_business.sections.pricing.early	the percentage is filled in from the price list
 terms_business.sections.pricing.small	any month and the one after it
+backend/app/routers/admin_ai_visibility.py#החודש	the start of any month
+backend/app/routers/marketing.py#העונה	a recipe of whatever season it is then
+backend/app/routers/producer_me_order_destinations.py#מעכשיו	said at the moment of the change
+backend/app/routers/whatsapp_webhook.py#מעכשיו	said at the moment of the change
+backend/app/services/auth_email_copy.py#מעכשיו	said at the moment of the change
+backend/app/services/billing_price_change.py#החודש	the end of the month that was paid for
+backend/app/services/billing_unmarked_orders.py#החודש	the month of the order the email is about
+backend/app/services/change_notices.py#מעכשיו	said at the moment of the change
+backend/app/services/holiday_campaign_admin.py#השנה	said about the holiday after the one that passed
+backend/app/services/kashrut_claim_words.py#כיום	a pattern that reads what an owner typed, nobody is shown it
+backend/app/services/onboarding_followup.py#לאחרונה	the reader's own customer
+backend/app/services/onboarding_followup.py#החודש	the reader's own first month; sent when it ends
+backend/app/services/onboarding_followup.py#בקרוב	sent in the first days of the shop
+backend/app/services/order_destination_verify.py#מעכשיו	said at the moment of the change
+backend/app/services/page_contradictions.py#בקרוב	a pattern that reads what an owner typed, nobody is shown it
+backend/app/services/product_order_copy.py#מעכשיו	said at the moment of the change
+backend/app/services/product_order_copy.py#השבוע	the week of the order the email is about
+backend/app/services/product_order_repeat.py#מעכשיו	said at the moment of the change
+backend/app/services/resend_verify_cap.py#לאחרונה	said right after the emails were sent
+backend/app/services/submission_gate.py#בקרוב	the default description, which the gate does not accept
+backend/app/services/weekly_owner_summary.py#השבוע	the week the email sums up
