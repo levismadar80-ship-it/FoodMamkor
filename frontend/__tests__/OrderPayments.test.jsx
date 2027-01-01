@@ -27,12 +27,12 @@ import { confirmAsked } from "./helpers/ask-first";
 const T = he.dashboard.producer.orders.payments;
 const ID = "0a000000-0000-4000-8000-000000000001";
 
-const wrap = (ui) =>
-  render(
-    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      {ui}
-    </NextIntlClientProvider>,
-  );
+const intl = (ui) => (
+  <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+    {ui}
+  </NextIntlClientProvider>
+);
+const wrap = (ui) => render(intl(ui));
 
 const pay = (n, amount, method = "bit", day = "2026-12-08") => ({
   id: `0b000000-0000-4000-8000-00000000000${n}`,
@@ -131,6 +131,37 @@ describe("the payment log", () => {
     expect(first).toBeTruthy();
     expect(second).toBe(first);
     expect(third).not.toBe(first);
+  });
+
+  it("a lost answer, then the order shows that payment: the same amount again is a second payment", async () => {
+    api.post.mockRejectedValue(new Error("Network Error"));
+    const { rerender } = wrap(<OrderPayments order={order()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("order-payment-add"));
+    fireEvent.change(screen.getByTestId("order-payment-amount"), { target: { value: "150" } });
+    fireEvent.click(screen.getByTestId("order-payment-save"));
+    await screen.findByText(T.no_answer);
+    rerender(intl(<OrderPayments order={order({ payments: [pay(1, 15000)], paid_agorot: 15000 })} onChanged={vi.fn()} />));
+    fireEvent.change(screen.getByTestId("order-payment-amount"), { target: { value: "150" } });
+    fireEvent.click(screen.getByTestId("order-payment-save"));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    const [first, second] = api.post.mock.calls.map(([, body]) => body);
+    expect(second.amount_agorot).toBe(first.amount_agorot);
+    expect(second.idempotency_key).not.toBe(first.idempotency_key);
+  });
+
+  it("a lost answer, then the card is closed and opened again: the same key", async () => {
+    api.post.mockRejectedValue(new Error("Network Error"));
+    const send = async () => {
+      const { unmount } = wrap(<OrderPayments order={order()} onChanged={vi.fn()} />);
+      fireEvent.click(screen.getByTestId("order-payment-add"));
+      fireEvent.click(screen.getByTestId("order-payment-save"));
+      await screen.findByText(T.no_answer);
+      unmount();
+    };
+    await send();
+    await send();
+    const [first, second] = api.post.mock.calls.map(([, body]) => body.idempotency_key);
+    expect(second).toBe(first);
   });
 
   it("another amount after a lost answer is another payment", async () => {

@@ -12,7 +12,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) =>
     ({
       favoriteSaved: "נשמר למועדפים ❤️",
-      sessionExpired: "הכניסה לחשבון פגה. היכנסו שוב.",
+      sessionExpired: "פג תוקף הכניסה לחשבון. היכנסו שוב.",
       loginAgainCta: "התחברי",
     }[key] ?? key),
 }));
@@ -72,7 +72,7 @@ describe("auth:expired event (MEH-156)", () => {
 
     expect(toastSpy).toHaveBeenCalledWith(
       "info",
-      expect.stringContaining("הכניסה לחשבון פגה"),
+      expect.stringContaining("פג תוקף הכניסה לחשבון"),
       expect.objectContaining({
         duration: 5000,
         action: expect.objectContaining({ label: "התחברי" }),

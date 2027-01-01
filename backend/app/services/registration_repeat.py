@@ -44,8 +44,11 @@ from app.utils.clock import israel_today, utc_now
 SAME_AGAIN = timedelta(hours=1)
 
 
-def compose_already_signed_up(m: RegistrantEmail, *, waiting: bool, party: int) -> Mail:
+def compose_already_signed_up(
+    m: RegistrantEmail, *, waiting: bool, party: int, noted: bool = False
+) -> Mail:
     words = booking_words(m.locale)
+    kept = words.REPEAT_NOTED if noted else words.REPEAT_KEPT
     subject = (
         words.REPEAT_WAITING_SUBJECT if waiting else words.REPEAT_SUBJECT
     ).format(title=_one_line(m.title))
@@ -53,23 +56,24 @@ def compose_already_signed_up(m: RegistrantEmail, *, waiting: bool, party: int) 
     change = words.REPEAT_WAITING_CHANGE if waiting else words.REPEAT_CHANGE
     rows = [*_rows(m, words), (words.HOW_MANY_PEOPLE, str(party))]
     body = (
-        f"{subject}\n\n{words.GREETING}\n{words.REPEAT_KEPT}\n\n{_rows_text(rows)}"
+        f"{subject}\n\n{words.GREETING}\n{kept}\n\n{_rows_text(rows)}"
         f"\n\n{change}\n\n{_page_label(m.item_url, words)}: {m.item_url}\n"
         f"{label}: {m.cancel_url}\n\n{words.TEAM}"
     )
     html = customer_shell(
         escape(subject),
-        f"{escape(words.REPEAT_KEPT)}<br><br>\n{_rows_html(rows)}"
-        f"<br><br>\n{escape(change)}",
+        f"{escape(kept)}<br><br>\n{_rows_html(rows)}<br><br>\n{escape(change)}",
         _page_button(m.item_url, words) + _quiet_link(m.cancel_url, label),
         lang=m.locale,
     )
     return Mail(subject, body, html)
 
 
-def tell_already_signed_up(db: Session, reg: Registration, party_size: int) -> None:
+def tell_already_signed_up(
+    db: Session, reg: Registration, party_size: int, *, noted: bool = False
+) -> None:
     """Queue the email in the caller's transaction, at most one for a sign-up
-    and a day. Never fails the request it answers."""
+    and a day. `noted`: the second form added the note the first one lacked. Never fails the request it answers."""
     same = int(reg.party_size or 1) == party_size
     if same and reg.created_at > utc_now() - SAME_AGAIN:
         return
@@ -83,6 +87,7 @@ def tell_already_signed_up(db: Session, reg: Registration, party_size: int) -> N
             facts,
             waiting=bool(reg.status == "waitlisted"),
             party=int(reg.party_size or 1),
+            noted=noted,
         )
         enqueue_email(
             db,

@@ -304,10 +304,10 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         return None
     if existing is not None and (full or existing.status == "registered"):
         # MEH-4467: nothing new, but her emails follow the site she used last.
-        add_missing_note(existing, data)
+        noted = add_missing_note(existing, data)
         existing.buyer_locale = locale  # type: ignore[assignment]
         # The answer is the same for every address; the email is how she hears.
-        tell_already_signed_up(db, existing, data.party_size)
+        tell_already_signed_up(db, existing, data.party_size, noted=noted)
         db.commit()  # releases the FOR UPDATE lock on the item row
         return None
     item["buyer_locale"] = locale

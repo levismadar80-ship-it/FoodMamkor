@@ -15,7 +15,7 @@
  *           MEH-4467 (27/12/2026: a payment sent again after a lost answer is one)
  */
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
 
@@ -111,23 +111,29 @@ function usePaymentCall(onChanged) {
 }
 
 /**
- * The key of each payment whose answer has not come: the same amount, method and
- * day sent again is the same payment, also after the form was closed. A reload
- * needs none: the order comes back with the payment if it was saved.
+ * The key of each payment whose answer has not come. The same amount, method and
+ * day on the same order is the same payment, also after the card was closed,
+ * for as long as the order shows the same logged payments. Once it shows
+ * another one, the lost send was saved and the next is a payment of its own.
+ * A reload needs none: the order comes back with the payment if it was saved.
+ * @type {Map<string, string>}
  */
-function usePaymentKeys() {
-  /** @type {import("react").RefObject<Map<string, string>>} */
-  const keys = useRef(new Map());
+const unanswered = new Map();
+
+/** @param {string} orderId @param {any[]} logged */
+function paymentKeys(orderId, logged) {
+  /** @param {object} payment */
+  const textOf = (payment) => JSON.stringify([orderId, logged.map((one) => one.id), payment]);
   return {
     /** @param {object} payment */
     keyOf: (payment) => {
-      const text = JSON.stringify(payment);
-      const key = keys.current.get(text) ?? crypto.randomUUID();
-      keys.current.set(text, key);
+      const text = textOf(payment);
+      const key = unanswered.get(text) ?? crypto.randomUUID();
+      unanswered.set(text, key);
       return key;
     },
     /** @param {object} payment */
-    settle: (payment) => keys.current.delete(JSON.stringify(payment)),
+    settle: (payment) => unanswered.delete(textOf(payment)),
   };
 }
 
@@ -138,8 +144,8 @@ export default function OrderPayments({ order, onChanged }) {
   const today = useIsraelToday();
   const [open, setOpen] = useState(false);
   const { busy, error, run } = usePaymentCall(onChanged);
-  const { keyOf, settle } = usePaymentKeys();
   const logged = order.payments ?? [];
+  const { keyOf, settle } = paymentKeys(order.id, logged);
 
   return (
     <div className="space-y-2" data-testid="order-payments">

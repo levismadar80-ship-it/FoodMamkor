@@ -211,6 +211,45 @@ def test_a_message_that_did_not_go_out_frees_the_day(db, shops, sent, monkeypatc
     assert sent == [("wa", "עסק ב")]
 
 
+def test_what_did_not_go_out_in_the_morning_waits_for_the_next_run(
+    db, shops, sent, monkeypatch
+):
+    user = _customer(db, shops)
+    marketing_whatsapp.take_marketing_day(db, user.phone, "cart_reminder")
+    _fire(db, shops[0])
+    _fire(db, shops[1])
+    ages = {w.producer_id: w.created_at for w in db.query(WaitingAlert)}
+    _next_morning(db)
+    with monkeypatch.context() as m:
+        m.setattr("app.routers.alerts._send_whatsapp_alert", lambda *a, **k: False)
+        assert send_waiting(db) == 0
+    db.expire_all()
+    # Both are still there, as old as they were.
+    assert {w.producer_id: w.created_at for w in db.query(WaitingAlert)} == ages
+    assert send_waiting(db) == 1
+
+
+def test_an_older_update_gives_way_to_the_one_held_for_this_morning(db, shops, sent):
+    user = _customer(db, shops)
+    older, newer = (
+        ProducerPost(
+            producer_id=shops[0].id,
+            body=body,
+            created_at=utc_now() - timedelta(hours=ago),
+            expires_at=utc_now() + timedelta(days=1),
+        )
+        for body, ago in (("לחם", 9), ("חלה", 2))
+    )
+    newer.alert_due_at = utc_now() - timedelta(minutes=1)
+    db.add_all([older, newer])
+    db.commit()
+    marketing_whatsapp.take_marketing_day(db, user.phone, "cart_reminder")
+    _fire(db, shops[0], post_id=older.id)
+    _next_morning(db)
+    assert send_waiting(db) == 0
+    assert _waiting(db) == 0
+
+
 def test_a_day_is_taken_once_and_forgotten_with_the_account(db):
     assert (
         marketing_whatsapp.take_marketing_day(db, "050-1234567", "cart_reminder")

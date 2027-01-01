@@ -27,9 +27,12 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def _stamps() -> list[sa.Column]:
     return [
-        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column(
-            "updated_at", sa.DateTime(), nullable=True, server_default=sa.text("now()")
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=True,
+            server_default=sa.text("now()"),
         ),
     ]
 

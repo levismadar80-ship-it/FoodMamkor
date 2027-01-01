@@ -2546,7 +2546,7 @@
         "close_title": "Close this group buy?",
         "close_body": "The group did not reach the minimum by the deadline and will be recorded as cancelled.",
         "deliver_title": "Mark this group as delivered?",
-        "deliver_body": "The group will be marked as completed.",
+        "deliver_body": "You can't change this later.",
         "toast_cancelled": "Group buy cancelled",
         "toast_fulfilled": "Group buy marked as delivered"
       },
