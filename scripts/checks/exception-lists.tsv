@@ -33,6 +33,7 @@ scripts/checks/typed-new-modules-baseline.txt	probe	scripts/checks/typed-new-mod
 scripts/checks/unwired-route-baseline.txt	probe	scripts/checks/unwired-route-guard.sh	GET{TAB}/gone{TAB}scanner-miss{TAB}frontend/lib/api.js	-
 scripts/checks/unwired-field-baseline.txt	probe	scripts/checks/unwired-route-guard.sh	GoneSchema{TAB}gone_field{TAB}sent-from{TAB}frontend/lib/api.js	-
 scripts/checks/z-index-baseline.txt	probe	scripts/checks/z-index-tokens.sh	frontend/components/GonePage.jsx:z-50	-
+scripts/checks/screen-twins.tsv	test	frontend/__tests__/ScreenTwins.test.js	a row with no twin left on the site is red	node scripts/qa/screen-twins.mjs --write
 scripts/checks/code-index-no-header-baseline.txt	test	tests/test_meh3604_code_index.py
 tests/table_rules_exempt.txt	test	tests/test_table_rules.py
 docs/privacy/column-baseline.txt	test	tests/test_privacy_column_ledger.py
