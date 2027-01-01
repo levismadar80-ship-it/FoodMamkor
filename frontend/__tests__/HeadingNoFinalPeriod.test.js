@@ -11,7 +11,9 @@ import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import he from "@/messages/he.json";
 
-const TITLE_KEY = /(^|[._])(h1|heading|title)(_[a-z0-9]+)?$/;
+/** The key's last part is h1, heading or title, or ends with it, with at most one word after.
+ * @param {string} key */
+const isTitleKey = (key) => key.split(/[._]/).slice(-2).some((word) => ["h1", "heading", "title"].includes(word));
 // Keys called `title` whose text is an explanation, not a heading.
 const NOT_A_HEADING = new Set(["recipes.form.help.title"]);
 
@@ -23,12 +25,12 @@ function strings(node, path = "") {
 }
 
 /** @param {string} text */
-const isOneSentenceWithPeriod = (text) => /^[^.?!]+\.$/.test(text.trim());
+const isOneSentenceWithPeriod = (text) => text.trim().search(/[.?!]/) === text.trim().length - 1 && text.trim().endsWith(".");
 
 /** @param {object} messages */
 const wrong = (messages) =>
   strings(messages)
-    .filter(([key, text]) => TITLE_KEY.test(key) && !key.startsWith("admin.") && !NOT_A_HEADING.has(key) && isOneSentenceWithPeriod(text))
+    .filter(([key, text]) => isTitleKey(key) && !key.startsWith("admin.") && !NOT_A_HEADING.has(key) && isOneSentenceWithPeriod(text))
     .map(([key, text]) => `${key}: ${text}`);
 
 describe("headings carry no final period", () => {

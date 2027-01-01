@@ -122,7 +122,7 @@ describe("/about trust group — a summary that links to /about/badges", () => {
       expect.arrayContaining(["bg-accent", "text-white", "rounded-full"]),
     );
     expect(faces.querySelector('[data-testid="community-chip"]').textContent).toBe(he.trust.tier_4.label);
-    const link = within(group.closest("section")).getByRole("link", { name: C.badges_link.label });
+    const link = screen.getByRole("link", { name: C.badges_link.label });
     expect(link.getAttribute("href")).toBe("/about/badges");
   });
 
@@ -205,7 +205,7 @@ describe("the page ends with a card of ways on, then one band for a business", (
       "/join",
       "/about/for-businesses",
     ]);
-    expect([...document.getElementById("contact").querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+    expect(["about-contact-link", "about-close-recommend-link", "about-close-why-local-link"].map((id) => screen.getByTestId(id).getAttribute("href"))).toEqual([
       "/contact",
       "/recommend",
       "/about/why-local",

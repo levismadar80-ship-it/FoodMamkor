@@ -14,7 +14,7 @@
  *           rules as the site's other searches) · components/FaqRow.jsx.
  * History:  Refs MEH-4467 (creation) · MEH-1266 (the way to an order).
  */
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { buttonLook } from "@/components/ui/button-look";
 import { MagnifyingGlass } from "@phosphor-icons/react";
@@ -31,6 +31,7 @@ import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { offersMatching } from "@/lib/offer-search";
+import { useStoredValue } from "@/lib/use-client-store";
 
 /**
  * @typedef {{ id: string, question: string, answer: string, words: string, link: { href: string, label: string } | null }} Topic
@@ -46,16 +47,18 @@ const matching = (groups, query) => groups
 /** @param {Group[]} groups */
 const size = (groups) => groups.reduce((n, g) => n + g.topics.length, 0);
 
+/** The part the address asks for. */
+const readLinkedPart = () => (window.location.hash === "#business" ? "business" : "customers");
+
 /** @param {{ customers: Group[], business: Group[], guides: Guide[], guidesTitle: string }} props */
 export default function HelpClient({ customers, business, guides, guidesTitle }) {
   const t = useTranslations("help");
   const tNav = useTranslations("nav.footer");
   const [query, setQuery] = useState("");
-  const [part, setPart] = useState("customers");
-  // /help#business opens the business part.
-  useLayoutEffect(() => {
-    if (window.location.hash === "#business") setPart("business");
-  }, []);
+  // /help#business opens the business part, until a tab is picked.
+  const linked = useStoredValue(readLinkedPart, "customers");
+  const [picked, setPicked] = useState(/** @type {string | null} */ (null));
+  const part = picked ?? linked;
   const searching = query.trim().length > 0;
   const shownCustomers = matching(customers, query);
   const shownBusiness = matching(business, query);
@@ -106,7 +109,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
             label={t("parts_aria")}
             tabs={[{ value: "customers", label: t("customers") }, { value: "business", label: businessTitle }]}
             value={part}
-            onChange={setPart}
+            onChange={setPicked}
             equal
             className="mt-6"
           />

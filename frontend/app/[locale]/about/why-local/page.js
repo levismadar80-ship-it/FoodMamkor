@@ -16,7 +16,6 @@
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import DiscoverNearbyLink from "@/components/about/DiscoverNearbyLink";
-import { Link } from "@/i18n/navigation";
 import StockFoodPhoto, { STOCK_FOOD_PHOTOS } from "@/components/StockFoodPhoto";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import ReadingProgress from "@/components/ReadingProgress";

@@ -78,7 +78,6 @@ async function sendAll(calls) {
  */
 export default function RescueRoutineEditor({ rows, points, origin: firstOrigin, single, title, onRows, onReread, onDone, onBusy }) {
   const t = useTranslations("rescue.schedule");
-  const tDash = useTranslations("rescue.dashboard");
   const tCommon = useTranslations("common");
   const [origin, setOrigin] = useState(firstOrigin);
   const [ticked, setTicked] = useState(points);
