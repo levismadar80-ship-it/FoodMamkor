@@ -192,3 +192,30 @@ def test_the_check_sees_a_copy(read, source: str) -> None:  # type: ignore[no-un
     assert [_named(v) for _line, v in read(source)] == [
         "PRODUCT_ORDER_ACCEPTED_STATUSES"
     ]
+
+
+@pytest.mark.parametrize(
+    ("group", "members"),
+    [
+        (orders.PRODUCT_ORDER_WAITING_STATUSES, {"pending", "change_proposed"}),
+        (orders.PRODUCT_ORDER_ACCEPTED_STATUSES, {"confirmed", "ready"}),
+        (orders.PRODUCT_ORDER_TAKEN_STATUSES, {"confirmed", "ready", "handed"}),
+        (
+            orders.PRODUCT_ORDER_AGREED_STATUSES,
+            {"confirmed", "ready", "handed", "no_show"},
+        ),
+        (
+            orders.PRODUCT_ORDER_CALLED_OFF_STATUSES,
+            {"declined", "cancelled", "expired"},
+        ),
+        (orders.NOT_A_SALE, {"declined", "cancelled", "expired", "no_show"}),
+        (rescue.RESCUE_ORDER_HELD_STATUSES, {"reserved", "handed"}),
+        (constants.GROUP_BUY_LIVE_STATUSES, {"open", "funded"}),
+        (constants.GROUP_BUY_REACHED_STATUSES, {"funded", "fulfilled"}),
+        (constants.SIGNUP_ACTIVE_STATUSES, {"registered", "waitlisted"}),
+    ],
+)
+def test_a_group_means_what_its_name_says(group, members):
+    """Money, stock and who may act hang on these. A new status is a choice
+    for each group, made here too."""
+    assert set(group) == members
