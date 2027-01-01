@@ -57,6 +57,8 @@ export const BUSINESS_FAQ_CATEGORIES = [
     key: "trust",
     items: [
       { key: "reviews" },
+      // Sapir 01/01/2027: said only in the terms and on the joining pages.
+      { key: "who_can_join" },
       // Sapir 06/12 + 13/12: without a licence the page goes up without «מאומת».
       { key: "license" },
     ],

@@ -146,6 +146,7 @@ export const SITE_CLAIMS = {
       { says: "no form on the site asks for a card number", check: () => sourceFilesWith(CARD_FIELD).length === 0 },
     ],
   },
+  "help.words.business.who_can_join": { sha: "8eceb3d96cb5", noClaim: "extra search words, not shown on the page" },
   "help.words.shoppers.refund": { sha: "faec612e0a83", noClaim: "extra search words, not shown on the page" },
   "shopper_faq.items.pickup.a": {
     sha: "47d0384739db",
