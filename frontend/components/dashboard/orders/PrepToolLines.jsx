@@ -34,29 +34,56 @@ export function hasToolLines({ day }) {
 /**
  * One line. For the owner the whole line is one link to the item itself, so
  * an owner who doesn't know the word lands on what it is (Sapir 8/12); staff
- * and print get the text alone.
- * @param {{ href: string | null, testId: string, className: string, lead: import("react").ReactNode, text: import("react").ReactNode, note?: import("react").ReactNode }} props
+ * and print get the text alone. The codes link ends the row, where a product
+ * has «לסמן שנגמר».
+ * @param {{ href: string | null, testId: string, className: string, lead: import("react").ReactNode, text: import("react").ReactNode }} props
  */
-function ToolLine({ href, testId, className, lead, text, note = null }) {
+function ToolLine({ href, testId, className, lead, text }) {
   const t = useTranslations("dashboard.producer.orders.prep");
-  const body = (
-    <>
-      <span className="text-text group-hover:underline">{text}</span>
-      <span className="text-xs text-fg-muted">
-        {note}
-        {href && <span className="font-semibold text-primary print:hidden">{t("codes_link")}</span>}
-      </span>
-    </>
-  );
   return (
     <li className={className} data-testid={testId}>
       {lead}
       {href ? (
-        <Link href={href} className="group flex min-h-touch md:min-h-8 print:min-h-0 flex-1 min-w-0 flex-wrap content-center items-baseline gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
-          {body}
+        <Link href={href} className="group flex min-h-touch md:min-h-8 print:min-h-0 flex-1 min-w-0 items-center justify-between gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
+          <span className="min-w-0 text-text group-hover:underline">{text}</span>
+          {/* pe-3: one edge with «לסמן שנגמר», a button with its own padding; the day sheet has no such button */}
+          <span className={`shrink-0 font-semibold text-primary print:hidden ${lead ? "" : "pe-3"}`}>{t("codes_link")}</span>
         </Link>
-      ) : body}
+      ) : <span className="text-text">{text}</span>}
     </li>
+  );
+}
+
+/**
+ * A group buy or a surprise bag of the day, as one line.
+ * @param {{ kind: "group_buy" | "bags", item: any, lead?: (key: string) => import("react").ReactNode, className?: string }} props
+ */
+export function PrepToolLine({ kind, item, lead, className = "flex items-center gap-x-3" }) {
+  const t = useTranslations("dashboard.producer.orders.prep");
+  // The kind names are the site's own («מה קורה» on the home page).
+  const tKind = useTranslations("home.whats_on.type");
+  const tBag = useTranslations("rescue.dashboard");
+  // Fails closed: no link until the account is known to be the owner's.
+  const owner = useOptionalAuth()?.user?.role === "producer";
+  if (kind === "group_buy") {
+    return (
+      <ToolLine
+        href={owner ? groupBuyHref(item.id) : null}
+        testId="orders-prep-group-buy"
+        className={className}
+        lead={lead?.(`gb-${item.id}`)}
+        text={<>{t("line", { count: item.units, name: isolate(item.product_name) })}<span className="text-fg-muted"> · {tKind("group_buy")}{item.funded ? "" : ` · ${t("group_buy_open")}`}</span></>}
+      />
+    );
+  }
+  return (
+    <ToolLine
+      href={owner ? RESCUE_PATH : null}
+      testId="orders-prep-bags"
+      className={className}
+      lead={lead?.(`bag-${item.id}`)}
+      text={<>{t("line", { count: item.reserved, name: isolate(item.item_name || tKind("rescue")) })}<span className="text-fg-muted"> · {t("bags_of", { total: item.qty_total })} · {tBag("card_window", { window: pickupWindow(item) })}</span></>}
+    />
   );
 }
 
@@ -67,38 +94,11 @@ function ToolLine({ href, testId, className, lead, text, note = null }) {
  *   itemClassName?: string,
  * }} props  lead: what goes before the text (the day sheet's print checkbox)
  */
-export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wrap items-baseline justify-between gap-x-3" }) {
-  const t = useTranslations("dashboard.producer.orders.prep");
-  // The kind names are the site's own («מה קורה» on the home page).
-  const tKind = useTranslations("home.whats_on.type");
-  const tBag = useTranslations("rescue.dashboard");
-  // Fails closed: no link until the account is known to be the owner's.
-  const owner = useOptionalAuth()?.user?.role === "producer";
-  const groupBuys = day.group_buys ?? [];
-  const bags = day.bags ?? [];
+export default function PrepToolLines({ day, lead, itemClassName }) {
   return (
     <>
-      {groupBuys.map((gb) => (
-        <ToolLine
-          key={`gb-${gb.id}`}
-          href={owner ? groupBuyHref(gb.id) : null}
-          testId="orders-prep-group-buy"
-          className={itemClassName}
-          lead={lead?.(`gb-${gb.id}`)}
-          text={<>{t("line", { count: gb.units, name: isolate(gb.product_name) })}<span className="text-fg-muted"> · {tKind("group_buy")}</span></>}
-          note={gb.funded ? null : <>{t("group_buy_open")}{owner ? " · " : ""}</>}
-        />
-      ))}
-      {bags.map((bag) => (
-        <ToolLine
-          key={`bag-${bag.id}`}
-          href={owner ? RESCUE_PATH : null}
-          testId="orders-prep-bags"
-          className={itemClassName}
-          lead={lead?.(`bag-${bag.id}`)}
-          text={<>{t("line", { count: bag.reserved, name: isolate(bag.item_name || tKind("rescue")) })}<span className="text-fg-muted"> · {t("bags_of", { total: bag.qty_total })} · {tBag("card_window", { window: pickupWindow(bag) })}</span></>}
-        />
-      ))}
+      {(day.group_buys ?? []).map((gb) => <PrepToolLine key={`gb-${gb.id}`} kind="group_buy" item={gb} lead={lead} className={itemClassName} />)}
+      {(day.bags ?? []).map((bag) => <PrepToolLine key={`bag-${bag.id}`} kind="bags" item={bag} lead={lead} className={itemClassName} />)}
     </>
   );
 }

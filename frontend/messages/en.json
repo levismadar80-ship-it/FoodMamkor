@@ -10632,7 +10632,9 @@
           "day_link": "All orders for {day}",
           "group_buy_open": "not at its goal yet",
           "bags_of": "out of {total}",
-          "codes_link": "Pickup codes"
+          "codes_link": "Pickup codes",
+          "from_hour": "From {time}",
+          "over": "Pickup time has passed"
         },
         "sold_out": {
           "button_label": "Mark sold out: {name}",

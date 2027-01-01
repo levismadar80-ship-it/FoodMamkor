@@ -24678,6 +24678,18 @@
             ],
             "title": "Item Name"
           },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -24757,6 +24769,18 @@
             "title": "Id",
             "type": "string"
           },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
           "product_name": {
             "title": "Product Name",
             "type": "string"
@@ -24819,6 +24843,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
           },
           "price_unit": {
             "default": "unit",
