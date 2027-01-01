@@ -42,21 +42,26 @@ _SAYS_SOMETHING = frozenset({"text", "audio", "image", "video", "document"})
 _STILL_HERS_FOR = timedelta(days=3)
 
 
-def _open_order(db: Session, phone: str) -> ProductOrder | None:
-    """Her open order made on the site whose time is nearest, or None when she
-    has none or has some at two businesses: the answer names one business, and
-    it could be the wrong one."""
-    now = utc_now()
-    orders = (
+def orders_she_may_mean(db: Session, phone: str) -> list[ProductOrder]:
+    """Her open orders made on the site whose time has not long passed."""
+    return (
         db.query(ProductOrder)
         .filter(
             ProductOrder.customer_phone == phone,
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
             ProductOrder.source == "site",
-            ProductOrder.slot_end > now - _STILL_HERS_FOR,
+            ProductOrder.slot_end > utc_now() - _STILL_HERS_FOR,
         )
         .all()
     )
+
+
+def _open_order(db: Session, phone: str) -> ProductOrder | None:
+    """The one whose time is nearest, or None when she has none or has some at
+    two businesses: the answer names one business, and it could be the wrong
+    one."""
+    now = utc_now()
+    orders = orders_she_may_mean(db, phone)
     if len({order.producer_id for order in orders}) != 1:
         return None
     return min(orders, key=lambda order: abs(order.slot_start - now))

@@ -714,7 +714,13 @@ def me_out(db: Session, user: User) -> UserOut:
         if producer:
             out.producer_status = producer.status  # type: ignore[assignment]
             out.producer_kind = producer.kind  # type: ignore[assignment]  # MEH-2460
-            out.producer_rejection_reason = producer.rejection_reason  # type: ignore[assignment]
+            # Lazy: the admin router is not needed to sign in.
+            from app.routers.admin_decisions import owner_rejection_note
+
+            out.producer_rejection_reason = owner_rejection_note(
+                producer.rejection_reason_code,  # type: ignore[arg-type]
+                producer.rejection_reason,  # type: ignore[arg-type]
+            )
             # MEH-2210: the code + resubmission count ride with the reason.
             out.producer_rejection_reason_code = producer.rejection_reason_code  # type: ignore[assignment]
             out.producer_resubmission_count = producer.resubmission_count  # type: ignore[assignment]

@@ -6,7 +6,7 @@
  * Purpose:  The sign-up block on a public event / workshop page, by the
  *           owner's «איך נרשמים?» choice (MEH-2768):
  *             site_form    → «הרשמה לסדנה/לאירוע» opens the form below it,
- *                            plus «או שאלה למארחת» through the business phone;
+ *                            plus «או שאלה למארגנים» through the business phone;
  *             whatsapp     → «הרשמה ב-WhatsApp» to the business mobile;
  *             phone        → «התקשרות להרשמה» (tel:);
  *             external_url → «להרשמה ←» to the owner's link;

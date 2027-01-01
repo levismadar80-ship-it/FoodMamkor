@@ -8,7 +8,8 @@
  *           MEH-2962: three rows of picture cards instead of three text rows —
  *           events + experiences together (soonest first, one per type before
  *           a type repeats, so a busy events calendar cannot take the row),
- *           then group buys, then surprise baskets, the last two each under
+ *           then group buys (one or two of them join the first row), then
+ *           surprise baskets, the last two each under
  *           its own heading and one-line explanation. A row with nothing in it
  *           is not rendered.
  * Touches:  GET /events/upcoming, GET /experiences, GET /group-buys and
@@ -35,7 +36,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { z } from "zod";
 
-import { CalendarBlank } from "@phosphor-icons/react";
+import { CalendarBlank, UsersThree } from "@phosphor-icons/react";
 
 import Seed from "@/components/brand/Seed";
 // The category glyphs of the date-rail rows (/events, the business page), so a
@@ -424,14 +425,22 @@ function seededBuckets(seed) {
   return byType;
 }
 
+/** Fewer group buys than this join the row above instead of one of their own. */
+const GROUP_BUY_ROW_MIN = 3;
+
 /** Entries per type → the three rows. */
 function whatsOnRows(byType) {
   const of = (type) => byType[type] ?? [];
   const soonest = (bucket) => [...bucket].sort((a, b) => a.at - b.at).slice(0, WHATS_ON_MAX_CARDS);
+  const dated = [of("event"), of("experience")];
+  const groupBuys = soonest(of("groupBuy"));
+  // Sapir 1/1/2027: one or two group buys left their own row mostly empty, so
+  // they stand among what is on. With nothing else on, they keep their row.
+  const join = groupBuys.length > 0 && groupBuys.length < GROUP_BUY_ROW_MIN && dated.some((rows) => rows.length > 0);
   return {
     // Events and experiences share a row: both are "be there on a date".
-    go: interleaveWhatsOn([of("event"), of("experience")]),
-    groupBuy: soonest(of("groupBuy")),
+    go: interleaveWhatsOn(join ? [...dated, groupBuys] : dated),
+    groupBuy: join ? [] : groupBuys,
     rescue: soonest(of("rescue")),
   };
 }
@@ -450,7 +459,7 @@ const TYPE_LABEL_KEY = Object.freeze({
  * because the date tile takes the start-top one (MEH-2844: a seed never sits
  * under or against a control).
  */
-function CardPicture({ entry, children, show, wide = false }) {
+function CardPicture({ entry, children, show }) {
   // MEH-3894: a photo that fails to load shows the plate, not an empty box.
   const image = useImageLoads(
     show && entry.image ? optimizeCloudinary(entry.image, { aspectRatio: IMAGE_RATIOS.strip, width: 640 }) : null,
@@ -459,7 +468,7 @@ function CardPicture({ entry, children, show, wide = false }) {
   // entries set `logo`). A logo that fails to load is simply absent.
   const logo = useImageLoads(show && entry.logo ? optimizeCloudinary(entry.logo, { width: 96 }) : null);
   return (
-    <div className={`relative aspect-[16/10] overflow-hidden bg-background-alt${wide ? " lg:w-1/2 lg:shrink-0" : ""}`} aria-hidden="true">
+    <div className="relative aspect-[16/10] overflow-hidden bg-background-alt" aria-hidden="true">
       {image ? (
         <div
           data-testid="whats-on-image"
@@ -528,11 +537,11 @@ function DateTile({ at, locale }) {
   );
 }
 
-function WhatsOnCard({ entry, labels, wide = false }) {
+function WhatsOnCard({ entry, labels, labelled = false }) {
   const cityLabel = useCityLabel();
   const dated = entry.type === "event" || entry.type === "experience";
-  const label = dated ? labels.category(entry) : null;
-  const Icon = dated ? (CATEGORY_ICON[entry.category] ?? CalendarBlank) : null;
+  const label = dated || labelled ? labels.category(entry) : null;
+  const Icon = entry.type === "groupBuy" ? UsersThree : (CATEGORY_ICON[entry.category] ?? CalendarBlank);
   // MEH-2997 (Sapir 12/11, option ב׳): a card with a label names its city in
   // that gold line, «שוק · חיפה» — the place line ProducerCard leads with
   // (ProducerCard.jsx:713, MEH-2440). The muted line keeps the organizer
@@ -545,10 +554,10 @@ function WhatsOnCard({ entry, labels, wide = false }) {
     <div data-testid="whats-on-row" data-type={entry.type} className="h-full">
       <Link
         href={entry.href}
-        className={`group relative flex h-full flex-col${wide ? " lg:flex-row" : ""} ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
+        className={`group relative flex h-full flex-col ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
       >
-        <CardPicture entry={entry} show={labels.pictures} wide={wide}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
-        <div className={`flex flex-1 flex-col p-3${wide ? " lg:p-6" : ""}`}>
+        <CardPicture entry={entry} show={labels.pictures}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
+        <div className="flex flex-1 flex-col p-3">
           <span className="flex flex-1 flex-col pb-2">
             {label && (
               <span
@@ -632,12 +641,10 @@ function WhatsOnGroup({ group, first, labels }) {
       </div>
       <p className="text-sm text-fg-muted" data-testid="whats-on-group-lead">{group.lead}</p>
       {/* A phone scrolls the row sideways (the «קטגוריות» strip's own classes,
-          HomeCategoryGrid.jsx:77); from md arrows bring the rest (CardRail). 24/12/2026: a card
-          that is alone fills the row, photo beside words, and two share it;
-          a third of the width left most of the row blank. */}
-      <CardRail fill className="mt-4" colClassName={group.entries.length === 1 ? "auto-cols-[100%]" : undefined}>
+          HomeCategoryGrid.jsx:77); from md arrows bring the rest (CardRail). */}
+      <CardRail className="mt-4">
         {group.entries.map((entry) => (
-          <WhatsOnCard key={entry.key} entry={entry} labels={labels} wide={group.entries.length === 1} />
+          <WhatsOnCard key={entry.key} entry={entry} labels={labels} labelled={group.id === "go"} />
         ))}
       </CardRail>
     </div>
@@ -704,7 +711,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     {
       id: "go",
       heading: t("heading"),
-      lead: t("lead"),
+      lead: rows.go.some((entry) => entry.type === "groupBuy") ? t("lead_with_group_buys") : t("lead"),
       allHref: "/events",
       entries: rows.go,
     },
@@ -770,6 +777,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     // The category a visitor knows («סדנה», «שוק») rather than our own split
     // into event / experience; «אחר» and anything unmapped fall back to it.
     category: (entry) => {
+      if (entry.type === "groupBuy") return t(TYPE_LABEL_KEY.groupBuy);
       if (entry.type === "experience") {
         const found = findExperienceCategory(entry.category);
         return found && found.labelKey !== "other"

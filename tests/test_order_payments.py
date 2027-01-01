@@ -8,6 +8,7 @@ leaves less than the price clears it.
 
 from datetime import timedelta
 from typing import get_args
+from uuid import uuid4
 
 from app.models.product_order_payments import (
     MAX_PAYMENTS_PER_ORDER,
@@ -51,6 +52,32 @@ def test_today_and_an_earlier_day_are_taken(client, db, flag_on):
         assert res.status_code == 200, res.text
     days = [p["paid_on"] for p in res.json()["payments"]]
     assert days == [(today - timedelta(days=3)).isoformat(), today.isoformat()]
+
+
+def test_a_payment_sent_again_is_logged_once(client, db, flag_on):
+    """The first answer got lost, so the same form is sent again: the deposit
+    is one, and the order is not marked paid."""
+    shop = Shop(db)
+    order = stored_order(db, shop, "confirmed", estimated_total_agorot=30000)
+    key = str(uuid4())
+    for _ in range(2):
+        res = _pay(client, shop, order, 15000, idempotency_key=key)
+        assert res.status_code == 200, res.text
+        assert res.json()["paid_agorot"] == 15000
+        assert res.json()["paid_at"] is None
+    # Another form (another key), and an older browser with no key, are payments
+    # of their own.
+    _pay(client, shop, order, 1000, idempotency_key=str(uuid4()))
+    assert _pay(client, shop, order, 1000).json()["paid_agorot"] == 17000
+
+
+def test_the_key_of_one_order_says_nothing_on_another(client, db, flag_on):
+    shop = Shop(db)
+    key = str(uuid4())
+    for _ in range(2):
+        order = stored_order(db, shop, "confirmed", estimated_total_agorot=30000)
+        res = _pay(client, shop, order, 1000, idempotency_key=key)
+        assert res.json()["paid_agorot"] == 1000
 
 
 def test_the_buyer_never_sees_the_log(client, db, flag_on):

@@ -41,6 +41,7 @@ import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { AI_CHECKED_TIMEOUT_MS, createOnce } from "@/lib/create-once";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { Warning, Lightbulb, X, XCircle } from "@phosphor-icons/react";
@@ -560,10 +561,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       const r = adminProducerId
         ? isEdit
           ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, opened))
-          : await api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true })
+          : await createOnce("experience", { ...payload, producer_id: adminProducerId }, (once) => api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true }, { ...once, timeout: AI_CHECKED_TIMEOUT_MS }))
         : isEdit
           ? await api.put(`/experiences/${initial.id}`, withSeen(payload, opened))
-          : await api.post("/experiences", payload);
+          : await createOnce("experience", payload, (once) => api.post("/experiences", payload, { ...once, timeout: AI_CHECKED_TIMEOUT_MS }));
       forgetForm();
       onSuccess?.(r.data);
     } catch (err) {

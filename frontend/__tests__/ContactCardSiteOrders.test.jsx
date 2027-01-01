@@ -60,7 +60,7 @@ beforeEach(() => {
 
 describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
   it.each([1, 5])("takes orders with %i product(s): «להזמנה» + the contact as a circle", (n) => {
-    render(<ContactCard producer={takes(n)} isVacation={false} />);
+    render(<ContactCard producer={takes(n)} />);
     expect(screen.getByTestId("site-order-cta")).toHaveTextContent(ORDER_CTA);
     const circle = screen.getByTestId("site-order-contact");
     expect(circle.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972501234563/);
@@ -73,13 +73,13 @@ describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
   });
 
   it("the circle carries the method, like the contact button (E2E reads data-method)", () => {
-    render(<ContactCard producer={takes(1)} isVacation={false} />);
+    render(<ContactCard producer={takes(1)} />);
     expect(screen.getByTestId("site-order-contact")).toHaveAttribute("data-method", "whatsapp");
   });
 
   it("website method: the circle keeps the referral params and rel=noopener", () => {
     const site = { ...takes(1), phone: null, website: "https://farm.example.com", primary_contact_method: "website" };
-    render(<ContactCard producer={site} isVacation={false} />);
+    render(<ContactCard producer={site} />);
     const circle = screen.getByTestId("site-order-contact");
     expect(circle.getAttribute("href")).toContain("utm_source=mehamakor");
     expect(circle).toHaveAttribute("target", "_blank");
@@ -88,13 +88,13 @@ describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
 
   it("takes orders, no contact detail at all: «להזמנה» alone, no circle", () => {
     const bare = { ...takes(1), phone: null, primary_contact_method: null };
-    render(<ContactCard producer={bare} isVacation={false} />);
+    render(<ContactCard producer={bare} />);
     expect(screen.getByTestId("site-order-cta")).toHaveTextContent(ORDER_CTA);
     expect(screen.queryByTestId("site-order-contact")).toBeNull();
   });
 
   it("the circle records the click like the contact button did", () => {
-    render(<ContactCard producer={takes(1)} isVacation={false} />);
+    render(<ContactCard producer={takes(1)} />);
     fireEvent.click(screen.getByTestId("site-order-contact"));
     expect(tracked).toHaveBeenCalledWith(7, "whatsapp");
   });
@@ -104,20 +104,20 @@ describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
     section.id = "section-products";
     section.scrollIntoView = vi.fn();
     document.body.appendChild(section);
-    render(<ContactCard producer={takes(2)} isVacation={false} />);
+    render(<ContactCard producer={takes(2)} />);
     fireEvent.click(screen.getByTestId("site-order-cta"));
     expect(section.scrollIntoView).toHaveBeenCalledTimes(1);
     section.remove();
   });
 
   it("takes orders but has no products: nothing to scroll to, the contact button stays", () => {
-    render(<ContactCard producer={takes(0)} isVacation={false} />);
+    render(<ContactCard producer={takes(0)} />);
     expect(screen.queryByTestId("site-order-cta")).toBeNull();
     expect(screen.getByTestId("primary-contact-button")).toBeInTheDocument();
   });
 
   it("does not take orders: the contact button as before", () => {
-    render(<ContactCard producer={{ ...base, takes_site_orders: false, products: [product(1)] }} isVacation={false} />);
+    render(<ContactCard producer={{ ...base, takes_site_orders: false, products: [product(1)] }} />);
     expect(screen.queryByTestId("site-order-row")).toBeNull();
     expect(screen.getByTestId("primary-contact-button")).toBeInTheDocument();
   });
@@ -125,7 +125,7 @@ describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
   it("owner preview: both show, the circle does not act", () => {
     render(
       <PreviewModeProvider>
-        <ContactCard producer={takes(1)} isVacation={false} />
+        <ContactCard producer={takes(1)} />
       </PreviewModeProvider>,
     );
     expect(screen.getByTestId("site-order-cta")).toBeInTheDocument();
@@ -182,17 +182,17 @@ describe("StickyContactBar — «להזמנה» on the phone (MEH-4001)", () => 
   });
 });
 
-describe("vacation with a return date: a working order button is not greyed (MEH-4467)", () => {
-  const bar = (producer) => {
+describe("on vacation the contact buttons keep their full colour (MEH-4467, Sapir 31/12/2026)", () => {
+  // They work, and at half opacity their text failed contrast.
+  const faded = (root) =>
+    [root, ...root.querySelectorAll("*")].filter((el) => /(^|\s)opacity-/.test(el.getAttribute("class") ?? "") || Number(el.style?.opacity || 1) < 1);
+
+  it.each([["with a return date", "2099-01-02"], ["with none", null]])("%s: the card and the bar are not faded", (_, vacation_until) => {
+    const producer = { ...takes(2), availability_state: "on_vacation", vacation_until };
+    const card = render(<ContactCard producer={producer} />);
+    expect(faded(card.container)).toEqual([]);
+    card.unmount();
     render(<StickyContactBar producer={producer} isVacation isBarVisible />);
-    return screen.getByTestId("sticky-contact-bar").style.opacity;
-  };
-
-  it("takes orders and has a return date: full strength", () => {
-    expect(bar({ ...takes(2), vacation_until: "2099-01-02" })).toBe("1");
-  });
-
-  it("takes orders, no return date: dimmed", () => {
-    expect(bar(takes(2))).toBe("0.85");
+    expect(faded(screen.getByTestId("sticky-contact-bar"))).toEqual([]);
   });
 });

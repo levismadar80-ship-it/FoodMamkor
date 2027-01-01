@@ -5,7 +5,7 @@ Purpose:  Which of a business's updates are live, newest first (MEH-4569): the
           follower alert share.
           Also what each update's alert did, for the owner, and the morning
           job that sends an alert held overnight (MEH-4467).
-Touches:  DB tables producer_posts (alert_sent_at written here),
+Touches:  DB tables producer_posts (what its alert did is written here),
           alert_log, product_orders (read); BackgroundTasks (the follower alert).
 Does NOT: write or moderate a post (routers/producer_posts.py) or delete
           expired rows (services/retention_purge.py).
@@ -90,7 +90,8 @@ def owner_posts(db: Session, producer_id: Any) -> list[OwnerPostOut]:
     held = held_alert(db, producer_id)
     for post in out:
         if held and post.id == held.id and _reach_at(db, held):
-            post.alert_at = cast(datetime, held.alert_due_at)
+            due = as_utc(cast(datetime, held.alert_due_at))
+            post.alert_at = due if due > utc_now() else None
     return out
 
 
@@ -145,28 +146,12 @@ def owner_post(db: Session, post: ProducerPost) -> OwnerPostOut:
     return next(p for p in owner_posts(db, post.producer_id) if p.id == post.id)
 
 
-def _known_untold(post: ProducerPost) -> bool:
-    """The alert was handled and no ledger row names the post: nobody got it.
-    Not said of an update from before alert_sent_at, of one still being sent,
-    nor once its rows may have been purged; those have no number."""
-    from app.services.retention_purge import ALERT_LOG_RETENTION_DAYS
-
-    if post.alert_sent_at is None:
-        return False
-    age = utc_now() - as_utc(cast(datetime, post.alert_sent_at))
-    return _SENDING <= age < timedelta(days=ALERT_LOG_RETENTION_DAYS)
-
-
-# The morning job stamps an update before its messages go out.
-_SENDING = timedelta(minutes=10)
-
-
 def _with_results(
     post: ProducerPost, sent_to: dict[Any, datetime], orders: Any
 ) -> OwnerPostOut:
     out = OwnerPostOut.model_validate(post)
     if not sent_to:
-        out.alerted = 0 if _known_untold(post) else None
+        out.alerted = 0 if post.alert_told_nobody else None
         return out
     out.alerted = len(sent_to)
     ordered = {
@@ -220,9 +205,11 @@ def _alert_content(producer: Any, post: ProducerPost) -> Any:
 
     name = str(producer.name or "")
     slug = getattr(producer, "slug", None)
+    preview = _first_line_preview(str(post.body))
     return AlertContent(
         title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
-        body=_first_line_preview(str(post.body)),
+        body=preview,
+        whatsapp_line=preview,
         url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
         post_id=cast(UUID, post.id),
     )
@@ -252,10 +239,15 @@ def fire_new_post_alert(
 def _tell_now(db: Session, producer_id: UUID, content: Any) -> None:
     from app.routers.alerts import fire_alerts
 
-    fire_alerts(db, producer_id, "new_post", content)
-    # After the send: with no stamp the owner is told nothing, never «nobody».
-    db.query(ProducerPost).filter(ProducerPost.id == content.post_id).update(
-        {ProducerPost.alert_sent_at: utc_now()}, synchronize_session=False
+    if fire_alerts(db, producer_id, "new_post", content):
+        _told_nobody(db, content.post_id)
+
+
+def _told_nobody(db: Session, post_id: UUID) -> None:
+    """Written after the send ended, never before: with no mark the owner is
+    told nothing, so a send that was cut short never reads as «nobody»."""
+    db.query(ProducerPost).filter(ProducerPost.id == post_id).update(
+        {ProducerPost.alert_told_nobody: True}, synchronize_session=False
     )
     db.commit()
 
@@ -267,9 +259,11 @@ HELD_ALERTS_CRON = "0,30 8-11 * * *"
 
 def send_held_alerts(db: Session, now: datetime | None = None) -> int:
     """Send the alerts whose morning came, oldest update first. A deleted
-    update has no row, so its alert is never sent."""
+    update has no row and one past its end is not on the page: neither is
+    announced. An alert cut short is not sent again: some may have it."""
     from app.models import Producer
     from app.routers.alerts import fire_alerts
+    from app.services.producer_listing import is_business_row
 
     moment = now or utc_now()
     due = (
@@ -277,6 +271,7 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
         .filter(
             ProducerPost.alert_due_at <= moment,
             ProducerPost.alert_sent_at.is_(None),
+            ProducerPost.expires_at > moment,
         )
         .order_by(ProducerPost.created_at)
         .all()
@@ -293,16 +288,14 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
         db.commit()
         post = db.get(ProducerPost, post_id) if taken else None
         producer = db.get(Producer, post.producer_id) if post else None
-        if post is None or producer is None or producer.status != "approved":
+        if post is None:
             continue
-        if _hidden_claim(producer, str(post.body)):
+        if not is_business_row(producer) or _hidden_claim(producer, str(post.body)):
+            _told_nobody(db, post_id)
             continue
-        fire_alerts(
-            db,
-            cast(UUID, post.producer_id),
-            "new_post",
-            _alert_content(producer, post),
-        )
+        content = _alert_content(producer, post)
+        if fire_alerts(db, cast(UUID, post.producer_id), "new_post", content):
+            _told_nobody(db, post_id)
         sent += 1
     return sent
 
@@ -316,12 +309,16 @@ def send_held_alerts(db: Session, now: datetime | None = None) -> int:
 def run_held_post_alerts() -> None:
     """Send the alerts of updates posted at night, on Shabbat or a holiday."""
     from app.database import SessionLocal
+    from app.services.alert_waiting import send_waiting
 
     # An alert a stopped server missed on Friday must not go out on Shabbat.
     if alert_hold_until(utc_now()) is not None:
         return
     db = SessionLocal()
     try:
+        # Those that waited from before go first, or a new update would take
+        # the customer's one WhatsApp of the day every morning.
+        log.info("[POST-ALERTS] waiting alerts sent: %s", send_waiting(db))
         log.info("[POST-ALERTS] held alerts sent: %s", send_held_alerts(db))
     except Exception as exc:
         capture_background_exception(exc, task="held_post_alerts")

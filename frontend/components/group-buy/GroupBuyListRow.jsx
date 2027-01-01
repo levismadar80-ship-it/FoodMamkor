@@ -18,6 +18,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import CardHeart from "@/components/CardHeart";
 import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
+import DotFacts from "@/components/ui/DotFacts";
 import Heading from "@/components/ui/Heading";
 import OfferRow, { OFFER_ROW_TITLE, useOfferPhoto } from "@/components/ui/OfferRow";
 import StruckPrice from "@/components/ui/StruckPrice";
@@ -78,9 +79,7 @@ export default function GroupBuyListRow({ gb, lead = false, headingLevel = 2 }) 
       <Heading level={headingLevel} size={3} className={`${OFFER_ROW_TITLE} md:text-2xl line-clamp-2`} lang={hebrewLang(title)}>
         <bdi>{title}</bdi>
       </Heading>
-      <p className="text-sm text-fg-muted mt-1 line-clamp-2">
-        {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
-      </p>
+      <DotFacts className="text-sm text-fg-muted mt-1" facts={[gb.producer_name, cityLabel(gb.city)]} />
       {/* MEH-2472: what is being bought. MEH-4451: hidden when it only repeats the title. */}
       {distinctFrom(gb.product_name, title) && (
         <p className="text-sm text-text mt-1" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>

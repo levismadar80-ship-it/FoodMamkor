@@ -15,6 +15,7 @@
  */
 
 import Avatar from "@/components/ui/Avatar";
+import DotFacts from "@/components/ui/DotFacts";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Basket,
@@ -39,6 +40,7 @@ import { formatTimeRange } from "@/lib/time-range";
 import { formatPrice } from "@/lib/utils";
 import { useCityLabel } from "@/lib/place-names-context";
 import { OTHER_CATEGORY, eventCategoryLabel } from "@/lib/event-categories";
+import { distinctFrom } from "@/lib/distinct-text";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
@@ -59,12 +61,14 @@ export const CATEGORY_ICON = {
 // MEH-2804 / ADR-039: the price token, shared by free and paid. PRICE_BASE is
 // the token itself and is imported by the event page (EventDetailClient), so
 // both read one string, colour included (a price is always the dark text
-// colour, docs/DESIGN.md «Prices»); the row adds ms-auto to push it to the row's end.
+// colour, docs/DESIGN.md «Prices»).
 export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric text-text";
-const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
+// The chip opens the row and the price closes it; a price alone on its row
+// (no chip, or no room beside it) opens it, under the text above (MEH-4821).
 // MEH-4467: a full-width desktop row is ~900px wide, and a price at its far end
 // loses its chip. There it follows the chip; the narrow home cards keep the end.
-const PRICE_WIDE = `${PRICE_TOKEN} md:ms-1`;
+const footerClasses = (compact) =>
+  compact ? { row: "justify-between", chip: "me-auto " } : { row: "justify-between md:justify-start", chip: "" };
 
 // MEH-2547: toEventEntry lives in lib/event-entry.js (no "use client") so the
 // server-rendered organizer page can build rows too; re-exported for the
@@ -161,8 +165,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // than the 64px date rail at 375; the full range
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
-  const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
-  const priceToken = compact ? PRICE_TOKEN : PRICE_WIDE;
+  const footer = footerClasses(compact);
   const isFree = !(entry.price > 0);
 
   // MEH-2546: every row has a picture — the event photo, else the owner's
@@ -293,29 +296,30 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
               several lines into a 375px row. */}
-          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{keepNumbersWhole(meta)}</p>}
-          {entry.description && (
+          <DotFacts className="text-sm text-fg-muted mt-1" facts={[entry.who, cityLabel(entry.city), entry.schedule]} />
+          {/* A description that only repeats the title is not said twice. */}
+          {distinctFrom(entry.description, entry.title) && (
             <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}><bdi>{keepNumbersWhole(entry.description)}</bdi></p>
           )}
           <div
-            className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}
+            className={`flex items-center gap-2 mt-3 flex-wrap ${footer.row}${fill.footer}`}
             data-testid={compact ? "event-row-footer" : undefined}
           >
             {/* MEH-4467: said on the row, before she opens the page to sign up. */}
             <PlacesLabel full={entry.noPlaces} few={entry.fewPlaces} />
-            <EntryRowCategory category={entry.category} isExp={isExp} Icon={Icon} className={catChip} />
+            <EntryRowCategory category={entry.category} isExp={isExp} Icon={Icon} className={`${footer.chip}${catChip}`} />
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
                 The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
             {entry.priceOnRequest ? (
-              <span className={priceToken} data-testid="event-row-price">
+              <span className={PRICE_BASE} data-testid="event-row-price">
                 <PriceOnRequestLabel />
               </span>
             ) : isFree ? (
-              <span className={priceToken} data-testid="event-row-price">{freeLabel}</span>
+              <span className={PRICE_BASE} data-testid="event-row-price">{freeLabel}</span>
             ) : (
-              <span className={priceToken} data-testid="event-row-price">
+              <span className={PRICE_BASE} data-testid="event-row-price">
                 {formatPrice(entry.price)}
                 {/* A workshop is priced per person; say so beside the number. */}
                 {isExp && ` ${tUnit("person")}`}

@@ -356,6 +356,10 @@ function OrderHead({ order, hideStatus, onChanged }) {
       {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own
           line under the time (not beside «מאושרת», which read as a second approval). */}
       <OrderArrivalLine order={order} />
+      {/* MEH-4467: neither WhatsApp nor an email got to the buyer (backend product_order_reach). */}
+      {order.buyer_not_reached && (
+        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-not-reached">{t("buyer_not_reached")}</p>
+      )}
       {/* MEH-3180: marked «לא הגיע», and the buyer wrote that she came. */}
       {order.buyer_says_came && (
         <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t(order.fulfilment === "delivery" ? "buyer_says_came_delivery" : "buyer_says_came")}</p>
@@ -480,8 +484,8 @@ function CardFooter({ order, onChanged, payLink }) {
           note={order.owner_note ?? null}
           open={noteOpen}
           onOpenChange={toggleNote}
-          onSave={async (text) => {
-            const updated = await saveOrderNote(order.id, text);
+          onSave={async (text, opened) => {
+            const updated = await saveOrderNote(order.id, text, opened);
             onChanged(updated);
             return updated.owner_note ?? null;
           }}

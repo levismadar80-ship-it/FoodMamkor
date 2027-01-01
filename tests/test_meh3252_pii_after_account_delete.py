@@ -31,7 +31,7 @@ from app.models.models import (
 from app.auth import create_access_token
 from app.models.email_events import EmailLog
 from app.services.email_log import address_hash
-from app.services.user_phone_verify import is_opted_out
+from app.services.user_phone_verify import TAP_BODY, is_opted_out
 from app.utils.clock import utc_now
 
 
@@ -134,7 +134,8 @@ def test_the_opt_out_of_a_phone_she_never_proved_stays(client, db, verified, lef
     user = make_user(db, email="typed-a-number@example.com")
     user.phone = "0501234567"
     user.phone_verified_at = utc_now() if verified else None
-    for body, minutes in (("היי", 9), ("הסר", 5)):
+    # The tap on a template's button came after, and is not her last word.
+    for body, minutes in (("היי", 9), ("הסר", 5), (TAP_BODY, 1)):
         db.add(
             InboundMessage(
                 from_phone="972501234567",

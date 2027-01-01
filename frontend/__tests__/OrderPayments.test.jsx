@@ -8,7 +8,8 @@
  * refused on screen; delete; a server error shows; marked paid by hand with
  * a balance (no balance line); 1 and many × form open; pickup today keeps
  * «עד»; a comma amount; the card hides the log on a pending order and keeps
- * it on a cancelled one. Real he.json.
+ * it on a cancelled one; a lost answer (one key for the same payment, another
+ * for a changed one). Real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -110,8 +111,39 @@ describe("the payment log", () => {
     expect(api.post).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/payments`, {
       amount_agorot: 32000,
       method: "cash",
+      idempotency_key: expect.any(String),
     });
     await waitFor(() => expect(screen.queryByTestId("order-payment-form")).toBeNull());
+  });
+
+  it("no answer: says it is not clear, and the same payment is sent again under its key", async () => {
+    api.post.mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({ data: answer({}) });
+    wrap(<OrderPayments order={order()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("order-payment-add"));
+    fireEvent.click(screen.getByTestId("order-payment-save"));
+    expect(await screen.findByText(T.no_answer)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("order-payment-save"));
+    await waitFor(() => expect(screen.queryByTestId("order-payment-form")).toBeNull());
+    fireEvent.click(screen.getByTestId("order-payment-add"));
+    fireEvent.click(screen.getByTestId("order-payment-save"));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(3));
+    const [first, second, third] = api.post.mock.calls.map(([, body]) => body.idempotency_key);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
+  it("another amount after a lost answer is another payment", async () => {
+    api.post.mockRejectedValue({ response: { status: 502, data: "" } });
+    wrap(<OrderPayments order={order()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("order-payment-add"));
+    fireEvent.click(screen.getByTestId("order-payment-save"));
+    await screen.findByText(T.no_answer);
+    fireEvent.change(screen.getByTestId("order-payment-amount"), { target: { value: "50" } });
+    fireEvent.click(screen.getByTestId("order-payment-save"));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    const [first, second] = api.post.mock.calls.map(([, body]) => body.idempotency_key);
+    expect(second).not.toBe(first);
   });
 
   it("a zero amount is refused on screen and nothing is sent", () => {

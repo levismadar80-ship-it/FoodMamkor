@@ -68,7 +68,7 @@ def _parse_tap_payload(payload: str) -> tuple[str, uuid.UUID] | None:
     return None
 
 
-def _quiet_watchdog(db: Session, message_id: str) -> None:
+def quiet_watchdog(db: Session, message_id: str) -> None:
     # A tap is not a question: without this the after-hours auto-reply
     # (services/auto_reply_watchdog.py) answers it with «נחזור אלייך».
     db.query(InboundMessage).filter(
@@ -85,7 +85,7 @@ def confirm_from_tap(db: Session, message: dict[str, Any]) -> str:
     if parsed is None:
         return "not_ours"
     kind, order_id = parsed
-    _quiet_watchdog(db, str(message.get("id") or ""))
+    quiet_watchdog(db, str(message.get("id") or ""))
     sender = canonical_il_msisdn(message.get("from"))
     order = db.get(ProductOrder, order_id)
     if order is None:

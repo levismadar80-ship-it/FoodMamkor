@@ -155,6 +155,14 @@ ORDER_NEWS = {
     },
     "buyer_thanks": {"order": _THANKS, "custom": _THANKS},  # MEH-4867
 }
+# A day after an order's time, when the business never marked it
+# (order_mark_reminder.py; approved by Sapir 31/12/2026).
+MARK_REMINDER_SUBJECT = "ההזמנה של {customer} עדיין פתוחה"
+MARK_REMINDER_BODY = (
+    'המועד של ההזמנה עבר. סמנו "נמסרה ללקוח" או "הלקוח לא הגיע". '
+    "אחרי מסירה, לקוחות עם חשבון מקבלים מייל עם בקשה לביקורת.\n"
+    "לפרטי ההזמנה: {link}"
+)
 # The buyer's email when the «change» WhatsApp cannot reach her (same approval).
 CHANGE_EMAIL = {
     "order": (
@@ -187,7 +195,7 @@ BUSINESS_SUBJECT = "{business_name}: {subject}"
 REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
 REVIEW_REQUEST_BODY = (
     "תודה על ההזמנה אצל {business_name} דרך מהמקור. "
-    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
+    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת איך היה. "
     "לכתיבת ביקורת: {link}"
 )
 
@@ -348,6 +356,11 @@ CLOSED_EMAIL = {
         "הבקשה מ{business_name} בוטלה",
         "לא התקבלה תשובה על המחיר שבית העסק הציע, ולכן הבקשה ל{day} בוטלה. לא חויבתם.",
     ),
+    # The buyer's own cancel, for her record (approved by Sapir 31/12/2026).
+    "by_buyer": (
+        "ההזמנה מ{business_name} בוטלה",
+        "ביטלתם את ההזמנה שלכם ל{day}.",
+    ),
     # Neither the business's decline nor anyone's silence: the site took the
     # business off (a system cancel). The same words as the «closed» WhatsApp.
     "neutral": (
@@ -382,6 +395,8 @@ READY_BODY["shipping"] = READY_BODY["delivery"]
 NOT_CHARGED = " לא חויבתם."
 CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
+# The business said no or did not answer (approved by Sapir 31/12/2026).
+CLOSED_OTHERS_LINE = "לבתי עסק אחרים: {link}"
 # MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
 # block's own numbers (product_order_no_show.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
 NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"

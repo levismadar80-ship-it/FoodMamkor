@@ -171,6 +171,18 @@ describe("her own details", () => {
   });
 });
 
+describe("a number that asked us to stop", () => {
+  it("is told that WhatsApp updates will not come, and where they are", () => {
+    show(order({ whatsapp_off: true }));
+    expect(screen.getByTestId("order-whatsapp-off").textContent).toBe(he.order_status.whatsapp_off);
+  });
+
+  it("nothing is said to any other buyer", () => {
+    show(order({ whatsapp_off: false }));
+    expect(screen.queryByTestId("order-whatsapp-off")).toBeNull();
+  });
+});
+
 describe("what each status shows", () => {
   it("pending: the deadline line, the cancel button, no hand-over line, no code", () => {
     show(order());

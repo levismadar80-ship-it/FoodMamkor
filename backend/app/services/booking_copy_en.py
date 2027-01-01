@@ -355,6 +355,24 @@ WAITLIST_JOINED = (
     "There are no spots right now. If a spot opens up, we'll email the first people "
     "on the list a sign-up link."
 )
+
+# The same address signs up again: what stands, and how to change it.
+REPEAT_SUBJECT = "You're already signed up for “{title}”"
+REPEAT_WAITING_SUBJECT = "You're already on the waitlist for “{title}”"
+REPEAT_KEPT = (
+    "We got another request to sign up with this email address. "
+    "Your earlier sign-up still stands and nothing changed."
+)
+HOW_MANY_PEOPLE = "Number of people"
+REPEAT_CHANGE = (
+    "To change the number of people, cancel the sign-up and sign up again. "
+    "Note that cancelling frees your spot for others."
+)
+REPEAT_WAITING_CHANGE = (
+    "To change the number of people, leave the waitlist and join again. "
+    "You'll then be at the end of the list."
+)
+
 PLACE_FREED_SUBJECT = "A spot opened up at “{title}”"
 PLACE_FREED = "It's with {host}."
 PLACE_FREED_NOT_HELD = (

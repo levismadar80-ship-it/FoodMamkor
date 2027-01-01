@@ -112,9 +112,10 @@ USE_API_CALL_RE = re.compile(
 # fetch("..."). The method option, if present, is read from the balanced
 # {...} options object that follows the URL and comma — e.g.
 # fetch("/api/x", { method: "POST", ... }). Missing or unparsed option
-# defaults to GET.
+# defaults to GET. serverFetch is the same call made while the page is built
+# on the server (frontend/lib/server-fetch.js).
 FETCH_CALL_RE = re.compile(
-    r"""\bfetch\s*\(\s*(?P<quote>["'`])(?P<url>[^"'`]+)(?P=quote)""",
+    r"""\b(?:fetch|serverFetch)\s*\(\s*(?P<quote>["'`])(?P<url>[^"'`]+)(?P=quote)""",
     re.VERBOSE | re.DOTALL,
 )
 FETCH_METHOD_RE = re.compile(

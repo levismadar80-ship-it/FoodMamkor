@@ -69,7 +69,7 @@ describe("RegistrationCta — by method", () => {
     expect(anyCta()).toBeNull();
   });
 
-  it("site_form → the sign-up button + «או שאלה למארחת» via WhatsApp", () => {
+  it("site_form → the sign-up button + «או שאלה למארגנים» via WhatsApp", () => {
     cta({ method: "site_form", phone: "050-1234567" });
     expect(screen.getByTestId("registration-open").textContent).toBe(C.signup_experience);
     expect(screen.getByTestId("registration-question").textContent).toBe(C.question);
@@ -389,7 +389,7 @@ describe("RegistrationCta — the on-site form", () => {
     // user-facing text needs Sapir's approval, and this change deliberately
     // introduced none.
     expect(S.privacy).toBe(
-      "הפרטים עוברים למארחת רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד. לא חובה למסור אותם, אבל בלעדיהם אי אפשר להירשם.",
+      "הפרטים עוברים למארגנים רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד. לא חובה למסור אותם, אבל בלעדיהם אי אפשר להירשם.",
     );
   });
 

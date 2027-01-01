@@ -57,6 +57,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test (test_cause)",
     ),
+    ("services/order_mark_reminder.py", "_remind", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (both refused before the queue)",
+    ),
     ("routers/admin_kashrut.py", "kashrut_expiry_reminders", "send_template"): (
         1,
         OWN,
@@ -71,6 +76,21 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         CON,
         "wrapper param ← fire_alerts: alert.user.is_test or producer.is_test",
+    ),
+    ("routers/alerts.py", "stop_from_tap", "send_text"): (
+        1,
+        CON,
+        "alert.user.is_test or producer.is_test",
+    ),
+    ("routers/alerts.py", "resume_from_tap", "send_text"): (
+        1,
+        CON,
+        "alert.user.is_test or producer.is_test",
+    ),
+    ("services/alert_reply.py", "point_to_business", "send_text"): (
+        1,
+        CON,
+        "producer.is_test",
     ),
     ("routers/marketing.py", "_send_newsletter_welcome", "send_email"): (
         1,
@@ -117,6 +137,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         CON,
         "wrapper param",
+    ),
+    ("services/registration_repeat.py", "tell_already_signed_up", "enqueue_email"): (
+        1,
+        CON,
+        "is_test_item(item)",
     ),
     # --- MEH-4019: a workshop «בתיאום מראש» ---
     ("services/experience_interest.py", "sign_up", "enqueue_email"): (

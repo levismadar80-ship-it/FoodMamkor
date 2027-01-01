@@ -39,6 +39,7 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
+from app.services import create_once
 from app.services.count_start import counted  # MEH-4467
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import (  # MEH-3999
@@ -88,6 +89,7 @@ from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: mov
 )
 from app.services.owner_products import (  # MEH-3569
     apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
+    not_owner_removed,
     own_product_or_404,
 )
 from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
@@ -399,7 +401,10 @@ def my_alert_reach(
     # Counted for the moment the alert would really go out.
     at = alert_hold_until(utc_now())
     now = alert_reach_now(db, user.producer_id, "new_post", at)  # type: ignore[arg-type]
-    waiting = now > 0 and held_alert(db, user.producer_id) is not None
+    # By day an update tells at once, even if an earlier one still waits.
+    waiting = (
+        at is not None and now > 0 and held_alert(db, user.producer_id) is not None
+    )
     return AlertReachOut(
         new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
         new_post=alert_reach(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
@@ -422,6 +427,7 @@ def list_my_products(
     return (
         db.query(Product)
         .filter(Product.producer_id == user.producer_id, Product.is_draft.is_(False))
+        .order_by(*Product.shop_order())
         .all()
     )
 
@@ -437,7 +443,11 @@ def create_my_product(  # noqa: PLR0913 — all args are FastAPI-injected
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
-    return create_owner_product(db, user, data, background_tasks, copy_of)
+    once = create_once.look(request, db, Product, user.producer_id, not_owner_removed())
+    if once.saved is not None:
+        return once.saved
+    with once.naming(db):
+        return create_owner_product(db, user, data, background_tasks, copy_of)
 
 
 @router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254

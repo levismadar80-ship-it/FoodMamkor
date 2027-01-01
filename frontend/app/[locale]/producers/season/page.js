@@ -142,8 +142,7 @@ function NextHolidayShelf({ shelf, heading, dateLine, cta }) {
     <section className="mt-12" aria-labelledby="season-next-holiday" data-testid="season-holiday-shelf">
       <SectionHeading id="season-next-holiday">{heading}</SectionHeading>
       <p className="mt-1 text-base text-fg-muted">{dateLine}</p>
-      {/* xl: four whole cards, the same columns as the grid above. */}
-      <CardRail className="mt-4" colClassName="auto-cols-[78%] sm:max-md:auto-cols-[20rem] xl:auto-cols-[calc((100%-3rem)/4)]">
+      <CardRail className="mt-4" size="small">
         {shelf.rows.map((p) => (
           <ProducerCard key={p.id} producer={p} referrer="season-hub" />
         ))}

@@ -161,7 +161,7 @@ class TestFireAlerts:
             lambda sub, **kw: push_calls.append(sub) or "sent",
         )
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
         )
 
         producer = make_producer(db, name="Farm FanOut")
@@ -191,7 +191,7 @@ class TestFireAlerts:
         """Monkeypatch send_template to capture (to, template); returns the dict."""
         captured = {}
 
-        def fake_send_template(to, template, test_cause=False):
+        def fake_send_template(to, template, test_cause=False, on_accepted=None):
             captured["to"] = to
             captured["template"] = template
             return True
@@ -312,7 +312,7 @@ class TestFireAlerts:
 
         monkeypatch.setattr("app.services.push.send_push_notification", fake_push)
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
         )
 
         producer = make_producer(db, name="Farm Push")
@@ -338,7 +338,7 @@ class TestFireAlerts:
 
         monkeypatch.setattr("app.services.push.send_push_notification", flaky_push)
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
         )
 
         producer = make_producer(db, name="Farm Failopen")
@@ -409,7 +409,7 @@ class TestDeliveryAreaTargeting:
 
         monkeypatch.setattr("app.services.push.send_push_notification", fake_push)
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
+            "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
         )
         return calls
 

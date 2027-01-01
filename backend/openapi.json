@@ -6207,6 +6207,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
+          },
           "buyer_says_came": {
             "default": false,
             "title": "Buyer Says Came",
@@ -7337,6 +7342,11 @@
           "time_coordinated": {
             "default": false,
             "title": "Time Coordinated",
+            "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
             "type": "boolean"
           }
         },
@@ -8704,6 +8714,18 @@
             "minLength": 1,
             "title": "Phone",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -19128,6 +19150,11 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
+            "type": "boolean"
           }
         },
         "required": [
@@ -20467,13 +20494,25 @@
       },
       "OrderPaymentIn": {
         "additionalProperties": false,
-        "description": "One payment. No day = today in Israel.",
+        "description": "One payment. No day = today in Israel. `idempotency_key`: the same form\nsent again carries the same key and is one payment; none = an older form.",
         "properties": {
           "amount_agorot": {
             "maximum": 10000000.0,
             "minimum": 1.0,
             "title": "Amount Agorot",
             "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
           },
           "method": {
             "enum": [
@@ -22387,6 +22426,18 @@
               }
             ],
             "title": "Note"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "OwnerNoteIn",
@@ -22696,6 +22747,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
           },
           "buyer_says_came": {
             "default": false,
@@ -42289,6 +42345,18 @@
             "maxLength": 1000,
             "title": "Reply",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -57988,6 +58056,23 @@
         "tags": [
           "registrations"
         ]
+      }
+    },
+    "/friday-mode": {
+      "get": {
+        "description": "Whether the admin turned Friday mode on for every visitor (MEH-3455).\n\nThe clock window (Thu 18:00 to Fri 14:00, lib/friday-mode.js) needs no\nserver. This is the admin's override from /admin/settings, which until\nMEH-3455 reached only the admin's own browser (it lived in localStorage).\nThe home page's server shell reads it, so the first HTML is already right.",
+        "operationId": "get_friday_mode_friday_mode_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Friday Mode"
       }
     },
     "/group-buys": {

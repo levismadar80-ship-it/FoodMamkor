@@ -12,6 +12,7 @@ History:  MEH-3962 (creation, 09/12/2026)
 
 from datetime import date
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,13 +22,15 @@ PaymentMethod = Literal["bit", "paybox", "bank_transfer", "cash", "credit_card"]
 
 
 class OrderPaymentIn(BaseModel):
-    """One payment. No day = today in Israel."""
+    """One payment. No day = today in Israel. `idempotency_key`: the same form
+    sent again carries the same key and is one payment; none = an older form."""
 
     model_config = ConfigDict(extra="forbid")
 
     amount_agorot: int = Field(..., ge=1, le=MAX_PAYMENT_AGOROT)
     method: PaymentMethod
     paid_on: date | None = None
+    idempotency_key: UUID | None = None
 
 
 class OrderPaymentOut(BaseModel):

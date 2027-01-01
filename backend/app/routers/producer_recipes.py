@@ -32,6 +32,7 @@ from app.schemas.schemas import (
     ProducerRecipeUpdate,
     SeasonalRecipeOut,
 )
+from app.services import create_once
 from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
 from app.services.auth_notifications import notify_admin_new_recipe
@@ -174,7 +175,17 @@ def create_my_recipe(
     4. The Claude verdict is stored in moderation_notes so admins
        see Claude's signal in the queue
     """
-    return create_recipe_for(db, user, data, background_tasks)
+    once = create_once.look(
+        request,
+        db,
+        ProducerRecipe,
+        user.producer_id,
+        ProducerRecipe.moderation_status != "rejected",
+    )
+    if once.saved is not None:
+        return _serialize(_load_with_products(db, once.saved.id))
+    with once.naming(db):
+        return create_recipe_for(db, user, data, background_tasks)
 
 
 def create_recipe_for(
@@ -206,7 +217,7 @@ def create_recipe_for(
             status_code=400,
             detail={
                 "error": "recipe_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+                "reason": verdict.get("reason") or "התוכן לא מתאים למהמקור",
             },
         )
 
@@ -345,7 +356,7 @@ def _remoderate(recipe: ProducerRecipe, *, was_approved: bool) -> bool:
             status_code=400,
             detail={
                 "error": "recipe_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+                "reason": verdict.get("reason") or "התוכן לא מתאים למהמקור",
             },
         )
     recipe.moderation_notes = verdict.get("reason")  # type: ignore[assignment]

@@ -175,7 +175,7 @@ describe("ReviewsSection — business reply (MEH-1039)", () => {
     fireEvent.click(screen.getByText("שמירה"));
 
     await waitFor(() =>
-      expect(apiMock.put).toHaveBeenCalledWith("/reviews/rev-2/reply", { reply: "שמחנו לשרת!" }),
+      expect(apiMock.put).toHaveBeenCalledWith("/reviews/rev-2/reply", { reply: "שמחנו לשרת!", seen: { reply: null } }),
     );
     // MEH-4467: the field and its button are gone, so the saved reply is what a screen reader lands on.
     expect(await screen.findByTestId("review-reply")).toHaveFocus();

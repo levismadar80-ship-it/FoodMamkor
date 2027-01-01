@@ -5,14 +5,20 @@
 import { MARKET_TIME_ZONE } from "@/lib/site-region";
 import { dateTimeFormat } from "@/lib/intl-cache";  // MEH-4167: one formatter per options
 
+/**
+ * The admin's override from /admin/settings (MEH-3455). The home page's server
+ * shell reads GET /friday-mode and, when it is on, sets this flag in the HTML
+ * before the page is drawn (FRIDAY_OVERRIDE_SCRIPT), so every visitor gets it.
+ * It used to be a localStorage key, which only the admin's own browser had.
+ */
+export const FRIDAY_OVERRIDE_FLAG = "__mehFridayOverride";
+
+/** The inline script the home page renders when the override is on. */
+export const FRIDAY_OVERRIDE_SCRIPT = `window.${FRIDAY_OVERRIDE_FLAG}=true;document.documentElement.setAttribute("data-friday-mode","")`;
+
 export function isFridayMode() {
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- the same test runs before the first paint (data-friday-mode, lib/prehydration-flags-inline.js), and spec 50 seeds the override (MEH-3860)
-    if (typeof window !== "undefined" && localStorage.getItem("friday_mode_override") === "1") {
-      return true;
-    }
-  } catch {
-    // localStorage unavailable (private mode, SSR context)
+  if (typeof window !== "undefined" && /** @type {any} */ (window)[FRIDAY_OVERRIDE_FLAG] === true) {
+    return true;
   }
   try {
     const parts = dateTimeFormat("en-US", {

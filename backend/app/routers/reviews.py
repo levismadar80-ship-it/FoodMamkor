@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.services.business_owner import owner_account
+from app.services.edit_conflict import merge_whole
 from app.services.producer_queries import business_not_found
 from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
@@ -1042,13 +1043,20 @@ def apply_review_reply(
     commits. Shared with the owner MCP tool (services/mcp_owner_reviews.py):
     the AI check before the write, and the reviewer's email on a first
     reply."""
+    # MEH-3259: AI check before any write — REJECTED is a 422 and the
+    # stored reply stays as it was.
+    verdict = _reply_ai_status(data.reply, review) if data.reply else None
+    # Read again under a lock, after the check: an answer another window saved
+    # since this one was opened is kept, or refused with 409 (`seen`).
+    db.refresh(review, with_for_update={"of": ProducerReview})
+    if (merge_whole(data, {"reply": review.reply}).reply or "") != data.reply:
+        db.rollback()  # this window changed nothing: the newer answer stays
+        return
     # reply_at outlives a cleared reply, so a reply cleared and written again
     # does not mail the reviewer a second time (MEH-4900).
     first_reply = bool(data.reply) and review.reply_at is None
     if data.reply:
-        # MEH-3259: AI check before any write — REJECTED is a 422 and the
-        # stored reply stays as it was.
-        review.reply_ai_moderation_status = _reply_ai_status(data.reply, review)  # type: ignore[assignment]
+        review.reply_ai_moderation_status = verdict  # type: ignore[assignment]
         review.reply = data.reply  # type: ignore[assignment]
         review.reply_at = utc_now()  # type: ignore[assignment]
     else:

@@ -469,6 +469,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       </div>
       {/* MEH-4859: who got the request, while it waits. */}
       <OrderSentTo status={order.status} business={business} />
+      {/* MEH-4467: her number asked us to stop, so this page is where the answer shows. */}
+      {order.whatsapp_off && <p className="text-text" data-testid="order-whatsapp-off">{t("whatsapp_off")}</p>}
       <OrderClosedNote order={order} />
       {/* MEH-4119: where the order is, in four steps. */}
       <OrderProgress status={order.status} fulfilment={order.fulfilment} seen={order.seen_by_business === true} dotRef={dotRef} />

@@ -21,12 +21,13 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { parseHours, DAY_KEYS } from "@/lib/hours";
-import { buildRows, buildWrites, canSave, startsChecked } from "@/lib/page-fill";
+import { buildRows, buildWrites, canSave, primaryLocation, startsChecked } from "@/lib/page-fill";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showToast } from "@/lib/toast";
+import { withSeen } from "@/lib/use-seen";
 import Checkbox from "@/components/ui/Checkbox";
 import { toggleInSet } from "@/lib/toggle-in-set";
 
@@ -85,6 +86,8 @@ export function RowValue({ row, categoryNames = new Map() }) {
 export default function PageFillReview({ draft, profile, saveUrl, owner = true, blocked = false, onSaved, onBack, backLabel }) {
   const t = useTranslations("page_fill");
   const tDay = useTranslations("opening_hours.weekdays");
+  // The page as it was when these rows were drawn: what the save is compared with.
+  const [opened] = useState(profile);
   const [rows] = useState(() => buildRows(draft, profile, { hours: owner }));
   const [checked, setChecked] = useState(() => new Set(rows.filter(startsChecked).map((r) => r.key)));
   const [saving, setSaving] = useState(false);
@@ -100,12 +103,12 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
   }, [rows, categoryNames.size]);
 
   const save = async () => {
-    const { producer, location } = buildWrites(rows.filter((r) => checked.has(r.key)), profile);
+    const { producer, location } = buildWrites(rows.filter((r) => checked.has(r.key)), opened);
     setError("");
     setSaving(true);
     try {
-      if (producer) await api.put(saveUrl, producer);
-      if (location) await api.put(`/producers/me/locations/${location.id}`, { opening_hours: location.opening_hours });
+      if (producer) await api.put(saveUrl, withSeen(producer, opened));
+      if (location) await api.put(`/producers/me/locations/${location.id}`, withSeen({ opening_hours: location.opening_hours }, primaryLocation(opened)));
       showToast.success(t("saved"));
       onSaved();
     } catch (err) {

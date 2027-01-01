@@ -30,7 +30,7 @@ export const leftAgorot = (/** @type {any} */ order) => Math.max(0, toPayAgorot(
 
 /**
  * @param {string} orderId
- * @param {{ amount_agorot: number, method: string, paid_on?: string }} payment
+ * @param {{ amount_agorot: number, method: string, paid_on?: string, idempotency_key: string }} payment
  */
 export async function addOrderPayment(orderId, payment) {
   const { data } = await api.post(`/producers/me/product-orders/${orderId}/payments`, payment);

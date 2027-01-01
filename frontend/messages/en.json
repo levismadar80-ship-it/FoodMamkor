@@ -565,6 +565,7 @@
     "retry": "Try again",
     "dead_link_body": "It may have expired or been shortened on the way. Try again from the email, or write to us.",
     "mapper": {
+      "create_unclear": "It's not clear whether this was saved. You can try again, and no second copy will be made.",
       "offline": "No internet connection. Check your network and try again.",
       "timeout": "The server is taking longer than usual. Try again in a moment.",
       "network": "Couldn't connect to the server. Try again in a moment.",
@@ -751,6 +752,7 @@
       "order_gift_phone": "Enter a valid Israeli phone number for the person receiving the gift.",
       "order_gift_needs_delivery": "A gift can only be sent by delivery.",
       "order_gift_no_repeat": "A gift order can't repeat every week.",
+      "city_unknown": "We couldn't find this city. Please pick one from the list",
       "order_destination_not_found": "This address was not found",
       "order_destination_bad_phone": "An Israeli mobile number is needed, for example 050-1234567",
       "order_destination_bad_email": "This email address isn't valid. For example: name@example.com",
@@ -1160,6 +1162,7 @@
       "eyebrow": "Close to home",
       "more": "More",
       "lead": "Markets, workshops and experiences.",
+      "lead_with_group_buys": "Markets, workshops, experiences and group buys.",
       "heading": "What's on at the businesses",
       "all": "Everything that's on",
       "until": "Until {date}",
@@ -2903,7 +2906,6 @@
       "send_notes": "Send notes",
       "search": "Search",
       "back": "Back to admin panel",
-      "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
       "error_loading": "We couldn't load the data.",
       "error_generic": "Something went wrong. Try again in a moment.",
@@ -2978,7 +2980,8 @@
       },
       "list": {
         "title": "Businesses",
-        "records_count": "{count, plural, one {# record} other {# records}}"
+        "records_count": "{count, plural, one {# record} other {# records}}",
+        "back": "Back to businesses"
       },
       "toolbar": {
         "search_placeholder": "Search by name or city…",
@@ -4128,7 +4131,7 @@
         "friday_mode": "Friday market mode",
         "friday_tooltip": "Turns on automatically from Thursday 18:00 to Friday 14:00. Prioritises businesses selling at markets.",
         "friday_tooltip_label": "Friday market mode info",
-        "friday_hint": "Test Friday market mode (producers strip, hero heading, badge) outside its regular hours (Thu 18:00 to Fri 14:00). In this browser only.",
+        "friday_hint": "Friday market mode for every visitor, also outside its regular hours. Updates within minutes.",
         "friday_active": "Friday market mode: override",
         "vacation": "Vacation mode",
         "vacation_tooltip": "Enable when you can't reply. Mehamakor's WhatsApp will send an automatic vacation reply instead of the regular after-hours message, until the date you set.",
@@ -4476,6 +4479,7 @@
         "order_new_order": "New order for a business",
         "order_copy": "Copy of an order, to the business's extra address",
         "order_business_reminder": "Order reminder for a business",
+        "order_mark_reminder": "Reminder to mark an order whose time passed, for a business",
         "order_buyer_cancelled": "Customer cancelled an order",
         "order_buyer_cant_come": "Customer can't make the pickup",
         "order_change_accepted": "Customer accepted the change or price",
@@ -4544,6 +4548,7 @@
         "signup_cancel_confirmed": "Sign-up cancellation confirmed, to the guest",
         "registration_updated": "Event sign-up update",
         "pickup_updated": "A pickup place or allergens changed, to whoever is waiting",
+        "registration_repeat": "Signed up again with the same address, to the registrant",
         "registration_reminder": "Event or workshop reminder",
         "registration_review_request": "Review request after an event or workshop",
         "workshop_below_minimum": "Workshop below its minimum, to the business",
@@ -6369,7 +6374,7 @@
     "empty": {
       "no_match_search": "We couldn't find any businesses for \"{q}\"",
       "no_match_filters": "No businesses match this filter",
-      "search_hint": "Try another word, or pick a category:",
+      "search_hint": "Check the spelling, try another word or pick a category:",
       "filters_hint": "Try removing one of the filters",
       "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
@@ -6466,7 +6471,7 @@
     "form_heading": "Write a review",
     "rating_label": "Rating",
     "body_label": "Your experience",
-    "body_placeholder": "How was your experience?",
+    "body_placeholder": "What did you order, and how was it?",
     "submit": "Publish review",
     "cancel": "Cancel",
     "reply_heading": "Business reply",
@@ -6476,19 +6481,19 @@
     "reply_save": "Save",
     "error_invalid_stars": "Pick a rating between 1 and 5 stars",
     "error_body_too_short": "Reviews need at least 10 characters",
-    "saved_toast": "Your review was saved",
+    "saved_toast": "Thank you for writing. Your review was saved.",
     "invite_title": "How was {name}?",
     "invite_later": "Not now",
     "invite_title_on_page": "How was it?",
-    "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
+    "invite_hint": "A short review helps others choose.",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. You can write a review after contacting the business through Mehamakor, or through a link the business sent you.",
     "contact_first_toast": "You can review up to 90 days after contacting the business. Use the buttons on this page to get in touch, then you can write.",
     "loading": "Loading reviews…",
     "owner_only_eyebrow": "Only visible to you",
-    "owner_empty_title": "First reviews come from happy customers",
-    "owner_empty_description": "Customers who contacted you through your shop can leave a review. Share the link to your shop. It's the fastest way to a first review.",
-    "owner_empty_cta": "Share your shop",
+    "owner_empty_title": "Your first reviews come from your customers",
+    "owner_empty_description": "Send them a link, and they can write a review here.",
+    "owner_empty_cta": "Ask for a review",
     "pagination": {
       "prev_aria": "Previous page",
       "next_aria": "Next page"
@@ -6561,6 +6566,7 @@
     "title_tips": "Tips and reminders are stopped",
     "title_info_reminders": "Reminders to update your details are stopped",
     "title_customer_activity": "New review alerts are stopped",
+    "title_order_reminders": "Reminders to mark orders are stopped",
     "success_body": "We won't send this kind of email to this business again. Messages about orders, registrations and approvals will keep arriving as usual."
   },
   "delivery_waitlist_host_confirm": {
@@ -6738,7 +6744,7 @@
     "breadcrumb_favorites": "Favorites",
     "title": "My favorites",
     "empty_title": "You haven't saved any businesses yet",
-    "empty_subtitle": "Tap the heart on a business card to save it here for quick access.",
+    "empty_subtitle": "Tap the heart on a business you like, and next time you'll find it here.",
     "empty_cta": "Discover businesses",
     "list_alerts_hint": "Tap the <icon></icon> on any card to get alerts about new events and products",
     "filter_all": "All",
@@ -6840,7 +6846,7 @@
   },
   "share_page": {
     "h1": "Share Mehamakor",
-    "intro": "Every share helps another reader discover local food businesses.",
+    "intro": "Know someone who would love Mehamakor? Send them a link. Every share helps more people discover food from local businesses, and helps the businesses reach new customers.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
     "copy_toast": "Link copied",
@@ -6861,8 +6867,7 @@
     "thumb_aria": "Go to image {n}",
     "view_all": "All photos ({n})",
     "video_chip": "Video",
-    "video_open_aria": "Watch {name}'s video",
-    "video_external_aria": "Watch {name}'s video on {provider} (opens in a new tab)",
+    "video_external_aria": "Video: {name}, on {provider} (opens in a new tab)",
     "video_dialog_title": "{name}'s video",
     "video_close": "Close",
     "video_provider_youtube": "YouTube",
@@ -11038,7 +11043,8 @@
           "save": "Save the payment",
           "row": "{amount} ₪ · {method} · {date}",
           "delete": "Delete the payment",
-          "amount_invalid": "Enter an amount above zero"
+          "amount_invalid": "Enter an amount above zero",
+          "no_answer": "We're not sure the payment was saved. You can press save again, and it won't be recorded twice."
         },
         "manual_add": "Add an order",
         "manual_add_hint": "An order you took by phone, on WhatsApp or at your stall",
@@ -11053,6 +11059,7 @@
         "buyer_says_came": "The customer wrote that they came. If the no-show mark was a mistake, you can undo it.",
         "buyer_says_came_delivery": "The customer says the no-show mark is wrong. If you marked it by mistake, you can undo it.",
         "thanked": "Thank-you received",
+        "buyer_not_reached": "Our message about this order didn't reach the customer. It's worth calling them.",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -12961,6 +12968,7 @@
       "sign_in": "Sign in to reserve a bag.",
       "gone": "Surprise bags aren't active right now.",
       "generic": "Something got stuck. Try again.",
+      "no_answer": "It's not clear whether the bag was reserved. You can tap again, and no second bag will be reserved.",
       "cancel_too_late": "The free cancellation time has passed, so your reservation stands."
     },
     "dashboard": {
@@ -14527,6 +14535,7 @@
     "sent": "Request sent, waiting for approval",
     "sent_to": "Your request went straight to {name}",
     "sent_to_business": "Your request went straight to the business",
+    "whatsapp_off": "You turned off our WhatsApp messages, so updates on this order will show here.",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
     "when_pickup_no_address": "Pickup on {day}, {from}–{until}",
@@ -14811,7 +14820,7 @@
     "empty_cta": "Browse businesses",
     "load_error": "We couldn't load your orders.",
     "status": {
-      "pending": "Waiting for confirmation",
+      "pending": "Waiting for the business to confirm",
       "change_proposed": "The business suggested a change",
       "confirmed": "Confirmed",
       "ready": "Ready",

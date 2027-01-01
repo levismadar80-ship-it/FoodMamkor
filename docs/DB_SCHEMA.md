@@ -68,6 +68,7 @@
 | `home_products` | users |
 | `inbound_messages` | — |
 | `kashrut_badge_requests` | producers, users |
+| `marketing_whatsapp_days` | — |
 | `newsletter_past_consents` | — |
 | `newsletter_subscribers` | — |
 | `oauth_grants` | producers, users |
@@ -133,6 +134,7 @@
 | `static_pages` | — |
 | `user_phone_otp_tokens` | users |
 | `users` | producers |
+| `waiting_alerts` | producer_posts, producers, users |
 
 ### `admin_audit_log`
 
@@ -273,6 +275,7 @@
 | `alert_type` | `VARCHAR(32)` | NOT NULL |  |  | technical |
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 | `post_id` | `UUID` | yes |  |  | technical |
+| `push_fallback` | `JSONB` | yes |  |  | technical |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | technical |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | technical |
 
@@ -1410,6 +1413,16 @@
 - `ix_kashrut_badge_requests_producer_id` (producer_id)
 - `ix_kashrut_badge_requests_reviewed_by` (reviewed_by)
 
+### `marketing_whatsapp_days`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `phone_hash` | `CHAR(64)` | NOT NULL |  | PK | messages |
+| `day` | `DATE` | NOT NULL |  | PK | messages |
+| `kind` | `VARCHAR(40)` | NOT NULL |  |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | messages |
+
 ### `newsletter_past_consents`
 
 | column | type | null | default | key | privacy |
@@ -1531,6 +1544,7 @@
 | `error_message` | `TEXT` | yes |  |  | messages |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | messages |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
+| `alert_log_id` | `UUID` | yes |  |  | messages |
 
 **UNIQUE**
 
@@ -1945,6 +1959,7 @@
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `alert_due_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `alert_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `alert_told_nobody` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -3330,4 +3345,26 @@
 - `ix_users_last_active_at` (last_active_at)
 - `ix_users_producer_id` (producer_id)
 - `ix_users_reset_token` (reset_token)
+
+### `waiting_alerts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `post_id` | `UUID` | yes |  | FK → `producer_posts.id` ON DELETE CASCADE | technical |
+| `alert_type` | `VARCHAR(40)` | NOT NULL |  |  | technical |
+| `content` | `JSONB` | NOT NULL |  |  | technical |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | technical |
+
+**UNIQUE**
+
+- `uq_waiting_alerts_user_producer`: (user_id, producer_id)
+
+**Indexes**
+
+- `ix_waiting_alerts_post_id` (post_id)
+- `ix_waiting_alerts_producer_id` (producer_id)
 <!-- END GENERATED -->

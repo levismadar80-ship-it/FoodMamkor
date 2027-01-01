@@ -292,6 +292,14 @@ class Product(CreatedAt, UpdatedAt, Base):
         return and_(producer.id == cls.producer_id, cls.on_public_page())
 
     @classmethod
+    def shop_order(cls) -> list[Any]:
+        """The one order of a business's products: the owner's own, and until
+        she sets one, the order they were added. Without the last two the
+        database returns unplaced rows as it likes, and an edit moves them
+        (MEH-4467)."""
+        return [cls.position.is_(None), cls.position, cls.created_at, cls.id]
+
+    @classmethod
     def season_not_over(cls) -> Any:
         """The SQL test «no last day, or it has not passed» on the Israel
         calendar. The database's clock, so the products relationship

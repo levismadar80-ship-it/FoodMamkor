@@ -2082,7 +2082,11 @@ A link back to a parent page is `components/ui/BackLink` — it draws the arrow
 `tone="onDark"` variant went with the dark admin sidebar, MEH-4318: the sidebar
 is light now.) Never type «→» into a back label: screen readers read it
 aloud and it cannot flip per locale. `BackLinkGuard.test.js` reds a `<Link>`/`<a>`
-whose text is a `back*` key, and a back label with a typed arrow. A link dressed
+whose text is a `back*` key, and a back label with a typed arrow. A step back
+that stays on the page (the edit hub, the surprise-bag schedule) is the same
+component with `onClick`. The label always says where it leads («חזרה להזמנות»),
+never a bare name or «חזרה» alone, as Shopify asks of its admin apps; the arrow
+alone is only for the business page's photo (Sapir 01/01/2027). A link dressed
 as a button that goes home is an action (ActionShapeGuard), not a back link.
 
 ## Question rows (24/12/2026)
@@ -2274,10 +2278,13 @@ of a business, what's on, a holiday shelf, «עכשיו בעונה» inside home
 
 - a swiped row on a phone, and the same single row on a computer. It never
   breaks into a second line and never hides a card a phone shows;
-- up to three cards fill the row from `md`. With more, they are a little
-  narrower so the next one is cut at the edge, and arrows are always drawn for a
-  mouse. Three whole cards and an arrow alone read as «that is all» (NN/g,
-  «The Illusion of Completeness»);
+- `CardRail` owns the width (Sapir 1/1/2027). On a computer every card is as wide
+  as in a list of four, whether the row holds one card or ten: a card is never
+  stretched to fill a row. The edge of a fifth shows, with arrows for a mouse,
+  because whole cards alone read as «that is all» (NN/g, «The Illusion of
+  Completeness»). On a phone there are two sizes: `small` for businesses, `large`
+  for an event, a group buy or a recipe;
+- one or two group buys join «מה קורה אצל בתי העסק» instead of a row of their own;
 - a page's full list (search results, `/producers/season`, favourites) stays a
   grid: there, seeing everything at once is the point.
 

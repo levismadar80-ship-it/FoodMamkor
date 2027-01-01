@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import DotFacts from "@/components/ui/DotFacts";
 import { useTranslations, useFormatter } from "next-intl";
 import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
@@ -95,6 +96,45 @@ function CertModal({ src, expiryText, onClose, t }) {
   );
 }
 
+/** MEH-1672: a label with a certificate opens it; any other is plain text. */
+function BadgeLabel({ code, label, onOpen }) {
+  if (!onOpen) return label;
+  return (
+    <Pressable
+      type="button"
+      onClick={() => onOpen(code)}
+      aria-haspopup="dialog"
+      data-testid={`kashrut-cert-trigger-${code}`}
+      className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+    >
+      {label}
+      {/* MEH-4159: a phone has no hover, so the underline alone did not say
+          «tap to see the certificate» (Sapir 02/12). The icon marks only
+          labels that open one. */}
+      <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
+    </Pressable>
+  );
+}
+
+/** The quiet line's facts, with « · » between them. */
+function QuietFacts({ codes, certCodes, kitchen, supervised, nearExpiry, onOpen }) {
+  const t = useTranslations("kashrut");
+  return (
+    <DotFacts
+      as="span"
+      className="min-w-0"
+      facts={[
+        ...codes.map((code) => (
+          <BadgeLabel key={code} code={code} label={t(`badges.${CODE_TO_KEY[code]}.label`)} onOpen={certCodes.has(code) ? onOpen : null} />
+        )),
+        KITCHENS.includes(kitchen) && <span data-testid="kashrut-kitchen-mark">{t(`kitchen.${kitchen}`)}</span>,
+        supervised && <SupervisedBy supervision={supervised} />,
+        nearExpiry && <span className="text-accent">{t("expiry.near_expiry")}</span>,
+      ]}
+    />
+  );
+}
+
 /**
  * @param {object} props
  * @param {"chips"|"quiet"} [props.variant="chips"] - "chips" is the legacy pill
@@ -184,44 +224,19 @@ export default function KashrutBadgeStrip({
       // before MEH-1672.
       <>
         <p
-          className={`flex flex-wrap items-center gap-x-1.5 ${className || "text-xs text-muted"}`}
+          className={`flex items-center gap-x-1.5 ${className || "text-xs text-muted"}`}
           title={[...tooltips, expiryText].filter(Boolean).join(" · ")}
           data-testid="kashrut-quiet-line"
         >
-          <StarOfDavid size={14} aria-hidden="true" />
-          {/* Same "label · label" row as before. MEH-1672 only changes the
-              labels that HAVE a certificate into buttons — the separator, the
-              order, and every label without a cert are untouched. */}
-          {shown.map((code, i) => {
-            const label = t(`badges.${CODE_TO_KEY[code]}.label`);
-            return (
-              <span key={code} className="flex items-center gap-x-1.5">
-                {i > 0 && <span aria-hidden="true">·</span>}
-                {certCodes.has(code) ? (
-                  <Pressable
-                    type="button"
-                    onClick={() => setOpenCert(code)}
-                    aria-haspopup="dialog"
-                    data-testid={`kashrut-cert-trigger-${code}`}
-                    className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
-                  >
-                    {label}
-                    {/* MEH-4159: a phone has no hover, so the underline alone
-                        did not say «tap to see the certificate» (Sapir 02/12).
-                        The icon marks only labels that open one. */}
-                    <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
-                  </Pressable>
-                ) : (
-                  label
-                )}
-              </span>
-            );
-          })}
-          {KITCHENS.includes(kitchen) && (
-            <span data-testid="kashrut-kitchen-mark">· {t(`kitchen.${kitchen}`)}</span>
-          )}
-          {supervised && <SupervisedBy supervision={supervised} />}
-          {nearExpiry && <span className="text-accent">· {t("expiry.near_expiry")}</span>}
+          <StarOfDavid size={14} aria-hidden="true" className="shrink-0" />
+          <QuietFacts
+            codes={shown}
+            certCodes={certCodes}
+            kitchen={kitchen}
+            supervised={supervised}
+            nearExpiry={nearExpiry}
+            onOpen={setOpenCert}
+          />
         </p>
         {openCert && (
           <CertModal

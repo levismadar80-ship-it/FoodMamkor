@@ -57,9 +57,7 @@ def _page_products(ctx: Any) -> list[Any]:
             Product.is_draft.is_(False),
             not_owner_removed(),
         )
-        .order_by(
-            Product.position.asc().nullslast(), Product.name.asc(), Product.id.asc()
-        )
+        .order_by(*Product.shop_order())
         # Read again after the lock: a session may hold them from before it.
         .populate_existing()
         .all()

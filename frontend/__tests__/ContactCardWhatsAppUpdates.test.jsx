@@ -79,7 +79,7 @@ const base = {
 // Opens «עוד» when the card collapsed its channels (design pass 09/12): the
 // WhatsApp link is the last channel, so it sits behind it on a full card.
 const renderCard = (extra = {}) => {
-  const r = render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+  const r = render(<ContactCard producer={{ ...base, ...extra }} />);
   const more = screen.queryByTestId("contact-channels-more");
   if (more) fireEvent.click(more);
   return r;
@@ -154,7 +154,6 @@ describe("ContactCard — the business's WhatsApp link (MEH-2626 · MEH-3585)", 
           primary_contact_method: "instagram",
           whatsapp_group: LINK,
         }}
-        isVacation={false}
       />,
     );
     const row = screen.getByTestId("contact-single-row");

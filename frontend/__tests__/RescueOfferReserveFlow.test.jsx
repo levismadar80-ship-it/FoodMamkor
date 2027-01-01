@@ -238,7 +238,7 @@ describe("the bag page — every error the API actually returns", () => {
     [409, "אפשר לשריין עד שני סלים", "rescue.errors.max_two"],
     [401, undefined, "rescue.errors.sign_in"],
     [404, undefined, "rescue.errors.gone"],
-    [500, undefined, "rescue.errors.generic"],
+    [500, undefined, "rescue.errors.no_answer"],
   ];
 
   it.each(cases)("status %s → its own message", async (status, detail, key) => {
@@ -246,6 +246,28 @@ describe("the bag page — every error the API actually returns", () => {
     await renderPage();
     fireEvent.click(await screen.findByTestId("rescue-reserve"));
     expect((await screen.findByTestId("rescue-section-error")).textContent).toBe(plain(key));
+  });
+
+  it.each([
+    ["the connection dropped", new Error("Network Error")],
+    ["the server failed after saving", { response: { status: 502, data: {} } }],
+  ])("%s, but the bag was saved: her code shows, not «try again»", async (_why, lost) => {
+    reserveBag.mockRejectedValue(lost);
+    await renderPage();
+    const button = await screen.findByTestId("rescue-reserve");
+    fetchMyOrders.mockResolvedValue([order({ offer_id: "other", id: "ord0", pickup_code: "1111" }), order()]);
+    fireEvent.click(button);
+    expect((await screen.findByTestId("rescue-confirmation-code")).textContent).toBe("0431");
+    expect(screen.queryByTestId("rescue-section-error")).toBeNull();
+  });
+
+  it("no answer, and her bags cannot be read either: it says it is not clear", async () => {
+    reserveBag.mockRejectedValue(new Error("Network Error"));
+    await renderPage();
+    const button = await screen.findByTestId("rescue-reserve");
+    fetchMyOrders.mockRejectedValue(new Error("Network Error"));
+    fireEvent.click(button);
+    expect((await screen.findByTestId("rescue-section-error")).textContent).toBe(plain("rescue.errors.no_answer"));
   });
 
   it("403 email_unverified → the resend notice with the reserve wording (MEH-3225)", async () => {

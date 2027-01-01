@@ -81,6 +81,7 @@ from app.routers.reviews import (  # MEH-4242: one review writer
 )
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
+from app.services import create_once
 from app.schemas.rescue import (
     RescueNoShowStateOut,
     RescueOfferCreate,
@@ -265,7 +266,12 @@ def create_offer(
     when ORDERS are accepted, not when the door shuts. Validating against it
     would enforce the wrong rule convincingly. MEH-2646 carries the decision.
     """
-    return create_offer_for(db, current_user, body, background_tasks)
+    active = RescueOffer.status == "active"
+    once = create_once.look(request, db, RescueOffer, current_user.producer_id, active)
+    if once.saved is not None:
+        return once.saved
+    with once.naming(db):
+        return create_offer_for(db, current_user, body, background_tasks)
 
 
 def create_offer_for(
@@ -567,9 +573,20 @@ def create_order(
     db: Session = Depends(get_db),
 ) -> RescueOrderCreatedOut | dict[str, object]:
     """Reserve bags and get the 4-digit code read out at the counter."""
-    order, offer = reserve(
-        db, user=current_user, body=body, today=israel_today(), lock=_offer_for_update
+    # A second bag is allowed, so only the browser's key says «the same tap».
+    once = create_once.look(
+        request, db, RescueOrder, current_user.id, RescueOrder.status == "reserved"
     )
+    if once.saved is not None:
+        return created_order_payload(once.saved, once.saved.offer)
+    with once.naming(db):
+        order, offer = reserve(
+            db,
+            user=current_user,
+            body=body,
+            today=israel_today(),
+            lock=_offer_for_update,
+        )
     mail_reservation(background_tasks, db, current_user, offer, order)
     return created_order_payload(order, offer)
 

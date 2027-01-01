@@ -78,7 +78,7 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
           track();
           setOpen(true);
         }}
-        aria-label={t("video_open_aria", { name: producerName })}
+        aria-label={t("video_dialog_title", { name: producerName })}
         className={`${CHIP} ${className}`}
         data-testid="video-chip"
         data-provider={video.provider}

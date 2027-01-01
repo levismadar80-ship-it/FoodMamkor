@@ -216,7 +216,7 @@ export default function ManualOrderClient() {
       template="form"
       data-testid="order-manual"
       data-menu-step={step ?? "ready"}
-      back={{ href: "/producer/dashboard/orders", label: t("title") }}
+      back={{ href: "/producer/dashboard/orders", label: t("day.back") }}
       title={t("manual_add")}
       description={t("manual_banner")}
     >

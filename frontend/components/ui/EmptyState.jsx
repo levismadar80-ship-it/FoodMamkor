@@ -10,6 +10,9 @@ const CIRCLE_SIZES = {
   lg: { disc: "w-24 h-24", icon: 40 },
 };
 
+/** With no description the title keeps the room the description gives a button. */
+const titleGap = (description, control) => (!description && control ? "mb-6" : "mb-2");
+
 /** @param {{ icon?: import("react").ElementType, emoji?: string, title?: import("react").ReactNode, description?: import("react").ReactNode, ctaLabel?: import("react").ReactNode, ctaHref?: string, ctaOnClick?: (e: import("react").MouseEvent) => void, secondaryLabel?: import("react").ReactNode, secondaryHref?: string, example?: import("react").ReactNode, circle?: boolean, size?: "sm"|"md"|"lg", gated?: boolean, unblockLabel?: import("react").ReactNode, unblockHref?: string, headingLevel?: 2|3, quiet?: boolean, action?: import("react").ReactNode, compact?: boolean }} props */
 export default function EmptyState({
   // MEH-979b: `icon` is the Emoji-LOCK-safe visual — pass a Phosphor icon
@@ -102,7 +105,7 @@ export default function EmptyState({
           {emoji}
         </p>
       ) : null}
-      <TitleTag className="font-headline-md text-2xl font-bold text-text mb-2">{title}</TitleTag>
+      <TitleTag className={`font-headline-md text-2xl font-bold text-text ${titleGap(description, action || showCta || showUnblockLink)}`}>{title}</TitleTag>
       {description && (
         <p className="text-base text-fg-muted max-w-xs mx-auto mb-6">{description}</p>
       )}
