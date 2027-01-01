@@ -85,7 +85,7 @@ function validMapRange(open, close) {
  * A second group for a day it already has («א' 08:00-12:00, א' 14:00-17:00»):
  * hours apart from the first are a second shift and join it; hours that overlap
  * it correct it («Sun-Thu 09:00-17:00, Tue 09:00-13:00»), as before MEH-4821.
- * Server twin: _add in backend/app/services/store_hours.py.
+ * Server twin: _join_day in backend/app/services/store_hours.py.
  */
 function addRanges(map, day, ranges) {
   const MINUTES_PER_DAY = MAX_HOUR * MINUTES_PER_HOUR;

@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4821)
 """
 Module:   store_hours
 Purpose:  The shop's opening hours, read from the owner's text: is it open at a
@@ -57,7 +58,7 @@ def _ranges(text: str) -> list[tuple[int, int]] | None:
     return out
 
 
-def _add(hours: Hours, day: int, ranges: list[tuple[int, int]]) -> None:
+def _join_day(hours: Hours, day: int, ranges: list[tuple[int, int]]) -> None:
     """A second group for the same day: hours apart from the first join it (a
     second shift), hours that overlap it correct it. Twin: addRanges, hours.js."""
     before = hours.get(day, [])
@@ -90,7 +91,7 @@ def _he_week(entries: list[str]) -> Week | None:
             if parsed is None or parsed[1] < parsed[0]:
                 return None
             for day in range(parsed[0], parsed[1] + 1):
-                _add(hours, day, ranges)
+                _join_day(hours, day, ranges)
         waiting = []
     return None if waiting or not hours else Week(hours, whole=True)
 
@@ -113,7 +114,7 @@ def _en_week(entries: list[str]) -> Week | None:
         if end < start:  # «Thu-Sun»: only its first day is sure
             whole, end = False, start
         for day in range(start, end + 1):
-            _add(hours, day, ranges)
+            _join_day(hours, day, ranges)
     return Week(hours, whole) if hours else None
 
 
@@ -125,12 +126,12 @@ def read_week(raw: str | None) -> Week | None:
     return _he_week(entries) if _HEBREW.search(raw) else _en_week(entries)
 
 
-def _weekday(now: datetime) -> int:
+def _week_index(now: datetime) -> int:
     return (now.weekday() + 1) % 7  # Python Mon=0 → Sun=0
 
 
 def _is_open(hours: Hours, now: datetime) -> bool:
-    at = _weekday(now) * _DAY + now.hour * 60 + now.minute
+    at = _week_index(now) * _DAY + now.hour * 60 + now.minute
     return any(
         day * _DAY + o <= moment < day * _DAY + c
         for day, ranges in hours.items()
@@ -163,7 +164,7 @@ def next_opening(
         return None
     if now.date() not in closed and _is_open(week.hours, now):
         return None
-    today, minute = _weekday(now), now.hour * 60 + now.minute
+    today, minute = _week_index(now), now.hour * 60 + now.minute
     # Two weeks: a shop open one day a week whose next day is marked closed.
     for ahead in range(14):
         date_then = now.date() + timedelta(days=ahead)
