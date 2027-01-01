@@ -84,6 +84,47 @@ def test_an_unanswered_site_question_is_a_topic_and_a_count_only(db, answer, vis
     assert topics.SITE_PROMPT in system and topics.PROMPT not in system
 
 
+@pytest.mark.parametrize(
+    "marker, topic",
+    [
+        ("[[topic:account]]", "account"),
+        ("[[account]]", "account"),
+        ("[[נושא:account]]", "account"),
+        ("[[Topic:\naccount]]", "account"),
+        ("[[\u200btopic:account]]", "account"),
+        ("(topic:account)", "account"),
+        ('{"topic":"account"}', "account"),
+        ("topic: account", "account"),
+        ("**topic: account**", "account"),
+        ("topic - account", "account"),
+        ("topic: kosher", None),
+        ("[[kosher]]", None),
+    ],
+)
+def test_no_shape_of_the_marker_reaches_the_visitor(marker, topic):
+    found = topics.split_marker(f"{NO_INFO}\n{marker}", topics.SITE_TOPICS)
+    assert found == (NO_INFO, topic)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I have no information on this topic: delivery times differ by business.",
+        "Topic: events and workshops are on the events page.",
+        "כתבו לנו (נושא: החשבון) ונעזור.",
+    ],
+)
+def test_a_plain_sentence_is_never_cut(text):
+    assert topics.split_marker(text, topics.SITE_TOPICS) == (text, None)
+
+
+def test_the_month_is_israel_s(db, answer, visitor, monkeypatch):
+    monkeypatch.setattr(topics, "israel_today", lambda: date(2027, 2, 1))
+    answer(f"{NO_INFO}\n[[topic:account]]")
+    _ask(db, visitor)
+    assert db.query(Row).one().month == date(2027, 2, 1)
+
+
 def test_the_same_visitor_counts_once_a_day_and_another_adds(db, answer, visitor):
     answer(f"{NO_INFO}\n[[topic:account]]")
     for _ in range(3):

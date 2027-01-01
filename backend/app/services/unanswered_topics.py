@@ -13,7 +13,9 @@ Touches:  DB tables producer_unanswered_topics_monthly (upsert, delete, read)
 Does NOT: store the question, the visitor or the answer. A topic outside the
           list is dropped, so text a visitor types can never land here.
           Accepted risk: a visitor can ask on purpose, many times; one address
-          counts once a day per topic, and only that business's owner sees it.
+          counts once a day per topic, and only that business's owner sees it, or
+          the admin for a question about the site. A question about the site
+          asked while the chat is about one business is not counted.
 Related:  app/routers/chat.py (asks for the marker, strips it, records) ·
           app/services/producer_faqs.py attach_faqs (the owner's list) ·
           app/routers/producer_faqs.py create_my_faq (an answer clears its
@@ -103,21 +105,29 @@ SITE_PROMPT = (
     "[[topic:account]]. הנושאים: "
     + "; ".join(f"{key} = {label}" for key, label in SITE_TOPICS.items())
     + ". נושא אחד לכל היותר. השורה הזאת לא מוצגת למבקר, אז אל תזכירי אותה. "
-    "אם ענית על השאלה, או שהיא לא קשורה לאתר או לאוכל מקומי, אל תוסיפי אותה."
+    "אם ענית על השאלה, או שהיא על בית עסק מסוים, או שהיא לא קשורה לאתר או לאוכל "
+    "מקומי, אל תוסיפי אותה."
 )
 
 # The marker as the model may really write it: bold, doubled, spaced, with a
 # direction mark, without its brackets, cut by the token cap. The visitor never
-# sees any of them; without brackets only a key of the list counts as one.
-_JUNK = r"[\s*`_\u200e\u200f\u202a-\u202e\u2066-\u2069]*"
+# sees any of them. Double square brackets are always a marker. Without any
+# brackets, a site key is a plain English word («topic: delivery times»), so it
+# counts only where a line ends, and an unknown key only alone on its line.
+_JUNK = r"[\s*`_\u200b-\u200f\u202a-\u202e\u2066-\u2069]*"
 _WRAP = _JUNK.replace(r"\s", "", 1)
 _MARKER = re.compile(
-    rf"{_WRAP}\[(?:{_JUNK}\[)?{_JUNK}topics?(?![a-z])[^\]\n]*(?:{_JUNK}\])*{_WRAP}"
-    rf"|{_JUNK}\btopics?{_JUNK}[:=]{_JUNK}(?:{'|'.join((*TOPICS, *SITE_TOPICS))})\b{_JUNK}"
+    rf"{_WRAP}\[{_JUNK}\[[^\[\]]{{0,80}}(?:\]{_JUNK})+"
+    rf"|{_WRAP}\[(?:{_JUNK}\[)?{_JUNK}topics?(?![a-z])[^\]\n]*(?:{_JUNK}\])*{_WRAP}"
+    rf"|{_JUNK}\btopics?{_JUNK}[:=]{_JUNK}(?:{'|'.join(TOPICS)})\b{_JUNK}"
+    rf"|{_JUNK}\btopics?{_JUNK}[:=-]{_JUNK}(?:{'|'.join(SITE_TOPICS)}){_WRAP}(?=\n|$)"
+    rf"|(?:^|\n){_WRAP}topics?{_WRAP}[ ]*[:=-][ ]*{_WRAP}[a-z_]+{_WRAP}[ ]*(?=\n|$)"
+    rf"|{_WRAP}\({_JUNK}topics?{_JUNK}[:=][^)\n]*\){_WRAP}"
+    rf"|{_WRAP}\{{\s*[\"']?topics?[\"']?\s*:[^}}\n]*\}}{_WRAP}"
     rf"|{_JUNK}\[(?:{_JUNK}\[)?{_JUNK}(?:t|to|top|topi)?\s*$",
     re.IGNORECASE,
 )
-_KEY = re.compile(r"topics?[^a-z]*([a-z]+(?:_[a-z]+)*)", re.IGNORECASE)
+_KEY = re.compile(r"(?:topics?[^a-z]*)?([a-z]+(?:_[a-z]+)*)", re.IGNORECASE)
 
 DAILY_PER_VISITOR = "1/day"
 # The owner sees this month and the two before it.
