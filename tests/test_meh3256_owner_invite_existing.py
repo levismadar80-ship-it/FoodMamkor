@@ -242,19 +242,25 @@ def test_dead_link_is_404_before_anything(client, db):
     assert r.status_code == 404
 
 
-def _change_during_code_check(field_values):
-    """Run the real code check, then change the account row the way a
-    parallel request (admin block, logout-all, another tab) would between
-    `get_current_user` and the row lock."""
-    real = poe._verify_email_code
+def _change_before_the_lock(field_values):
+    """Change the account row the way a parallel request (admin block,
+    logout-all, another tab) would between `get_current_user` and the row
+    lock, then take the real lock. MEH-4821: the account is locked before the
+    code is checked, so this hooks the lock itself."""
+    real = poe.account_under_lock
 
-    def wrapped(db, producer, email, code, now):
-        real(db, producer, email, code, now)
+    def wrapped(db, user):
         from sqlalchemy import update
 
-        db.execute(update(User).where(User.email == email).values(**field_values))
+        db.execute(
+            update(User)
+            .where(User.id == user.id)
+            .values(**field_values)
+            .execution_options(synchronize_session=False)
+        )
+        return real(db, user)
 
-    return mock.patch.object(poe, "_verify_email_code", side_effect=wrapped)
+    return mock.patch.object(poe, "account_under_lock", side_effect=wrapped)
 
 
 def _assert_untouched(db, producer, user):
@@ -268,7 +274,7 @@ def test_blocked_between_auth_and_lock_is_refused(client, db):
     producer, token = _invited(client, db)
     user = _consumer(db)
     code = _arm(client, token, user)[2]
-    with _change_during_code_check({"is_blocked": True}):
+    with _change_before_the_lock({"is_blocked": True}):
         r = _accept(client, token, user, code)
     assert r.status_code == 403, r.text
     _assert_untouched(db, producer, user)
@@ -278,7 +284,7 @@ def test_session_revoked_between_auth_and_lock_is_refused(client, db):
     producer, token = _invited(client, db)
     user = _consumer(db)
     code = _arm(client, token, user)[2]
-    with _change_during_code_check({"token_version": 7}):
+    with _change_before_the_lock({"token_version": 7}):
         r = _accept(client, token, user, code)
     assert r.status_code == 401, r.text
     _assert_untouched(db, producer, user)
@@ -290,7 +296,7 @@ def test_business_attached_between_auth_and_lock_is_refused(client, db):
     other = approved(db, name="עסק אחר")
     user = _consumer(db)
     code = _arm(client, token, user)[2]
-    with _change_during_code_check({"producer_id": other.id}):
+    with _change_before_the_lock({"producer_id": other.id}):
         r = _accept(client, token, user, code)
     assert r.status_code == 409, r.text
     assert _row(db, producer).owner_invite_accepted_at is None

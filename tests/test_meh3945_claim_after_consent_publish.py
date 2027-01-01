@@ -22,15 +22,15 @@ def sends(monkeypatch):
     """Record the claim's background sends instead of running them."""
     calls = []
     for name in (
-        "notify_producer_registered",
-        "score_producer",
-        "notify_admin_draft_claimed",
-        "send_welcome_email",
-        "send_email",
+        "services.draft_claimed_sends.notify_producer_registered",
+        "services.draft_claimed_sends.score_producer",
+        "services.draft_claimed_sends.notify_admin_draft_claimed",
+        "services.draft_claimed_sends.send_welcome_email",
+        "routers.producer_claim.send_email",
     ):
         monkeypatch.setattr(
-            f"app.routers.producer_claim.{name}",
-            lambda *a, _n=name, **k: calls.append((_n, a)),
+            f"app.{name}",
+            lambda *a, _n=name.rsplit(".", 1)[1], **k: calls.append((_n, a)),
         )
     return calls
 

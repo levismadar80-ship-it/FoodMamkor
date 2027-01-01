@@ -381,7 +381,7 @@ def _send_link(db: Session, producer: Producer) -> bool:
     producer.owner_invite_email = None  # type: ignore[assignment]
     producer.owner_invite_name = None  # type: ignore[assignment]
     # DO NOT write owner_invite_consent_note here or in finish_handover: it is
-    # the owner's recorded consent, and _claim_link_usable revives an old /c/
+    # the owner's recorded consent, and claim_link_usable revives an old /c/
     # link on it.
     outcome = send_ownership_link_email(
         str(producer.contact_email),

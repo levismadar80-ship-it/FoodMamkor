@@ -2550,6 +2550,11 @@ GET    /auth/owner-invite/{token}                  public — 30/hour. → {prod
                                                      ⚠ The token is in the PATH, as the card specifies, so it reaches HTTP access logs and Sentry's request context.
                                                      `producer_claim.py` made the opposite call for its weaker token (PR #3579); `admin_outreach.get_prefill` is a live
                                                      precedent the other way. Pinned as a known exposure by a test, with a POST-with-body follow-up recommended.
+POST   /auth/owner-invite/open                     public — 30/hour. MEH-4821. Body {token}: an invite token or the /c/ code of a draft (or a /claim JWT sent before MEH-3896). → the same shape as
+                                                     the GET plus `state` ("draft" waits for the admin's approval, "hidden" is published by accepting, "live" only changes
+                                                     hands). `email` is null for a /c/ link. The same single 404. The page uses this one; the GET stays for older tabs and
+                                                     opens invites only. Every route below takes either link too (`services/owner_link.py`): on a draft an accept leaves the
+                                                     status "draft", sends the welcome of a registered draft and not the approved mail, and takes `social_consent` (optional).
 POST   /auth/owner-invite/email-code               public — 5/hour. v3. Body {token, email}. Records the address (lower+trim) on owner_invite_email, mints a 6-digit code
                                                      (secrets.randbelow), stores ONLY its sha256, sets a 10-minute expiry, zeroes the attempts counter and mails the code.
                                                      THE ANSWER IS BYTE-IDENTICAL whatever happens — free address, address that already has an account, failed send — because the
@@ -2562,9 +2567,8 @@ POST   /auth/owner-invite/email-code-existing      signed in + verified email (r
                                                      403 for an admin / super-admin account, 409 for an account that already has a business (producer_id or is_producer)
                                                      or any role other than consumer (allow-list).
 POST   /auth/owner-invite/accept-existing          signed in + verified email — 10/15 min. MEH-3256. Body {token, code? | google_id_token?, terms_accepted, declaration_accepted, farmer_declaration_accepted?}. MEH-3675: `google_id_token` (a Google ID token minted ≤ 5 min ago, `email_verified`, `sub` = the account's linked `google_id`) replaces `code`; any failure, or neither field, → the same 422 «צריך לבקש קוד». A grower-category page needs the grower line (MEH-3137) exactly as on /accept: 422 before the code is spent.
-                                                     Same refusals, then the code (422, one attempt), (the attempts UPDATE takes the PRODUCER row lock), then the user
-                                                     row is locked FOR UPDATE — lock order producer, then user — and re-read: the refusals again, plus blocked (403),
-                                                     unverified (403) and a token_version changed since auth (401), then _has_owner (409), then the SAME conditional UPDATE as /accept (`_claim_invite`, one owner).
+                                                     Same refusals, then the user row is locked FOR UPDATE (MEH-4821: user, then producer) and re-read: the refusals again, plus blocked (403),
+                                                     unverified (403) and a token_version changed since auth (401), then the code (422, one attempt; its UPDATE takes the PRODUCER row lock), then _has_owner (409), then the SAME conditional UPDATE as /accept (`_claim_invite`, one owner).
                                                      The account becomes the owner (role="producer", producer_id, is_producer, terms stamp), token_version += 1 so every
                                                      older (consumer) session dies, and a fresh session is issued like login. No users row is created, no password touched.
 POST   /auth/owner-invite/accept                   public — 10/15 min. Body {token, email, code, password, terms_accepted, declaration_accepted}; both consents required (422),

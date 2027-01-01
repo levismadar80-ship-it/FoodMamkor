@@ -26,7 +26,7 @@ def _quiet_side_effects(monkeypatch):
         "notify_admin_draft_claimed",
         "send_welcome_email",
     ):
-        monkeypatch.setattr(f"app.routers.producer_claim.{name}", lambda *a, **k: None)
+        monkeypatch.setattr(f"app.services.draft_claimed_sends.{name}", lambda *a, **k: None)
 
 
 def _code(client, admin, producer_id):

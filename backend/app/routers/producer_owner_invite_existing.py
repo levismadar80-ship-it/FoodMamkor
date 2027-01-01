@@ -12,7 +12,7 @@ Does NOT: take a password or an address — she is signed in, the account's
           verified address receives the code, and her password is untouched.
           Does not create a users row (that is `/accept`). Does not hand a
           business to an admin account or to an account that already has one.
-Related:  backend/app/routers/producer_owner_invite.py (`_live_invite`,
+Related:  backend/app/routers/producer_owner_invite.py (`_linked_page`,
           `_mint_code`, `_verify_email_code`, `has_owner`, `_claim_invite` —
           reused, never copied) · backend/app/auth.py `require_verified_email`.
 History:  MEH-3256 (creation; design by the stronger-model review 14/11:
@@ -22,15 +22,16 @@ History:  MEH-3256 (creation; design by the stronger-model review 14/11:
 ORDER (each refusal is placed where it costs nothing):
   1. a dead link → 404 (a fact about the link the caller holds);
   2. an admin account → 403, an account with a business → 409;
-  3. the email code → 422 (one attempt spent). Its conditional UPDATE takes
-     the PRODUCER row lock first. Or, MEH-3675, a fresh Google sign-in of
-     this account (`services/owner_invite_google.py`), which takes the same
-     lock explicitly;
-  4. then the user row is locked FOR UPDATE and re-read: step 2 again, plus
+  3. the user row is locked FOR UPDATE and re-read: step 2 again, plus
      blocked / unverified / a session revoked since auth (token_version), so
-     two tabs accepting two invites on one account cannot both win and a
-     session revoked mid-request cannot finish. Lock order: producer, then
-     user — a future writer touching both must take them in that order;
+     two tabs accepting two links on one account cannot both win and a
+     session revoked mid-request cannot finish. Lock order: user, then
+     producer, as in claim_producer and detach_owner (MEH-4821; it was the
+     other way round here) — a future writer touching both keeps it;
+  4. the email code → 422 (one attempt spent). Its conditional UPDATE takes
+     the PRODUCER row lock. Or, MEH-3675, a fresh Google sign-in of this
+     account (`services/owner_invite_google.py`), which takes the same lock
+     explicitly;
   5. `has_owner` → 409, then the shared conditional UPDATE claims the link;
   6. the user becomes the owner, `token_version` is bumped (every older
      session is now a consumer session and must not survive), and a fresh
@@ -60,7 +61,7 @@ from app.auth import (
 )
 from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.database import get_db
-from app.models import User
+from app.models import Producer, User
 from app.rate_limit import limiter
 from app.services.admin_producer_emails import (  # moved out of routers.admin (MEH-3267)
     _producer_approved_body,
@@ -75,7 +76,7 @@ from app.routers.producer_owner_invite import (
     _NO_CODE,
     _accept_plan,
     _claim_invite,
-    _live_invite,
+    _linked_page,
     _mint_code,
     _verify_email_code,
 )
@@ -92,7 +93,10 @@ from app.services.auth_notifications import (
 )
 from app.services.booking_still_true import cause_ref
 from app.services.business_owner import has_owner
+from app.services.draft_claimed_sends import queue_draft_claimed
 from app.services.email import send_email
+from app.services.owner_link import claim_by_link, page_state  # MEH-4821
+from app.services.social_consent import consent_if_ticked
 from app.services.owner_invite_google import (  # MEH-3675
     fresh_google_signin_matches,
     lock_invite_row,
@@ -161,7 +165,7 @@ def send_owner_invite_code_existing(
 ) -> dict[str, Any]:
     """Mail a code to the signed-in account's own address. The address is
     not an input, so there is no existence oracle to keep closed here."""
-    producer = _live_invite(db, body.token)
+    producer = _linked_page(db, body.token)
     if producer is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     _refuse_account(user)
@@ -186,6 +190,30 @@ def send_owner_invite_code_existing(
     return {"detail": _CODE_SENT}
 
 
+def _prove_address(
+    db: Session,
+    producer: Producer,
+    account: User,
+    body: OwnerInviteExistingAccept,
+    now: datetime,
+) -> None:
+    """MEH-3675: a fresh Google sign-in of THIS account replaces the email
+    code; anything else (no token, an old one, another identity) gets the same
+    422 as a missing code. Both branches leave the PRODUCER row locked."""
+    if body.google_id_token:
+        if not fresh_google_signin_matches(body.google_id_token, account, now):
+            # A code of its own: the page goes back to the code step on it.
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail("owner_invite_code_required", _NO_CODE),
+            )
+        lock_invite_row(db, producer)
+    elif body.code:
+        _verify_email_code(db, producer, _account_email(account), body.code, now)
+    else:
+        raise HTTPException(status_code=422, detail=_NO_CODE)
+
+
 @router.post("/accept-existing", response_model=Token)
 # 10 per 15 minutes, the same cap as `/accept`.
 @limiter.limit("10/15 minutes")
@@ -197,7 +225,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> Token:
-    producer = _live_invite(db, body.token)
+    producer = _linked_page(db, body.token)
     if producer is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     _refuse_account(user)
@@ -213,31 +241,16 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     # Captured now: `populate_existing` below refreshes this same object.
     seen_version = int(user.token_version or 0)
     now = datetime.now(timezone.utc)
-    # MEH-3675: a fresh Google sign-in of THIS account replaces the email
-    # code; anything else (no token, an old one, another identity) gets the
-    # same 422 as a missing code. Both branches leave the PRODUCER row
-    # locked, so the lock order below is unchanged.
-    if body.google_id_token:
-        if not fresh_google_signin_matches(body.google_id_token, user, now):
-            # A code of its own: the page goes back to the code step on it.
-            raise HTTPException(
-                status_code=422,
-                detail=api_error_detail("owner_invite_code_required", _NO_CODE),
-            )
-        lock_invite_row(db, producer)
-    elif body.code:
-        _verify_email_code(db, producer, _account_email(user), body.code, now)
-    else:
-        raise HTTPException(status_code=422, detail=_NO_CODE)
-
-    # The code check above already holds the PRODUCER row (its attempts
-    # UPDATE); the account is locked second. Two tabs accepting two
-    # different invites on this one account serialise here, and the second
-    # re-reads producer_id below.
+    # The account's row is locked BEFORE the producer's, the order of every
+    # other route that takes both (claim_producer, detach_owner): the same /c/
+    # link now opens here and there (MEH-4821), and two orders can deadlock.
+    # Two tabs accepting two different links on this one account serialise
+    # here, and the second re-reads producer_id below.
     locked = account_under_lock(db, user)
     _refuse_stale_session(locked, seen_version)
     _refuse_account(locked)
 
+    _prove_address(db, producer, locked, body, now)
     if has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
 
@@ -246,16 +259,23 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     published, held_gaps = _accept_plan(db, producer)
     p_id, p_name, p_slug = producer.id, producer.name, producer.slug
     p_test = bool(producer.is_test or locked.is_test)
-    p_by_itself = producer.owner_invite_created_by is None  # MEH-4590
     p_urls = indexnow.producer_urls(producer)
 
     stamp = farmer_stamp | ({"status": _LIVE_STATUS} if published else {})
-    if not _claim_invite(db, producer.id, body.token, now, stamp):  # type: ignore[arg-type]
+    claimed = _claim_invite(db, producer.id, body.token, now, stamp)  # type: ignore[arg-type]
+    # MEH-4821: not an invite, so the /c/ link of a draft.
+    by_claim_link = not claimed and claim_by_link(
+        db, p_id, body.token, now, farmer_stamp
+    )
+    if not claimed and not by_claim_link:
         db.rollback()
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
 
     locked.role = "producer"  # type: ignore[assignment]
     billing_track.owner_linked(producer)  # MEH-3180
+    consent_if_ticked(db, producer, ticked=body.social_consent, source="claim")
+    # MEH-4590: minted by no admin. A /c/ link always is, by one.
+    p_by_itself = producer.owner_invite_created_by is None and not by_claim_link
     locked.producer_id = p_id
     # MEH-3526: an owner is no longer someone else's order staff.
     end_staff_membership(db, locked.id, str(locked.email))
@@ -277,6 +297,14 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
         user_id=str(u_id),
         published=published,
     )
+    if page_state(producer) == "draft":
+        # Still waits for the admin's approval, so no «approved» email.
+        queue_draft_claimed(background_tasks, producer, locked)
+        return Token(
+            access_token=issue_session(
+                response, locked, auth_time=signed_in_at(request)
+            )
+        )
     if published:
         indexnow.schedule(background_tasks, p_urls)
         # The same as `/accept` (MEH-3327): the page went live in this request.
