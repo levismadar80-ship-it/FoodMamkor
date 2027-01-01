@@ -495,9 +495,16 @@ def _reply_without_topic(
 ) -> str:
     """MEH-3506: before anything else touches the text, take out the line that
     says which topic the page does not answer. Taken out always, counted only
-    for the business this answer was about."""
+    for the business this answer was about, or for the site (MEH-4821)."""
+    if business is None:
+        reply, topic = unanswered_topics.split_marker(
+            _reply_text(response), unanswered_topics.SITE_TOPICS
+        )
+        if topic:
+            unanswered_topics.record_site_topic(db, limiter, request, topic)
+        return reply
     reply, topic = unanswered_topics.split_marker(_reply_text(response))
-    if business and topic:
+    if topic:
         unanswered_topics.record_topic(
             db, limiter, request, business.producer_id, topic
         )
@@ -608,7 +615,9 @@ def chat(
         logger.warning("chat live-data hop failed: %s", type(e).__name__)
         found = None
     blocks = [part.prompt for part in (found, business) if part]
-    live = "\n\n".join(blocks) or None
+    if business is None:
+        blocks.append(unanswered_topics.SITE_PROMPT)  # MEH-4821
+    live = "\n\n".join(blocks)
 
     try:
         response = client.messages.create(

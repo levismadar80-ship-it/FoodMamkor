@@ -11,7 +11,8 @@ Related:  backend/app/routers/admin_extra.py (the two handlers that call this)
 History:  MEH-3538 (moved here unchanged from routers/admin_extra.py);
           MEH-4098 (search_misses); refs MEH-2109, 20/12/2026 (site_orders:
           were there real orders through the site); refs MEH-4896, 27/12/2026
-          (product_discounts: how many businesses use a discount)
+          (product_discounts: how many businesses use a discount); MEH-4821
+          (assistant_misses)
 """
 
 from datetime import datetime, timedelta, timezone
@@ -42,7 +43,12 @@ from app.models.models import (
 )
 
 from app.models.product_orders import NOT_A_SALE
-from app.services import agent_usage, product_multi_buy, product_sale
+from app.services import (
+    agent_usage,
+    product_multi_buy,
+    product_sale,
+    unanswered_topics,
+)
 from app.services.admin_waiting import queue_counts
 from app.services.analytics import (
     count_by_town,
@@ -219,6 +225,8 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "top_producers": top_producers,
         "map_points": map_points,
         "search_misses": search_misses(db, now),
+        # MEH-4821: topics the site chat could not answer, counts only.
+        "assistant_misses": unanswered_topics.site_topics(db),
         # Refs MEH-2109 (07/12): AI assistants calling the MCP servers.
         "agent_usage": agent_usage.summary(db),
         # Refs MEH-2109 (20/12): real orders customers sent through the site.

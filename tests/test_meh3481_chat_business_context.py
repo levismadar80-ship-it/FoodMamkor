@@ -19,6 +19,7 @@ from app.models import Product, ProducerLocation
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
 from app.services import chat_business_context as ctx
+from app.services import unanswered_topics
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 PRIVATE = {
@@ -341,7 +342,10 @@ def test_a_question_naming_no_business_changes_nothing(db, monkeypatch):
     _business(db)
     calls = _stub_client(monkeypatch)
     _ask(db, "איך נרשמים?")
-    assert [b["text"] for b in calls[0]["system"]] == [chat._base_system_prompt()]
+    assert [b["text"] for b in calls[0]["system"]] == [
+        chat._base_system_prompt(),
+        unanswered_topics.SITE_PROMPT,  # MEH-4821
+    ]
 
 
 def test_the_connection_is_released_before_the_model_is_called(db, monkeypatch):
@@ -362,7 +366,9 @@ def test_a_failing_lookup_never_breaks_the_chat(db, monkeypatch):
 
     monkeypatch.setattr(ctx, "find", boom)
     assert _ask(db, "מאפיית הדגמה?").reply == "תשובה"
-    assert len(calls[0]["system"]) == 1
+    assert [b["text"] for b in calls[0]["system"]][1:] == [
+        unanswered_topics.SITE_PROMPT
+    ]
 
 
 def test_no_key_is_still_the_offline_reply(db, monkeypatch):
