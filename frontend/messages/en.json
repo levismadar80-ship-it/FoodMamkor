@@ -1855,6 +1855,7 @@
           "only_here": "It is added to this order only, not to your menu.",
           "on_menu": "\"{name}\" is already on your menu, for ₪{price}.",
           "on_menu_many": "\"{name}\" is already on your menu. Which one did they order?",
+          "menu_option": "{name}, ₪{price}",
           "from_menu": "Add from the menu"
         },
         "title": "Your order",
@@ -9690,6 +9691,9 @@
         "label": "One of the owners serves in the reserves",
         "scope_helper": "Will appear as a badge on your card and shop"
       },
+      "item_preview": {
+        "link": "How customers see it"
+      },
       "badge_request": {
         "prompt": "Missing a tag that fits your business?"
       },
@@ -11093,7 +11097,6 @@
           "button_label": "Change the order's items",
           "title": "Edit the order's items",
           "add_label": "Add an item from the menu",
-          "add_option": "{name}, ₪{price}",
           "total_after": "To pay after the change: ₪{total}",
           "final_price": "New final price, without delivery",
           "final_price_help": "One item has an estimated price. How much do all the items cost now?",

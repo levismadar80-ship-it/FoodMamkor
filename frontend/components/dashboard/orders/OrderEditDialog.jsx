@@ -107,7 +107,7 @@ function AddProduct({ order, products, draft, setDraft }) {
       {choices.length > 0 && (
         <Select label={<>{t("add_label")} <OptionalMark /></>} value="" onChange={(/** @type {any} */ e) => pick(e.target.value)} data-testid="order-edit-add">
           <option value="">{tProducts("pairs_add")}</option>
-          {choices.map((c) => <option key={c.key} value={c.key}>{t("add_option", { name: c.name, price: shekelsText(c.priceAgorot) })}</option>)}
+          {choices.map((c) => <option key={c.key} value={c.key}>{tFree("menu_option", { name: c.name, price: shekelsText(c.priceAgorot) })}</option>)}
         </Select>
       )}
       {writing ? (

@@ -70,7 +70,6 @@ function FreeLineRow({ line }) {
  */
 export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu }) {
   const t = useTranslations("producer.detail.order_sheet.free_line");
-  const tEdit = useTranslations("dashboard.producer.orders.edit");
   const tUnits = useTranslations("producer.offer.units");
   const tCommon = useTranslations("reviews"); // «ביטול», a public namespace (messages-hygiene: reuse, not a copy)
   const [typed, setTyped] = useState(BLANK);
@@ -113,7 +112,7 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu })
             <p>{found.length === 1 ? t("on_menu", { name: isolate(found[0].name), price: shekelsText(found[0].priceAgorot) }) : t("on_menu_many", { name: isolate(found[0].base) })}</p>
             {found.map((row) => (
               <Button key={row.key} type="button" variant="text" size="sm" className="-mx-2 !px-2" onClick={() => addFromMenu(row)} data-testid="free-line-from-menu">
-                {found.length === 1 ? t("from_menu") : tEdit("add_option", { name: row.name, price: shekelsText(row.priceAgorot) })}
+                {found.length === 1 ? t("from_menu") : t("menu_option", { name: row.name, price: shekelsText(row.priceAgorot) })}
               </Button>
             ))}
           </div>

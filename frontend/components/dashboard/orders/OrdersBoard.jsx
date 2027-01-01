@@ -217,18 +217,22 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   };
 
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
+    // The older orders are still a tap away when nothing is open (`action`).
     return (
-      <Empty
-        icon={Basket}
-        circle
-        title={t("empty_title")}
-        description={t("empty")}
-        action={canPractice && (
-          <Link href={PREVIEW_PATH} className={buttonLook("outlined", "md")} data-testid="orders-practice">
-            {t("practice_try")}
-          </Link>
-        )}
-      />
+      <div className="space-y-3">
+        {action}
+        <Empty
+          icon={Basket}
+          circle
+          title={t("empty_title")}
+          description={t("empty")}
+          action={canPractice && (
+            <Link href={PREVIEW_PATH} className={buttonLook("outlined", "md")} data-testid="orders-practice">
+              {t("practice_try")}
+            </Link>
+          )}
+        />
+      </div>
     );
   }
   const only = picked && picks[picked].length > 0 ? picked : null;

@@ -32,7 +32,7 @@ export default function PrepDone({ item, name, onMark }) {
       className="-ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-ring"
       data-testid="orders-prep-done"
     >
-      <Icon size={26} weight={done ? "fill" : "regular"} className={done ? "text-primary" : "text-fg-muted"} aria-hidden="true" />
+      <Icon size={24} weight={done ? "fill" : "regular"} className={done ? "text-primary" : "text-fg-muted"} aria-hidden="true" />
     </IconButton>
   );
 }

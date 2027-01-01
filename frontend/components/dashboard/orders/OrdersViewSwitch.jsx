@@ -14,7 +14,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { CalendarBlank, ListBullets } from "@phosphor-icons/react";
+import { CalendarBlank, Rows } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import OrdersBoard from "./OrdersBoard";
 import OrdersCalendar from "./OrdersCalendar";
@@ -28,7 +28,7 @@ export default function OrdersViewSwitch({ orders, onChanged, payLink = null, to
   const t = useTranslations("dashboard.producer.orders.calendar");
   const [mode, setMode] = useState("status");
   const byDate = mode === "date";
-  const Icon = byDate ? ListBullets : CalendarBlank;
+  const Icon = byDate ? Rows : CalendarBlank;
   // Names the view it opens; the view on screen says itself which one it is.
   const other = !bare && (
     <Button

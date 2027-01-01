@@ -39,7 +39,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bell, Eye, PencilSimpleLine, Plus } from "@phosphor-icons/react";
+import { Bell, Eye, PencilSimple, Plus } from "@phosphor-icons/react";
 
 import Button, { buttonLook } from "@/components/ui/Button";
 import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded"; // MEH-4200
@@ -239,7 +239,7 @@ export default function OrdersPage() {
   // MEH-3752: the one-time setup helpers, beside the cards they fill. A draft
   // or an answer opens those cards.
   const fillRow = data?.settings && (
-    <SettingRow key="fill" icon={PencilSimpleLine} title={t("style.title")} state={t("style.row_state")} open={!setUp} data-testid="order-fill">
+    <SettingRow key="fill" icon={PencilSimple} title={t("style.title")} state={t("style.row_state")} open={!setUp} data-testid="order-fill">
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
     </SettingRow>

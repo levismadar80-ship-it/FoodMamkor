@@ -175,7 +175,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                       <>
                         {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
                         {/* A tile with a second line carries numbers to compare: the picked one is also ticked. */}
-                        {tiles && option.sub && on && <CheckCircle size={22} weight="fill" className="absolute -top-2 -end-1.5 rounded-full bg-surface text-primary" aria-hidden="true" />}
+                        {tiles && option.sub && on && <CheckCircle size={20} weight="fill" className="absolute -top-2 -end-1.5 rounded-full bg-surface text-primary" aria-hidden="true" />}
                         {option.label}
                         {option.sub && <span className="text-xs font-medium leading-tight">{option.sub}</span>}
                       </>

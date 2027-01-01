@@ -22,7 +22,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { CheckSquare } from "@phosphor-icons/react";
+import { ListChecks } from "@phosphor-icons/react";
 
 import { PrivateName } from "@/components/PrivateScreen";
 import Badge from "@/components/ui/Badge";
@@ -154,7 +154,7 @@ function BulkSwitch({ list, orders, on, setOn }) {
     <Button
       size="sm"
       variant={on ? "primary" : "text"}
-      leadingIcon={on ? undefined : <CheckSquare size={18} aria-hidden="true" />}
+      leadingIcon={on ? undefined : <ListChecks size={18} aria-hidden="true" />}
       onClick={() => setOn(!on)}
       data-testid="orders-bulk-mode"
     >
