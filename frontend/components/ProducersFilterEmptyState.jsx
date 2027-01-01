@@ -4,13 +4,15 @@
  * Purpose: Render the escape paths for a search or filter with no producers.
  * Related: ProducersClient owns filter selection and result fetching.
  */
-import { ArrowLeft, MagnifyingGlass, Plant } from "@phosphor-icons/react";
+import { ArrowLeft, MagnifyingGlass, Plant, Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { openSiteChat } from "@/lib/business-chat";
 import { popularSearchCategories } from "@/lib/home-categories";
 import { useChipCopy } from "@/lib/use-chip-copy";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
@@ -84,20 +86,29 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           ))}
         </div>
       )}
-      <Button
-        type="button"
-        onClick={onClear}
-        data-testid="producers-empty-clear"
-        variant="primary" size="lg"
-      >
-        {t("filters.clear_all")}
-      </Button>
+      {/* Sapir 30/12, by what helps her most. The filled one always leads to
+          businesses (it clears the search and the filters). The assistant is
+          outlined: it may help, and its own button is on every page. Without a
+          search it is the one button. It says what she gets, not what is erased
+          (Sapir 30/12, on every empty screen). */}
+      <ActionRow className={`mx-auto max-w-sm sm:max-w-none ${searchQ ? "" : "justify-items-center"}`}>
+        <Button type="button" onClick={onClear} data-testid="producers-empty-clear" size="lg" variant="primary">
+          {t("title.all")}
+        </Button>
+        {searchQ && (
+          <Button type="button" variant="outlined" size="lg" aria-haspopup="dialog"
+            onClick={() => openSiteChat("no_results", searchQ)} data-testid="search-ask-assistant"
+            leadingIcon={<Sparkle size={20} aria-hidden="true" />}>
+            {tRoot("chat.launcher_open_label")}
+          </Button>
+        )}
+      </ActionRow>
       {searchQ && (
         <div className="mt-4">
           <Link
             href={`/recommend?name=${encodeURIComponent(searchQ)}`}
             data-testid="recommend-link-search"
-            className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {tRoot("nav.footer.recommend")}
             <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />

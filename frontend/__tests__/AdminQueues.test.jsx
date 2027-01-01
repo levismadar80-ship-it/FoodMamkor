@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
+// Up here and not inside a test: the first load of the page's code is slow on a
+// loaded machine, and it counted against the first test's 5 seconds.
+import AdminLayout from "@/app/[locale]/admin/AdminLayoutClient";
+import AdminHome from "@/app/[locale]/admin/page";
+import { AdminDashboardProvider } from "@/app/[locale]/admin/dashboard-data";
 import { QUEUES, queueCount, visibleQueues } from "@/app/[locale]/admin/queues";
 
 /**
@@ -12,13 +17,19 @@ import { QUEUES, queueCount, visibleQueues } from "@/app/[locale]/admin/queues";
  */
 
 const byKey = (key) => QUEUES.find((q) => q.key === key);
-const ZERO = Object.fromEntries(QUEUES.map((q) => [q.stat, 0]));
+const ZERO = Object.fromEntries(QUEUES.flatMap((q) => [q.stat, q.alsoStat]).filter(Boolean).map((key) => [key, 0]));
 const keysOf = (list) => list.map((q) => q.key);
 
 describe("queueCount", () => {
   it("a number → that number (0 included)", () => {
     expect(queueCount({ pending_kashrut_requests: 3 }, byKey("kashrut"))).toBe(3);
-    expect(queueCount({ pending_kashrut_requests: 0 }, byKey("kashrut"))).toBe(0);
+    expect(queueCount({ pending_kashrut_requests: 0, pending_packaging_stamps: 0 }, byKey("kashrut"))).toBe(0);
+  });
+  it("a screen with two queues counts both, and shows the one it knows", () => {
+    const kashrut = byKey("kashrut");
+    expect(queueCount({ pending_kashrut_requests: 0, pending_packaging_stamps: 2 }, kashrut)).toBe(2);
+    expect(queueCount({ pending_kashrut_requests: 1, pending_packaging_stamps: 2 }, kashrut)).toBe(3);
+    expect(queueCount({ pending_kashrut_requests: 0 }, kashrut)).toBeNull();
   });
   it("stats null → null", () => {
     expect(queueCount(null, byKey("kashrut"))).toBeNull();
@@ -45,6 +56,9 @@ describe("visibleQueues", () => {
   it("countsError with zero stats → every queue", () => {
     expect(keysOf(visibleQueues(ZERO, true))).toEqual(keysOf(QUEUES));
   });
+  it("only a package stamp waits → reports + kashrut", () => {
+    expect(keysOf(visibleQueues({ ...ZERO, pending_packaging_stamps: 1 }))).toEqual(["reports", "kashrut"]);
+  });
   it("recipes key missing, rest 0 → reports + recipes", () => {
     const { recipes_awaiting_review, ...rest } = ZERO;
     expect(recipes_awaiting_review).toBe(0);
@@ -59,8 +73,8 @@ describe("visibleQueues", () => {
 // ── layout + home: one /admin/dashboard request per navigation ───────────────
 
 const DASHBOARD = {
-  stats: { ...ZERO, pending_producers: 1 },
-  pending_producers: [{ id: "p1", name: "חוות האגס", city: "כפר סבא" }],
+  stats: { ...ZERO, pending_producers: 0 },
+  pending_producers: [],
 };
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn() }));
@@ -82,25 +96,22 @@ vi.mock("next-intl", () => ({
 describe("admin layout + home share one /admin/dashboard fetch (MEH-2399)", () => {
   beforeEach(() => {
     apiMock.get.mockReset();
-    apiMock.get.mockImplementation(() => Promise.resolve({ data: DASHBOARD }));
+    apiMock.get.mockImplementation((url) =>
+      Promise.resolve({ data: url === "/admin/approvals" ? { total: 0, items: [] } : DASHBOARD }));
     nav.pathname = "/admin";
   });
 
   const dashboardCalls = () => apiMock.get.mock.calls.filter(([url]) => url === "/admin/dashboard").length;
 
   it("landing on /admin → exactly 1 request, and the home renders its data", async () => {
-    const { default: AdminLayout } = await import("@/app/[locale]/admin/AdminLayoutClient");
-    const { default: AdminHome } = await import("@/app/[locale]/admin/page");
     render(<AdminLayout><AdminHome /></AdminLayout>);
-    expect(await screen.findByText("חוות האגס")).toBeInTheDocument();
+    expect(await screen.findByText("admin.approvals.empty_title")).toBeInTheDocument();
     expect(dashboardCalls()).toBe(1);
   });
 
   it("navigating /admin → /admin/kashrut → 2 requests total (one per navigation)", async () => {
-    const { default: AdminLayout } = await import("@/app/[locale]/admin/AdminLayoutClient");
-    const { default: AdminHome } = await import("@/app/[locale]/admin/page");
     const { rerender } = render(<AdminLayout><AdminHome /></AdminLayout>);
-    await screen.findByText("חוות האגס");
+    await screen.findByText("admin.approvals.empty_title");
     nav.pathname = "/admin/kashrut";
     await act(async () => {
       rerender(<AdminLayout><div>kashrut page</div></AdminLayout>);
@@ -114,7 +125,6 @@ describe("admin layout + home share one /admin/dashboard fetch (MEH-2399)", () =
   });
 
   it("enabled=false (not an admin) → no request at all", async () => {
-    const { AdminDashboardProvider } = await import("@/app/[locale]/admin/dashboard-data");
     render(<AdminDashboardProvider enabled={false}><div>x</div></AdminDashboardProvider>);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
@@ -124,8 +134,6 @@ describe("admin layout + home share one /admin/dashboard fetch (MEH-2399)", () =
 
   it("a failed fetch → the home shows the error line from the one shared request (no second fetch by the page)", async () => {
     apiMock.get.mockImplementation(() => Promise.reject({ response: { status: 500, data: {} } }));
-    const { default: AdminLayout } = await import("@/app/[locale]/admin/AdminLayoutClient");
-    const { default: AdminHome } = await import("@/app/[locale]/admin/page");
     render(<AdminLayout><AdminHome /></AdminLayout>);
     expect(await screen.findByText("admin.common.error_loading")).toBeInTheDocument();
     expect(dashboardCalls()).toBe(1);

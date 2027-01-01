@@ -19,6 +19,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
@@ -26,11 +27,10 @@ import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
@@ -66,7 +66,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
       forgetEmail();
       onClose();
     } catch (err) {
-      showToast.error(robotRefusal(err) || t("toasts.error"));
+      showToast.error(refusalText(err) || robotRefusal(err) || t("toasts.error"));
     } finally {
       setLoading(false);
     }
@@ -89,8 +89,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
           {t("title")}
         </Heading>
 
-        <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("report")} className="space-y-4">
-          <RequiredNote />
+        <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
           <Textarea
             id="report-info-message"
             error={missing.of("report-info-message")}

@@ -175,7 +175,7 @@ async function viewportText(page) {
     const out = [];
     let nodes = 0;
     const h = window.innerHeight;
-    const w = window.innerWidth;
+    const w = document.documentElement.clientWidth;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     let n;
@@ -623,9 +623,9 @@ async function mapDrawn(page) {
   }).toPass({ intervals: [300], timeout: 20_000 });
 }
 
-/** Hide the chat launcher + anything that must not appear in a marketing shot. */
+/** Hide anything that must not appear in a marketing shot. */
 const HIDE_CSS = `
-  [data-testid="chat-launcher"], [data-testid="chat-panel"],
+  [data-testid="chat-panel"],
   #chat-widget, .cookie-banner, [data-testid="cookie-banner"],
   [data-testid="install-prompt"] { display: none !important; }
 `;

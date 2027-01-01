@@ -101,7 +101,7 @@ export default function Toaster() {
       className={`fixed left-1/2 -translate-x-1/2 w-[92vw] max-w-[28rem] flex items-center gap-2 pointer-events-none ${
         overWindow
           ? "top-[max(1rem,env(safe-area-inset-top))] z-toast-over-window flex-col"
-          : "vv-pin bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px))] md:bottom-6 z-toast flex-col-reverse"
+          : "vv-pin bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px)+var(--action-bar-h,0px))] md:bottom-[calc(1.5rem+var(--action-bar-h,0px))] z-toast flex-col-reverse"
       }`}
       role="status"
       aria-live="polite"

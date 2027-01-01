@@ -15,7 +15,7 @@ import { googleCodeClientReady, sendGoogleCode, stubCodeSwap, stubGoogleCodeClie
  * <Toaster /> is mounted globally in app/layout.js.
  */
 
-const DETAIL_MSG = "כבר יש עסק רשום בחשבון זה. התחברו כדי לנהל אותו.";
+const DETAIL_MSG = "כבר יש עסק רשום בחשבון זה. היכנסו כדי לנהל אותו.";
 
 test.describe("Producer OAuth 409 surfaces toast", () => {
   test("409 response shows error toast with backend detail then redirects to /login", async ({
@@ -36,7 +36,7 @@ test.describe("Producer OAuth 409 surfaces toast", () => {
       })
     );
 
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
     await page.waitForLoadState("domcontentloaded");
 
     // If NEXT_PUBLIC_GOOGLE_CLIENT_ID is unset at build time the component

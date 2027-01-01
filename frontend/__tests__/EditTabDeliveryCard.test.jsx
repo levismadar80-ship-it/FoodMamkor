@@ -46,9 +46,16 @@ function renderCard(Comp, props = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.get.mockResolvedValue({ data: [] }); // CitiesAutocomplete /cities
+  // CitiesAutocomplete /cities; site ordering is not open for this business.
+  api.get.mockImplementation(async (url) => {
+    if (url === "/producers/me/order-settings") throw { response: { status: 403, data: { detail: "" } } };
+    return { data: [] };
+  });
   api.put.mockResolvedValue({ data: {} });
 });
+
+// The days and the notice open once the card knows who owns them.
+const ordersRead = () => waitFor(() => expect(screen.getByRole("combobox", { name: D.order_lead_label })).toBeEnabled());
 
 describe("Edit-tab DeliveryCard (isolation)", () => {
   it("MEH-3972: delivery with no cities saves (the page reads «בתיאום מראש»)", async () => {
@@ -85,6 +92,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     // Seeded, not dirty → save disabled.
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
 
+    await ordersRead();
     fireEvent.click(screen.getByRole("checkbox", { name: D.offers_delivery }));
 
     // Mark nationwide → cities cleared, unblocked.
@@ -137,6 +145,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     // Seeded + not dirty → save disabled. Make a real change (add a physical
     // location) so the seeded exclusion list round-trips through the payload.
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
+    await ordersRead();
     fireEvent.click(screen.getByRole("checkbox", { name: D.place_onsite }));
     const saveBtn = screen.getByRole("button", { name: D.save_cta });
     expect(saveBtn).not.toBeDisabled();
@@ -234,6 +243,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     expect(akko.value).toBe("");
 
     // Change עכו → שלישי and save.
+    await ordersRead();
     fireEvent.change(akko, { target: { value: "שלישי" } });
     const saveBtn = screen.getByRole("button", { name: D.save_cta });
     expect(saveBtn).not.toBeDisabled(); // a day change alone is a real edit
@@ -492,6 +502,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
 
   it("(e) the PUT payload is unchanged by the reorder", async () => {
     renderCard(DeliveryCard, { profile: withCities });
+    await ordersRead();
     fireEvent.change(screen.getByLabelText(D.fee_label), { target: { value: "40" } });
     fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
     await waitFor(() =>
@@ -539,6 +550,7 @@ describe("Edit-tab DeliveryCard — days ahead to order (MEH-4145)", () => {
   it("a business with no delivery states 3 days and saves them", async () => {
     renderCard(DeliveryCard, { profile: byArrangement });
     expect(field()).toHaveValue("");
+    await ordersRead();
     fireEvent.change(field(), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
@@ -548,6 +560,7 @@ describe("Edit-tab DeliveryCard — days ahead to order (MEH-4145)", () => {
   it("clearing it back to «לא מציינים» saves null", async () => {
     renderCard(DeliveryCard, { profile: { ...byArrangement, order_lead_days: 3 } });
     expect(field()).toHaveValue("3");
+    await ordersRead();
     fireEvent.change(field(), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));

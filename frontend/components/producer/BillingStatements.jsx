@@ -32,8 +32,8 @@ import {
 import { detailToMessage } from "@/lib/errors";
 import { formatDate, monthName } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
-import SHARED from "@/lib/server-constants.json";
-import { useKeyedRead } from "@/lib/use-keyed-read";
+import SHARED from "@/lib/server-form-constants.json";
+import { useKeyedRead, useOnRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
@@ -122,18 +122,20 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
           <BookingName row={row} />, {formatDate(row.counted_at, locale, "dateTime")}, {formatAgorot(row.value_agorot)}
         </p>
         <p className="mt-2 text-sm text-text">{t("report_body")}</p>
-        <Textarea
-          className="mt-4 resize-none"
-          label={t("reason")}
-          helperText={t("reason_hint")}
-          error={missing ? t("reason_missing") : undefined}
-          value={reason}
-          maxLength={SHARED.field_max.BillingReportIn.reason}
-          onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => {
-            setReason(e.target.value);
-            setMissing(false);
-          }}
-        />
+        <div className="mt-4">
+          <Textarea
+            className="resize-none"
+            label={t("reason")}
+            helperText={t("reason_hint")}
+            error={missing ? t("reason_missing") : undefined}
+            value={reason}
+            maxLength={SHARED.field_max.BillingReportIn.reason}
+            onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => {
+              setReason(e.target.value);
+              setMissing(false);
+            }}
+          />
+        </div>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <ActionRow className="mt-5">
           <Button type="submit" loading={sending}>{t("report_send")}</Button>
@@ -176,8 +178,8 @@ function BookingRow({ row, canReport, onReport }) {
   );
 }
 
-/** @param {{ summary: Summary, onChange: (summary: Summary) => void }} props */
-function Bookings({ summary, onChange }) {
+/** @param {{ summary: Summary, onChange: (summary: Summary) => void, onRead?: () => void }} props */
+function Bookings({ summary, onChange, onRead }) {
   const t = useTranslations("dashboard.producer.billing.statements");
   const tDash = useTranslations("dashboard.producer");
   const [attempt, setAttempt] = useState(0);
@@ -186,6 +188,7 @@ function Bookings({ summary, onChange }) {
   const read = useKeyedRead(`${summary.id}|${attempt}`, () =>
     api.get(`/producers/me/billing/statements/${summary.id}`).then((r) => DetailOut.parse(r.data)),
   );
+  useOnRead(read.loading, onRead);
   if (read.error) return <ListLoadError message={t("load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-bookings-error" />;
   if (!read.data) return <SkeletonRows lines={2} label={tDash("loading_data")} testId="billing-bookings-loading" />;
   const { rows, ...fresh } = read.data;
@@ -217,8 +220,11 @@ function Bookings({ summary, onChange }) {
   );
 }
 
-/** @param {{ summary: Summary, startOpen: boolean, onChange: (summary: Summary) => void }} props */
-function SummaryCard({ summary, startOpen, onChange }) {
+/** @param {Summary} summary the newest one, while a booking in it can still be reported */
+const opensItself = (summary) => summary.can_report && summary.bookings > 0;
+
+/** @param {{ summary: Summary, startOpen: boolean, onChange: (summary: Summary) => void, onRead?: () => void }} props */
+function SummaryCard({ summary, startOpen, onChange, onRead }) {
   const t = useTranslations("dashboard.producer.billing.statements");
   const locale = useLocale();
   const listId = useId();
@@ -252,21 +258,24 @@ function SummaryCard({ summary, startOpen, onChange }) {
             {t(open ? "hide" : "show")}
             <span className="sr-only">{` ${month}`}</span>
           </Button>
-          <div id={listId}>{open && <Bookings summary={summary} onChange={onChange} />}</div>
+          <div id={listId}>{open && <Bookings summary={summary} onChange={onChange} onRead={onRead} />}</div>
         </>
       )}
     </Card>
   );
 }
 
-export default function BillingStatements() {
+/** @param {{ onRead?: () => void }} props onRead: what opens with the page, or its failure, has arrived */
+export default function BillingStatements({ onRead }) {
   const t = useTranslations("dashboard.producer.billing.statements");
   const tDash = useTranslations("dashboard.producer");
   const titleId = useId();
   const [attempt, setAttempt] = useState(0);
   const read = useKeyedRead(`${attempt}`, () => api.get("/producers/me/billing/statements").then((r) => ListOut.parse(r.data)));
+  // A summary that opens by itself has a list of its own to wait for.
+  const opens = Boolean(read.data?.[0] && opensItself(read.data[0]));
+  useOnRead(read.loading || opens, onRead);
   if (read.error) return <ListLoadError message={t("load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-summaries-error" className="mt-8" />;
-  // Holds its place, so what stands below does not jump when the list lands.
   if (!read.data) return <div className="mt-8"><SkeletonRows lines={2} label={tDash("loading_data")} testId="billing-statements-loading" /></div>;
   if (read.data.length === 0) return null;
   const change = (/** @type {Summary} */ next) =>
@@ -279,7 +288,7 @@ export default function BillingStatements() {
       )}
       <ul className="space-y-3">
         {read.data.map((summary, index) => (
-          <SummaryCard key={summary.id} summary={summary} startOpen={index === 0 && summary.can_report} onChange={change} />
+          <SummaryCard key={summary.id} summary={summary} startOpen={index === 0 && opensItself(summary)} onChange={change} onRead={index === 0 ? onRead : undefined} />
         ))}
       </ul>
     </section>

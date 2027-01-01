@@ -66,6 +66,8 @@ async function typeBusinesses(entry) {
 }
 
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
+// The arrow already says it is a link, so no line under it.
+const ARROW_LINK_CLASS = LINK_CLASS.replace("underline underline-offset-4", "no-underline hover:underline focus-visible:underline underline-offset-4");
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
 /** What stands beside the title: the screen that shows this type's shop. */
@@ -90,10 +92,10 @@ function TypeHero({ entry, t, tJoin, placement }) {
   return (
     <div className={`${WRAP} grid items-center gap-x-16 gap-y-12 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:pb-24 md:pt-16`}>
       <header data-testid="join-type-hero">
-        <PageTitle kind="hero" tone="primary" className="text-balance">{t("h1")}</PageTitle>
+        <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
         <p className="mt-5 max-w-[31em] leading-relaxed text-text/85 md:text-lg">{t("intro")}</p>
         <p className="mt-7">
-          <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={`${JOIN_CTA} w-full md:w-auto`}>
+          <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={JOIN_CTA}>
             {entry.page ? t("cta") : tJoin("cta")}
             <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
           </BusinessCtaLink>
@@ -150,7 +152,7 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
         ))}
       </dl>
       <p className="mt-8">
-        <Link href="/join" className={LINK_CLASS} data-testid="join-type-back">
+        <Link href="/join" className={ARROW_LINK_CLASS} data-testid="join-type-back">
           {tShared("more_link")}
           <ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
         </Link>

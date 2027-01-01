@@ -2,17 +2,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChatCircleText } from "@phosphor-icons/react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import Link from "@/components/ui/Link";
+import { sameIlPhone } from "@/lib/order-sheet";
 import { localMobile } from "@/lib/phone";
-import { uiNames } from "@/components/ui/UiNames";
+import { useLatestRef } from "@/lib/use-latest-ref";
 
 /**
  * PhoneVerifyCard — producer-facing WhatsApp OTP flow.
@@ -31,9 +34,8 @@ import { uiNames } from "@/components/ui/UiNames";
 // MEH-4370: shared with app/[locale]/claim/ClaimPhoneCode.jsx.
 export const RESEND_COOLDOWN_SECONDS = 60;
 export const OTP_LENGTH = CODE_DIGITS;
-// MEH-2481: mirrors the server's token TTL (producer_me.py send_phone_otp,
-// `timedelta(minutes=10)`). After that the stored code is dead anyway.
-const OTP_TTL_MS = 10 * 60 * 1000;
+// MEH-2481: how long the server keeps the code; after that it is dead anyway.
+const OTP_TTL_MS = SHARED.phone_code_minutes * 60 * 1000;
 const SENT_AT_KEY = "mehamakor.otp_sent_at";
 // MEH-3302: the user flow keeps its own clock — a code sent to a business
 // number must not open the code box on the user's own card.
@@ -52,6 +54,7 @@ function readOtpSentAt(key = SENT_AT_KEY) {
     const ts = raw ? Number(raw.split(":")[0]) : 0;
     return Number.isFinite(ts) && Date.now() - ts < OTP_TTL_MS ? ts : 0;
   } catch {
+    // unreadable record: no code counted as sent
     return 0;
   }
 }
@@ -67,6 +70,7 @@ function readOtpSentTo(key) {
     // eslint-disable-next-line no-restricted-syntax -- the same hand-off record as readOtpSentAt, read when the step runs
     return globalThis.sessionStorage?.getItem(key)?.split(":")[1] ?? "";
   } catch {
+    // unreadable record: no number known
     return "";
   }
 }
@@ -87,6 +91,7 @@ function forgetOtpSent(key = SENT_AT_KEY) {
   try {
     globalThis.sessionStorage?.removeItem(key);
   } catch {
+    // cannot remove: the record expires with OTP_TTL_MS
     /* same */
   }
 }
@@ -188,7 +193,7 @@ function CardHeading({ variant, title, description, bare, codeSent }) {
     <>
       {!bare && (
         <p className={`font-semibold text-text flex items-center gap-1.5 ${reverify ? "mb-3" : "mb-1"}`}>
-          <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
+          <WhatsappLogo size={18} className="text-primary" aria-hidden="true" />
           {userFlow ? title : ownTitle}
         </p>
       )}
@@ -231,6 +236,32 @@ function SendSlot({ cooldown, sending, codeSent, onSend, secondary = false }) {
       {sendCodeLabel(t, { cooldown, sending, codeSent })}
     </Button>
   );
+}
+
+/** True while an owner whose own account already holds this number, verified,
+ *  has it confirmed for the business too, with no code and no tap (MEH-4467).
+ *  The server checks again. False when there is nothing to confirm, or when it
+ *  did not work: then the card asks as usual.
+ *  @param {{ enabled: boolean, phone: string | null, base: string, onAnswer: (res: any) => void }} props */
+function useAccountProof({ enabled, phone, base, onAnswer }) {
+  const me = useOptionalAuth()?.user;
+  const holds = Boolean(enabled && phone && me?.phone_verified && sameIlPhone(phone, me.phone));
+  const [askFor, setAskFor] = useState("");
+  const askedFor = useRef("");
+  const answer = useLatestRef(onAnswer);
+  useEffect(() => {
+    if (!holds || !phone || askedFor.current === phone) return;
+    askedFor.current = phone;
+    api
+      .post(base)
+      .then((res) => {
+        answer.current(res);
+        if (!res?.data?.verified) setAskFor(phone);
+      })
+      // Not told to her: she asked for nothing yet, and the card she gets says what to do.
+      .catch(() => setAskFor(phone));
+  }, [holds, phone, base, answer]);
+  return holds && askFor !== phone;
 }
 
 /**
@@ -301,19 +332,47 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     document.getElementById("otp-code")?.focus();
   }, [codeSent, sending]);
 
+  const finish = (res) => {
+    forgetOtpSent(sentKey);
+    if (!userFlow) {
+      showToast.success(reverify && res?.data?.detail ? res.data.detail : t("success"));
+    }
+    onVerified?.();
+  };
+
+  const codeWentOut = () => {
+    lastAutoRef.current = ""; // a new code: anything typed may auto-send again
+    setCode(""); // the old code is dead, and a full box would not take the new one
+    setCodeSent(true);
+    setSentTo(tailOf(phone));
+    setCooldown(RESEND_COOLDOWN_SECONDS);
+    rememberOtpSent(sentKey, tailOf(phone));
+  };
+
+  const provingByAccount = useAccountProof({
+    enabled: !userFlow,
+    phone,
+    base,
+    onAnswer: (res) => {
+      if (!res?.data?.verified) return codeWentOut();
+      forgetOtpSent(sentKey);
+      onVerified?.();
+    },
+  });
+
   const handleSend = async () => {
     if (sending || cooldown > 0) return;
     setSending(true);
     setError("");
     try {
-      await api.post(base);
-      lastAutoRef.current = ""; // a new code: anything typed may auto-send again
-      setCode(""); // the old code is dead, and a full box would not take the new one
+      const res = await api.post(base);
+      // Already proved, on her account say: no code went out, so none is asked.
+      if (res?.data?.verified) {
+        finish(res);
+        return;
+      }
       focusCodeRef.current = true;
-      setCodeSent(true);
-      setSentTo(tailOf(phone));
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-      rememberOtpSent(sentKey, tailOf(phone));
+      codeWentOut();
     } catch (err) {
       // MEH-2122 B: 503 is the WhatsApp send itself failing — say so, not "something".
       setError(failureLine(err, t, { 400: "error_no_phone", 503: "error_send_failed" }));
@@ -332,12 +391,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     setConfirming(true);
     setError("");
     try {
-      const res = await api.post(`${base}/confirm`, { code: value });
-      forgetOtpSent(sentKey);
-      if (!userFlow) {
-        showToast.success(reverify && res?.data?.detail ? res.data.detail : t("success"));
-      }
-      onVerified?.();
+      finish(await api.post(`${base}/confirm`, { code: value }));
     } catch (err) {
       const sc = err.response?.status;
       setError(failureLine(err, t, { 400: "error_invalid" }));
@@ -359,6 +413,8 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       handleConfirm(next);
     }
   };
+
+  if (provingByAccount) return null;
 
   return (
     <div

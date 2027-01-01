@@ -8,10 +8,13 @@ order, not only before it (Consumer Protection Law §14ג: a written record).
   template's text cannot change without a new Meta approval.
 """
 
+import json
 from datetime import timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from app.models.product_orders import ProducerOrderSettings, ProductOrderNotification
+from app.services import product_order_copy, product_order_copy_en
 from app.services import product_order_outbox as outbox
 from app.services import product_order_views as views
 from app.services.product_order_actions import buyer_can_cancel, cancel_until, cutoff_hours
@@ -66,9 +69,21 @@ def test_the_confirmation_email_names_the_seller_and_her_number(db, monkeypatch)
     assert to == "reader-4008@example.com"
     assert shop.producer.name in subject
     assert f"המוכר: {shop.producer.name}" in body
-    assert "מס׳ עוסק 512345678" in body
+    assert "מס׳ עוסק 512345679" in body
     assert "מהמקור לא המוכרת ולא צד לעסקה" in body
     assert "/he/order/" in body  # the order page, token in the fragment
+    # MEH-4467: and how to cancel, in writing, before who sells (s.14ג(ב)(3)).
+    assert f"{product_order_copy.RETURN_TERMS}המוכר:" in body
+
+
+def test_the_return_terms_are_the_order_pages_own_words():
+    """MEH-4467: one text for one right: the email, the page and /help/cancel."""
+    messages = Path(__file__).parents[1] / "frontend" / "messages"
+    for lang, words in (("he", product_order_copy), ("en", product_order_copy_en)):
+        catalog = json.loads((messages / f"{lang}.json").read_text(encoding="utf-8"))
+        line = catalog["order_status"]["return_terms"]
+        assert words.RETURN_TERMS == f"{line}\n"
+        assert ":" not in line  # the email frame would draw it as a table row
 
 
 def test_an_unverified_address_gets_no_confirmation_email(db, monkeypatch):
@@ -101,7 +116,17 @@ def test_a_confirmation_email_for_an_order_closed_since_is_dropped(db, monkeypat
 def test_the_buyers_order_page_carries_the_number(db):
     shop = Shop(db)
     order = due_order(db, shop, "confirmed")
-    assert buyer_view(db, order)["seller_id_number"] == "512345678"
+    view = buyer_view(db, order)
+    assert view["seller_id_number"] == "512345679"
+    # MEH-4467: only an address the owner typed for these details, never the shop's.
+    shop.producer.address = "סמטת הבית הפרטי 3"
+    db.commit()
+    assert buyer_view(db, order)["seller_address"] is None
+    db.get(ProducerOrderSettings, shop.producer.id).seller_address = "הרצל 5"
+    db.commit()
+    view = buyer_view(db, order)
+    assert view["seller_address"] == "הרצל 5"
+    assert view["seller_city"] == shop.producer.city
 
 
 def test_a_business_with_no_number_shows_none_on_the_order_page(db):

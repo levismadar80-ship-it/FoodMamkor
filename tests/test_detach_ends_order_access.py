@@ -153,7 +153,7 @@ def test_no_buyer_is_sent_to_pay_the_owner_who_left(client, db, flag_on):
     assert (row.enabled, row.business_id_number) == (False, None)
     # control: another business keeps taking orders under its own number
     kept = db.get(ProducerOrderSettings, other.producer.id)
-    assert (kept.enabled, kept.business_id_number) == (True, "512345678")
+    assert (kept.enabled, kept.business_id_number) == (True, "512345679")
     assert other.producer.payment_info == said
 
 

@@ -113,7 +113,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     targets.forEach((el) => io.observe(el));
     return () => io.disconnect();
     // idsKey stands for `ids` (a fresh array each render).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idsKey stands for ids, a new array each render
   }, [idsKey]);
 
   // From a part with no tab, a jump to the top crosses no section, so the
@@ -131,7 +131,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     );
     io.observe(first);
     return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idsKey stands for ids, a new array each render
   }, [activeId, idsKey]);
 
   const effectiveActive =

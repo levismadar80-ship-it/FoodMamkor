@@ -136,7 +136,7 @@ export default function BadgesExplainer() {
     <section className="min-h-svh bg-background text-text">
       <article data-testid="badges-explainer" className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
-          <PageTitle kind="page" tone="primary" className="mb-5">
+          <PageTitle kind="page" className="mb-5">
             {t("h1")}
           </PageTitle>
           <p className="text-lg sm:text-xl leading-[1.8] text-text/90">{t("intro")}</p>
@@ -151,7 +151,7 @@ export default function BadgesExplainer() {
               data-testid={`badges-group-${evidence}`}
               className="scroll-mt-24 mt-10 sm:mt-12"
             >
-              <SectionHeading size="content" className="mb-2 text-primary">
+              <SectionHeading size="content" className="mb-2">
                 {t(`groups.${evidence}.heading`)}
               </SectionHeading>
               <p className="mb-4 text-base sm:text-lg leading-[1.8] text-text/90">

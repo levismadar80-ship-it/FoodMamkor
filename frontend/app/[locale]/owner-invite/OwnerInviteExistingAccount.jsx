@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formErrorMessage } from "@/lib/errors";
@@ -135,7 +135,7 @@ export default function OwnerInviteExistingAccount({
       // one that still works. Store it before the refresh, as the new-account
       // form does.
       localStorage.setItem("token", res.data.access_token);
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       // A Google sign-in the server did not take (too old, another Google
@@ -194,7 +194,10 @@ export default function OwnerInviteExistingAccount({
               role="status"
               data-testid="owner-invite-existing-code-sent"
             >
-              {t("existing.code_sent", { email: isolated })}
+              {t.rich("existing.code_sent", {
+                email: isolated,
+                contact: (chunks) => <Link href="/contact?topic=business" target="_blank" className="font-semibold">{chunks}</Link>,
+              })}
             </p>
           )}
         </div>

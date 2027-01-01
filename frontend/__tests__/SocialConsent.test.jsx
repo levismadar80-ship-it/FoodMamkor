@@ -82,11 +82,14 @@ describe("SocialConsentToggle (dashboard)", () => {
     await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
   });
 
-  it("a failed read shows the error and no switch, never a false off", async () => {
-    api.get.mockRejectedValue(new Error("network"));
+  it("a failed read says it did not load, no switch, and «נסו שוב» brings it", async () => {
+    // It said «השמירה נכשלה», though nothing was saved, and had no button.
+    api.get.mockRejectedValueOnce(new Error("network")).mockResolvedValue({ data: { on: false, source: null, at: null, queued_post: false } });
     wrap(<SocialConsentToggle />);
-    expect(await screen.findByText(he.dashboard.producer.contact_channels.save_error)).toBeInTheDocument();
+    expect(await screen.findByText(he.dashboard.producer.section_errors.tools)).toBeInTheDocument();
     expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(screen.getByTestId("social-consent-toggle-load-error-retry"));
+    expect(await screen.findByRole("switch")).toBeInTheDocument();
   });
 
   it("shows the approved helper line under the switch, as its description", async () => {

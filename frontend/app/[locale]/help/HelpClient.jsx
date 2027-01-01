@@ -63,7 +63,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
   return (
     <section className="bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-12">
-        <PageTitle kind="page" tone="primary" className="mb-5">{t("title")}</PageTitle>
+        <PageTitle kind="page" className="mb-5">{t("title")}</PageTitle>
         <Input
           type="search"
           pill

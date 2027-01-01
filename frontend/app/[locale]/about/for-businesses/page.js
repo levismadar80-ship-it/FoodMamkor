@@ -10,17 +10,17 @@ import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import SampleScreen, { SHOP_SCREENS } from "@/components/join/SampleScreen";
-import { brandNameFor } from "@/lib/constants";
 import { SITE_URL, serializeJsonLd } from "@/lib/seo";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 // MEH-1113: unify inbound routing — the bottom line points business owners at
 // the contact form + email instead of an Instagram DM (untracked, no record).
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
+import MarkedText from "@/components/ui/MarkedText";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import { JOIN_CTA } from "@/components/join/join-cta";
@@ -38,22 +38,13 @@ export async function generateMetadata({ params }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: t("meta_title"),
     description: t("meta_description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
+      path: "/about/for-businesses",
+      locale,
       type: "article",
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    // MEH-1060 (SEO-10): explicit Twitter card mirroring og (was inheriting the
-    // layout's generic site card).
-    twitter: {
-      card: "summary_large_image",
-      title: buildEntityTitle(t("og_title"), locale),
-      description: t("og_description"),
-      images: [siteOgImageUrl(locale)],
-    },
+    }),
     alternates: buildAlternates("/about/for-businesses", locale),
   };
 }
@@ -176,7 +167,7 @@ export default async function FaqForBusinessesPage({ params }) {
               (join.cta), so the two join links carry different labels on purpose.
               MEH-1489: auth-state-aware (producer -> dashboard, admin -> hidden). */}
           <p className="mt-6">
-            <BusinessCtaLink href="/register/producer" trackPlacement="for-businesses-hero" className={`${JOIN_CTA} w-full md:w-auto`}>
+            <BusinessCtaLink href="/register/producer" trackPlacement="for-businesses-hero" className={JOIN_CTA}>
               {t("cta")}
             </BusinessCtaLink>
           </p>
@@ -189,7 +180,7 @@ export default async function FaqForBusinessesPage({ params }) {
         <div className="flex flex-col gap-12 md:gap-16">
           {BUSINESS_FAQ_CATEGORIES.map((cat) => (
             <section key={cat.key} className="grid gap-x-12 gap-y-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-              <SectionHeading size="content" className="text-primary md:pt-4">
+              <SectionHeading size="content" className="md:pt-4">
                 {t(`categories.${cat.key}`)}
               </SectionHeading>
               <FaqList as="ul">
@@ -249,10 +240,9 @@ export default async function FaqForBusinessesPage({ params }) {
         <p className="text-base">
           <Link
             href="/about/for-businesses/guides"
-            className="tap-area inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
+            className="tap-area inline-block text-primary font-semibold hover:underline focus-ring rounded-sm"
           >
-            {t("guides_link")}
-            <span aria-hidden="true">←</span>
+            <MarkedText mark="next">{t("guides_link")}</MarkedText>
           </Link>
         </p>
 

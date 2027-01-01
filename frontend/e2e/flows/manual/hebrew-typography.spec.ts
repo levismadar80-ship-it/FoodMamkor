@@ -65,18 +65,18 @@ test.describe("manual › Hebrew typography (MEH-2488)", () => {
     expect(rubik, `${selector}: every glyph in Rubik (${JSON.stringify(fonts)})`).toBe(total);
   };
 
-  test("/about/process: Hebrew inside .font-english renders in Rubik, never a system face", async ({ page }) => {
+  test("/about/process: Hebrew in the title and in .font-english renders in Rubik, never a system face", async ({ page }) => {
     await page.goto("/about/process");
-    for (const selector of ['[data-testid="process-hero"] em', '[data-testid="process-steps-lead"]']) {
+    for (const selector of ['[data-testid="process-hero"] h1', '[data-testid="process-steps-lead"]']) {
       const text = (await page.locator(selector).first().textContent()) ?? "";
       expect(text, `${selector} carries Hebrew — else this check is vacuous`).toMatch(/[֐-׿]/);
       await allRubik(page, selector);
     }
   });
 
-  test("/en/about/process: Latin inside .font-english renders in Rubik", async ({ page }) => {
+  test("/en/about/process: Latin in the title renders in Rubik", async ({ page }) => {
     await page.goto("/en/about/process");
-    const selector = '[data-testid="process-hero"] em';
+    const selector = '[data-testid="process-hero"] h1';
     const text = (await page.locator(selector).first().textContent()) ?? "";
     expect(text).toMatch(/[A-Za-z]/);
     expect(text).not.toMatch(/[֐-׿]/);

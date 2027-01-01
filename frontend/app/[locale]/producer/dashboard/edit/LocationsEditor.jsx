@@ -31,22 +31,24 @@
  */
 "use client";
 
-import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { afterPress } from "@/lib/press-in-progress";
 import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
+import useLocationsReadFailed from "@/hooks/useLocationsReadFailed";
+import LocationAddressState from "@/components/LocationAddressState";
+import { Field, TextInput } from "@/components/LocationField";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "./PickupScheduleField";
 import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
 import {
   CaretDown,
-  CheckCircle,
   MapPin,
-  Pencil,
+  PencilSimple,
   Plus,
   Star,
-  Trash,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
@@ -55,6 +57,7 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { detailToMessage, sameCityLabelParams, tooLongText } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 // MEH-4423: last_market_stand (409 on deleting the only stand of a stand-only business).
@@ -75,31 +78,18 @@ import AddressSearch from "@/components/AddressSearch";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { SkeletonBlock } from "@/components/Skeleton";
-import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
+import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 import { pointNameParts } from "@/lib/pickup-point-name";
 
-// Leaflet touches `window` at import time, so the confirmation map is loaded
-// client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
-// for the same component in the same confirmation role.
-// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
-// map's late arrival moves nothing below it.
-import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
 import { usePinTown } from "@/lib/use-pin-town";
 import { sameTown } from "@/lib/city-key";
 import { uiNames } from "@/components/ui/UiNames";
-
-// Street-level framing for an "is this the right spot?" check, matching the
-// register confirmation. MiniMap's own default (neighbourhood) is for reading a
-// business page, not for verifying a pin. MEH-1808 added the prop.
-const ADDRESS_CONFIRM_ZOOM = 16;
-// MEH-2944: the whole town in view, when the pin starts at its centre.
-const TOWN_ZOOM = 14;
 
 // AddressSearch's own minimum query length (AddressSearch.jsx:79). Below it no
 // lookup has been issued, so nothing has failed yet.
@@ -130,8 +120,6 @@ function useTownCenter(town) {
 const SAME_CITY_CODE = "location_same_city_needs_label";
 // MEH-3593: same bound as PICKUP_NOTE_MAX in backend/app/schemas/catalog.py.
 const PICKUP_NOTE_MAX = SHARED.pickup_note_max;
-// MEH-2944: longer than a tap or a click is held down.
-const PRESS_MS = 300;
 
 const EMPTY_FORM = {
   kind: "branch",
@@ -241,7 +229,7 @@ const OWNER_BASE = "/producers/me/locations";
 /** @type {(key: string, dirty: boolean) => void} */
 const noopReport = () => {};
 
-/** @param {{ basePath?: string, onLocationsChange?: any, hoursElsewhere?: boolean, daysFromOrders?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
+/** @param {{ basePath?: string, onLocationsChange?: any, onReadFailed?: (failed: boolean) => void, hoursElsewhere?: boolean, daysFromOrders?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
 // MEH-3915: `reportDirty("locations", bool)` while the open add / edit form
 // holds typed values not yet saved — the admin edit page holds its
 // «שמרו שינויים» (which leaves the page) until they are saved or cancelled.
@@ -254,6 +242,7 @@ const noopReport = () => {};
 export default function LocationsEditor({
   basePath = OWNER_BASE,
   onLocationsChange,
+  onReadFailed,
   hoursElsewhere = false,
   // MEH-4198: a business that takes site orders sets a pickup point's days
   // in its order hours; a point with hours there shows a link to them instead
@@ -389,6 +378,8 @@ export default function LocationsEditor({
     if (Array.isArray(locations) && onLocationsChange) onLocationsChange(locations);
   }, [locations, onLocationsChange]);
 
+  const readFailed = useLocationsReadFailed(loadError, reload, onReadFailed);
+
   // Rule 19: safeParse before every write. Returns `{data}` or `{error}` so the
   // caller decides where the message goes — MEH-1940 moved that destination
   // from a toast to the in-form slot, and returning the string keeps this
@@ -496,23 +487,14 @@ export default function LocationsEditor({
     [reload, resolveLocationCode, t, basePath],
   );
 
-  if (loadError) {
-    return (
-      <div className="text-sm text-fg-muted">
-        {t("load_failed")}{" "}
-        <Pressable type="button" onClick={reload} className="text-primary underline">
-          {t("load_retry_cta")}
-        </Pressable>
-      </div>
-    );
-  }
-
   if (locations === null) {
-    return <SkeletonBlock as="div" watch className="h-16 rounded-lg" />;
+    return readFailed || <SkeletonBlock as="div" watch className="h-16 rounded-lg" />;
   }
 
+  // A failed re-read is said above the list, which stays: a place she is typing in may be open.
   return (
     <div className="space-y-3" data-testid="locations-editor">
+      {readFailed}
       {question}
       {/* MEH-1563: card-level intro — what a location point is + where it renders.
           Under the MEH-1539 standard a card-level "where" line covers every field
@@ -617,7 +599,7 @@ export default function LocationsEditor({
             setEditingId(null);
             setAdding(true);
           }}
-          className="inline-flex items-center gap-1.5 min-h-touch md:min-h-8 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
+          className="inline-flex items-center gap-1.5 min-h-touch md:min-h-8 rounded-full border border-transparent quiet-fill px-3 py-1.5 text-sm font-medium text-text"
           data-testid="locations-add"
         >
           <Plus size={16} weight="bold" />
@@ -629,6 +611,7 @@ export default function LocationsEditor({
 }
 
 function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary }) {
+  const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …», the one key of the ⋮
   const t = useTranslations("settings.locations");
   const cityLabel = useCityLabel();
   // MEH-2429: at 375 the name, "קבעו כראשי" and two 16px icons shared one
@@ -676,16 +659,14 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
           label={t("edit_aria")}
           className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-primary"
         >
-          <Pencil size={18} />
+          <PencilSimple size={18} />
         </IconButton>
-        <IconButton
-          onClick={onDelete}
-          busy={deleting}
-          label={t("delete_aria")}
-          className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-error disabled:opacity-50"
-        >
-          <Trash size={18} />
-        </IconButton>
+        {/* Rare and final, so behind the ⋮ as in the owner's other lists (29/12). */}
+        <AdminRowMenu
+          touch
+          ariaLabel={tQ("menu_aria", { item: loc.label || kindLabel })}
+          items={[{ key: "delete", label: t("delete_aria"), onSelect: onDelete, tone: "danger", disabled: deleting }]}
+        />
       </div>
     </div>
   );
@@ -957,16 +938,16 @@ function LocationForm({
   // Leaving the field by pressing a button blurs it on the way down. A map that
   // opened right then would push the button from under the press and lose it,
   // so the map waits for the press to end.
-  const leaveTimer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  const cancelLeave = useRef(() => {});
+  useEffect(() => () => cancelLeave.current(), []);
   const typingPlaceProps = {
     onFocus: () => {
-      clearTimeout(leaveTimer.current);
+      cancelLeave.current();
       setTypingPlace(true);
     },
     onBlur: () => {
-      clearTimeout(leaveTimer.current);
-      leaveTimer.current = setTimeout(() => setTypingPlace(false), PRESS_MS);
+      cancelLeave.current();
+      cancelLeave.current = afterPress(() => setTypingPlace(false));
     },
   };
   const askPlace = addressUnresolved || (townMoved && !geocoded);
@@ -1116,7 +1097,7 @@ function LocationForm({
           The unresolved line is deliberately NOT error-styled and does NOT gate
           save: `lat`/`lng` stay nullable in LocationInputSchema, and a moshav
           with no street number is a legitimate row, not a mistake. */}
-      <AddressState
+      <LocationAddressState
         geocoded={geocoded}
         unresolved={addressUnresolved && !townMoved}
         townMoved={townMoved && !typingPlace}
@@ -1190,6 +1171,7 @@ function LocationForm({
               ref={labelRef}
               value={form.label}
               onChange={set("label")}
+              maxLength={FORM_SHARED.field_max.ProducerLocationCreate.label}
               placeholder={tForm("label_placeholder")}
               testid="location-label"
             />
@@ -1281,17 +1263,16 @@ function LocationForm({
           (MEH-1242 PR2 manual-coords disclosure). */}
       <details
         open={coordsOpen}
-        className="rounded-md border border-border bg-surface px-3 py-2"
+        className="group/coords rounded-md border border-border bg-surface px-3 py-2"
       >
         {/* MEH-1595: 44px minimum tap target — the row was 16px tall, on the
-            one control an owner has to go looking for. Padding + min-height
-            only: no `display` override, because anything other than the
-            default `list-item` drops the disclosure triangle that signals the
-            row is expandable. */}
+            one control an owner has to go looking for. The caret is the
+            site's, as on «פרטים נוספים» above: it shows that the row opens. */}
         <summary
-          className="min-h-touch cursor-pointer py-3 text-xs font-medium text-fg-muted"
+          className="flex min-h-touch cursor-pointer list-none items-center gap-2 py-3 text-xs font-medium text-fg-muted marker:hidden [&::-webkit-details-marker]:hidden"
           data-testid="location-coords-toggle"
         >
+          <CaretDown size={14} weight="bold" aria-hidden="true" className="shrink-0 transition-transform motion-reduce:transition-none group-open/coords:rotate-180" />
           {tForm("coords_summary")}
         </summary>
         <p className="mt-1 text-xs text-fg-muted">{tForm("coords_hint")}</p>
@@ -1339,160 +1320,3 @@ function LocationForm({
     </form>
   );
 }
-
-// MEH-1936 — the address field's three mutually exclusive states, keyed on
-// whether the text in the field has coordinates attached to it:
-//
-//   no address           → nothing (the field's own hint already covers it)
-//   address, no coords   → the fallback line, and a map on the town's centre
-//   coords               → confirmation line + a street-level map
-//
-// MEH-2944: the pin can be dragged on both maps, and they are one element, so
-// the first drag (which turns the second state into the third) does not
-// replace the map under her finger. Before a drag, the pin on the town's centre
-// writes nothing: saving then stores that same centre, as «משוער» (the
-// server's _fill_centroid_when_unpinned). The coordinate fields below stay, for
-// whoever cannot drag.
-//
-// Same state machine as the register step (RegisterProducerClient.jsx:1083-1130)
-// because it is the same question being asked of the same person. Extracted as
-// its own component rather than a nested ternary inline: it is the one branch
-// in this form with three arms, and the flat `if` chain reads as the states it
-// models.
-//
-// The unresolved line is deliberately NOT error-styled and does NOT gate save.
-// `lat`/`lng` stay nullable in LocationInputSchema, and a moshav with no street
-// number is a legitimate row, not a mistake — Baymard's documented
-// address-validator anti-pattern, quoted in AddressSearch.jsx:29-31.
-/**
- * @param {{ geocoded: boolean, unresolved: boolean, townMoved: boolean, confirmLabel: string,
- *   pin: { lat: number, lng: number } | null, pinDragged: boolean, mapKey: string,
- *   onPinDrag: (pos: { lat: number, lng: number }) => void, name: string }} props
- */
-function AddressState({ geocoded, unresolved, townMoved, confirmLabel, pin, pinDragged, mapKey, onPinDrag, name }) {
-  const tForm = useTranslations("settings.locations.form");
-
-  // The lines above the map change length when the pin is dropped (the warning
-  // becomes one short line), which would slide the map from under her finger:
-  // 49px on a phone. The page scrolls by the same amount, so the map stays put.
-  const mapBox = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const topAtDrop = useRef(/** @type {number | null} */ (null));
-  useLayoutEffect(() => {
-    if (topAtDrop.current === null || !mapBox.current) return;
-    const moved = mapBox.current.getBoundingClientRect().top - topAtDrop.current;
-    topAtDrop.current = null;
-    if (moved !== 0) window.scrollBy({ top: moved, behavior: "instant" });
-  }, [pin]);
-
-  if (!geocoded && !unresolved && !townMoved) return null;
-
-  // The caption is CONDITIONAL on there being something to name. A row whose
-  // coordinates were typed by hand, with no address and no town yet, has
-  // nothing to caption: the unguarded version rendered "המיקום זוהה: " with a
-  // dangling colon. The map is the useful half and still renders.
-  let problem = "address_unresolved";
-  if (townMoved) problem = "address_town_moved";
-  else if (pin) problem = "address_unresolved_map";
-  let caption = "";
-  if (pinDragged) caption = tForm("address_pin_adjusted");
-  else if (confirmLabel !== "") caption = tForm("address_confirmed", { location: confirmLabel });
-
-  return (
-    <div data-testid={geocoded ? "location-address-confirm" : undefined}>
-      {geocoded && caption !== "" && (
-        <p className="inline-flex items-center gap-1.5 text-sm text-primary text-start" role="status">
-          <CheckCircle size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          <span data-testid="location-address-confirm-label">{caption}</span>
-        </p>
-      )}
-      {!geocoded && (
-        <p
-          data-testid="location-address-unresolved"
-          role="status"
-          // MEH-2931: a fact the owner must act on, not a footnote.
-          className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2 text-start"
-        >
-          {/* No map (the town has no known centre) → the line points at the fields. */}
-          {tForm(problem)}
-        </p>
-      )}
-      {pin && (
-        <>
-          {!pinDragged && (
-            <p className="mt-2 text-xs text-fg-muted text-start" data-testid="location-pin-hint">
-              {tForm("address_pin_drag_hint")}
-            </p>
-          )}
-          <div ref={mapBox} className="mt-2 overflow-hidden rounded-md">
-            {/* No Waze/Google pills: "navigate to your own shop" means nothing
-                in an edit form. Opt-in props from MEH-1808 / MEH-2182. */}
-            <MiniMap
-              key={mapKey}
-              lat={pin.lat}
-              lng={pin.lng}
-              name={name}
-              zoom={geocoded ? ADDRESS_CONFIRM_ZOOM : TOWN_ZOOM}
-              showNavigation={false}
-              draggableMarker
-              compact
-              onMarkerDragEnd={(pos) => {
-                topAtDrop.current = mapBox.current?.getBoundingClientRect().top ?? null;
-                onPinDrag(pos);
-              }}
-            />
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-// MEH-1563: `hint` renders the field's "where it appears" / explanation line
-// under the input. Omitted → nothing renders (fields whose guidance is carried
-// by the card intro alone). The hint sits OUTSIDE the <label> on purpose: an
-// implicit label contributes its whole text to the control's accessible name,
-// so an in-label hint would make a screen reader announce the select as
-// "דיוק מדויק — הלקוחות יראו סיכה…". REUSES: edit/cards.jsx:801-802 — same
-// label/`*_where`-sibling split.
-/** @param {{ label: any, hint?: any, children: any }} props */
-function Field({ label, hint, children }) {
-  return (
-    <div className="text-xs">
-      <label className="block">
-        <span className="mb-1 block font-medium text-fg-muted">{label}</span>
-        {children}
-      </label>
-      {hint ? (
-        <span className="mt-1 block text-xs text-fg-muted">{uiNames(hint)}</span>
-      ) : null}
-    </div>
-  );
-}
-
-// MEH-2144: forwardRef so the same-city clash can focus תווית after revealing
-// the disclosure. Written on React 18.3.1, where `ref` was not a plain prop, so
-// forwardRef was required; on 19 (MEH-1522) it still works and is kept. Every
-// existing call site passes no ref and is unaffected.
-/**
- * @typedef {{ value?: any, onChange?: (e: any) => void, type?: string,
- *   inputMode?: any, testid?: string, placeholder?: string, maxLength?: number }} TextInputProps
- */
-const TextInput = forwardRef(/** @type {(props: TextInputProps, ref: any) => any} */ (function TextInput(
-  { value, onChange, type = "text", inputMode, testid, placeholder, maxLength },
-  ref,
-) {
-  return (
-    // eslint-disable-next-line design-system/no-placeholder-as-label -- every caller wraps TextInput in the local <Field>, which is a <label>
-    <Input inline size="sm"
-      ref={ref}
-      type={type}
-      inputMode={inputMode}
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder}
-      maxLength={maxLength}
-      data-testid={testid}
-      className="w-full"
-    />
-  );
-}));

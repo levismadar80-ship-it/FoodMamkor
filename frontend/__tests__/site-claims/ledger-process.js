@@ -23,4 +23,11 @@ export const PROCESS_CLAIMS = {
       { says: "and it is public without it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
+  "process.matrix.caveat": {
+    sha: "d14784e8c429",
+    claims: [
+      { says: "the process is personal: every business waits for an admin's approval", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "\"דברו איתנו\" opens the contact page", check: "vitest:__tests__/AboutProcessMatrix.test.jsx::«דברו איתנו» under the table opens the contact page" },
+    ],
+  },
 };

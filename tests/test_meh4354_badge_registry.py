@@ -4,8 +4,8 @@ MEH-4352 removed «מוצרי חלב מהחווה» (artisan-dairy): it sat in t
 list with no body that certifies it, and nothing checked the list. Two guards:
 
 1. Every requestable code names who issues its document (BADGE_ISSUERS).
-2. The server's codes equal the site's: CODE_TO_KEY in KashrutBadgeStrip.jsx
-   for kashrut, the hasCert(...) codes in lib/badges.js for certificates.
+2. The server's codes equal the site's: CODE_TO_KEY for
+   kashrut and the hasCert(...) codes for certificates, both in lib/badges.js.
 
 The frontend lists are read as text: they live in JS modules that no Python
 code runs, and this test is the only place the two languages meet.
@@ -22,13 +22,12 @@ from app.services.trust_tier import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-STRIP = ROOT / "frontend/components/KashrutBadgeStrip.jsx"
 BADGES = ROOT / "frontend/lib/badges.js"
 
 
 def frontend_kashrut_codes(src: str) -> set[str]:
     block = re.search(r"export const CODE_TO_KEY = \{(.*?)\n\};", src, re.S)
-    assert block, "CODE_TO_KEY not found in KashrutBadgeStrip.jsx"
+    assert block, "CODE_TO_KEY not found in lib/badges.js"
     return set(re.findall(r'^\s*"?([a-z-]+)"?\s*:', block.group(1), re.M))
 
 
@@ -40,7 +39,7 @@ def frontend_cert_codes(src: str) -> set[str]:
 def test_parsers_read_the_real_files():
     # control: if a parser stopped matching, every comparison below would be
     # against an empty set and could pass for the wrong reason
-    assert "mehadrin" in frontend_kashrut_codes(STRIP.read_text())
+    assert "mehadrin" in frontend_kashrut_codes(BADGES.read_text())
     assert "olive-oil-board" in frontend_cert_codes(BADGES.read_text())
 
 
@@ -58,7 +57,7 @@ def test_no_issuer_for_a_code_that_is_gone():
 
 
 def test_server_and_site_kashrut_codes_match():
-    site = frontend_kashrut_codes(STRIP.read_text())
+    site = frontend_kashrut_codes(BADGES.read_text())
     assert site == set(VALID_BADGE_CODES), (
         f"server only: {sorted(set(VALID_BADGE_CODES) - site)}; site only: {sorted(site - set(VALID_BADGE_CODES))}"
     )

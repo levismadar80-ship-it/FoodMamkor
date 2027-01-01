@@ -171,8 +171,8 @@ describe("per-slot cap: also without auto-confirm", () => {
     minimum: "",
     slot_minutes: 60,
     lead_time_hours: 24,
-    businessId: "512345678",
-    business_id_number: "512345678",
+    businessId: "512345679",
+    business_id_number: "512345679",
   };
 
   it("a cap typed with auto-confirm off is sent, not dropped", () => {
@@ -196,7 +196,7 @@ describe("per-slot cap: also without auto-confirm", () => {
     const settings = { ...form, auto_confirm_slot_cap: null, min_order_agorot: null, alcohol_licensed: false, producer_id: P1 };
     render(wrap(<OrderSettingsCard settings={settings} onSaved={() => {}} />));
     const field = screen.getByTestId("orders-business-id");
-    expect(field.value).toBe("512345678");
+    expect(field.value).toBe("512345679");
     expect(field.maxLength).toBeGreaterThanOrEqual("51 234 567 8".length);
   });
 });

@@ -28,7 +28,9 @@ import OrderCutoffPicker from "../OrderCutoffPicker";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import { ZoneHourDays } from "./OrderHoursDays";
+import { dayChoices, onlyDeliveryDay } from "@/lib/order-delivery-terms";
 import Checkbox from "@/components/ui/Checkbox";
+import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
 import { uiNames } from "@/components/ui/UiNames";
@@ -150,11 +152,13 @@ function withCities(zones, i, picked) {
 
 /**
  * @param {{ zones: ZoneForm[], cities: string[], nationwide?: boolean,
- *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, hoursHref?: string, headingAs?: "h3" | "h4" }} props
+ *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, sharedDays?: string[], hoursHref?: string, daysLocked?: boolean, headingAs?: "h3" | "h4" }} props
  *   hourDays: the days of each zone that has order hours of its own.
+ *   sharedDays: the days of the shared delivery hours, for every other zone.
+ *   daysLocked: who owns the days is not known yet, so none can be ticked.
  *   headingAs: one level under the heading of the card it sits in.
  */
-export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, hoursHref, headingAs = "h4" }) {
+export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, sharedDays = [], hoursHref, daysLocked = false, headingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
   const cityLabel = useCityLabel();
   const namesLocale = useNamesLocale();
@@ -163,7 +167,17 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
     suggestZoneName(picked, (key, v) => t(`zone_name_suggest_${key}`, v));
 
   /** @param {number} i @param {Partial<ZoneForm>} patch */
+  const removed = useRemovedRow(zones, onChange);
+  // A city belongs to one zone: once it went to another, the old zone is not offered back.
+  const goneName = removed.gone && !removed.gone.cities.some((c) => zones.some((z) => z.cities.includes(c))) ? removed.gone.name.trim() : null;
   const update = (i, patch) => onChange(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
+
+  /** The days a zone cannot pick here: its own order hours', or the business's
+   * one delivery day. @param {ZoneForm} z @returns {string[] | null} */
+  const setDays = (z) => {
+    const only = onlyDeliveryDay(sharedDays, z.days);
+    return hourDays[z.savedName || z.name] ?? (only ? [only] : null);
+  };
 
   const add = () =>
     onChange([
@@ -183,8 +197,11 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
     update(i, { days: days.includes(day) ? days.filter((d) => d !== day) : [...days, day] });
   };
 
+  // A field's hint is said once, in the first zone that has the field.
+  const daysHintAt = zones.findIndex((z) => !hourDays[z.savedName || z.name]);
+
   return (
-    <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-zones">
+    <section aria-labelledby="delivery-zones-title" className="mt-4 border-t border-border pt-4 md:rounded-sm md:border md:p-3" data-testid="delivery-zones">
       <FieldHelpLabel
         as={headingAs}
         labelId="delivery-zones-title"
@@ -200,11 +217,11 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
       <ul className="space-y-3">
         {zones.map((z, i) => (
           <li key={z.key} className="rounded-sm bg-surface-card py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
-            <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => onChange(zones.filter((_, j) => j !== i))} />
+            <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => removed.remove(i)} />
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
                 <span className="block text-xs text-muted mb-1">{t("zone_cities_label")}</span>
-                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(pickCities(zones, i, picked, suggest))} showRegionChips />
+                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(pickCities(zones, i, picked, suggest))} showRegionChips pasteHint={i === 0} />
               </div>
             ) : (
               <CheckGroup
@@ -216,19 +233,20 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 testid={`delivery-zone-${i}-city`}
               />
             )}
-            {hourDays[z.savedName || z.name] ? (
-              <ZoneHourDays days={hourDays[z.savedName || z.name]} testid={`delivery-zone-${i}-hour-days`} href={hoursHref} />
+            {setDays(z) ? (
+              <ZoneHourDays days={setDays(z)} testid={`delivery-zone-${i}-hour-days`} href={hoursHref} />
             ) : (
             <div>
               <CheckGroup
                 legend={t("zone_days_label")}
-                items={DELIVERY_DAYS}
+                items={dayChoices(sharedDays, z.days)}
                 nameOf={(/** @type {string} */ d) => deliveryDayText(d, namesLocale)}
                 checked={z.days}
+                disabled={daysLocked}
                 onToggle={(d) => toggleDay(i, d)}
                 testid={`delivery-zone-${i}-day`}
               />
-              <p className="text-xs text-fg-muted mt-1">{uiNames(t("zone_days_hint"))}</p>
+              {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{t(sharedDays.length > 0 ? "zone_days_all_hint" : "zone_days_hint")}</p>}
             </div>
             )}
             <ZoneMoney t={t} zone={z} index={i} onChange={(patch) => update(i, patch)} />
@@ -241,7 +259,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
             <OrderCutoffPicker
               day={z.cutDay}
               time={z.cutTime}
-              hint={t("zone_cutoff_hint")}
+              hint={i === 0 ? t("zone_cutoff_hint") : ""}
               testid={`delivery-zone-${i}-cutoff`}
               onChange={(p) => update(i, {
                 ...(p.order_cutoff_day !== undefined ? { cutDay: p.order_cutoff_day } : {}),
@@ -251,6 +269,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
           </li>
         ))}
       </ul>
+      <RemovedRow name={zones.length < MAX_DELIVERY_ZONES ? goneName : null} row={removed.gone} onUndo={removed.putBack} />
       <Button
         size="sm"
         variant="outlined"
@@ -299,9 +318,9 @@ function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
 }
 
 /**
- * @param {{ legend: string, items: string[], nameOf: (item: string) => string, checked: string[], onToggle: (v: string) => void, testid: string }} props
+ * @param {{ legend: string, items: string[], nameOf: (item: string) => string, checked: string[], disabled?: boolean, onToggle: (v: string) => void, testid: string }} props
  */
-function CheckGroup({ legend, items, nameOf, checked, onToggle, testid }) {
+function CheckGroup({ legend, items, nameOf, checked, disabled = false, onToggle, testid }) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-xs text-muted mb-1">{legend}</legend>
@@ -311,6 +330,7 @@ function CheckGroup({ legend, items, nameOf, checked, onToggle, testid }) {
             <Checkbox
               className="inline-flex items-center gap-1.5 text-sm"
               checked={checked.includes(item)}
+              disabled={disabled}
               onChange={() => onToggle(item)}
               data-testid={`${testid}-${item}`}
             >
@@ -335,7 +355,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
   ];
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-x-5 md:gap-y-3">
         {fields.map(([field, label, min]) => (
           <label key={field} className="flex max-w-full flex-col gap-0.5 text-xs text-muted">
             {label}
@@ -351,12 +371,12 @@ function ZoneMoney({ t, zone, index, onChange }) {
               value={zone[field]}
               onChange={(e) => onChange({ [field]: e.target.value })}
               data-testid={`delivery-zone-${index}-${field}`}
-              className="w-24 max-w-full"
+              className="w-32 max-w-full md:w-24"
             />
           </label>
         ))}
       </div>
-      <p className="text-xs text-fg-muted">{t("zone_free_above_hint")}</p>
+      {index === 0 && <p className="text-xs text-fg-muted">{t("zone_free_above_hint")}</p>}
     </div>
   );
 }

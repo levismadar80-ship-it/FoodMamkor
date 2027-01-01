@@ -4,21 +4,16 @@ import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
-import Image from "next/image";
 import { Link as LocaleLink, usePathname } from "@/i18n/navigation"; // MEH-3691
-import { CaretLeft, Info } from "@phosphor-icons/react";
-import Seed from "@/components/brand/Seed";
-import { seedColorFor } from "@/lib/brand-seeds";
+import { Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import { optimizeCloudinary } from "@/lib/cloudinary";
-import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import LeadMark from "@/components/public/LeadMark";
+import ProductListRow from "./ProductListRow";
 import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
-import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
+import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { hasNumericPrice } from "@/lib/product-price";
 import { isPriceLabel, priceLabelText } from "@/lib/utils";
-import ProductPrice from "@/components/ProductPrice";  // MEH-2936
-import { badgeIcon } from "@/lib/chip-icons";
 import { formatDate } from "@/lib/format-date";
 import { useBusinessChatEntry } from "./BusinessChatPrompt";
 import BusinessQuickFind from "./BusinessQuickFind";
@@ -36,7 +31,7 @@ import BusinessInfo from "./BusinessInfo";
 import OwnerCard from "./OwnerCard";
 import { infoRowsOf } from "../lib/info-rows";
 import { revealSection } from "../lib/reveal-section";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
 import { MenuFailed } from "@/components/public/OrderErrors";
@@ -46,23 +41,19 @@ import ProducerPosts from "./ProducerPosts"; // MEH-4569
 import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
-import { productDietKeys } from "@/lib/product-diet-keys";
 // MEH-4467: both overlays leave the page bundle. The product sheet mounts
 // only after a tap, so its code loads then; the report dialog is always
 // mounted closed, so its chunk loads after hydration.
 // REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
 const ProductSheet = dynamic(windowChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false, loading: WindowLoading });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
-import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
-import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
-import MostOrderedMark from "@/components/public/MostOrderedMark";
-import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
-import { shekelsText } from "@/lib/product-orders";
-import { rowEstimateAgorot, rowEstimateKey, sharedEstimateKeys } from "@/lib/order-cart";
+import { sharedEstimateKeys } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
 import { usePreviewMode } from "@/lib/preview-mode";
-import { POPULAR_MIN, SEARCH_FROM, isMostOrdered, mostOrderedIds, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
+import { POPULAR_MIN, SEARCH_FROM, mostOrderedIds, popularProducts } from "@/lib/product-menu-filter";
+import { ProductPriceEmpty, ProductPriceSheet, useProductPriceFilter } from "@/components/public/ProductPriceFilter";
+import { shopRows, withLead } from "@/lib/shop-rows";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
@@ -78,85 +69,13 @@ import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
-import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
-import { uiNames } from "@/components/ui/UiNames";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
-// MEH-1901: the signature card's outer element. A <button> when the free-text
-// top_product_name matched a real product row (so there is a sheet to open),
-// an inert <div> otherwise. Same classes either way — the card looks identical;
-// only its interactivity is conditional, which is the honest rendering of
-// "signatureProduct may be null" (see the MEH-1233 B4 note on the derivation).
-// MEH-2592 C: a medium feature card — a 112px photo (144px on md+), a soft gold
-// border, rounder corners. Sapir rejected a full-width photo as too big (30/10).
 // MEH-3021: how many product rows a long list shows before «הצגת כל N
-// המוצרים» — 6 on the phone, 8 from md (two columns × 4). The signature
-// product is outside the count and always shows.
+// המוצרים» — 6 on the phone, 8 from md (two columns × 4). The leading
+// product is the first of them.
 const PRODUCTS_PREVIEW_MOBILE = 6;
 const PRODUCTS_PREVIEW_DESKTOP = 8;
-
-// Sapir 29/12: a row's photo, in px so 200% text does not grow it. Wider where
-// products can be ordered: − n + is 112px and lies on it with 4px around.
-// In a very narrow row (200% text on a phone) it shrinks and the control drops
-// under the row, photo or not.
-const ROW_PHOTO = { px: 96, box: "size-[96px]" };
-const ROW_PHOTO_ORDER = { px: 120, box: "size-[120px] [@container_order-row_(max-width:14rem)]:size-[80px]" };
-const CONTROL_NARROW = "[@container_order-row_(max-width:14rem)]:static [@container_order-row_(max-width:14rem)]:translate-y-0 [@container_order-row_(max-width:14rem)]:w-fit [@container_order-row_(max-width:14rem)]:pb-2";
-const CONTROL_BESIDE = `absolute end-0 top-1/2 -translate-y-1/2 ${CONTROL_NARROW}`;
-const CONTROL_ON_PHOTO = `pointer-events-none ${CONTROL_BESIDE} size-[120px] [@container_order-row_(max-width:14rem)]:h-auto [@container_order-row_(max-width:14rem)]:px-0 p-1 flex items-end justify-end`;
-
-/** The photo box of a row, or null when it has no photo or the photo failed. */
-function rowPhoto(product, failedPhotos, canOrder) {
-  if (!product.image_url || failedPhotos.includes(product.image_url)) return null;
-  return canOrder ? ROW_PHOTO_ORDER : ROW_PHOTO;
-}
-
-/** How a row's button is laid out: with the order control beside its text, over its photo, or alone. */
-function rowLayoutClass({ orderable, photo, desktopOnly }) {
-  if (orderable) return photo ? "grow flex" : "grow flex pe-32 [@container_order-row_(max-width:14rem)]:pe-0";
-  return desktopOnly ? "hidden md:flex" : "flex";
-}
-
-const SIGNATURE_SHELL_CLASS =
-  "mb-5 flex flex-wrap items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
-
-function SignatureShell({ product, onOpen, children }) {
-  if (!product) {
-    return <div className={SIGNATURE_SHELL_CLASS}>{children}</div>;
-  }
-  return (
-    <Pressable
-      type="button"
-      onClick={() => onOpen(product)}
-      data-testid="signature-product-trigger"
-      className={`${SIGNATURE_SHELL_CLASS} w-full text-start transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-// PR #3974 (Sapir 31/10): the listing card shows «צמחוני +4», and the page
-// never said WHICH products carry them. Each product names its own flags —
-// icon + the same label as the sheet (MEH-2584 icon+word). Renders nothing for
-// a product with no flags (or no product at all, e.g. a free-text signature).
-function ProductDietPills({ product, t }) {
-  const keys = productDietKeys(product);
-  if (keys.length === 0) return null;
-  return (
-    <ul className="flex flex-wrap gap-1 mt-1.5" data-testid="product-row-diet">
-      {keys.map((key) => (
-        <li
-          key={key}
-          className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-fg-muted"
-        >
-          <span aria-hidden="true" className="inline-flex">{badgeIcon(key, 12)}</span>
-          {t(`producer.detail.sections.products.diet.${key}`)}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 // Right under its tab, 12px of the gap are inside the section (ProductsHeading),
 // so «להזמנה» does not scroll the first card up against the tab line.
@@ -173,6 +92,9 @@ function ProductsHeading({ namedByTab, producerId }) {
     </div>
   );
 }
+
+// MEH-4821: a chip that shows the very same products as «הכל» is no choice.
+const isPopularAChoice = (popular, all) => popular.length >= POPULAR_MIN && popular.length < all.length;
 
 /**
  * The middle of the main column. MEH-2592 set the order; since 22/12 (Sapir)
@@ -264,9 +186,6 @@ export default function ProducerSections({
   // nothing in that case; this now agrees with it, so a row featured here is
   // still exactly a row marked there. (Reviewer finding on PR #3048.)
   const signatureProduct = signatureProductOf(producer);
-  const signatureImg = signatureProduct?.image_url
-    ? optimizeCloudinary(signatureProduct.image_url, { aspectRatio: "1:1", width: 320 })
-    : null;
   // MEH-3021 / MEH-3055: the order is lib/product-display-order.js — the owner's
   // order when she set one, else photos first; grouped products laid out
   // group by group. The signature product stays out of the grid.
@@ -279,7 +198,7 @@ export default function ProducerSections({
   // MEH-4467: a list with no photo at all is text rows, with no letter squares.
   const anyPhoto = (producer.products || []).some((p) => p.image_url);
   // MEH-3666: «המוצר המוביל» needs something to lead. With no other product
-  // beside the signature card, the card stays and only the eyebrow goes.
+  // beside the leading one, the product stays and only the mark goes.
   const showSignatureLabel = gridAll.length > 0;
   // MEH-3055: chips only when 2+ groups actually hold products (Etsy shows its
   // sections as filters; one group is no choice at all). Counted over the GRID
@@ -292,35 +211,42 @@ export default function ProducerSections({
   // only when 2+ of them are in the grid; it brings the chip row on its own.
   const popular = popularProducts(gridAll, producer.popular_product_ids);
   const mostOrdered = mostOrderedIds(producer.products ?? [], producer.popular_product_ids); // MEH-4863
-  const showPopular = popular.length >= POPULAR_MIN;
+  const showPopular = isPopularAChoice(popular, gridAll);
   const showChips = showGroupChips || showPopular;
   const showSearch = !finderEnabled && gridAll.length >= SEARCH_FROM;
-  const gridProducts = visibleProducts(gridAll, {
+  const filters = {
     active: showChips ? activeGroup : null,
-    popular,
     groupIds: liveGroupIds,
     query: showSearch ? productQuery : "",
     popularId: POPULAR,
     ungroupedId: UNGROUPED,
-  });
-  const searchFoundNothing = showSearch && gridProducts.length === 0 && productQuery.trim() !== "";
+  };
+  // Sapir 30/12: sorted or filtered by price, the leading product is one of
+  // the list, in its own place by price.
+  const now = useNow();
+  const allProducts = withLead(signatureProduct, gridAll);
+  const price = useProductPriceFilter(allProducts, now, () =>
+    requestAnimationFrame(() => productsSectionRef.current?.scrollIntoView({ block: "start" })));
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
   // Sapir 23/12: photos instead of rows, only when every product has one.
   const photoGrid = photoGridFits(producer.products);
   const signatureCard = photoGrid ? cardAbovePhotos(producer, signatureProduct, producerPriceLabel) : hasSignature;
-  const collapsible = gridProducts.length > (photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP);
-  const productsCollapsed = collapsible && !showAllProducts;
+  const { gridProducts, leadShown } = shopRows(
+    { lead: signatureProduct, grid: gridAll, popularIds: producer.popular_product_ids, leadStays: photoGrid },
+    filters, price.on ? { ...price.choice, now } : null,
+  );
 
-  // MEH-2045: the list the sheet pages through — the same products this section
-  // renders, in the order it renders them: the signature highlight first (which
-  // is exactly the case where MEH-1233 B4 deduped it out of the grid), then the
-  // grid rows. Same SET as producer.products, but the VISUAL order, so "next"
-  // moves the way the page reads instead of the way the API happened to sort.
-  const sheetProducts = signatureProduct
-    ? [signatureProduct, ...gridProducts]
-    : gridProducts;
+  // MEH-2045: the list the sheet pages through — the products this section
+  // shows, in the order it shows them: the leading one first, then the rest.
+  // "Next" moves the way the page reads, not the way the API sorted.
+  const sheetProducts = [...leadShown, ...gridProducts];
+  const listRows = photoGrid ? gridProducts : sheetProducts;
+  const searchFoundNothing = showSearch && listRows.length === 0 && productQuery.trim() !== "";
+  const priceFoundNothing = price.choice.upTo !== null && listRows.length === 0 && !searchFoundNothing;
+  const collapsible = listRows.length > (photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP);
+  const productsCollapsed = collapsible && !showAllProducts;
   const sheetTotal = sheetProducts.length;
   const openProduct = openIndex == null ? null : sheetProducts[openIndex] || null;
 
@@ -345,6 +271,7 @@ export default function ProducerSections({
     if (index < 0) return;
     setActiveGroup(null);
     setProductQuery("");
+    price.clear();
     setOpenIndex(index);
   };
   const assistant = useBusinessChatEntry(producer, finderEnabled ? signatureProduct : null);
@@ -353,6 +280,10 @@ export default function ProducerSections({
     enabled: Boolean(route && finderEnabled),
     searchLabel: finderEnabled ? t("chat.business.find_label") : undefined,
     askBusiness: (from) => assistant.open(undefined, from),
+    filterLabel: t("filters.button"),
+    open: price.open,
+    onOpen: price.offered ? price.show : undefined,
+    count: Number(price.choice.upTo !== null),
     scopedSearch: ({ close, searchSite }) => {
       const afterClose = (action) => {
         close();
@@ -420,9 +351,10 @@ export default function ProducerSections({
     const i = wanted ? productIds.split(",").indexOf(wanted) : -1;
     if (i >= 0) {
       setActiveGroup(null);
+      price.clear();
       // MEH-3021: a deep link to a product that sits in the collapsed part of
       // the list opens the list too, so closing the sheet lands next to it.
-      const gridPos = signatureProduct ? i - 1 : i;
+      const gridPos = photoGrid && signatureProduct ? i - 1 : i;
       if (gridPos >= PRODUCTS_PREVIEW_MOBILE) setShowAllProducts(true);
       setOpenIndex(i);
     }
@@ -473,86 +405,27 @@ export default function ProducerSections({
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <ProductsHeading namedByTab={namedByTab} producerId={producer.id} />
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
+          <AlcoholWarning products={producer.products ?? []} className="mb-4" />
 
-          {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
-              MEH-1233 B4: rendered as a real highlight CARD (thumbnail + name +
-              price_range) on the lighter surface-card token, not the
-              page-cream `bg-background` box that read as an empty wide row when
-              only the name was present. price_range is a free-text DB
-              label (NOT routed through formatPrice per MEH-1140 — data, not a
-              numeric amount). The photo comes from the matching grid product
-              when one exists (that product is deduped out of the grid below);
-              otherwise the canonical leaf placeholder (MEH-1138). */}
-          {/* MEH-1901: the signature card opens the same sheet as a grid row —
-              but ONLY when top_product_name matched a real product row
-              (signatureProduct). A free-text label with no matching product has
-              no description, no diet flags and no id, so there is nothing for a
-              sheet to show; it stays the static card it has always been rather
-              than opening an empty overlay. */}
-          {signatureCard && (
-            <SignatureShell
-              product={signatureProduct}
-              onOpen={openSheetFor}
-            >
-              <div className="relative w-28 h-28 md:w-36 md:h-36 flex-shrink-0 rounded-xl overflow-hidden bg-background">
-                {signatureImg ? (
-                  <Image
-                    src={signatureImg}
-                    alt="" // MEH-3271: inside a button whose visible text already names it
-                    fill
-                    className="object-cover"
-                    sizes="(min-width: 768px) 144px, 112px"
-                  />
-                ) : (
-                  // MEH-2833 (seed layer): sand + one seed in the business's own
-                  // colour, no text (the product name sits beside it).
-                  <div
-                    className="w-full h-full bg-background-alt flex items-center justify-center"
-                    aria-hidden="true"
-                    data-testid="signature-image-missing"
-                  >
-                    <Seed color={seedColorFor(producer.id).fill} size={40} rotate={-36} highlight />
-                  </div>
-                )}
-              </div>
-              {/* Beside the photo; under it when large text leaves no room (200%). */}
-              <div className="min-w-0 flex-1 basis-24">
-                {/* MEH-1463: accent eyebrow so the card reads as "the signature
-                    product", not just a bigger unlabeled row. */}
-                {showSignatureLabel && (
-                  <p className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent/10 px-2.5 max-[359px]:gap-1 max-[359px]:px-2 py-0.5 text-compact font-bold text-gold-deep">
-                    {t("producer.detail.sections.products.signature_label")}
-                  </p>
-                )}
-                {producer.top_product_name && (
-                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}><bdi>{producer.top_product_name}</bdi></p>
-                )}
-                <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
-                {/* MEH-1463: description fallback from the deduped grid product. */}
-                {signatureProduct?.description && (
-                  <p className="max-w-read text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{keepNumbersWhole(signatureProduct.description)}</bdi></p>
-                )}
-                {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
-                {signatureNumericPrice ? (
-                  <p className="text-text font-bold mt-2"><ProductPrice product={signatureProduct} /></p>
-                ) : signatureFreeTextPrice ? (
-                  <p className="text-text font-bold mt-2">{signatureFreeTextPrice}</p>
-                ) : null}
-                <ProductDietPills product={signatureProduct} t={t} />
-              </div>
-              {/* Forward chevron points LEFT in RTL — same convention as
-                  ReviewExcerpt.jsx:86. Only when the card actually opens. */}
-              {signatureProduct && (
-                <CaretLeft size={14} className="ltr:rotate-180 ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
+          {/* A leading product named in free text, or the business's «from» price:
+              no product stands behind it, so nothing opens and nothing is
+              ordered. A leading product that IS one of the products is the
+              first row of the list below (Sapir 30/12), or the large photo. */}
+          {signatureCard && !signatureProduct && !price.on && (
+            <div className={`${listRows.length > 0 && !photoGrid ? "border-t border-border" : ""} py-3`} data-testid="signature-text">
+              {producer.top_product_name && (
+                <p className="font-medium text-text" lang={hebrewLang(producer.top_product_name)}><bdi>{producer.top_product_name}</bdi></p>
               )}
-            </SignatureShell>
+              <LeadMark show={showSignatureLabel} />
+              {signatureFreeTextPrice && <p className="text-text font-medium mt-2">{signatureFreeTextPrice}</p>}
+            </div>
           )}
 
-          {photoGrid && signatureProduct && (
+          {photoGrid && leadShown.length > 0 && (
             <ProductPhotoGrid
               {...photoCard}
               lead={signatureProduct}
-              eyebrow={showSignatureLabel ? t("producer.detail.sections.products.signature_label") : null}
+              marked={showSignatureLabel}
               leadFallbackPrice={signatureFreeTextPrice}
               className="mb-5"
             />
@@ -593,9 +466,11 @@ export default function ProducerSections({
           {searchFoundNothing && (
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
           )}
+          <ProductPriceSheet filter={price} products={allProducts} now={now} resultCount={listRows.length} />
+          {priceFoundNothing && <ProductPriceEmpty upTo={price.choice.upTo} onClear={price.clear} />}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
-          {gridProducts.length > 0 && ownerTakesOrders && (
+          {listRows.length > 0 && ownerTakesOrders && (
             <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
               {t("producer.detail.order_cart.owner_line")}{" "}
               <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
@@ -606,118 +481,24 @@ export default function ProducerSections({
           {gridProducts.length > 0 && photoGrid && (
             <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
           )}
-          {gridProducts.length > 0 && !photoGrid && (
+          {listRows.length > 0 && !photoGrid && (
             <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-border">
-              {(productsCollapsed ? gridProducts.slice(0, PRODUCTS_PREVIEW_DESKTOP) : gridProducts).map((product, idx) => {
-                // MEH-3021: rows 7–8 exist for the desktop preview only.
-                const desktopOnly = productsCollapsed && idx >= PRODUCTS_PREVIEW_MOBILE;
-                // MEH-1305 F: numeric prices go through the canonical
-                // formatPriceRange (MEH-1140) and are bidi-isolated; a free-text
-                // price_range is DATA (MEH-1140 — never reformatted, except a
-                // bare number or range, MEH-3076 priceLabelText) and renders
-                // in the natural direction, since forcing dir="ltr" corrupts a
-                // Hebrew-bearing label like "מ-30₪" / "30₪ לחבילה".
-                const numericPrice = hasNumericPrice(product);
-                // MEH-2924 / MEH-3973: no price at all = «מחיר בפנייה».
-                const freeTextPrice = numericPrice
-                  ? null
-                  : priceLabelText(product.price_range) || t("product_price.varies");
-                // MEH-3216 stage 5b: the product as the order menu has it, or
-                // undefined when this business takes no orders or did not open
-                // this product for ordering. Only then does the row get «הוספה».
-                const orderable = orderCart?.byId.get(String(product.id));
-                // Sapir 29/12: the photo stands at the row's inline end and only
-                // where there is one, so the names share one line and no letter
-                // square fills the gap. «+» then lies on it, as in the photo grid.
-                const photo = rowPhoto(product, failedPhotos, producer.takes_site_orders || orderCart?.byId.size);
-                const row = (
-                  // MEH-1901: the row is the trigger for the product sheet, so
-                  // it is a real <button> (keyboard + AT reachable), not a div
-                  // with a click handler. min-h-[96px] already clears the 44px
-                  // tap-target floor. MEH-3271: no aria-label — its accessible
-                  // name is its visible text (name, price, description), so a
-                  // voice-control user can say what they see (WCAG 2.5.3;
-                  // «פרטים על X» replaced all of it, axe 4.14 label-content-name-mismatch).
-                  <Pressable
-                    key={orderable ? undefined : product.id}
-                    type="button"
-                    onClick={() => openSheetFor(product)}
-                    data-testid="product-row"
-                    className={`${rowLayoutClass({ orderable, photo, desktopOnly })} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
-                      <MostOrderedMark show={isMostOrdered(mostOrdered, product.id, orderable)} />
-                      <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
-                      {/* MEH-1901: the row clamp goes from one line to two. One
-                          line was too little to judge whether the sheet is worth
-                          opening; the full text now lives in the sheet either
-                          way. (Worded without the old class name on purpose —
-                          the ticket's verification greps the repo for it.) */}
-                      {product.description && (
-                        <p className="max-w-read text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{keepNumbersWhole(product.description)}</bdi></p>
-                      )}
-                      {/* MEH-3617: the sizes or flavours, by name. */}
-                      {variantsOf(product).length > 0 && (
-                        <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{variantNamesLine(product)}</p>
-                      )}
-                      {/* MEH-4254: «על האריזה: בהשגחת X», only once admin approved the stamp. */}
-                      <ProductStampLine product={product} variant="row" />
-                      {/* Same price cell/position for every card. MEH-1168 P1:
-                          the ₪-suffixed numeric amount is bidi-isolated so RTL
-                          flow can't render "35₪" as "₪35". */}
-                      {numericPrice && (
-                        <p className="text-text font-medium mt-2"><ProductPrice product={product} /></p>
-                      )}
-                      {freeTextPrice && (
-                        <p className="text-text font-medium mt-2">{freeTextPrice}</p>
-                      )}
-                      {/* PR #3974 (Sapir 31/10): the card on the listing shows
-                          «צמחוני +4», and the page never said WHICH products
-                          carry them. Each row now names its own flags — icon +
-                          the same label as the sheet (MEH-2584 icon+word). */}
-                      <ProductDietPills product={product} t={t} />
-                      {orderable && typeof rowEstimateAgorot(orderable) === "number" && !sharedEstimates.includes(rowEstimateKey(orderable)) && (
-                        <p className="text-xs text-fg-muted mt-1" data-testid="order-estimate">
-                          {t(rowEstimateKey(orderable), { price: shekelsText(rowEstimateAgorot(orderable)) })}
-                        </p>
-                      )}
-                      {orderable?.contains_alcohol && (
-                        <p className="text-xs text-fg-muted mt-1" data-testid="order-alcohol">
-                          {t("producer.detail.order_cart.alcohol")}
-                        </p>
-                      )}
-                    </div>
-                    {photo && <ProductThumb src={product.image_url} name={product.name} px={photo.px} className={`${photo.box} rounded-md`} decorative onFail={() => setFailedPhotos((urls) => [...urls, product.image_url])} />}
-                    {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
-                        Only in a list with no photo at all and no «הוספה»: beside
-                        photos it would stand in their column. */}
-                    {!orderable && !anyPhoto && <CaretLeft size={14} className="ltr:rotate-180 shrink-0 text-fg-muted" aria-hidden="true" />}
-                  </Pressable>
-                );
-                if (!orderable) return row;
-                // The stepper is the row button's sibling, laid over its
-                // inline end (pe-32 keeps the text clear of it), because a
-                // control inside a <button> cannot be reached. With enlarged
-                // text the two do not fit side by side: it goes under the row.
-                return (
-                  <div key={product.id} className={`${desktopOnly ? "hidden md:flex" : "flex"} flex-col relative [container:order-row/inline-size]`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
-                    {row}
-                    <div className={photo ? CONTROL_ON_PHOTO : CONTROL_BESIDE}>
-                      <div className="pointer-events-auto max-w-full">
-                        <RowOrderControl
-                          orderable={orderable}
-                          picks={orderCart.picks}
-                          onChange={orderCart.change}
-                          onChoose={() => openSheetFor(product)}
-                          producerId={producer.id}
-                          onPhoto={Boolean(photo)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {(productsCollapsed ? listRows.slice(0, PRODUCTS_PREVIEW_DESKTOP) : listRows).map((product, idx) => (
+                <ProductListRow
+                  key={product.id}
+                  {...photoCard}
+                  product={product}
+                  lead={product === signatureProduct}
+                  marked={product === signatureProduct && showSignatureLabel}
+                  fallbackPrice={product === signatureProduct ? signatureFreeTextPrice : null}
+                  // MEH-3021: rows 7–8 exist for the desktop preview only.
+                  desktopOnly={productsCollapsed && idx >= PRODUCTS_PREVIEW_MOBILE}
+                  canOrder={Boolean(producer.takes_site_orders || orderCart?.byId.size)}
+                  anyPhoto={anyPhoto}
+                  photoFailed={failedPhotos.includes(product.image_url)}
+                  onPhotoFail={() => setFailedPhotos((urls) => [...urls, product.image_url])}
+                />
+              ))}
             </div>
           )}
           {/* MEH-3021: same look as «הצגת כל האירועים» (ProducerActivities). */}
@@ -743,7 +524,7 @@ export default function ProducerSections({
                     // MEH-4572: with a search, all N it found.
                     count: (!showChips || activeGroup == null) && productQuery.trim() === ""
                       ? sheetTotal
-                      : gridProducts.length,
+                      : listRows.length,
                   })}
             />
           )}
@@ -834,7 +615,11 @@ export default function ProducerSections({
           (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
           it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
           holds the order. */}
-      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
+      <BusinessQuestions
+        producer={producer}
+        signatureProduct={signatureProduct}
+        workshopsOnly={producer.products?.length === 0 && experiences?.length > 0}
+      />
 
       {/* The practical facts, before the business's own story (Sapir 23/12):
           delivery, pickup, hours and getting there as one list of rows. Until
@@ -953,19 +738,17 @@ export default function ProducerSections({
           <DirectoryDisclaimer />
         </div>
         <div
-          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 text-xs text-fg-muted"
+          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 text-xs text-fg-muted"
           data-testid="producer-fine-print-meta"
         >
           {/* MEH-1291: last-updated freshness signal. Renders ONLY when a real
               edit has stamped producer.updated_at (nullable, no backfill), so
               untouched producers show nothing. Month-year granularity. */}
           {producer.updated_at && (
-            <span>
+            <span className="max-sm:basis-full">
               {t("producer.detail.last_updated", {
                 date: formatDate(producer.updated_at, locale, "monthYear"),
               })}
-              {/* the dot rides with its item, so a wrap never strands it */}
-              <span aria-hidden="true" className="ms-2">·</span>
             </span>
           )}
           {/* MEH-1460: quiet "טעות בפרטים? עדכנו אותנו" correction link (opens
@@ -979,8 +762,8 @@ export default function ProducerSections({
           >
             {t("producer.detail.contact_card.report_info_link")}
           </Pressable>
-          {/* Nothing for a guest on a preview, so it carries its own leading
-              separator. */}
+          {/* No dots between the items: on a phone the last one opened a line
+              with a dot alone (Sapir 29/12/2026). */}
           <ReportButton producerId={producer.id} quiet />
         </div>
       </div>

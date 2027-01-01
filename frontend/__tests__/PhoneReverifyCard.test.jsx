@@ -15,7 +15,7 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: () => null }));
-vi.mock("@phosphor-icons/react", () => ({ ChatCircleText: () => null }));
+vi.mock("@phosphor-icons/react", () => ({ WhatsappLogo: () => null }));
 vi.mock("next-intl", () => ({
   useTranslations: (scope) => (key) => `${scope}.${key}`,
 }));

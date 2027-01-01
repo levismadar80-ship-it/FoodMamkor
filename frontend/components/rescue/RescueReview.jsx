@@ -4,14 +4,17 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Link } from "@/i18n/navigation";
 import { formErrorMessage } from "@/lib/errors";
 import { submitReview } from "@/lib/rescue";
 import SHARED from "@/lib/server-constants.json";
+import FORM_LIMITS from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import AiNotice from "@/components/AiNotice";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
@@ -20,8 +23,8 @@ import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   RescueReview
- * Purpose:  The review after a bag was collected: a star row and contents
- *           chips and, when the rating becomes her review of the business,
+ * Purpose:  The review after a bag was collected: a star row, contents
+ *           chips with a line of her own words for the business and, when the rating becomes her review of the business,
  *           a few words and one photo. Only the stars are required.
  * Does NOT: decide where the rating goes. The server says it on the order
  *           (`review_goes_public`): false once she has a review of this
@@ -30,11 +33,12 @@ import { uiNames } from "@/components/ui/UiNames";
  * History:  MEH-2648 (creation) · MEH-4467 (text and photo)
  */
 const STARS = [1, 2, 3, 4, 5];
-const CONTENT_TAGS = ["bread", "pastry", "vegetables", "dairy", "cooked", "other"];
+const CONTENT_TAGS = SHARED.rescue_content_tags;
+const NOTE = "font-body-sm text-sm text-fg-muted";
 // The same floor as the review form of the business page.
 const MIN_WORDS = 10;
-/** @type {{ rating: number, tags: string[], comment: string, photos: string[] }} */
-const EMPTY = { rating: 0, tags: [], comment: "", photos: [] };
+/** @type {{ rating: number, tags: string[], contentsText: string, comment: string, photos: string[] }} */
+const EMPTY = { rating: 0, tags: [], contentsText: "", comment: "", photos: [] };
 
 /** @param {{ orderId: string, goesPublic: boolean, onDone?: () => void }} props */
 export default function RescueReview({ orderId, goesPublic, onDone }) {
@@ -63,13 +67,16 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       setError(tReviews("error_body_too_short"));
       return;
     }
+    const contentsText = (draft.contentsText ?? "").trim();
     setBusy(true);
     setError("");
     try {
       await submitReview(orderId, {
         rating,
         contents_tags: tags,
+        ...(contentsText && { contents_text: contentsText }),
         public: Boolean(goesPublic), // what the note above told her
+        owner_sees: true,
         ...(comment && { comment }),
         ...(photo && { photo_url: photo }),
       });
@@ -105,11 +112,10 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
         ))}
       </div>
 
-      <p className="font-body-sm text-sm text-fg-muted mt-2" data-testid="rescue-review-public-note">
-        {t(goesPublic ? "review.public_note" : "review.private_note")}
-      </p>
+      {!goesPublic && <p className={`${NOTE} mt-2`} data-testid="rescue-review-public-note">{t("review.private_note")}</p>}
       <p id="rescue-review-contents" className="font-body-sm text-sm text-fg-muted mt-3 mb-1">
         {t("review.contents")}
+        <span className="block text-xs" data-testid="rescue-review-contents-note">{t("review.contents_note")}</span>
       </p>
       <ToggleChips
         labelledBy="rescue-review-contents"
@@ -118,13 +124,34 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
         value={tags}
         onToggle={toggle}
       />
+      <label htmlFor="rescue-review-contents-text" className="block font-body-sm text-sm text-fg-muted mt-3 mb-1">
+        {t("review.contents_text")}
+      </label>
+      <Input
+        inline
+        size="sm"
+        id="rescue-review-contents-text"
+        value={draft.contentsText ?? ""}
+        onChange={(e) => change({ contentsText: e.target.value })}
+        {...serverTextLimit(FORM_LIMITS.field_max.RescueReviewCreate.contents_text)}
+        className="w-full"
+        data-testid="rescue-review-contents-text"
+      />
 
+      {/* Beside the words and photo it speaks of: the line above goes to the business only. */}
+      {goesPublic && <p className={`${NOTE} mt-4`} data-testid="rescue-review-public-note">{t("review.public_note")}</p>}
       {goesPublic && <WordsAndPhoto draft={draft} setDraft={setDraft} onPhotoBusy={setPhotoBusy} />}
 
       {/* Above the submit, per the canvas brief: someone with a complaint
           should find the door before they rate and leave. */}
       <p className="font-body-sm text-sm text-fg-muted mt-4" data-testid="rescue-review-problem">
-        {t("review.problem")}
+        {t.rich("review.problem", {
+          contact: (chunks) => (
+            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary underline focus-ring" data-testid="rescue-review-contact">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
 
       {error && (
@@ -171,7 +198,7 @@ function WordsAndPhoto({ draft, setDraft, onPhotoBusy }) {
             setDraft((old) => ({ ...old, comment }));
           }}
           rows={3}
-          {...serverTextLimit(SHARED.field_max.RescueReviewCreate.comment)}
+          {...serverTextLimit(FORM_LIMITS.field_max.RescueReviewCreate.comment)}
           className="w-full resize-none"
           data-testid="rescue-review-comment"
         />

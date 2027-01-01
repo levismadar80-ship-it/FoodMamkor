@@ -73,7 +73,7 @@ const COMPARISONS = [
     Scene: HandoffScene,
     lines: ["found", "main", "stays"],
     steps: ["import", "photos", "main_link"],
-    rows: { found: "ours", payment: "other", design: "other", cost: null },
+    rows: { found: "ours", orders: null, payment: "other", design: "other", cost: null },
     faq: ["system", "google", "stock", "shipping"],
   },
 ];
@@ -229,7 +229,7 @@ export default async function JoinComparePage({ params }) {
         <div className="pb-4 pt-3 sm:pt-6 lg:pt-10">
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-5 sm:gap-y-8 lg:grid-cols-[1.15fr_1fr]">
             <header>
-              <PageTitle kind="hero" tone="primary" className="mb-4 text-balance sm:mb-5">
+              <PageTitle kind="hero" className="mb-4 text-balance sm:mb-5">
                 {t("compare_page.h1")}
               </PageTitle>
               <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("compare_page.lead")}</p>

@@ -14,6 +14,7 @@ send_submission_confirmation.
 """
 
 from datetime import datetime, timezone
+from uuid import uuid4
 from pathlib import Path
 
 import pytest
@@ -154,7 +155,10 @@ def test_a_raising_transport_does_not_escape(monkeypatch):
     monkeypatch.setitem(__import__("sys").modules, "resend", fake_resend)
 
     send_submission_confirmation(
-        "owner@sample.co.il", "מאפיית שקד", datetime.now(timezone.utc)
+        "owner@sample.co.il",
+        "מאפיית שקד",
+        datetime.now(timezone.utc),
+        producer_id=uuid4(),
     )  # must not raise
 
 
@@ -165,7 +169,7 @@ def test_sent_on_successful_submit(client, db, monkeypatch):
     calls: list[tuple] = []
     monkeypatch.setattr(
         "app.routers.producer_me_review.send_submission_confirmation",
-        lambda to, name, when, test_cause=False: calls.append((to, name, when)),
+        lambda to, name, when, test_cause=False, producer_id=None: calls.append((to, name, when)),
     )
     producer, user = make_submit_ready_producer(db)
     resp = client.post("/producers/me/submit-for-review", headers=auth_header(user))

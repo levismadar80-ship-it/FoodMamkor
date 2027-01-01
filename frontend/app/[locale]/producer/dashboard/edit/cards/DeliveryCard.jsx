@@ -13,7 +13,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
+import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
 import PlaceWhenField from "@/components/PlaceWhenField";
 import { Warning } from "@phosphor-icons/react";
@@ -24,9 +24,9 @@ import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { fulfillmentTags, FULFILLMENT_WASH_GREEN, FULFILLMENT_WASH_NEUTRAL, FULFILLMENT_ICON_PX } from "@/lib/fulfillment-tags";
 import { resolveStoreHours } from "@/lib/hours";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
+import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
-import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
@@ -45,10 +45,11 @@ import OrderLeadField from "./OrderLeadField"; // MEH-4145
 import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
 import ShippingSettings from "@/components/dashboard/orders/ShippingSettings"; // MEH-4293
-import { useOrderSide } from "./use-order-side";
+import { unlessOrdersOwn, useOrderSide } from "./use-order-side";
 import ListLoadError from "@/components/ui/ListLoadError";
-import OrderHoursDays from "./OrderHoursDays";
-import Select from "@/components/ui/Select";
+import OrderHoursDays, { DaysFromOrders } from "./OrderHoursDays";
+import CityDayField from "./CityDayField";
+import { keepDays } from "@/lib/order-delivery-terms";
 import { MARKET } from "@/lib/site-region";
 import { uiNames } from "@/components/ui/UiNames";
 
@@ -72,14 +73,6 @@ const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
 // the flat list (it has no day input — nothing to align).
 // ============================================================
 
-// MEH-3484: a city's stored days survive a save that left its select on the
-// first of them; picking another day (or none) replaces the list.
-function keepDays(stored, day) {
-  const days = stored || [];
-  if (days.length > 1 && (day || "") === days[0]) return days;
-  return day ? [day] : [];
-}
-
 // Exported for isolation tests (EditTabDeliveryCard.test.jsx).
 // MEH-3475: `saveUrl` lets the admin edit page mount this same card against
 // PUT /admin/producers/{id} (ProducerAdminUpdate ⊇ the owner's fields).
@@ -87,7 +80,6 @@ function keepDays(stored, day) {
 export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null, zonesHeadingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
   const cityLabel = useCityLabel();
-  const namesLocale = useNamesLocale();
   const tOrders = useTranslations("dashboard.producer.orders.settings");
   const tMap = useTranslations("map.producer_card");
   const tStands = useTranslations("market_stands"); // MEH-4423
@@ -215,6 +207,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const neitherType = !form.hasPhysical && !form.offersDelivery && form.partnerStores.length === 0
     && !form.sellsAtMarkets;
   const zoneOf = zoneOfCity(form.zones);
+  // MEH-4821: the days delivery hours are set for; empty = the card owns the days.
+  const sharedDays = orders?.hours?.shared ?? [];
+  const locked = Boolean(orders?.locked);
   // MEH-2561: the tag her /map card shows, from the SAME function the card
   // uses. Delivery reads the live form (mirrors producer_queries.py:185 —
   // offers_delivery AND (an area OR nationwide)), so toggling here updates the
@@ -313,7 +308,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_excluded_cities: normalized.excluded,
         partner_stores: normalized.partnerStores,
         sells_at_markets: normalized.sellsAtMarkets,
-        order_lead_days: normalized.leadDays,
+        ...unlessOrdersOwn(orders, { order_lead_days: normalized.leadDays }),
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,
@@ -455,7 +450,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           {t("offers_delivery")}
         </Checkbox>
         {form.offersDelivery && (
-          <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
+          <div className="space-y-3 border-s-2 border-border ps-3 pt-1 md:ms-6 md:ps-4">
             <Checkbox
               className="flex items-center gap-2 text-sm"
               checked={form.nationwide}
@@ -565,7 +560,11 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                     standard: label + where-it-appears hint + select. */}
                 {form.cities.length > 0 && (
                   <div className="mt-3">
-                    <FieldHelpLabel label={t("delivery_days_label")} help={t("delivery_days_hint")} testId="delivery-days-help" />
+                    {sharedDays.length > 0 ? (
+                      <DaysFromOrders href={orders.hoursHref} />
+                    ) : (
+                      <FieldHelpLabel label={t("delivery_days_label")} help={t("delivery_days_hint")} testId="delivery-days-help" />
+                    )}
                     {/* MEH-1772 chunk 3: the per-city fee override shares this
                         list — both are per-city dimensions of the same row, so
                         a second list would ask the owner to match cities across
@@ -574,6 +573,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                         (DeliveryAreaCreate._validate_area_delivery_fee). */}
                     <DeliveryBulkDay
                       cities={form.cities}
+                      hourDays={sharedDays}
+                      disabled={locked}
                       onApply={(picked, day) =>
                         set({ days: { ...form.days, ...Object.fromEntries(picked.map((c) => [c, day])) } })
                       }
@@ -631,22 +632,14 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             className="w-24 max-w-full"
                           />
                           </label>
-                          <Select inline size="xs"
-                            className="max-w-full"
-                            value={form.days[c] || ""}
-                            aria-label={t("day_select_aria", { city: cityLabel(c) })}
-                            data-testid={`delivery-day-select-${c}`}
-                            onChange={(e) =>
-                              set({ days: { ...form.days, [c]: e.target.value } })
-                            }
-                          >
-                            <option value="">{t("day_arranged")}</option>
-                            {DELIVERY_DAYS.map((d) => (
-                              <option key={d} value={d}>
-                                {deliveryDayText(d, namesLocale)}
-                              </option>
-                            ))}
-                          </Select>
+                          <CityDayField
+                            city={c}
+                            day={form.days[c] || ""}
+                            stored={keepDays(form.storedDays[c], form.days[c])}
+                            hourDays={sharedDays}
+                            disabled={locked}
+                            onChange={(day) => set({ days: { ...form.days, [c]: day } })}
+                          />
                           {/* MEH-1821: declares what an unstated row inherits.
                               `w-full` makes it wrap onto its own line inside
                               the flex row rather than competing for width with
@@ -664,7 +657,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                     </ul>
                     <DeliveryZonesEditor
                       headingAs={zonesHeadingAs}
-                      hourDays={orders?.hours?.byZone} hoursHref={orders?.hoursHref}
+                      hourDays={orders?.hours?.byZone} sharedDays={sharedDays} hoursHref={orders?.hoursHref} daysLocked={locked}
                       zones={form.zones}
                       cities={form.cities}
                       onChange={(zones) => set({ zones })}
@@ -694,7 +687,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             {form.nationwide && (
               <DeliveryZonesEditor
                 headingAs={zonesHeadingAs}
-                hourDays={orders?.hours?.byZone} hoursHref={orders?.hoursHref}
+                hourDays={orders?.hours?.byZone} sharedDays={sharedDays} hoursHref={orders?.hoursHref} daysLocked={locked}
                 zones={form.zones}
                 cities={[]}
                 nationwide
@@ -730,7 +723,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             <p className="mt-1 ps-7 text-xs text-fg-muted">{uiNames(tStands("field_hint"))}</p>
           )}
         </div>
-        <OrderLeadField value={form.leadDays} onChange={(leadDays) => set({ leadDays })} />
+        <OrderLeadField value={form.leadDays} orderHours={orders?.leadHours} disabled={locked} onChange={(leadDays) => set({ leadDays })} />
         {neitherType && (
           <InlineMessage size="xs">{t("type_validation")}</InlineMessage>
         )}

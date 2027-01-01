@@ -54,6 +54,7 @@ describe("MapBottomSheet peek row (MEH-2639)", () => {
     render(<MapBottomSheet {...base} count={7} />);
     const plain = screen.getByTestId("sheet-count");
     expect(plain).toHaveTextContent("count|");
+    expect(plain).toHaveClass("text-text"); // gold is not for text (30/12/2026)
     // Not merely "contains count" — `count_area` contains it too.
     expect(plain.textContent).not.toContain("count_area");
   });

@@ -27,8 +27,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatePill from "@/components/ui/StatePill";
-import RequiredNote from "@/components/ui/RequiredNote";
-import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
@@ -161,7 +159,7 @@ function PhotoField({ form, t, idPrefix, required }) {
         {form.certUrl && (
           /* raw img: certificate upload preview, same mixed provenance as the
              photo cards (upload.py:115). */
-          /* eslint-disable-next-line @next/next/no-img-element */
+          /* eslint-disable-next-line @next/next/no-img-element -- the owner's own certificate photo as uploaded, a 64 px check before sending */
           <img
             src={form.certUrl}
             alt={t("upload_label")}
@@ -215,7 +213,6 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
 
   return (
     <div className="space-y-3 border-t border-border pt-4">
-      <RequiredNote />
       <Select
         tone="tinted"
         label={text.select}
@@ -246,7 +243,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
       )}
-      <Button onClick={form.submit} disabled={form.submitting || form.uploading} variant="primary" size="sm">
+      <Button onClick={form.submit} disabled={form.submitting || form.uploading} variant="primary" size="sm" className="w-full sm:w-auto">
         <span aria-live="polite" aria-atomic="true">
           {form.submitting ? t("submitting") : t("submit_cta")}
         </span>

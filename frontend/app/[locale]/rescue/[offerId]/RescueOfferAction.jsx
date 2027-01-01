@@ -20,6 +20,7 @@ import { loadBagSeller } from "@/lib/seller-details"; // MEH-4467
 import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import StruckPrice from "@/components/ui/StruckPrice";
+import Notice from "@/components/ui/Notice";
 import { rangePair } from "@/lib/bidi";
 import { addressLine } from "@/lib/address-line";
 import revealOnMount from "@/lib/reveal-on-mount";
@@ -104,10 +105,10 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
-      {cancelled && <Notice testId="rescue-cancelled-notice" innerRef={revealOnMount}>{t("section.cancelled")}{refund}</Notice>}
-      {businessCancelled && <Notice testId="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
+      {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
+      {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
 
-      {missed && <Notice testId="rescue-missed">{t("section.missed")}</Notice>}
+      {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
 
       <PriceRow offer={offer} price={price} t={t} />
 
@@ -193,16 +194,8 @@ function NotForReserving({ state, tomorrow, said }) {
   return (
     <InlineMessage tone="info" variant="box" className="rounded-md px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
       <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[state])}</span>
-      <Link href="/rescue" className="text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
+      <Link href="/rescue" className="tap-area text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
     </InlineMessage>
-  );
-}
-
-function Notice({ testId, children, innerRef = undefined }) {
-  return (
-    <p ref={innerRef} role="status" data-testid={testId} className="font-body-sm text-sm text-text bg-surface-card border border-border rounded-md px-4 py-3">
-      {children}
-    </p>
   );
 }
 

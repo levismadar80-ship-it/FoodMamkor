@@ -34,6 +34,8 @@ const OVERLAY_PAD = 8;
 
 // `max` floored at `min` so a bubble wider than the viewport pins to the near
 // edge instead of inverting the clamp.
+const isMouse = (e) => e.pointerType === "mouse";
+
 const clamp = (min, value, max) => Math.min(Math.max(value, min), Math.max(min, max));
 
 // TrustBadge renders inside ProducerCard, which is server-rendered on
@@ -72,6 +74,16 @@ export default function Tooltip({ content, children, position = "top", overlay =
   const bubbleRef = useRef(null);
   const [pos, setPos] = useState(null);
   const overlayActive = visible && overlay;
+  // MEH-4821 (31/12 sweep), the MEH-2178 fix of InfoTooltip: a tap fires a
+  // synthesized hover and focus before its click, so a click that flipped the
+  // CURRENT value shut the bubble the hover had just opened. Hover is for a
+  // mouse only, and a click or key toggles what was open before hover/focus.
+  const openBeforeHoverRef = useRef(false);
+  const toggle = () => {
+    const next = !openBeforeHoverRef.current;
+    openBeforeHoverRef.current = next;
+    setVisible(next);
+  };
 
   // MEH-4467: the boundary is read through boundaryRect(), so the compiler
   // sees the ref object as the dependency, which is what [avoidRef] says.
@@ -114,14 +126,17 @@ export default function Tooltip({ content, children, position = "top", overlay =
       return undefined;
     }
     reposition();
-    const dismiss = () => setVisible(false);
+    const dismiss = () => {
+      openBeforeHoverRef.current = false;
+      setVisible(false);
+    };
     // Position at open — a scroll dismisses only once the page has actually
     // moved. Same reasoning (and the same measured 150ms late event) as
     // ui/Popover; see the comment there.
     const openX = window.scrollX;
     const openY = window.scrollY;
     const dismissOnScroll = () => {
-      if (window.scrollX !== openX || window.scrollY !== openY) setVisible(false);
+      if (window.scrollX !== openX || window.scrollY !== openY) dismiss();
     };
     // Capture phase catches scrolling ancestors (scroll does not bubble).
     window.addEventListener("scroll", dismissOnScroll, { capture: true, passive: true });
@@ -145,6 +160,7 @@ export default function Tooltip({ content, children, position = "top", overlay =
     const onKey = (e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
+      openBeforeHoverRef.current = false;
       setVisible(false);
     };
     window.addEventListener("keydown", onKey, true);
@@ -195,15 +211,26 @@ export default function Tooltip({ content, children, position = "top", overlay =
         tabIndex={0}
         aria-describedby={visible ? bubbleId : undefined}
         className="tap-area inline-flex rounded-full focus-ring"
-        onMouseEnter={() => setVisible(true)}
-        onMouseLeave={() => setVisible(false)}
+        onPointerEnter={(e) => {
+          if (!isMouse(e)) return;
+          openBeforeHoverRef.current = visible;
+          setVisible(true);
+        }}
+        onPointerLeave={(e) => {
+          if (!isMouse(e)) return;
+          openBeforeHoverRef.current = false;
+          setVisible(false);
+        }}
         onFocus={() => setVisible(true)}
-        onBlur={() => setVisible(false)}
-        onClick={() => setVisible((v) => !v)}
+        onBlur={() => {
+          openBeforeHoverRef.current = false;
+          setVisible(false);
+        }}
+        onClick={toggle}
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
-          setVisible((v) => !v);
+          toggle();
         }}
       >
         {children}

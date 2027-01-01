@@ -24,7 +24,8 @@ export { buttonLook };
  * History:  MEH-602 (creation).
  *
  * Variants : primary | secondary | ghost | outlined | text | danger |
- *            dangerOutlined
+ *            dangerOutlined (`outlined` is the quiet beige button: no drawn
+ *            edge since 29/12/2026, the name stayed)
  * Sizes    : sm | md | lg  (all keep a ≥44px touch target — WCAG 2.5.5)
  * States   : default | hover | active | disabled | loading | saved
  * Slots    : leadingIcon / trailingIcon (logical start/end — RTL-correct by

@@ -36,7 +36,41 @@ const ALLOWED = {
     "components/rescue/BagRow.jsx",
     "lib/chip-icons.js",
   ],
+  // MEH-4467 (Sapir 30/12/2026): one shape for each. HeartStraight,
+  // EnvelopeSimple, PencilSimple and Coins are the ones the site uses; the
+  // admin's own screens keep theirs.
+  Heart: ["app/[locale]/admin/analytics/page.js", "app/[locale]/admin/users/page.js"],
+  Envelope: [],
+  Pencil: [],
+  CurrencyCircleDollar: ["app/[locale]/admin/experiences/page.js"],
 };
+
+// Every symbol the site draws (Sapir 30/12/2026: choose by meaning, not by
+// picture). A new one stops here first: look for its meaning in docs/DESIGN.md
+// «Icons» and use that symbol; only a meaning with no symbol yet gets a row
+// there and its name here.
+const KNOWN = new Set(`
+  Armchair ArrowCounterClockwise ArrowDown ArrowLeft ArrowRight ArrowSquareOut ArrowUp
+  ArrowUpLeft ArrowsClockwise ArrowsOut Bank Barn Basket Bell BellRinging BellSlash
+  BookOpenText BowlFood Bread Cake CalendarBlank CalendarCheck CalendarPlus CalendarStar
+  Camera CaretDown CaretLeft CaretRight CaretUp Carrot Certificate ChartLine ChartLineUp
+  ChatCircle ChatCircleSlash ChatCircleText ChatText ChatsCircle Check CheckCircle Cheese
+  ChefHat Circle ClipboardText Clock ClockCounterClockwise CoffeeBean Coins Compass Confetti
+  CookingPot Copy Cow CreditCard Crosshair Cube CurrencyCircleDollar Cursor DeviceMobile
+  DotsSixVertical DotsThree DotsThreeVertical DownloadSimple DropSlash Egg EnvelopeSimple
+  Export Eye EyeSlash FacebookLogo Faders FileArrowUp Fingerprint FishSimple Flame FlowerLotus
+  ForkKnife Gauge Gear GearSix Gift Globe GraduationCap GrainsSlash HandHeart HandSoap Handbag
+  Heart HeartStraight HourglassSimple House IdentificationCard Image ImageBroken ImageSquare
+  Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak LinkSimple List ListChecks
+  Lock LockSimple MagnifyingGlass MapPin MapPinLine MapTrifold Medal Megaphone Minus Money
+  Note NotePencil Package PaperPlaneTilt Path Pause PauseCircle PencilSimple Pepper
+  PersonSimpleWalk Phone PhoneCall Plant Play PlugsConnected Plus Printer Prohibit Question
+  Quotes Receipt Robot Rows Seal SealCheck ShareNetwork ShieldCheck ShoppingBagOpen
+  ShoppingCartSimple SignIn SignOut Sparkle SquaresFour Stamp Star StarHalf StarOfDavid
+  Storefront Table Tag Target TextAa Ticket TiktokLogo Timer Trash Tree Truck User UserCircle
+  UserPlus Users UsersThree VideoCamera Wallet Warning WarningCircle WhatsappLogo Wheelchair
+  WifiSlash Wine Wrench X XCircle YoutubeLogo
+`.trim().split(/\s+/));
 
 const PHOSPHOR = /import\s*\{([^}]*)\}\s*from\s*["']@phosphor-icons\/react(?:\/ssr)?["']/g;
 
@@ -55,8 +89,10 @@ function walk(dir, out = []) {
 }
 
 const users = new Map(Object.keys(ALLOWED).map((name) => [name, []]));
+const used = new Set();
 for (const f of ["app", "components", "lib"].flatMap((d) => walk(path.join(ROOT, d)))) {
   const names = new Set(imported(fs.readFileSync(f, "utf8")));
+  for (const name of names) used.add(name);
   for (const [name, list] of users) {
     if (names.has(name)) list.push(path.relative(ROOT, f).split(path.sep).join("/"));
   }
@@ -71,5 +107,11 @@ describe("a shopping symbol keeps one meaning", () => {
 
   it.each(Object.entries(ALLOWED))("%s is imported only where it means what it says", (name, files) => {
     expect([...users.get(name)].sort(), "see docs/DESIGN.md \"Icons\" for the symbol of each meaning").toEqual([...files].sort());
+  });
+
+  it("a symbol new to the site is chosen by its meaning first", () => {
+    const why = "look for the meaning in docs/DESIGN.md \"Icons\"; a new meaning gets a row there and its name in KNOWN";
+    expect([...used].filter((name) => !KNOWN.has(name)), why).toEqual([]);
+    expect([...KNOWN].filter((name) => !used.has(name)), "no longer drawn: take it out of KNOWN").toEqual([]);
   });
 });

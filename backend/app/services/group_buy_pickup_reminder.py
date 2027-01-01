@@ -12,7 +12,8 @@ Related:  startup.register_scheduler_jobs · hebrew_calendar.py (the hour) ·
           registration_reminders.py (the evening-before shape, MEH-3312) ·
           group_buy_expiry.py (lock + outbox shape)
 History:  MEH-3610 (creation); MEH-4467 (its job moved here from
-          startup.py; Shabbat and festivals)
+          startup.py; Shabbat and festivals; a place nobody took goes to
+          the next in line)
 """
 
 from __future__ import annotations
@@ -26,10 +27,12 @@ from sqlalchemy.orm import Session
 from app.models.models import GroupBuy, Producer
 from app.sentry import capture_background_exception
 from app.services.buyer_language import Worded
+from app.services.group_buy_capacity import pass_on_missed_places
 from app.services.group_buy_expiry import member_emails
 from app.services.group_buy_notifications import notify_pickup_reminder
 from app.services.group_buy_pickup_place import pickup_text
 from app.services.group_buy_pickup_text import is_delivery_only
+from app.services.group_buy_price_text import own_order_lines
 from app.services.hebrew_calendar import is_evening_run
 from app.services.job_heartbeat import (
     EVENING_REMINDER_HOUR,
@@ -79,7 +82,7 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
         .with_for_update(of=GroupBuy, skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, str, Worded, bool]] = []
+    outbox: list[tuple[str, str, str, str, Worded, bool, Worded]] = []
     reminded = 0
     for gb in due:
         with one_row(db, "group_buy_pickup_reminder", str(gb.id)):
@@ -88,6 +91,7 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
                 continue  # nobody comes to pick up; stamped so it is not re-read
             producer = gb.producer
             pickup = pickup_text(gb)
+            orders = own_order_lines(db, gb)
             mails = [
                 (
                     email,
@@ -96,6 +100,7 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
                     str(gb.id),
                     pickup,
                     bool(producer and producer.is_test),  # MEH-2952
+                    orders.get(email, ""),
                 )
                 for email in member_emails(db, gb)
             ]
@@ -103,10 +108,10 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
             outbox += mails
             reminded += 1
     db.commit()
-    for email, title, name, gb_id, pickup, test_cause in outbox:
+    for email, title, name, gb_id, pickup, test_cause, order in outbox:
         try:
             notify_pickup_reminder(
-                email, title, name, gb_id, pickup, test_cause=test_cause
+                email, title, name, gb_id, pickup, test_cause=test_cause, order=order
             )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception("[group-buy] pickup reminder to a participant failed")
@@ -134,7 +139,12 @@ def run_group_buy_pickup_reminder_job() -> None:
     db = SessionLocal()
     try:
         count = send_pickup_reminders(db)
-        logger.info("[GROUP-BUY-PICKUP] daily run complete reminded=%s", count)
+        passed_on = pass_on_missed_places(db)
+        logger.info(
+            "[GROUP-BUY-PICKUP] daily run complete reminded=%s passed_on=%s",
+            count,
+            passed_on,
+        )
     except Exception as exc:
         db.rollback()
         capture_background_exception(exc, task="group_buy_pickup_reminder")

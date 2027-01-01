@@ -7,7 +7,7 @@
  */
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -305,6 +305,18 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(stop).toHaveBeenCalledTimes(2);
     expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("closing the window after a failed stop goes to the headline, which says the order is cancelled (MEH-4467)", async () => {
+    cancel.mockResolvedValue(cancelled);
+    stop.mockRejectedValueOnce(new Error("network"));
+    openWeekly();
+    await confirm();
+    const headline = screen.getByTestId("order-headline-focus");
+    expect(headline).not.toHaveFocus(); // the window is still open
+    fireEvent.keyDown(screen.getByTestId("order-change-dialog"), { key: "Escape" });
+    await waitFor(() => expect(headline).toHaveFocus());
+    expect(screen.queryByTestId("order-change-dialog")).toBeNull();
   });
 
   it("signed out: the second choice says a login is needed for a new repeat", () => {

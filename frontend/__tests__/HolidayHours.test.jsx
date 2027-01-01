@@ -22,7 +22,11 @@ vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), post: (...a) => post(...a) },
 }));
 const warnClosed = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/closed-day-orders", () => ({ warnClosedDayOrders: warnClosed }));
+const ORDERS_HREF = "/producer/dashboard/orders";
+vi.mock("@/lib/closed-day-orders", () => ({
+  warnClosedDayOrders: warnClosed,
+  ORDERS_HREF: "/producer/dashboard/orders",
+}));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
@@ -98,15 +102,21 @@ describe("«סגורים בחג» warns about orders already accepted on those d
     expect(warnClosed.mock.calls.map((c) => [c[0]])).toEqual(calls);
   });
 
+  // The owner may be signed out here, so the count comes with the answer.
   it.each([
-    ["closed", [[{ dates: ["2099-04-05"] }]]],
-    ["as_usual", []],
-  ])("the email's link, %s", async (choice, calls) => {
-    post.mockResolvedValue({ data: { written: 1, days: ["2099-04-05"] } });
+    ["closed", 0, t.done_closed, false],
+    ["closed", 1, "יש הזמנה אחת שכבר אישרתם", true],
+    ["closed", 5, "יש 5 הזמנות שכבר אישרתם", true],
+    ["closed", null, "לא הצלחנו לבדוק אם יש הזמנות", true],
+    ["as_usual", null, t.done_as_usual, false],
+  ])("the email's link, %s with %s orders", async (choice, orders, text, link) => {
+    post.mockResolvedValue({ data: { written: 1, days: ["2099-04-05"], orders } });
     wrap(<ConfirmClient token="tok" choice={choice} />);
     fireEvent.click(screen.getByTestId("holiday-hours-yes"));
-    expect(await screen.findByTestId("holiday-hours-done")).toBeTruthy();
-    expect(warnClosed.mock.calls.map((c) => [c[0]])).toEqual(calls);
+    expect((await screen.findByTestId("holiday-hours-done")).textContent).toContain(text);
+    expect(screen.queryByTestId("holiday-hours-orders")?.getAttribute("href") ?? null).toBe(
+      link ? ORDERS_HREF : null,
+    );
   });
 });
 

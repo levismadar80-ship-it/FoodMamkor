@@ -15,20 +15,17 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { fixedPages, NOT_SCANNED, OWN_TEST, SCANNED } from "../e2e/axe-routes";
-import { NOT_YET } from "../e2e/sweep-pages";
+import { LOOKS, NOT_YET, opens } from "../e2e/sweep-pages";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const MANY = 5;
 
-/** How many pages each sweep leaves out today. Lower the number with the list; never raise it. */
-const LEFT_AT_MOST = {
-  "small-targets guest": 48,
-  "small-targets admin": 13,
-  "cut-labels guest": 61,
-  "dark-contrast guest": 70,
-  "type-and-overflow guest": 51,
-  "assistant guest": 68,
-};
+/**
+ * How many pages each sweep leaves out, exactly: a page taken off the list
+ * lowers the number in the same change, so no other page can take its place.
+ * Never raise it. A sweep that is not here leaves out none.
+ */
+const LEFT = {};
 
 /** Lists of our pages that are still written by hand, and why. A sweep of «every page» is never a reason. */
 const BY_HAND = {
@@ -39,14 +36,13 @@ const BY_HAND = {
   "frontend/e2e/flows/57-first-frame-controls.spec.ts": "the sitemap's pages, and the seven it leaves out",
   "frontend/e2e/flows/58-back-keeps-the-list.spec.ts": "the pages whose top bar is compared",
   "frontend/e2e/flows/66-discovery-city-parity.spec.ts": "the discovery pages, one top bar",
-  "frontend/e2e/flows/68-repeated-copy.spec.ts": "to move to sweepPages(): 7 of the public pages, 14 owner screens, 3 admin screens",
-  "frontend/e2e/flows/69-viewport-parity.spec.ts": "to move to sweepPages(): 13 of the public pages",
   "frontend/e2e/flows/72-no-empty-hold.spec.ts": "the sitemap's pages, and the seven it leaves out",
   "frontend/e2e/flows/74-home-nav-no-shift.spec.ts": "the discovery pages, one top bar",
   "frontend/e2e/flows/76-discovery-bar-parity.spec.ts": "the discovery pages, one top bar",
   "frontend/e2e/flows/82-random-taps.spec.ts": "a chosen sample: where the random walk starts",
   "frontend/e2e/flows/88-focus-not-covered.spec.ts": "a chosen sample: the long walk on every PR; every page is walked nightly",
-  "frontend/e2e/flows/98-header-page-column.spec.ts": "the lists as wide as the header; narrow pages differ on purpose",
+  "frontend/e2e/flows/96-every-page-press-twice.spec.ts": "the pages with nothing to press twice, each with its reason",
+  "frontend/e2e/flows/98-header-page-column.spec.ts": "the lists whose header and page share one column",
   "frontend/e2e/flows/99-controls-stay-while-scrolling.spec.ts": "the lists with controls that stay while scrolling",
   "frontend/e2e/flows/manual/auth.spec.ts": "the public pages of the noindex check",
   "frontend/e2e/flows/manual/dashboard-shell.spec.ts": "the links the tools card must hold",
@@ -54,13 +50,15 @@ const BY_HAND = {
   "frontend/e2e/golden/07-a1-admin.spec.ts": "server addresses that share a name with admin pages",
   "frontend/e2e/marketing/_site-pictures-list.mjs": "the pictures marketing uses",
   "frontend/e2e/mobile-audit/mobile-audit.spec.ts": "a one-off audit run by hand",
+  "scripts/qa/discovery-sweep.test.mjs": "made-up input for the test of a tool",
+  "scripts/ios-sim/side_swipe_check.py": "a chosen sample for the slow iPhone simulator: public pages with sideways rows; spec 105 reads every page",
 };
 
 const PAGES = new Set([...OWN_TEST, ...Object.values(SCANNED).flat().map((e) => e.route), ...Object.keys(NOT_SCANNED)]);
 
 /** The most of our own pages spelled in one array of the file. Pure, so a control can break it. */
 export function pagesByHand(source, pages) {
-  const arrays = [...source.matchAll(/\[([^[\]]{20,})\]/g)].map((m) => m[1]);
+  const arrays = [...source.replace(/\[[a-z_]+\]/g, "x").matchAll(/\[([^[\]]{20,})\]/g)].map((m) => m[1]);
   return Math.max(0, ...arrays.map((a) => new Set([...a.matchAll(/["'](\/[a-z0-9\-/]*)["']/g)].map((q) => q[1]).filter((p) => pages.has(p))).size));
 }
 
@@ -84,16 +82,30 @@ describe("control: a list by hand is seen", () => {
   it("addresses that are not our pages", () => expect(pagesByHand('const P = ["/x", "/y", "/z", "/w", "/v", "/u"];', pages)).toBe(0));
 });
 
-describe("the pages a sweep leaves out", () => {
-  for (const [sweep, roles] of Object.entries(NOT_YET)) {
-    for (const [role, left] of Object.entries(roles)) {
-      it(`${sweep}, ${role}: real pages, each once, and no more than before`, () => {
-        expect(left.filter((p) => !fixedPages(role).includes(p))).toEqual([]);
-        expect(new Set(left).size).toBe(left.length);
-        expect(left.length).toBeLessThanOrEqual(LEFT_AT_MOST[`${sweep} ${role}`]);
-      });
-    }
-  }
+it("the pages a sweep leaves out are real, each once, and as many as LEFT says", () => {
+  const counted = Object.entries(NOT_YET).flatMap(([sweep, roles]) =>
+    Object.entries(roles).map(([role, left]) => {
+      const gone = left.filter((p) => !fixedPages(role).includes(p) && !SCANNED[role].some((e) => e.route === p));
+      expect(gone, `${sweep}, ${role}: not a page any more`).toEqual([]);
+      expect(new Set(left).size, `${sweep}, ${role}: a page twice`).toBe(left.length);
+      return [`${sweep} ${role}`, left.length];
+    }),
+  );
+  expect(Object.fromEntries(counted)).toEqual(LEFT);
+});
+
+describe("a look with no row holds every page", () => {
+  it("control: a row leaves its page out, and only that page", () => {
+    // No list has a row today, so the control plants one.
+    NOT_YET.assistant.guest = ["/about"];
+    const [left, held] = ["/about", "/"].map((page) => opens("assistant", "guest", page));
+    delete NOT_YET.assistant.guest;
+    expect([left, held, opens("assistant", "guest", "/about")]).toEqual([false, true, true]);
+  });
+
+  it("each look of _page-looks.ts is a sweep here, so its left-out pages are counted", () => {
+    expect(LOOKS.filter((look) => !(look in NOT_YET))).toEqual([]);
+  });
 });
 
 describe("no new list of pages by hand", () => {

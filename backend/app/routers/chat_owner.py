@@ -55,6 +55,7 @@ from app.services import (
     owner_assistant_turn,
     page_filler,
 )
+from app.services.ai_client import log_stopped
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
 
 logger = logging.getLogger(__name__)
@@ -420,6 +421,8 @@ def owner_chat(
         logger.warning("owner chat completion failed: %s", e)
         return OwnerChatResponse(reply=lines["failed"])
     log_cache_usage("chat_owner", response)
+    if getattr(response, "stop_reason", None) == "refusal":
+        log_stopped("chat_owner", "refusal")
     if change is not None:
         text = " ".join(b.text for b in response.content if b.type == "text").strip()
         text = ai_text.clean_for_reader(site_chat._strip_markdown(text))

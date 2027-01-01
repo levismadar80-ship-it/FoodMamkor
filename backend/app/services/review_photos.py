@@ -101,7 +101,7 @@ def _reencode(contents: bytes, box: tuple[int, int]) -> bytes:
         opened.seek(0)  # a GIF: its first frame
         try:
             img = ImageOps.exif_transpose(opened)
-        except Exception:  # a corrupt EXIF block: keep the photo, untransposed
+        except Exception:  # noqa: BLE001 — a corrupt EXIF block: keep the photo, untransposed
             img = opened.copy()
     img.thumbnail(box)
     # Pixels only, into a fresh image: no info dict rides along, so nothing

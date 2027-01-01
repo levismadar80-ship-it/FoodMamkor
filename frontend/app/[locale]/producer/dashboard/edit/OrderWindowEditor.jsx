@@ -250,7 +250,7 @@ export default function OrderWindowEditor({
                   )}
                 </div>
               ) : (
-                <span className="text-xs text-fg-muted min-h-[34px] flex items-center">
+                <span className="flex min-h-touch items-center text-xs text-fg-muted md:min-h-8">
                   {t("toggle_closed")}
                 </span>
               )}

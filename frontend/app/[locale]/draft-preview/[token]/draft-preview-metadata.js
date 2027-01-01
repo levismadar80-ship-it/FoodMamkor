@@ -17,7 +17,7 @@
 import { getTranslations } from "next-intl/server";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { cloudinaryOnly } from "../../claim/claim-metadata";
 import { languageOf } from "@/i18n/languages";
@@ -39,6 +39,7 @@ async function draftPreview(token) {
     const data = await res.json();
     return typeof data?.name === "string" && data.name.trim() ? data : null;
   } catch {
+    // serverFetch reported a failed read; the link preview uses the generic title
     return null;
   }
 }
@@ -82,7 +83,7 @@ export async function draftPreviewMetadata(params) {
       images: [{ url: image, width: 1200, height: 630 }],
       type: "website",
       locale: languageOf(locale).ogLocale,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
     },
     twitter: {
       card: "summary_large_image",

@@ -31,12 +31,14 @@ import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import AlcoholField from "@/components/dashboard/AlcoholField"; // MEH-3218
+import { alcoholPayload } from "@/lib/alcohol-name";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
-import { uiNames } from "@/components/ui/UiNames";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -77,7 +79,8 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants) || Boolean(saleProduct && hasDiscount(saleProduct)));
   // A mask with no day blocks the save; never hide the field that says why.
   // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
-  const forced = weekdaysMissing(form.available_weekdays) || seasonBackwards(form) || (!variants?.length && hasCostError(form));
+  // MEH-3218: nor the alcohol switch that the name has just turned on.
+  const forced = alcoholPayload(form).contains_alcohol || weekdaysMissing(form.available_weekdays) || seasonBackwards(form) || (!variants?.length && hasCostError(form));
   const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;
@@ -104,6 +107,8 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
             onNone={() => setForm((f) => ({ ...f, ...toggleNoAllergens(f) }))}
             tForm={tForm}
           />
+          {/* Turning it off must not fold the panel it opened. */}
+          <AlcoholField idPrefix={idPrefix} form={form} set={(patch) => { setUserOpen(true); set(patch); }} />
           <AllergenDetailFields idPrefix={idPrefix} form={form} onChange={(column, v) => set({ [column]: v })} tForm={tForm} />
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
@@ -209,6 +214,7 @@ function DietDefinitions({ id, tForm }) {
     <div className="mt-2">
       <Pressable
         type="button"
+        tapArea
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={id}
@@ -316,7 +322,7 @@ function AllergenDetailFields({ idPrefix, form, onChange, tForm }) {
           data-testid={`product-${d.column.replace("_", "-")}-input`}
           size="sm"
           label={tForm(`${d.key}_label`)}
-          {...serverTextLimit(SHARED.field_max.ProductCreate[d.column])}
+          {...serverTextLimit(FORM_SHARED.field_max.ProductCreate[d.column])}
           value={form[d.column] || ""}
           placeholder={tForm(`${d.key}_placeholder`)}
           onChange={(e) => onChange(d.column, e.target.value)}
@@ -339,7 +345,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
         id={`${idPrefix}-storage`}
         data-testid="product-storage-input"
         rows={2}
-        {...serverTextLimit(SHARED.field_max.ProductCreate.storage_info)}
+        {...serverTextLimit(FORM_SHARED.field_max.ProductCreate.storage_info)}
         value={value}
         placeholder={tForm("storage_placeholder")}
         onChange={(e) => onChange(e.target.value)}

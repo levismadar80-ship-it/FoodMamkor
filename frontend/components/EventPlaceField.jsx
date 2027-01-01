@@ -25,6 +25,7 @@ import { pickupPointLine } from "@/lib/pickup-point-name";
 import AddressSearch from "@/components/AddressSearch";
 import CitySearch from "@/components/CitySearch";
 import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { usePinTown } from "@/lib/use-pin-town";
 import { uiNames } from "@/components/ui/UiNames";
 
@@ -63,6 +64,8 @@ function placeFrom(loc, current) {
  */
 export function useEventPlace({ adminProducerId, hasPlace }) {
   const [saved, setSaved] = useState(/** @type {SavedLocation[]} */ ([]));
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [choice, setChoice] = useState(hasPlace ? OTHER : "");
   const [open, setOpen] = useState(false);
 
@@ -71,21 +74,28 @@ export function useEventPlace({ adminProducerId, hasPlace }) {
     api
       .get(adminProducerId ? `/admin/producers/${adminProducerId}/locations` : "/producers/me/locations")
       .then((r) => {
-        if (!cancelled) setSaved(Array.isArray(r.data) ? r.data : []);
+        if (cancelled) return;
+        setSaved(Array.isArray(r.data) ? r.data : []);
+        setFailed(false);
       })
       .catch(() => {
-        if (!cancelled) setSaved([]);
+        if (cancelled) return;
+        setSaved([]);
+        setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [adminProducerId]);
+  }, [adminProducerId, attempt]);
 
   const picked = saved.find((loc) => loc.id === choice) ?? null;
   // A picked point with no city still needs one, so its fields stay on screen.
   const fieldsShown = saved.length === 0 || choice === OTHER || Boolean(picked && !picked.city?.trim());
   return {
     saved,
+    /** Her points did not load: an address can still be typed, and she is told why there is no list. */
+    failed,
+    retry: () => setAttempt((n) => n + 1),
     choice,
     setChoice,
     open,
@@ -173,6 +183,7 @@ function AddressFields({ state, value, onChange, error }) {
  */
 export default function EventPlaceField({ state, value, onChange, error }) {
   const t = useTranslations("sweep_tail.event_new");
+  const tLocations = useTranslations("settings.locations");
   const { saved, choice, picked, fieldsShown } = state;
   const options = [
     ...saved.map((loc) => ({
@@ -215,6 +226,7 @@ export default function EventPlaceField({ state, value, onChange, error }) {
           error={fieldsShown ? undefined : error}
         />
       )}
+      {state.failed && <ListLoadError inline message={tLocations("load_failed")} onRetry={state.retry} testId="event-locations-error" />}
       {fieldsShown && <AddressFields state={state} value={value} onChange={onChange} error={error} />}
     </>
   );

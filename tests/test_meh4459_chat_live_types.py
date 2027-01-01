@@ -68,4 +68,4 @@ def test_a_failed_count_keeps_the_hand_list_and_the_session(db, monkeypatch):
 
     monkeypatch.setattr(chat, "top_category_names", boom)
     assert chat.TYPES_FALLBACK in chat._base_system_prompt(db)
-    assert db.query(Producer).count() >= 0  # the transaction is still usable
+    db.query(Producer).count()  # raises if the transaction was left broken

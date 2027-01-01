@@ -54,7 +54,7 @@ class OrderAccess:
     scope: OrderScope = ALL_ORDERS
 
 
-def _business_has_owner(db: Session, producer_id: Any) -> bool:
+def business_has_owner(db: Session, producer_id: Any) -> bool:
     return db.query(User.id).filter(User.producer_id == producer_id).first() is not None
 
 
@@ -69,7 +69,7 @@ def active_staff_row(db: Session, user_id: Any) -> ProducerStaff | None:
         .filter(ProducerStaff.user_id == user_id, ProducerStaff.status == "active")
         .first()
     )
-    if row is None or not _business_has_owner(db, row.producer_id):
+    if row is None or not business_has_owner(db, row.producer_id):
         return None
     return row
 

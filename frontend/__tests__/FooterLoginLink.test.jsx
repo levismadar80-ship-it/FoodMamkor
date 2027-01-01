@@ -54,7 +54,7 @@ vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span /> }));
 // is asserted in ExperiencesNavGate.test.jsx.
 // MEH-2554: Footer reads the signed-in user (the guest-only login link).
 let mockUser = null;
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: mockUser }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: mockUser }), useOptionalAuth: () => ({ user: mockUser }) }));
 vi.mock("@/lib/api", () => ({
   default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) },
 }));
@@ -70,6 +70,25 @@ const utilityHrefs = () =>
 
 afterEach(() => {
   mockUser = null;
+});
+
+// MEH-4821: every other public form fills in the signed-in visitor's address.
+describe("Footer newsletter — the address of who is signed in", () => {
+  const field = () => screen.getByRole("textbox");
+
+  it("a guest gets an empty field", () => {
+    render(<Footer />);
+    expect(field()).toHaveValue("");
+  });
+
+  it("a signed-in reader finds her address there, and it leaves with her", () => {
+    mockUser = { id: "u1", email: "noa@example.com" };
+    const { rerender } = render(<Footer />);
+    expect(field()).toHaveValue("noa@example.com");
+    mockUser = null;
+    rerender(<Footer />);
+    expect(field()).toHaveValue("");
+  });
 });
 
 describe("Footer utility row — login link is guest-only (MEH-2554)", () => {

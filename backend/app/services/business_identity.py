@@ -85,6 +85,8 @@ _SHARED_HOSTS = frozenset(
         "vm.tiktok.com",
         "m.facebook.com",
         "wolt.com",
+        "10bis.co.il",
+        "mishloha.co.il",
     }
 )
 # An ordering or link platform where the business is the FIRST PATH SEGMENT
@@ -463,7 +465,8 @@ def signup_match(
     The typed phone, plus a signed-in user's OWN phone and email only once
     verified (an unverified address is as good as a body field, MEH-328).
     Owners' private account phones are never matched here. A page with an
-    account wins: «log in to o***@…» and «request access» both need one.
+    account wins: «log in to o***@…» needs one, and «request access» goes to
+    its owner (a page without one: to the admin, MEH-4590).
     Shared by the warning (routers/producer_identity_check.py) and the
     request-access button (routers/producer_access_request.py, MEH-4096), so
     the button reaches exactly the page the warning named.

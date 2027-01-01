@@ -45,7 +45,7 @@ export function ProductSearchEmpty({ query, onClear }) {
           the screen at 390 (MEH-3200 placement audit). */}
       <p className="text-sm text-fg-muted mb-2 [overflow-wrap:anywhere]" data-testid="product-search-empty-text">{t("search_empty", { query: query.trim() })}</p>
       <Button size="sm" variant="outlined" onClick={onClear}>
-        {t("search_clear")}
+        {t("search_all")}
       </Button>
     </div>
   );

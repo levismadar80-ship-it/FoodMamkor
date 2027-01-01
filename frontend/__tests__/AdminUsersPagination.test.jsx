@@ -35,6 +35,8 @@ vi.mock("@/components/admin/AdminRowMenu", () => ({
   default: () => <span data-testid="row-menu" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: (props) => <span {...props} />,
+  ArrowRight: (props) => <span {...props} />,
   Heart: (props) => <span {...props} />,
   Lock: (props) => <span {...props} />,
 }));
@@ -233,7 +235,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
 });
 
 // Compact phone rows (09/12 design pass): a cell with nothing to say is
-// marked `data-empty`, which `.table-stack` hides below md; the name cell is
+// marked `data-empty`, which `.table-stack` hides below lg; the name cell is
 // the row's primary line.
 describe("AdminUsersPage — compact phone rows", () => {
   it("marks no-city and zero-favorites cells empty, and keeps filled ones", async () => {

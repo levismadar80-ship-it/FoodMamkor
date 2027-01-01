@@ -20,7 +20,7 @@ import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useSeen } from "@/lib/use-seen";
 import { uiNames } from "@/components/ui/UiNames";
 

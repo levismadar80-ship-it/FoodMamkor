@@ -48,7 +48,7 @@ describe("GroupBuyBulkPriceFields (owner form)", () => {
     fireEvent.click(screen.getByTestId("gb-bulk-open"));
     expect(screen.getByText(form.bulk_help)).toBeTruthy();
     const units = screen.getByLabelText(form.bulk_units_label);
-    const price = screen.getByLabelText(form.tier_price_label);
+    expect(screen.getByLabelText(form.tier_price_label)).toBeInTheDocument();
     expect(units.required).toBe(false);
     fireEvent.change(units, { target: { value: "10" } });
     // The label gains a required mark, so re-find the field by its test id.

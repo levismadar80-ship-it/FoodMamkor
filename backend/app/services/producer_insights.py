@@ -375,6 +375,7 @@ _SOURCE_OF_TAG: dict[str, str] = {
     "instagram": "social",
     "facebook": "social",
     "email": "email",
+    "cart-reminder": "email",  # Refs MEH-4069
     "other-site": "other_site",
 }
 # The order the card lists them in: what the site brought, what the owner

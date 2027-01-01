@@ -20,6 +20,7 @@ from app.schemas.seen import SeenMixin
 from app.utils.clock import israel_today
 from app.validation_messages import BAD_LINK
 from app.schemas.schemas import (
+    WEB_HOST_RE,
     _min_letters_validator,
 )
 
@@ -81,7 +82,7 @@ class KashrutRequestCreate(SupervisorNamed):
     @field_validator("cert_url")
     @classmethod
     def _validate_cert_url(cls, v: str | None) -> str | None:
-        if v is not None and not v.startswith(("https://", "http://")):
+        if v is not None and not WEB_HOST_RE.match(v):
             raise ValueError(BAD_LINK)
         return v
 

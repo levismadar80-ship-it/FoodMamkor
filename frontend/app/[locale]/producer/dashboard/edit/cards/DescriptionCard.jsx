@@ -28,7 +28,7 @@ import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // MEH-4443: what POST /producers/me/bio/generate accepts per question.
 const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
@@ -144,7 +144,7 @@ function AssistField({ label, value, onChange, placeholder, optional, max }) {
       <div className="flex items-center gap-2">
         <label htmlFor={fieldId} className="text-xs font-medium">{label}</label>
         {optional && (
-          <span className="text-compact text-fg-muted border border-border rounded-full px-2 py-px">
+          <span className="text-compact text-fg-muted">
             {optional}
           </span>
         )}

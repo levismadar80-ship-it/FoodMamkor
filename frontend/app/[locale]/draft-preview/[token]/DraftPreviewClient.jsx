@@ -64,7 +64,7 @@ export default function DraftPreviewClient({ token }) {
       api
         .get(`/producer-preview/${code}/events`)
         .then((r) => (Array.isArray(r.data) ? r.data : []))
-        .catch(() => []),
+        .catch(() => /* the preview shows the page without its events; lib/api.js reported a 5xx */ []),
     ])
       .then(([page, events]) => {
         if (cancelled) return;
@@ -157,7 +157,7 @@ function AboutMehamakor({ token }) {
       data-testid="draft-preview-about"
       className="mx-4 mb-2 rounded-md border border-border bg-surface px-4 py-3 text-sm text-text text-start"
     >
-      <Heading level={2} size={4} variant="sans" id="draft-preview-about-title" className="font-semibold text-primary-dark mb-1">
+      <Heading level={2} size={4} variant="sans" id="draft-preview-about-title" className="font-semibold mb-1">
         {t("title")}
       </Heading>
       <p className="leading-relaxed">{t("body")}</p>

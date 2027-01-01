@@ -22,7 +22,7 @@ import Footer from "@/components/Footer";
 vi.mock("@/components/LanguageToggle", () => ({
   default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
 }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn() } }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }) => (

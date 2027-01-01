@@ -317,7 +317,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       // account is signed in, opens the dashboard as that account. Same line
       // as RegisterProducerClient's upgrade path.
       localStorage.setItem("token", res.data.access_token);
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       const status = error?.response?.status;

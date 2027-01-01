@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	טקסטים מול ההחלטות של ספיר: תוכן שנשמר במסד הנתונים (רשימת בדיקה, קטגוריות, הגדרות)	text	2	passed	2026-12-31	0f5d90dbe	project-files:audits/found-91-recheck-3112/README.md		התיקון ב-migration c2e7a4d9f1b6, על staging

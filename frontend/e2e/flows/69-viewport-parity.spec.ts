@@ -3,7 +3,10 @@ import type { Browser, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 import { openAllContactChannels, openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
+import { expectAsked } from "./_every-page";
 import { readList } from "./_list-read";
+import { pagesOf } from "../axe-routes";
+import { sweepPages } from "../sweep-pages";
 import { SYNTHETIC, longListProducer, serveLongList } from "./_long-product-list";
 import type { FeedProducer } from "./_producer-fixture";
 
@@ -30,25 +33,12 @@ import type { FeedProducer } from "./_producer-fixture";
  * A list inside [data-parity-trim] is skipped, today only a card's badge strip: how many pills fit depends on the
  * card's width, and the rest sit behind «+N» at every width.
  *
- * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
- * outside PAGES and the three per-record pages below.
+ * NOT COVERED: text inside paragraphs, images, a signed-in visitor.
  */
 
-const PAGES = [
-  "/",
-  "/producers",
-  "/map",
-  "/events",
-  "/experiences",
-  "/group-buys",
-  "/about",
-  "/join",
-  "/join/orders",
-  "/join/pricing",
-  "/recommend",
-  "/login",
-  "/register",
-];
+const PAGES = sweepPages("phone-desktop-parity");
+/** «/ruach-hasadeh» is held to the rows of «/[slug]». */
+const routeOf = (path: string) => pagesOf("guest").find((entry) => entry.path === path)?.route ?? path;
 
 type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: string; card: string };
 
@@ -56,24 +46,24 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
  *  or a row here that says why the other width does not need it. */
 const KNOWN: readonly Known[] = [
   {
-    page: /^\/(producers)?$/,
+    page: /^\/(producers(\/.+)?)?$/,
     side: "phone",
-    key: /^button (בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
-    reason: "The phone chooses one or two cards in a row; a computer always has room for several (BusinessListBar.jsx).",
+    key: /^button (שני בתי עסק בשורה|בית עסק אחד בשורה)$/,
+    reason: "Two small cards or one large card is a choice of a phone's width; from md up a list has one shape (BusinessListBar.jsx).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/producers(\/.+)?$/,
+    side: "phone",
+    key: /^link \/map$/,
+    reason: "On a computer /producers has the floating \"מפה\" button, which this check leaves out, and a category or area page has none (BusinessListBar.jsx, noFloatingMap).",
     card: "MEH-4467",
   },
   {
     page: /^\/map$/,
     side: "phone",
     key: /^link \/producers$/,
-    reason: "The same switch above the phone's card list, as the way back to the list. A computer shows the same list beside the map.",
-    card: "MEH-4467",
-  },
-  {
-    page: /^\/producers$/,
-    side: "phone",
-    key: /^link \/map$/,
-    reason: "\"מפה\" in the same switch. A computer has the floating \"מפה\" over the list, and the footer, which this spec leaves out.",
+    reason: "The way back from the phone's map sheet to the list; on a computer the list stands beside the map.",
     card: "MEH-4467",
   },
   {
@@ -166,8 +156,8 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    key: /^button שאלו את העוזרת$/,
-    reason: "The assistant's button sits in the phone's search row (HomeHero.jsx); on desktop it floats in the corner, and this spec skips what floats.",
+    key: /^button עוזרת$/,
+    reason: "The assistant's button sits in the phone's search row (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
     card: "MEH-4821",
   },
   {
@@ -206,16 +196,16 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
-    page: /^\/(events\/\[id\]|experiences\/\[id\]|group-buys\/\[id\]|\[slug\])$/,
+    page: /^\/(events\/\[id\]|experiences\/\[id\]|group-buys\/\[id\]|\[slug\]|categories|producers\/.+)$/,
     side: "desktop",
-    key: /^link \/(events|experiences|group-buys)?$/,
+    key: /^link \/(events|experiences|group-buys|producers)?$/,
     reason: "The breadcrumb trail is desktop only (components/Breadcrumb.jsx, MEH-3080 15/12): on a phone it repeats the logo, the bottom nav and the h1, and the phone's own Back is the way back.",
     card: "MEH-3080",
   },
   {
     page: /^\/\[slug\]$/,
     side: "phone",
-    key: /^button (משלוח|איסוף עצמי|שעות|הגעה ומיקום)( |$)/,
+    key: /^button (משלוח|איסוף עצמי|שעות|מיקום)( |$)/,
     reason: "The taps that open the practical rows; from lg the same rows are open (BusinessInfo.jsx). What is inside them is compared: openAllInfoRows opens them first.",
     card: "MEH-4467",
   },
@@ -320,6 +310,8 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
+    // A page that sends the visitor on would be compared as the page it sends to.
+    await expectAsked(page, path);
     if (long) {
       // The list is known to be long: it must be there and folded. This page
       // reads its business in the browser, so before this there is no row to open.
@@ -331,6 +323,8 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
     // (MEH-4467): open them, then compare.
     await openAllInfoRows(page);
     await openAllContactChannels(page);
+    // The same for the contents of a legal page: a closed row on the phone, a column on desktop.
+    await page.getByTestId("legal-contents").evaluateAll((rows) => rows.forEach((row) => row.setAttribute("open", "")));
     // Lazy parts mount when scrolled into view, and a list loads more as its
     // end comes near: walk down a screen at a time, and stop once no list
     // says it has more ([data-has-more], ProducersClient.jsx) and the page
@@ -475,9 +469,12 @@ async function expectSamePage(browser: Browser, path: string, knownAs = path, lo
   const phone = phoneSample.keys;
   const desktop = desktopSample.keys;
   // Control for the probe: a dead selector reads nothing at both widths and
-  // the sets would be equal. Every page here has links in <main>.
-  expect(phone.filter((k) => k.startsWith("link ")).length, `${path}: the phone read must find links`).toBeGreaterThan(0);
-  expect(desktop.filter((k) => k.startsWith("link ")).length, `${path}: the desktop read must find links`).toBeGreaterThan(0);
+  // the sets would be equal. A page reached from an email may hold one heading
+  // and no link, so links are asked of the home page.
+  const linksIn = (keys: string[]) => keys.filter((k) => k.startsWith("link ")).length;
+  expect(phone.length, `${path}: the phone read must find something`).toBeGreaterThan(0);
+  expect(desktop.length, `${path}: the desktop read must find something`).toBeGreaterThan(0);
+  expect(Math.min(linksIn(phone), linksIn(desktop)), `${path}: both reads must find links`).toBeGreaterThanOrEqual(path === "/" ? 1 : 0);
   let onlyPhone = unexplained(phone.filter((k) => !desktop.includes(k)), knownAs, "phone");
   let onlyDesktop = unexplained(desktop.filter((k) => !phone.includes(k)), knownAs, "desktop");
   if (path === "/map" || path === "/producers") {
@@ -526,7 +523,7 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
   for (const path of PAGES) {
     test(`${path}: nothing is on one width only`, async ({ browser }) => {
       test.setTimeout(120_000);
-      await expectSamePage(browser, path);
+      await expectSamePage(browser, path, routeOf(path));
     });
   }
 

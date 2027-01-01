@@ -22,7 +22,8 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { MARKET } from "@/lib/site-region";
-import { uiNames } from "@/components/ui/UiNames";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 /**
  * Module:   DraftProductsPanel
@@ -240,6 +241,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
         <h3 className="font-medium">{tProducts("add_heading")}</h3>
         <Input
           id="draft-product-name"
+          {...serverTextLimit(SHARED.product_name_max)}
           label={tForm("name_label")}
           placeholder={tForm("name_placeholder")}
           value={form.name}
@@ -249,6 +251,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
         />
         <Input
           id="draft-product-description"
+          {...serverTextLimit(SHARED.description_max)}
           label={tForm("description_label")}
           placeholder={tForm("description_placeholder")}
           value={form.description}

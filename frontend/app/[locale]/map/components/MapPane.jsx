@@ -195,7 +195,7 @@ export default function MapPane({
           {filtered && onResetFilters ? (
             <>
               <Heading level={3} size={3} className="mb-4" data-testid="map-pane-filtered-empty">{t("map.bottom_sheet.count_filtered_zero")}</Heading>
-              <Button variant="primary" size="sm" type="button" onClick={onResetFilters}>{t("map.bottom_sheet.reset_filters")}</Button>
+              <Button variant="primary" size="sm" type="button" onClick={onResetFilters}>{t("producers.title.all")}</Button>
             </>
           ) : (
             // MEH-2639: the body and the «הוסיפו עסק» link are gone. This

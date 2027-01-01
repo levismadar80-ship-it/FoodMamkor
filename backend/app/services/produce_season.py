@@ -99,11 +99,6 @@ def _description_stems(month: int) -> list[str]:
     return [s for s in stems_in_season(month) if s not in NAME_ONLY_STEMS]
 
 
-def name_in_season(name: str, month: int) -> bool:
-    """Whether a product name names a crop in season this month."""
-    return any(_names(stem, name) for stem in stems_in_season(month))
-
-
 def _is_produce(p: Any) -> bool:
     slugs = {getattr(c, "slug", None) for c in (getattr(p, "categories", None) or [])}
     return any(s in slugs for s in PRODUCE_SLUGS)

@@ -8,6 +8,7 @@ import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentMailScreen from "@/components/auth/SentMailScreen";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useCarriedEmail } from "@/lib/carried-email";
 import { formErrorMessage } from "@/lib/errors";
 import { humanCheck, startHumanCheck } from "@/lib/human-check";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
@@ -35,6 +36,8 @@ export default function ForgotPasswordClient() {
     setSubmitted(false);
     setEmail("");
   });
+
+  useCarriedEmail(setEmail); // MEH-4467: what she typed on the sign-in page
 
   const missing = useMissingFields([
     { id: "forgot-email", problem: !validateEmail(email) && t(`forms.missing.${email.trim() ? "email_invalid" : "email"}`) },
@@ -106,7 +109,7 @@ export default function ForgotPasswordClient() {
       title={t("auth.passwordRecovery.forgot.title")}
       subtitle={t("auth.passwordRecovery.forgot.subtitle")}
     >
-      <form noValidate onSubmit={handleSubmit} onChange={() => startHumanCheck("forgot_password")} className="space-y-4 text-start">
+      <form noValidate onSubmit={handleSubmit} onFocus={() => startHumanCheck("forgot_password")} onChange={() => startHumanCheck("forgot_password")} className="space-y-4 text-start">
         {/* MEH-1145 Wave E1: plain email field → ui/Input (placeholder-only,
               no label invented; recipe converges to the canon). */}
         <Input

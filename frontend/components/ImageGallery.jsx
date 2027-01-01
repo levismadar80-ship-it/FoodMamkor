@@ -34,10 +34,8 @@ export function carouselSlides(current, count) {
   return [...new Set([current, next, prev])];
 }
 
-/** The phone's small photos: four places, the last one «+N» when there are more. */
-const THUMBS_MAX = 4;
-/** @param {number} count */
-const thumbCount = (count) => (count > THUMBS_MAX ? THUMBS_MAX - 1 : count);
+/** How many small photos when there are more than places: the last place is «+N». @param {number} count @param {number} places */
+const thumbCount = (count, places) => (count > places ? places - 1 : count);
 
 /**
  * One small photo over the big one (Baymard; Sapir approved 28/12): a visitor sees that there are
@@ -51,7 +49,7 @@ function SmallPhoto({ src, label, on, more, onClick }) {
       onClick={onClick}
       aria-label={label}
       aria-current={on ? "true" : undefined}
-      className={`relative h-11 w-11 overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-surface"}`}
+      className={`relative h-[min(2.75rem,15vw)] w-[min(2.75rem,15vw)] overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-surface"}`}
       data-testid="gallery-thumb"
     >
       <ImageWithFallback src={src} alt="" fill className="object-cover" sizes="44px" />
@@ -116,6 +114,21 @@ function useAbsentUnderHeader() {
   return setCorner;
 }
 
+// The masthead's bloom keeps 9rem of a phone's line. On a 320px screen, and
+// with enlarged text (a container's rem follows it), what is left is narrower
+// than an ordinary word, and a word of 8 letters or more needs more room on any
+// phone: «המחמצת» was cut in two at 320, «השוקולטריה» up to 375 (30/12).
+const mastheadRoom = (/** @type {string} */ name) =>
+  /\p{L}{8}/u.test(name)
+    ? {
+        bloom: "[@container_masthead_(max-width:19rem)]:hidden",
+        name: "[@container_masthead_(max-width:19rem)]:max-w-full",
+      }
+    : {
+        bloom: "[@container_masthead_(max-width:16rem)]:hidden",
+        name: "[@container_masthead_(max-width:16rem)]:max-w-full",
+      };
+
 // The heart, the share and the updates bell are circles in the hero's corner at
 // every width (MEH-1693 on a phone; Sapir 28/12 from md too).
 // `onFavorited` is forwarded to the heart so
@@ -134,6 +147,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // and screen readers know whose photo it is; no name → the numbered alt.
   const imageAlt = (n) =>
     producerName ? t("image_alt_named", { name: producerName, current: n }) : t("image_alt", { current: n });
+  // The phone's small photos: four places. With a video the row stands higher,
+  // over «סרטון», at the height of the photo's middle: three leave the middle
+  // free, where a tap opens the photo.
+  const places = video ? 3 : 4;
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [landing] = useState(() => photoLanding(producerId));
@@ -180,6 +197,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // cream at 6% (ADR-019 opacity-on-cream — token + opacity, no hex token).
   // MEH-2833 replaced the tint + מ·ה monogram with sand + the seed supergraphic.
   if (!images.length) {
+    const room = mastheadRoom(producerName);
     return (
       <div
         className="relative w-full rounded-md bg-background border border-border overflow-hidden"
@@ -211,7 +229,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
               every width, so lg keeps the md position. */}
           <SeedMark
             size={SUPERGRAPHIC_PX}
-            className="[@container_masthead_(max-width:14rem)]:hidden absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] pointer-events-none select-none"
+            className={`${room.bloom} absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] pointer-events-none select-none`}
           />
           {/* MEH-815: h1 rendered unconditionally — ProducerHeader always omits
               its own name h1 when imageless, so the masthead must always supply
@@ -222,12 +240,11 @@ export default function ImageGallery({ images = [], producerId = null, producerN
           {/* MEH-2833: the name block stops short of the bloom + a 12px gap,
               so the h1 never sits on a seed at any width. MEH-2844: the bloom
               shows 130px on a phone (→ 9rem), 185px from md (→ 12.5rem).
-              Enlarged text on a phone (a container's rem follows it): the
-              bloom goes and the name gets the whole line. Beside it a name at
-              200% kept 22px, a letter a line (25/12, 23 of 37 businesses). */}
+              Where a word would break in two, the bloom goes and the name gets
+              the whole line (mastheadRoom). */}
           <div
             data-testid="masthead-name-block"
-            className="relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] [@container_masthead_(max-width:14rem)]:max-w-full md:max-w-[calc(100%-12.5rem)]"
+            className={`relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] ${room.name} md:max-w-[calc(100%-12.5rem)]`}
           >
             {/* MEH-2833: a long single word wraps inside the capped block
                 instead of running into the bloom. */}
@@ -347,17 +364,17 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // 56px up: the business card covers the photo's last 44px on a phone.
       // The end corner: the logo has the start one. «סרטון» stands there too,
       // so with a video they are above it.
-      <div className={`absolute end-4 z-20 flex gap-1.5 md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`} data-testid="gallery-thumbs">
-        {images.slice(0, thumbCount(images.length)).map((src, i) => (
+      <div className={`absolute end-4 z-20 flex gap-1.5 md:hidden ${video ? "bottom-[6.75rem]" : "bottom-14"}`} data-testid="gallery-thumbs">
+        {images.slice(0, thumbCount(images.length, places)).map((src, i) => (
           <SmallPhoto key={src + i} src={src} label={t("thumb_aria", { n: i + 1 })} on={i === current} onClick={() => setCurrent(i)} />
         ))}
-        {images.length > THUMBS_MAX && (
+        {images.length > places && (
           <SmallPhoto
-            src={images[THUMBS_MAX - 1]}
+            src={images[places - 1]}
             label={t("view_all", { n: images.length })}
-            on={current >= THUMBS_MAX - 1}
-            more={images.length - THUMBS_MAX + 1}
-            onClick={(e) => openLightbox(Math.max(current, THUMBS_MAX - 1), e.currentTarget)}
+            on={current >= places - 1}
+            more={images.length - places + 1}
+            onClick={(e) => openLightbox(Math.max(current, places - 1), e.currentTarget)}
           />
         )}
       </div>

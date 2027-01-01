@@ -36,6 +36,8 @@ import { upcomingSpecialCount } from "@/lib/special-hours";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { SkeletonBlock } from "@/components/Skeleton";
 import EditAccordionCard from "@/components/EditAccordionCard";
 import WhatsThis from "@/components/WhatsThis";
 import LocationHoursField from "./LocationHoursField";
@@ -155,7 +157,7 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
 function HoursSection({ title, testId, id, children }) {
   return (
     <section id={id} className="scroll-mt-24 space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
-      <Heading level={3} size={5} className="text-primary">{title}</Heading>
+      <Heading level={3} size={5}>{title}</Heading>
       {children}
     </section>
   );
@@ -170,6 +172,7 @@ function HoursSection({ title, testId, id, children }) {
  *   onSave: (patch: object) => void,
  *   reportDirty: (key: string, dirty: boolean) => void,
  *   onHoursSaved: () => void,
+ *   locationsFailed?: boolean,
  *   onGoToLocations: () => void,
  * }} props
  */
@@ -181,6 +184,7 @@ export default function HoursCard({
   onSave,
   reportDirty,
   onHoursSaved,
+  locationsFailed = false,
   onGoToLocations,
 }) {
   const t = useTranslations("dashboard.producer");
@@ -200,6 +204,10 @@ export default function HoursCard({
     reportDirty("hours", anyRowDirty);
     return () => reportDirty("hours", false);
   }, [anyRowDirty, reportDirty]);
+
+  // The business's public row holds its places without an id, and a save needs
+  // one. Until the owner's own list is here there is nothing to type into.
+  const rowsReady = locations.every((loc) => loc.id != null);
 
   const windowDays = Object.keys(profile.order_window || {}).length;
   // eslint-disable-next-line no-restricted-syntax -- MEH-3861: drawn only after the browser fetched the profile, so the server never renders it
@@ -229,6 +237,12 @@ export default function HoursCard({
                 {tLoc("empty_cta")}
               </Pressable>
             </div>
+          ) : !rowsReady ? (
+            locationsFailed ? (
+              <ListLoadError inline message={tLoc("load_failed")} onRetry={onHoursSaved} testId="hours-locations-error" />
+            ) : (
+              <SkeletonBlock as="div" watch className="h-16 rounded-lg" />
+            )
           ) : (
             locations.map((loc) => (
               <LocationHoursRow

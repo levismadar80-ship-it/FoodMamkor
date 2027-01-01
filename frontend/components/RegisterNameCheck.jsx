@@ -53,7 +53,7 @@ function useNameMatches(name) {
           const parsed = NameCheckResponseSchema.safeParse(res?.data);
           if (!cancelled && parsed.success) setAnswer({ key: clean, matches: parsed.data.matches });
         })
-        .catch(() => {});
+        .catch(() => { /* a hint while typing, never a block: a failed check shows nothing */ });
     }, DEBOUNCE_MS);
     return () => {
       cancelled = true;

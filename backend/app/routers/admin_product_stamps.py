@@ -15,7 +15,7 @@ History:  MEH-4254 (creation).
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Request
 from sqlalchemy.orm import Session, joinedload
 
 from app.api_errors import api_error_detail
@@ -27,14 +27,21 @@ from app.services import admin_audit
 from app.services.packaging_stamp_auto import rejection_key
 from app.schemas.packaging_stamp import (
     AdminPackagingStampApproveIn,
+    AdminPackagingStampRejectIn,
     AdminPackagingStampRow,
 )
 from app.services.image_ownership import fixed_upload_pid
+from app.services.owner_notices import stamp_approved, stamp_rejected, mail_owner_after
+from app.services.producer_listing import is_live_owner_row
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
 # A review list, not an archive: the waiting ones, grouped by business.
 LIST_LIMIT = 200
+_CHANGED = api_error_detail(
+    "product_stamp_changed",
+    "בית העסק שינה את פרטי המוצר בינתיים. טענו את הדף מחדש ובדקו שוב.",
+)
 
 
 def _row(product: Product) -> AdminPackagingStampRow:
@@ -93,10 +100,11 @@ def list_pending_product_stamps(
     "/product-stamps/{product_id}/approve", response_model=AdminPackagingStampRow
 )
 @limiter.limit("120/hour")
-def approve_product_stamp(
+def approve_product_stamp(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     product_id: UUID,
     body: AdminPackagingStampApproveIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> AdminPackagingStampRow:
@@ -116,15 +124,26 @@ def approve_product_stamp(
     ):
         raise HTTPException(
             status_code=409,
-            detail=api_error_detail(
-                "product_stamp_changed",
-                "בית העסק שינה את פרטי המוצר בינתיים. טענו את הדף מחדש ובדקו שוב.",
-            ),
+            detail=_CHANGED,
         )
     product.packaging_supervisor = body.supervisor  # type: ignore[assignment]
     product.packaging_stamp_status = "approved"  # type: ignore[assignment]
     db.commit()
     db.refresh(product)
+    producer = product.producer
+    on_page = (
+        db.query(Product.id)
+        .filter(Product.id == product_id, Product.on_public_page())
+        .first()
+    )
+    path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
+    shown = on_page is not None and is_live_owner_row(producer)
+    mail_owner_after(
+        db,
+        background_tasks,
+        producer,
+        stamp_approved(str(product.name), body.supervisor, path if shown else None),
+    )
     return _row(product)
 
 
@@ -132,16 +151,26 @@ def approve_product_stamp(
     "/product-stamps/{product_id}/reject", response_model=AdminPackagingStampRow
 )
 @limiter.limit("120/hour")
-def reject_product_stamp(
+def reject_product_stamp(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     product_id: UUID,
+    background_tasks: BackgroundTasks,
+    body: AdminPackagingStampRejectIn = Body(
+        default_factory=AdminPackagingStampRejectIn
+    ),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> AdminPackagingStampRow:
     product = _pending_or_404(db, product_id)
+    # MEH-2359: a new photo the admin has not seen is not refused with the old one.
+    if body.stamp_url is not None and product.packaging_stamp_url != body.stamp_url:
+        raise HTTPException(status_code=409, detail=_CHANGED)
     product.packaging_stamp_status = "rejected"  # type: ignore[assignment]
     # Kept with the business, so it outlives a product the owner deletes.
     admin_audit.note(user, after={"business": rejection_key(product.producer_id)})
     db.commit()
     db.refresh(product)
+    mail_owner_after(
+        db, background_tasks, product.producer, stamp_rejected(str(product.name))
+    )
     return _row(product)

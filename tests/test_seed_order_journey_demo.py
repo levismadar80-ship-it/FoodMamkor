@@ -1,7 +1,7 @@
 """MEH-4084: the PR E2E backend's order-taking business. The seed is a step of
 the shared seed chain (start-local-backend.sh and reset_staging.SEED_CHAIN), so
-the property that keeps staging safe is tested here: on a host that is not
-local it writes nothing and returns. On a local DB the business takes orders
+the property that keeps staging safe is tested here: there it writes the hidden
+business only (MEH-4467), and on any other host that is not local nothing. On a local DB the business takes orders
 and has a menu (what flows/57-order-journey needs), and a second run creates
 nothing new.
 """
@@ -14,8 +14,14 @@ import pytest
 
 from app.config import settings
 from app.models import Category, Product, Producer, User
-from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProducerOrderWindow,
+    ProductOrder,
+)
 from app.services import product_order_menu
+from app.services.product_order_outbox import order_people
+from app.utils.clock import utc_now
 
 SCRIPT = (
     Path(__file__).resolve().parents[1] / "backend/scripts/seed_order_journey_demo.py"
@@ -68,6 +74,7 @@ def test_a_second_run_creates_nothing_new(db, category):
 def test_on_a_host_that_is_not_local_it_writes_nothing(db, monkeypatch, capsys, host):
     seed = _load()
     monkeypatch.setattr(seed, "_db_host", lambda: host)
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
     monkeypatch.delenv(
         seed.PASSWORD_ENV, raising=False
     )  # no exit for a missing password either
@@ -79,3 +86,58 @@ def test_on_a_host_that_is_not_local_it_writes_nothing(db, monkeypatch, capsys, 
     seed.main()
     assert "skipped" in capsys.readouterr().out
     assert db.query(Producer).filter(Producer.slug == seed.ORDER_SLUG).count() == 0
+
+
+def _admin(db, seed) -> User:
+    admin = db.query(User).filter(User.email == seed.BUYER_EMAIL).first()
+    if admin is None:
+        admin = User(email=seed.BUYER_EMAIL, name="QA", role="admin")
+        db.add(admin)
+        db.commit()
+    return admin
+
+
+def test_the_hidden_business_sells_to_an_admin_only_and_messages_nobody(
+    db, category, monkeypatch
+):
+    """MEH-4467: the test site's «סיון». A visitor can't see or order from it,
+    and an order of the admin's sends nothing (outside production a message is
+    redirected to the admin inbox, one set after every landing)."""
+    seed = _load()
+    monkeypatch.setattr(settings, "product_orders_enabled", True)
+    admin = _admin(db, seed)
+    admin.phone = admin.phone_verified_at = None
+    producer = seed.seed_hidden_order_business(db, "pw-4467-x")
+    again = seed.seed_hidden_order_business(db, "pw-4467-y")
+    assert again.id == producer.id == seed.HIDDEN_ID
+    row = product_order_menu.order_settings(db, producer.id)
+    assert product_order_menu.takes_orders(producer, row, admin) is True
+    assert product_order_menu.takes_orders(producer, row, None) is False
+    assert admin.phone_verified is True  # so her order needs no code
+    order = ProductOrder(producer_id=producer.id, user_id=admin.id)
+    owner, buyer, is_a_test = order_people(db, producer, order)
+    assert (owner.email, buyer.id) == (seed.HIDDEN_OWNER_EMAIL, admin.id)
+    assert is_a_test is True
+
+
+def test_a_phone_the_admin_chose_stays(db, category):
+    seed = _load()
+    admin = _admin(db, seed)
+    admin.phone, admin.phone_verified_at = "0500000093", utc_now()
+    db.commit()
+    seed.seed_hidden_order_business(db, "pw-4467-x")
+    assert admin.phone == "0500000093"
+
+
+def test_on_staging_only_the_hidden_business_is_written(db, category, monkeypatch):
+    seed = _load()
+    monkeypatch.setattr(seed, "_db_host", lambda: "staging-db.railway.internal")
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "staging")
+    monkeypatch.setenv(seed.PASSWORD_ENV, "pw-4467-x")
+    wrote = []
+    monkeypatch.setattr(seed, "seed_order_journey", lambda *a: wrote.append("open"))
+    monkeypatch.setattr(
+        seed, "seed_hidden_order_business", lambda *a: wrote.append("hidden")
+    )
+    seed.main()
+    assert wrote == ["hidden"]

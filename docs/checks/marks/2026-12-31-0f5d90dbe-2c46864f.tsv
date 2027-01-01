@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	כפתורים שנוגעים זה בזה, בכל הדפים	look	2	passed	2026-12-31	0f5d90dbe	project-files:audits/found-91-recheck-3112/README.md		179 עמודים ב-390 וב-1280; נוגעים רק ברשימות שנפתחות, בכוונה

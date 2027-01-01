@@ -50,7 +50,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("way=form"), // past the list of ways (openerStart.js)
 }));
 
 vi.mock("@/i18n/navigation", () => ({

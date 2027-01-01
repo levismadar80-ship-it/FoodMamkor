@@ -7,7 +7,8 @@ Purpose:  The one place that answers "what may this business do?" — so no
           Once billing is on, a business whose state is `page_only` or
           `unpaid` cannot open NEW paid bookings; what exists carries on.
           `page_only` (it did not approve the payment terms) also takes no new
-          paid order from a customer (orders_stopped).
+          paid order from a customer (orders_stopped). So does a business that
+          owes for too long, once pricing.DEBT_STOPS_ORDERS is on.
 Touches:  reads `business_billing` (one row) when billing is on; writes nothing.
 Does NOT: charge, decide prices (app/pricing.py), or move a business from one
           state to another (services/billing_track.py). Does NOT close the
@@ -35,6 +36,7 @@ from app.database import get_db
 from app.models.billing import BILLING_STATES, BusinessBilling
 from app.models.billing_accounts import BillingNotice, BillingTrack
 from app.models.models import Producer, User
+from app.services.billing_debt import debt_stopped
 from app.utils.clock import israel_today
 
 # ---------- Billing states and paid tools (MEH-3180) ----------
@@ -152,6 +154,16 @@ def stopped_among(db: Session, producer_ids: list[Any]) -> set[Any]:
 
 def stopped_businesses() -> Any:
     """The ids orders_stopped() answers yes for, as a subquery for a listing.
+    Two reasons, each ending on its own: payment terms not approved, and a debt
+    (services/billing_debt.py, while pricing.DEBT_STOPS_ORDERS is on)."""
+    stopped = _terms_not_approved()
+    if pricing.DEBT_STOPS_ORDERS:
+        stopped = or_(stopped, BusinessBilling.producer_id.in_(debt_stopped()))
+    return select(BusinessBilling.producer_id).where(stopped)
+
+
+def _terms_not_approved() -> Any:
+    """SQL on business_billing: its notice ended and it approved nothing.
 
     A notice ends at midnight, and the daily run writes the state in the
     morning, or after Shabbat. In between the state still says `notice` (or
@@ -171,16 +183,22 @@ def stopped_businesses() -> Any:
         BillingTrack.ends_before.is_(None),
         BillingTrack.starts_on > last_day,
     )
-    return select(BusinessBilling.producer_id).where(
-        or_(
-            BusinessBilling.state.in_(STOPPED_STATES),
-            and_(
-                BusinessBilling.state.in_(NOTICE_CAN_STOP),
-                last_day < israel_today(),
-                ~approved,
-            ),
-        )
+    return or_(
+        BusinessBilling.state.in_(STOPPED_STATES),
+        and_(
+            BusinessBilling.state.in_(NOTICE_CAN_STOP),
+            last_day < israel_today(),
+            ~approved,
+        ),
     )
+
+
+def _waits_for_approval(db: Session, producer_id: Any) -> bool:
+    """Is approving the payment terms what opens this business's orders?"""
+    waits = select(BusinessBilling.producer_id).where(
+        BusinessBilling.producer_id == producer_id, _terms_not_approved()
+    )
+    return db.execute(waits).first() is not None
 
 
 def is_paid_site_signup(price: Any, method: Any, *, on_request: Any = False) -> bool:
@@ -245,9 +263,11 @@ def require_paid_tool(db: Session, producer_id: Any, tool: str) -> None:
     # A host with no business is never billed (the ledger skips it too).
     if not pricing.billing_is_on() or producer_id is None:
         return
-    if orders_stopped(db, producer_id):
+    if _waits_for_approval(db, producer_id):
         raise HTTPException(status_code=403, detail=APPROVE_FIRST_DETAIL)
-    if not paid_tools_open(billing_state(db, producer_id)):
+    if orders_stopped(db, producer_id) or not paid_tools_open(
+        billing_state(db, producer_id)
+    ):
         raise HTTPException(status_code=403, detail=PAID_TOOL_CLOSED_DETAIL)
 
 

@@ -4,10 +4,12 @@
  */
 import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const env = vi.hoisted(() => ({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined }));
 vi.mock("@/lib/env.client", () => ({ env }));
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics", () => ({ trackEvent }));
 
 const scripts = () => [...document.querySelectorAll('script[src*="challenges.cloudflare.com"]')];
 
@@ -175,6 +177,45 @@ describe("humanCheck", () => {
   });
 });
 
+describe("the wait is measured where people send", () => {
+  const sent = () => trackEvent.mock.calls.filter(([name]) => name === "human_check_wait").map(([, props]) => props);
+  beforeEach(() => trackEvent.mockClear());
+
+  it("counts from the press to the token", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile((o) => setTimeout(() => o.callback("t"), 7000));
+    const answer = humanCheck("contact", form);
+    await vi.advanceTimersByTimeAsync(7100);
+    await answer;
+    expect(sent()).toEqual([{ form: "contact", result: "token", ms: expect.any(Number) }]);
+    expect(sent()[0].ms).toBeGreaterThanOrEqual(7000);
+    expect(sent()[0].ms).toBeLessThan(7100);
+  });
+
+  it("is about zero when the typing already finished the check", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile((o) => setTimeout(() => o.callback("t"), 7000));
+    startHumanCheck("contact");
+    await vi.advanceTimersByTimeAsync(8000);
+    await humanCheck("contact", form);
+    expect(sent()).toEqual([{ form: "contact", result: "token", ms: 0 }]);
+  });
+
+  it("says when no token came, and when the form closed first", async () => {
+    window.turnstile = fakeTurnstile((o) => o["error-callback"]());
+    await humanCheck("contact", form);
+    window.turnstile = fakeTurnstile(() => form.remove());
+    await expect(humanCheck("chat", form)).rejects.toThrow();
+    expect(sent().map((p) => p.result)).toEqual(["none", "left"]);
+  });
+
+  it("sends nothing with the check off", async () => {
+    env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = undefined;
+    await humanCheck("contact", form);
+    expect(sent()).toEqual([]);
+  });
+});
+
 describe("startHumanCheck, while the person types", () => {
   it("has the token ready by the send, from one check however much is typed", async () => {
     vi.useFakeTimers();
@@ -273,9 +314,10 @@ it("every form with fields to type in starts its check while she types", () => {
   });
   const early = new Set([...out.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
   // No typing before these: a picked photo, or a phone that is itself what
-  // starts the check.
+  // starts the check. "access_request" is on both sides: the sign-up button has
+  // nothing to type, the window on a business page does (MEH-4590).
   const atSend = ["request_photo", "identity_check", "access_request"];
-  expect([...early, ...atSend].sort()).toEqual([...SHARED.human_check_forms].sort());
+  expect([...new Set([...early, ...atSend])].sort()).toEqual([...SHARED.human_check_forms].sort());
 
   // By file too: three dialogs share the name "report", so one of them could
   // lose its early start unseen above.
@@ -285,4 +327,18 @@ it("every form with fields to type in starts its check while she types", () => {
   const missing = pairs("humanCheck").filter((p) =>
     !atSend.some((name) => p.endsWith(`"${name}"`)) && !pairs("startHumanCheck").includes(p));
   expect(missing).toEqual([]);
+});
+
+it("a check that starts with typing also starts when the field is entered", () => {
+  const files = (/** @type {string} */ event) =>
+    execFileSync("git", ["grep", "-hlE", `${event}=\\{.*startHumanCheck\\(`, "--", "app", "components"], { encoding: "utf-8" })
+      .trim().split("\n").sort();
+  // The order sheet's onChange spans lines, so it is named here.
+  const typed = [...new Set([...files("onChange"), "components/public/OrderSheetPhone.jsx"])].sort();
+  expect(typed.length).toBeGreaterThan(15);
+  // These focus a field by themselves on opening, so there a press starts it.
+  const opened = ["BusinessReportDialog", "CategoryRequestModal", "ChatWidget", "OwnershipRequestModal", "ReportInfoModal", "ReviewReportMenu"]
+    .map((name) => `components/${name}.jsx`);
+  expect(files("onPointerDown")).toEqual(opened);
+  expect(files("onFocus")).toEqual(typed.filter((p) => !opened.includes(p)));
 });

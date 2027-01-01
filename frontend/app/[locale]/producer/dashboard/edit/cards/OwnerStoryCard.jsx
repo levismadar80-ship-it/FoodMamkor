@@ -177,7 +177,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
             /* raw img: owner-uploaded photo preview; `photoUrl` may be the
                local /placeholder-image.png fallback (upload.py:115), not a
                Cloudinary URL. Authenticated dashboard chrome, 64px. */
-            /* eslint-disable-next-line @next/next/no-img-element */
+            /* eslint-disable-next-line @next/next/no-img-element -- an owner's photo preview Cloudinary already sized; next/image would resize it a second time */
             <img
               src={optimizeCloudinary(photoUrl, { width: 320 })}
               alt={t("photo_label")}

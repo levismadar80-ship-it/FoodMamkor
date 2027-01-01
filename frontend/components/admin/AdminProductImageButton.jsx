@@ -53,7 +53,7 @@ export default function AdminProductImageButton({ productId, name, imageUrl = nu
           <span className="contents">
             {/* raw img: same reason as AdminPhotoGrid.jsx (MEH-1833) — an
                 older product may carry a URL outside next/image remotePatterns. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a product thumbnail Cloudinary already sized to THUMB_PX; next/image would resize it a second time */}
             <img
               src={optimizeCloudinary(imageUrl, { aspectRatio: "1:1", width: THUMB_PX * 2 })}
               alt={name}

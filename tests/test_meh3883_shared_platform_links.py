@@ -41,6 +41,8 @@ class TestKeys:
 
     def test_the_platform_home_page_names_no_business(self):
         assert website_key("https://mypips.app") is None
+        # a delivery app says nothing about which business (31/12/2026)
+        assert website_key("https://www.10bis.co.il/next/x") is None
         assert website_key("https://mypips.app/") is None
 
     def test_an_own_domain_still_keys_on_the_host(self):

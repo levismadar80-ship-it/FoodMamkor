@@ -194,12 +194,13 @@ export function registerApiErrorResolver(resolver) {
 
 /**
  * What the server says about a refusal that a second tap cannot change (404,
- * 409: it is back, it is full, a cap), or null for a failure worth a retry.
+ * 409: it is back, it is full, a cap; 429: too many tries), or null for a
+ * failure worth a retry.
  * @param {any} err @returns {string | null}
  */
 export function refusalText(err) {
   const status = err?.response?.status;
-  return status === 404 || status === 409 ? detailToMessage(err.response.data?.detail) : null;
+  return status === 404 || status === 409 || status === 429 ? detailToMessage(err.response.data?.detail) : null;
 }
 
 /**
@@ -354,7 +355,8 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
   const detail = err.response.data?.detail;
 
   if (kind === "auth") return t("mapper.unauthorized");
-  if (kind === "rate_limit") return t("mapper.rate_limited");
+  // A coded 429 names the real wait: minutes, an hour or a day.
+  if (kind === "rate_limit") return (detail?.code && detailToMessage(detail, resolveCode)) || t("api.rate_limited");
   if (kind === "server") {
     return answerSentence(err, t, resolveCode);
   }
@@ -431,7 +433,7 @@ export function settleFailedLoad(error, { drawn = false, onGone, onFailed }) {
 
 /**
  * The words for a request that was never judged: the connection dropped, or the
- * limiter refused it (slowapi's 429 carries no `detail`). «נסו שוב» alone sends
+ * limiter refused it. «נסו שוב» alone sends
  * the person to press again into the same wall. Null for everything else.
  *
  * @param {any} err

@@ -28,6 +28,8 @@ let ids = new Set();
 // anywhere drops the card at once. Rows with no created_at sort last.
 let rows = [];
 let loaded = false;
+// The saved businesses as they were when the list first loaded (29/12/2026).
+let idsAtLoad = /** @type {string[]} */ ([]);
 let loadingPromise = null;
 const listeners = new Set();
 // MEH-2743: bumped on logout; any response from before it is dropped (the
@@ -50,18 +52,14 @@ function syncStripHint() {
   try {
     if (getFavoriteProducers().length) localStorage.setItem(STRIP_HINT_KEY, "1");
     else localStorage.removeItem(STRIP_HINT_KEY);
-  } catch {
-    // ignore
-  }
+  } catch { /* full quota: only the strip's placeholder on the next load is lost */ }
 }
 
 /** MEH-2743: auth resolved to signed-out (e.g. expired token) — no placeholder next time. */
 export function clearFavoritesStripHint() {
   try {
     localStorage.removeItem(STRIP_HINT_KEY);
-  } catch {
-    // ignore
-  }
+  } catch { /* cannot remove: the placeholder may show once more and then collapse */ }
 }
 
 export function hadFavoritesLastVisit() {
@@ -74,6 +72,7 @@ export function hadFavoritesLastVisit() {
     // eslint-disable-next-line no-restricted-syntax -- same condition as the pre-paint script in app/[locale]/home/HomeStaticBlocks.jsx (MEH-3858)
     return localStorage.getItem("token") !== null && localStorage.getItem(STRIP_HINT_KEY) === "1";
   } catch {
+    // cannot read: no placeholder strip, it appears when her favourites load
     return false;
   }
 }
@@ -122,6 +121,7 @@ export function ensureFavoritesLoaded() {
       pendingLocal.clear();
       applyRows(res.data);
       loaded = true;
+      idsAtLoad = getFavoriteProducers().map((p) => String(p.id));
       syncStripHint();
       notify();
       // A heart tapped mid-load whose POST the server had not seen yet.
@@ -164,6 +164,15 @@ function applyRows(data) {
  */
 export function getFavoriteProducers() {
   return rows.filter((p) => ids.has(p.id));
+}
+
+/**
+ * What «צפית לאחרונה» leaves out, because the favorites row beside it shows it.
+ * From the first load and not live: a heart tapped on a recent card must not
+ * take that card away from under the finger.
+ */
+export function favoriteIdsAtLoad() {
+  return idsAtLoad;
 }
 
 /** @param {string | number} producerId */
@@ -239,7 +248,7 @@ function refreshRows(attempt = 1) {
       syncStripHint();
       notify();
     })
-    .catch(() => {})
+    .catch(() => { /* the hearts keep what they show; lib/api.js reported a 5xx or a lost answer to Sentry */ })
     .finally(() => {
       if (refreshing === req) refreshing = null;
       // Covers both an uncommitted POST and a second heart added mid-flight.
@@ -257,6 +266,7 @@ function refreshRows(attempt = 1) {
 export function resetFavoritesCache() {
   ids = new Set();
   rows = [];
+  idsAtLoad = [];
   seenIds = new Set();
   pendingLocal.clear();
   refreshing = null;

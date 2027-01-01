@@ -3,7 +3,7 @@
 // (the order route answers 403 to the owner). Another visitor keeps both.
 // Shown red (PR body): isOwner forced false in ProducerDetail.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 const state = { user: null };
 const sectionProps = [];
@@ -57,7 +57,6 @@ import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 
 afterEach(() => {
-  cleanup();
   sectionProps.length = 0;
 });
 

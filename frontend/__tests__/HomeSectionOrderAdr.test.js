@@ -69,7 +69,7 @@ function expectedOrder(rows) {
  * (`div`) and expressions (`cond ? <A/> : <B/>`), but not into components.
  * @param {string} src
  */
-function renderedOrder(src) {
+function sectionsInOrder(src) {
   const ast = parse(src, { sourceType: "module", plugins: ["jsx"] });
   const fn = ast.program.body
     .map((n) => (n.type === "ExportDefaultDeclaration" ? n.declaration : null))
@@ -147,8 +147,18 @@ describe("ADR-046 — home section order", () => {
   });
 
   it("HomeClient renders the sections in the ADR's order, and nothing the ADR does not list", () => {
-    const problems = compare(adr, renderedOrder(clientSrc), readHomeComponent);
+    const problems = compare(adr, sectionsInOrder(clientSrc), readHomeComponent);
     expect(problems, problems.join("\n\n")).toEqual([]);
+  });
+
+  // Sapir 29/12: a bare cream strip between «היכרות» and the join band. The other
+  // sections between them can hide themselves; the map does not (only if its
+  // code fails to load).
+  it("the map stands between «היכרות» and the join band", () => {
+    const order = sectionsInOrder(clientSrc);
+    const map = order.indexOf("HomepageMiniMapLazy");
+    expect(map).toBeGreaterThan(order.indexOf("HomeFeaturedForPlace"));
+    expect(map).toBeLessThan(order.indexOf("HomeCTA"));
   });
 
   it("HomeClient points readers to the ADR", () => {
@@ -167,23 +177,23 @@ describe("guard self-test", () => {
       "<RescueHomeModule",
       "<HomeProducersGrid /><RescueHomeModule",
     );
-    const problems = compare(adr, renderedOrder(moved), read);
+    const problems = compare(adr, sectionsInOrder(moved), read);
     expect(problems.some((p) => /order differs/.test(p))).toBe(true);
   });
 
   it("fails when a new section appears that the ADR does not list", () => {
     const added = clientSrc.replace(/<HomeCTA[^>]*\/>/, "$&<HomeNewThing />");
-    const problems = compare(adr, renderedOrder(added), read);
+    const problems = compare(adr, sectionsInOrder(added), read);
     expect(problems.some((p) => /HomeNewThing/.test(p))).toBe(true);
   });
 
   it("fails when a nested section leaves its parent", () => {
-    const problems = compare(adr, renderedOrder(clientSrc), () => "<div />");
+    const problems = compare(adr, sectionsInOrder(clientSrc), () => "<div />");
     expect(problems.some((p) => /no longer drawn inside/.test(p))).toBe(true);
   });
 
   it("reads conditional sections (the Friday strip's ternary) in source order", () => {
-    const order = renderedOrder(clientSrc);
+    const order = sectionsInOrder(clientSrc);
     expect(order.indexOf("HomeRecentlyViewed")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));
     expect(order.indexOf("HomeFavoritesStrip")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));
     expect(order.indexOf("FridayDeliveryStrip")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));

@@ -73,7 +73,7 @@ export function LogoCard({ profile, onSave }) {
         {logoUrl ? (
           /* raw img: an owner-uploaded preview that may be the local
              /placeholder-image.png fallback; authenticated chrome, 64px. */
-          /* eslint-disable-next-line @next/next/no-img-element */
+          /* eslint-disable-next-line @next/next/no-img-element -- an owner's logo preview Cloudinary already sized; next/image would resize it a second time */
           <img
             src={optimizeCloudinary(logoUrl, { width: 320 })}
             alt={t("label")}

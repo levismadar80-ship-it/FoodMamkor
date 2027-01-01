@@ -239,7 +239,8 @@ def test_no_order_route_opens_another_branchs_order(client, db, branches):
         json={"action": "confirm", "order_ids": [str(south)]},
         headers=auth_header(person),
     )
-    assert bulk.status_code in (200, 404), bulk.text
+    assert bulk.status_code == 200, bulk.text
+    assert bulk.json() == {"orders": [], "skipped": 1}
     db.refresh(branches.orders["south"])
     assert branches.orders["south"].status == "pending"
 

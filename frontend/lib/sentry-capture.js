@@ -46,7 +46,7 @@ function call(method, args) {
       if (method === "captureException") /** @type {any} */ (sdk.captureException)(...args);
       else if (method === "captureMessage") /** @type {any} */ (sdk.captureMessage)(...args);
       else /** @type {any} */ (sdk.setTag)(...args);
-    }).catch(() => {});
+    }).catch(() => { /* the Sentry SDK itself failed to load on the server: there is nowhere left to report it */ });
     return;
   }
   if (queue.length < MAX_QUEUED) queue.push([method, args]);

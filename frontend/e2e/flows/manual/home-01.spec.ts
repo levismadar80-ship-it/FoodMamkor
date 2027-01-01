@@ -11,7 +11,6 @@ import { axisApiParam, CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES } from
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
 import {
-  CHAT_LAUNCHER_NAME,
   FIRST_PAINT,
   scope,
   isDesktop,
@@ -294,7 +293,6 @@ test.describe("manual › the assistant on a phone (MEH-4821)", () => {
     await page.evaluate(() => window.scrollTo(0, 900));
     await expect(assistantEntry(page)).toBeInViewport();
     await openAndCloseAssistant(page);
-    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
   });
 });
 
@@ -333,27 +331,12 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
     const vw = await page.evaluate(() => window.innerWidth);
     expect(b.x + b.width / 2, "the button sits in the inline-END half of an RTL page").toBeLessThan(vw / 2);
     expect(b.y + b.height / 2, "…and in the bottom half").toBeGreaterThan(vh / 2);
-    if (isDesktop(info)) {
-      // Desktop only: on mobile the chat FAB steps aside on scroll-down
-      // (MEH-2499, ChatWidgetMobile.test.jsx), so at this scroll depth it is
-      // hidden and there is nothing to overlap.
-      const fab = page.getByRole("button", { name: CHAT_LAUNCHER_NAME });
-      await expect(fab).toHaveCount(1);
-      const f = await box(fab);
-      expect(overlaps(b, f), "back-to-top must not overlap the chat FAB").toBe(false);
-      expect(b.y + b.height, "…and stacks ABOVE it").toBeLessThanOrEqual(f.y + 1);
-    }
   });
 
   // MT:1309:3 — with the cookie banner up, the back-to-top button rides above it
   //   (via `--cookie-banner-h`) and stays clear of the other floating element in
   //   its corner.
-  //
-  //   On desktop the chat FAB used to overlap the banner by ~46px (measured
-  //   1440×900: banner y 832…900, FAB 830…876). MEH-4282 lifted the FAB (and
-  //   back-to-top with it) by --cookie-banner-h, so all three are asserted
-  //   apart below.
-  test("with the cookie banner showing, back-to-top clears the banner and its corner neighbour", async ({ page }, info) => {
+  test("with the cookie banner showing, back-to-top clears the banner and the phone's bottom bar", async ({ page }, info) => {
     // NO consent seed here — the banner is the subject.
     await stubTiles(page);
     await mockApi(page);
@@ -370,16 +353,10 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
     const bannerBox = await box(banner);
     expect(overlaps(btt, bannerBox), "back-to-top must not overlap the cookie banner").toBe(false);
     expect(btt.y + btt.height, "…it rides ABOVE it, via --cookie-banner-h").toBeLessThanOrEqual(bannerBox.y + 1);
-    const neighbour = isDesktop(info)
-      ? page.getByRole("button", { name: CHAT_LAUNCHER_NAME })
-      : page.getByTestId("bottom-nav");
-    const n = await box(neighbour);
-    expect(overlaps(btt, n), "back-to-top must not overlap its corner neighbour").toBe(false);
-    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project (viewport), which the product cannot move; on the phone the neighbour is BottomNav, not the launcher
-    if (isDesktop(info)) {
-      // MEH-4282: the launcher covered «רק הכרחיים».
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project (viewport), which the product cannot move; the computer has no bar at the bottom
+    if (!isDesktop(info)) {
       // eslint-disable-next-line playwright/no-conditional-expect -- same project gate as the line above
-      expect(overlaps(n, bannerBox), "the chat launcher must not overlap the cookie banner").toBe(false);
+      expect(overlaps(btt, await box(page.getByTestId("bottom-nav"))), "back-to-top must not overlap the bottom bar").toBe(false);
     }
   });
 

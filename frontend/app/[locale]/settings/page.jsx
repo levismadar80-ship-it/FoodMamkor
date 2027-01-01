@@ -19,6 +19,7 @@ import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
+import ConfirmInCard from "@/components/ConfirmInCard";
 import Card from "@/components/ui/Card";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
@@ -37,7 +38,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import { PROVIDER_LABEL } from "@/components/IdentityReauth";
 import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
-import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
+import ConnectedAiAppsCard, { useConnectedApps } from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
@@ -50,8 +51,8 @@ import { useMissingFields } from "@/lib/use-missing-fields";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
-import { uiNames } from "@/components/ui/UiNames";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const WRONG_PASSWORD = 403;
 
@@ -328,11 +329,11 @@ export function ProfileTab() {
       </div>
 
       <form onSubmit={handleSubmit} data-chat-hide="" className="space-y-4">
-        <RequiredNote />
         {/* MEH-1145 Wave E3: plain labeled field → ui/Input (canon; text-align
             via className, dir via ...rest — both pass through unchanged). */}
         <Input
           id="profile-name"
+          {...serverTextLimit(SHARED.person_name_max)}
           type="text"
           autoComplete="name"
           label={t("field_name_label")}
@@ -434,14 +435,21 @@ export function ProfileTab() {
 function SecurityTab() {
   const { user } = useAuth();
   const isOAuth = !!user.is_oauth;
+  // MEH-4467: a list of any length. What stands under it is drawn once its
+  // height is known, so a tap never lands on a card that has just moved.
+  const { data: apps, error: appsError } = useConnectedApps();
 
   return (
     <div className="space-y-4">
       <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
       <OwnerPasskeyCard />
       <ConnectedAiAppsCard />
-      <LogoutAllDevicesCard />
-      <AccountDeleteCard />
+      {(apps !== undefined || appsError) && (
+        <>
+          <LogoutAllDevicesCard />
+          <AccountDeleteCard />
+        </>
+      )}
     </div>
   );
 }
@@ -576,7 +584,6 @@ function PasswordChangeCard({ isOAuth, provider }) {
       </div>
 
       {open && <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
-        <RequiredNote />
         {/* Current password */}
         <PasswordField
           id="sec-current"
@@ -712,18 +719,16 @@ function LogoutAllDevicesCard() {
       </div>
 
       {confirming && (
-        <div className="mt-4 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
-          <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
-          <ActionRow>
-            <Button variant="danger" size="sm" onClick={handleLogout} loading={loading} loadingText={t("confirm_submitting")}>
-              {t("confirm_submit")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
-              {tCommon("cancel")}
-            </Button>
-          </ActionRow>
-          {error && <InlineMessage size="xs">{error}</InlineMessage>}
-        </div>
+        <ConfirmInCard
+          className="mt-4"
+          prompt={t("confirm_prompt")}
+          confirmLabel={t("confirm_submit")}
+          loadingText={t("confirm_submitting")}
+          loading={loading}
+          error={error}
+          onConfirm={handleLogout}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </Card>
   );

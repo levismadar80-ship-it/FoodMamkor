@@ -110,11 +110,11 @@ describe("the order card", () => {
     expect(onChanged.mock.calls[0][0].paid_at).toBe(PAID_AT);
   });
 
-  it("a paid order: «✓ שולם» and undo, no badge, no reminder", async () => {
+  it("a paid order: «שולם» with a drawn check and undo, no badge, no reminder", async () => {
     const o = order({ paid_at: PAID_AT });
     api.post.mockResolvedValue({ data: { ...o, paid_at: null } });
     wrap(<ul><OrderCard order={o} onChanged={vi.fn()} /></ul>);
-    expect(screen.getByTestId("order-paid").textContent).toBe(`✓ ${T.paid}`);
+    expect(screen.getByTestId("order-paid").textContent.trim()).toBe(T.paid);
     expect(screen.queryByTestId("order-unpaid-badge")).toBeNull();
     expect(screen.queryByTestId("order-paid-remind")).toBeNull();
     fireEvent.click(screen.getByTestId("order-paid-undo"));

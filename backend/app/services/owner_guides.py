@@ -51,24 +51,6 @@ def _guides() -> dict[str, dict[str, str]]:
     return {g["key"]: g for g in data["guides"]}
 
 
-def guide_tool(rescue_on: bool) -> dict[str, Any]:
-    """The tool with today's guides; the surprise-bags one only while bags are on."""
-    guides = _offered_guides(rescue_on)
-    listed = "; ".join(f"{g['key']}: {g['title']}" for g in guides)
-    return {
-        "name": GUIDE_TOOL_NAME,
-        "description": f"מחזיר את הטקסט המלא של מדריך אחד לבעלי עסקים. המדריכים: {listed}.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "guide": {"type": "string", "enum": [g["key"] for g in guides]}
-            },
-            "required": ["guide"],
-            "additionalProperties": False,
-        },
-    }
-
-
 def _offered_guide(key: Any, rescue_on: bool) -> dict[str, str] | None:
     """One guide by its key, only if it is offered today."""
     return next((g for g in _offered_guides(rescue_on) if g["key"] == key), None)

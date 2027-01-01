@@ -828,9 +828,7 @@ def test_an_unknown_guide_is_an_error_and_not_a_crash(db, monkeypatch):
 
 def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
     def keys(on):
-        return owner_guides.guide_tool(on)["input_schema"]["properties"]["guide"][
-            "enum"
-        ]
+        return [g["key"] for g in owner_guides._offered_guides(on)]
 
     assert "rescue" in keys(True)
     assert "rescue" not in keys(False)
@@ -838,8 +836,6 @@ def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
 
 
 def test_no_guide_is_cut_on_its_way_to_the_model():
-    for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"][
-        "enum"
-    ]:
+    for key in (g["key"] for g in owner_guides._offered_guides(True)):
         text, is_error = owner_guides.read_guide({"guide": key}, True)
         assert not is_error and len(text) < tools.RESULT_MAX

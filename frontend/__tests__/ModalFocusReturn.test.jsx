@@ -20,12 +20,11 @@ vi.mock("next-intl", () => ({
       "modals.location.search_label": "חיפוש עיר",
       "modals.location.search_placeholder": "הקלידו שם עיר…",
       "modals.location.aria_label": "בחירת עיר",
-      "modals.location.close_aria": "סגירה",
       "modals.location.geo_button": "קרוב אליי",
       "modals.location.geo_loading": "מחפשת...",
       "modals.location.geo_failure": "לא הצלחנו לקבל את המיקום שלך",
       "modals.location.current_location_fallback": "מיקום נוכחי",
-      "modals.location.skip": "דלגו לעכשיו",
+      "modals.location.close_aria": "סגרו מיקום",
       "modals.location.popular_cities.tel_aviv": "תל אביב",
       "modals.location.popular_cities.jerusalem": "ירושלים",
       "modals.location.popular_cities.haifa": "חיפה",
@@ -40,7 +39,7 @@ vi.mock("next-intl", () => ({
       "report.form_heading": "דווח על עסק",
       "report.reason_placeholder": "מה הבעיה? כמה מילים מספיקות…",
       "report.submit": "שלח דיווח",
-      "report.cancel": "ביטול",
+      "modals.report_info.close": "סגרו",
       "report.error_generic": "לא הצלחנו לשלוח את הדיווח. נסו שוב.",
       "report.success_title": "תודה על הדיווח",
       "report.success_message": "נבדוק את הדיווח תוך 3 ימי עסקים.",
@@ -102,7 +101,7 @@ describe("LocationModal focus return (MEH-158)", () => {
     expect(trigger).toHaveFocus();
 
     await act(async () => { fireEvent.click(trigger); });
-    await act(async () => { fireEvent.click(screen.getByText("דלגו לעכשיו")); });
+    await act(async () => { fireEvent.click(screen.getByLabelText("סגרו מיקום")); });
 
     expect(trigger).toHaveFocus();
   });
@@ -155,7 +154,7 @@ describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
     expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
-    const cancel = await screen.findByText("ביטול");
+    const cancel = await screen.findByText("סגרו");
     await act(async () => { fireEvent.click(cancel); });
 
     expect(trigger).toHaveFocus();

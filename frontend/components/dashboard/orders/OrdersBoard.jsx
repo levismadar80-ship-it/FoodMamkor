@@ -186,6 +186,10 @@ function useOpenAddedOrder(lists, setCurrent) {
   setCurrent(key);
 }
 
+// MEH-4821: a handful of orders is all on the screen; a search over them only
+// takes the top of it. The board holds every order while there are this few.
+const SEARCH_FROM = 5;
+
 /**
  * MEH-4199: `payLink` — the business's prepay link, for each card's payment
  * reminder (null = none, or a staff view that doesn't read the business).
@@ -243,7 +247,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const shownKind = kinds.includes(/** @type {any} */ (kind)) ? kind : "all";
   return (
     <section className="space-y-3" data-testid="orders-board">
-      {searchable && <OrderSearchField search={search} />}
+      {searchable && (orders.length >= SEARCH_FROM || search.query) && <OrderSearchField search={search} />}
       {search.active ? (
         <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
       ) : (

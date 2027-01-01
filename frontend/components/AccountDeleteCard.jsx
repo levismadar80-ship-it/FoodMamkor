@@ -27,13 +27,15 @@ import api from "@/lib/api";
 import { formErrorMessage } from "@/lib/errors";
 import { AppleReauth, GoogleReauth, PROVIDER_LABEL } from "@/components/IdentityReauth";
 import Input from "@/components/ui/Input";
+import OptionalMark from "@/components/ui/OptionalMark";
+import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-form-constants.json";
 import PasswordField from "@/components/ui/PasswordField";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import SectionHeading from "@/components/ui/SectionHeading";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // The availability switch lives on the dashboard home (dashboard/page.js).
 const PAUSE_HREF = "/producer/dashboard#availability-heading";
@@ -93,6 +95,7 @@ export default function AccountDeleteCard() {
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
+  const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const isOwner = Boolean(user?.producer_id);
@@ -111,7 +114,7 @@ export default function AccountDeleteCard() {
     setLoading(true);
     setError(null);
     try {
-      await deleteAccount(body); // navigates to /account-deleted on success
+      await deleteAccount({ ...body, reason: reason.trim() || undefined }); // navigates to /account-deleted on success
     } catch (/** @type {any} */ error_) {
       setError(formErrorMessage(error_, tErr, tCommon("error_retry")));
       setLoading(false);
@@ -121,6 +124,7 @@ export default function AccountDeleteCard() {
     setOpen(false);
     setEmailInput("");
     setPassword("");
+    setReason("");
     setError(null);
   };
 
@@ -159,7 +163,16 @@ export default function AccountDeleteCard() {
           {/* Nothing can be deleted before the business is known, so its error
               stands alone: no fields that lead nowhere under it. */}
           {!business.failed && (<>
-          <RequiredNote />
+          {/* MEH-4467: one optional question, before the fields that delete. */}
+          <Textarea
+            id="danger-reason"
+            label={<>{t("reason_label")} <OptionalMark /></>}
+            helperText={t("reason_help")}
+            maxLength={SHARED.field_max.StepAnswerIn.text}
+            rows={2}
+            value={reason}
+            onChange={(/** @type {any} */ e) => setReason(e.target.value)}
+          />
           <label htmlFor="danger-email" className="block text-sm font-medium text-text">
             {t("confirm_email_label")}
           </label>
@@ -191,7 +204,7 @@ export default function AccountDeleteCard() {
               </p>
               {provider === "google" && <GoogleReauth onToken={(id_token) => submit({ id_token })} onError={setError} testId="delete-reauth-google" />}
               {provider === "apple" && (
-                <AppleReauth onToken={(id_token) => submit({ id_token })} testId="delete-reauth-apple" />
+                <AppleReauth onToken={(id_token) => submit({ id_token })} onError={setError} testId="delete-reauth-apple" />
               )}
             </div>
           )}

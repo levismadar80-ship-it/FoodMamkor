@@ -27,7 +27,7 @@ from app.services import product_order_gift as gifts  # MEH-4876
 from app.services import product_order_copy as hebrew
 from app.services.buyer_language import buyer_locale
 from app.services.product_order_copy import (
-    _no_links,  # noqa: PLC2701
+    _no_links,
     order_item_text,
 )
 from app.services.product_order_news import starts_at as _starts

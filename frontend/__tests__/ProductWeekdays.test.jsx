@@ -139,7 +139,7 @@ describe("ProductWeekdaysField", () => {
 function renderSheet(products, picks, onChange = () => {}) {
   const menu = {
     producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0,
-    business_id_number: "512345678", products, slots: SLOTS,
+    business_id_number: "512345679", products, slots: SLOTS,
   };
   return render(withIntl(<OrderSheet producer={{ id: PRODUCER }} menu={menu} picks={picks} onChange={onChange} onClose={() => {}} />));
 }
@@ -168,7 +168,7 @@ describe("OrderSheet — days (MEH-3618)", () => {
     const { rerender } = renderSheet(products, { [BREAD]: 1 });
     fireEvent.click(screen.getByTestId("order-sheet-slot").querySelector(`[data-value="${THU_SLOT.start}"]`));
     expect(pickedSlot()).toBe(THU_SLOT.start);
-    const menu = { producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", products, slots: SLOTS };
+    const menu = { producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345679", products, slots: SLOTS };
     rerender(withIntl(<OrderSheet producer={{ id: PRODUCER }} menu={menu} picks={{ [BREAD]: 1, [CAKE]: 1 }} onChange={() => {}} onClose={() => {}} />));
     expect(slotOptions().map((o) => o.value)).toEqual([FRI_SLOT.start]);
     // The dropped Thursday is not kept; the one slot left is picked for her (MEH-3658).
@@ -177,7 +177,7 @@ describe("OrderSheet — days (MEH-3618)", () => {
 
   it("a way with no slot on the product's day is not offered; the sheet opens on the one that has", () => {
     const menu = {
-      producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678",
+      producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345679",
       products: [product(BREAD, "חלה", bit(FRI))],
       slots: [THU_SLOT, { ...FRI_SLOT, fulfilment: "delivery" }],
     };
@@ -190,7 +190,7 @@ describe("OrderSheet — days (MEH-3618)", () => {
   it("removing the only product in the cart closes the sheet", () => {
     const onChange = vi.fn();
     const onClose = vi.fn();
-    const menu = { producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", products: [product(BREAD, "חלה", bit(SAT))], slots: SLOTS };
+    const menu = { producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345679", products: [product(BREAD, "חלה", bit(SAT))], slots: SLOTS };
     render(withIntl(<OrderSheet producer={{ id: PRODUCER }} menu={menu} picks={{ [BREAD]: 1 }} onChange={onChange} onClose={onClose} />));
     fireEvent.click(screen.getByTestId("order-sheet-day-conflict-remove"));
     expect(onChange).toHaveBeenCalledWith(BREAD, 0);

@@ -35,6 +35,13 @@ export function githubReader(repo, token) {
   };
 }
 
+/**
+ * The Vercel deployment a page names, from the HTML the server sent. Never from
+ * the open page: Next takes the mark off `<html>` as it starts
+ * (next/dist/shared/lib/deployment-id.js), so there it is always missing.
+ */
+export const deploymentIn = (html) => /<html[^>]*\sdata-dpl-id="([^"]+)"/.exec(html)?.[1] ?? null;
+
 const vercelStatus = async (ask, sha) =>
   (await ask(`commits/${sha}/status?per_page=100`)).statuses.find((s) => s.context === "Vercel");
 

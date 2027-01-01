@@ -33,6 +33,7 @@ function fieldsOf(data) {
     try {
       body = JSON.parse(data);
     } catch {
+      // Not JSON: the writes cannot be told apart, as for a file.
       return null;
     }
   }

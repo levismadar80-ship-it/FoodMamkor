@@ -260,7 +260,7 @@ def test_an_unknown_day_and_money_out_of_range_are_refused(client, db):
     assert "יום משלוח לא מוכר" in _detail(
         _put(client, user, _body([_zone(days=["friday"])]))
     )
-    assert "עלות משלוח לא יכולה להיות שלילית" in _detail(
+    assert "דמי משלוח לא יכולים להיות שליליים" in _detail(
         _put(client, user, _body([_zone(fee=-1)]))
     )
     assert "מינימום הזמנה גבוה מדי" in _detail(

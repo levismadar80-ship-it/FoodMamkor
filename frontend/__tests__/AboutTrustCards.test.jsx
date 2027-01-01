@@ -199,16 +199,16 @@ describe("founder story — three paragraphs, the rest in a closed row", () => {
 });
 
 describe("the closing band carries every way on", () => {
-  it("map, join, joining questions, contact, recommend, why local", () => {
+  it("join, joining questions, contact, recommend, why local, and last the map button", () => {
     renderAbout();
     const band = screen.getByTestId("about-close");
     expect([...band.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
-      "/map",
       "/join",
       "/about/for-businesses",
       "/contact",
       "/recommend",
       "/about/why-local",
+      "/map",
     ]);
     expect(screen.getByTestId("about-biz-strip").textContent).toBe(he.about.biz_strip);
   });

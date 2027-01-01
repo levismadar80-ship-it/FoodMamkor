@@ -23,6 +23,8 @@ from app.services import billing_ledger, billing_report, product_order_privacy
 from app.services import billing_unmarked_orders as unmarked
 from app.services import product_order_actions as actions
 from app.services.product_order_state import Actor
+from app.services.product_order_clock import as_utc
+from app.utils.clock import ISRAEL_TZ
 from _test_meh3263_order_route__common import Shop, stored_order
 
 # Monday. An order of Sunday afternoon, and the daily run at 09:20 Israel.
@@ -35,6 +37,7 @@ SHIPPED = pricing.UNMARKED_ORDERS_COUNT  # before the fixture turns it on
 @pytest.fixture(autouse=True)
 def switched_on(monkeypatch):
     monkeypatch.setattr(pricing, "UNMARKED_ORDERS_COUNT", True)
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
 
 
 def charged_shop(db, state="active"):
@@ -349,7 +352,7 @@ def _statement(db, shop, row, status):
     owed = 0 if status == "nothing_due" else 280  # 0: under the threshold
     statement = BillingStatement(
         producer_id=shop.producer.id,
-        month=row.occurred_at.date().replace(day=1),
+        month=as_utc(row.occurred_at).astimezone(ISRAEL_TZ).date().replace(day=1),
         price_list_version=2,
         bookings=1,
         value_agorot=5600,
@@ -481,6 +484,8 @@ def test_the_monthly_job_follows_up_before_it_writes(db, monkeypatch):
     from app.services import billing_month
 
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
     monkeypatch.setattr(billing_month, "israel_today", lambda: date(2027, 4, 12))
     monkeypatch.setattr(database, "SessionLocal", lambda: db)
     order = []
@@ -501,6 +506,8 @@ def test_a_failing_follow_up_does_not_hold_the_summaries(db, monkeypatch):
     from app.services import billing_month
 
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
     monkeypatch.setattr(billing_month, "israel_today", lambda: date(2027, 4, 12))
     monkeypatch.setattr(database, "SessionLocal", lambda: db)
 

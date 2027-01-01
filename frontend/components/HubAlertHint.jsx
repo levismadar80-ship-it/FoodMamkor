@@ -31,7 +31,7 @@ export default function HubAlertHint({ kind, align = "center", cta = true, class
       <p className="font-body-sm text-sm text-fg-muted max-w-sm">{t(kind)}</p>
       {cta && <Link
         href="/producers"
-        className="inline-flex items-center justify-center min-h-touch px-6 rounded-full border border-primary text-primary text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary"
+        className="inline-flex items-center justify-center min-h-touch px-6 rounded-full border border-transparent quiet-fill text-text text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-primary"
       >
         {t("cta")}
       </Link>}

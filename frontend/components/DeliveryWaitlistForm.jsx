@@ -164,7 +164,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           onClick={() => setPhase("open")}
           data-testid="delivery-waitlist-cta"
           aria-describedby={describedBy}
-          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-transparent quiet-fill px-3 text-sm font-medium text-text transition focus-visible:ring-2 focus-visible:ring-primary"
         >
           <BellRinging
             size={16}
@@ -220,6 +220,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           autoComplete="email"
           inputMode="email"
           value={email}
+          onFocus={() => startHumanCheck("delivery_waitlist")}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={t("email_placeholder")}
           data-testid="delivery-waitlist-email"

@@ -92,6 +92,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
               setSentTo(null);
               if (!preview && !verified) startHumanCheck("order_phone_code"); // ready by «send code»
             }}
+            onFocus={() => preview || verified || startHumanCheck("order_phone_code")}
             onBlur={() => setLeft(true)}
             error={badNumber ? apiError("order_destination_bad_phone") : undefined}
             className="flex-1"

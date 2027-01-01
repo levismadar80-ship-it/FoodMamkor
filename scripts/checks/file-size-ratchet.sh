@@ -59,20 +59,23 @@ list_tests_and_scripts() {
 # check <file-list-on-stdin> — prints violations, returns 1 on a fail
 check() {
   local fail=0 f n base
-  while IFS= read -r f; do
-    [ -f "$f" ] || continue
-    n=$(wc -l <"$f" | tr -d ' ')
-    base=$(awk -v f="$f" '$2 == f { print $1 }' "$BASELINE" 2>/dev/null || true)
-    if [ -n "$base" ]; then
+  # All lines are counted in one go: a process or three for each of 6,000 files took 40 s.
+  while IFS=$'\t' read -r n base f; do
+    if [ "$base" != "-" ]; then
       if [ "$n" -gt "$base" ]; then
         echo "WARNING: $f:1: grew to $n lines (baseline $base). Extract the part you are changing instead of adding to it."
       fi
-    elif [ "$n" -gt "$LIMIT" ]; then
-      if sed -n '1,3p' "$f" | grep -q 'guard-ok:'; then continue; fi
+    else
+      if grep -q 'guard-ok:' < <(sed -n '1,3p' "$f"); then continue; fi
       echo "$f:1: $n lines > $LIMIT — split it (one module per job) before it lands."
       fail=1
     fi
-  done
+  done < <({ xargs -d '\n' wc -l 2>/dev/null || true; } | awk -v limit="$LIMIT" -v baseline="$BASELINE" '
+    BEGIN { while ((getline row < baseline) > 0) { split(row, col, " "); if (col[2] != "") frozen[col[2]] = col[1] } }
+    { n = $1; f = $0; sub(/^ *[0-9]+ /, "", f) }
+    f == "total" { next }
+    f in frozen { print n "\t" frozen[f] "\t" f; next }
+    n > limit { print n "\t-\t" f }')
   return $fail
 }
 
@@ -139,7 +142,7 @@ if [ "${1:-}" = "--self-test" ]; then
   echo '{"pull_request":{"user":{"login":"mergify[bot]"}}}' >"$tmp/event"
   if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=mergify/merge-queue/a GITHUB_EVENT_PATH="$tmp/event" pr_base >/dev/null; then echo "self-test FAIL: a Mergify batch was judged as one PR"; exit 1; fi
   [ "$(cd "$tmp/r" && GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=feature/meh-1-x pr_base)" = "unresolved" ] || { echo "self-test FAIL: a PR checkout with no base commit was not called unresolved"; exit 1; }
-  judge_growth "x/big.py" 2026-12-29 | grep -q '^WARNING ' || { echo "self-test FAIL: no warning the day before the date"; exit 1; }
+  { out="$(judge_growth "x/big.py" 2026-12-29)" && grep -q '^WARNING ' <<<"$out"; } || { echo "self-test FAIL: no warning the day before the date"; exit 1; }
   if judge_growth "x/big.py" 2026-12-30 >/dev/null; then echo "self-test FAIL: growth passed on the blocking day"; exit 1; fi
   if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main GITHUB_HEAD_REF=staging pr_base >/dev/null; then echo "self-test FAIL: a release was judged as one PR"; exit 1; fi
   echo "self-test: every case behaved"; exit 0

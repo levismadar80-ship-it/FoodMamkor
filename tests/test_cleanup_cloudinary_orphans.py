@@ -220,6 +220,7 @@ class TestSourceConstants:
             ("ProductOrder", "inspiration_image_url"),
             # MEH-3325: the photo a queued social post uses.
             ("SocialPost", "image_url"),
+            ("SocialPost", "story_image_url"),  # MEH-4467: the same, for its story
             ("ReviewPhoto", "url"),  # MEH-3034: a photo on a customer review
             ("ProducerPost", "image_url"),  # MEH-4569: a business update's photo
         ]
@@ -234,10 +235,9 @@ class TestSourceConstants:
     def test_total_source_count_is_eighteen(self):
         # MEH-3247: 10 scalar + 2 array = 12 (was 8). MEH-3377: +1 scalar.
         # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
-        # MEH-4390: +1 (a custom request's photo). MEH-4421: +1 (an item's photo).
-        # MEH-3325: +1 (a social post's photo).
-        # MEH-3034: +1 (a review photo). MEH-4569: +1 (a business update's photo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 20
+        # MEH-4390: +1 (a custom request's photo). MEH-4421: +1 (an item's photo). MEH-3325: +1 (a post's).
+        # MEH-3034: +1 (a review photo). MEH-4569: +1 (an update's photo). MEH-4467: +1 (a story).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 21
 
 
 class TestAddScalarUrls:

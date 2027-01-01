@@ -19,8 +19,8 @@ import { formatDate } from "../../../lib/format-date.js";
  *             MT:ANALYTICS:25, :26 /admin/settings — the vacation-mode toggle
  *             MT:ANALYTICS:28, :29 /admin/producers — the AI risk badge + tooltip
  *             MT:ANALYTICS:44-47   the sidebar pill — since MEH-2359 it is the
- *                                  pending-BUSINESSES count on «מה מחכה לטיפול»
- *                                  and «בתי עסק», not the moderation aggregate
+ *                                  pending-BUSINESSES count on «בתי עסק», not
+ *                                  the moderation aggregate
  * Touches:  NO backend. `/admin/dashboard` is answered from a fixture the
  *           layout and the page both read; `/admin/settings/vacation` is a
  *           per-test store the POST mutates and the reload reads back; the
@@ -46,8 +46,8 @@ import { formatDate } from "../../../lib/format-date.js";
  *      from a fixed /admin/dashboard payload, which body the vacation save
  *      sends, and which badge a fixed risk_score earns.
  *   2. The contracts are pinned: the dashboard payload keys the page reads
- *      (page.js `stats` + `pending_producers`; admin/queues.js the per-queue
- *      keys), VacationSettings in/out (settings/page.js:111-118),
+ *      (page.js `stats`; admin/queues.js the per-queue
+ *      keys), GET /admin/approvals (lib/api-responses-approvals.js), VacationSettings in/out (settings/page.js:111-118),
  *      ProducerAdminOut.risk_score / risk_reasoning (AdminProducersTable.jsx:477).
  *   3. The unmocked alternative needs 30 days of real DAU, real page views in
  *      ten cities, a fresh signup scored by Anthropic, and a vacation flag
@@ -110,6 +110,9 @@ function dashboard(over: Partial<Omit<Dashboard, "stats">> & { stats?: Partial<S
       total_experiences: 8,
       pending_moderation_count: 4,
       pending_kashrut_requests: 0,
+      pending_packaging_stamps: 0,
+      requests_awaiting_answer: 0,
+      whatsapp_awaiting_answer: 0,
       pending_category_requests: 0,
       pending_name_change_requests: 0,
       pending_videos: 0,
@@ -132,6 +135,18 @@ function dashboard(over: Partial<Omit<Dashboard, "stats">> & { stats?: Partial<S
       : over.server_health,
   };
 }
+
+type Approval = Record<string, unknown> & { kind: string };
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+function approval(kind: string, n: number, name: string, over: Record<string, unknown> = {}): Approval {
+  return {
+    key: `${kind}:${n}`, kind, id: uuid(n), why: kind, waiting_since: "2026-09-01T08:00:00Z",
+    business: { id: uuid(n), name, slug: null, status: kind === "business" ? "pending" : "approved", city: "חיפה" },
+    ...over,
+  };
+}
+const NEW_BUSINESS = approval("business", 501, "עסק ממתין", { new_business: { description: "ירקות", products: 1 } });
+const NAME_CHANGE = approval("name", 502, "חוות האגס", { name: { current: "חוות האגס", requested: "האגס" } });
 
 type Row = Record<string, unknown> & { id: number; name: string; status: string };
 function row(over: Partial<Row> = {}): Row {
@@ -163,6 +178,8 @@ const rec = (r: Route, writes?: Rec[]): unknown => {
 
 type StubOpts = {
   dashboard?: Dashboard;
+  /** What GET /admin/approvals lists: the home's card, and the «להתחיל» screen. */
+  approvals?: Approval[];
   rows?: Row[];
   writes?: Rec[];
   vacation?: { active: boolean; return_date: string | null };
@@ -176,7 +193,7 @@ type Stub = { unstubbed: string[]; dashboardCalls: () => number; setDashboard: (
 async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   let dash = opts.dashboard ?? dashboard();
   let vacation = opts.vacation ?? { active: false, return_date: null };
-  const { rows = [], writes, vacationStatus = 200, dashboardStatus = 200 } = opts;
+  const { rows = [], approvals = [NEW_BUSINESS], writes, vacationStatus = 200, dashboardStatus = 200 } = opts;
   const unstubbed: string[] = [];
   let dashboardCalls = 0;
 
@@ -210,6 +227,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   await page.route((u) => /\/api\/group-buys\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route("**/categories", (r) => json(r, [{ id: 2, name: "פירות וירקות", slug: "veg" }]));
+  await page.route(/\/api\/admin\/approvals$/, (r) => json(r, { total: approvals.length, items: approvals }));
   await page.route("**/admin/dashboard", (r) => {
     dashboardCalls += 1;
     return dashboardStatus === 200 ? json(r, dash) : json(r, { detail: "boom" }, dashboardStatus);
@@ -256,7 +274,7 @@ const moreGroup = (page: Page) => page.getByTestId("admin-nav-more");
 const card = (page: Page, heading: string) =>
   page.locator("main div.bg-surface").filter({ has: page.getByRole("heading", { name: heading, exact: true }) }).last();
 /** The pills of the open admin nav, or anywhere on the page.
- *  MEH-2359: the pending-businesses count sits on BOTH approvals entries («מה מחכה לטיפול» + «בתי עסק»), so a count resolves to two. */
+ *  MEH-2359: the pending-businesses count sits on «בתי עסק» only. */
 // he.json admin.common.items_pending_label is an ICU plural (one / two / other).
 const pendingLabel = (count: number) =>
   count === 1 ? "פריט אחד לאישור" : count === 2 ? "שני פריטים לאישור" : `${count} פריטים לאישור`;
@@ -276,19 +294,13 @@ test.describe("/admin — «מה מחכה לטיפול»", () => {
     expect(stub.dashboardCalls(), "the layout and the page share one /admin/dashboard read").toBe(1);
   });
 
-  // MT:MEH-2359:1 — the pending list IS the page: one row per preview entry, «בדוק» → the edit screen,
-  // «צפייה בכל» → the pending filter, the count in the heading. And none of the 12g furniture.
-  test("the pending businesses list with «בדוק» + «צפייה בכל», and no stat cards / charts / health panel", async ({ page }) => {
-    await stubAdmin(page);
+  // MEH-2359, 30/12/2026: one card says how many decisions wait and which is first; «להתחיל» opens them all.
+  test("the card counts what waits and «להתחיל» opens it, and no stat cards / charts / health panel", async ({ page }) => {
+    await stubAdmin(page, { approvals: [NEW_BUSINESS, NAME_CHANGE] });
     await openDashboard(page);
     const panel = pendingPanel(page);
-    await expect(panel.getByRole("heading", { name: /^בקשות ממתינות/ })).toContainText("1");
-    await expect(panel.locator("span.bg-warning-200"), "the count pill in the heading").toHaveText("1");
-    await expect(panel.getByRole("listitem")).toHaveCount(1);
-    await expect(panel.getByRole("listitem").first()).toContainText("עסק ממתין");
-    await expect(panel.getByRole("listitem").first()).toContainText("חיפה");
-    await expect(panel.getByRole("link", { name: "בדקי" })).toHaveAttribute("href", /\/admin\/producers\/501\/edit$/);
-    await expect(panel.getByRole("link", { name: /^צפייה בכל/ })).toHaveAttribute("href", /\/admin\/producers\?status=pending$/);
+    await expect(panel.getByRole("heading", { name: "שני דברים מחכים לך" })).toBeVisible();
+    await expect(panel).toContainText("הכי דחוף: בית עסק חדש, עסק ממתין");
     await expect(page.getByRole("link", { name: /^סטטיסטיקה ואנליטיקס/ })).toHaveAttribute("href", /\/admin\/analytics$/);
     // The 12g furniture — pinned ABSENT, by the selectors 12g pinned it present with.
     await expect(page.locator("main span.text-3xl"), "no stat cards").toHaveCount(0);
@@ -296,38 +308,69 @@ test.describe("/admin — «מה מחכה לטיפול»", () => {
     for (const heading of ["לוח מחוונים", "בתי עסק חדשים — 6 חודשים אחרונים", "משתמשים פעילים — 30 ימים אחרונים", "ערים מובילות", "בריאות שרת — שעה אחרונה", "פעילות אחרונה"]) {
       await expect(page.getByRole("heading", { name: heading }), `"${heading}" left the home`).toHaveCount(0);
     }
+    await panel.getByRole("link", { name: "להתחיל" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "עסק ממתין" })).toBeVisible();
   });
 
-  // MT:MEH-2359:3 — a queue row exists only while its count is > 0; reports is NOT special on the home.
-  test("the queues panel lists only the non-empty queues, with their counts", async ({ page }) => {
-    await stubAdmin(page, { dashboard: dashboard({ stats: { open_reports: 0, pending_kashrut_requests: 2, undelivered_whatsapp_7d: 5 } }) });
+  // A row exists only for a kind that waits; WhatsApp failures are counted by the dashboard.
+  test("one row for each kind that waits, and the row starts with that kind", async ({ page }) => {
+    await stubAdmin(page, { approvals: [NEW_BUSINESS, NAME_CHANGE], dashboard: dashboard({ stats: { undelivered_whatsapp_7d: 5 } }) });
     await openDashboard(page);
     const rows = queuesPanel(page).getByRole("link");
-    await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toHaveAttribute("href", /\/admin\/kashrut$/);
-    await expect(rows.nth(0)).toContainText("תעודות");
-    await expect(rows.nth(0).locator("span.bg-warning-200")).toHaveText("2");
-    await expect(rows.nth(1)).toHaveAttribute("href", /\/admin\/whatsapp-failures$/);
-    await expect(rows.nth(1).locator("span.bg-warning-200")).toHaveText("5");
-    await expect(queuesPanel(page).getByText("אין פריטים ממתינים בשאר התורים")).toHaveCount(0);
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toContainText("בקשות שינוי שם");
+    await expect(rows.nth(1).locator("span.bg-warning-200")).toHaveText("1");
+    await expect(rows.nth(2)).toHaveAttribute("href", /\/admin\/whatsapp-failures$/);
+    await expect(rows.nth(2).locator("span.bg-warning-200")).toHaveText("5");
+    await rows.nth(1).click();
+    await expect(page.getByRole("heading", { level: 1, name: "חוות האגס" })).toBeVisible();
   });
 
-  // MT:MEH-2359:2 — 0 pending + 0 in every queue: both empty lines, nothing yellow anywhere.
-  test("with nothing waiting both panels say so and nothing is yellow", async ({ page }) => {
-    await stubAdmin(page, { dashboard: dashboard({ stats: { pending_producers: 0, open_reports: 0 }, pending_producers: [] }) });
+  test("with nothing waiting one line says so and nothing is yellow", async ({ page }) => {
+    await stubAdmin(page, { approvals: [], dashboard: dashboard({ stats: { pending_producers: 0, open_reports: 0 }, pending_producers: [] }) });
     await openDashboard(page);
-    await expect(pendingPanel(page).getByText("אין בקשות ממתינות")).toBeVisible();
-    await expect(queuesPanel(page).getByText("אין פריטים ממתינים בשאר התורים")).toBeVisible();
-    await expect(queuesPanel(page).getByRole("link")).toHaveCount(0);
+    await expect(pendingPanel(page).getByText("אין מה לאשר")).toBeVisible();
+    await expect(queuesPanel(page)).toHaveCount(0);
     await expect(page.locator(".bg-warning-200"), "no yellow count on the page or in either nav").toHaveCount(0);
   });
+});
 
-  // The preview is capped by the endpoint; the remainder is said, not hidden.
-  test("when the count exceeds the preview the panel says how many more are in the queue", async ({ page }) => {
-    await stubAdmin(page, { dashboard: dashboard({ stats: { pending_producers: 7 } }) });
-    await openDashboard(page);
-    await expect(pendingPanel(page).getByText("ועוד 6 בתור")).toBeVisible();
-    await expect(pendingPanel(page).locator("span.bg-warning-200")).toHaveText("7");
+// ── MEH-2359 — /admin/approvals, one item at a time ────────────────────────
+
+test.describe("/admin/approvals", () => {
+  test("a decision is sent when its «ביטול» is gone, and the next item is on screen at once", async ({ page }) => {
+    const writes: Rec[] = [];
+    const approvals = [NEW_BUSINESS, NAME_CHANGE];
+    await stubAdmin(page, { approvals });
+    await page.route(/\/api\/admin\/producers\/[^/]+\/approve/, (r) => { rec(r, writes); approvals.shift(); return json(r, {}); });
+    await page.goto("/he/admin/approvals");
+    await expect(page.getByRole("heading", { level: 1, name: "עסק ממתין" })).toBeVisible({ timeout: 15_000 });
+    // A press in the first moment of an item is ignored, so it is pressed until it counts.
+    await expect(async () => {
+      await page.getByTestId("approval-approve").click();
+      await expect(page.getByRole("heading", { level: 1, name: "חוות האגס" })).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await expect(page.getByTestId("approvals-left")).toHaveText("נשאר אחד");
+    expect(writes, "nothing is sent while \"ביטול\" is on screen").toEqual([]);
+    await expect.poll(() => writes.length, { timeout: 15_000 }).toBe(1);
+  });
+
+  test("the keyboard: 1 approves, Ctrl+Z takes it back and nothing is sent", async ({ page }) => {
+    const writes: Rec[] = [];
+    await stubAdmin(page, { approvals: [NEW_BUSINESS, NAME_CHANGE] });
+    await page.route(/\/api\/admin\/producers\/[^/]+\/approve/, (r) => { rec(r, writes); return json(r, {}); });
+    await page.goto("/he/admin/approvals");
+    const first = page.getByRole("heading", { level: 1, name: "עסק ממתין" });
+    await expect(first).toBeFocused({ timeout: 15_000 });
+    // A press in the first moment of an item is ignored, so it is pressed until it counts.
+    const second = page.getByRole("heading", { level: 1, name: "חוות האגס" });
+    await expect(async () => {
+      await page.keyboard.press("Digit1");
+      await expect(second).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await page.keyboard.press("Control+KeyZ");
+    await expect(first).toBeVisible();
+    expect(writes).toEqual([]);
   });
 });
 
@@ -445,19 +488,18 @@ test.describe("/admin/producers — the risk badge", () => {
 // ── MT:ANALYTICS:44-47 → MEH-2359 — the sidebar pill + the queue filter ────
 
 test.describe("admin nav — the pending-businesses pill, the queue filter, «עוד»", () => {
-  // MT:ANALYTICS:44/45 — the yellow pill carries pending_producers, on BOTH approvals entries.
-  test("«מה מחכה לטיפול» and «בתי עסק» each carry a yellow pill with the pending-businesses count", async ({ page }) => {
+  // MT:ANALYTICS:44/45 — the yellow pill carries pending_producers, on «בתי עסק». The home has
+  // no pill: its card counts every kind, and two different numbers would sit side by side.
+  test("«בתי עסק» carries a yellow pill with the pending-businesses count, «מה מחכה לטיפול» none", async ({ page }) => {
     await stubAdmin(page, { dashboard: dashboard({ stats: { pending_producers: 3, pending_moderation_count: 9 } }) });
     await openDashboard(page);
     const nav = await openAdminNav(page);
     const pills = pill(nav, 3);
-    await expect(pills).toHaveCount(2);
-    for (const [i, href] of [[0, /\/admin$/], [1, /\/admin\/producers$/]] as const) {
-      await expect(pills.nth(i)).toHaveText("3");
-      await expect(pills.nth(i)).toHaveClass(/bg-warning-200/);
-      await expect(pills.nth(i)).toHaveAttribute("title", "3 פריטים ממתינים לאישור");
-      await expect(pills.nth(i).locator("xpath=ancestor::a[1]")).toHaveAttribute("href", href);
-    }
+    await expect(pills).toHaveCount(1);
+    await expect(pills).toHaveText("3");
+    await expect(pills).toHaveClass(/bg-warning-200/);
+    await expect(pills).toHaveAttribute("title", "3 פריטים ממתינים לאישור");
+    await expect(pills.locator("xpath=ancestor::a[1]")).toHaveAttribute("href", /\/admin\/producers$/);
     await expect(pill(page, 9), "the old moderation aggregate is not a pill anywhere").toHaveCount(0);
   });
 
@@ -472,7 +514,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     await producersLink.click();
     await expect(page).toHaveURL(/\/admin\/producers$/);
     await expect(page.getByRole("heading", { name: /בתי עסק/ }).first()).toBeVisible();
-    await expect(pill(await openAdminNav(page), 1)).toHaveCount(2);
+    await expect(pill(await openAdminNav(page), 1)).toHaveCount(1);
     // MEH-3090: polled, not read once. The provider keeps the old `data`
     // while it re-reads (admin/dashboard-data.js), so every assertion above is
     // already true BEFORE the new request is sent — the read fires from an
@@ -487,7 +529,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
   test("when the count is 0 the next load renders no pill", async ({ page }) => {
     const stub = await stubAdmin(page, { dashboard: dashboard({ stats: { open_reports: 0 } }) });
     await openDashboard(page);
-    await expect(pill(await openAdminNav(page), 1)).toHaveCount(2);
+    await expect(pill(await openAdminNav(page), 1)).toHaveCount(1);
     stub.setDashboard(dashboard({ stats: { pending_producers: 0, open_reports: 0 }, pending_producers: [] }));
     // MEH-3153: openDashboard() is itself a full document load (page.goto), so it is
     // the reload. A page.reload() right before it raced two navigations: on
@@ -506,7 +548,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     await expect(navLink(nav, "דיווחים")).toBeVisible();
     await expect(navLink(nav, "מתכונים")).toBeVisible();
     await expect(pill(nav, 4).locator("xpath=ancestor::a[1]")).toHaveAttribute("href", /\/admin\/recipes$/);
-    for (const label of ["תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
+    for (const label of ["פניות", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
       await expect(navLink(nav, label), `"${label}" is hidden at 0`).toHaveCount(0);
     }
   });
@@ -519,7 +561,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     const unknown = nav.locator('[aria-label="לא הצלחנו לטעון את המידע."]:visible');
     await expect(unknown).toHaveCount(2);
     await expect(unknown.first()).toHaveText("!");
-    for (const label of ["דיווחים", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
+    for (const label of ["דיווחים", "פניות", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
       await expect(navLink(nav, label), `"${label}" stays listed`).toBeVisible();
     }
     await expect(page.locator('[aria-label$="לאישור"]'), "no numeric pill while the count is unknown").toHaveCount(0);

@@ -70,10 +70,10 @@ scan() {
     while IFS= read -r line || [ -n "$line" ]; do
       n=$((n + 1))
       case "$line" in '>'*|'|'*) ;; *) continue ;; esac
-      if printf '%s' "$line" | grep -qE 'guard-ok:[[:space:]]*[^[:space:]>-]'; then
+      if grep -qE 'guard-ok:[[:space:]]*[^[:space:]>-]' < <(printf '%s' "$line"); then
         continue
       fi
-      if printf '%s' "$line" | grep -qE "$BANNED"; then
+      if grep -qE "$BANNED" < <(printf '%s' "$line"); then
         echo "FAIL $f:$n: banned outreach wording: $(printf '%s' "$line" | grep -oE "$BANNED" | head -1)"
         found=$((found + 1))
       fi

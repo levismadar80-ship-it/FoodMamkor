@@ -16,6 +16,7 @@ is in tests/_sequences_common.py.
 from datetime import timedelta
 
 from fastapi import BackgroundTasks
+import pytest
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -23,10 +24,18 @@ from hypothesis.stateful import (
     invariant,
     precondition,
     rule,
-    run_state_machine_as_test,
 )
 
-from _sequences_common import RUNS, buyers, example, mails, reached  # noqa: F401 — a fixture
+from _sequences_common import (  # noqa: F401 — a fixture
+    PARTS,
+    RUNS,
+    buyers,
+    example,
+    mail_breaks,
+    mails,
+    play_part,
+    reached,
+)
 from _test_group_buys_api__common import _make_group_buy, _producer_user
 from app.models.models import GroupBuyCommit, GroupBuyWaitlist, User
 from app.services.group_buy_expiry import expire_unfunded_group_buys
@@ -59,11 +68,12 @@ def _since(row):
 
 
 def machine_for(client, db, mails):
-    class OneGroup(RuleBasedStateMachine):
+    class OneGroup(mail_breaks(db, mails), RuleBasedStateMachine):
         """A group with a goal of two people, and room for two and four units."""
 
         def __init__(self):
             super().__init__()
+            mails.start(db)
             n = next(example)
             self.step = 0
             producer, self.owner = _producer_user(
@@ -85,7 +95,7 @@ def machine_for(client, db, mails):
             self.join(0, 1)
             self.join(1, 1)
             for who in range(2, 2 + waiting):
-                assert self._ask(who, "POST", "/waitlist", {"quantity": 1})
+                assert self._wait(who, 1)
             if declined:  # a place opens, and the first in line says no
                 assert self._ask(0, "DELETE", "/commit")
                 self._after()
@@ -169,6 +179,12 @@ def machine_for(client, db, mails):
                 reached["left while others wait"] += 1
             self._after()
 
+        @precondition(lambda self: self._holding() and self._waiting())
+        @rule(data=st.data())
+        def leave_while_others_wait(self, data):
+            """Its own rule, or a whole part plays it once or twice."""
+            self.leave(data)
+
         @precondition(lambda self: self._holding())
         @rule(data=st.data(), units=HOW_MANY)
         def change_units(self, data, units):
@@ -186,9 +202,14 @@ def machine_for(client, db, mails):
                 if i not in self._holding() and key not in waiting
             ]
             who = data.draw(st.sampled_from(free or range(PEOPLE)))
-            if self._ask(who, "POST", "/waitlist", {"quantity": units}):
-                reached["waits for a place"] += 1
+            self._wait(who, units)
             self._after()
+
+        def _wait(self, who, units):
+            took = self._ask(who, "POST", "/waitlist", {"quantity": units})
+            if took:
+                reached["waits for a place"] += 1
+            return took
 
         @precondition(lambda self: self._waiting())
         @rule(data=st.data())
@@ -222,18 +243,21 @@ def machine_for(client, db, mails):
             self._settings(**change)
             self._after()
 
-        @rule(change=st.sampled_from([["gluten"], ["milk", "eggs"], 1, 2]))
-        def change_allergens_or_pickup(self, change):
-            """A list is the new allergens, a number the days until pickup."""
-            if isinstance(change, list):
-                body, new = {"allergens": change}, change != self.group.allergens
-            else:
-                start = self.group.deadline + timedelta(days=change)
-                body = {
-                    "pickup_starts_at": start.isoformat(),
-                    "pickup_ends_at": (start + timedelta(hours=2)).isoformat(),
-                }
-                new = start != self.group.pickup_starts_at
+        @rule(allergens=st.sampled_from([["gluten"], ["milk", "eggs"]]))
+        def change_allergens(self, allergens):
+            new = allergens != self.group.allergens
+            self._tell_everyone(new, allergens=allergens)
+
+        @rule(days=st.sampled_from([1, 2]))
+        def change_pickup(self, days):
+            start = self.group.deadline + timedelta(days=days)
+            self._tell_everyone(
+                start != self.group.pickup_starts_at,
+                pickup_starts_at=start.isoformat(),
+                pickup_ends_at=(start + timedelta(hours=2)).isoformat(),
+            )
+
+        def _tell_everyone(self, new, **body):
             if self._settings(**body) and new:
                 self.changed_at = self.step
             self._after()
@@ -276,7 +300,7 @@ def machine_for(client, db, mails):
         def _closed_now(self, members, closed):
             at = self.step
             self._after()
-            if closed:
+            if closed and not mails.down:
                 assert self.group.status == "cancelled"
                 deaf = [m for m in members if self.last_mail.get(m, -1) < at]
                 assert not deaf, f"the group closed and {deaf} heard nothing"
@@ -306,7 +330,7 @@ def machine_for(client, db, mails):
 
         @invariant()
         def whoever_is_in_knows_the_goal_was_reached(self):
-            if self.group.status == "funded":
+            if self.group.status == "funded" and not mails.down:
                 for email, _ in self._members():
                     assert self.told_goal.get(email), (
                         f"the group is at its goal and {email} was not told"
@@ -341,6 +365,8 @@ def machine_for(client, db, mails):
 
         @invariant()
         def whoever_joined_heard_of_the_change(self):
+            if mails.down:
+                return
             for email, _ in self._members():
                 if self.joined_at[email] < self.changed_at:
                     assert self.last_mail.get(email, -1) >= self.changed_at, (
@@ -365,11 +391,13 @@ MUST_REACH = {
     "group_buy_expired",
     "group_buy_allergens_changed",
     "group_buy_pickup_changed",
+    "sent late",
 }
 
 
-def test_any_sequence_keeps_every_promise(client, db, mails):
+@pytest.mark.parametrize("part", PARTS)
+def test_any_sequence_keeps_every_promise(part, client, db, mails):
     reached.clear()
-    run_state_machine_as_test(machine_for(client, db, mails), settings=RUNS)
+    play_part(machine_for(client, db, mails), part)
     missing = MUST_REACH - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"

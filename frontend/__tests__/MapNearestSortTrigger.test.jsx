@@ -150,7 +150,11 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       toggleCategory: vi.fn(),
       viewportCategoryCounts: {},
       visibleCategoryChips: [],
-      visibleProducers: [],
+      // MEH-4821: two, since one business has no order and no sort control
+      visibleProducers: [
+        { id: "p1", name: "א", lat: 32.8, lng: 35.0, categories: [] },
+        { id: "p2", name: "ב", lat: 31.7, lng: 35.2, categories: [] },
+      ],
     }),
   };
 });
@@ -312,7 +316,7 @@ describe("MEH-2014 — the clear affordance", () => {
     // MEH-2415: the clear control is the ✕ of ONE chip that also carries the
     // origin label; its accessible name is the clear copy, not the label.
     for (const btn of clears) {
-      expect(btn).toHaveAccessibleName("ניקוי המיקום השמור");
+      expect(btn).toHaveAccessibleName("הסירו סינון מרחק מהמיקום שלכם");
       // 15/12: the whole applied-filter pill is the clear button, its label inside.
       expect(btn.querySelector('[data-testid="sort-origin-label"]')).not.toBeNull();
     }

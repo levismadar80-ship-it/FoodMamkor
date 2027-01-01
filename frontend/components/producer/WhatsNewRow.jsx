@@ -49,7 +49,7 @@ export default function WhatsNewRow() {
         href={WHATS_NEW_HREF}
         data-testid="whats-new-row-cta"
         aria-describedby="whats-new-row-title"
-        className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+        className="min-h-touch min-w-touch inline-flex items-center justify-end text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
       >
         {t("row_cta")}
       </Link>

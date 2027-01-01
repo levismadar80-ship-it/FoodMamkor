@@ -148,7 +148,7 @@ export default function MapCardList({
               data-testid="map-card-list-reset"
               className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
-              {t("map.card_list.empty.reset_filters")}
+              {t("producers.title.all")}
             </Pressable>
           )}
         </div>

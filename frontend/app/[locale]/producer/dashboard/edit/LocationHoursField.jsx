@@ -240,7 +240,7 @@ export default function LocationHoursField({
                   )}
                 </div>
               ) : (
-                <span className="flex min-h-touch items-center text-xs text-fg-muted">{tHours("closed_day")}</span>
+                <span className="flex min-h-touch items-center text-xs text-fg-muted md:min-h-8">{tHours("closed_day")}</span>
               )}
 
             </div>

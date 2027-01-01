@@ -28,6 +28,7 @@ import logging
 import re
 from typing import Any
 
+from app.services.ai_client import log_stopped
 from app.config import ai_fast_request_kwargs
 from app.services import ai_budget, ai_text
 from app.services.hebrew_numbers import digitize, hours_in  # REUSES: MEH-4554
@@ -285,7 +286,7 @@ def read(
         logger.warning("[pricing-reader] failed: %s", type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[pricing-reader] stopped: %s", response.stop_reason)
+        log_stopped("pricing-reader", response.stop_reason)
         return None
     raw = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""

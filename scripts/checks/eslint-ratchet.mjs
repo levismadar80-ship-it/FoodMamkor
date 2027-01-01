@@ -73,7 +73,7 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { dirname, join, resolve, relative, sep } from "node:path";
+import { basename, dirname, join, resolve, relative, sep } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -230,9 +230,16 @@ function serialize(rows) {
 // MEH-4764: CI passes ESLINT_CACHE_LOCATION on PR runs only (actions/cache keeps
 // it between runs). Content strategy: a file is re-linted when its bytes change,
 // and ESLint drops the whole cache when the config or plugin versions change.
-// Merge-queue batches and staging pushes leave it unset and lint everything.
+// Merge-queue batches leave it unset and lint everything.
+// Never ESLint's own default name: any later `eslint` run with no --cache deletes
+// `.eslintcache` in its folder. The e2e ratchets run right after this one, so
+// until 30/12/2026 the results were gone before CI could keep them, and every PR
+// run linted everything, 5 to 8 minutes.
 function cacheArgs() {
   const loc = process.env.ESLINT_CACHE_LOCATION;
+  if (loc && basename(loc) === ".eslintcache") {
+    fail("ESLINT_CACHE_LOCATION is ESLint's default name, .eslintcache, which the next eslint run deletes. Use node_modules/.cache/eslint-ratchet.");
+  }
   return loc ? ["--cache", "--cache-strategy", "content", "--cache-location", loc] : [];
 }
 

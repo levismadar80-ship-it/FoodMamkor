@@ -508,6 +508,7 @@ SENSITIVE_FIELD_LABELS: dict[str, str] = {
     "gluten_free_facility": "הצהרת ללא גלוטן",
     "whatsapp_group": "קישור לעדכונים בוואטסאפ",  # MEH-2626
     "partner_stores": "חנויות שמוכרות את המוצרים",  # MEH-3977
+    "producer_license_number": "מספר רישיון ייצור",  # MEH-4467
     "google_place_id": "הפרופיל בגוגל",  # MEH-3641: the owner linked or unlinked it
     # MEH-2073 chunk 2: not a column — the event of the LAST location row being
     # deleted, which leaves an approved business with no primary location, no
@@ -759,3 +760,24 @@ def notify_admin_owner_invite_accepted(
         logger.error(
             f"[NOTIFY] Owner-invite-accepted digest line FAILED for '{safe_name}': {e}"
         )
+
+
+def notify_admin_shop_connected(
+    producer_name: str, owner_email: str, test_cause: bool = False
+) -> None:
+    """MEH-4590: an owner accepted an invite that no admin sent; she asked on
+    the shop's page and proved its saved phone or email. Always an email, not
+    the digest: nobody looked at it before it happened."""
+    if test_cause:
+        return _skip_test_cause("notify_admin_shop_connected", None)
+    name, email = _sanitize_wa_param(producer_name), _sanitize_wa_param(owner_email)
+    send_email(
+        settings.admin_email,
+        f"מהמקור - החנות של {name} חוברה לבעלים",
+        f"החנות של {name} חוברה לחשבון {email}, אחרי אימות של הטלפון או המייל "
+        "ששמורים בחנות.\n\n"
+        'אם זה נראה לא נכון, במסך העריכה של החנות יש "ניתוק בעלים": '
+        f"{settings.frontend_url}/admin/producers",
+        test_cause=test_cause,
+        kind="admin_shop_connected",
+    )
