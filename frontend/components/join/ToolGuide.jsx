@@ -22,6 +22,7 @@ import { getTranslations } from "next-intl/server";
 import { CaretDown } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
+import { JOIN_CTA } from "@/components/join/join-cta";
 import SampleScreen from "@/components/join/SampleScreen";
 import RememberGuide from "@/components/RememberGuide";
 import BackLink from "@/components/ui/BackLink";
@@ -32,7 +33,6 @@ import PageTitle from "@/components/ui/PageTitle";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
-const CTA = "inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-10 text-lg font-semibold text-white md:w-auto transition hover:bg-primary-dark focus-ring";
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
@@ -145,7 +145,7 @@ function GuideHeader({ ctx }) {
         <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
         <p className="mt-4 max-w-[31em] leading-relaxed text-text/85 md:mt-6 md:text-lg">{t("lead")}</p>
         <p className="mt-6">
-          <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
+          <Link href={ctaHref} className={JOIN_CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
         </p>
         <p className="mt-4 max-w-md text-sm leading-relaxed text-text/85">{t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <JoinLink href="/register/producer" placement={testId} className={GUIDE_LINK} data-testid={`${testId}-register`}>{chunks}</JoinLink> })}</p>
       </div>
@@ -281,7 +281,7 @@ function GuideFooter({ ctx, tOrders }) {
   const { t, testId, ctaHref, linkTo } = ctx;
   return (
     <div className="flex flex-col items-start gap-x-8 gap-y-4 md:flex-row md:items-center">
-      <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
+      <Link href={ctaHref} className={JOIN_CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
       <p className="text-text/85">{tOrders.rich("contact_line", { link: linkTo("/contact", `${testId}-contact`) })}</p>
       <p className="md:ms-auto"><BackLink href="/join" label={tOrders("back_link")} data-testid={`${testId}-back`} /></p>
     </div>

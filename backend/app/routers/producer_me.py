@@ -392,13 +392,20 @@ def my_alert_reach(
     from her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).
     """
     from app.routers.alerts import alert_reach, alert_reach_now
+    from app.services.producer_posts import alert_hold_until, held_alert
 
     if user.producer_id is None:
         return AlertReachOut(new_product=0, new_post=0, new_post_now=0)
+    # Counted for the moment the alert would really go out.
+    at = alert_hold_until(utc_now())
+    now = alert_reach_now(db, user.producer_id, "new_post", at)  # type: ignore[arg-type]
+    waiting = now > 0 and held_alert(db, user.producer_id) is not None
     return AlertReachOut(
         new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
         new_post=alert_reach(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
-        new_post_now=alert_reach_now(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
+        new_post_now=0 if waiting else now,
+        new_post_at=at,
+        new_post_waiting=waiting,
     )
 
 

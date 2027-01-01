@@ -43,6 +43,10 @@ REVISION = "b8cb5480552f"
 INCLUDE_TEST_ALLOWED: frozenset[str] = frozenset(
     {
         "backend/app/services/product_order_menu.py",
+        # MEH-4590 (Sapir's card, 31/12/2026: «רק בניסיון, על חנות בדיקה»): asking
+        # for a test shop, for a signed-in admin only (the same is_test_run).
+        # tests/test_meh4590_ownership_handover.py holds both sides.
+        "backend/app/services/access_request.py",
     }
 )
 
@@ -148,8 +152,12 @@ class TestIncludeTestAllowlist:
             if lines:
                 offenders[rel] = lines
         stale = INCLUDE_TEST_ALLOWED - offenders.keys()
-        assert not stale, f"INCLUDE_TEST_ALLOWED allows files that no longer need it: {stale}"
-        offenders = {f: v for f, v in offenders.items() if f not in INCLUDE_TEST_ALLOWED}
+        assert not stale, (
+            f"INCLUDE_TEST_ALLOWED allows files that no longer need it: {stale}"
+        )
+        offenders = {
+            f: v for f, v in offenders.items() if f not in INCLUDE_TEST_ALLOWED
+        }
         assert offenders == {}, (
             "is_business(include_test=...) keeps seeded test rows on a public "
             f"surface. Allowed only in {sorted(INCLUDE_TEST_ALLOWED)} "
@@ -187,9 +195,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "and the admin's new-link notice; not a public read",
     ),
     "backend/app/routers/producer_name_requests.py": (
-        1,
+        2,
         "MEH-4467: whether the mail to the owner about the new name links the "
-        "page; not a public read",
+        "page; MEH-1872: a page not approved yet waits for the admin with its "
+        "new name; neither is a public read",
     ),
     "backend/app/routers/producer_owner_invite.py": (
         1,
@@ -206,6 +215,18 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
         "re-checks is_business(), so a test row sends nothing; not a public read",
+    ),
+    "backend/app/services/producer_posts.py": (
+        1,
+        "MEH-4467: whether an update that waited for its hour alerts followers; "
+        "fire_alerts re-checks is_business(), so a test row sends nothing; not "
+        "a public read",
+    ),
+    "backend/app/services/approval_queue.py": (
+        2,
+        "MEH-2359: the admin's own list of what waits for a decision; a test "
+        "business waits there like any other, so its state is asked, not "
+        "is_test; behind require_admin, not a public read",
     ),
     "backend/app/routers/producer_video.py": (
         1,
@@ -249,8 +270,8 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "licence-expiry list (moved from routers/admin.py, MEH-3562)",
     ),
     "backend/app/routers/admin_decisions.py": (
-        1,
-        "admin screens and state transitions",
+        2,
+        "admin screens and state transitions; a second approval mails nobody (MEH-4467)",
     ),
     "backend/app/routers/admin_kashrut.py": (
         1,
@@ -420,6 +441,8 @@ WRITERS_ALLOWED: frozenset[str] = frozenset(
     {
         "backend/app/routers/admin_test_business.py",
         "backend/scripts/seed_demo_business.py",
+        # The hidden business of the order walk on staging (Sapir 30/12/2026).
+        "backend/scripts/seed_order_journey_demo.py",
     }
 )
 
@@ -604,7 +627,9 @@ class TestNoWriterBeforeChunk4:
             for rel in WRITERS_ALLOWED
             if not is_test_writes((REPO / rel).read_text("utf-8"))
         ]
-        assert not stale, f"WRITERS_ALLOWED allows files that no longer write it: {stale}"
+        assert not stale, (
+            f"WRITERS_ALLOWED allows files that no longer write it: {stale}"
+        )
         assert offenders == {}, (
             "is_test is written outside tests before chunk 4 (MEH-2952: writers "
             f"are the seed script and the admin toggle, chunk 4). {offenders}"

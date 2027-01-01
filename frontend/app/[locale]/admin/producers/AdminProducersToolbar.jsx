@@ -33,6 +33,7 @@ function StatusSelect({ value, onChange }) {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={t("producers.table.columns.status")}
+      data-testid="producers-status"
     >
       <option value="all">{t("producers.toolbar.all_statuses")}</option>
       <option value="approved">{t("producers.toolbar.active")}</option>

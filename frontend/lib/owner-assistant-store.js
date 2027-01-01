@@ -10,11 +10,13 @@
  * History:  MEH-3902 (26/11).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 const PREFIX = "mehamakor:owner-assistant:";
 const KEEP_DAYS = 7;
 const DAY_MS = 86_400_000;
 const KEEP_MS = KEEP_DAYS * DAY_MS;
-const KEEP_MESSAGES = 40; // the server reads at most 40 (OwnerChatRequest)
+const KEEP_MESSAGES = SHARED.owner_chat_max_messages; // the most the server reads
 
 /** @param {string | number | null | undefined} userId */
 const chatKeyFor = (userId) => (userId ? `${PREFIX}${userId}` : null);
@@ -34,6 +36,7 @@ export function loadOwnerChat(userId) {
       .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
       .map(({ role, content }) => ({ role, content }));
   } catch {
+    // unreadable or garbled conversation: it starts empty
     return [];
   }
 }

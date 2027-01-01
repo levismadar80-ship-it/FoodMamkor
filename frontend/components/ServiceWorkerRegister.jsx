@@ -14,7 +14,7 @@ export default function ServiceWorkerRegister() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     // After load, so it never competes with the page's own first requests.
-    const register = () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); };
+    const register = () => { navigator.serviceWorker.register("/sw.js").catch(() => { /* no worker: the site works without offline pages and push */ }); };
     if (document.readyState === "complete") {
       register();
       return;

@@ -4,10 +4,11 @@
  * Purpose:  The hidden robot check of the public forms (Cloudflare Turnstile):
  *           gets a one-time token, as the extra argument the form passes to
  *           `api.post`. The check takes seconds, so it starts with the first
- *           character typed (`startHumanCheck`) and is ready by the send.
- * Touches:  loads challenges.cloudflare.com's script, once a person types in a
+ *           touch of a field (`startHumanCheck`) and is ready by the send.
+ * Touches:  loads challenges.cloudflare.com's script, once a person enters a field of a
  *           form (in the business sign-up, once a phone is typed: the duplicate check).
  *           Never on page load: the newsletter form is in every page's footer.
+ *           Tells PostHog how long each send waited (`human_check_wait`; full consent only).
  * Does NOT: decide anything. The server does; with no token it refuses, in
  *           Hebrew, and the form shows that line · run without
  *           NEXT_PUBLIC_TURNSTILE_SITE_KEY: the forms send as they always did.
@@ -16,6 +17,8 @@
  * History:  MEH-4467 (creation, Sapir 23/12/2026)
  */
 
+import { trackEvent } from "@/lib/analytics";
+import { isCountedVisit } from "@/lib/counted-visit";
 import { env } from "@/lib/env.client";
 import { detailToMessage } from "@/lib/errors";
 
@@ -120,9 +123,12 @@ function tokenFrom(turnstile, box, form, early = false, quietMs = QUIET_WAIT_MS)
 const started = new Map();
 
 /**
- * Start the check while the person fills the form: `<form
- * onChange={() => startHumanCheck("contact")}>`. Safe on every keystroke: one
- * check runs, and a new one only once its token is too old to send. The widget
+ * Start the check while the person fills the form: on the `<form>`, `onFocus`
+ * (a field is entered, so the seconds before the first key count too) and
+ * `onChange` (a new check once the token is old). The chat and the dialogs
+ * focus a field by themselves on opening, so they use `onPointerDown`: whoever
+ * only opens one is not checked. Safe on every keystroke: one check runs, and
+ * a new one only once its token is too old to send. The widget
  * sits outside the form, so nothing moves under the person's hands.
  * @param {HumanForm} form
  */
@@ -137,7 +143,7 @@ export function startHumanCheck(form) {
   document.body.appendChild(box);
   const token = loadTurnstile()
     .then((turnstile) => tokenFrom(turnstile, box, form, true))
-    .catch(() => null)
+    .catch(() => /* Turnstile did not load: no token; the server then refuses in Hebrew and the form shows it */ null)
     .finally(() => box.remove());
   started.set(form, { token, at: Date.now() });
 }
@@ -178,19 +184,24 @@ export async function humanCheck(form, host) {
   const box = document.createElement("div");
   box.style.margin = "0"; // a form's own row spacing must not move while we wait
   host?.appendChild(box);
+  const sentAt = Date.now();
+  /** @type {"left" | "token" | "none"} */
+  let result = "left";
   try {
-    const sentAt = Date.now();
     let token = await startedToken(form, box);
     if (!token && box.isConnected) {
       const leftMs = Math.max(QUIET_WAIT_MS - (Date.now() - sentAt), LAST_WAIT_MS);
       token = await loadTurnstile()
         .then((turnstile) => (box.isConnected ? tokenFrom(turnstile, box, form, false, leftMs) : null))
-        .catch(() => null);
+        .catch(() => /* Turnstile did not load: no token; the server then refuses in Hebrew and the form shows it */ null);
     }
     if (!box.isConnected) throw new Error("the form closed before the robot check ended");
+    result = token ? "token" : "none";
     return token ? [{ headers: { [HEADER]: token } }] : [];
   } finally {
     box.remove();
+    // How long real people wait after the press: our own tries say little of a slow phone.
+    if (isCountedVisit()) trackEvent("human_check_wait", { form, result, ms: Date.now() - sentAt });
   }
 }
 

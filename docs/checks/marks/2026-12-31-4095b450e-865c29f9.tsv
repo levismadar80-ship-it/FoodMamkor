@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	components/ProducerCard	look	2	passed	2026-12-31	4095b450e	project-files:hidden-issues-3112/windows/x2.jpg		Chromium, 390 ו-1280, staging, קריאה בלבד. חלון התגים של הכרטיס, גם כהה ב-390

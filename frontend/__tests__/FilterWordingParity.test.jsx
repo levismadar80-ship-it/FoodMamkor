@@ -46,3 +46,17 @@ it("«clear all» has one wording", () => {
   const imperative = said.filter((text) => /^נק[הו]( |$)/.test(text));
   expect(imperative).toEqual([]);
 });
+
+// Sapir 30/12: on an empty screen the button says what she gets («כל בתי העסק»),
+// not what is erased («ניקוי הסינון»). Beside filters that are on, «ניקוי» stays.
+it("a button on an empty screen names what it shows", () => {
+  const erases = /^(ניקוי|נקו|הסרת|הסירו|איפוס|אפסו)( |$)/;
+  /** @type {string[]} */
+  const found = [];
+  const walk = (/** @type {any} */ node, /** @type {string} */ path) => {
+    if (typeof node !== "string") return Object.entries(node).forEach(([key, value]) => walk(value, `${path}.${key}`));
+    if (/empty|no_result|no_match/.test(path) && erases.test(node)) found.push(path);
+  };
+  walk(he, "he");
+  expect(found).toEqual([]);
+});

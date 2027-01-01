@@ -677,7 +677,9 @@ def test_an_opt_out_overrides_a_failure_pause(client, db):
         db, shop, paused_at=utc_now(), pause_reason="failures", failures=3
     )
     token = lane.unsubscribe_token(dest.id)
-    assert client.post(UNSUB, json={"token": token}).status_code == 200
+    done = client.post(UNSUB, json={"token": token})
+    assert done.status_code == 200
+    assert done.json() == {"detail": "הזמנות לא יישלחו עוד לכתובת הזאת."}
     assert fresh(db, ProducerOrderDestination, dest.id).pause_reason == "opted_out"
 
 
@@ -688,7 +690,12 @@ def test_a_token_of_another_list_or_a_broken_one_is_refused(client, db):
     dest = add_destination(db, shop)
     other_scope = create_unsubscribe_token(dest.id)
     for token in (other_scope, "not-a-token"):
-        assert client.post(UNSUB, json={"token": token}).status_code == 400
+        refused = client.post(UNSUB, json={"token": token})
+        assert refused.status_code == 400
+        # The page looks its sentence up by this code.
+        assert refused.json()["detail"]["code"] == "unsubscribe_link_invalid"
+        message = refused.json()["detail"]["message"]
+        assert message == "הקישור אינו תקין או שפג תוקפו."
     assert fresh(db, ProducerOrderDestination, dest.id).paused_at is None
 
 

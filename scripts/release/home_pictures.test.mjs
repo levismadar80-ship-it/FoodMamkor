@@ -2,7 +2,7 @@
 // Run: node --test scripts/release/home_pictures.test.mjs (CI: visual-review-selftest.sh)
 import assert from "node:assert/strict";
 import test from "node:test";
-import { verifySide } from "./deployed_revision.mjs";
+import { deploymentIn, verifySide } from "./deployed_revision.mjs";
 import { onlyNew, parseArgs, summary } from "./home_pictures.mjs";
 
 test("a finding the live page already has is not reported, also when its numbers moved", () => {
@@ -70,4 +70,9 @@ test("an older site, one that moved between the pictures, or one nobody can name
     assert.match(summary([], [r]), /לא מספיקות כהוכחה/, why);
   }
   assert.match(summary([], []), /לא מספיקות כהוכחה/, "versions that were not checked are not proof either");
+});
+
+test("the deployment is read from the HTML the server sent; a page without the mark gives none", () => {
+  assert.equal(deploymentIn('<!DOCTYPE html><html lang="he" dir="rtl" data-dpl-id="dpl_abc" class="x"><head>'), "dpl_abc");
+  assert.equal(deploymentIn('<!DOCTYPE html><html lang="he" dir="rtl"><head>'), null);
 });

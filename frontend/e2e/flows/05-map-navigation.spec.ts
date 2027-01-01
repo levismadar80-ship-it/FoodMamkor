@@ -39,24 +39,18 @@ test.describe("Map", () => {
     // __MAP_CENTER__ is the initial camera, set before the line above returns;
     // nothing below reads tiles or markers, so the old 2 s wait is gone.
 
-    const center = await page.evaluate(
+    const center = (await page.evaluate(
       () => (window as unknown as { __MAP_CENTER__?: [number, number] }).__MAP_CENTER__
-    );
+    ))!;
 
-    if (center) {
-      // MEH-932: default center is the Israel producer band [32.28, 35.02] zoom 8
-      // (was Jerusalem [31.7683, 35.2137]). Pin lat to the producer band so a
-      // regression back to the southern Jerusalem center (lat ~31.77) fails here,
-      // and assert lon stays within Israel (34–36).
-      expect(center[0], "Map lat should be on the producer band (~32.4)").toBeGreaterThan(32);
-      expect(center[0], "Map lat should be on the producer band (~32.4)").toBeLessThan(33);
-      expect(center[1], "Map lon should be within Israel (34–36)").toBeGreaterThan(34);
-      expect(center[1], "Map lon should be within Israel (34–36)").toBeLessThan(36);
-    } else {
-      // __MAP_CENTER__ not yet set — fall back to confirming map rendered.
-      // :visible avoids ambiguous multi-element match (two containers in DOM).
-      await expect(page.locator(".leaflet-container:visible")).toBeVisible();
-    }
+    // MEH-932: default center is the Israel producer band [32.28, 35.02] zoom 8
+    // (was Jerusalem [31.7683, 35.2137]). Pin lat to the producer band so a
+    // regression back to the southern Jerusalem center (lat ~31.77) fails here,
+    // and assert lon stays within Israel (34–36).
+    expect(center[0], "Map lat should be on the producer band (~32.4)").toBeGreaterThan(32);
+    expect(center[0], "Map lat should be on the producer band (~32.4)").toBeLessThan(33);
+    expect(center[1], "Map lon should be within Israel (34–36)").toBeGreaterThan(34);
+    expect(center[1], "Map lon should be within Israel (34–36)").toBeLessThan(36);
   });
 
   // ---------------------------------------------------------------------------

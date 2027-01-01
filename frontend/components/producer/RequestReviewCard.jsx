@@ -10,6 +10,7 @@ import { ReviewInviteLinkSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import ListLoadError from "@/components/ui/ListLoadError";
 import useCopied from "@/lib/use-copied";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
@@ -41,8 +42,10 @@ import CopyLabel from "@/components/ui/CopyLabel";
 export default function RequestReviewCard() {
   const t = useTranslations("dashboard.producer.request_review");
   const tError = useTranslations("error");
+  const tFailed = useTranslations("dashboard.producer.section_errors");
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const { copy, copied } = useCopied();
 
   useEffect(() => {
@@ -60,7 +63,12 @@ export default function RequestReviewCard() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   const handleCopy = () => {
     if (!url) return;
@@ -81,9 +89,7 @@ export default function RequestReviewCard() {
       <p className="text-sm text-text mb-2">{t("body")}</p>
       <p className="text-xs text-fg-muted mb-4">{t("hint")}</p>
       {failed ? (
-        <p data-testid="request-review-error" className="text-sm text-fg-muted" role="alert">
-          {tError("generic")}
-        </p>
+        <ListLoadError inline message={tFailed("tools")} onRetry={retry} testId="request-review-error" />
       ) : (
         <Button
           type="button"

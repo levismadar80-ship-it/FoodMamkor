@@ -68,6 +68,7 @@ function readKept(name, now) {
     const usable = typeof one?.key === "string" && one.key !== "" && Math.abs(now - one.at) < SEND_KEY_MAX_AGE_MS;
     return usable ? one : null;
   } catch {
+    // unreadable or garbled record: a new send key, which the server treats as a new send
     return null;
   }
 }

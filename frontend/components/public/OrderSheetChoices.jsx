@@ -29,6 +29,7 @@ import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 import Pressable from "@/components/ui/Pressable";
 import { SERVED_CITIES_SHOWN } from "@/lib/order-sheet";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -88,10 +89,13 @@ export function NameField({ value, onChange, testId = "order-sheet-name" }) {
       label={t("name")}
       required
       value={value}
+      {...serverTextLimit(SHARED.person_name_max)}
       error={bad ? t("name_short") : undefined}
       onChange={(event) => onChange(event.target.value)}
       onBlur={() => setLeft(true)}
       autoComplete="name"
+      autoCorrect="off" // MEH-4467: a phone keyboard must not "fix" a name
+      spellCheck={false}
       data-testid={testId}
     />
   );

@@ -49,6 +49,7 @@ const isHttp = (v) => {
   try {
     return ["http:", "https:"].includes(new URL(v).protocol);
   } catch {
+    // not a URL, so not an http one
     return false;
   }
 };
@@ -80,6 +81,7 @@ export function readImportHash(hash) {
   try {
     raw = JSON.parse(decodeBase64Url(hash.slice(PREFIX.length)));
   } catch {
+    // a fragment that is not base64 JSON is not an import: the page opens empty
     return null;
   }
   if (!raw || typeof raw !== "object" || raw.v !== 1 || !SOURCES.includes(raw.source)) return null;

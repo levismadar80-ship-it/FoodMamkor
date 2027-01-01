@@ -20,11 +20,12 @@ import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import NationwideZones from "@/components/NationwideZones"; // MEH-3511
 import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
-import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
+import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
 import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
+import DeliveryAskTown from "@/components/DeliveryAskTown";
 import ShowMore from "@/components/ui/ShowMore";
 import { foldLimit } from "@/lib/fold-limit"; // MEH-4467: a fold never hides one row
 import FactLine from "@/components/ui/FactLine";
@@ -557,6 +558,9 @@ export default function DeliveryBlock({
   // behind one button (Shopify's pickup pattern: one summary, details in a
   // drawer). Not a search box: every town is one tap away (MEH-1435).
   const [listOpen, setListOpen] = useState(false);
+  // The city check's last answer (null: none on show).
+  const [answer, setAnswer] = useState(/** @type {string | null} */ (null));
+  const refused = answer === "no";
   const hasAreas = areas.length > 0;
   // MEH-1646 (a): non-null ONLY when order_window has exactly one open day —
   // the one unambiguous "מקבלים הזמנות עד" case. Clock-free → SSR-safe.
@@ -696,11 +700,13 @@ export default function DeliveryBlock({
   // At or under the cap this is the identity, so the markup is byte-identical
   // to the pre-ticket render — the "≤6 rows changes nothing" criterion is
   // enforced here, by the pass-through, not by a separate branch below.
-  const listCollapsible =
-    !!grouped &&
-    !nationwide &&
-    areaRowCount > LIST_COLLAPSE_FROM &&
-    isDeliveryCheckerUsable({ offersDelivery: !!producer?.offers_delivery, nationwide, excluded, areas });
+  const checkerShown = isDeliveryCheckerOnPage({
+    offersDelivery: !!producer?.offers_delivery,
+    nationwide,
+    excluded,
+    areas,
+  });
+  const listCollapsible = !!grouped && !nationwide && areaRowCount > LIST_COLLAPSE_FROM && checkerShown;
   const showAllAreas = areasExpanded || !areasOverLimit || listCollapsible;
   const visibleSections = showAllAreas
     ? areaSections
@@ -737,19 +743,24 @@ export default function DeliveryBlock({
           yes or uniformly no — see DeliveryChecker.jsx:70-83). Everything
           below it — grouped rows, CompactCities, pickup — is untouched
           (MEH-1435 lock: cities are never hidden behind a search box). */}
-      <DeliveryChecker
-        offersDelivery={!!producer?.offers_delivery}
-        nationwide={nationwide}
-        excluded={excluded}
-        areas={areas}
-        producer={producer}
-      />
+      {checkerShown && (
+        <DeliveryChecker
+          offersDelivery={!!producer?.offers_delivery}
+          nationwide={nationwide}
+          excluded={excluded}
+          areas={areas}
+          producer={producer}
+          onAnswer={setAnswer}
+        />
+      )}
 
+      {/* Price and time of a delivery she was just told she can't get read as
+          a contradiction, so both lines leave with a «no» (Sapir 31/12). */}
       {/* MEH-1577: cost before geography — the reader's first question is
           "what does delivery cost", not "where do they go" (Baymard: surprise
           costs are the #1 abandonment driver). Absent from the DOM entirely
           when the owner has stated neither value. */}
-      {feeSegments && (
+      {feeSegments && !refused && (
         <FactLine icon={Truck} className="text-sm text-text mb-4" data-testid="delivery-fee-line">
           <span>
             {feeSegments.map((seg, i) => (
@@ -764,14 +775,16 @@ export default function DeliveryBlock({
         </FactLine>
       )}
       {/* MEH-3511: business-wide delivery time and order minimum. */}
-      <DeliveryTerms
-        daysMin={producer?.delivery_days_min}
-        daysMax={producer?.delivery_days_max}
-        minOrder={producer?.delivery_min_order}
-        // One «·» line, not a stack (Sapir 20/11).
-        className={`${feeSegments ? "-mt-2 " : ""}mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']`}
-        testid="delivery-business-terms"
-      />
+      {!refused && (
+        <DeliveryTerms
+          daysMin={producer?.delivery_days_min}
+          daysMax={producer?.delivery_days_max}
+          minOrder={producer?.delivery_min_order}
+          // One «·» line, not a stack (Sapir 20/11).
+          className={`${feeSegments ? "-mt-2 " : ""}mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']`}
+          testid="delivery-business-terms"
+        />
+      )}
 
       {nationwide ? (
         <>
@@ -785,13 +798,7 @@ export default function DeliveryBlock({
               under the nationwide badge instead. When the checker DOES render
               (nationwide + exclusions), the pill lives in its "yes" answer
               only — the same gate function decides both, so never two. */}
-          {whatsappUpdatesHref(producer) &&
-            !isDeliveryCheckerUsable({
-              offersDelivery: !!producer?.offers_delivery,
-              nationwide,
-              excluded,
-              areas,
-            }) && (
+          {whatsappUpdatesHref(producer) && !checkerShown && (
               <div className="mb-4">
                 <WhatsAppUpdatesPill producer={producer} />
               </div>
@@ -902,6 +909,11 @@ export default function DeliveryBlock({
         // no-areas fallback must not promise delivery to a business that has
         // none. `=== false`, not falsy: callers without a producer keep it.
         <p className="text-sm text-fg-muted mb-4">{t("arranged")}</p>
+      )}
+      {!nationwide && hasAreas && !checkerShown && (
+        <DeliveryAskTown producer={producer} areas={areas} excluded={excluded}>
+          <DeliveryChecker offersDelivery nationwide={false} excluded={excluded} areas={areas} producer={producer} onAnswer={setAnswer} />
+        </DeliveryAskTown>
       )}
     </div>
   );

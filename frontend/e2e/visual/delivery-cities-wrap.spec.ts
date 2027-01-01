@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
+import { borrowProducerId } from "../_borrow-producer";
 import { openInfoRow } from "../_info-rows";
 
 /**
@@ -111,13 +112,7 @@ for (const viewport of [
       await page.route(PRODUCER_DETAIL_RE, (route) =>
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PRODUCER) }),
       );
-      const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
-      const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-      const borrowedId = Array.isArray(list) && list[0]?.id;
-      if (!borrowedId) {
-        test.skip(true, "No producer on the backend to borrow an id from (parity.spec.ts precedent)");
-        return;
-      }
+      const borrowedId = await borrowProducerId(page.request);
       await page.goto(`/producer/${borrowedId}?preview=1`);
       await openInfoRow(page, "delivery");
       const listEl = page.getByTestId("delivery-cities");

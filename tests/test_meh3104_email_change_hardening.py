@@ -12,7 +12,6 @@
 
 Behaviour pinned, not implementation.
 """
-from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -21,7 +20,6 @@ from app.config import settings
 from app.models.models import User
 from app.routers import auth as auth_router
 import app.routers.auth_register_producer as reg_router  # MEH-3293
-from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 from app.api_errors import detail_text
 
@@ -54,20 +52,13 @@ class TestEmailChangeNeedsThePassword:
         db.refresh(user)
         assert user.email == "pw2@example.com"
 
-    def test_right_password_changes_it_and_kills_a_pending_reset(self, client, db):
+    def test_right_password_mails_a_link_to_the_new_address(self, client, db):
         user = make_user(db, email="pw3@example.com", email_verified=True)
-        user.reset_token = "example-pending-reset-token"
-        user.reset_token_expires_at = utc_now() + timedelta(hours=1)
-        db.commit()
         res, send = _patch(
             client, user, {"email": "pw3-new@example.com", "current_password": PASSWORD}
         )
         assert res.status_code == 200, res.text
-        db.refresh(user)
-        assert user.email == "pw3-new@example.com"
-        assert user.reset_token is None
-        assert user.reset_token_expires_at is None
-        assert send.call_count == 1
+        assert [c.args[0] for c in send.call_args_list] == ["pw3-new@example.com"]
 
     def test_same_address_needs_no_password(self, client, db):
         user = make_user(db, email="pw4@example.com")
@@ -149,15 +140,20 @@ class TestProviderIdMustMatch:
         assert res.status_code == 200, res.text
 
 
-NOTICE = "app.routers.users_me.send_email_changed_notice"
+NOTICE = "app.services.address_move.send_email_changed_notice"
 
 
 class TestOldAddressIsTold:
-    """MEH-3104: the old address hears about the change, so a takeover is not silent."""
+    """MEH-3104: the old address hears about the change, so a takeover is not
+    silent. Refs MEH-4467: at the moment it moves, when the link is used."""
 
     def _run(self, client, user, body):
         with patch(SEND) as verify, patch(NOTICE) as notice:
             res = client.patch("/users/me", json=body, headers=auth_header(user))
+            assert notice.call_count == 0, "nothing moved yet"
+            for call in verify.call_args_list:
+                link = client.post("/auth/verify-email", json={"token": call.args[2]})
+                assert link.status_code == 200, link.text
         return res, verify, notice
 
     def test_a_real_change_mails_the_old_address(self, client, db):
@@ -180,6 +176,7 @@ class TestOldAddressIsTold:
             {"email": "new4@example.com", "current_password": PASSWORD, "name": "זה עדכון שגרתי"},
         )
         assert res.status_code == 200, res.text
+        assert notice.call_count == 1
         assert "זה עדכון שגרתי" not in repr(notice.call_args)
 
     def test_a_test_account_marks_the_notice_as_test(self, client, db):
@@ -194,18 +191,18 @@ class TestOldAddressIsTold:
 
     def test_same_address_mails_nobody(self, client, db):
         user = make_user(db, email="old2@example.com")
-        res, _, notice = self._run(client, user, {"email": "old2@example.com"})
+        res, verify, notice = self._run(client, user, {"email": "old2@example.com"})
         assert res.status_code == 200, res.text
-        assert notice.call_count == 0
+        assert (verify.call_count, notice.call_count) == (0, 0)
 
     def test_an_address_already_taken_mails_nobody(self, client, db):
         make_user(db, email="taken@example.com")
         user = make_user(db, email="old3@example.com")
-        res, _, notice = self._run(
+        res, verify, notice = self._run(
             client, user, {"email": "taken@example.com", "current_password": PASSWORD}
         )
         assert res.status_code == 409, res.text
-        assert notice.call_count == 0
+        assert (verify.call_count, notice.call_count) == (0, 0)
 
     def test_the_notice_shows_the_new_address_only_in_part(self, monkeypatch):
         from app.services import auth_emails

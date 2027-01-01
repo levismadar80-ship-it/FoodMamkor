@@ -1,0 +1,56 @@
+"""The example rows of the windows and the list of windows use the same names (MEH-4467).
+
+The nightly check opens every window by these routes and names, and one of them
+exists only from a number of businesses the site decides. A change on one side
+only would show up as a red night, not here.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+import scripts.example_windows as windows
+
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+LIST = (FRONTEND / "e2e" / "window-list.ts").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        windows.PENDING_ORDER,
+        windows.FULL_PAGE,
+        windows.ONE_PLACE,
+        windows.INVITED_PAGE,
+        windows.DATES,
+        windows.STAFF,
+        f"/{windows.VIDEO_SHOP}",
+    ],
+)
+def test_the_name_added_is_the_name_listed(name: str) -> None:
+    assert f'"{name}"' in LIST
+
+
+@pytest.mark.parametrize("name", [windows.SALE_PRODUCT, windows.BAG_CODE])
+def test_the_row_pressed_is_the_row_added(name: str) -> None:
+    assert re.search(rf'"[^"]* {re.escape(name)}"', LIST)
+
+
+def test_enough_businesses_for_the_match_questions() -> None:
+    source = (FRONTEND / "lib" / "personal-match.js").read_text(encoding="utf-8")
+    assert re.search(rf"= {windows.MATCH_FROM};", source)
+
+
+def test_a_database_that_is_not_local_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse() -> None:
+        raise SystemExit("not local")
+
+    monkeypatch.setattr(windows, "_refuse_remote", refuse)
+    monkeypatch.setattr(windows, "SessionLocal", lambda: pytest.fail("opened"))
+    with pytest.raises(SystemExit):
+        windows.main()

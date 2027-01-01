@@ -33,6 +33,7 @@ export async function serverFirstJson(path, accept, cache = ONE_MINUTE) {
     const json = await res.json();
     return accept(json) ? json : null;
   } catch {
+    // serverFetch reported a failed read; a bad body means the browser reads it after load
     return null;
   }
 }

@@ -94,7 +94,7 @@ export function rescueSheetKeys(counts, active) {
 }
 
 /**
- * @param {{ counts: Record<string, number>, active: Set<string>, resultCount: number | null,
+ * @param {{ counts: Record<string, number> | null, active: Set<string>, resultCount: number | null,
  *   onChange: (next: Set<string>) => void, onClose: () => void, onClear: () => void,
  *   sort?: import("react").ReactNode, failed?: boolean, onRetry: () => void }} props
  */
@@ -102,7 +102,9 @@ export default function RescueFilterSheet({ counts, active, resultCount, onChang
   const t = useTranslations("rescue.list.filters");
   const tList = useTranslations("rescue.list");
   const label = useRescueFilterLabel();
-  const { days, hours, diets } = rescueSheetKeys(counts, active);
+  // MEH-4821 (31/12 sweep): no counts = still loading, failed, or 0 or 1 bag: no
+  // choices; they used to show from an empty count map and never looked picked.
+  const { days, hours, diets } = counts ? rescueSheetKeys(counts, active) : { days: [], hours: [], diets: [] };
   const toggle = (/** @type {string} */ key) => onChange(toggleInSet(active, key));
   const day = DAY_KEYS.find((key) => active.has(key)) || "all";
   const hour = HOUR_KEYS.find((key) => active.has(key)) || "all";

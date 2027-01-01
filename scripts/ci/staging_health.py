@@ -22,7 +22,9 @@ USAGE
   staging_health.py decide             # print the verdict, exit 0 green / 1 not
   staging_health.py post --sha <sha> --labels "<a,b>"   # one PR (pull_request event)
   staging_health.py post-all           # every open PR into staging (workflow_run)
+  staging_health.py post-all --started # the same, when a staging run starts; nothing to post on a green staging
   staging_health.py last-green         # the commit staging's suite last passed on
+  staging_health.py after-landing      # which browser specs a push to staging runs, as job outputs
 Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 from __future__ import annotations
@@ -54,6 +56,10 @@ PLAYWRIGHT_PREFIX = "Playwright E2E (Vercel preview)"
 # Chromium red (each half walks back on its own). No such run in the window =
 # no vote, so the window before the job existed reads exactly as before.
 WEBKIT_CORE_PREFIX = "Playwright E2E (WebKit core"
+# MEH-4467 (Sapir 30/12/2026): a push to staging runs only the main paths
+# (AFTER_LANDING_LIST). e2e.yml writes this into the name of both jobs then.
+SHORT_MARK = " main paths"
+AFTER_LANDING_LIST = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "e2e", "after-landing.txt")
 CONTEXT = "Staging health"
 FIX_LABEL = "fixes-staging-red"
 QUEUE_LABEL = "merge-queue"
@@ -70,6 +76,11 @@ RUN_WINDOW = 50  # one full window, never paged with varying sizes (CLAUDE.md)
 # skips Playwright on a docs- or backend-only diff (and starts no job in private
 # mode), so such a commit is measured by the next nightly or manual run, not by
 # the release-PR run (a merge ref with main, not staging itself).
+# MEH-4467 (30/12/2026): a push run tests a backend of its own, not the staging
+# server, and its green still clears a nightly red here, as before. Chosen: a
+# Chromium shard of the nightly failed on 4 of the 5 nights 26-30/12, so waiting
+# for a green nightly would stop merges most mornings. A server-only fault keeps the
+# nightly's own alert issue open (scheduled-failure-alert.yml).
 STAGING_EVENTS = ("push", "schedule", "workflow_dispatch")
 
 
@@ -78,6 +89,8 @@ class Verdict:
     state: str  # "green" | "red" | "unknown"
     detail: str
     url: str = ""
+    # Not green, and a newer staging run with no failure so far is still going.
+    rechecking: bool = False
 
 
 def decide(runs: list[dict], jobs_of) -> Verdict:
@@ -104,8 +117,16 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
     Playwright jobs all skipped, or that was cancelled/superseded, or that is
     still running, says nothing and is passed over — «a gap of skips does not
     clear an earlier failure».
+
+    A short run is let start only while the last verdict is green, so its red is
+    a red, and its green speaks for the whole suite, with one gap: the whole runs
+    that were going when the short one started (a nightly and a manual one can
+    overlap). If any of them ended red, it decides, whatever the others say.
     """
+    short_green: tuple[dict, Verdict] | None = None
     for run in runs:
+        if short_green and not _was_going_at(run, short_green[0]):
+            continue
         if run.get("status") != "completed" or run.get("event") not in STAGING_EVENTS:
             continue
         pw = [j for j in jobs_of(run) if (j.get("name") or "").startswith(prefix)]
@@ -122,12 +143,78 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
         if bad:
             names = ", ".join(f"{j['name']}={j['conclusion']}" for j in bad)
             return Verdict("red", f"staging {sha}: {names}", url)
-        return Verdict("green", f"staging {sha}: {len(ran)} Playwright job(s) passed", url)
+        green = Verdict("green", f"staging {sha}: {len(ran)} Playwright job(s) passed", url)
+        if short_green:
+            continue
+        if not any(_is_short(j) for j in ran):
+            return green
+        short_green = run, green
+    if short_green:
+        return short_green[1]
     return Verdict("unknown", f"no staging E2E run in the last {len(runs)} executed Playwright")
 
 
+def _is_short(job: dict) -> bool:
+    return SHORT_MARK in (job.get("name") or "")
+
+
+def _was_going_at(run: dict, short: dict) -> bool:
+    """An older nightly or manual run that ended after the short run started.
+
+    Pushes never overlap (e2e.yml, group e2e-staging-push), so only these two
+    are asked for their jobs: the walk stays a call or two long.
+    """
+    return run.get("event") != "push" and (run.get("updated_at") or "") > (short.get("created_at") or "")
+
+
+def last_whole_run_unfinished(runs: list[dict], jobs_of) -> bool:
+    """The newest whole run was cut: part of it passed or failed, part never ran.
+
+    The verdict passes over such a run, and a short green after it would leave
+    what failed in it untested until the next night.
+    """
+    for run in runs:
+        if run.get("status") != "completed" or run.get("event") not in STAGING_EVENTS:
+            continue
+        votes = [j for j in jobs_of(run)
+                 if (j.get("name") or "").startswith((PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX))]
+        ends = {j.get("conclusion") for j in votes} - {None, "skipped"}
+        if any(_is_short(j) for j in votes) or not ends or (run.get("event") == "push" and ends == {"cancelled"}):
+            continue
+        return "cancelled" in ends
+    return False
+
+
+def after_landing(verdict: Verdict, listed: str, *, unfinished: bool = False) -> str:
+    """The outputs of e2e.yml's `landing` step: which specs a push runs.
+
+    The main paths only while staging is green and its last whole run ended.
+    Otherwise the whole suite, so that what turns staging green again has run
+    what was red.
+    """
+    specs = [line.strip() for line in listed.splitlines() if line.strip() and not line.strip().startswith("#")]
+    if verdict.state != "green" or unfinished or not specs:
+        return "mode=full"
+    return f"mode=selected\nspecs={' '.join(specs)}\nshards=[1]\nshard_total=1"
+
+
+def being_rechecked(runs: list[dict], jobs_of, verdict: Verdict) -> bool:
+    """A staging run newer than the one that decided is still going, and none of
+    its voting jobs failed so far: usually the fix, on its way to a green."""
+    for run in runs:
+        if verdict.url and run.get("html_url") == verdict.url:
+            return False
+        if run.get("status") == "completed" or run.get("event") not in STAGING_EVENTS:
+            continue
+        votes = [j for j in jobs_of(run)
+                 if (j.get("name") or "").startswith((PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX))]
+        if all(j.get("conclusion") in (None, "success", "skipped") for j in votes):
+            return True
+    return False
+
+
 def _suite_passed_whole(jobs: list[dict]) -> bool:
-    """Every Chromium shard and every WebKit core shard ran and passed.
+    """Every Chromium shard and every WebKit core shard ran and passed, on all specs.
 
     Stricter than the verdict: a verdict may rest on the jobs that ran, a
     baseline says «nothing before this commit needs testing again», so a shard
@@ -136,7 +223,7 @@ def _suite_passed_whole(jobs: list[dict]) -> bool:
     """
     for prefix in (PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX):
         suite = [j for j in jobs if (j.get("name") or "").startswith(prefix)]
-        if not suite or any(j.get("conclusion") != "success" for j in suite):
+        if not suite or any(j.get("conclusion") != "success" or _is_short(j) for j in suite):
             return False
         parts = [m for j in suite if (m := re.search(r" (\d+)/(\d+)$", j["name"]))]
         if not parts:
@@ -173,11 +260,19 @@ def is_ancestor_of_head(sha: str) -> bool:
         ["git", "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True, check=False).returncode == 0
 
 
-def status_for(verdict: Verdict, labels: list[str]) -> tuple[str, str]:
+def status_for(verdict: Verdict, labels: list[str], *, batch: bool = False) -> tuple[str, str]:
+    """`success` is the only state that merges (.mergify.yml, merge_conditions).
+
+    `pending` (Sapir 30/12/2026) lets the tests run ahead: a PR may enter the
+    queue while staging's own run on the fix is going, and a Mergify batch waits
+    for the green instead of being thrown out with everything in it.
+    """
     if verdict.state == "green":
         return "success", verdict.detail
     if FIX_LABEL in labels:
         return "success", f"staging is {verdict.state}; this PR carries {FIX_LABEL} (rule 41)"
+    if batch or verdict.rechecking:
+        return "pending", f"staging is {verdict.state}: tests go on, the merge waits for a green (rule 41)"
     if verdict.state == "red":
         return "failure", f"staging is red — {verdict.detail}. Merge waits (rule 41)"
     return "failure", f"staging state unknown — {verdict.detail}. Not a green (rule 41)"
@@ -197,6 +292,12 @@ def batch_members(body: str) -> list[int]:
     return [int(n) for n in re.findall(r"-[ \t]+number:[ \t]*(\d+)", block.group(1))] if block else []
 
 
+def is_batch(pr: dict) -> bool:
+    """A draft PR that Mergify opened to test a batch."""
+    return ((pr.get("user") or {}).get("login") == QUEUE_BOT
+            and ((pr.get("head") or {}).get("ref") or "").startswith(QUEUE_BRANCH))
+
+
 def effective_labels(pr: dict, labels_of) -> list[str]:
     """The PR's own labels; on a Mergify batch draft, FIX_LABEL when EVERY member has it.
 
@@ -208,9 +309,7 @@ def effective_labels(pr: dict, labels_of) -> list[str]:
     labels_of(number) -> label names. An unreadable member means no label.
     """
     own = [l["name"] for l in pr.get("labels") or []]
-    is_batch = ((pr.get("user") or {}).get("login") == QUEUE_BOT
-                and ((pr.get("head") or {}).get("ref") or "").startswith(QUEUE_BRANCH))
-    if not is_batch or FIX_LABEL in own:
+    if not is_batch(pr) or FIX_LABEL in own:
         return own
     members = batch_members(pr.get("body") or "")
     try:
@@ -294,7 +393,11 @@ def live_jobs(repo: str):
 
 
 def live_verdict(repo: str) -> Verdict:
-    return decide(staging_runs(repo), live_jobs(repo))
+    runs, jobs_of = staging_runs(repo), live_jobs(repo)
+    verdict = decide(runs, jobs_of)
+    if verdict.state != "green":
+        verdict.rechecking = being_rechecked(runs, jobs_of, verdict)
+    return verdict
 
 
 def pr_labels(repo: str, number: int) -> list[str]:
@@ -322,13 +425,63 @@ def open_prs(repo: str) -> list[dict]:
     return sorted(unique, key=lambda pr: QUEUE_LABEL not in [l["name"] for l in pr.get("labels") or []])
 
 
-def post(repo: str, sha: str, verdict: Verdict, labels: list[str]) -> None:
-    state, desc = status_for(verdict, labels)
+def post(repo: str, sha: str, verdict: Verdict, labels: list[str], *, batch: bool = False) -> None:
+    state, desc = status_for(verdict, labels, batch=batch)
     _req("POST", f"/repos/{repo}/statuses/{sha}", {
         "state": state, "context": CONTEXT, "description": desc[:140],
         "target_url": verdict.url or None,
     })
     print(f"{sha[:7]} → {state}: {desc}")
+
+
+def read_verdict(repo: str) -> Verdict:
+    try:
+        return live_verdict(repo)
+    except Exception as exc:  # noqa: BLE001 — any API failure must still post
+        # A failed read must not leave an older green standing on the PR.
+        return Verdict("unknown", f"could not read staging runs: {type(exc).__name__}")
+
+
+PUBLISH_ROUNDS = 4
+PUBLISH_WAIT_S = 15  # then 30 and 60: a refused write is usually GitHub's limit on writes
+
+
+def publish_all(verdict: Verdict, read, prs_of, write) -> int:
+    """Write the verdict on every open PR, until it is still the verdict when done.
+
+    Two runs of this overlap: «a staging run started» can still be writing
+    `pending` when «it finished» has written its green, and would leave the PRs
+    after it on an answer that is over. So each writer reads the verdict again
+    after its last write, and writes again if it moved: whoever writes last has
+    checked last. That holds only for a writer that is let finish, so the workflow
+    never cancels one. A refused write is tried again in the next round.
+    read() -> Verdict; prs_of() -> open PRs; write(pr, verdict) raises URLError.
+    """
+    left = prs = prs_of()
+    for attempt in range(1, PUBLISH_ROUNDS + 1):
+        failed = []
+        for pr in left:
+            # One refused write must not leave every later PR on its old status.
+            try:
+                write(pr, verdict)
+            except urllib.error.URLError as exc:
+                failed.append(pr)
+                print(f"#{pr['number']}: status not posted ({exc})", file=sys.stderr)
+        print(f"posted on {len(left) - len(failed)} of {len(left)} open PR(s)")
+        now = read()
+        # An unreadable second look is no news: the first one was read and posted.
+        moved = now.state != "unknown" and now != verdict
+        if not moved and not failed:
+            return 0
+        if attempt < PUBLISH_ROUNDS:
+            _sleep(PUBLISH_WAIT_S * 2 ** (attempt - 1) if failed else 0)
+        if moved:
+            print(f"the verdict moved to {now.state} while posting, posting again")
+            verdict, left = now, prs
+        else:
+            left = failed
+    print("the last verdict is not on every PR: run this job again", file=sys.stderr)
+    return 1
 
 
 def main(argv: list[str]) -> int:
@@ -344,11 +497,13 @@ def main(argv: list[str]) -> int:
             print(f"staging runs unreadable: {type(exc).__name__}", file=sys.stderr)
             print()
         return 0
-    try:
-        verdict = live_verdict(repo)
-    except Exception as exc:  # noqa: BLE001 — any API failure must still post
-        # A failed read must not leave an older green standing on the PR.
-        verdict = Verdict("unknown", f"could not read staging runs: {type(exc).__name__}")
+    verdict = read_verdict(repo)
+    if cmd == "after-landing":
+        with open(AFTER_LANDING_LIST, encoding="utf-8") as f:
+            unfinished = verdict.state == "green" and last_whole_run_unfinished(staging_runs(repo), live_jobs(repo))
+            print(after_landing(verdict, f.read(), unfinished=unfinished))
+        print(f"staging was {verdict.state} before this push: {verdict.detail}", file=sys.stderr)
+        return 0
     print(f"staging health: {verdict.state} — {verdict.detail} {verdict.url}")
     if cmd == "decide":
         return 0 if verdict.state == "green" else 1
@@ -356,6 +511,7 @@ def main(argv: list[str]) -> int:
         sha = argv[argv.index("--sha") + 1]
         labels = argv[argv.index("--labels") + 1].split(",") if "--labels" in argv else []
         labels = [l.strip() for l in labels if l.strip()]
+        batch = False
         pr = event_pr()
         if pr and (pr.get("head") or {}).get("sha") == sha:
             if (pr["head"].get("ref") or "").startswith(QUEUE_BRANCH):
@@ -364,21 +520,20 @@ def main(argv: list[str]) -> int:
                     pr = _req("GET", f"/repos/{repo}/pulls/{pr['number']}")
                 except Exception as exc:  # noqa: BLE001 — keep the event's copy
                     print(f"draft body unreadable ({type(exc).__name__}), using the event's")
-            labels = effective_labels(pr, lambda n: pr_labels(repo, n))
-        post(repo, sha, verdict, labels)
-        return 0
+            labels, batch = effective_labels(pr, lambda n: pr_labels(repo, n)), is_batch(pr)
+        pr_now = pr or {"number": 0}
+        return publish_all(verdict, lambda: verdict if verdict.state == "green" else read_verdict(repo),
+                           lambda: [pr_now], lambda _pr, v: post(repo, sha, v, labels, batch=batch))
     if cmd == "post-all":
-        prs = open_prs(repo)
-        failed = []
-        for pr in prs:
-            # One refused write must not leave every later PR on its old status.
-            try:
-                post(repo, pr["head"]["sha"], verdict, effective_labels(pr, lambda n: pr_labels(repo, n)))
-            except urllib.error.URLError as exc:
-                failed.append(pr["number"])
-                print(f"#{pr['number']}: status not posted ({exc})", file=sys.stderr)
-        print(f"posted on {len(prs) - len(failed)} of {len(prs)} open PR(s)")
-        return 1 if failed else 0
+        # A run of staging that only started changes nothing on a green staging.
+        # Run again by hand it does write: that is how a broken-off post is mended.
+        if "--started" in argv and verdict.state == "green" and os.environ.get("GITHUB_RUN_ATTEMPT", "1") == "1":
+            return 0
+
+        def write(pr: dict, v: Verdict) -> None:
+            labels = effective_labels(pr, lambda n: pr_labels(repo, n))
+            post(repo, pr["head"]["sha"], v, labels, batch=is_batch(pr))
+        return publish_all(verdict, lambda: read_verdict(repo), lambda: open_prs(repo), write)
     print(f"unknown command {cmd}", file=sys.stderr)
     return 2
 
@@ -404,6 +559,9 @@ def _last_green_self_test() -> int:
         ("one shard red", suite((ok3, "failure", ok3)), "completed", True, "c1"),
         ("one shard skipped", suite((ok3, "skipped", ok3)), "completed", True, "c1"),
         ("one shard missing", suite((ok3, ok3)), "completed", True, "c1"),
+        ("the short run after a landing", [{**j, "name": j["name"].replace(" 1/3", f"{SHORT_MARK} 1/1")}
+                                            for j in suite() if " 2/3" not in j["name"] and " 3/3" not in j["name"]],
+         "completed", True, "c1"),
         ("WebKit red", suite(webkit="failure"), "completed", True, "c1"),
         ("WebKit missing", suite(webkit=None), "completed", True, "c1"),
         ("both WebKit halves green", suite(webkit=None, halves=(1, 2)), "completed", True, "c2"),
@@ -426,9 +584,10 @@ def _last_green_self_test() -> int:
     # The workflow half: no baseline must start the suite, not compare with the parent.
     text = open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", E2E_WORKFLOW),
                 encoding="utf-8").read()
-    ok = "github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true'" in text
+    ok = ("(github.event_name == 'push' && (steps.last_green.outputs.sha == ''"
+          " || steps.landing.outputs.mode == 'full') && 'true')") in text
     status |= not ok
-    print(f"  [{'ok' if ok else 'XX'}] {E2E_WORKFLOW} runs the suite on a push with no baseline")
+    print(f"  [{'ok' if ok else 'XX'}] {E2E_WORKFLOW} runs the suite on a push with no baseline, or on a staging that is not green")
     return status
 
 
@@ -494,8 +653,11 @@ def self_test() -> int:
         ok = got == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] status {state} labels={labels} → {got}")
+    status |= _short_run_self_test()
+    status |= _pending_self_test()
     status |= _last_green_self_test()
     status |= _batch_self_test()
+    status |= _publish_self_test()
     status |= _retry_self_test()
     # Anchor to the real workflow: the job-name prefix must exist in e2e.yml,
     # or every run would look like «nothing executed» and the gate reads unknown.
@@ -505,6 +667,220 @@ def self_test() -> int:
         anchored = prefix in text
         status |= not anchored
         print(f"  [{'ok' if anchored else 'XX'}] job-name prefix «{prefix}» present in .github/workflows/{E2E_WORKFLOW}")
+    return status
+
+
+def _short_run_self_test() -> int:
+    """After a landing only the main paths run; what their green may say, and when."""
+    status = 0
+
+    def run(i, event="push", created="10:00", updated="10:20"):
+        return {"id": i, "status": "completed", "event": event, "head_sha": f"c{i}", "html_url": f"u{i}",
+                "created_at": created, "updated_at": updated}
+
+    def jobs(chromium, short, webkit="success"):
+        mark, total = (SHORT_MARK, 1) if short else ("", 3)
+        return [*({"name": f"{PLAYWRIGHT_PREFIX}{mark} {n}/{total}", "conclusion": chromium} for n in range(1, total + 1)),
+                {"name": f"{WEBKIT_CORE_PREFIX} — blocking){mark}", "conclusion": webkit}]
+
+    night = run(1, "schedule", "01:30", "02:30")
+    for name, newer, older, older_jobs, newer_jobs, want in [
+        ("a short green after a green night", run(2), night, jobs("success", False), jobs("success", True), "green"),
+        ("a short red", run(2), night, jobs("success", False), jobs("failure", True), "red"),
+        ("a short red in WebKit only", run(2), night, jobs("success", False), jobs("success", True, "failure"), "red"),
+        ("a short green that ran beside a night that ended red", run(2, created="01:40", updated="01:50"), night,
+         jobs("failure", False), jobs("success", True), "red"),
+        ("a short green beside a night whose WebKit ended red", run(2, created="01:40", updated="01:50"), night,
+         jobs("success", False, "failure"), jobs("success", True), "red"),
+        ("a short green beside a green night", run(2, created="01:40", updated="01:50"), night,
+         jobs("success", False), jobs("success", True), "green"),
+        ("the whole suite on a push after a red night", run(2), night, jobs("failure", False), jobs("success", False),
+         "green"),
+        ("a cancelled short run says nothing", run(2), night, jobs("failure", False), jobs("cancelled", True), "red"),
+    ]:
+        by_id = {2: newer_jobs, 1: older_jobs}
+        got = decide([newer, older], lambda r, by_id=by_id: by_id[r["id"]]).state
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] after a landing: {name} → {got}")
+    # A nightly and a manual run overlap, and a short run starts beside both.
+    beside = run(3, created="01:40", updated="01:50")
+    manual = run(2, "workflow_dispatch", "01:35", "02:20")
+    cut = [{"name": f"{PLAYWRIGHT_PREFIX} 1/3", "conclusion": "success"},
+           {"name": f"{PLAYWRIGHT_PREFIX} 2/3", "conclusion": "cancelled"}]
+    for name, manual_jobs, night_jobs, want, whole_next in [
+        ("the manual run green, the night red later", jobs("success", False), jobs("failure", False), "red", True),
+        ("the manual run red, the night green later", jobs("failure", False), jobs("success", False), "red", True),
+        ("both green", jobs("success", False), jobs("success", False), "green", False),
+        ("the manual run cut, the night red later", cut, jobs("failure", False), "red", True),
+        ("the manual run cut, the night green", cut, jobs("success", False), "green", True),
+    ]:
+        by_id = {3: jobs("success", True), 2: manual_jobs, 1: night_jobs}
+        runs, read = [beside, manual, night], lambda r, by_id=by_id: by_id[r["id"]]
+        verdict = decide(runs, read)
+        next_push = after_landing(verdict, "a.spec.ts", unfinished=last_whole_run_unfinished(runs, read))
+        ok = verdict.state == want and (next_push == "mode=full") == whole_next
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] a short green beside two whole runs: {name} → {verdict.state}, "
+              f"next push {next_push.splitlines()[0]}")
+    asked: list[int] = []
+    decide([run(9), *(run(i) for i in range(8, 0, -1))], lambda r: asked.append(r["id"]) or jobs("success", True))
+    ok = asked == [9]
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] after a landing: older pushes are not read again → asked {asked}")
+
+    listed = "# a comment\n\ne2e/flows/a.spec.ts\n e2e/flows/b.spec.ts \n"
+    short = "mode=selected\nspecs=e2e/flows/a.spec.ts e2e/flows/b.spec.ts\nshards=[1]\nshard_total=1"
+    for name, state, text, want in [
+        ("green → the main paths", "green", listed, short),
+        ("red → the whole suite", "red", listed, "mode=full"),
+        ("unreadable → the whole suite", "unknown", listed, "mode=full"),
+        ("an empty list → the whole suite", "green", "# nothing\n", "mode=full"),
+    ]:
+        ok = after_landing(Verdict(state, "x"), text) == want
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] a push on a staging that is {name}")
+    cut = [{"name": f"{PLAYWRIGHT_PREFIX} 1/3", "conclusion": "failure"},
+           {"name": f"{PLAYWRIGHT_PREFIX} 2/3", "conclusion": "cancelled"}]
+    for name, newer_jobs, older_jobs, want in [
+        ("a night cut in the middle, then a short green", jobs("success", True), cut, True),
+        ("a whole night, then a short green", jobs("success", True), jobs("success", False), False),
+        ("a whole push after a cut night", jobs("success", False), cut, False),
+        ("a push replaced before it began", jobs("cancelled", False, "cancelled"), jobs("success", False), False),
+    ]:
+        by_id = {2: newer_jobs, 1: older_jobs}
+        got = last_whole_run_unfinished([run(2), night], lambda r, by_id=by_id: by_id[r["id"]])
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] whole suite next because the last one was cut: {name} → {got}")
+    ok = after_landing(Verdict("green", "x"), listed, unfinished=True) == "mode=full"
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] a push on a green staging whose last whole run was cut runs everything")
+    # The workflow half: both voting jobs carry the mark, and only on a push.
+    with open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", E2E_WORKFLOW),
+              encoding="utf-8") as f:
+        names = [line for line in f if line.strip().startswith("name: Playwright E2E (")]
+    mark = f"${{{{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '{SHORT_MARK}' || '' }}}}"
+    ok = [any(p in line and mark in line for line in names) for p in (PLAYWRIGHT_PREFIX, WEBKIT_CORE_PREFIX)] == [True] * 2
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] both voting jobs of {E2E_WORKFLOW} mark their short run")
+    return status
+
+
+def _pending_self_test() -> int:
+    """Tests may run ahead of a green staging; only `success` ever merges."""
+    status = 0
+    red = Verdict("red", "x")
+    going = Verdict("red", "x", rechecking=True)
+    for name, verdict, labels, batch, want in [
+        ("a PR on a red staging", red, [], False, "failure"),
+        ("a PR while the fix is being checked", going, [], False, "pending"),
+        ("a batch on a red staging waits, it is not thrown out", red, [], True, "pending"),
+        ("a batch when the runs can't be read", Verdict("unknown", "x"), [], True, "pending"),
+        ("a batch of the fix", red, [FIX_LABEL], True, "success"),
+        ("a batch on a green staging", Verdict("green", "x"), [], True, "success"),
+    ]:
+        got = status_for(verdict, labels, batch=batch)[0]
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] pending: {name} → {got}")
+
+    def run(i, status="completed", event="push"):
+        return {"id": i, "status": status, "event": event, "html_url": f"u{i}"}
+
+    def job(conclusion, name=PLAYWRIGHT_PREFIX):
+        return {"name": f"{name} 1/3", "conclusion": conclusion}
+
+    for name, runs, jobs, want in [
+        ("the fix's run is going", [run(2, "in_progress"), run(1)], [job(None), job("success")], True),
+        ("it is queued, no job yet", [run(2, "queued"), run(1)], [], True),
+        ("one of its shards already failed", [run(2, "in_progress"), run(1)], [job("failure"), job(None)], False),
+        ("its WebKit core already failed", [run(2, "in_progress"), run(1)], [job("failure", WEBKIT_CORE_PREFIX)], False),
+        ("no newer run", [run(1)], [], False),
+        ("only an older run is going", [run(1), run(0, "in_progress")], [], False),
+        ("a release PR's run is not staging's", [run(2, "in_progress", "pull_request"), run(1)], [], False),
+    ]:
+        got = being_rechecked(runs, lambda r, jobs=jobs: jobs, Verdict("red", "x", "u1"))
+        status |= got != want
+        print(f"  [{'ok' if got == want else 'XX'}] being rechecked: {name} → {got}")
+    return status
+
+
+def _publish_self_test() -> int:
+    """Overlapping runs of `post-all`, with made-up events and writes."""
+    prs = [{"number": n} for n in range(1, 7)]
+    red = Verdict("red", "shard 2", "run/1", rechecking=True)
+    green = Verdict("green", "ok", "run/2")
+    status = 0
+
+    def case(name: str, scenario, want_rc: int = 0, want: str = "success") -> None:
+        nonlocal status
+        board: dict[int, str] = {}
+        rc = scenario(board)
+        ok = rc == want_rc and board == {pr["number"]: want for pr in prs}
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] publish: {name} → {sorted(set(board.values()))}")
+
+    def writer(board, first, live, at=None, then=None, refuse=()):
+        """One run: it read `first`; after its write number `at`, `then` happens."""
+        writes, refused = [0], list(refuse)
+
+        def write(pr, verdict):
+            writes[0] += 1
+            if pr["number"] in refused:
+                refused.remove(pr["number"])
+                raise urllib.error.URLError("refused")
+            board[pr["number"]] = status_for(verdict, [])[0]
+            if writes[0] == at:
+                then()
+        return publish_all(first, lambda: live[0], lambda: prs, write)
+
+    def finish_during_start(board):
+        live = [red]
+
+        def finished():
+            live[0] = green
+            writer(board, green, live)
+        return writer(board, red, live, at=2, then=finished)
+
+    def finish_then_late_start(board):
+        # Delivered in reverse: the start's run read red before, and writes after.
+        live = [green]
+        writer(board, green, live)
+        return writer(board, red, live)
+
+    def start_during_finish(board):
+        live = [green]
+        return writer(board, green, live, at=3, then=lambda: writer(board, red, live))
+
+    def partial_then_again(board):
+        board.update({1: "pending", 2: "pending"})  # a run that was killed midway
+        return writer(board, green, [green])
+
+    def never_settles(board):
+        flips = iter([green, red] * PUBLISH_ROUNDS)
+        return publish_all(red, lambda: next(flips), lambda: prs,
+                           lambda pr, v: board.__setitem__(pr["number"], status_for(v, [])[0]))
+
+    global _sleep
+    real, _sleep = _sleep, lambda _s: None
+    try:
+        case("it finished while the start was still writing", finish_during_start)
+        case("the start arrives after the finish, with an old answer", finish_then_late_start)
+        case("a late start writes in the middle of the finish", start_during_finish)
+        case("two refused writes are tried again", lambda b: writer(b, green, [green], refuse=(2, 5)))
+        case("run again after a post that broke off", partial_then_again)
+        case("still checking: pending stays", lambda b: writer(b, red, [red]), want="pending")
+        case("an unreadable second look keeps the first",
+             lambda b: writer(b, green, [Verdict("unknown", "read failed")]))
+        case("a write refused every time fails the job", lambda b: (
+            b.update({3: "success"}), writer(b, green, [green], refuse=(3,) * PUBLISH_ROUNDS))[1], want_rc=1)
+        case("a verdict that never settles fails the job", never_settles, want_rc=1)
+    finally:
+        _sleep = real
+    # The workflow half: a writer that is cancelled midway never looks again.
+    text = open(os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", "staging-health.yml"),
+                encoding="utf-8").read()
+    ok = ("group: staging-health-${{ github.event.pull_request.number || github.run_id }}" in text)
+    status |= not ok
+    print(f"  [{'ok' if ok else 'XX'}] publish: no run of post-all cancels another")
     return status
 
 
@@ -633,7 +1009,7 @@ def _paging_self_test() -> int:
             status |= not ok
             print(f"  [{'ok' if ok else 'XX'}] paging: {total} open PRs → {len(got)} read, waiting ones first")
 
-        # The whole command: 204 PRs, the second write refused → 203 posted, exit 1.
+        # The whole command: 204 PRs, the second write refused → tried again, all 204 posted.
         rows = [{"number": n, "labels": [], "head": {"sha": f"{n:040d}"}} for n in range(1, 205)]
         posted = []
 
@@ -683,9 +1059,9 @@ def _paging_self_test() -> int:
         _urlopen = _site
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             code = main(["x", "post-all"])
-        ok = code == 1 and len(set(posted)) == 204
+        ok = code == 0 and len(set(posted)) == 204 and len(posted) == 205
         status |= not ok
-        print(f"  [{'ok' if ok else 'XX'}] post-all: {len(set(posted))} of 204 tried after a refused write")
+        print(f"  [{'ok' if ok else 'XX'}] post-all: {len(set(posted))} of 204 posted, the refused one on its second try")
     finally:
         _urlopen = saved
     return status

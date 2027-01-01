@@ -4,6 +4,7 @@ import { hydrated } from "./_hydrated";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
 import { withRateLimitRetry } from "../login-retry";
+import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 
 /**
  * MEH-3857 — a city the visitor saved on the site (localStorage `user_city`)
@@ -139,6 +140,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     // during the load is not missed by a wait set up later.
     const requests: import("@playwright/test").Request[] = [];
     page.on("request", (r) => requests.push(r));
+    // Two statuses with groups: one alone draws no row (MEH-4821), and the seed has open ones only.
+    await page.route("**/api/group-buys/counts**", (route) => route.fulfill({ json: { open: 1, funded: 1, fulfilled: 0 } }));
     await page.goto("/group-buys");
     await settledField(page, "hub-faq-link-list");
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
@@ -151,8 +154,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await expect(page.getByTestId("header-discovery-filters").filter({ visible: true })).toHaveCount(0);
     const statusRow = page.getByTestId("group-buys-desktop-status");
     const chips = statusRow.locator("[aria-pressed]");
+    await expect(chips, "the status choices must stay in the filter controls").not.toHaveCount(0);
     const chipsAtLoad = await chips.count();
-    expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
 
     // Then a bounded wait for a late one, caught at once (MEH-2972).
     const late = await page.waitForRequest(isCityRead, { timeout: WAIT_MS }).catch((e: Error) => e);
@@ -188,7 +191,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
       delivery_areas?: Array<{ city?: string }>;
     }>);
     const producer = producers.find(
-      (p) => p.offers_delivery && !p.delivery_nationwide && (p.delivery_areas || []).some((a) => a?.city),
+      // Sapir 31/12: the checker is on the page only from seven towns.
+      (p) =>
+        !p.delivery_nationwide &&
+        isDeliveryCheckerOnPage({ offersDelivery: p.offers_delivery, nationwide: false, areas: p.delivery_areas }),
     );
     // eslint-disable-next-line playwright/no-skipped-test -- same data gate as 26-delivery-checker.spec.ts: the checker renders only for a business with explicit delivery areas; the unit suite (CoverageRequestCta.test.jsx) holds the behaviour without data
     test.skip(!producer, "no producer with explicit delivery_areas in this environment");

@@ -35,6 +35,7 @@ OPENING_HOURS_MAX = 2000
 ID_TOKEN_MAX = 16_384  # Google's and Apple's sign-in tokens are 1–2 thousand
 SEARCH_TERM_IN_MAX = 500  # services/search_terms.py keeps far less
 TYPICAL_ITEM_MAX = 300
+SIGNUP_NOTE_MAX = 300  # «הערה לבית העסק» on the three sign-ups (MEH-4467)
 
 # --- A product's price, in shekels -------------------------------------------
 # Every form that sets a price reads these: the products, the menu and the
@@ -85,6 +86,9 @@ MAX_GALLERY_IMAGES = 20
 MAX_CATALOG_CONNECTIONS = 3
 # MEH-3180: every change of the receipt details, earlier ones included.
 MAX_RECEIPT_DETAILS = 50
+# MEH-1872: name-change requests a business ever filed. A name the AI approves
+# is live at once, so "one waiting at a time" no longer bounds them.
+MAX_NAME_CHANGES = 50
 # MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
 # a request-list cap like product groups.
 MAX_TESTIMONIAL_IMAGES = 10
@@ -104,6 +108,8 @@ MAX_FAQS = 10
 # saved text, the forms only stop new typing (MEH-4014). 750 = Google Business
 # Profile's description cap. length-cap-sync-guard.sh keeps them ≤ the ceilings.
 BUSINESS_DESCRIPTION_MAX = 750
+# The largest page GET /producers returns, and its default.
+PRODUCERS_PAGE_MAX = 100
 # 80 = what the business card shows before it cuts with «…» (ProducerCard reads
 # the same number), so the owner never writes a line the card hides. Live
 # taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
@@ -152,6 +158,8 @@ _CAP_DETAIL = {
     "push_devices": f"הגעתם ל-{MAX_PUSH_DEVICES} מכשירים עם התראות, וזה המקסימום. כדי להוסיף את המכשיר הזה, מכבים את ההתראות באחד המכשירים האחרים.",
     # MEH-3180: earlier consents are kept, so there is nothing to delete.
     "receipt_details": f"שיניתם את הפרטים לקבלות {MAX_RECEIPT_DETAILS} פעמים, וזה המקסימום. כדי לשנות שוב, כתבו לנו.",
+    # MEH-1872: the shape of receipt_details; the rows are kept as the record.
+    "name_changes": f"שיניתם את השם {MAX_NAME_CHANGES} פעמים, וזה המקסימום. כדי לשנות שוב, כתבו לנו.",
     "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
 
@@ -193,6 +201,7 @@ CAPS = {
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
     "receipt_details": MAX_RECEIPT_DETAILS,
+    "name_changes": MAX_NAME_CHANGES,
     "posts": MAX_LIVE_POSTS,
     "faqs": MAX_FAQS,
     "push_devices": MAX_PUSH_DEVICES,
@@ -237,6 +246,8 @@ OWNED_TABLE_CAPS = {
     "business_push_subscriptions": "push_devices",
     # MEH-3180: all of them; a replaced consent is kept as proof.
     "billing_receipt_details": "receipt_details",
+    # MEH-1872: all of them, decided ones included.
+    "producer_name_change_requests": "name_changes",
 }
 
 OWNED_TABLE_EXEMPT = {
@@ -248,10 +259,9 @@ OWNED_TABLE_EXEMPT = {
     "order_handover_links": "one row per list (unique business + day + kind + place; a new link replaces it), made only for a list that has orders, and each row is deleted once it expired by the daily retention purge (MEH-4232)",
     "holiday_hours_reminders": "one row per business: the business id is the primary key (MEH-4568)",
     "producer_offers": "history rows: each save deactivates the old offer and inserts one (producer_me.py ~190), so growth is bounded by the PUT /producers/me rate limit",
-    "producer_name_change_requests": "409 while one is pending (producer_name_requests.py)",
     "kashrut_badge_requests": "409 while one is pending per badge, and at MAX_PENDING_OTHER typed supervising bodies (producer_me_review.py)",
     "producer_review_checks": "admin-only checklist rows, bounded by the checklist item count",
-    "retired_slugs": "one row per rename; renames go through the pending name-change request",
+    "retired_slugs": "one row per rename; renames go through a name-change request (capped by MAX_NAME_CHANGES)",
     "users": "the owner's own account row(s)",
     "producer_order_settings": "one row per business (producer_id is the primary key; PUT replaces it)",
     "producer_order_windows": "written only as the whole-week list on PUT /producers/me/order-windows, capped at PRODUCT_ORDER_MAX_WINDOWS by OrderWindowsIn",
@@ -261,6 +271,7 @@ OWNED_TABLE_EXEMPT = {
     "favorite_alerts": "one row per favorite",
     "category_requests": "rate-limited public form, admin-moderated",
     "reports": "rate-limited public form, admin-moderated",
+    "contact_messages": "written by a form to the site's team, never by the business as its own content: producer_id only says which page a request is about (services/request_inbox.py), and every such form is rate-limited",
     "delivery_waitlist": "one row per email per business, rate-limited public form",
     "phone_otp_tokens": "rate-limited OTP send (MEH-4370: the claim code is also capped at 5 per draft a day, services/claim_phone_code.py); deleted one day after expiry by the daily retention purge (MEH-3171)",
     "alert_log": "system-written fan-out log, capped per send by MEH-1338",
@@ -278,6 +289,8 @@ OWNED_TABLE_EXEMPT = {
     "billing_statements": "written by the daily run: one row per business and finished month (uq_billing_statements_month, MEH-3180)",
     "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); an admin's lowering takes at least one agora off a total that never goes under 0; the business's route is 60/hour (MEH-3180)",
     "billing_receipts": "written only from the receipts provider's answer: one row per issued document (uq_billing_receipts_document); no route writes it (MEH-3180)",
+    "billing_account_entries": "one charge per closed month, one credit per correction and one reversal per payment (uq_billing_account_entries_source); payments only from the admin or the payment company; no route of the business writes it (MEH-3180)",
+    "billing_payment_requests": "system-written: one open bill per business (uq_billing_payment_requests_one_open), another only when the sum it owes moves (MEH-3180)",
     "billing_state_changes": "system-written: one row per change of business_billing.state (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",

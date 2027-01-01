@@ -100,12 +100,11 @@ export default function DiscoverySearchBar({
   // אליי», or nothing; the empty state is decided here only.
   const empty = t("home.location.choose_locality");
   const place = locationLabel || empty;
-  // «Choose a town» needs two lines under 360px, so the narrowest phones read
-  // «Town». Hebrew is short in both.
+  // The phone's city column has one width (above), and «Choose a town» took two
+  // lines in it on every phone, so there it reads «Town»; the button's name stays
+  // whole. Hebrew is short in both.
   const short = t("home.location.choose_locality_short");
-  const shownPlace = locationLabel || short === empty ? place : (
-    <><span className="min-[360px]:hidden">{short}</span><span className="max-[359px]:hidden">{empty}</span></>
-  );
+  const shownPlace = locationLabel || wide ? place : short;
   const Box = wide ? "div" : FloatingShape;
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
@@ -149,7 +148,8 @@ export default function DiscoverySearchBar({
 /**
  * The sentence, or the short word where the sentence has no room: never «חפשו מ…».
  * One line high. A sentence that does not fit wraps to a second line, which is
- * clipped, and uncovers the word that stands behind it. No width is written
+ * clipped, and uncovers the word that stands behind it (`grow`: a word shorter
+ * than it, «עוגה», covers it too). No width is written
  * here, so it holds in every language and text size.
  * @param {{ long: string, short: string }} props
  */
@@ -157,7 +157,7 @@ function WordsThatFit({ long, short }) {
   return (
     <span className="flex h-6 min-w-0 flex-1 flex-wrap overflow-clip text-start text-base leading-6 font-medium text-fg-muted">
       <span aria-hidden="true" data-short={short} className="w-0 whitespace-nowrap before:content-[attr(data-short)]" />
-      <span className="relative whitespace-nowrap bg-surface">{long}</span>
+      <span className="relative grow whitespace-nowrap bg-surface">{long}</span>
     </span>
   );
 }
@@ -170,7 +170,7 @@ export function SearchPillContent({ label, shortLabel = "", labelClassName = "",
   if (quiet) return <>
     <MagnifyingGlass size={20} className={`shrink-0 ${FLOATING_ICON} ${ICON_ALONE}`} aria-hidden="true" />
     <span className={`min-w-0 text-start leading-tight ${WORDS_IF_ROOM}`}>
-      <span className={`block ${twoLines ? "" : "truncate "}text-sm font-medium`}>{label}</span>
+      <span data-two-lines={twoLines ? "" : undefined} className={`block ${twoLines ? "text-balance " : "truncate "}text-sm font-medium`}>{label}</span>
       {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
     </span>
   </>;

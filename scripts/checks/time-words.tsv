@@ -11,8 +11,8 @@ badges.in_season_oil.tooltip	the server sets the tag by month (produce_season.py
 business_features.items.vacation_mode.label	quotes the name of a status the owner turns on
 error.api.ai_visibility_over_limit_mixed	the start of any month
 error.api.ai_visibility_over_limit_month	the start of any month
+error.api.campaign_season_changed	said at the moment the next holiday's email takes the place of the one that passed
 events.detail.when_this_week	shown by the event's date
-group_buys.availability.card_label.busy_week	shown by this week's orders
 guides.business_story.body.s2.i2	the reader's own last month
 guides.delivery_days.body.s21.i2	describes a message built from the current week
 guides.getting_found.body.s0.i3	compares any week with the one before it
@@ -31,13 +31,11 @@ order_destination_verify.success_body	shown right after the change
 orders_guide.share_body	quotes the name of a message built from the current week
 pricing.page.cancel_body	the month that was paid for
 privacy.sections.cookies.storage_4	a kind of data, not a claim
-producer.detail.header.vacation_back_soon	shown only while the business is on a break
 producer.detail.order_window.hide_week	a button over the current week
 producer.posts.body_placeholder	an example inside a form field
 producers.sort.newest	a way to sort by joining date
 season_page.businesses_empty	the list is picked by the current season
 season_page.intro	the lists under it are picked by the current month
-settings.profile.email_change.sent	shown right after the change
 stories.items.gindi_farm.body.b2	every harvest season, not one year
 stories.items.gindi_farm.body.b3	any season, every year
 stories.items.gindi_farm.eyebrow	the name of a season, not a claim that it is now

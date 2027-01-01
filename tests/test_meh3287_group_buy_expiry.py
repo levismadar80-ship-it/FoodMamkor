@@ -28,7 +28,7 @@ def mails(monkeypatch):
     monkeypatch.setattr(
         notifications,
         "_send_email",
-        lambda to, subject, body, test_cause=False, kind=None: sent.append(
+        lambda to, subject, body, test_cause=False, kind=None, about=None: sent.append(
             (to, subject, body, test_cause)
         ),
     )
@@ -181,7 +181,7 @@ def test_group_with_no_participants_and_no_owner_is_closed_silently(db, mails):
 def test_one_failed_email_does_not_stop_the_rest(db, monkeypatch):
     sent = []
 
-    def flaky(to, subject, body, test_cause=False, kind=None):
+    def flaky(to, subject, body, test_cause=False, kind=None, about=None):
         if to == "a@example.com":
             raise RuntimeError("resend down")
         sent.append(to)

@@ -123,7 +123,7 @@ describe("cancel page", () => {
     api.get.mockResolvedValue({ data: INFO });
     api.post.mockRejectedValue(new Error("500"));
     page();
-    await waitFor(() => screen.getByTestId("registration-cancel-confirm"));
+    await screen.findByTestId("registration-cancel-confirm");
     fireEvent.click(screen.getByTestId("registration-cancel-confirm"));
     expect(await screen.findByText(X.generic)).toBeInTheDocument();
     expect(screen.getByTestId("registration-cancel-confirm")).toBeInTheDocument();

@@ -36,7 +36,7 @@ vi.mock("@/lib/auth-context", () => ({
 
 vi.mock("@/components/GoogleAuthButton", () => ({
   default: ({ onError }) => (
-    <button type="button" data-testid="google-button" onClick={() => onError("ההתחברות עם Google נכשלה")} />
+    <button type="button" data-testid="google-button" onClick={() => onError("הכניסה עם Google נכשלה")} />
   ),
 }));
 
@@ -305,6 +305,17 @@ describe("submitting", () => {
     expect(screen.getByTestId("claim-consent")).not.toBeChecked();
   });
 
+  // MEH-4467: «ו» was left alone at the end of a line, because a line may break
+  // before any <button>. jsdom draws no lines, so this holds what keeps them together.
+  it("keeps the «ו» on one line with the declaration button", async () => {
+    claimOk();
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-form");
+    const piece = screen.getByText("ו");
+    expect(piece).toContainElement(screen.getByTestId("claim-declaration-toggle"));
+    expect(piece).toHaveClass("whitespace-nowrap");
+  });
+
   it("posts the token and both boxes, refreshes the user, lands on the dashboard", async () => {
     claimOk();
     wrap(<ClaimClient />);
@@ -313,7 +324,7 @@ describe("submitting", () => {
     fireEvent.click(screen.getByTestId("claim-submit"));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
     expect(claimCall()[1]).toEqual({ token: TOKEN, declaration_accepted: true, terms_accepted: true, social_consent: false });
-    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledExactlyOnceWith({ roleChanged: true });
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
   });
 
@@ -374,7 +385,7 @@ describe("submitting", () => {
     asUser(null);
     const { rerender } = wrap(<ClaimClient />);
     fireEvent.click(await screen.findByTestId("google-button"));
-    expect(screen.getByTestId("claim-auth-error")).toHaveTextContent("ההתחברות עם Google נכשלה");
+    expect(screen.getByTestId("claim-auth-error")).toHaveTextContent("הכניסה עם Google נכשלה");
     asUser(OWNER);
     rerender(
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
@@ -396,7 +407,7 @@ describe("submitting", () => {
     fireEvent.click(screen.getByTestId("claim-consent"));
     fireEvent.click(screen.getByTestId("claim-submit"));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
-    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledExactlyOnceWith({ roleChanged: true });
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
     expect(screen.queryByTestId("claim-error")).not.toBeInTheDocument();
   });

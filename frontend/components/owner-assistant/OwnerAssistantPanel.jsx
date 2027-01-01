@@ -26,6 +26,7 @@ import api from "@/lib/api";
 import IconButton from "@/components/ui/IconButton";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import InlineMessage from "@/components/ui/InlineMessage";
 import CollectionNotice from "@/components/CollectionNotice";
 import OwnerAssistantCard from "@/components/owner-assistant/OwnerAssistantCard";
 import OwnerAssistantChangeCard from "@/components/owner-assistant/OwnerAssistantChangeCard";
@@ -119,7 +120,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       // The review compares with the raw row (locations, contact fields); a
       // shape the schema rejects is not shown at all.
       if (live && OwnerProfile.safeParse(res.data).success) setProfile(res.data);
-    }).catch(() => {});
+    }).catch(() => { /* no profile: the cards compare with nothing; lib/api.js reported a 5xx */ });
     return () => { live = false; };
   }, [needsProfile, profile]);
 
@@ -288,7 +289,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
           </div>
         ))}
         {sending && <p className="text-sm text-fg-muted" data-testid="owner-assistant-typing">{t(waitLine.key, { count: waitLine.count })}</p>}
-        {error && <p role="status" className="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded-sm px-3 py-2">{error}</p>}
+        {error && <InlineMessage size="xs" variant="box" className="rounded-md px-3 py-2">{error}</InlineMessage>}
         {!sending && prompts.length > 0 && (
           <div className="flex flex-col gap-2 pt-1" data-testid="owner-assistant-prompts">
             {prompts.map((id) => (

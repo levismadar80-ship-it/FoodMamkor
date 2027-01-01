@@ -1,10 +1,14 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { SCREENS, steady } from "../../../scripts/ci/screen-states.mjs";
 import { PREVIEW_PAGE, pagesOf, type ScanEntry } from "../axe-routes";
-import { GUEST_PAGES, SIGNED_IN_ROLES, expectLoaded, keepRefreshedSession, notProvisioned, openReads, resolvePath, sessionOf } from "../flows/_every-page";
 import { serveImagesFromCache } from "../visual/image-cache";
+
+// `import` from an .mts file skips the «@/» paths of what it loads (lib/orders-guide.js), `require` does not.
+const { GUEST_PAGES, SIGNED_IN_ROLES, expectLoaded, keepRefreshedSession, notProvisioned, openReads, resolvePath, sessionOf } =
+  createRequire(import.meta.url)("../flows/_every-page") as typeof import("../flows/_every-page");
 
 /**
  * Module:   every-page.pictures (MEH-4467, Sapir 26/12/2026)

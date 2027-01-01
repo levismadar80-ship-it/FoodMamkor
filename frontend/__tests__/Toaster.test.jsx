@@ -67,7 +67,7 @@ describe("Toaster — a window opens while a message is up (MEH-4467)", () => {
     render(<Toaster />);
     act(() => showToast.error("השמירה נכשלה"));
     const below = screen.getByRole("status");
-    fireEvent.pointerEnter(screen.getByText("השמירה נכשלה").closest("[class*=pointer-events-auto]"));
+    fireEvent.pointerEnter(screen.getByText("השמירה נכשלה"));
     let win;
     await act(async () => {
       win = openWindow();
@@ -90,7 +90,7 @@ describe("Toaster — a window opens while a message is up (MEH-4467)", () => {
     expect(above.className).toContain("z-toast-over-window");
     const retry = screen.getByTestId("toast-action");
     act(() => retry.focus());
-    fireEvent.pointerEnter(retry.closest("[class*=pointer-events-auto]"));
+    fireEvent.pointerEnter(retry);
     win.remove();
     act(() => showToast.success("הועתק"));
     expect(screen.getByRole("status")).toBe(above);

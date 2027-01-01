@@ -19,7 +19,6 @@ import OrderSettingsCard, { businessIdFromInput, toBody } from "@/components/das
 import OrderWindowsCard, { prefillFrom } from "@/components/dashboard/orders/OrderWindowsCard";
 import api from "@/lib/api";
 import {
-  PAGE_LIMIT,
   agorotFromInput,
   groupOrders,
   isSetUp,
@@ -224,7 +223,7 @@ describe("settings body", () => {
     minimum: "",
     slot_minutes: 60,
     lead_time_hours: 2,
-    businessId: "512345678",
+    businessId: "512345679",
   };
   it("sends its own fields, an empty minimum as null, and leaves shipping alone", () => {
     expect(toBody(form).body).toEqual({
@@ -237,7 +236,8 @@ describe("settings body", () => {
       min_order_agorot: null,
       slot_minutes: 60,
       lead_time_hours: 2,
-      business_id_number: "512345678",
+      business_id_number: "512345679",
+      seller_address: null, // MEH-4467: none typed
       horizon_days: 14,
       time_mode: "slots",
       // MEH-4389: off unless switched on, with the server's default 3 days.
@@ -259,20 +259,45 @@ describe("settings body", () => {
     expect(toBody({ ...form, businessId: "123" }).problem).toBe("business_id_format");
     expect(toBody({ ...form, enabled: false, businessId: "12a456789" }).problem).toBe("business_id_format");
   });
+  it("«מספר עוסק»: a new number with a typing mistake is stopped, a saved one never blocks her", () => {
+    expect(toBody({ ...form, businessId: "512345697" }).problem).toBe("business_id_check"); // two digits swapped
+    expect(toBody({ ...form, businessId: "000000000" }).problem).toBe("business_id_check");
+    const saved = { ...form, business_id_number: "512345697", businessId: "512345697" };
+    expect(toBody({ ...saved, enabled: false }).body.business_id_number).toBe("512345697");
+  });
+});
+
+describe("a mistyped business number", () => {
+  it("is said under the field itself, sends nothing, and goes once she edits it", () => {
+    const settings = { producer_id: "p-1", enabled: true, auto_confirm: false, auto_confirm_slot_cap: null, cancel_cutoff_hours: 2, shabbat_observant: false, min_order_agorot: null, slot_minutes: 60, lead_time_hours: 2, alcohol_licensed: false, business_id_number: null };
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSettingsCard settings={settings} onSaved={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    const field = screen.getByTestId("orders-business-id");
+    fireEvent.change(field, { target: { value: "512345697" } });
+    fireEvent.click(screen.getByTestId("orders-settings-save"));
+    expect(field).toHaveAccessibleDescription(/המספר לא תקין/);
+    expect(field).toHaveFocus();
+    expect(api.put).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "512345679" } });
+    expect(field).not.toHaveAccessibleDescription(/המספר לא תקין/);
+  });
 });
 
 describe("businessIdFromInput", () => {
   it("strips spaces and dashes, pads an 8-digit number, refuses anything else", () => {
-    expect(businessIdFromInput("51-234567-8")).toBe("512345678");
-    expect(businessIdFromInput(" 512 345 678 ")).toBe("512345678");
+    expect(businessIdFromInput("51-234567-9")).toBe("512345679");
+    expect(businessIdFromInput(" 512 345 679 ")).toBe("512345679");
     expect(businessIdFromInput("12345678")).toBe("012345678");
     expect(businessIdFromInput("")).toBeNull();
     expect(businessIdFromInput(undefined)).toBeNull();
     expect(businessIdFromInput("1234567")).toBeNaN();
     expect(businessIdFromInput("1234567890")).toBeNaN();
     expect(businessIdFromInput("51234567x")).toBeNaN();
-    expect(businessIdFromInput("\u200f51\u2011234567\u00a08")).toBe("512345678"); // a paste from a Hebrew document
-    expect(businessIdFromInput("\ufeff5123\u200b45678")).toBe("512345678"); // zero-width space and BOM
+    expect(businessIdFromInput("\u200f51\u2011234567\u00a09")).toBe("512345679"); // a paste from a Hebrew document
+    expect(businessIdFromInput("\ufeff5123\u200b45679")).toBe("512345679"); // zero-width space and BOM
     expect(businessIdFromInput("١٢٣٤٥٦٧٨٩")).toBeNaN(); // non-ASCII digits: the server's CHECK is [0-9]
   });
 });
@@ -327,7 +352,7 @@ describe("settings cards: open until ordering is set up, closed after", () => {
   const settings = {
     enabled: true, auto_confirm: false, auto_confirm_cap: null, cancel_cutoff_hours: 2,
     shabbat_observant: false, min_order_agorot: null, slot_minutes: 60, lead_time_hours: 2,
-    business_id_number: "512345678",
+    business_id_number: "512345679",
   };
   const win = { weekday: 0, start_time: "09:00", end_time: "12:00", fulfilment: "pickup" };
   const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);

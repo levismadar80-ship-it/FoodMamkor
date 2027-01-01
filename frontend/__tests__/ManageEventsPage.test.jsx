@@ -7,11 +7,14 @@
  * involved here. Mirrors the mocking style of EventExperienceAddress.test.jsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { confirmAsked } from "./helpers/ask-first";
+// Imported here, not inside the first test: on a busy machine the first load
+// took over the 5 s one test has, and its late render landed in the next test.
+import ManageEventsPage from "@/app/[locale]/producer/dashboard/events/page";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -46,9 +49,6 @@ const EVENTS = [
 const L = he.dashboard.producer.manage_events;
 
 async function renderPage() {
-  const { default: ManageEventsPage } = await import(
-    "@/app/[locale]/producer/dashboard/events/page"
-  );
   return render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
       <ManageEventsPage />
@@ -201,7 +201,14 @@ describe("MEH-1405 — ManageEventsPage", () => {
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(L[key]).toBeTruthy();
-    expect(screen.getByTestId("events-pending-note")).toHaveTextContent(L[key]);
+    expect(screen.getByTestId("events-pending-note")).toHaveTextContent(L[key].replace(/<\/?contact>/g, ""));
+  });
+
+  it("the inactive note's «contact us» is a link", async () => {
+    AUTH.user.producer_status = "inactive";
+    await renderPage();
+    const note = await screen.findByTestId("events-pending-note");
+    expect(within(note).getByRole("link")).toHaveAttribute("href", expect.stringContaining("/contact"));
   });
 
   it.each([["approved"], [undefined]])("no note when the status is %s", async (status) => {

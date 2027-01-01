@@ -43,7 +43,7 @@ export async function POST(request) {
   if (!sameSecret(request.headers.get(HEADER) || "", expected)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
-  const tags = requestedTags(await request.json().catch(() => null));
+  const tags = requestedTags(await request.json().catch(() => /* a body that is not JSON: no tags, answered 400 on the next line */ null));
   if (!tags) return Response.json({ error: "bad tags" }, { status: 400 });
   // expire 0: the next visit reads fresh data, so an owner sees the save.
   for (const tag of tags) revalidateTag(tag, { expire: 0 });

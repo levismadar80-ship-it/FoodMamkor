@@ -150,6 +150,7 @@ function sourceFromReferrer(referrer, ownOrigin) {
   try {
     url = new URL(referrer);
   } catch {
+    // a referrer that is not a URL: no source
     return null;
   }
   if (url.origin === ownOrigin) return null;
@@ -168,6 +169,7 @@ export function externalSourceTag() {
     const fromUtm = sourceFromUtm(params.get("utm_source") ?? "", params.get("utm_medium") ?? "");
     return fromUtm || sourceFromReferrer(globalThis.document?.referrer ?? "", globalThis.location?.origin ?? "");
   } catch {
+    // no readable location: no source
     return null;
   }
 }

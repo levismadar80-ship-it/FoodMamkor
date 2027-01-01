@@ -130,6 +130,9 @@ SENSITIVE_FIELDS = frozenset(
         # MEH-3977 (review): store names go live on the page at once — owner
         # text no one has read, same reason as whatsapp_group.
         "partner_stores",
+        # MEH-4467: the site says we check a licence and add the «מאומת» badge,
+        # and nobody heard of one added after the page was approved.
+        "producer_license_number",
     }
 )
 
@@ -353,7 +356,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "instagram",
         "website",
         "whatsapp_group",
-        # MEH-1676: the owner's opt-out for the public coverage CTA.
+        # MEH-1676: the owner's switch for the public coverage CTA.
         "coverage_cta_enabled",
         "primary_contact_method",
         "contact_email",

@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.models import User
+from app.schemas.site import StepAnswerCut
 from app.services import email_change_guard, oauth_verifiers
 
 # The admin door's texts are unchanged (MEH-2585). The self-service door gets
@@ -122,7 +123,7 @@ def assert_deletable(target: User, *, door: Literal["self", "admin"]) -> None:
 # A provider token older than this is not a fresh sign-in (MEH-3248 / D15).
 REAUTH_MAX_AGE_SECONDS = 5 * 60
 # Approved string 17 (decisions doc 14/11). Also the 403 when the token fails.
-REAUTH_REQUIRED = "כדי לאשר את המחיקה, התחברו שוב עם {provider}."
+REAUTH_REQUIRED = "כדי לאשר את המחיקה, היכנסו שוב עם {provider}."
 
 
 class AccountDeleteRequest(BaseModel):
@@ -133,6 +134,8 @@ class AccountDeleteRequest(BaseModel):
 
     password: str | None = Field(None, max_length=256)
     id_token: str | None = Field(None, max_length=8192)
+    # MEH-4467: «למה אתם עוזבים?», optional; reaches the admin with no name.
+    reason: StepAnswerCut | None = None
 
 
 def _linked_providers(user: User) -> list[tuple[str, Callable[[str], Any]]]:

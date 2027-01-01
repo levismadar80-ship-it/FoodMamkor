@@ -4,6 +4,9 @@ onto email_layout.frame(): an empty body cell, a footer line, a note row.
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 from app.services.email_layout import button, frame, note_row
 
 
@@ -113,3 +116,24 @@ def test_the_open_question_stands_under_the_answers():
     )
     assert body.index("https://d.example") < body.index("איך משלמים?")
     assert body.index("איך משלמים?") < body.index("צוות מהמקור")
+
+
+def test_a_screen_reader_gets_a_name_a_heading_and_a_language() -> None:
+    """MEH-4069: some mail apps drop <html> and <body> with their dir and lang,
+    so the first element inside carries them again."""
+    html = frame('ההזמנה ב<bdi dir="ltr">12:00</bdi>', "גוף")
+    assert "<title>ההזמנה ב12:00</title>" in html
+    assert html.count("<h1 ") == 1 and "margin:0" in html[html.index("<h1 ") :]
+    after_body = html[html.index(">", html.index("<body")) + 1 :].lstrip()
+    assert after_body.startswith('<div dir="rtl" lang="he">')
+    english = frame("Your order", "Text", lang="en")
+    assert '<div dir="ltr" lang="en">' in english and 'dir="rtl"' not in english
+
+
+def test_running_text_is_16px_in_every_email() -> None:
+    """MEH-4069 (Sapir 30/12/2026): 16 is the size phones read without zoom.
+    Small print (11 to 14) and headings keep theirs."""
+    app = Path(__file__).resolve().parents[1] / "backend/app"
+    fifteen = re.compile(r"font-size:15px|size: int = 15\b")  # typed, or a default
+    small = [p.name for p in app.rglob("*.py") if fifteen.search(p.read_text("utf-8"))]
+    assert small == []

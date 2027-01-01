@@ -20,8 +20,6 @@ import { CATEGORY_CARDS } from "../../../lib/home-categories.js";
 import { HOME_FIRST_PAGE } from "../../../lib/home-feed-budget.js";
 import { heAxisCopy } from "../_axis-label";
 
-const reEscChat = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const CHAT_LAUNCHER_NAME = new RegExp(`^${reEscChat(he.chat.launcher_open_label)}$`);
 
 /**
  * Spec:     manual/home
@@ -967,15 +965,19 @@ const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 // on for the visitor's town. ADR-046 rows 6a/6b/6d (mobile preview, 15/12) put the
 // Friday strip and the personal shelves («להזמין שוב», «המועדפים שלך», «צפית לאחרונה») after
 // the list too, with their same-height placeholders; each hides itself when
-// empty. «מה קורה» sits right under the list since 28/12/2026 (ADR-046 row 6c).
+// empty. «מה קורה» sits right under the list since 28/12/2026 (ADR-046 row 6c), and the
+// «היכרות» block stands before the map since 29/12/2026 (Sapir).
 // Anything else between the two is still a stranger.
 const ALLOWED_BETWEEN = [
   "rescue-home-module",
-  "friday-delivery-strip", "friday-delivery-strip-skeleton",
+  // The slot holds the strip's place until the clock is read; the server draws it when a business delivers for Friday.
+  "friday-delivery-strip", "friday-delivery-strip-skeleton", "friday-delivery-slot",
   "home-order-again", "home-order-again-placeholder",
   "home-favorites-strip", "home-favorites-placeholder",
   "home-recently-viewed", "home-recent-placeholder",
   "home-whats-on", "home-whats-on-sentinel",
+  "home-featured",
+  "home-open-cart", "home-open-cart-room", // the unsent cart, MEH-4069
 ];
 
 export function strangersBetweenGridAndMap(page: Page): Promise<string[]> {

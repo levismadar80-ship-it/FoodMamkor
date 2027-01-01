@@ -258,6 +258,7 @@ _EXEMPT = {
     ("producer_order_settings", "punch_card_off_spans"): "the punch card's settings, matched on 'card'",
     ("producer_order_settings", "punch_card_past_rewards"): "the punch card's settings, matched on 'card'",
     ("billing_receipts", "document_url"): "receipt at the receipts provider, never a Cloudinary asset",
+    ("billing_payment_requests", "pay_url"): "link at the payment company, never a Cloudinary asset",
 }
 
 

@@ -42,6 +42,7 @@ function isInternalPath(path) {
   try {
     return INTERNAL_PATH.test(new URL(path, "http://internal.invalid").pathname);
   } catch {
+    // not a parsable path: not internal, so no redirect there
     return false;
   }
 }

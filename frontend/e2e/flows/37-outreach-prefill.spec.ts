@@ -525,37 +525,11 @@ test.describe("MEH-2238 — the owner opens the link", () => {
     }
   });
 
-  /**
-   * FINDING-7, asserted as CURRENT behaviour — deliberately NOT `test.fail()`.
-   *
-   * `test.fail()` was the obvious shape here and it is the wrong one, because
-   * it does not discriminate: Playwright counts the test as "expected failure"
-   * if it fails for ANY reason. Once the bug is fixed the notice disappears,
-   * the positive assertion below is what breaks instead, and `test.fail()`
-   * reports the identical green — the very "one signal, two possible causes"
-   * defect .claude/rules/testing.md exists to prevent. It has no
-   * `strict=True` counterpart, so the Python xfails in
-   * `tests/test_outreach_prefill_edge_cases.py` cannot be mirrored literally.
-   *
-   * A plain assertion on the observed value gives the same guarantee `strict`
-   * gives on the backend: the moment someone fixes the handler, this test goes
-   * RED and names itself, which is the notification that the PR's Findings
-   * table is stale. Same shape as FINDING-5, -6 and -8 above.
-   *
-   * TO FIX THE UNDERLYING BUG, then DELETE this test (do not "repair" it):
-   * `RegisterProducerClient.jsx:486` — `.catch(() => setPrefillApplied(true))`
-   * sets the SAME flag on failure as on success, and the notice renders on
-   * `prefillToken && prefillApplied` (`:935`). A dead, expired or tampered link
-   * therefore greets the owner with a success notice over an empty form — and
-   * the notice sits above the frames, so she reads it on the ACCOUNT step,
-   * before any field could contradict it.
-   *
-   * _(Credit: the CI reviewer caught the `test.fail()` non-strictness on this
-   * PR. The first version of this test shipped the defect it was written to
-   * document.)_
-   */
+  // FINDING-7 is fixed: a dead, expired or tampered link used to greet the owner
+  // with «filled in for you» over an empty form. The notice now waits for an
+  // answer that filled something.
   test(
-    "FINDING-7 (current behaviour): the «filled in for you» notice appears even when the token 404s",
+    "a token that 404s does not say that the form was filled in",
     async ({ browser }, info) => {
       // Its own token per repeat and project: the lookup is 30/hour per address,
       // and the burn-in's x10 on one shared token got 429 from the eighth on.
@@ -574,10 +548,9 @@ test.describe("MEH-2238 — the owner opens the link", () => {
           `/api/register/producer/prefill/${unknown}`,
         );
         expect(api.status()).toBe(404);
-        // …and the success notice is rendered anyway.
-        await expect(page.locator("main").getByText(/מילא/)).toHaveCount(1, {
-          timeout: 15_000,
-        });
+        // Two frames later the page has its answer too, and nothing says «filled».
+        await reachDetailsFrame(page);
+        await expect(page.locator("main").getByText(/מילא/)).toHaveCount(0);
         assertNoConsoleErrors(errors);
       } finally {
         await context.close();

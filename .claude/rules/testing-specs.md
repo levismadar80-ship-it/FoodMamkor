@@ -201,7 +201,7 @@ burn-in is a flake to fix before it lands. Locally: `npx playwright test <spec>
 
 ---
 
-<!-- Moved from testing.md (MEH-4736): headings and text unchanged -->
+Every test: [checklist.md](../../docs/testing/checklist.md).
 
 ## A test runs the code; it does not read it as text (MEH-3531)
 

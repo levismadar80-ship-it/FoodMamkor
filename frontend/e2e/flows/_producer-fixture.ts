@@ -86,10 +86,10 @@ export const GRID_FIRST_PAGE_FEED = "/api/producers?limit=24&offset=0";
  * Fetch the public feed and return the producers matching `requirement`,
  * ordered deterministically.
  *
- * Sorting by `id` is the whole point: the API's own ordering is a product
- * decision that changes with ranking, availability and the vacation calendar,
- * so consuming it makes every spec a hostage to it. `id` is stable for the
- * lifetime of the row.
+ * Sorting is the whole point: the API's own ordering is a product decision
+ * that changes with ranking, availability and the vacation calendar, so
+ * consuming it makes every spec a hostage to it. The slug is the same in every
+ * seeded database.
  */
 export async function pickProducer(
   request: APIRequestContext,
@@ -112,13 +112,15 @@ export async function pickProducer(
     );
   }
 
-  // Lexicographic BY DESIGN — the goal is determinism, not numeric order. Two
-  // runs against the same feed must choose the same producer; whether "9" sorts
-  // after "10" is irrelevant to that, and these ids are UUIDs in any case.
+  // By address, and by id only where there is none. The point is that two runs
+  // choose the same producer. An id is a UUID drawn again for every CI
+  // database, so sorting by it picked a different business in each run and a
+  // spec failed only on the day its pick lacked something (MEH-4467).
   // MEH-3845: never another run's temporary business (_stable-catalog.ts).
+  const key = (p: FeedProducer) => p.slug || String(p.id);
   const matching = stableCatalog(feed)
     .filter((p) => p && p.id && requirement.matches(p))
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    .sort((a, b) => key(a).localeCompare(key(b)));
 
   if (matching.length === 0) {
     throw new Error(

@@ -18,7 +18,8 @@ import SHARED from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { FRONTEND, REPO, hasFeature, slot } from "./helpers";
+import { contactHref } from "@/lib/contact-method";
+import { FRONTEND, REPO, SAMPLE, hasFeature, slot } from "./helpers";
 
 /** The payment answers quote the settings question, its two timings and the customer's button. */
 const prepayNames = (/** @type {string} */ quoted) => {
@@ -67,7 +68,7 @@ export const GUIDE_CLAIMS = {
   },
   "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.home.a": {
-    sha: "784f77df2987",
+    sha: "9da1225ba0ea",
     claims: [
       { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
       { says: "«משוער» is a choice in the location's «דיוק» field", check: () => {
@@ -94,7 +95,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.analytics.a": {
-    sha: "b9ef1e0a3f59",
+    sha: "9d513ed66cca",
     claims: [
       { says: "the dashboard counts this week's page views and contact clicks", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
       { says: "a visitor's city comes from a signed-in account", check: "pytest:tests/test_analytics.py::TestProducerViewTracking::test_view_beacon_records_city_from_logged_in_user" },
@@ -119,7 +120,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.reviews.a": {
-    sha: "510d8e02a1a0",
+    sha: "fa53cb125008",
     claims: [
       { says: "a review needs a signed-in account", check: "pytest:tests/test_reviews.py::test_post_review_requires_auth" },
       { says: "only someone who contacted the business can write one", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
@@ -143,7 +144,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.visibility.a": {
-    sha: "72e9a79c2d52",
+    sha: "5a8ca7547d6d",
     claims: [
       { says: "the order of the list changes every day and every business is sometimes near the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
       {
@@ -192,12 +193,11 @@ export const GUIDE_CLAIMS = {
   },
   // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
   "about_business.faq.time.a": {
-    sha: "91af4af432d9",
+    sha: "8ee2169bde52",
     claims: [
       { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
       { says: "the page answers «יש משלוח אליי?» and «איך מזמינים?» by itself", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
-      { says: "a tool writes the business description", check: "vitest:__tests__/EditTabDescriptionCard.test.jsx::success fills the hero field, fires the toast, and closes the assist" },
       { says: "there is a vacation mode", check: "vitest:__tests__/ProducerCardOrderWindow.test.jsx::says the business is on vacation, with the return date when there is one" },
     ],
   },
@@ -282,9 +282,9 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.customer_3_alt": { sha: "65777876548b", noClaim: "describes the picture beside it" },
-  "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
+  "orders_guide.faq_mcp_q": { sha: "c38c843f0106", noClaim: "a question; its answer carries the claims" },
   "orders_guide.faq_mcp_a": {
-    sha: "7d485718519f",
+    sha: "467355983e62",
     claims: [
       { says: "Claude and ChatGPT connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
       { says: "it shows the new orders", check: "pytest:tests/test_owner_mcp_orders.py::test_list_orders_shows_her_open_orders_only" },
@@ -352,7 +352,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.faq_missed_a": {
     sha: "a026f97ba425",
     claims: [
-      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
       { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
       { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
@@ -363,7 +363,7 @@ export const GUIDE_CLAIMS = {
   "orders_guide.late_body": {
     sha: "fa178f0cb86b",
     claims: [
-      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
       { says: "after {answerHours} it expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
       { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
@@ -462,7 +462,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.more_staff_body": {
-    sha: "c52b00784e4d",
+    sha: "e410e15f58a5",
     claims: [
       { says: "the owner chooses which orders and pickup codes each one sees", check: "pytest:tests/test_meh4467_order_scope.py::test_staff_see_only_their_orders" },
       { says: "the codes too", check: "pytest:tests/test_meh4467_order_scope.py::test_todays_bag_codes_follow_the_branch" },
@@ -478,7 +478,7 @@ export const GUIDE_CLAIMS = {
   },
   "orders_guide.owner_wa_label": {
     sha: "6f54b1d98663",
-    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" }],
+    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" }],
   },
 
   // the presence check
@@ -503,7 +503,7 @@ export const GUIDE_CLAIMS = {
 
   // the business-features list
   "about_business.faq.difference.a": {
-    sha: "601d8c13bef2",
+    sha: "02a8d5c5da04",
     claims: [
       { says: "each business has a page of its own with its story and photos", check: () => hasFeature("gallery_story") && existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
       { says: "no algorithm picks who is seen: the default order changes every day and every business reaches the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
@@ -562,7 +562,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.product_photography.body.s4": {
-    sha: "d62fe1767839",
+    sha: "ad8ba48ae873",
     claims: [
       { says: "a product's photo shows in the page's product list", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::card WITH image renders the photo, no placeholder, name in body" },
       { says: "and in the order form", check: "vitest:__tests__/OrderSheetLines.test.jsx::many lines: a photo line shows the photo, decorative; a failed photo falls back to the initial" },
@@ -652,7 +652,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.delivery_days.body.s14": {
-    sha: "798d2e5dca28",
+    sha: "2a4ab1cec20b",
     claims: [
       { says: "a city outside every zone keeps the shared settings", check: "pytest:tests/test_meh4207_zone_days.py::test_a_city_outside_the_zone_keeps_the_shared_hours" },
       { says: "area days show on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
@@ -833,7 +833,7 @@ export const GUIDE_CLAIMS = {
     sha: "5227810281f6",
     noClaim: "advice on a self-test in outside AI tools; says nothing about what the site does",
   },
-  "guides.self_check.body.b11": { sha: "4cbebbc23d75", noClaim: "advice about how Google weighs mentions and links; says nothing about what the site does" },
+  "guides.self_check.body.b11": { sha: "cafd0358bec0", noClaim: "advice about how Google weighs mentions and links; says nothing about what the site does" },
   "guides.self_check.body.b16.i0": {
     sha: "01d8115dd941",
     claims: [
@@ -891,7 +891,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_repeat": {
-    sha: "bba95e44afed",
+    sha: "e7d51c251567",
     claims: [
       { says: "the box in the order form reads «להזמין את זה שוב כל שבוע»", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
       { says: "only a signed-in customer gets it", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_guest_cannot_start_one" },
@@ -918,7 +918,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "rescue_guide.setup_3_body": {
-    sha: "1999532a598f",
+    sha: "9181a7b8a3d5",
     claims: [
       { says: "up to 20 bags: the number is the backend's", check: () => he.rescue_guide.setup_3_body.includes(`עד ${SHARED.rescue_max_qty_per_offer})`) },
       { says: "customers see the worth beside the price, in words", check: "vitest:__tests__/RescueWorthNotStruck.test.jsx::a bag: the worth in words, nothing struck, the sentence read once" },
@@ -1298,6 +1298,7 @@ export const GUIDE_CLAIMS = {
   },
   "guides.business_story.body.s6.i2": { sha: "d18b7be54130", noClaim: "writing advice; it says nothing about the site" },
   "guides.product_pricing.body.s0.i2": { sha: "5a5f0024e846", noClaim: "arithmetic for the owner's own price (hourly wage / 60 x minutes); it says nothing about the site" },
+  "help.cancel.after_receiving_title": { sha: "07fe7456737d", noClaim: "a heading; the body under it is the law's return terms, held by test_meh4008_seller_details" },
   "help.cancel.other_body": { sha: "6020a1cf962a", noClaim: "what to write and to whom; a person here passes the request on, no code does" },
   "kashrut.badges.mehadrin.tooltip": { sha: "979813bed4dc", noClaim: "what the word means; it says nothing about the site" },
   "guides.product_pricing.body.s5": { sha: "ac8d70e075ad", noClaim: "a heading" },
@@ -1313,6 +1314,37 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "a product offers three kinds of discount", check: "vitest:__tests__/ProductDiscountField.test.jsx::open: three choices, no form until one is picked; «ביטול» closes" },
       { says: "with a cost, the profit after the discount is shown", check: "vitest:__tests__/ProductDiscountField.test.jsx::a sale: per unit, next to what is left today" },
+    ],
+  },
+  "directory.seller.failed": { sha: "43d06d5f49b4", noClaim: "an error line; the button beside it reads again" },
+  "about_why_local.taste_body": { sha: "06a778546d67", noClaim: "about tomatoes and shops in general, not about what the site does" },
+  "group_buys.faq.items.no_show.a": {
+    sha: "c9c7ea5ba2c4",
+    claims: [
+      { says: "each no-show is mailed, and the second blocks joining a new group", check: "pytest:tests/test_meh3735_group_buy_no_show.py::TestMailAndBlock::test_first_warns_second_blocks_and_joining_is_refused" },
+      { says: "only within thirty days", check: "pytest:tests/test_meh3735_group_buy_no_show.py::TestMailAndBlock::test_no_shows_older_than_thirty_days_do_not_count" },
+      { says: "a participant can cancel while the group is open", check: "pytest:tests/_test_group_buys_api__p01.py::TestCommitLifecycle::test_cancel_commit_happy" },
+      { says: "and not once it closed", check: "pytest:tests/_test_group_buys_api__p02.py::TestOwnerStatusChange::test_participant_cannot_leave_a_closed_group_buy" },
+    ],
+  },
+  "about_business.faq.customer_ownership.a": {
+    sha: "06edd645b6d5",
+    claims: [
+      { says: "every channel a business can choose opens straight to the business", check: () => ["whatsapp", "phone", "instagram"].every((c) => Boolean(contactHref(c, SAMPLE))) },
+      { says: "the site never takes the payment", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  // That ChatGPT asks for a business account is OpenAI's rule (its help page, 29/12/2026):
+  // nothing here can check it. The /mcp page says the same (PR 8297).
+  "guides.self_check.body.b16.i6": {
+    sha: "5f83a3e6d81e",
+    claims: [{ says: "an assistant sends the customer's order to a business that takes orders", check: "pytest:tests/test_meh2109_customer_order_tools.py::test_preview_sends_nothing_and_confirm_sends_one_order" }],
+  },
+  "guides.self_check.term_tips.mcp": {
+    sha: "362089776602",
+    claims: [
+      { says: "an assistant sees the products", check: "pytest:tests/test_meh2109_mcp_orders.py::test_menu_of_a_business_that_takes_orders" },
+      { says: "the order is sent only after the customer confirms", check: "pytest:tests/test_meh2109_customer_order_tools.py::test_preview_sends_nothing_and_confirm_sends_one_order" },
     ],
   },
 };

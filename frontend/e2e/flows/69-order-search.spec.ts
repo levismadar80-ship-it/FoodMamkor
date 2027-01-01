@@ -12,6 +12,8 @@ import { BOARD, addManualOrder } from "./_manual-order";
  *           Unit tests held the query and the field
  *           (tests/test_meh4518_order_search.py, __tests__/OrderSearch.test.jsx);
  *           nothing held the board, the route and the search together.
+ *           The field shows from five orders on (MEH-4821), so the board's
+ *           answer is padded with three copies; the search is the backend's own.
  * Touches:  the PR run's own backend: /order-journey-demo and its owner
  *           (backend/scripts/seed_order_journey_demo.py). Each run adds two
  *           confirmed orders there (a local DB that lives for one run).
@@ -38,6 +40,12 @@ test.describe("order search (MEH-4518)", () => {
       await addManualOrder(board, shira);
       await addManualOrder(board, dana);
 
+      await board.route(/\/producers\/me\/product-orders\/board(\?|$)/, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        const copies = [1, 2, 3].map((n) => ({ ...body.orders[0], id: `00000000-0000-4000-8000-00000000000${n}` }));
+        await route.fulfill({ response, json: { ...body, orders: [...body.orders, ...copies] } });
+      });
       await board.goto(BOARD);
       const field = board.getByTestId("orders-search");
       const results = board.getByTestId("orders-search-results");

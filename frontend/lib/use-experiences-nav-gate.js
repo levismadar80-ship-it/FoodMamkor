@@ -81,7 +81,7 @@ function loadCount() {
       // Deliberately silent: a hidden nav link is not a user-facing error,
       // and a toast here would surface an infrastructure hiccup as though
       // the reader had done something wrong.
-      .catch(() => null)
+      .catch(() => /* a hidden nav link is not a user-facing error, and a toast would blame the reader; lib/api.js reported a 5xx */ null)
       .finally(() => {
         inFlight = null;
       });

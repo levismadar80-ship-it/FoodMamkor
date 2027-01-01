@@ -36,7 +36,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     Basket: Stub, ShoppingBagOpen: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
     CookingPot: Stub, ChefHat: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
-    Storefront: Stub, UsersThree: Stub,
+    Storefront: Stub, Users: Stub, UsersThree: Stub, ArrowLeft: Stub, ArrowRight: Stub, Check: Stub,
   };
 });
 vi.mock("@/components/ShareButton", () => ({ default: () => <span data-testid="share-button" /> }));
@@ -282,10 +282,10 @@ describe("MEH-2675 — category chip", () => {
     expect(chip.getAttribute("href")).toBe(`/events?category=${encodeURIComponent("שוק")}`);
   });
 
-  it("a legacy category outside the list → plain chip, no dead filter link", async () => {
+  it("a legacy category outside the list → plain text, no dead filter link", async () => {
     await renderEvent({ category: "סדנה" });
     const chip = screen.getByTestId("event-category");
-    expect(chip.tagName).toBe("SPAN");
+    expect(chip).not.toHaveAttribute("href");
     expect(chip.textContent).toBe("סדנה");
   });
 });

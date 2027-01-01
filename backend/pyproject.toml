@@ -12,7 +12,6 @@ dependencies = [
     "alembic==1.20.1",
     "joserfc==1.8.0",
     "bcrypt==5.1.0",
-    "bleach==6.4.0",
     "python-multipart==0.0.36",
     "pydantic[email]==2.14.4",
     "pydantic-settings==2.16.4",

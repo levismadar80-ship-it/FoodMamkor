@@ -27,6 +27,7 @@ export const HELP_TOPICS = [
   { id: "approved_actions", group: "approvals", href: "/admin/producers", list: "ul" },
 
   { id: "reports", group: "queues", href: "/admin/reports", list: "ol" },
+  { id: "requests", group: "queues", href: "/admin/requests", list: "ol" },
   { id: "kashrut", group: "queues", href: "/admin/kashrut", list: "ol" },
   { id: "category_requests", group: "queues", href: "/admin/category-requests", list: "ol" },
   { id: "name_change_requests", group: "queues", href: "/admin/name-change-requests", list: "ol" },

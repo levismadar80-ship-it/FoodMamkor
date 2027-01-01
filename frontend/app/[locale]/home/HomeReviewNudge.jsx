@@ -12,7 +12,8 @@
  *           the server's contact gate do (MEH-2999 / MEH-2204). Renders
  *           nothing until mount, for 0 qualifying contacts, or when the
  *           business can't be read; after «לא עכשיו» or the CTA it never asks
- *           about that business again.
+ *           about that business again. Not about one with an open cart here:
+ *           HomeOpenCart asks to finish that one.
  * Related:  HomeStaticBlocks.jsx HomeRecentlyViewed (sits just above it, with
  *           the other "pick up where you left off" band, MEH-912).
  * History:  MEH-4092 (creation).
@@ -25,6 +26,7 @@ import api from "@/lib/api";
 import { ProducerDetailSchema } from "@/lib/schemas";
 import { producerPath } from "@/lib/producer-path";
 import { pickReviewNudge, dismissReviewNudge } from "@/lib/contact-history";
+import { listSavedCarts } from "@/lib/order-cart-saved";
 import Button, { buttonLook } from "@/components/ui/Button";
 
 export default function HomeReviewNudge() {
@@ -33,7 +35,7 @@ export default function HomeReviewNudge() {
   const [target, setTarget] = useState(null);
 
   useEffect(() => {
-    const id = pickReviewNudge();
+    const id = pickReviewNudge(Date.now(), listSavedCarts().map((cart) => cart.producerId));
     if (!id) return;
     let alive = true;
     api
@@ -45,7 +47,7 @@ export default function HomeReviewNudge() {
         const href = producerPath(producer, "reviews");
         if (producer.name && href) setTarget({ id, name: producer.name, href });
       })
-      .catch(() => {});
+      .catch(() => { /* no review nudge; lib/api.js reported a 5xx */ });
     return () => {
       alive = false;
     };

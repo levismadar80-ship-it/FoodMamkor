@@ -46,3 +46,8 @@ state	תורים בניהול: שורות שאושרו, נדחו ובוטלו	lo
 state	נראות ב-AI: רצה עכשיו	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		התיקון בענף של מסכי הניהול
 state	נראות ב-AI: הסתיימה	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
 state	נראות ב-AI: נכשלה	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
+state	תשלום לאתר (ניהול): חשבון פתוח, יש חוב	look	2	unchecked				billing_payment_requests.status=open	
+state	תשלום לאתר (ניהול): אין חוב	look	2	unchecked				billing_payment_requests.status=paid	
+state	תשלום לאתר (ניהול): רישום תשלום שבוטל	look	2	unchecked				billing_payment_requests.status=cancelled	
+page	/admin/requests	look	2	unchecked					
+page	/admin/approvals	look	2	unchecked					

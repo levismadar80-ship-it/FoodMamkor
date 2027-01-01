@@ -4,6 +4,8 @@ on-site sign-ups it stores.
 
 Purpose:  - registered_counts(): active on-site sign-ups per item, in ONE query
             for a whole list (the list routes would otherwise go N+1);
+          - owner_signup_rows(): MEH-4821 — for the owner's own list, who
+            waits for a date and whether there is any row to open;
           - refuse_too_few_places(): MEH-2871 — the places cannot drop
             below the people already signed up on the site (MEH-3310: a
             cancelling edit is exempt);
@@ -31,6 +33,8 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models import Registration
+from app.schemas.schemas import RegistrationCreate
+from app.services.producer_duplicates import phone_key
 from app.utils.clock import israel_today
 from app.utils.phone import canonical_il_msisdn
 
@@ -74,6 +78,34 @@ def registered_counts(
         )
         for item_id, _d, _t, n in rows:
             out[item_id] = max(out.get(item_id, 0), int(n))
+    return out
+
+
+def owner_signup_rows(
+    db: Session, *, event_ids: Iterable[UUID] = (), experience_ids: Iterable[UUID] = ()
+) -> dict[UUID, dict[str, int]]:
+    """{item id: {waiting_count, signup_rows}} for the owner's manage list.
+    waiting_count = people who asked for a date and were not mailed one yet;
+    signup_rows = every row her list opens to, cancelled ones too. Items with
+    none are absent (read as 0). Never on a public answer."""
+    out: dict[UUID, dict[str, int]] = {}
+    for column, ids in (
+        (Registration.event_id, list(event_ids)),
+        (Registration.experience_id, list(experience_ids)),
+    ):
+        if not ids:
+            continue
+        waits = (Registration.status == "interested") & (
+            Registration.interest_notified_at.is_(None)
+        )
+        rows = (
+            db.query(column, func.count(), func.count().filter(waits))
+            .filter(column.in_(ids))
+            .group_by(column)
+            .all()
+        )
+        for item_id, total, waiting in rows:
+            out[item_id] = {"waiting_count": int(waiting), "signup_rows": int(total)}
     return out
 
 
@@ -154,3 +186,16 @@ def method_problem(
             "message": "צריך להוסיף קישור הרשמה",
         }
     return None
+
+
+def add_missing_note(row: Registration, data: RegistrationCreate) -> None:
+    """MEH-4467: she signed up, then sends the form again to add an allergy.
+
+    A row with no note takes it. A written one never changes, and the phone has
+    to match: the form needs no sign-in, so an address alone proves nothing."""
+    if (
+        data.note
+        and not row.note
+        and phone_key(str(row.phone)) == phone_key(data.phone)
+    ):
+        row.note = data.note  # type: ignore[assignment]  # note is a nullable Column() string; the second form's note replaces it

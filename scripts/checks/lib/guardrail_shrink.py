@@ -33,6 +33,7 @@ from collections import Counter
 OWNER, REASON = "owner", "reason"
 SETTINGS = ".claude/settings.json"
 PYPROJECT = "backend/pyproject.toml"
+NAV_REGISTRY = "frontend/lib/nav-registry.js"
 GATE_FILES = ("pr-checks.yml", "deploy.yml", "e2e.yml")  # rtl-ok: file names
 GUARD = re.compile(
     r"^(scripts/checks(/lib)?|\.claude|\.claude/hooks|scripts/hooks)/[^/]+\.(sh|py|js|mjs)$"
@@ -301,10 +302,17 @@ def read(reader, src: str, path: str) -> list[str]:
         raise Unreadable(f"{path}: cannot parse ({exc})") from exc
 
 
+def required_nav(text: str) -> list[str]:
+    """The nav buttons every visitor keeps (Sapir 31/12/2026)."""
+    block = re.search(r"REQUIRED_NAV = Object\.freeze\(\[(.*?)\]\)", text, re.S)
+    return [f"nav button {x}" for x in re.findall(r"[\"'](\w+)[\"']", block[1])] if block else []
+
+
 def listed_protections(change: Change) -> list[Row]:
     """Files whose protections are a list: anything gone from it is a loss."""
     readers = [
         (OWNER, SETTINGS, settings_protections),
+        (OWNER, NAV_REGISTRY, required_nav),
     ]
     readers += [
         (OWNER, p, owners)
@@ -564,6 +572,7 @@ def count_real() -> int:
     counts = {
         "deny entries": sum(x.startswith("permissions.deny") for x in settings),
         "hooks": sum(x.startswith("hook ") for x in settings),
+        "nav buttons": len(required_nav(read(NAV_REGISTRY))),
         "merge conditions": sum(map(len, merge_conditions(read(".mergify.yml")).values())),
         "ruff rules": len(ruff_selected(read("backend/pyproject.toml"))),
         "ESLint rules": len(ESLINT_RULE.findall(read("frontend/eslint.config.mjs"))),

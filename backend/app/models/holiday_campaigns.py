@@ -1,8 +1,8 @@
 """
 Module:   holiday_campaigns
 Purpose:  One email campaign before a holiday (MEH-4210): its subject, body,
-          link and send time, and where it is between draft and sent. Nothing
-          leaves before an admin approves it.
+          link and send time, and where it is on the way to sent. The calendar
+          writes it already approved (services/holiday_campaign_auto.py).
 Touches:  DB table holiday_campaigns. No other side effects.
 Does NOT: send anything (services/holiday_campaigns.py) or pick recipients:
           only newsletter_subscribers rows whose consent_version said
@@ -28,7 +28,8 @@ from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
-# draft → approved → sending → sent; draft or approved → cancelled.
+# draft → approved → sending → sent; draft or approved → cancelled, and an
+# admin may take a cancel back (cancelled → approved).
 HOLIDAY_CAMPAIGN_STATUSES = ("draft", "approved", "sending", "sent", "cancelled")
 
 

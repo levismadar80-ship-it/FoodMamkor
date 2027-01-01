@@ -71,6 +71,7 @@ def rescue_on(monkeypatch):
     [
         ("GET", "/producers/me/rescue/offers", None),
         ("GET", "/producers/me/rescue/history", None),
+        ("GET", "/producers/me/rescue/ratings", None),
         ("GET", "/producers/me/rescue/typical-items", None),
         ("PUT", "/producers/me/rescue/typical-items", {"items": ["לחם"]}),
         ("GET", "/producers/me/rescue/schedules", None),

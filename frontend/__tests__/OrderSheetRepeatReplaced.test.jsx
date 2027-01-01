@@ -22,7 +22,7 @@ import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
 const product = { id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false };
 const slot = { start: "2026-11-20T08:00:00Z", end: "2026-11-20T08:00:00Z", fulfilment: "pickup", alcohol_ok: true, location_id: null, zone_name: null };
-const menu = { producer_id: "a", min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", products: [product], pickup_points: [], slots: [slot] };
+const menu = { producer_id: "a", min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345679", products: [product], pickup_points: [], slots: [slot] };
 
 const open = (over = {}) =>
   render(

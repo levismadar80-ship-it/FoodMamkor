@@ -292,6 +292,27 @@ def test_the_buyer_is_told_once(client, db, flag_on, sent, monkeypatch):  # noqa
 # --- the WhatsApp about an order that was approved by itself ------------------------
 
 
+def test_a_sent_whatsapp_does_not_count_as_told(client, db, flag_on, sent, monkeypatch):  # noqa: F811
+    """The «נשלחה» WhatsApp carries no price line (MEH-4467), so a buyer who
+    verified her email after it still reads the change in «אושרה»."""
+    shop = _auto_shop(db)
+    _started(client, db, shop, sent)
+    _price(db, shop.bread, 30)
+    _Buyer.user.email_verified = False
+    db.commit()
+    made = _next_week(db, shop)
+    row = (
+        db.query(ProductOrderNotification)
+        .filter_by(order_id=made.id, kind="received", channel="whatsapp")
+        .one()
+    )
+    row.outcome = "sent"
+    _verified(db)
+    apply_transition(db, made, "confirmed", Actor("business"))
+    db.commit()
+    assert "השתנה מ-56 ₪ ל-60 ₪." in _one(_mails(db, monkeypatch, made), "ההזמנה אושרה")
+
+
 def _log(db, order, actor):
     db.add(
         ProductOrderEvent(

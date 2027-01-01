@@ -11,7 +11,7 @@
  * Failing-by-construction runs for both assertions are in the PR body.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import CookieBanner from "@/components/CookieBanner";
 import BottomNav from "@/components/BottomNav";
 
@@ -78,7 +78,6 @@ describe("MEH-1950 — cookie banner offset derives from --bottom-nav-clearance"
     document.documentElement.style.removeProperty("--bottom-nav-clearance");
   });
   afterEach(() => {
-    cleanup();
     vi.restoreAllMocks();
   });
 

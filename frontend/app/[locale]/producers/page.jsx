@@ -88,6 +88,7 @@ async function fetchRatingSortEnabled() {
     const items = await res.json();
     return isRatingSortEnabled(items);
   } catch {
+    // serverFetch reported a failed read; the list keeps its default sort
     return false;
   }
 }
@@ -106,6 +107,7 @@ async function fetchCategoryRow() {
     const json = await res.json();
     return Array.isArray(json) ? json : null;
   } catch {
+    // serverFetch reported a failed read; null means the browser reads the categories after load
     return null;
   }
 }
@@ -152,7 +154,7 @@ export async function generateMetadata(props) {
 
   // A page past the end has no businesses: keep it out of search. A failed
   // read says nothing about the end, so it changes nothing.
-  const listed = page > 1 ? await fetchPage(page).catch(() => null) : null;
+  const listed = page > 1 ? await fetchPage(page).catch(() => /* a failed read says nothing about the end of the list, so it changes nothing */ null) : null;
   // An empty catalogue still has its page 1.
   const count = listed?.count ?? null;
   const pastEnd = count !== null && page > Math.max(1, Math.ceil(count / PER_PAGE));

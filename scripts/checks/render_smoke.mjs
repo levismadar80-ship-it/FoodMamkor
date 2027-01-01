@@ -49,7 +49,7 @@ const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET || "";
 async function launch(baseUrl) {
   const { chromium, devices } = require("playwright");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await chromium.launch({ executablePath, args: ["--disable-best-effort-tasks"] }); // MEH-4854: see chromiumLaunch in frontend/playwright.config.ts
   const context = await browser.newContext({ ...devices["iPhone 13"] });
   if (baseUrl && BYPASS) {
     const { scopeBypassToOrigin } = await import(path.join(HERE, "..", "..", "frontend", "e2e", "_bypass-scope.mjs"));

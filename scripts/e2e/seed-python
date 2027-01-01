@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The backend's Python, for the seed lines of start-local-backend.sh: the rows
+# each script adds get the same ids in every fresh database.
+exec .venv/bin/python "$(dirname "$0")/seed_with_stable_ids.py" "$@"

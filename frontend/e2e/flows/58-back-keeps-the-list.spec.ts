@@ -40,6 +40,7 @@ import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { RUN_FIXTURE_NAME, stableCards, stableCatalog } from "./_stable-catalog";
 import { hydrated } from "./_hydrated";
+import { backOnOpenSheet } from "./_sheet-back";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 import { readList } from "./_list-read";
 
@@ -767,7 +768,7 @@ test("Back closes an open sheet first, then Back and Forward between list and ma
   await expect(page.getByTestId("header-search-sheet")).toBeVisible();
   // Sapir 22/12: an open sheet owns one history entry, so the phone's Back
   // closes it first and stays on the map; the next Back leaves the map.
-  await page.goBack({ waitUntil: "commit" });
+  await backOnOpenSheet(page);
   await expect(page.getByTestId("header-search-sheet")).toBeHidden();
   await expect(chrome("/map")).toBeAttached();
   await page.goBack({ waitUntil: "commit" });
@@ -786,7 +787,7 @@ test("Back closes an open sheet first, then Back and Forward between list and ma
   await page.getByTestId("header-discovery-filters").click();
   const apply = page.getByTestId("filter-sheet-apply-footer").filter({ visible: true });
   await expect(apply).toBeVisible();
-  await page.goBack({ waitUntil: "commit" });
+  await backOnOpenSheet(page);
   await expect(apply).toBeHidden();
   await expect(chrome("/map")).toBeAttached();
   await page.goBack({ waitUntil: "commit" });
@@ -1045,7 +1046,7 @@ test("phone home: the category shelf ends in a tile cut at the edge", async ({ p
       return Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
     }));
     expect(names, `lines per name at ${width}`).toEqual(names.map(() => 1));
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `page overflow at ${width}`).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `page overflow at ${width}`).toBeLessThanOrEqual(0);
   }
 });
 

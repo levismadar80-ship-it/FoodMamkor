@@ -23,21 +23,22 @@ import api from "@/lib/api";
 import { MyBillingReceiptsProducersMeBillingReceiptsGetResponse as ListOut } from "@/lib/generated/api.zod";
 import { formatDate, monthName } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
-import { useKeyedRead } from "@/lib/use-keyed-read";
+import { useKeyedRead, useOnRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-export default function BillingReceipts() {
+/** @param {{ onRead?: () => void }} props onRead: the list, or its failure, has arrived */
+export default function BillingReceipts({ onRead }) {
   const t = useTranslations("dashboard.producer.billing.issued");
   const tDash = useTranslations("dashboard.producer");
   const locale = useLocale();
   const titleId = useId();
   const [attempt, setAttempt] = useState(0);
   const read = useKeyedRead(`${attempt}`, () => api.get("/producers/me/billing/receipts").then((r) => ListOut.parse(r.data)));
+  useOnRead(read.loading, onRead);
   if (read.error) return <ListLoadError message={t("load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-receipts-error" className="mt-8" />;
-  // Holds its place, so what stands below does not jump when the list lands.
   if (!read.data) return <div className="mt-8"><SkeletonRows lines={2} label={tDash("loading_data")} testId="billing-receipts-loading" /></div>;
   if (read.data.length === 0) return null;
   return (

@@ -1,41 +1,26 @@
 /**
  * Spec:     80-small-targets-phone
- * Purpose:  On a phone, every control on the listed pages has a hit area of at
- *           least 44×44 (DESIGN.md «Interactive sizing minimums»). There is no
- *           list of known debt: a new small control fails here and is named.
- * How:      each page at the project's phone width; runLayoutChecks CHECK 3
- *           measures (the CI screen reviewer uses the same check, and its
- *           exceptions live there, each with its reason). Fix a finding with
+ * Purpose:  On a phone, every control has a hit area of at least 44×44
+ *           (DESIGN.md «Interactive sizing minimums»). There is no list of
+ *           known debt: a new small control fails and is named.
+ * How:      every page is measured in one visit by 94-every-page-big-text.spec.ts
+ *           (_page-looks.ts, runLayoutChecks CHECK 3; its exceptions live
+ *           there, each with its reason). Here: only what a plain visit to an
+ *           address does not show. Fix a finding with
  *           `min-h-touch md:min-h-0` or `.tap-area`, not with an exception.
- *           On the public pages also headingSpaceChecks: a heading nearer to
- *           the block above it than to its own content fails.
- *           On the public and owner pages also loneButtonPlaceChecks: a main
- *           button alone under a text is full width, and any lone button
- *           stands on the side of that text (Sapir 30/12/2026).
  * Touches:  nothing, reads only (the lead on /admin/outreach is a stubbed answer).
  * Does NOT: open menus and dialogs, look at /en, or see whether two hit areas
  *           overlap (65-tap-steal-sweep does, on the pages with cards).
  * Related:  e2e/_screen-checks.mjs · 00-screen-checks-selftest (its controls) ·
- *           ../sweep-pages.ts (the pages, and the ones not opened yet)
+ *           _page-looks.ts (every page)
  * History:  MEH-4482 (creation, after 615 → 0).
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
-import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
-import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
-import { sweepPages } from "../sweep-pages";
+import { runLayoutChecks } from "../_screen-checks.mjs";
+import { barePath, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 import { LOCAL_BACKEND, MANY } from "./_delivery-days-shared";
-
-const PUBLIC = [
-  ...sweepPages("small-targets"),
-  // Seeded on the run's own backend only; on staging this address is a 404.
-  ...(LOCAL_BACKEND ? [`/${MANY.slug}`] : []),
-];
-// Some pages leave on their own (_owner-sweep.ts staysOpen); a flagged page
-// is a 404 by design when its build flag is off.
-const OWNER = PAGES.filter((p) => staysOpen(p) && !FLAGGED[p]);
-const ADMIN = sweepPages("small-targets", "admin");
 
 async function expectNoSmallTarget(page: Page, path: string, baseURL: string | undefined): Promise<void> {
   if (!baseURL) throw new Error("playwright config must set baseURL");
@@ -43,7 +28,7 @@ async function expectNoSmallTarget(page: Page, path: string, baseURL: string | u
   const answer = await page.goto(path);
   expect(answer?.status(), `control: ${path} answered`).toBe(200);
   await settled(page);
-  expect(barePath(page), "control: still on the page asked for").toBe(path);
+  expect(barePath(page), "control: still on the page asked for").toBe(path.split("?")[0]);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   // A failed read leaves an error state, whose rows were never drawn or measured.
   expect(failed, `control: every read answered on ${path}`).toEqual([]);
@@ -77,13 +62,11 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
   // eslint-disable-next-line playwright/no-skipped-test -- a phone check; the desktop floor is 32 and is not this spec's
   test.skip(({ isMobile }) => !isMobile, "phone widths only");
 
-  for (const path of PUBLIC) {
-    test(`${path}`, async ({ page, baseURL }) => {
-      await expectNoSmallTarget(page, path, baseURL);
-      // Same visit, second measure (Sapir 27/12: «עכשיו בעונה» 5px under the green band).
-      const { out } = await headingSpaceChecks(page);
-      expect(out.map((f) => f.detail), `headings pressed under the block above on ${path}`).toEqual([]);
-      await expectLoneButtonsInPlace(page, path);
+  // Seeded on the run's own backend only; on staging this address is a 404.
+  for (const slug of LOCAL_BACKEND ? [MANY.slug] : []) {
+    test(`/${slug}: a business with many pickup points`, async ({ page, baseURL }) => {
+      await expectNoSmallTarget(page, `/${slug}`, baseURL);
+      await expectLoneButtonsInPlace(page, `/${slug}`);
     });
   }
 
@@ -96,16 +79,6 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
     expect(await hitHeight(page.getByTestId("contact-whatsapp"))).toBeGreaterThanOrEqual(44);
     expect(await hitHeight(page.locator('main a[href^="mailto:"]').first())).toBeGreaterThanOrEqual(44);
   });
-
-  for (const path of OWNER) {
-    test(`${path}`, async ({ page, baseURL }) => {
-      await signInAs(page, "producer");
-      await answerOrderSeen(page);
-      await expectNoSmallTarget(page, path, baseURL);
-      await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
-      await expectLoneButtonsInPlace(page, path);
-    });
-  }
 
   // The seeded list is empty: the page above has rows only while spec 37 holds
   // its leads open in another worker, so the row's links were seen by luck.
@@ -131,12 +104,4 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
     await expect(page.getByTestId(`matching-draft-${lead.id}`).getByRole("link"), "control: the row was drawn").toBeVisible();
     await expect(page.locator('main a[href="tel:+972501234567"], main a[href="tel:0501234567"]').first()).toBeVisible();
   });
-
-  for (const path of ADMIN) {
-    test(`${path}`, async ({ page, baseURL }) => {
-      await signInAs(page, "admin");
-      await expectNoSmallTarget(page, path, baseURL);
-      await expect(page.locator('a[href$="/admin/producers"]').first(), "control: inside the admin").toBeAttached();
-    });
-  }
 });

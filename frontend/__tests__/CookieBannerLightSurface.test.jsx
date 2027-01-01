@@ -7,7 +7,7 @@
  * DISCRIMINATION: on the previous banner every case below fails.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import CookieBanner from "@/components/CookieBanner";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -23,7 +23,6 @@ vi.mock("next-intl", () => {
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 
@@ -43,7 +42,8 @@ describe("cookie banner surface", () => {
     render(<CookieBanner />);
     const all = screen.getByTestId("cookie-accept-all");
     const essential = screen.getByTestId("cookie-essential-only");
-    expect(has(essential, "text-action-primary") && has(essential, "border-action-primary")).toBe(true);
+    // Beige with dark words (Sapir 29/12/2026), from the shared <Button>.
+    expect(has(essential, "text-text") && has(essential, "quiet-fill")).toBe(true);
     // One look for both, so neither answer is pushed (Sapir 30/12/2026, MEH-4467).
     expect(all.className).toBe(essential.className);
     for (const cls of ["!text-xs", "min-h-touch", "focus-ring"]) {

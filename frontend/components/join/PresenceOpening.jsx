@@ -113,7 +113,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
 
   return (
     <form
-      onChange={() => startHumanCheck("signup_import")}
+      onFocus={() => startHumanCheck("signup_import")} onChange={() => startHumanCheck("signup_import")}
       className="mx-auto max-w-md space-y-5 text-start" data-testid="presence-opening" noValidate
       onSubmit={(e) => { e.preventDefault(); if (!busy) start(e.currentTarget); }}
     >

@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
 import CookieBanner from "@/components/CookieBanner";
 
@@ -82,7 +82,6 @@ vi.mock("@/components/AccountSheet", () => ({ default: () => null }));
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 

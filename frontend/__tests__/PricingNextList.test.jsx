@@ -18,6 +18,7 @@ vi.mock("@/lib/pricing-today", async () => {
   return {
     pricingCopyValuesToday: async () => pricing.pricingCopyValues(),
     comingPricesToday: async () => coming.value,
+    launchEndToday: async () => null,
   };
 });
 vi.mock("next-intl/server", () => ({

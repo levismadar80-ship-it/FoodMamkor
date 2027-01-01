@@ -18,6 +18,7 @@ pair	chat.answers.find_nearby
 pair	dashboard.producer.delivery.errors.nationwide_requires_delivery
 pair	dashboard.producer.delivery.fill_intro
 pair	dashboard.producer.dietaryScope.conflict_gluten
+pair	dashboard.producer.orders.help.business_id_number
 pair	dashboard.producer.pricing.scope_helper
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2
@@ -41,6 +42,7 @@ pair	privacy.sections.cookies.storage_outro
 pair	privacy.sections.data.items.messages.value
 pair	privacy.sections.data.items.orders.value
 pair	privacy.sections.data.items.outreach.value
+pair	privacy.sections.data.items.ugc.value
 pair	privacy.sections.retention.body
 pair	privacy.sections.third_parties.items.anthropic
 pair	privacy.sections.third_parties.items.google
@@ -48,6 +50,7 @@ pair	process.badge.absence_body
 pair	process.matrix.groupA_desc
 pair	process.matrix.groupB_desc
 pair	rescue.faq.items.pay.a
+pair	rescue.review.private_note
 pair	settings.locations.errors.primary_must_be_branch
 pair	shopper_faq.items.how.a
 pair	shopper_faq.items.my_area.a
@@ -133,8 +136,6 @@ sibling	business_features.groups.page.card_title	business_features.groups.page.l
 sibling	cart_reminder_unsubscribe.meta_title	cart_reminder_unsubscribe.success_body
 sibling	cart_reminder_unsubscribe.success_title	cart_reminder_unsubscribe.success_body
 sibling	dashboard.producer.certificates.heading	dashboard.producer.certificates.intro
-sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.default_block_hint
-sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.business_min_hint
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.bulk_label	dashboard.producer.delivery.zones_hint

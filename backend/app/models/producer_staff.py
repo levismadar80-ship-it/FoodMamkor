@@ -45,7 +45,7 @@ class ProducerStaff(UpdatedAt, Base):
     removed them, they left, or the account became a business owner). A
     pending row the owner withdraws is deleted, and so is one whose address
     becomes a business owner's (MEH-4138). An expired pending row is not moved; it simply stops counting
-    and stops matching. `token_hash` is the sha256 of the link's secret and
+    and stops matching, and is deleted a year later (retention_purge.py). `token_hash` is the sha256 of the link's secret and
     is cleared the moment the link is used or withdrawn.
     """
 

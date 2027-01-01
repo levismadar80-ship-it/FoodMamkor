@@ -7,10 +7,17 @@ The promise under test is the banner's: «היא לא נשמרת, ושום הו�
 import uuid
 
 import pytest
+from fastapi import HTTPException
 
-from app.models.models import Product
-from app.models.product_orders import ProducerOrderSettings, ProductOrder
+from app.models.models import Producer, Product
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProducerOrderWindow,
+    ProductOrder,
+)
 from app.rate_limit import limiter
+from app.services import page_revalidate
+from app.services import product_order_practice as check
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     flag_on,
@@ -28,17 +35,37 @@ def _fresh_limits(flag_on):  # noqa: F811
 
 
 def table_counts(db) -> dict[str, int]:
-    """Every table in the database, so a new side effect is caught too."""
+    """Every table in the database, so a new side effect is caught too. Read on
+    a connection of its own: it sees only what was really committed."""
     from sqlalchemy import func, select
 
-    from app.database import Base
+    from app.database import Base, SessionLocal
 
     db.expire_all()
     db.rollback()
-    return {
-        t.name: db.execute(select(func.count()).select_from(t)).scalar_one()
-        for t in Base.metadata.sorted_tables
-    }
+    with SessionLocal() as other:
+        return {
+            t.name: other.execute(select(func.count()).select_from(t)).scalar_one()
+            for t in Base.metadata.sorted_tables
+        }
+
+
+def table_rows(db) -> dict[str, str]:
+    """The content of every table, so a row that only changed is caught too."""
+    from sqlalchemy import text
+
+    from app.database import Base, SessionLocal
+
+    assert not db.in_transaction(), "the check left its transaction open"
+    with SessionLocal() as other:
+        return {
+            t.name: other.execute(
+                text(
+                    f"SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM {t.name} x"
+                )  # noqa: S608 — our own table names
+            ).scalar_one()
+            for t in Base.metadata.sorted_tables
+        }
 
 
 def practice(client, shop, steps=(), slot=None, headers=None, **over):
@@ -219,3 +246,215 @@ def test_the_quote_is_the_buyers_and_works_while_ordering_is_off(client, db):
     assert quote(2).json()["total_agorot"] == 5_600
     assert quote(1).status_code == 409, "her own minimum, as a customer meets it"
     assert quote(2, Shop(db)).status_code == 404
+
+
+# MEH-4467: the hourly check of the live site, on the hidden test business.
+
+
+def _hidden_shop(db, **settings):
+    db.query(Producer).filter(Producer.is_test.is_(True)).update({"is_test": False})
+    shop = Shop(db, **settings)
+    shop.producer.is_test = True
+    db.commit()
+    return shop
+
+
+@pytest.mark.parametrize("way", ["by hand", "by itself", "by itself, full"])
+def test_the_hourly_check_walks_a_whole_order_and_keeps_nothing(db, way, monkeypatch):
+    own = {} if way == "by hand" else {"auto_confirm": True, "auto_confirm_slot_cap": 5}
+    shop = _hidden_shop(db, **own)
+    if way == "by itself, full":  # the hour has its five orders: asked by hand again
+        monkeypatch.setattr(
+            "app.services.product_order_create._may_auto_confirm", lambda *_: False
+        )
+    before = table_counts(db)
+    walked = "handed over only" if way == "by itself" else "handed over, and declined"
+    assert check.check_test_business(db) == f"ok, business {shop.producer.id}: {walked}"
+    assert table_counts(db) == before
+
+
+@pytest.fixture
+def outside(monkeypatch):
+    """Every way out of the process: a call, a mail, a timer or a thread, a
+    refresh of the public pages. Each attempt is written down and stopped."""
+    tried = []
+
+    def stop(name):
+        def attempt(*_a, **_kw):
+            tried.append(name)
+            raise AssertionError(f"left the process: {name}")
+
+        return attempt
+
+    monkeypatch.setattr("socket.socket.connect", stop("socket"))
+    monkeypatch.setattr("socket.create_connection", stop("socket"))
+    monkeypatch.setattr("threading.Thread.start", stop("thread"))
+    # The listeners are added when the server starts, which a test does not do.
+    monkeypatch.setattr("app.services.listing_cache._enabled", False)
+    page_revalidate.install()
+    monkeypatch.setattr(page_revalidate, "request_refresh", stop("refresh"))
+    # Without keys both stop before the network, so they are watched themselves.
+    monkeypatch.setattr("app.services.email.send_email_result", stop("email"))
+    monkeypatch.setattr("app.services.whatsapp.send_template_result", stop("whatsapp"))
+    monkeypatch.setattr("app.services.whatsapp.send_text", stop("whatsapp"))
+    return tried
+
+
+def test_the_hourly_check_does_nothing_outside_the_database(db, outside, monkeypatch):
+    """Nothing leaves on success, on a failure halfway, or on the next try.
+    Rows are half of it: a call made before the rollback would leave no row."""
+    _hidden_shop(db)
+    db.rollback()
+    outside.clear()  # setting the shop up saved public rows
+    before = table_rows(db)
+    assert check.check_test_business(db).startswith("ok, ")
+    db.rollback()
+    assert (table_rows(db), outside) == (before, [])
+
+    real = check.business_hand_over
+
+    def breaks(*args):
+        real(*args)
+        raise RuntimeError("halfway")
+
+    monkeypatch.setattr(check, "business_hand_over", breaks)
+    with pytest.raises(RuntimeError, match="halfway"):
+        check.check_test_business(db)
+    db.rollback()
+    assert (table_rows(db), outside) == (before, [])
+
+    monkeypatch.setattr(check, "business_hand_over", real)
+    assert check.check_test_business(db).startswith("ok, ")
+    db.rollback()
+    assert (table_rows(db), outside) == (before, [])
+
+
+def test_the_watch_on_the_outside_really_sees_a_refresh(db, outside):
+    """A public row that is really saved is written down, so an empty list in
+    the test above means something."""
+    shop = Shop(db)
+    shop.bread.name = "לחם אחר"
+    db.commit()
+    assert outside == ["refresh"] * len(outside) and outside
+
+
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        {"lead_days": 3},
+        {"min_order_qty": 2},
+        {"available_weekdays": 1},
+        {"daily_limit": 1},
+    ],
+)
+def test_a_product_with_a_condition_is_no_false_alarm(db, conditions):
+    """Every product conditioned: named as «no plain product», not a crash."""
+    shop = _hidden_shop(db)
+    for product in db.query(Product).filter_by(producer_id=shop.producer.id):
+        for name, value in conditions.items():
+            setattr(product, name, value)
+    db.commit()
+    missing = "no test business has a plain product and a pickup time to order"
+    assert check.check_test_business(db) == missing
+
+
+def test_the_business_minimum_is_met(db):
+    _hidden_shop(db, min_order_agorot=10_000)
+    assert check.check_test_business(db).startswith("ok, ")
+
+
+def test_a_day_business_is_passed_over(db):
+    _hidden_shop(db, time_mode="day")
+    assert check.check_test_business(db).startswith("no test business")
+
+
+def test_the_hourly_check_never_picks_a_real_business(db):
+    db.query(Producer).filter(Producer.is_test.is_(True)).update({"is_test": False})
+    db.commit()
+    Shop(db)  # takes orders, has a product and pickup times, and is real
+    before = table_counts(db)
+    missing = "no test business has a plain product and a pickup time to order"
+    assert check.check_test_business(db) == missing
+    assert table_counts(db) == before
+
+
+def test_a_resting_business_is_skipped_and_not_counted_as_tried(db, monkeypatch):
+    shop = _hidden_shop(db)
+    real = check.menu_body
+    monkeypatch.setattr(
+        check, "menu_body", lambda *a: {**real(*a), "resting_until": "2026-12-26"}
+    )
+    monkeypatch.setattr(
+        check, "run_practice", lambda *a: pytest.fail("an order was tried")
+    )
+    result = check.check_test_business(db)
+    assert result == f"skipped, business {shop.producer.id} is resting"
+
+
+def test_the_hourly_check_skips_a_shop_that_is_not_set_up(db):
+    empty = _hidden_shop(db)
+    db.query(ProducerOrderWindow).filter_by(producer_id=empty.producer.id).delete()
+    db.commit()
+    missing = "no test business has a plain product and a pickup time to order"
+    assert check.check_test_business(db) == missing
+    ready = Shop(db)
+    ready.producer.is_test = True
+    db.commit()
+    assert check.check_test_business(db).startswith(
+        f"ok, business {ready.producer.id}:"
+    )
+
+
+def test_the_hourly_check_names_a_side_that_shows_another_status(db, monkeypatch):
+    _hidden_shop(db)
+    real = check.buyer_view
+    monkeypatch.setattr(
+        check, "buyer_view", lambda db, order: {**real(db, order), "status": "pending"}
+    )
+    assert (
+        check.check_test_business(db) == "after handed: business handed, buyer pending"
+    )
+
+
+def test_the_hourly_check_reports_a_fault_and_a_crash(db, monkeypatch):
+    alerts, crashes = [], []
+    monkeypatch.setattr(check, "report_ops_alert", lambda *a: alerts.append(a) or True)
+    monkeypatch.setattr(
+        check, "capture_background_exception", lambda exc, task: crashes.append(task)
+    )
+    for quiet in ("ok, handed over", "skipped, resting"):
+        monkeypatch.setattr(check, "check_test_business", lambda db, quiet=quiet: quiet)
+        check.run_order_check()
+        assert (alerts, crashes) == ([], [])
+
+    monkeypatch.setattr(check, "check_test_business", lambda db: "no product")
+    check.run_order_check()
+    assert alerts[0][3] == {"result": "no product"}
+
+    def refused(db):
+        raise HTTPException(status_code=409, detail="x")
+
+    monkeypatch.setattr(check, "check_test_business", refused)
+    check.run_order_check()
+    assert crashes == ["order_check"]
+
+
+@pytest.mark.parametrize(
+    ("live", "ordering", "added"), [(1, 1, 1), (0, 1, 0), (1, 0, 0)]
+)
+def test_the_hourly_check_runs_only_on_the_live_site(
+    monkeypatch, live, ordering, added
+):
+    monkeypatch.setattr("app.services.outbound_guard.is_production", lambda: bool(live))
+    monkeypatch.setattr(
+        "app.services.product_order_guards.product_orders_enabled",
+        lambda: bool(ordering),
+    )
+    jobs = []
+
+    class Scheduler:
+        def add_job(self, func, *_a, **kw):
+            jobs.append(kw["id"])
+
+    assert check.register_order_check(Scheduler()) is bool(added)
+    assert len(jobs) == added

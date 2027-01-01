@@ -80,7 +80,7 @@ NO_DELIVERY_DETAIL = api_error_detail(
     "custom_request_no_delivery", "בית העסק לא שולח משלוחים. אפשר לבחור איסוף"
 )
 IMAGE_DETAIL = api_error_detail(
-    "custom_request_image", "אפשר לצרף רק תמונה שהעליתם כאן, אחרי התחברות"
+    "custom_request_image", "אפשר לצרף רק תמונה שהעליתם כאן, אחרי כניסה לחשבון"
 )
 
 

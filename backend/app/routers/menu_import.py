@@ -37,6 +37,7 @@ from fastapi import (
 from limits import parse as parse_limit
 from sqlalchemy.orm import Session
 
+from app.body_limit import FORM_LIMITS
 from app.auth import require_producer
 from app.database import get_db
 from app.limits import MAX_PRODUCT_GROUPS, enforce_cap
@@ -65,7 +66,11 @@ from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3
 from app.services.product_tags import sync_owner_tags
 from app.services.producer_queries import get_producer_or_404
 
-router = APIRouter(prefix="/producers/me/menu-import", tags=["producer-management"])
+router = APIRouter(
+    prefix="/producers/me/menu-import",
+    tags=["producer-management"],
+    form_limits=FORM_LIMITS,
+)
 logger = logging.getLogger(__name__)
 
 MAX_FILES = 5

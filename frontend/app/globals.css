@@ -152,27 +152,6 @@
    can't carry alpha gradients / masks — same rationale as the MEH-136 motion
    utils above). Photography+Texture Hybrid (S14). No new hues. ───────────── */
 
-/* `--scrim-ink` (S14): contrast scrim for the hero text band. Warm ink =
-   rgb(28 26 23) ≡ the `text` token 1c1a17 (brand warmth, not pure black).
-   S14 hero discipline: ONLY H1 + subtitle ride this — the search card + CTAs
-   sit on cream below. MEH-788: the hero photo is now shorter (so the seam
-   search + primary CTA clear the laptop fold), which rides the 2-line H1
-   higher up the photo — so the dark band was extended (α ≥ .60 through 70%)
-   to hold AA at that height; the top ~30% still reveals produce.
-   AA (worst case = a blown-white highlight under the text): H1 top line
-   (~65% up on the shortest 380px desktop photo, α ≈ .65) ≈ 5.3:1 ≥ 4.5;
-   subtitle (lower, α ≥ .80) ≫ 6:1. Re-verify on the real hero-produce crop. */
-.scrim-ink {
-  background-image: linear-gradient(
-    to top,
-    rgb(28 26 23 / 0.88) 0%,
-    rgb(28 26 23 / 0.84) 46%,
-    rgb(28 26 23 / 0.60) 70%,
-    rgb(28 26 23 / 0.22) 88%,
-    rgb(28 26 23 / 0) 100%
-  );
-}
-
 /* `.seam-cut` (S14 DS gesture №4): a hand-cut paper deckle bridging a
    cream ↔ background-alt section transition — the cream folds, nothing
    floats. A thin divider strip (no asset, no shadow): solid background-alt
@@ -277,8 +256,11 @@ input[type="number"] {
 }
 /* Inside a window or an open list there is no header to clear. A bar that sticks
    to the top is always in view itself: with the margin, focusing one of its
-   links scrolled the page up behind it. */
-:where([role="dialog"], [role="listbox"], [role="menu"], [data-top-bar="always"])
+   links scrolled the page up behind it.
+   [data-own-scroll]: a panel that stands still beside or over the page and
+   scrolls its own list. The room for the header pushed the business picked on
+   the map 133px down a list 160-250px high, so its row opened cut (29/12). */
+:where([role="dialog"], [role="listbox"], [role="menu"], [data-top-bar="always"], [data-own-scroll])
   :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: 0;
 }
@@ -311,6 +293,45 @@ input[type="number"] {
 .focus-ring-inset:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px theme("ringColor.primary");
+}
+
+/* The quiet button (buttonLook("outlined"), Sapir 29/12/2026): beige, no edge.
+   It takes its fill from the ground it stands on: beige on white and cream,
+   white on a beige box. The ground classes set it, so a caller has nothing to
+   remember. At night beige is almost the colour of the page (1.05:1), so there
+   it is one lighter tone on every ground. Guard: ButtonQuietFill.test.js */
+:root {
+  --quiet-on-light: rgb(var(--color-button-quiet));
+  --quiet-on-beige: rgb(var(--color-surface-card));
+  --quiet-fill: var(--quiet-on-light);
+}
+:root[data-theme="dark"] {
+  --quiet-on-beige: rgb(var(--color-button-quiet));
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --quiet-on-beige: rgb(var(--color-button-quiet));
+  }
+}
+.bg-background-alt {
+  --quiet-fill: var(--quiet-on-beige);
+}
+.bg-background,
+.bg-surface,
+.bg-surface-card,
+.bg-surface-floating {
+  --quiet-fill: var(--quiet-on-light);
+}
+.quiet-fill {
+  background-color: var(--quiet-fill);
+}
+@media (hover: hover) {
+  .quiet-fill:hover {
+    background-color: color-mix(in srgb, var(--quiet-fill) 93%, rgb(var(--ink-text)));
+  }
+}
+.quiet-fill:active {
+  background-color: color-mix(in srgb, var(--quiet-fill) 87%, rgb(var(--ink-text)));
 }
 
 /* Ghost button: transparent bg, border/text from the `text` token on cream
@@ -551,13 +572,7 @@ html {
      term outside would double-count it exactly where it matters (notched
      phones). Fallback total 72 + 8 = 5rem, so the no-var render is unchanged.
      The md override below is untouched: no pill there, so no clearance. */
-  /* MEH-4821: nothing publishes --chat-fab-clearance since the phone has no
-     floating chat button; the 0 fallback applies. */
-  /* MEH-2835: + the mobile chat launcher's room while it is on screen
-     (ChatWidget publishes --chat-fab-clearance; absent → 0). The footer owns
-     this reserve (MEH-2824 rule below), so on pages that end in the green
-     footer the extra space is inside the green, not a cream strip. */
-  --bottom-inset: calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 8px + var(--cookie-banner-h, 0px) + var(--chat-fab-clearance, 0px));
+  --bottom-inset: calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 8px + var(--cookie-banner-h, 0px));
 
   scroll-padding-bottom: var(--bottom-inset);
 }
@@ -600,9 +615,7 @@ html:has(.z-sticky-bar, [data-bottom-bar]) {
 @media (min-width: 768px) {
   /* md — BottomNav is `md:hidden`, so its 5rem drops out. The banner is still
      there (CookieBanner.jsx:72 `md:bottom-0`, flush to the viewport edge), so
-     its live height is the inset. The chat launcher's room is added by the
-     site footer alone (MEH-4300, rule beside MEH-2824's footer rule below),
-     so routes without the site footer (dashboard, /admin) keep 0 here. */
+     its live height is the inset. */
   html {
     --bottom-inset: var(--cookie-banner-h, 0px);
   }
@@ -835,16 +848,10 @@ body:has([data-meets-footer]) footer[data-site-footer] {
     transition-property: none;
   }
   /* Below md 64px of green stay under the footer: the back-to-top button sits
-     there (MEH-4821; the floating chat button it was made for is gone).
-     It is a constant, for the reason of the
-     MEH-4300 rule below: the widget remounts on a route change and published
-     --chat-fab-clearance a frame or more after the page was shown, so the
-     footer grew 64px after Back from a business page (spec 58, staging and
-     preview 15/12). The live var is taken out and the same 64px put back as a
-     constant, so the first frame of every page already has it. Pages with the
-     site footer but no launcher keep it too, as green inside the footer. */
+     there. A constant, never a published height: one that arrived after the
+     page was shown made the footer grow after Back (MEH-4300, spec 58). */
   footer[data-site-footer] {
-    padding-bottom: calc(var(--bottom-inset) - var(--chat-fab-clearance, 0px) + 64px);
+    padding-bottom: calc(var(--bottom-inset) + 64px);
     /* MEH-3080: the reserve is a layout, never an animation. The reduced-motion
        rule above gives every element a 0.01ms transition on `all`, which holds
        the OLD padding for one frame whenever --bottom-inset changes with the
@@ -853,15 +860,9 @@ body:has([data-meets-footer]) footer[data-site-footer] {
        tall for a frame (spec 58, burn-in). */
     transition-property: none;
   }
-  /* MEH-4300: from md up the site footer also keeps a fixed 72px for the chat
-     launcher (24px from the bottom + its 48px pill), which covered the
-     footer's last row («צרו קשר», «הגדרות עוגיות») at the end of every page.
-     Fixed, not published by ChatWidget: the widget is lazy and remounts on a
-     route change, so a published reserve arrived after the page was shown and
-     the page grew 72px after Back from a business page (spec 58, staging
-     10/12). Pages with the site footer but no launcher (a business page,
-     /favorites) keep it too, as green inside the footer, so Back changes
-     nothing. */
+  /* From md up 72px of green end the footer. Made for the floating chat button
+     (MEH-4300, gone since 29/12) and kept: a fixed height, the same on every
+     page, so Back changes nothing (spec 58). */
   @media (min-width: 768px) {
     footer[data-site-footer] {
       padding-bottom: calc(var(--bottom-inset) + 72px);
@@ -1065,6 +1066,11 @@ html[data-has-cart] [data-testid="bottom-nav-cart"],
 [data-testid="bottom-nav-cart"][data-filled="true"] {
   @apply bg-primary text-white;
 }
+/* Refs MEH-4069: the room of the home page's open cart row, before React knows
+   (HomeOpenCart.jsx). */
+html:not([data-has-cart]) .home-open-cart-room {
+  display: none;
+}
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
 [data-greeting-word] {
@@ -1126,6 +1132,27 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     height: 44px;
     line-height: 44px;
   }
+}
+/* Sapir 29/12/2026: + and − are two circles, like the map's other buttons
+   (MiniMap.jsx, the «near me» button), not Leaflet's square box. The extra
+   class outranks leaflet.css, which loads later and rounds first and last. */
+:root .leaflet-container .leaflet-control-zoom.leaflet-bar {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root .leaflet-container .leaflet-control-zoom.leaflet-bar a {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid theme("borderColor.border");
+  border-radius: 9999px;
+  box-shadow: theme("boxShadow.lg");
+}
+:root .leaflet-container .leaflet-control-zoom.leaflet-bar a:not(.leaflet-disabled) {
+  color: theme("textColor.primary");
 }
 /* MEH-953: Leaflet paints its buttons and the credit strip white with fixed
    colours, two white boxes on a dark map. Tokens, so both follow the theme.
@@ -1579,18 +1606,20 @@ body:has([aria-modal="true"]:not(
 }
 
 /* MEH-2426 — `.table-stack`: a data table that becomes one card per row below
-   md. At 375 a five-to-seven-column admin table either clipped its actions
+   lg. It was md until 29/12/2026: from md the admin sidebar takes 240px, so a
+   tablet leaves a table the 464px a phone does, and the buttons of six queues
+   sat behind a sideways scroll. At 375 a five-to-seven-column admin table either clipped its actions
    column behind `overflow-hidden` (/admin/experiences: approve/reject sat at
-   x < 0, unreachable) or pushed it behind a sideways scroll. Below md each
+   x < 0, unreachable) or pushed it behind a sideways scroll. Below lg each
    <tr> is a card, each <td> a "label: value" line whose label is the cell's
    `data-label` (the column header, passed by the page), and the actions cell
    (`data-cell="actions"`) spans the card with ≥44px tap targets (40 until
    MEH-4482; DESIGN.md's phone floor is 44). The header
-   row stays in the DOM for assistive tech but is visually hidden. md and up:
+   row stays in the DOM for assistive tech but is visually hidden. lg and up:
    untouched — the rules below do not exist there.
    Shopify Polaris does the same by default (`s-table` variant "auto" renders a
    list on small screens); sideways scroll is the last resort for a record.
-   A <td class="hidden md:table-cell"> stays hidden: `:not(.hidden)`.
+   A <td class="hidden lg:table-cell"> stays hidden: `:not(.hidden)`.
    MEH-3531: under the admin shell (`[data-admin-root]`, AdminLayoutClient)
    every <table> gets this by default, so a new admin table needs no class to
    work on a phone; `.table-keep` opts one out (AdminProducersTable, MEH-2070).
@@ -1598,7 +1627,7 @@ body:has([aria-modal="true"]:not(
    grid) is a widget, not a data table, and keeps its own layout.
    `.table-stack` still works anywhere else. The selector keeps the old
    specificity, (0,1,0), so `.table-stack--compact` below still wins. */
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) thead {
     position: absolute;
     width: 1px;
@@ -1692,7 +1721,7 @@ body:has([aria-modal="true"]:not(
     min-height: 0;
   }
   /* The label leaves the screen but stays in the accessibility tree: below
-     md the table is display:block, so the hidden thead no longer names a
+     lg the table is display:block, so the hidden thead no longer names a
      cell for a screen reader. */
   .table-stack--compact td[data-label]::before {
     width: 1px;
@@ -2267,6 +2296,50 @@ body:has([aria-modal="true"]:not(
   }
 }
 
+/* The home search and the assistant beside it stay to the very end of the page
+   (Sapir 31/12), as the header does elsewhere. A sticky bar leaves with the box
+   it is in, and that box ended above the footer, so it now reaches behind it
+   (a block and not padding, which a sticky bar does not count). It is hidden,
+   or the browser counts the empty block as content that jumps while the page
+   above it streams in. Less than the shortest footer (574px), so the page grows
+   no longer; in px, so with text at 200% the bar still leaves a small screen
+   instead of standing on the footer's fields. */
+[data-home-root] { margin-bottom: -448px; }
+[data-home-root]::after { content: ""; display: block; height: 448px; visibility: hidden; }
+
+/* Home search on a wide screen (Sapir 31/12): it opens at 48rem over the
+   photo's edge and narrows to the header's centre column on the way up, done
+   by the time it meets the header row, so it never slides under «מפה». Docked
+   it is the header search's own box: the row minus its padding (2rem), two
+   gaps and two sides (HEADER_SIDE_WIDE in Header.jsx: the assistant is there too). Without scroll timelines it keeps the
+   docked width throughout. */
+:root { --header-side: 8.75rem; --header-gaps: 4rem; }
+@media (min-width: 1024px) {
+  :root { --header-side: 14rem; --header-gaps: 3rem; }
+}
+[data-home-wide-search] {
+  --docked: min(34rem, 100% - 2rem - var(--header-gaps) - 2 * max(12.5rem, var(--header-side)));
+  width: var(--docked);
+}
+@keyframes home-search-under-menu { from { z-index: calc(var(--z-header) - 1); } to { z-index: var(--z-header); } }
+@keyframes home-search-narrow { from { width: min(48rem, 100% - 4rem); } to { width: var(--docked); } }
+@media (min-width: 768px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-wide-search] {
+      animation: home-search-narrow linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 320px) - 240px) calc(var(--home-dock, 320px) - 80px);
+    }
+    /* Below the header until it reaches the row: both are at --z-header and
+       the search is later on the page, so it covered an open account menu. */
+    [data-home-search-entry-desktop] {
+      animation: home-search-under-menu step-end both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 320px) - 80px) calc(var(--home-dock, 320px) - 60px);
+    }
+  }
+}
+
 /* Home logo (Sapir 25/12, MEH-4821): on the photo at the top of the page; over
    the last 48px before the search bar docks, the row's flower opens beside it.
    Only the inside of the row moves, its height is fixed. `visibility` keeps
@@ -2353,7 +2426,7 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   display: none;
 }
 @container card-words-room (max-height: 2.6em) {
-  [data-card-words-room] > p {
+  [data-card-words-room] > p:not([data-card-words-short]) {
     -webkit-line-clamp: 1;
   }
 }
@@ -2434,6 +2507,15 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
 html[data-has-cart] [data-testid="bottom-nav-cart"] .nav-open-fill,
 [data-testid="bottom-nav-cart"][data-filled="true"] .nav-open-fill {
   background-color: rgb(255 255 255 / 0.14);
+}
+/* The mark under a finger: nearly clear, with a light rim (components/BottomNav.jsx). */
+.nav-lens {
+  background-color: rgb(45 38 22 / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), inset 0 0 10px rgb(45 38 22 / 0.08), 0 1px 6px rgb(45 38 22 / 0.1);
+}
+:root[data-theme="dark"] .nav-lens {
+  background-color: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), inset 0 0 10px rgb(255 255 255 / 0.12);
 }
 /* The view switch shows its choice from the first paint, filled. On the map
    neither is chosen: the map is. */
