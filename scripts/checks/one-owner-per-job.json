@@ -216,7 +216,7 @@
       "id": "not-a-sale",
       "what": "list the order statuses that are not a sale",
       "owner": "backend/app/models/product_orders.py",
-      "signal": "[(\\[{]\\s*[\\\"']declined[\\\"'],\\s*[\\\"']cancelled[\\\"'],\\s*[\\\"']expired[\\\"'],\\s*[\\\"']no_show",
+      "signal": "[(\\[{]\\s*[\\\"']declined[\\\"'],\\s*[\\\"']cancelled[\\\"'],\\s*[\\\"']expired[\\\"'],\\s*[\\\"']no_show|\\bNOT_A_SALE\\s*=",
       "known": []
     },
     {
