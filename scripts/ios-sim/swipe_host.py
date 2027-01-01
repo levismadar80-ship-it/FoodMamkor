@@ -242,10 +242,14 @@ def wk_swipes(wk_lines):
             cur["watchdog"] = True
     res = []
     for c in out:
-        if not {"hidden", "shown", "removed"} <= c.keys():
+        # «shown» is WebKit's "hideContentUntilPendingUpdate completed", so a hide
+        # happened even when `log stream` dropped its line (1/1/2027, run
+        # 53164862567: a third of one swipe's lines). The gap needs only these two.
+        if not {"shown", "removed"} <= c.keys():
             res.append({"incomplete": sorted(c)})
             continue
-        res.append({"commit_ms": round((c["shown"] - c["hidden"]) * 1000),
+        commit_ms = round((c["shown"] - c["hidden"]) * 1000) if "hidden" in c else None
+        res.append({"commit_ms": commit_ms,
                     "gap_ms": round(max(0.0, c["shown"] - c["removed"]) * 1000),
                     "snapshot_ms": round((c["removed"] - c["start"]) * 1000),
                     "last_event": c.get("last_event"), "watchdog": c.get("watchdog", False)})
