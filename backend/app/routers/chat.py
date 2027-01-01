@@ -602,7 +602,8 @@ def chat(
         found = None
     blocks = [part.prompt for part in (found, business) if part]
     if business is None:
-        blocks.append(unanswered_topics.SITE_PROMPT)  # MEH-4821
+        bags = _rescue_knowledge() is not None
+        blocks.append(unanswered_topics.site_prompt(bags=bags))  # MEH-4821
     live = "\n\n".join(blocks)
 
     try:

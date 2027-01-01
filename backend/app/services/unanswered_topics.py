@@ -81,6 +81,7 @@ PROMPT = (
     "תזכירי אותה. בכל מקרה אחר אל תוסיפי אותה."
 )
 
+_BAGS = " או סלי הפתעה"
 # MEH-4821: what the assistant could not answer about the site, for the admin.
 # The words she reads are in messages, admin.analytics.assistant_topics.<key>.
 SITE_TOPICS: dict[str, str] = {
@@ -93,13 +94,13 @@ SITE_TOPICS: dict[str, str] = {
     "joining": "הצטרפות של בית עסק, רישיון או אישור",
     "business_tools": "ניהול החנות והכלים של בית עסק",
     "costs": "עלויות, עמלה או מנוי",
-    "groups_bags": "קבוצות רכישה או סלי הפתעה",
+    "groups_bags": f"קבוצות רכישה{_BAGS}",
     "technical": "תקלה באתר",
     "about_site": "מי אנחנו, פרטיות או תנאים",
     "other": "משהו אחר שקשור לאתר או לאוכל מקומי",
 }
 
-SITE_PROMPT = (
+_SITE_PROMPT = (
     "רק אם המידע שקיבלת לא עונה על השאלה האחרונה, והיא קשורה לאתר או לאוכל "
     "מקומי, הוסיפי אחרי התשובה, בשורה נפרדת, את המפתח של הנושא שלה בצורה "
     "[[topic:account]]. הנושאים: "
@@ -108,6 +109,13 @@ SITE_PROMPT = (
     "אם ענית על השאלה, או שהיא על בית עסק מסוים, או שהיא לא קשורה לאתר או לאוכל "
     "מקומי, אל תוסיפי אותה."
 )
+
+
+def site_prompt(*, bags: bool) -> str:
+    """`bags`: a visitor can reach the surprise bags now. When not, the prompt
+    never names them (MEH-3004)."""
+    return _SITE_PROMPT if bags else _SITE_PROMPT.replace(_BAGS, "")
+
 
 # The marker as the model may really write it: bold, doubled, spaced, with a
 # direction mark, without its brackets, cut by the token cap. The visitor never
