@@ -573,10 +573,8 @@ class ProducerListOut(BaseModel):
         Removing the fields from the contract is a separate, future decision
         (when readers == 0), not this one.
         """
-        # A business that says it has no place to visit gives its own point as
-        # an area (~1 km), whatever the row says: producer_queries.shown_exact
-        # is the same rule for distances. A pickup point stays as it was set,
-        # because people do come there.
+        # No place to visit: its own point is an area (~1 km), whatever the row
+        # says, as in producer_queries.shown_exact. People do come to a pickup.
         if self.has_physical_location is False:
             for loc in self.locations:
                 if loc.kind == "branch":
