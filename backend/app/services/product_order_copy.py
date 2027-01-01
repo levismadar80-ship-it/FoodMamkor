@@ -382,6 +382,8 @@ READY_BODY["shipping"] = READY_BODY["delivery"]
 NOT_CHARGED = " לא חויבתם."
 CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
+# The business said no or did not answer (approved by Sapir 31/12/2026).
+CLOSED_OTHERS_LINE = "לבתי עסק אחרים: {link}"
 # MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
 # block's own numbers (product_order_no_show.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
 NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
