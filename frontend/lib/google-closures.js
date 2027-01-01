@@ -1,4 +1,13 @@
 // @ts-check
+/**
+ * Module:   google-closures
+ * Purpose:  The days a business is closed, as the data for Google states them:
+ *           its vacation and the dates marked closed.
+ * Touches:  nothing.
+ * Does NOT: state the weekly hours (lib/seo.js does), or decide which dates are
+ *           closed (closedDates in lib/extra-hours.js).
+ * Related:  lib/seo.js, __tests__/OneAnswerEverywhere.test.jsx
+ */
 import { isOnVacation, isOpeningSoon } from "./availability.js";
 import { closedDates } from "./extra-hours.js";
 import { israelToday } from "./israel-date";
