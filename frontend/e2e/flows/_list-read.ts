@@ -3,7 +3,8 @@
  * Purpose:  A test's own reads (the public list, and through the shared page
  *           fixture any other address): wait out the backend's per-address
  *           limit when it answers 429, or a full server when it answers 503
- *           with `Retry-After`.
+ *           with `Retry-After`. A test's own sign-in waits the same way
+ *           (`postLogin`): five a minute per address, shared by both workers.
  * Does NOT: hide any other answer. Another 5xx, a 404 or an empty list comes back on
  *           the first try, and a page that shows a 429 to a visitor is the
  *           page's own test, not this one.
@@ -45,6 +46,11 @@ async function waitingOut(url: string, read: () => Promise<APIResponse>): Promis
     },
   });
   return response;
+}
+
+/** Signs in as an account the spec names, waiting out a refusal. The caller checks the answer: a wrong password comes back on the first try. */
+export function postLogin(request: APIRequestContext, data: { email: string; password: string | undefined }): Promise<APIResponse> {
+  return waitingOut("/api/auth/login", () => request.post("/api/auth/login", { data }));
 }
 
 /** Request objects whose `get` already waits, so no read waits twice over. */

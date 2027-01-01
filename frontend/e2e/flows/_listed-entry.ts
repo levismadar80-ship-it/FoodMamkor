@@ -2,6 +2,7 @@ import { expect, request, type Page } from "@playwright/test";
 import { EXAMPLE_LINKS, SCANNED } from "../axe-routes";
 import type { FormEntry } from "../form-list";
 import { GUEST_PAGES, resolvePath, sessionOf } from "./_every-page";
+import { postLogin } from "./_list-read";
 
 /**
  * Module:   _listed-entry
@@ -17,7 +18,7 @@ export async function signedIn({ role, as, profile }: Listed, baseURL: string, h
   if (role === "guest") return undefined;
   if (!as) return sessionOf(role);
   const ctx = await request.newContext({ baseURL, extraHTTPHeaders: headers });
-  const answer = await ctx.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
+  const answer = await postLogin(ctx, { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] });
   expect(answer.ok(), `${as} signs in`).toBe(true);
   const { access_token: token } = (await answer.json()) as { access_token: string };
   if (profile) expect((await ctx.patch("/api/users/me", { data: profile, headers: { Authorization: `Bearer ${token}` } })).ok(), `the profile of ${as} is set`).toBe(true);

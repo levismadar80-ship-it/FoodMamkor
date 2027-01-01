@@ -69,6 +69,7 @@ export const CORE_NAMESPACES = [
   "account",
   "appearance",
   "auth",
+  "cart", // MEH-4821: only its title, a link of the site assistant (CORE_SUBTREES)
   "category_names",
   "chat",
   "common",
@@ -463,6 +464,7 @@ export const ROUTE_NAMESPACES = {
  */
 export const CORE_SUBTREES = {
   auth: ["again", "login", "oauth", "passkey", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
+  cart: ["title"], // MEH-4821: a link of the site assistant (lib/site-pages.js)
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
@@ -479,6 +481,7 @@ export const CORE_SUBTREES = {
     // The day words are read by the home, list and map filter rows. Keep the
     // one label available without shipping the whole home catalog to map.
     "producers.days_chip_more",
+    "seasonal.heading", // MEH-4821: the season page, as the site assistant names it
     "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],

@@ -97,6 +97,8 @@
 >
 > **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Business terms §4 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §4 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
 
+> **MEH-4821 (2027-01-01) — `TERMS_VERSION` → `2026-12v18`.** §11.1 also names whoever signed up on the site for an event or workshop that took place; the site accepted them already. No re-consent: stamped on the next acceptance only.
+
 > **MEH-4821 (2026-12-31) — `TERMS_VERSION` → `2026-12v17`.** §10.10-10.11 name the pause on ordering and on joining group buys after two no-shows, and §5 the pages that carry a report button. No re-consent: stamped on the next acceptance only.
 
 > **MEH-4467 (2026-12-30) — `TERMS_VERSION` → `2026-12v16`.** §11.1 also names the review link a business sends; the site accepted it already. No re-consent: stamped on the next acceptance only.
@@ -4038,7 +4040,8 @@ POST /mcp               public — one JSON-RPC 2.0 message (Model Context Proto
                                  Tools: search_businesses · get_business · list_categories ·
                                  search_events · search_experiences · search_group_buys ·
                                  search_rescue_bags · search_recipes ·
-                                 get_order_menu · quote_order (04/12, read-only)
+                                 get_order_menu · quote_order (04/12, read-only) ·
+                                 get_site_info (01/01/2027, MEH-4821)
                                  (read-only, approved non-test businesses only).
                                  Answered by the official SDK (`mcp` 2.x,
                                  services/mcp_sdk.py): 2025 handshake era and

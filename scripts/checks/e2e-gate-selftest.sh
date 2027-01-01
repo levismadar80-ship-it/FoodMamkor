@@ -126,8 +126,8 @@ fi
 GUARD_LINE="$(sed 's/#.*$//' "$WF_E2E" | grep -n 'check_ran "Playwright E2E' | head -1 | cut -d: -f1)"
 if [ -n "$GUARD_LINE" ]; then
   COND="$(sed 's/#.*$//' "$WF_E2E" | sed -n "$((GUARD_LINE > 3 ? GUARD_LINE - 3 : 1)),$((GUARD_LINE - 1))p")"
-  if printf '%s' "$COND" | grep -q 'FRONTEND_TOUCHED' &&
-    printf '%s' "$COND" | grep -q 'BACKEND_TOUCHED'; then
+  if grep -q 'FRONTEND_TOUCHED' <<<"$COND" &&
+    grep -q 'BACKEND_TOUCHED' <<<"$COND"; then
     note "e2e.yml: the routing condition still reads the paths filter."
   else
     bad "e2e.yml: the condition above the check_ran call no longer consults"
@@ -141,7 +141,7 @@ if [ -n "$GUARD_LINE" ]; then
   # run to the lenient branch. The check above passed that mutation; this one
   # catches it. Narrow by design — it looks for a folded constant, it does not
   # evaluate the condition.
-  if printf '%s' "$COND" | grep -qE '(^|[[:space:]])(if|&&|\|\|)[[:space:]]+(false|true)([[:space:]]|$|;)'; then
+  if grep -qE '(^|[[:space:]])(if|&&|\|\|)[[:space:]]+(false|true)([[:space:]]|$|;)' <<<"$COND"; then
     bad "e2e.yml: the routing condition contains a constant (true/false) term —"
     echo "             a folded constant disables the strict branch without removing" >&2
     echo "             any of the names this guard looks for." >&2
@@ -156,8 +156,8 @@ echo "== e2e.yml: a label's run publishes no «E2E gate» =="
 # adding a label skipped the suite and posted a newer green under this name.
 GATE_JOB="$(sed 's/#.*$//' "$WF_E2E" | sed -n '/^  e2e-gate:/,/^    needs:/p')"
 LABEL_RUN="github.event.action == 'labeled' && github.event.label.name != 'run-e2e'"
-if printf '%s' "$GATE_JOB" | grep '^    name: E2E gate' | grep -qF "$LABEL_RUN" &&
-  printf '%s' "$GATE_JOB" | grep -qF "!($LABEL_RUN) &&"; then
+if grep -qF "$LABEL_RUN" < <(printf '%s' "$GATE_JOB" | grep '^    name: E2E gate') &&
+  grep -qF "!($LABEL_RUN) &&" <<<"$GATE_JOB"; then
   note "e2e.yml: another label's run skips the gate, under another name."
 else
   bad "e2e.yml: the run of a label other than run-e2e posts «E2E gate» again —"

@@ -9,6 +9,8 @@ import { describe, it, expect } from "vitest";
 import SHARED from "@/lib/server-constants.json";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
+import { rootClientMessages } from "@/lib/client-messages";
+import { sitePageLabel } from "@/lib/site-pages";
 
 const at = (msgs, dotted) => dotted.split(".").reduce((o, k) => o?.[k], msgs);
 const missing = (namespace, keys) =>
@@ -34,7 +36,9 @@ describe("server-owned codes have copy in both locales", () => {
     expect(new Set(pairs.map(([v]) => v)).size).toBe(pairs.length);
   });
 
-  it("chat site pages → chat.pages", () => {
-    expect(missing("chat.pages", Object.values(SHARED.site_pages))).toEqual([]);
+  it("chat site pages → a name, which every page's own messages carry", () => {
+    const keys = Object.values(SHARED.site_pages).map(sitePageLabel);
+    const sent = [he, en].map(rootClientMessages);
+    expect(sent.flatMap((msgs) => keys.filter((k) => typeof at(msgs, k) !== "string" || !at(msgs, k)))).toEqual([]);
   });
 });

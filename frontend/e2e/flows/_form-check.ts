@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, type Locator, type Page, type Request, type Response } from "@playwright/test";
+import { expect, type Locator, type Page, type Request, type Response, type Route } from "@playwright/test";
 import { expectLoaded, openReads } from "./_every-page";
 import { StepsOnPage } from "./_open-steps";
 import type { FormEntry, UploadEntry } from "../form-list";
@@ -149,8 +149,16 @@ class FormOnPage extends StepsOnPage {
       const write = isWrite(route.request());
       if (failing === "offline") return route.abort("internetdisconnected");
       if (failing === "session" && (write || route.request().url().includes("/auth/refresh"))) return route.fulfill({ status: 401, json: { detail: "אסימון לא תקין" } });
-      return failing === "server" && write ? route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }) : route.fallback();
+      if (failing === "server" && write) return route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" });
+      return write && this.entry.mailed ? this.asIfMailed(route, this.entry.mailed.answer) : route.fallback();
     });
+  }
+
+  /** The real server reads what was sent and answers; only «the mail did not leave» is changed, and a refusal stays one. */
+  private async asIfMailed(route: Route, answer: Record<string, unknown>): Promise<void> {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    return route.fulfill({ response, json: { ...((await response.json()) as object), ...answer } });
   }
 
   /** She signs in again over the form (components/auth/SignInAgain.jsx). The answer is made up: a real one for each form would meet the limit on sign-ins.
@@ -381,12 +389,18 @@ const inPage = {
       while (walk.nextNode()) if (first && walk.currentNode.textContent?.trim().includes(first) && seen(walk.currentNode.parentElement)) return true;
       return false;
     };
+    // A message with a link in it is a few pieces of text, and no one piece holds its whole line.
+    const startSeen = (el: Element) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) if (walk.currentNode.textContent?.trim()) return seen(walk.currentNode.parentElement);
+      return false;
+    };
     const lines = document.body.innerText.split("\n").map((l) => l.trim()).filter((l) => l && !before.lines.includes(l));
     const result = (said: string | null) => ({ said, silent: lines.join(" / ").slice(0, 300) });
     for (const el of document.querySelectorAll<HTMLElement>(say)) {
       const text = el.innerText.trim();
       // «0/300» under a text box is a counter, not an answer.
-      if (text && !/^[\d\s/]+$/.test(text) && !before.said.includes(text) && wordsSeen(text)) return result(text.slice(0, 200));
+      if (text && !/^[\d\s/]+$/.test(text) && !before.said.includes(text) && (wordsSeen(text) || startSeen(el))) return result(text.slice(0, 200));
     }
     const at = document.activeElement as HTMLInputElement | null;
     if (at) {

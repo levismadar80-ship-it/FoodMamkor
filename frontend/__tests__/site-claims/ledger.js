@@ -71,6 +71,7 @@ export const SITE_CLAIMS = {
   ...FEATURE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,
   "mcp_docs.heading": { sha: "3222a4935088", noClaim: "the page's title; the goals and connect steps under it say what can be done" },
+  "mcp_docs.sections.tools.item_get_site_info": { sha: "d0ce81b71b9a", claims: [{ says: "answers how the site works, the prices and the guides", check: "pytest:tests/test_meh4821_site_info_tool.py::test_the_prompt_and_the_tool_say_the_same" }, { says: "reads every guide", check: "pytest:tests/test_meh4821_site_info_tool.py::test_every_guide_offered_can_be_read" }] },
   "mcp_docs.sections.connect.item_antigravity": { sha: "7c79ce26071d", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
   "mcp_docs.sections.connect.item_antigravity_auth": { sha: "870c1c5a5e9a", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
   "help.order_problem.title": { sha: "3ab087bb9c14", noClaim: "a question; the line under it carries the claims" },
@@ -136,6 +137,16 @@ export const SITE_CLAIMS = {
     ],
   },
   "help.words.shoppers.payment_request": { sha: "2dfe74fa2c5c", noClaim: "extra search words, not shown on the page" },
+  "shopper_faq.items.refund.q": { sha: "f474e9b6725f", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.refund.a": {
+    sha: "fd465a2d5042",
+    claims: [
+      { says: "the payment goes to the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+      { says: "the terms say the same: the refund is the business's responsibility", check: () => he.terms.sections.orders.p7.includes("ההחזר הוא באחריותו") },
+      { says: "no form on the site asks for a card number", check: () => sourceFilesWith(CARD_FIELD).length === 0 },
+    ],
+  },
+  "help.words.shoppers.refund": { sha: "faec612e0a83", noClaim: "extra search words, not shown on the page" },
   "shopper_faq.items.pickup.a": {
     sha: "47d0384739db",
     claims: [
