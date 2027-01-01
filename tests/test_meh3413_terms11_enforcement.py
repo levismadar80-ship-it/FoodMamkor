@@ -313,8 +313,8 @@ def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
 # the last version WITHOUT the paragraph. A version bumped while the switch is
 # closed moves the row too; once the switch opens, the row stays where it is.
 LAST_VERSION_WITHOUT = {
-    "BILLING_NOTICES_OPEN": "2026-12v17",
-    "UNMARKED_ORDERS_COUNT": "2026-12v17",
+    "BILLING_NOTICES_OPEN": "2026-12v18",
+    "UNMARKED_ORDERS_COUNT": "2026-12v18",
 }
 
 

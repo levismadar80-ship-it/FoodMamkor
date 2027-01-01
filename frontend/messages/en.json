@@ -1160,8 +1160,8 @@
     "no_restore": "It cannot be restored after it is deleted.",
     "no_show": {
       "title": "Mark as “did not come”?",
-      "body_group": "The customer will get an email. After two within 30 days they are blocked from new group buys. This cannot be undone.",
-      "body_bag": "The customer will get an email. After two within 30 days they are blocked from reserving bags. This cannot be undone.",
+      "body_group": "The customer will get an email. After two within 30 days they are blocked from new group buys for a while. This cannot be undone.",
+      "body_bag": "The customer will get an email. After two within 30 days they are blocked from reserving bags for a while. This cannot be undone.",
       "confirm": "Mark as “did not come”"
     },
     "location": {
@@ -6481,7 +6481,7 @@
     "invite_title_on_page": "How was it?",
     "invite_hint": "A short review helps others choose.",
     "login_prompt_title": "Write a review",
-    "login_prompt_message": "To write a review, sign in to your account. You can write a review after contacting the business through Mehamakor, or through a link the business sent you.",
+    "login_prompt_message": "To write a review, sign in to your account. Reviews are written by people who were in touch with the business.",
     "contact_first_toast": "You can review up to 90 days after contacting the business. Use the buttons on this page to get in touch, then you can write.",
     "loading": "Loading reviews…",
     "owner_only_eyebrow": "Only visible to you",
@@ -7461,7 +7461,7 @@
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
-        "a": "Not anonymously: writing a review requires a signed-in account, and only people who contacted the business through Mehamakor, or got a review link from it, can write one. You can reply to any review, and if something isn't right, write to us and we'll look into it. A review isn't removed just because you disagree with it. We remove fake reviews, and reviews that contain profanity, threats, personal details or advertising, or that weren't written about your business."
+        "a": "Not anonymously: writing a review requires a signed-in account, and only these people can write one: anyone who contacted you through Mehamakor, anyone who received an order they placed on the site, anyone who signed up on the site for your event or workshop, once it has taken place, and anyone who got a review link from you. You can reply to any review, and if something isn't right, write to us and we'll look into it. A review isn't removed just because you disagree with it. We remove fake reviews, and reviews that contain profanity, threats, personal details or advertising, or that weren't written about your business."
       },
       "time": {
         "q": "How much time and effort does this take from me?",
@@ -7494,7 +7494,7 @@
       },
       "home": {
         "q": "Working from home. Will my address show on the site?",
-        "a": "Not in your shop: it shows only the town. If you choose «approximate» in the location's «Precision» field, the map pin also shows only the area. A customer whose pickup order was confirmed gets the full address, or only the town if you chose «approximate». The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is not marked «approximate»."
+        "a": "Not in your shop: it shows only the town. If you choose «approximate» in the location's «Precision» field, the map pin also shows only the area. A customer whose pickup order was confirmed gets the full address, or only the town if you chose «approximate». The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is not marked «approximate». Anyone who opens the seller details also sees an address, if you filled one in under your order settings."
       },
       "branches": {
         "q": "We have several branches. Do we need a shop for each?",
@@ -7819,7 +7819,7 @@
       },
       "reviews": {
         "title": "11. Reviews",
-        "p1": "11.1. Anyone who contacted a business or ordered from it through the site, or received a review link from it, can write a review of it. The review is shown with the first name and the initial of the last name.",
+        "p1": "11.1. Anyone who contacted a business or ordered from it through the site, signed up on the site for one of its events or workshops that has already taken place, or received a review link from it, can write a review of it. The review is shown with the first name and the initial of the last name.",
         "p2": "11.2. Every review goes through an automatic check. An offensive review will be removed. So will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
         "p3": "11.3. The business can reply to a review. The reply is shown below the review."
       },
@@ -8333,7 +8333,7 @@
         "s18": {
           "i0": "**In your shop:** each point with its days, when orders close, and when the next pickup is.",
           "i1": "**In the order form:** with more than one point, customers first choose «Where do you pick up?», then a day and time from that point's slots. For delivery they type a town and address and see the delivery fee for their town.",
-          "i2": "**After you confirm:** the order page shows the point's address. The day before handover, the site sends customers a WhatsApp reminder with the day, the time and a link to the order page."
+          "i2": "**After you confirm:** the order page shows the point's address. If you confirmed at least 26 hours before handover, the site sends customers a WhatsApp reminder the day before, with the day, the time and a link to the order page."
         },
         "s19": "5. Orders on WhatsApp only",
         "s20": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
@@ -10561,7 +10561,7 @@
           "cancel_lead": "The customer will get a message about it.",
           "cancel_note": "Note to the customer (optional)",
           "no_show_title": "The customer didn't come?",
-          "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
+          "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site for a while.",
           "no_show_contest": "If the customer tells us this is a mistake, this time won't count.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
@@ -13770,7 +13770,7 @@
         "label": "Being trusted",
         "lead": "Signals a customer can rely on, and that cannot be bought.",
         "card_title": "Being trusted",
-        "card_line": "A verified badge, reviews only from people who contacted you, and you reply."
+        "card_line": "A verified badge, reviews only from people who were in touch with you, and you reply."
       },
       "insights": {
         "label": "Knowing what works",
@@ -13991,8 +13991,8 @@
         "label": "A \"reservists' business\" badge, and badges like vegan or gluten-free"
       },
       "reviews_contacted": {
-        "label": "Reviews only from people who contacted you, and you can reply",
-        "tile_title": "Reviews from people who contacted you",
+        "label": "Reviews only from people who were in touch with you, and you can reply",
+        "tile_title": "Reviews from people who were in touch with you",
         "tile_line": "And you can reply"
       },
       "review_request": {
@@ -14321,7 +14321,7 @@
     "faq_missed_q": "What if I did not see an order in time?",
     "faq_missed_a": "Every new order sends you a message. If it is waiting for your approval and you have not answered, a reminder comes after {remindHours} hours. Such an order with no answer within {answerHours} hours, or {customAnswerHours} hours for a custom request such as a cake for an event, is cancelled. The customer sees it on their order page, and also gets a message unless they asked not to get messages.",
     "faq_no_show_q": "A customer didn't come. What do I do?",
-    "faq_no_show_a": "Tap “The customer did not come” and confirm. A customer who doesn't come {noShowLimit, plural, one {once} other {# times}} within {noShowDays} days can't order through the site with the same phone number any more. A mark by your staff closes the order but doesn't count towards this block.",
+    "faq_no_show_a": "Tap “The customer did not come” and confirm. A customer who doesn't come {noShowLimit, plural, one {once} other {# times}} within {noShowDays} days can't order through the site with the same phone number for a while. A mark by your staff closes the order but doesn't count towards this block.",
     "faq_cancel_q": "I need to cancel an order I already approved",
     "faq_cancel_a": "On the order, tap “Cancel the order”. You can write the customer a short explanation. The customer sees the cancellation and your explanation on their order page, and also gets a message unless they asked not to get messages.",
     "faq_delivery_q": "Can I deliver too?",
@@ -14355,7 +14355,7 @@
     "answer_address_a": "Everyone sees the pickup address, the hours and the map pin, so they know if it is on their way.",
     "customer_1": "Sees the bag in your shop, in the surprise bags list and on the map",
     "customer_2": "Taps «Reserve the bag» and gets a 4-digit pickup code",
-    "customer_2_body": "A free account on the site is needed. Each customer can reserve up to 2 bags.",
+    "customer_2_body": "A free account on the site is needed. Each customer can reserve up to 2 bags from each offer.",
     "customer_3": "Comes during pickup hours, says the code and pays on the spot",
     "customer_after": "Posted a bag or an item for today? People who saved your business and turned on alerts get an update, at most one a week. A bag posted by the weekly schedule sends no alert.",
     "owner_email_title": "An email for every reservation",

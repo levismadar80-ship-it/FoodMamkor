@@ -39,6 +39,24 @@ describe("the guides the dashboard assistant reads", () => {
     expect(fs.readFileSync(GUIDES, "utf8")).toBe(expected);
   });
 
+  it("keeps the answer whose number is written as a plural (MEH-4821)", () => {
+    const orders = guides.find((g) => g.key === "orders");
+    expect(orders?.text).toMatch(/לקוח לא הגיע\. מה עושים\?\n.*לא הגיע פעמיים בתוך 90 יום/);
+  });
+
+  it("leaves out only the sentence whose value is missing, plain or plural (MEH-4821)", () => {
+    const messages = structuredClone(he);
+    Object.assign(messages.orders_guide, {
+      probe_plain: "בדיקת-חסר {nobodyGives} כאן",
+      probe_plural: "בדיקת-חסר {nobodyGives, plural, one {פעם} other {# פעמים}} כאן",
+      probe_whole: "המשפט הזה שלם",
+    });
+    const text = buildChatGuides(messages).guides.find((g) => g.key === "orders")?.text;
+    expect(text).not.toContain("בדיקת-חסר");
+    expect(text).toContain("המשפט הזה שלם");
+    expect(text).toMatch(/לא הגיע פעמיים בתוך 90 יום/);
+  });
+
   it("holds every guide of the dashboard, at its own address, with text and no page codes", () => {
     const byKey = new Map(guides.map((g) => [g.key, g]));
     for (const row of dashboardGuideRows()) expect(byKey.get(row.key)?.path, row.key).toBe(row.href);

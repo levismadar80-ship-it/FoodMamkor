@@ -18,6 +18,7 @@
  * History:  20/11 — Sapir: the assistant's «why join» answer missed tools.
  *           26/12 — Sapir: does the assistant know what the guides say?
  */
+import { IntlMessageFormat } from "intl-messageformat";
 import { BUSINESS_FEATURES, BUSINESS_FEATURE_GROUPS } from "./business-features";
 import { BUSINESS_GUIDES, guidePath } from "./owner-guides";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "./orders-guide";
@@ -67,13 +68,17 @@ export function withoutMarks(text) {
  * Every sentence of a guide, in reading order. A sentence with a value the
  * page fills in from elsewhere is left out: a gap is better than a wrong number.
  * @param {any} node
- * @param {Record<string, unknown>} values
+ * @param {Record<string, string | number>} values
  * @returns {string[]}
  */
 function sentences(node, values) {
   if (typeof node === "string") {
-    const text = withoutMarks(node.replace(/\{(\w+)\}/g, (all, k) => (k in values ? String(values[k]) : all)));
-    return text.includes("{") ? [] : [text];
+    const asked = [...node.matchAll(/\{(\w+)[,}]/g)].map(([, name]) => name);
+    if (asked.some((name) => !(name in values))) return [];
+    // The formatter also reads a plural, «{noShowLimit, plural, …}» (MEH-4821).
+    /** @type {IntlMessageFormat<Record<string, string | number>>} */
+    const message = new IntlMessageFormat(node, "he", undefined, { ignoreTag: true });
+    return [withoutMarks(String(message.format(values)))];
   }
   return Object.entries(node).flatMap(([key, value]) =>
     typeof value === "string" && PAGE_ONLY.test(key) && !/_title$/.test(key) ? [] : sentences(value, values));

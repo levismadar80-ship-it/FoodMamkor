@@ -828,8 +828,8 @@ ORDER_TOOLS: list[dict[str, Any]] = [
         "name": "send_order",
         "title": "Send an order",
         "description": (
-            "Send an order to a business in her name, to be approved by the "
-            "business. Take product, variant and option ids, a slot and its "
+            "Send an order to a business in her name. Some businesses confirm "
+            "at once, others approve each order. Take product, variant and option ids, a slot and its "
             "pickup_location_id or delivery_zone from get_order_menu. First "
             "call without confirm: it sends nothing and returns a preview and "
             "a confirm_token. Show her the preview; only after she agrees, "
