@@ -58,6 +58,7 @@ export async function fetchSeasonHolidayShelf(key, shownIds) {
     const href = (inCategory >= HOLIDAY_PAGE_MIN ? holidayPageHref(key) : null) ?? result.href;
     return href ? { rows: result.rows, href } : null;
   } catch {
+    // the shelf is left out; its reads reported their own failure through serverFetch or lib/api.js
     return null;
   } finally {
     clearTimeout(timer);

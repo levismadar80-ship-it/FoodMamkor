@@ -76,7 +76,7 @@ export function claimPendingImport(email, consent) {
   if (!pending.consentedAt || pending.consentedAt !== consent?.consentedAt) return;
   try {
     localStorage.setItem(PENDING_KEY, JSON.stringify({ ...pending, account: accountTag(email) }));
-  } catch {}
+  } catch { /* full quota: the imported rows are not tied to her account and she fills them in by hand */ }
   notifyClientStore();
 }
 
@@ -91,6 +91,7 @@ export function readPendingImport(now = Date.now()) {
     // eslint-disable-next-line no-restricted-syntax -- rows the visitor imported on this browser at signup; shown only on her own dashboard
     raw = localStorage.getItem(PENDING_KEY);
   } catch {
+    // cannot read: no imported rows to show
     return null;
   }
   if (!raw) return null;
@@ -127,7 +128,7 @@ export function importConsentFields(consent = null) {
 export function clearPendingImport() {
   try {
     localStorage.removeItem(PENDING_KEY);
-  } catch {}
+  } catch { /* cannot remove: the rows expire after 14 days and show only to the account they name */ }
   notifyClientStore();
 }
 

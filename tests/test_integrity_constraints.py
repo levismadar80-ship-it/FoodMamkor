@@ -49,7 +49,7 @@ class TestReportUnique:
             f"/producers/{producer.id}/report", json=payload, headers=headers
         )
         assert second.status_code == 409
-        assert detail_text(second.json()["detail"]) == "כבר דיווחת על בית עסק זה"
+        assert detail_text(second.json()["detail"]) == "כבר דיווחתם על בית עסק זה"
 
     def test_report_unique_constraint_enforced_at_db(self, db):
         reporter = make_user(db, email="dbrep@example.com")

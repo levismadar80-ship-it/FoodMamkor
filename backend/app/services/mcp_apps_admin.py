@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.services.mcp_apps import APP_MIME_TYPE as APP_MIME_TYPE  # noqa: F401
+from app.services.mcp_apps import APP_MIME_TYPE as APP_MIME_TYPE
 from app.services.mcp_apps import RESOURCE_META as _PUBLIC_META
 
 QUEUE_URI = "ui://mehamakor/admin-queue.html"

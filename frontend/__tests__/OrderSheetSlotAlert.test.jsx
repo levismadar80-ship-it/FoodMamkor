@@ -31,7 +31,7 @@ const D3_08 = "2026-11-23T08:00:00Z";
 
 const menu = (open, full, extra = {}) => ({
   producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0,
-  business_id_number: "512345678", products: [product], pickup_points: [],
+  business_id_number: "512345679", products: [product], pickup_points: [],
   slots: open, full_slots: full, ...extra,
 });
 const radios = (testId) => within(screen.getByTestId(testId)).getAllByRole("radio");

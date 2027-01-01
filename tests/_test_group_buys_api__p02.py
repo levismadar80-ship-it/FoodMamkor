@@ -31,7 +31,7 @@ class TestFundedNotificationDispatch:
     @staticmethod
     def _capture_sends(monkeypatch):
         sends = []
-        def capture(to, subject, body, html=None, test_cause=False, kind=None):
+        def capture(to, subject, body, html=None, test_cause=False, kind=None, about=None):
             # MEH-3591: the join confirmation is its own email with its own
             # tests (test_meh3591_missing_emails.py); these count funded mail.
             if subject.startswith(JOIN_SUBJECT_PREFIX):
@@ -148,6 +148,7 @@ class TestFundedNotificationDispatch:
         # (MEH-1651) is never re-armed.
         extra = sends[first_round:]
         below = "מהמקור: הקבוצה «רכש קמח מלא» ירדה מתחת ליעד"
+        left = "מהמקור: יצאתם מהקבוצה «רכש קמח מלא»"
         to_business = [
             ("gbowner_flap@test.com", f'מהמקור: קבוצת הרכישה "רכש קמח מלא" {news}')
             for news in ("ירדה מתחת ליעד", "חזרה ליעד")
@@ -157,6 +158,7 @@ class TestFundedNotificationDispatch:
             [
                 ("flap_b1@test.com", below),
                 ("flap_b1@test.com", back),
+                ("flap_b2@test.com", left),
                 ("flap_b2@test.com", back),
                 *to_business,
             ]
@@ -174,7 +176,9 @@ class TestFundedNotificationDispatch:
         )
         assert again.json()["status"] == "funded"
         assert sorted((m["to"], m["subject"]) for m in sends[after_one_flap:]) == (
-            sorted([("flap_b2@test.com", back), *to_business])
+            sorted(
+                [("flap_b2@test.com", left), ("flap_b2@test.com", back), *to_business]
+            )
         )
 
         db.expire_all()
@@ -546,7 +550,7 @@ class TestCancelNotification:
         monkeypatch.setattr(
             "app.services.group_buy_notifications.send_email",
             # MEH-3591: skip the join confirmation, as in the class above.
-            lambda to, subject, body, html=None, test_cause=False, kind=None: None
+            lambda to, subject, body, html=None, test_cause=False, kind=None, about=None: None
             if subject.startswith(JOIN_SUBJECT_PREFIX)
             else sends.append({"to": to, "subject": subject, "body": body}),
         )
@@ -573,7 +577,7 @@ class TestCancelNotification:
     def test_template_wording_and_no_contact_details(self):
         sent = {}
 
-        def _capture(to, subject, body, html=None, test_cause=False, kind=None):
+        def _capture(to, subject, body, html=None, test_cause=False, kind=None, about=None):
             sent.update(to=to, subject=subject, body=body)
 
         with mock.patch("app.services.group_buy_notifications.send_email", _capture):

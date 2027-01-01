@@ -31,21 +31,24 @@ ORDER_GIVE_UP = timedelta(days=1)
 
 # True for the next half hour, which is how long the queue's own retries take
 # (2, 4, 8 and 16 minutes), but not for the next day: a place that is offered
-# for 24 hours, a bag to collect today, a moved date. These join the queue when
+# for 24 hours, a bag to collect today. These join the queue when
 # a send fails, and never wait there for the quota.
 TRUE_FOR_MINUTES = frozenset(
     {
+        "delivery_city_opened",  # she asked for it, and is stamped as told
         "group_buy_back_at_goal_business",
         "group_buy_below_goal",
         "group_buy_below_goal_business",
-        "group_buy_pickup_changed",
+        # The evening reminders are stamped before the send, so nothing else
+        # tries them again.
+        "group_buy_pickup_reminder",
+        "group_buy_units_changed",
         "group_buy_waitlist_place",
         "page_back",
         "page_hidden",
         "pickup_updated",
         "prepay_refund",
-        "registration_moved",
-        "registration_updated",
+        "registration_reminder",
         "rescue_business",
         "rescue_cancelled",
         "rescue_reserved",
@@ -54,6 +57,19 @@ TRUE_FOR_MINUTES = frozenset(
         "staff_news",
         "testimonial_decided",
         "waitlist_offer",
+    }
+)
+
+
+# What the business changed. Kept through the quota too: she has nothing else
+# that says it, and booking_still_true puts the facts right before it leaves.
+CHANGES = frozenset(
+    {
+        "group_buy_pickup_changed",
+        "registration_moved",
+        "registration_updated",
+        # The waiting list will never move.
+        "waitlist_closed",
     }
 )
 
@@ -82,13 +98,14 @@ def keep_for_later(  # noqa: PLR0913 — the same fields send_email takes
     body: str,
     html: str | None,
     reply_to: str | None,
+    about: str | None = None,
 ) -> None:
     """Queue a directly sent email whose one try failed. A kind the admin may
-    also send again (EMAIL_KINDS) always; one that is true for minutes only
-    when the quota is not the reason. The rest are secrets, or mailings that
-    can be missed. In its own session, and never raises: send_email's
+    also send again (EMAIL_KINDS) or a change (CHANGES) always; one that is
+    true for minutes only when the quota is not the reason. The rest are
+    secrets, or mailings that can be missed. In its own session, and never raises: send_email's
     contract."""
-    later = kind is not None and EMAIL_KINDS.get(kind, False)
+    later = kind is not None and (EMAIL_KINDS.get(kind, False) or kind in CHANGES)
     soon = kind in TRUE_FOR_MINUTES and not email_service.quota_was_reached()
     if kind is None or not (later or soon):
         return
@@ -98,7 +115,7 @@ def keep_for_later(  # noqa: PLR0913 — the same fields send_email takes
         from app.services.email_outbox import enqueue_email
 
         with SessionLocal() as db:
-            enqueue_email(db, kind, to, subject, body, html, reply_to)
+            enqueue_email(db, kind, to, subject, body, html, reply_to, about=about)
             db.commit()
     except Exception as exc:  # noqa: BLE001 — the email is lost, as before
         capture_background_exception(exc, task="email_quota_wait")

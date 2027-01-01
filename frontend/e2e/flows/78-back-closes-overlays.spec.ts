@@ -12,6 +12,7 @@
  */
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
+import { backOnOpenSheet } from "./_sheet-back";
 
 // Hebrew is the default locale and has no prefix in the address.
 const START = "/";
@@ -32,7 +33,7 @@ test("the search sheet: Back closes it and stays on the page, a second Back leav
   await expect(open).toBeInViewport();
   await open.click();
   await expect(page.getByTestId("header-search-sheet")).toBeVisible();
-  await page.goBack();
+  await backOnOpenSheet(page);
   await expect(page.getByTestId("header-search-sheet")).toBeHidden();
   expect(path(page.url())).toBe(PAGE);
   await page.goBack();

@@ -61,7 +61,7 @@ from app.schemas.producer_staff import (
 from app.services import change_notices  # MEH-4467
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
-from app.services.order_access import _business_has_owner, active_staff_row
+from app.services.order_access import business_has_owner, active_staff_row
 from app.services.business_owner import lock_as_owner
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-4900
 from app.services.staff_emails import send_staff_invite_email
@@ -85,7 +85,7 @@ _NOT_FOUND = "לא מצאנו את העובד הזה בצוות."
 _LINK_INVALID = "הקישור לא תקף. אפשר לבקש מבית העסק לשלוח הזמנה חדשה."
 # MEH-4137: names the masked address, so she knows which account to use.
 _WRONG_ADDRESS = (
-    "ההזמנה לצוות נשלחה לכתובת \u2066{email}\u2069. אפשר להתחבר עם החשבון של "
+    "ההזמנה לצוות נשלחה לכתובת \u2066{email}\u2069. אפשר להיכנס עם החשבון של "
     "הכתובת הזאת ולפתוח שוב את הקישור."
 )
 _ADMIN_ACCOUNT = "חשבון ניהול לא יכול להצטרף לצוות של בית עסק."
@@ -374,7 +374,7 @@ def accept_staff_invite(
     )
     _refuse_staff_account(db, locked)
     producer_id, invited = row.producer_id, str(row.invited_email)
-    if not _business_has_owner(db, producer_id):
+    if not business_has_owner(db, producer_id):
         raise HTTPException(status_code=409, detail=_NO_OWNER)
     claim = (
         update(ProducerStaff)

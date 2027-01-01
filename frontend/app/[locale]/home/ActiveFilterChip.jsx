@@ -39,11 +39,6 @@ export function ActiveFilterChip({ geoActive, cityActive, cityIntent = "delivery
     // of delivery: «עסקים באזור {city}», the chip's earlier wording.
     : t(cityIntent === "nearby" ? "home.producers.city_chip_nearby" : "home.producers.city_chip", { city: cityLabel(cityActive) });
 
-  // MEH-2186: no longer varies. It used to append the full day set because the
-  // visible label could drop day names; with the days gone there is nothing
-  // for it to compensate for, so one string covers both forms.
-  const ariaLabel = t("home.producers.clear_location_filter");
-
-  return <AppliedFilterPill label={label} onRemove={onClear} accessibleLabel={ariaLabel}
+  return <AppliedFilterPill label={label} onRemove={onClear}
     testId="location-filter-chip" leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />;
 }

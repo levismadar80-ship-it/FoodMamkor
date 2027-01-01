@@ -30,7 +30,7 @@ from app.models.product_orders import ProductOrder
 from app.services.product_order_gift import for_recipient  # MEH-4876
 from app.services.one_time_secret import new_token, token_hash
 
-from app.services.product_order_copy import _no_links, order_item_text  # noqa: PLC2701
+from app.services.product_order_copy import _no_links, order_item_text
 from app.models.utc_datetime import as_utc
 from app.utils.clock import ISRAEL_TZ, utc_now
 

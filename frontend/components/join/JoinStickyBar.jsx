@@ -111,7 +111,7 @@ export default function JoinStickyBar() {
           bottom-END corner, which the back-to-top button uses. */}
       <div
         data-testid="join-sticky-content"
-        className="mx-auto flex max-w-5xl items-center justify-start gap-3 px-4 py-3 sm:px-6 md:gap-5"
+        className="mx-auto flex max-w-5xl flex-wrap items-center justify-start gap-3 px-4 py-3 sm:px-6 md:gap-5"
       >
         <BusinessCtaLink
           href="/register/producer"
@@ -121,7 +121,8 @@ export default function JoinStickyBar() {
         >
           {t("cta")}
         </BusinessCtaLink>
-        <p className="min-w-0 text-sm text-fg-muted">{t("sticky_line")}</p>
+        {/* Beside large text the button leaves no room for a word: the line goes under it. */}
+        <p className="min-w-0 grow basis-28 text-sm text-fg-muted">{t("sticky_line")}</p>
       </div>
     </div>
   );

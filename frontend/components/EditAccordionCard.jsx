@@ -73,7 +73,7 @@ export function PreviewThumbs({ urls = [], max = 3 }) {
         // passes a non-Cloudinary URL through unchanged (cloudinary.js:24) and
         // next/image throws on a non-absolute src (image-loader.ts:93) rather
         // than degrading. Measured under MEH-1833, see PR.
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- 80 px previews Cloudinary already sized; next/image would resize them a second time
         <img
           key={`${url}-${i}`}
           src={optimizeCloudinary(url, { aspectRatio: IMAGE_RATIOS.square, width: 80 })}

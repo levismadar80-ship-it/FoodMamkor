@@ -3,7 +3,7 @@
  * kosher anywhere a supervising body is named (Kashrut (Prohibition of Deceit)
  * Law 1983, section 3), and one with a certificate gets the name beside it.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -116,7 +116,7 @@ describe("the owner's card", () => {
       ],
     });
     wrap(<SupervisorCard />);
-    await waitFor(() => expect(screen.getByTestId("supervisors-requests")).toBeInTheDocument());
+    expect(await screen.findByTestId("supervisors-requests")).toBeInTheDocument();
     const items = within(screen.getByTestId("supervisors-requests")).getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toHaveLength(2);
     expect(items[0]).toContain("בד״ץ א");

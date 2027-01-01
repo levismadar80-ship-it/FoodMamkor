@@ -59,20 +59,23 @@ list_tests_and_scripts() {
 # check <file-list-on-stdin> — prints violations, returns 1 on a fail
 check() {
   local fail=0 f n base
-  while IFS= read -r f; do
-    [ -f "$f" ] || continue
-    n=$(wc -l <"$f" | tr -d ' ')
-    base=$(awk -v f="$f" '$2 == f { print $1 }' "$BASELINE" 2>/dev/null || true)
-    if [ -n "$base" ]; then
+  # All lines are counted in one go: a process or three for each of 6,000 files took 40 s.
+  while IFS=$'\t' read -r n base f; do
+    if [ "$base" != "-" ]; then
       if [ "$n" -gt "$base" ]; then
         echo "WARNING: $f:1: grew to $n lines (baseline $base). Extract the part you are changing instead of adding to it."
       fi
-    elif [ "$n" -gt "$LIMIT" ]; then
+    else
       if sed -n '1,3p' "$f" | grep -q 'guard-ok:'; then continue; fi
       echo "$f:1: $n lines > $LIMIT — split it (one module per job) before it lands."
       fail=1
     fi
-  done
+  done < <({ xargs -d '\n' wc -l 2>/dev/null || true; } | awk -v limit="$LIMIT" -v baseline="$BASELINE" '
+    BEGIN { while ((getline row < baseline) > 0) { split(row, col, " "); if (col[2] != "") frozen[col[2]] = col[1] } }
+    { n = $1; f = $0; sub(/^ *[0-9]+ /, "", f) }
+    f == "total" { next }
+    f in frozen { print n "\t" frozen[f] "\t" f; next }
+    n > limit { print n "\t-\t" f }')
   return $fail
 }
 

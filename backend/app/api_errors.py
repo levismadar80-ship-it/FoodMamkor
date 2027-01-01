@@ -66,7 +66,7 @@ _BUSINESS_DECIDED = api_error_detail(
     "admin_business_status_changed",
     "הפעולה לא בוצעה: מישהו כבר טיפל בעסק. הרשימה עודכנה",
 )
-_ITEM_DECIDED = api_error_detail(
+ITEM_DECIDED = api_error_detail(
     "admin_item_status_changed",
     "הפעולה לא בוצעה: מישהו כבר טיפל בפריט. הרשימה עודכנה",
 )
@@ -91,7 +91,7 @@ def refuse_if_decided_since(
     if expected_status is not None and current != expected_status:
         raise HTTPException(
             status_code=409,
-            detail=_BUSINESS_DECIDED if business else _ITEM_DECIDED,
+            detail=_BUSINESS_DECIDED if business else ITEM_DECIDED,
         )
 
 
@@ -100,4 +100,4 @@ def refuse_if_edited_since(updated_at: Any, seen: datetime | None) -> None:
     approval is for the text on her screen (MEH-4900). The caller holds the
     row lock. A caller that sends no `seen` is not checked."""
     if seen is not None and as_utc(updated_at) != as_utc(seen):
-        raise HTTPException(status_code=409, detail=_ITEM_DECIDED)
+        raise HTTPException(status_code=409, detail=ITEM_DECIDED)

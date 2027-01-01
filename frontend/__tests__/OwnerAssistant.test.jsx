@@ -27,7 +27,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 let authUser = { id: 7, role: "producer", producer_id: 3 };
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: authUser }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: authUser }), useOptionalAuth: () => ({ user: authUser }) }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 const { trackEvent } = await import("@/lib/analytics");
 const { default: OwnerAssistantNudge } = await import("@/components/owner-assistant/OwnerAssistantNudge");

@@ -16,7 +16,7 @@ founder-surname	ספיר לוי|Sapir Levi	ספיר שנפ	Sapir 22/12/2026	ספ
 approval-deadline	עד (3|שלושה) ימי עסקים	«בדרך כלל תוך 3 ימי עסקים» (nothing in the code enforces a deadline)	Sapir 22/12/2026, MEH-4779	נאשר את העמוד עד 3 ימי עסקים	זמן מענה|משלוח|החזר|זיכוי
 every-business-checked	כל בית עסק נבדק|every business is checked	«אנחנו מאשרות כל בית עסק»; «מאומת» only where documents were checked	Sapir 22/12/2026, ADR-022	כל בית עסק נבדק ידנית	-
 verified-review	ביקורת מאומתת|ביקורות מאומתות|verified reviews?	«ביקורת» (nobody verifies the purchase)	Sapir 22/12/2026, MEH-4779	12 ביקורות מאומתות	-
-home-hero-places	מהחווה, מהמאפייה|מזמינים ישירות מהמקור, במשלוח	עוגות, פירות, ירקות, שמנים ועוד, ישר מבתי העסק	Sapir 22/12/2026, MEH-4780	ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים	-
+home-hero-places	מהחווה, מהמאפייה|מזמינים ישירות מהמקור, במשלוח|ועוד, ישר מבתי העסק	עוגות, פירות, ירקות, שמנים ועוד, ישר מהמקור	Sapir 31/12/2026, cmsg_012An1cYf6zVpChkmTfa5HWaLEP1bkoQzwfYst9Ecxw4rM	ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים	-
 owner-page-word	העמוד שלכם|עמוד העסק שלכם|עמוד בית העסק שלכם|הדף שלכם|צפייה בעמוד העסק	«החנות שלכם», ולסדנאות ולמארגנים «העמוד שלכם»	Sapir 23/12/2026, ADR-049	העמוד שלכם נשלח לבדיקה	פייסבוק|אינסטגרם|ORGANIZER|organizers|האירועים|מארגני|לאשר את העסק|לא «עמוד»
 owner-site-word	נכין לכם אתר|לכם אתר במהמקור|האתר שלכם (במהמקור|מוכן|נשלח|באוויר|חינם|בחינם|עולה)	«חנות אונליין במהמקור» בהצעה, «החנות שלכם» בכל מקום אחר	Sapir 23/12/2026, ADR-049	נכין לכם אתר במהמקור	-
 site-platform	פלטפורמה (ישראלית )?לאוכל|בתי עסק מקומיים מורשים	SITE_ROLE in moderation_prompt.py, the words of ADR-047	Sapir 22/12/2026, ADR-047	אתר מהמקור — פלטפורמה לאוכל בריא ומקומי	/experiences meta description
@@ -37,3 +37,4 @@ red-waits-always	RED waits for .go. per chunk	RED without a queue card waits; a 
 workflows-off-limits	\.github/[^ ]* is off limits	a workflow change is an ordinary PR (security-code.md)	Sapir 21/12/2026, MEH-4766	`.github/**` is off limits from the shell	-
 site-is-new	האתר (שלנו )?(עוד |עדיין )?חדש|אתר צעיר	say what the site is, and what is still missing («באזור שלכם יש עדיין מעט בתי עסק»)	Sapir 24/12/2026	האתר חדש, ובתי העסק הראשונים מצטרפים	-
 commission-from-1000	הגיעו ל-?1,000|2% עם מנוי	«העמלה היא רק על החלק שמעל 500 ₪ בחודש»; 3% with a subscription (docs/PRICING.md)	Sapir 23/12/2026, 25/12/2026	ההזמנות בתשלום הגיעו ל-1,000 ₪	-
+required-star-line	note": "([*] )?שדה חובה"	no line explains the star: each field shows its own star or «(לא חובה)» (docs/DESIGN.md)	Sapir 30/12/2026	"required_note": "שדה חובה"	-

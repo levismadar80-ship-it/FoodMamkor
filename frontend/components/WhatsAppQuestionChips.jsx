@@ -211,10 +211,11 @@ function DeliveryContent({ answer, t }) {
   }
 }
 
-/** @param {{ producer: any, lastRow?: import("react").ReactNode, whenEmpty?: import("react").ReactNode }} props
+/** @param {{ producer: any, workshopsOnly?: boolean, lastRow?: import("react").ReactNode, whenEmpty?: import("react").ReactNode }} props
  *  `lastRow` closes the questions' box (the AI assistant); `whenEmpty` is shown
- *  instead of the section when there is no question at all. */
-export default function WhatsAppQuestionChips({ producer, lastRow = null, whenEmpty = null }) {
+ *  instead of the section when there is no question at all. `workshopsOnly`: she
+ *  sells workshops and no product, so nothing is delivered or picked up. */
+export default function WhatsAppQuestionChips({ producer, workshopsOnly = false, lastRow = null, whenEmpty = null }) {
   const t = useTranslations("whatsapp.question_chips");
   const visitorCity = useUserCityInRender();
   const digits = normalizePhone(producer?.phone);
@@ -295,14 +296,14 @@ export default function WhatsAppQuestionChips({ producer, lastRow = null, whenEm
   // section moved up to «מוצרים» on 07/12, MEH-4410, and the rule stayed).
   // Otherwise answer-first, else WhatsApp fallback.
   const answered = answeredByOwner(producer);
-  const deliveryOnPage = hasDeliverySection(producer) || answered(deliveryQ);
-  if (!deliveryOnPage && delivery) {
+  const skipDelivery = workshopsOnly || hasDeliverySection(producer) || answered(deliveryQ);
+  if (!skipDelivery && delivery) {
     items.push(
       <FaqRow asHeading testId="quick-answer" key="delivery" question={deliveryQ}>
         <DeliveryContent answer={delivery} t={t} />
       </FaqRow>,
     );
-  } else if (!deliveryOnPage && waEnabled) {
+  } else if (!skipDelivery && waEnabled) {
     items.push(
       <WaItem key="delivery" href={waHref(deliveryMsg)} question={deliveryQ} onTrack={trackWhatsAppOpen} />,
     );

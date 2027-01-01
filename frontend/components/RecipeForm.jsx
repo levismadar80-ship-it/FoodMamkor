@@ -57,7 +57,6 @@ import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -200,7 +199,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
     >
       {/* The edit page's title already says «עריכת מתכון». */}
       {mode !== "edit" && <Heading level={2} size={3}>{t("heading_create")}</Heading>}
-      <RequiredNote />
       {/* The up-front notice is create-only: the edit PATCH is not gated.
           It comes before the fill box too (MEH-3138: above the first field). */}
       {(unverifiedHits > 0 || (emailUnverified && mode === "create")) && (
@@ -325,7 +323,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             {/* MEH-2033: NOT alt="" — there is no live region for upload
                 success, so the preview appearing IS the success state; an
                 empty alt announces nothing (same reasoning as EventForm:379). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
             <img
               src={optimizeCloudinary(form.image_url, { width: 320 })}
               alt={t("image_label")}

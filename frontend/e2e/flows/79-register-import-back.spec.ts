@@ -5,8 +5,8 @@ import { checkSettled } from "./_check-settled";
 
 /**
  * Module:   79-register-import-back
- * Purpose:  The phone's Back on business signup walks the import screens (four
- *           ways, website, preview) one at a time, and leaves a sent form with
+ * Purpose:  The phone's Back on business signup walks the import screens (the
+ *           list of ways, website, preview) one at a time, and leaves a sent form with
  *           one press, to the page before it and no further.
  * Does NOT: read a real website or save a signup: the scan, the categories and
  *           the submit are route-mocked, so nothing is written.
@@ -104,7 +104,8 @@ test("after a reload in the middle, one Back does not leave the page", async ({ 
   await importFromSite(page);
   await fillToCategory(page);
   await page.reload();
-  await expect(page.getByTestId("import-opener")).toBeVisible();
+  // A reload in the middle of the form stays on the form (Sapir 31/12).
+  await expect(page.getByTestId("register-frame-account")).toBeVisible();
   await expect(page).toHaveURL(/\/register\/producer\?import=1$/);
   // Five older entries: details, form, preview, website, and the page's first,
   // where the walk stops. Counted, because the first has the address we are on.
@@ -115,6 +116,5 @@ test("after a reload in the middle, one Back does not leave the page", async ({ 
     window.history.back();
   });
   await expect.poll(() => page.evaluate(() => (window as unknown as { __pops: number }).__pops)).toBe(5);
-  await page.getByTestId("import-way-menu").click();
-  await expect(page.getByTestId("import-menu")).toBeVisible();
+  await expect(page.getByTestId("register-frame-account")).toBeVisible();
 });

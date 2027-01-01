@@ -17,6 +17,7 @@ import PasskeyLoginButton from "@/components/PasskeyLoginButton"; // MEH-4467
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
+import { carryEmail } from "@/lib/carried-email";
 import { landingPath, safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
@@ -30,6 +31,9 @@ import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
 import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 import MarkedText from "@/components/ui/MarkedText";
+
+/** What the browser shows in the field, an autofill React has not seen included. @param {string} id */
+const fieldValue = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id))?.value ?? "";
 
 /**
  * Module:   LoginClient
@@ -152,7 +156,7 @@ function LoginPageBody() {
     if (q.get("reset") === "1") {
       showToast.success(t("reset_success"));
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- stable on purpose, a second identity would toast twice
 
   // MEH-1489 chunk C: an already-authenticated visitor never needs the login
   // form — bounce to the clamped ?redirect= target (falls back to "/" via the
@@ -163,7 +167,7 @@ function LoginPageBody() {
   useEffect(() => {
     // The target needs ?redirect=, so wait until the URL is read.
     if (query && !authLoading && user) router.replace(landingFor(user));
-  }, [query, authLoading, user, router]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, authLoading, user, router]); // eslint-disable-line react-hooks/exhaustive-deps -- landingFor is a new function each render; the redirect waits for query, auth and user only
 
   // MEH-2623: the submit button is never disabled for invalid input — a grey
   // button gives no reason, and Chrome hides autofilled values from JS until a
@@ -438,6 +442,7 @@ function LoginPageBody() {
                   hand-off spec (30-login-journey-c), per docs/E2E-LOCATORS.md. */}
               <Link
                 href="/forgot-password"
+                onClick={() => carryEmail(email || fieldValue("login-email"))}
                 data-testid="login-forgot-link"
                 className="tap-area text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
               >

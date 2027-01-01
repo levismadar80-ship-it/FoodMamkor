@@ -30,7 +30,7 @@ import threading
 from typing import Any
 
 import httpx
-from sqlalchemy import event
+from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -103,9 +103,18 @@ def _refresh_headers(secret: str) -> dict[str, str]:
 def touches_public(session: Session) -> bool:
     """True when the pending flush adds, changes or deletes a public row."""
     for obj in (*session.new, *session.deleted):
-        if getattr(obj, "__tablename__", None) in PUBLIC_TABLES:
+        table = getattr(obj, "__tablename__", None)
+        # An invited owner's account is created already linked (MEH-4590).
+        if table in PUBLIC_TABLES or (table == "users" and obj.producer_id):
             return True
     for obj in session.dirty:
+        # MEH-4590: an owner who came or left puts «לניהול החנות» off or on the
+        # page. Only that column: a sign-in also writes to `users`.
+        if (
+            getattr(obj, "__tablename__", None) == "users"
+            and inspect(obj).attrs.producer_id.history.has_changes()
+        ):
+            return True
         if getattr(obj, "__tablename__", None) in PUBLIC_TABLES and session.is_modified(
             obj
         ):

@@ -93,8 +93,8 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(hero.getByRole("link", { name: "login" })).toHaveAttribute("data-testid", "join-owner-login");
     const link = hero.getByTestId("join-hero-import-cta");
     // Sapir 29/12/2026: a link with an arrow carries no line under its words.
-    expect(link.querySelector("svg")).not.toBeNull();
-    expect(link.querySelector(".underline")).toBeNull();
+    expect(within(link).getByTestId("join-hero-import-arrow")).toBeInTheDocument();
+    expect(within(link).getByText("import_link")).not.toHaveClass("underline");
     expect(link.classList.contains("gap-1")).toBe(true);
     expect(link.classList.contains("underline")).toBe(false);
   });

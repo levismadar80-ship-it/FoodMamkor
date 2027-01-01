@@ -38,6 +38,7 @@ from app.services.advertising_mail import (
 )
 from app.services.email import send_email_result
 from app.services.email_layout import frame
+from app.services.email_one_a_day import got_one_today
 from app.services.product_order_clock import rest_end_if_inside
 from app.services.email_link_token import one_click_headers
 from app.services.holiday_campaign_auto import leads_to_thin_page
@@ -243,10 +244,25 @@ def _cancel_stale(db: Session, now: datetime) -> int:
     return int(n)
 
 
-def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
-    """Send to every proven subscriber; always finish the row, even when a
-    send raises. Returns how many Resend accepted."""
-    delivered = 0
+def _had_one_today(db: Session, email: str, now: datetime) -> bool:
+    """The daily cap (MEH-4069). A check that fails lets the email out: this
+    campaign is never sent again, so a broken check must not empty it."""
+    try:
+        had_one = got_one_today(db, email, now)
+        db.commit()  # MEH-4443: closed again before the send
+    except Exception:  # noqa: BLE001 — said above
+        db.rollback()
+        log.exception("[CAMPAIGN] the one-a-day check raised")
+        return False
+    return had_one
+
+
+def _send_campaign(db: Session, campaign: HolidayCampaign, now: datetime) -> int:
+    """Send to every proven subscriber, except one who already got an email
+    that can wait today (MEH-4069: a holiday's date is fixed, so it is skipped,
+    not put off). Always finish the row, even when a send raises. Returns how
+    many Resend accepted."""
+    delivered = held = 0
     sender = campaign_sender()
     emails = recipients(db)
     campaign_id = campaign.id
@@ -259,6 +275,9 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
     try:
         for email in emails:
             try:
+                if _had_one_today(db, email, now):
+                    held += 1
+                    continue
                 outcome = _send_one(campaign, email, sender)
                 if outcome == "failed" and sender and not delivered:
                     # A mistyped or unverified address refuses every send.
@@ -276,7 +295,13 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
         )
         db.commit()
         db.add(campaign)  # back in the session for the caller; expires on next commit
-    log.info("[CAMPAIGN] %s sent: %d of %d", campaign.id, delivered, len(emails))
+    log.info(
+        "[CAMPAIGN] %s sent: %d of %d, %d already had an email today",
+        campaign.id,
+        delivered,
+        len(emails),
+        held,
+    )
     return delivered
 
 
@@ -309,6 +334,6 @@ def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
             continue
         if not _claim_campaign(db, campaign.id, now):
             continue
-        _send_campaign(db, campaign)
+        _send_campaign(db, campaign, now)
         counters["sent"] += 1
     return counters

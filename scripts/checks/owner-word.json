@@ -219,6 +219,8 @@
     "backend/app/services/pending_nudge.py: כדי שנוכל לבדוק ולאשר את העמוד": "workshop hosts and market organizers get «עמוד», not a shop",
     "chat.answers.register": "another page, not what the business has",
     "backend/app/routers/producer_me_review.py: לא נמצא מספר טלפון בפרופיל": "her personal account, not the business",
-    "backend/app/services/owner_assistant.py: את העוזרת של מהמקור בלוח הבקרה": "the prompt names the words not to use"
+    "backend/app/services/owner_assistant.py: את העוזרת של מהמקור בלוח הבקרה": "the prompt names the words not to use",
+    "dashboard.producer.nav.view_page_organizers": "an organizer has a page and not a shop (ADR-049, «ולמארגנים «העמוד שלכם»»)",
+    "dashboard.producer.states.zero_activity_organizers": "an organizer has a page and not a shop (ADR-049, «ולמארגנים «העמוד שלכם»»)"
   }
 }

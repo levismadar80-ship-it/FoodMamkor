@@ -41,6 +41,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 # What only a form or an opened window reads: no public list loads it.
 OUT_FORMS = ROOT / "frontend/lib/server-form-constants.json"
 FORM_KEYS = (
+    "alcohol_words",
     "default_producer_descriptions",
     "delivery_errors",
     "field_max",
@@ -56,6 +57,7 @@ COMMENT = (
 
 def build() -> dict[str, object]:
     from app import (
+        alcohol_names,
         allergens,
         auth,
         constants,
@@ -74,6 +76,7 @@ def build() -> dict[str, object]:
         product_orders,
         rescue,
         saved_carts,
+        social_posts,
     )
     from app.routers import (
         alerts,
@@ -106,6 +109,7 @@ def build() -> dict[str, object]:
     from app.schemas import rescue_schedule, schemas
     from app.services import (
         listing_extra_filters,
+        cart_reminder,
         category_slug,
         course_meetings,
         delivery_validation,
@@ -187,6 +191,13 @@ def build() -> dict[str, object]:
             path: key
             for key, path, _ in (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
         },
+        # MEH-3218: the words that mark a product as an alcoholic drink.
+        "alcohol_words": {
+            "strong": alcohol_names.STRONG_DRINKS,
+            "mild": alcohol_names.MILD_DRINKS,
+            "not_drinks": alcohol_names.NOT_DRINKS,
+            "packages": alcohol_names.PACKAGES,
+        },
         # Product allergen codes, canonical order.
         "allergen_codes": list(allergens.ALLERGEN_CODES),
         # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
@@ -207,6 +218,8 @@ def build() -> dict[str, object]:
         "max_request_photos": request_photos.MAX_REQUEST_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).
         "rescue_reasons": list(rescue.RESCUE_REASONS),
+        # «מה היה בסל?» on the bag rating, form order (MEH-4467).
+        "rescue_content_tags": list(rescue.RESCUE_CONTENT_TAGS),
         # How a business takes payment (producers.payment_info).
         "payment_methods": list(schemas.PAYMENT_METHODS),
         "payment_timings": list(schemas.PAYMENT_TIMINGS),
@@ -243,6 +256,12 @@ def build() -> dict[str, object]:
         # The wording of the cart-reminder opt-in this build shows (MEH-4467):
         # the page sends the key back, the server records only a current one.
         "cart_reminder_consent_versions": saved_carts.CART_REMINDER_CONSENT_VERSIONS,
+        # Where our own story tags the business; the card prints the handle there.
+        "story_tag": social_posts.STORY_TAG,
+        # An older cart gets no reminder, so the page does not send it.
+        "cart_reminder_max_age_hours": int(
+            cart_reminder.TOO_OLD.total_seconds() // 3600
+        ),
         # Contact-form topics, in picker order.
         "contact_topics": list(site.CONTACT_TOPIC_LABELS),
         # The submit gate: what a business / an organizer still needs.
@@ -422,6 +441,7 @@ def build() -> dict[str, object]:
 # (a limit kept in a validator does not show there; _schema_max_length stops
 # the build on such a field instead of writing a guess).
 FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.identity_check": {"OwnershipRequestIn": ("name", "email")},
     "app.schemas.billing": {
         "AdminBillingAnswerIn": ("answer",),
         "AdminBillingLowerIn": ("reason",),
@@ -469,6 +489,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "DraftConsentPublishIn": ("consent_note",),
     },
     "app.schemas.group_buys_requests": {
+        "GroupBuyCommitRequest": ("note",),
         "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
         "ProducerNameChangeRequestUpdate": ("reason_for_business",),
         "GroupBuyCreate": (
@@ -494,15 +515,16 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "app.schemas.events": {"EventCreate": ("title",)},
     "app.schemas.experiences": {
-        "ExperienceCreate": ("title", "recurring_schedule"),
+        "ExperienceCreate": ("title", "recurring_schedule", "included"),
         "ExperienceModerationAction": ("feedback",),
-        "RegistrationCreate": ("name", "email"),
+        "RegistrationCreate": ("name", "email", "note"),
     },
     "app.schemas.page_fill": {"PageFillIn": ("text",)},
     "app.schemas.site": {
         "BioGenerateIn": ("sells", "area", "special"),
         "ContactIn": ("name", "email", "message"),
         "NewsletterIn": ("email",),
+        "StepAnswerIn": ("text",),
     },
     "app.schemas.form_fill": {"PricingFillIn": ("text",)},
     "app.schemas.community": {
@@ -516,11 +538,13 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ReviewCreateNested": ("body",),
     },
     "app.schemas.product_variants": {"ProductVariantIn": ("name",)},
-    "app.schemas.product_orders": {"ProducerOrderSettingsIn": ("business_id_number",)},
+    "app.schemas.product_orders": {
+        "ProducerOrderSettingsIn": ("business_id_number", "seller_address")
+    },
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),
-        "RescueReviewCreate": ("comment",),
+        "RescueReviewCreate": ("comment", "contents_text"),
     },
     "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
     "app.schemas.catalog": {
@@ -540,7 +564,10 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
 # min_length / max_length.
 FIELD_RANGE_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.catalog": {"ProductCreate": ("cost_materials_agorot",)},
-    "app.schemas.experiences": {"ExperienceCreate": ("duration_minutes",)},
+    "app.schemas.experiences": {
+        "ExperienceCreate": ("duration_minutes",),
+        "ExperienceUpdate": ("participants_count",),
+    },
     "app.schemas.form_fill": {"PricingFillIn": ("text",)},
     "app.schemas.group_buys_requests": {
         "GroupBuySettingsUpdate": (

@@ -36,6 +36,7 @@
 | POST | `/admin/ai-visibility/runs` | admin | — |
 | GET | `/admin/analytics` | admin | — |
 | GET | `/admin/analytics/liquidity` | admin | — |
+| GET | `/admin/approvals` | admin | 60 per 1 minute |
 | GET | `/admin/audit-log` | admin | — |
 | GET | `/admin/billing/accounts` | admin | 60 per 1 minute |
 | POST | `/admin/billing/accounts/{producer_ref}/payments` | admin | 60 per 1 minute |
@@ -171,6 +172,8 @@
 | GET | `/admin/reports` | admin | — |
 | POST | `/admin/reports/{report_id}/dismiss` | admin | — |
 | POST | `/admin/reports/{report_id}/resolve` | admin | — |
+| GET | `/admin/requests` | admin | 60 per 1 minute |
+| POST | `/admin/requests/answered` | admin | 120 per 1 minute |
 | GET | `/admin/rescue/metrics` | admin | 30 per 1 minute |
 | POST | `/admin/rescue/users/{user_id}/clear-block` | admin | 30 per 1 minute |
 | PUT | `/admin/review-photos/{photo_id}/hide` | admin | — |
@@ -344,7 +347,7 @@
 | POST | `/producer-claim` | signed in | 10 per 1 hour |
 | POST | `/producer-claim/new-link-request` | anyone | 5 per 1 hour |
 | POST | `/producer-claim/phone-code` | signed in | 3 per 10 minute |
-| POST | `/producer-claim/preview` | anyone | 30 per 1 minute |
+| POST | `/producer-claim/preview` | anyone (sign-in optional) | 30 per 1 minute |
 | POST | `/producer-identity-check` | anyone (sign-in optional) | 60 per 1 hour; 10 per 1 minute |
 | GET | `/producer-name-check` | anyone | 30 per 1 minute |
 | GET | `/producer-preview/{token}` | anyone | 60 per 1 minute |
@@ -359,6 +362,7 @@
 | POST | `/producers/me/ai-fill/{form}` | business owner | 10 per 1 hour; 20 per 1 day |
 | GET | `/producers/me/alert-reach` | business owner | 120 per 1 minute |
 | GET | `/producers/me/analytics` | business owner | — |
+| POST | `/producers/me/answer` | business owner | 5 per 1 hour |
 | POST | `/producers/me/availability-confirm` | business owner | 20 per 1 hour |
 | POST | `/producers/me/availability-state` | business owner | 20 per 1 hour |
 | GET | `/producers/me/billing/account` | business owner | 60 per 1 minute |
@@ -505,6 +509,7 @@
 | PUT | `/producers/me/rescue/offers/{offer_id}/donated` | business owner | 60 per 1 minute |
 | GET | `/producers/me/rescue/orders` | signed in | 120 per 1 minute |
 | GET | `/producers/me/rescue/pilot-locations` | business owner | 60 per 1 minute |
+| GET | `/producers/me/rescue/ratings` | business owner | 60 per 1 minute |
 | GET | `/producers/me/rescue/schedules` | business owner | 60 per 1 minute |
 | PUT | `/producers/me/rescue/schedules/skip-range` | business owner | 30 per 1 minute |
 | GET | `/producers/me/rescue/typical-items` | business owner | 60 per 1 minute |
@@ -537,6 +542,8 @@
 | POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
 | GET | `/producers/{producer_id}/order-menu` | anyone (sign-in optional) | 60 per 1 minute |
+| POST | `/producers/{producer_id}/ownership-request` | anyone (sign-in optional) | 10 per 1 day; 3 per 1 hour |
+| POST | `/producers/{producer_id}/ownership-request/code` | anyone (sign-in optional) | 10 per 15 minute |
 | POST | `/producers/{producer_id}/report` | anyone (sign-in optional) | 5 per 1 hour; 10 per 1 day |
 | GET | `/producers/{producer_id}/restock-requests/mine` | signed in | 120 per 1 minute |
 | GET | `/producers/{producer_id}/reviews` | anyone (sign-in optional) | 60 per 1 minute |
@@ -595,6 +602,7 @@
 | POST | `/reviews/{review_id}/reply/suggest` | signed in | 10 per 1 hour; 30 per 1 day |
 | GET | `/search` | anyone | 60 per 1 minute |
 | GET | `/search/card-products` | anyone | 60 per 1 minute |
+| POST | `/search/miss` | anyone | 20 per 1 minute |
 | GET | `/search/products` | anyone | 60 per 1 minute |
 | GET | `/shared-favorites/{token}` | anyone | 300 per 1 minute |
 | POST | `/staff-invites/accept` | signed in | 10 per 1 hour |

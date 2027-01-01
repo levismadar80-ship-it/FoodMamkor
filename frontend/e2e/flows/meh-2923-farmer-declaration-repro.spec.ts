@@ -33,7 +33,7 @@ const DECLARATIONS = 'input[type="checkbox"]:not([data-testid="social-consent-ch
 test.use({ trace: "retain-on-failure" });
 
 async function reachStory(page: Page) {
-  await page.goto("/register/producer");
+  await page.goto("/register/producer?way=form");
   await page.getByTestId("register-account-name").fill("טסט מגדלת");
   await page.getByTestId("register-account-email").fill(`farmer+${Date.now()}@mehamakor.online`);
   await page.getByTestId("register-account-password").fill("Abcdefgh1234");

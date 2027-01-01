@@ -66,7 +66,7 @@ erDiagram
     producers {
         uuid id PK
         string name
-        boolean coverage_cta_enabled "NOT NULL, server_default true — MEH-1677; the business's opt-out for the coverage-request CTA. No toggle UI ships with it (MEH-1676)"
+        boolean coverage_cta_enabled "NOT NULL, server_default false — MEH-1676; the owner's switch for the coverage-request CTA, off until turned on"
         string slug UK "nullable"
         string google_place_id "nullable — MEH-1490 admin map; only Google datum stored"
         json search_embedding "nullable, deferred — MEH-4369 256 floats (gemini-embedding-001) for the meaning-based search fallback"
@@ -125,6 +125,8 @@ erDiagram
         date license_expires_at "nullable — MEH-2072, DATE not TIMESTAMP (a licence is valid through a calendar day; compared against israel_today()); admin-only (ProducerAdminOut), never owner-writable; NULL = not captured yet, NEVER no-expiry; feeds GET /admin/license-expiry-reminders (30d window), no enforcement"
         text requested_changes "nullable — MEH-1011, admin completion-request feedback (non-terminal, status stays pending; cleared on approve)"
         timestamp changes_requested_at "nullable — MEH-1011, tz-aware; when the completion request was sent"
+        timestamp changes_done_at "nullable — MEH-4467; the owner said the asked changes are done"
+        timestamp changes_reminder_sent_at "nullable — MEH-4467; last reminder of them"
         string rejection_reason_code "nullable — MEH-2210, VARCHAR(40); the admin preset_key (PRODUCER_REJECTION_PRESETS) beside the composed rejection_reason; cleared on approve"
         int resubmission_count "NOT NULL DEFAULT 0 — MEH-2210, rejected→pending resubmissions used; history, never reset; cap constants.MAX_PRODUCER_RESUBMISSIONS=3"
         timestamp resubmitted_at "nullable — MEH-2210, tz-aware; latest resubmission"
@@ -209,7 +211,8 @@ erDiagram
         varchar price_unit "MEH-3218: unit|kg|100g; MEH-2936: +bottle|box; MEH-3474: +pack; default unit"
         boolean is_orderable "MEH-3218: default true; the opt-in is per business, the owner can take a product out"
         boolean in_stock "MEH-3218: default true"
-        boolean contains_alcohol "MEH-3218: default false"
+        boolean contains_alcohol "MEH-3218: a drink; by its name when nobody answered"
+        boolean alcohol_strong "MEH-3218: above 15.5%, another warning text; false for a non-drink"
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
@@ -230,6 +233,7 @@ erDiagram
         jsonb qty_discounts "percent off from a quantity, up to 3 steps [min_qty, percent]; NULL = none, never with multi_buy_qty"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
         string external_id "MEH-4422: id in the source; unique with connection_id"
+        string publish_hold "MEH-4425: why a synced draft waits for the admin"
         string source_hash "MEH-4422: hash of the last synced values"
         text_array owner_edited_fields "MEH-4422: fields the owner edited; a sync never overwrites them"
         timestamptz source_seen_at "MEH-4422: last run that saw the item"
@@ -256,6 +260,7 @@ erDiagram
         smallint shipping_transit_days "MEH-4293: nullable, 1..14, shown to the buyer"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
+        string seller_address "MEH-4467: nullable, <= 160, typed for the seller details only"
         smallint punch_card_needed "27/12/2026: 2..20 orders fill a card; NULL = never set"
         string punch_card_reward "27/12/2026: the gift, <= 80 chars"
         timestamp punch_card_started_at "27/12/2026: orders handed before it do not count"
@@ -328,6 +333,7 @@ erDiagram
         string status "pending|confirmed|change_proposed|ready|handed|declined|cancelled|expired|no_show"
         string payment_status "direct_to_business only"
         string pickup_code
+        string note "MEH-4467: what she wrote to the business (300); cleared 30 days after the end"
         boolean age_declared
         timestamp expires_at
         timestamp confirmed_at
@@ -503,7 +509,7 @@ erDiagram
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
-        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready buyer_cant_come day_of change_accepted expired change_unanswered change_email no_show_email buyer_thanks"
+        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready buyer_cant_come day_of change_accepted expired change_unanswered change_email no_show_email buyer_thanks change_waiting"
         string channel "whatsapp email"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved to the end of Shabbat/chag for an observant business"
@@ -521,6 +527,7 @@ erDiagram
         text body "nullable; cleared when finished"
         text html "nullable; cleared when finished"
         string reply_to "nullable; cleared when finished"
+        string about "nullable; the row it speaks of, registration:<id> (MEH-4467); cleared when finished"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved by a retry"
         int attempts "max 5, backoff 2 min doubling"
@@ -632,6 +639,8 @@ erDiagram
         timestamptz consent_at "copy of the consent the post was made under"
         string published_via "metricool, meta; set with published_at"
         timestamptz approved_at "MEH-3327: Sapir's tap; only an approved post is published by the site"
+        string story_image_url "MEH-4467: the story approved with it; NULL = no story"
+        timestamptz story_published_at "MEH-4467: when Instagram confirmed the story"
     }
 
     catalog_sync_runs {
@@ -722,7 +731,7 @@ erDiagram
         uuid id PK
         uuid producer_id FK "CASCADE, indexed"
         string current_name "the name as it stood when filed — stored, not read back at review time, because producers.name can move under the admin between filing and review"
-        string requested_name "MEH-1872: the public producers.name does NOT move until an admin approves. This table is the whole reason a rename is re-moderated rather than a setattr (the hole MEH-1851 closed)"
+        string requested_name "MEH-1872: the public producers.name does NOT move until the AI (no checked document) or an admin approves. This table is the whole reason a rename is re-moderated rather than a setattr (the hole MEH-1851 closed)"
         text reason "nullable, owner's explanation"
         string status "pending|approved|rejected, indexed; app enforces at most one PENDING per producer"
         text admin_notes "nullable, sanitized"
@@ -894,6 +903,7 @@ erDiagram
         date session_date "MEH-3440 workshop date, NULL = none"
         time session_time "MEH-3440"
         string buyer_locale "MEH-4467: a language code (en), the site she signed up on; NULL reads as Hebrew"
+        string note "MEH-4467: what she wrote to the business (300); only the business reads it"
     }
 
     business_billing {
@@ -938,6 +948,9 @@ erDiagram
         string registration_method "MEH-2763; legacy rows backfilled whatsapp"
         string registration_url "MEH-2763 external_url only"
         int min_participants "nullable; minimum to run (MEH-2665)"
+        date min_notice_for "MEH-4467 the day the business was told is below the minimum"
+        text included "MEH-4467: what the price covers; NULL = not said"
+        text_array allergens "MEH-4467: codes from app/allergens.py; NULL = not declared"
         jsonb sessions "MEH-3440 recurring dates [{date,time,participants_count}]; NULL = one pool"
         jsonb course_meetings "MEH-3898 course meetings [{date,time}], one sign-up; NULL = not a course"
         boolean by_arrangement "MEH-4019 «בתיאום מראש»: no fixed date, event_date a placeholder"
@@ -1144,6 +1157,9 @@ erDiagram
         string email
         text message
         timestamp created_at
+        string source "contact, wrong_info, review_report, new_link; NULL before MEH-4467"
+        uuid producer_id FK
+        timestamp answered_at
     }
 
     admin_settings {
@@ -1318,6 +1334,8 @@ erDiagram
         json highlight_tags "JSONB, nullable"
         string photo_url "nullable (500)"
         text comment "nullable; MEH-4242: only when no business review was written from it"
+        string contents_text "nullable (120); MEH-4467: what was in the bag in her words, for the business only"
+        boolean owner_sees "MEH-4467: she was told that the business sees the rating; NULL = never shown to it"
         timestamp created_at
     }
 
@@ -1446,7 +1464,8 @@ erDiagram
 
 > **One-time secrets stored as hashes (03/12/2026, migration `f2a8c4e6b9d1`):**
 > `users.reset_token` and `users.email_verify_token` hold sha256 of the token
-> (same columns, hashed in place). `phone_otp_tokens` and `user_phone_otp_tokens`
+> (same columns, hashed in place), and so does `users.pending_email_token`
+> (30/12/2026: the link that moves an account to `users.pending_email`). `phone_otp_tokens` and `user_phone_otp_tokens`
 > gain `code_hash` (HMAC of phone:code); their `code` is NULL and waits for its
 > drop; `phone_otp_tokens` gains `attempts`. One module:
 > `backend/app/services/one_time_secret.py`.

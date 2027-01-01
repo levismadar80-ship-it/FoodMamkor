@@ -62,6 +62,7 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
       size="sm"
       dismissible={!busy}
       onClose={onCancel}
+      fallbackFocus={() => document.querySelector("h1")} // the question before it, which opened it, is gone
       as="form"
       onSubmit={submit}
       className="space-y-4"

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 
 // SectionAnchorNav — the sticky section anchor-nav on the producer page.
 // Three behaviours, each asserted on the real component / real gate function:
@@ -249,7 +249,6 @@ describe("SectionAnchorNav — active section (aria-current)", () => {
     );
   });
   afterEach(() => {
-    cleanup();
     vi.unstubAllGlobals();
   });
 
@@ -392,7 +391,6 @@ describe("SectionAnchorNav — prefers-reduced-motion", () => {
     originalMatchMedia = window.matchMedia;
   });
   afterEach(() => {
-    cleanup();
     window.matchMedia = originalMatchMedia;
   });
 

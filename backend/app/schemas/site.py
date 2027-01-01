@@ -13,10 +13,12 @@ import datetime as dt
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 from pydantic import (
+    AfterValidator,
     BaseModel,
+    BeforeValidator,
     EmailStr,
     Field,
     ValidationError,
@@ -357,6 +359,11 @@ class AlertReachOut(BaseModel):
     # already heard from it lately (the day and week caps in routers/alerts.py).
     new_post: int
     new_post_now: int
+    # Null: an update posted now tells them now. Else the morning it waits for.
+    new_post_at: datetime | None = None
+    # An earlier update's alert already waits for that morning and takes
+    # everyone's one a week, so `new_post_now` is 0.
+    new_post_waiting: bool = False
 
 
 class AlertContent(BaseModel):
@@ -672,6 +679,12 @@ class DeliveryWaitlistHostConfirmIn(BaseModel):
     token: str = Field(..., min_length=1, max_length=2000)
 
 
+class SearchMissIn(BaseModel):
+    """Body of POST /search/miss: the words the dropdown found nothing for."""
+
+    q: str = Field(max_length=200)
+
+
 class SearchImpressionsIn(BaseModel):
     """MEH-4613: body of POST /producers/search-impressions — the term a
     visitor searched on /producers and the businesses the page showed for it.
@@ -775,8 +788,19 @@ class EmailLogOut(BaseModel):
     resent_at: datetime | None = None
 
 
+# MEH-4069: one kind of email that nobody waits for (services/email_stops.py).
+class EmailStopsOut(BaseModel):
+    kind: str
+    sent: int
+    # None: this email has no stop link.
+    stopped: int | None
+    spam: int
+
+
 class EmailLogListOut(BaseModel):
     items: list[EmailLogOut]
+    # Only on the first page of the whole list, else None.
+    stops: list[EmailStopsOut] | None = None
 
 
 # MEH-2557: saved recipes / events / experiences (table saved_items, MEH-2556).
@@ -838,3 +862,34 @@ class NameCheckOut(BaseModel):
     """GET /producer-name-check (MEH-3086) — at most three matches."""
 
     matches: list[NameMatch]
+
+
+# --- MEH-4467: one optional question at the end of a step ---
+STEP_ANSWER_MAX = 500
+
+
+def _step_answer(value: str) -> str:
+    return (sanitize_text(value, max_length=STEP_ANSWER_MAX) or "").strip()
+
+
+StepAnswer = Annotated[
+    str, Field(max_length=STEP_ANSWER_MAX), AfterValidator(_step_answer)
+]
+
+
+def _fit_answer(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    return value[:STEP_ANSWER_MAX].encode("utf-8", "ignore").decode()
+
+
+# Beside a step that must go through (deleting an account): words that are too
+# long or broken are cut, never a reason to refuse the step.
+StepAnswerCut = Annotated[StepAnswer, BeforeValidator(_fit_answer)]
+
+
+class StepAnswerIn(BaseModel):
+    """Body of POST /producers/me/answer: «מה היה קשה או לא ברור?»."""
+
+    place: Literal["shop_opened"]
+    text: StepAnswer = Field(min_length=1)

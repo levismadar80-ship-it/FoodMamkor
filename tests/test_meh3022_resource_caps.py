@@ -210,6 +210,7 @@ _BOUNDED_ELSEWHERE = {
     "GroupHoursIn.start": "HH:MM only, checked together with `end`",
     "GroupHoursIn.end": "HH:MM only, checked together with `start`",
     "StoryCardUploadRequest.image_data": "a picture; the route checks its size",
+    "SocialPostApproveIn.story_image": "a picture; max_length 4,000,000 in the schema",
 }
 
 

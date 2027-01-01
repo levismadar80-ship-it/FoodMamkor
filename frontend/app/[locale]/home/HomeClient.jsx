@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalLazy";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
@@ -25,6 +25,7 @@ import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
 import { useHomeOrders } from "@/lib/use-home-orders"; // MEH-4697
 import { useHydrated } from "@/lib/use-client-store";
+import HomeOpenCart from "@/app/[locale]/home/HomeOpenCart"; // Refs MEH-4069
 import { HomeActiveOrderBar, HomeOrderAgainShelf } from "@/app/[locale]/home/HomeOrderAgain";
 
 import RescueHomeModule from "@/components/rescue/RescueHomeModule";
@@ -203,26 +204,29 @@ export default function HomeClient({
         // known, in case this cached page is older than a new one.
         fridayMode && <FridayDeliveryStrip city={userCity} initialProducers={initialFriday} />
       ) : fridayMode === null ? (
-        <div data-friday-only="">
+        <div data-friday-only="" data-testid="friday-delivery-slot">
           {Array.isArray(initialFriday) ? <FridayDeliveryStrip initialProducers={initialFriday} /> : <FridayStripSkeleton />}
         </div>
       ) : fridayMode && (
         <FridayDeliveryStrip city={userCity} initialProducers={initialFriday} />
       )}
 
-      {/* ADR-046 #6b «להזמין שוב» (MEH-4697): a buyer who ordered before mostly
+      {/* ADR-046 #6b: a cart she started and did not send (Refs MEH-4069). */}
+      <HomeOpenCart />
+
+      {/* ADR-046 #6c «להזמין שוב» (MEH-4697): a buyer who ordered before mostly
           came to order again. Only for a signed-in buyer with a finished
           order; otherwise nothing, and no held space. */}
       <HomeOrderAgainShelf items={homeOrders.again} reserve={homeOrders.reserve} hydrated={hydrated} />
 
-      {/* ADR-046 #6c «מה קורה» (MEH-2859): events, experiences, group buys and
+      {/* ADR-046 #6d «מה קורה» (MEH-2859): events, experiences, group buys and
           surprise baskets; hides when all four are empty. Right after the list
           (Sapir 28/12/2026): it is the only dated content on the page. Its
           rows come with the page; pictures wait until it nears the viewport
           (MEH-4110). */}
       <HomeWhatsOn initialSeed={initialWhatsOn} />
 
-      {/* ADR-046 #6d: keep the personal shelves and Back behavior, but
+      {/* ADR-046 #6e: keep the personal shelves and Back behavior, but
           discovery must not wait for logged-in favorites or browsing history. */}
       <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
       <HomeRecentlyViewed

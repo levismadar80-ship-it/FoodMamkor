@@ -31,6 +31,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
+import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -85,7 +86,7 @@ export function useIdentityMatch(phone, signedIn, hostRef) {
           const parsed = IdentityCheckResponseSchema.safeParse(res?.data);
           if (!cancelled && parsed.success) setAnswer({ key, match: parsed.data.match ?? null });
         })
-        .catch(() => {});
+        .catch(() => { /* a hint while typing, never a block: a failed check shows nothing */ });
     }, DEBOUNCE_MS);
     return () => {
       cancelled = true;
@@ -132,7 +133,7 @@ function useAccessRequest(phone, requester, owned, hostRef) {
         const parsed = AccessRequestResponseSchema.safeParse(res?.data);
         settle(parsed.success && parsed.data.sent ? "sent" : "failed");
       })
-      .catch((err) => settle("failed", robotRefusal(err) || ""));
+      .catch((err) => settle("failed", refusalText(err) || robotRefusal(err) || ""));
   };
   return { status, why: current ? state.why : "", send };
 }

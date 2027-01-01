@@ -51,8 +51,8 @@ describe("urlParts", () => {
 
 describe("ServerUrl", () => {
   it("offers a break only before each / of the path, and keeps the copied text whole", () => {
-    const { getByTestId } = renderBox(OWNER);
-    const box = getByTestId("u");
+    renderBox(OWNER);
+    const box = screen.getByTestId("u");
     expect(box.textContent).toBe(OWNER);
     // The text that follows each <wbr> is where a line may start.
     const starts = [...box.querySelectorAll("wbr")].map((w) => w.nextSibling?.textContent);

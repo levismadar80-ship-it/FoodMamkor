@@ -20,12 +20,11 @@ vi.mock("next-intl", () => ({
       "modals.location.search_label": "חיפוש עיר",
       "modals.location.search_placeholder": "הקלידו שם עיר…",
       "modals.location.aria_label": "בחירת עיר",
-      "modals.location.close_aria": "סגירה",
       "modals.location.geo_button": "קרוב אליי",
       "modals.location.geo_loading": "מחפשת...",
       "modals.location.geo_failure": "לא הצלחנו לקבל את המיקום שלך",
       "modals.location.current_location_fallback": "מיקום נוכחי",
-      "modals.location.skip": "דלגו לעכשיו",
+      "modals.location.close_aria": "סגרו מיקום",
       "modals.location.popular_cities.tel_aviv": "תל אביב",
       "modals.location.popular_cities.jerusalem": "ירושלים",
       "modals.location.popular_cities.haifa": "חיפה",
@@ -102,7 +101,7 @@ describe("LocationModal focus return (MEH-158)", () => {
     expect(trigger).toHaveFocus();
 
     await act(async () => { fireEvent.click(trigger); });
-    await act(async () => { fireEvent.click(screen.getByText("דלגו לעכשיו")); });
+    await act(async () => { fireEvent.click(screen.getByLabelText("סגרו מיקום")); });
 
     expect(trigger).toHaveFocus();
   });

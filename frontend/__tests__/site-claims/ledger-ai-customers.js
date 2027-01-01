@@ -12,6 +12,13 @@ const SIGNUPS = "pytest:tests/test_meh2109_customer_signups.py";
 const ORDERS = "pytest:tests/test_meh2109_customer_order_tools.py";
 
 export const AI_CUSTOMER_CLAIMS = {
+  "mcp_docs.sections.business.title": {
+    sha: "17572195c8c5",
+    claims: [
+      { says: "assistants connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
+      { says: "the shop is managed from there", check: "pytest:tests/test_owner_mcp_page_writes.py::test_price_and_allergen_change_previews_then_saves" },
+    ],
+  },
   "mcp_docs.sections.customers.title": {
     sha: "1403b45f367e",
     noClaim: "a heading; the body under it carries the claims",

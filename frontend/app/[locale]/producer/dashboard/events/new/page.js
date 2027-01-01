@@ -57,7 +57,7 @@ export default function NewEventPage() {
       status = await api
         .get("/producers/me")
         .then((r) => r.data?.status || null)
-        .catch(() => null);
+        .catch(() => /* no status known: after the save she lands on her events list */ null);
     }
     if (status === "approved") {
       router.push(`/events/${data.id}`);

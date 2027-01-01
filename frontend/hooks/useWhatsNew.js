@@ -29,6 +29,7 @@ function readSeenVersion() {
     // eslint-disable-next-line no-restricted-syntax -- the screen it feeds renders only after the client has auth, so nothing server-painted changes (measured 0 on the dashboard, MEH-3858)
     return window.localStorage.getItem(WHATS_NEW_SEEN_KEY);
   } catch {
+    // cannot read the key: treat it as never seen, so the «what's new» note shows once more
     return null;
   }
 }

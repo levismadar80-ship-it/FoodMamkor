@@ -135,8 +135,21 @@ test("a part that grows above the footer does not push the link in focus off the
   const grow = () => page.getByRole("main").evaluate((main) => { main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop || "0") + 600}px`; });
   await grow();
   await expect(focused).toBeInViewport({ ratio: 1 });
-  // Scrolled away on purpose: the page stays where the visitor put it.
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  // The same with a scroll event in the frame of the growth, and one that takes the
+  // link away just after it: Safari sent both, and the control was let go.
+  await page.getByRole("main").evaluate((main) => {
+    main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop) + 600}px`;
+    document.dispatchEvent(new Event("scroll"));
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollBy({ top: -500, behavior: "instant" })));
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))));
+  await expect(focused).toBeInViewport({ ratio: 1 });
+  // Scrolled away on purpose: the page stays where the visitor put it. Playwright
+  // has no wheel in a phone's Safari, so the event of one comes before the scroll.
+  await page.evaluate(() => {
+    document.body.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -5000 }));
+    scrollTo({ top: 0, behavior: "instant" });
+  });
   await expect(focused).not.toBeInViewport();
   await grow();
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -151,6 +164,7 @@ const NO_CONTROLS_WITHOUT: Record<string, string> = {
   // The page is cached, so the link can outlive the business: the count is then 0 or more.
   "/stories/[slug]": "/api/producers/by-slug/gindi-farm",
 };
+const CONTROLS = "a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, summary, [tabindex='0']";
 const leastStops = async (page: Page, route: string) =>
   route in NO_CONTROLS_WITHOUT && (await page.request.get(NO_CONTROLS_WITHOUT[route])).status() === 404 ? 0 : 1;
 /** Lists whose rows bring the only controls: with nothing in them there is nowhere to stop. */
@@ -161,7 +175,7 @@ const leastOwnStops = async (page: Page, route: string) => {
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 }), "an empty list still shows its page").toBeVisible();
   // The side menu is inside <main> too, but it is pinned, and the walk leaves pinned controls out.
-  return Math.min(1, await main.locator(":is(a[href], button, input, select, textarea, [tabindex='0']):not(aside *)").filter({ visible: true }).count());
+  return Math.min(1, await main.locator(CONTROLS).and(page.locator(":not(aside *)")).filter({ visible: true }).count());
 };
 const pageTurn = pageTurns();
 

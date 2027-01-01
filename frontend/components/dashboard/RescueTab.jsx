@@ -44,6 +44,7 @@ import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import RescuePublishForm from "@/components/dashboard/RescuePublishForm";
 import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; // MEH-3703
+import RescueRatings from "@/components/dashboard/RescueRatings"; // MEH-4467
 import RescueSettings from "@/components/dashboard/RescueSettings";
 import RescueTodayCard, { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
@@ -238,7 +239,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         const parsed = PilotLocationsOut.safeParse(r.data);
         if (parsed.success) setPilotIds(parsed.data.location_ids.map(String));
       })
-      .catch(() => {})
+      .catch(() => { /* unknown pilot: the tab shows without pilot places; lib/api.js reported a 5xx */ })
       .finally(() => setPilotChecked(true)));
     reads.push(api
       .get("/producers/me")
@@ -317,7 +318,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   }
   // The weekly bags show the same contents, so what was typed on this screen is
   // kept when a link leaves it. Best effort: there is no screen left to say it failed on.
-  const keepContents = () => { if (contentsChanged) putContents().catch(() => {}); };
+  const keepContents = () => { if (contentsChanged) putContents().catch(() => { /* best effort when a link leaves the screen: there is no screen left to say it failed on */ }); };
   async function saveItems() {
     clearNotice();
     try {
@@ -623,6 +624,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           {settled && savedContents === null && (
             <ListLoadError message={tSection("tools")} onRetry={loadContents} testId="rescue-items-error" className="py-2" />
           )}
+          {settled && <RescueRatings />}
           {settled && (
             <RescueSettings
               contents={contentsInForm ? null : contents}

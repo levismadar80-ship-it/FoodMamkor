@@ -343,7 +343,7 @@ export function useMapSync({
     // MEH-3198: through the feed — latest-wins ticket, schema check, and a
     // failure shows the error + «נסו שוב» (which repeats this query).
     loadArea(params);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the search runs when the map, chips, categories or city change, not when loadArea is redefined
   }, [mapBounds, chipState, categories, cityFilter]);
 
   return {

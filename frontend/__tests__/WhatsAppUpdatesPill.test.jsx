@@ -60,6 +60,7 @@ const LINK = "https://whatsapp.com/channel/0029VaABC";
 const withLink = { id: 9, name: "חוות", phone: "0501234567", whatsapp_group: LINK };
 const noLink = { id: 9, name: "חוות", phone: "0501234567", whatsapp_group: null };
 const AREAS = [{ id: 1, city: "חיפה" }];
+const MANY_AREAS = ["חיפה", "עכו", "נהריה", "כרמיאל", "טבריה", "צפת", "עפולה"].map((city, i) => ({ id: i + 1, city }));
 
 const check = (value) => {
   fireEvent.change(screen.getByRole("combobox"), { target: { value } });
@@ -172,7 +173,23 @@ describe("DeliveryBlock — nationwide updates pill (MEH-2626)", () => {
     expect(screen.getAllByTestId("whatsapp-updates-pill")).toHaveLength(1);
   });
 
-  it("area-based delivery (not nationwide) → no pill outside the checker", () => {
+  it("area-based delivery with a checker (7+ towns) → no pill outside the checker", () => {
+    render(
+      <DeliveryBlock
+        nationwide={false}
+        excluded={[]}
+        areas={MANY_AREAS}
+        pickup={false}
+        producer={{ ...withLink, offers_delivery: true }}
+      />,
+    );
+    expect(screen.getByTestId("delivery-checker")).toBeInTheDocument();
+    expect(pill()).not.toBeInTheDocument();
+  });
+
+  // Sapir 31/12: under seven towns there is no checker, so no verdict to
+  // carry the pill. It sits once under the town list instead.
+  it("area-based delivery with no checker (one town) → exactly one pill, after the town", () => {
     render(
       <DeliveryBlock
         nationwide={false}
@@ -180,6 +197,23 @@ describe("DeliveryBlock — nationwide updates pill (MEH-2626)", () => {
         areas={AREAS}
         pickup={false}
         producer={{ ...withLink, offers_delivery: true }}
+      />,
+    );
+    expect(screen.queryByTestId("delivery-checker")).not.toBeInTheDocument();
+    const pills = screen.getAllByTestId("whatsapp-updates-pill");
+    expect(pills).toHaveLength(1);
+    const town = screen.getByText("חיפה");
+    expect(town.compareDocumentPosition(pills[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("one town and no link → no pill", () => {
+    render(
+      <DeliveryBlock
+        nationwide={false}
+        excluded={[]}
+        areas={AREAS}
+        pickup={false}
+        producer={{ ...noLink, offers_delivery: true }}
       />,
     );
     expect(pill()).not.toBeInTheDocument();

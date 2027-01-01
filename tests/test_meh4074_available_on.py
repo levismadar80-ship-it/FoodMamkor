@@ -225,7 +225,7 @@ def test_site_orders_answer_from_their_slots(client, db):
             ProducerOrderSettings(
                 producer_id=shop.id,
                 enabled=True,
-                business_id_number="512345678",
+                business_id_number="512345679",
                 slot_minutes=60,
                 lead_time_hours=2,
             ),

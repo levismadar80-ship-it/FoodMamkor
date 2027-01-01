@@ -316,6 +316,22 @@ it("the site chat still sends no producer_id", async () => {
   expect(post.mock.calls[0][1]).not.toHaveProperty("producer_id");
 });
 
+// MEH-4821: only the business page's own button was noted; Escape after a chat
+// opened from anywhere else (the header) left the focus on <body>.
+it("Escape returns focus to the button outside the page that opened the chat", () => {
+  mockMatchMedia(true);
+  renderPage({});
+  const launcher = document.body.appendChild(document.createElement("button"));
+  launcher.onclick = () => openSiteChat("header");
+  launcher.focus();
+  fireEvent.click(launcher);
+  screen.getByLabelText(he.chat.input_label).focus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(launcher).toHaveFocus();
+  launcher.remove();
+});
+
 describe("where the page's button is not shown", () => {
   const withIntl = (ui) => <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{ui}</NextIntlClientProvider>;
 

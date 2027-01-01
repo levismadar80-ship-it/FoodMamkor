@@ -341,3 +341,99 @@ def test_a_bad_body_is_refused(client, db, outbox, body):
     _owned(db)
     assert client.post(URL, json=body).status_code == 422
     assert outbox == []
+
+
+# --- «העסק שלכם? לניהול החנות» on the business page itself (MEH-4590) --------
+
+
+def _live(db, monkeypatch, *, contact=True):
+    biz = _unowned(db, monkeypatch, status="approved")
+    biz.slug = "demo-bakery"
+    biz.phone = PHONE if contact else None
+    biz.contact_email = None
+    db.commit()
+    return biz
+
+
+def _ask_from_page(client, biz, email="tamar@example.com", headers=None):
+    return client.post(
+        f"/producers/{biz.id}/ownership-request",
+        json={"name": "תמר כהן", "email": email},
+        headers=headers or {},
+    )
+
+
+def _offers_link(client, biz, headers=None):
+    r = client.get(f"/producers/{biz.id}", headers=headers or {})
+    assert r.status_code == 200, r.text
+    return r.json()["can_request_ownership"]
+
+
+def test_page_request_tells_the_admin_whom_to_contact(client, db, outbox, monkeypatch):
+    biz = _live(db, monkeypatch)
+    biz.contact_email = "saved@example.com"
+    db.commit()
+    assert _offers_link(client, biz) is True
+    r = _ask_from_page(client, biz)
+    assert r.json() == {"sent": True, "next": None}  # never the saved phone or email
+    [(to, _subject, body, _tc)] = outbox
+    assert to == "admin@example.com"
+    assert body.startswith("בחנות של מאפיית הדגמה ביקשו לנהל אותה.")
+    assert f"ששמורים אצלנו לעסק: {PHONE}, saved@example.com" in body
+    assert "tamar@example.com" in body and "לא מוכיח" in body
+    assert f"/admin/producers/{biz.id}/edit?tab=owner" in body
+    assert "/claim/" not in body
+
+
+def test_an_owned_page_offers_nothing_and_mails_no_one(client, db, outbox, monkeypatch):
+    """A page cached before its owner came must not write to her."""
+    biz = _live(db, monkeypatch)
+    owner = make_user(db, email="owner@example.com", role="producer")
+    owner.producer_id = biz.id
+    db.commit()
+    assert _offers_link(client, biz) is False
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
+    assert outbox == []
+
+
+def test_no_saved_contact_offers_nothing(client, db, outbox, monkeypatch):
+    """The window promises to write to the saved phone or email."""
+    biz = _live(db, monkeypatch, contact=False)
+    assert _offers_link(client, biz) is False
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
+    assert outbox == []
+
+
+@pytest.mark.parametrize(
+    "change", [{"status": "draft"}, {"kind": "organizer"}, {"is_test": True}]
+)
+def test_a_page_that_is_not_public_is_refused(client, db, outbox, monkeypatch, change):
+    biz = _live(db, monkeypatch)
+    for field, value in change.items():
+        setattr(biz, field, value)
+    db.commit()
+    admin = make_user(db, email="boss@example.com", role="admin")
+    # The trial of the automatic way runs on a test shop, for an admin.
+    assert _offers_link(client, biz, auth_header(admin)) is (
+        change == {"is_test": True}
+    )
+    assert _ask_from_page(client, biz).status_code == 404
+    assert outbox == []
+
+
+def test_the_page_and_the_sign_up_share_one_daily_cap(client, db, outbox, monkeypatch):
+    biz = _live(db, monkeypatch)
+    match = signup_match(db, PHONE, None)
+    for i in range(access_request.PER_BUSINESS_PER_DAY):
+        access_request.request_access(db, match, name="פלונית", email=f"a{i}@x.co")
+    assert _ask_from_page(client, biz).json() == {"sent": False, "next": None}
+    assert len(outbox) == access_request.PER_BUSINESS_PER_DAY
+
+
+def test_with_no_saved_contact_the_admin_is_told_not_to_hand_over():
+    match = access_request.IdentityMatch(
+        producer_id="x", name="עסק", status="draft", owner_email=None, reasons=[]
+    )
+    _s, body = access_request.build_unowned_request_email(match, "דנה", "d@x.co", [])
+    assert "לא מעבירים את החנות" in body
+    assert "הקישור לשיוך החשבון" not in body

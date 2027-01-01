@@ -17,9 +17,11 @@ from app.routers import (
     admin_outreach,
     admin_producer_locations,
     admin_product_import,
+    admin_approvals,  # MEH-2359
     admin_product_stamps,  # MEH-4254
     admin_product_organize,
     admin_recipes,
+    admin_requests,  # MEH-4467
     admin_review_link,
     admin_test_business,
     admin_whatsapp,
@@ -233,6 +235,8 @@ def _include_admin(app: FastAPI) -> None:
     app.include_router(admin_review_link.router)
     # MEH-4254: review of a product's package stamp. Here for the same reason.
     app.include_router(admin_product_stamps.router)
+    # MEH-2359: one list of all that waits for approval. Here for the same reason.
+    app.include_router(admin_approvals.router)
     # MEH-3690: POST /auth/google/code, our own Google button's code swap.
     # Here only to keep register_routers under the statement limit.
     app.include_router(auth_google_code.router)
@@ -343,6 +347,7 @@ def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
     """Kept together so register_routers stays under the statement cap
     (PLR0915); order is unchanged: kashrut where it was, campaigns after."""
     app.include_router(admin_kashrut.router)
+    app.include_router(admin_requests.router)  # MEH-4467
     # MEH-4210: holiday email campaigns (admin writes, approves, cancels).
     app.include_router(admin_holiday_campaigns.router)
     app.include_router(newsletter_one_click.router)  # MEH-4210 one-click

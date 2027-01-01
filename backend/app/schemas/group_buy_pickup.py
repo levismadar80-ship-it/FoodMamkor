@@ -1,7 +1,8 @@
 """
 Module:   group_buy_pickup (schemas)
 Purpose:  MEH-3735 — what the business sees at pickup: codes and quantities,
-          and the mark it wrote. Never a name, email or user id (MEH-1651).
+          the mark it wrote, and the note she chose to write (MEH-4467).
+          Never a name, email or user id (MEH-1651).
 Related:  app/routers/group_buy_pickup.py · app/services/group_buy_no_show.py
 History:  MEH-3735 (creation)
 """
@@ -23,6 +24,7 @@ class GroupBuyPickupOut(BaseModel):
     # list_pickups only once payment is open (the price is final then); None
     # before that and on the single-row mark responses.
     unit_price: Decimal | None = None
+    note: str | None = None  # MEH-4467: what she wrote to the business
     handed_at: datetime | None = None
     no_show_at: datetime | None = None
 

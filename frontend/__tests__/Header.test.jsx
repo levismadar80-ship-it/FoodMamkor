@@ -33,6 +33,7 @@ vi.mock("next/navigation", () => ({
 // avatar dropdown) and the mock is now vars-aware for account.menu.aria.
 vi.mock("next-intl", () => {
   const DICT = {
+    "nav.discover": "גלו",
     "nav.map": "מפה",
     "nav.about": "אודות",
     "nav.login": "כניסה",
@@ -193,8 +194,8 @@ describe("Header", () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveClass("w-touch");
     const symbol = screen.getByTestId("header-home-mobile-symbol");
-    expect(symbol).toHaveClass("md:hidden");
-    expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
+    expect(symbol).toHaveClass("lg:hidden");
+    expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "lg:inline-flex");
     expect(symbol.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
     // On home the phone search bar is the page's own (HomeHero, docks on
     // scroll); the header leaves its copy out (Sapir 15/12, one search).
@@ -240,9 +241,9 @@ describe("Header", () => {
     }
     const { rerender } = render(<><Header /><PageToolbar /></>);
     const place = within(screen.getByTestId("header-discovery-location"));
-    expect(place.getByText("home.location.choose_locality")).toBeInTheDocument();
-    // MEH-4467: under 360px the short word stands in for the full one.
-    expect(place.getByText("home.location.choose_locality_short")).toHaveClass("min-[360px]:hidden");
+    // The phone's city column has one width: the short word shows, the button's name is the full one.
+    expect(place.getByText("home.location.choose_locality_short")).toBeInTheDocument();
+    expect(screen.getByTestId("header-discovery-location")).toHaveAccessibleName(/home\.location\.choose_locality$/);
     expect(place.queryByText(/חיפה/)).toBeNull();
     fireEvent.click(screen.getByTestId("header-discovery-location"));
     expect(onLocation).toHaveBeenCalledOnce();
@@ -425,17 +426,14 @@ describe("Header", () => {
   });
 
   describe("navigation (MEH-789/MEH-907 chrome)", () => {
-    // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header is
-    // logo, search in the middle, and the account — no page links.
-    it("renders no page links, only the logo, the search and the account (MEH-3080)", () => {
+    // Sapir 31/12: «גלו» and «מפה» are back beside the logo (MEH-3080 had
+    // taken every page link out on 11/12). The rest stay in the Footer.
+    it("has «גלו» and «מפה» beside the logo, and no other page link", () => {
       render(<Header />);
-      for (const name of ["גלו", "אודות"]) {
-        expect(screen.queryAllByRole("link", { name })).toHaveLength(0);
-      }
-      const hrefs = screen.queryAllByRole("link").map((a) => a.getAttribute("href"));
-      expect(hrefs).toContain("/");
-      expect(hrefs).not.toContain("/map");
-      expect(hrefs).not.toContain("/about");
+      const row = screen.getByTestId("header-page-links");
+      expect(within(row).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]))
+        .toEqual([["גלו", "/"], ["מפה", "/map"]]);
+      expect(screen.queryAllByRole("link", { name: "אודות" })).toHaveLength(0);
       expect(screen.getByTestId("header-search")).toBeInTheDocument();
     });
 
@@ -462,8 +460,8 @@ describe("Header", () => {
         const nav = screen.getByRole("navigation");
         expect(nav).toHaveClass("w-full", "max-w-none");
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
-        expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
-        expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
+        expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("lg:hidden");
+        expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "lg:inline-flex");
         // Home draws its own bar (HomeHero); every other page has one, 44px high.
         const phoneSearches = screen.queryAllByTestId("header-search-mobile");
         expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/admin"].includes(path) ? [] : [true]);
@@ -687,15 +685,10 @@ describe("Header", () => {
   // MEH-29 active-link tracking, through the locale-stripped pathname
   // (@/i18n/navigation) — this doubles as the MEH-731 regression guard:
   // with a locale-prefixed pathname ("/he"), the "/" item would never match.
-  // MEH-29 / MEH-731's active-link checks went with the link row (MEH-3080):
-  // the header has no page link to mark as current.
-  it("marks no header link as the current page (MEH-3080)", () => {
-    for (const path of ["/", "/map/123", "/about"]) {
-      pathnameRef.current = path;
-      const { container, unmount } = render(<Header />);
-      expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
-      unmount();
-    }
+  it.each([["/", ["גלו"]], ["/map", ["מפה"]], ["/about", []]])("on %s the current page link is %s", (path, current) => {
+    pathnameRef.current = path;
+    const { container } = render(<Header />);
+    expect([...container.querySelectorAll('[aria-current="page"]')].map((a) => a.textContent)).toEqual(current);
   });
 
   // MEH-947 three-way pill surface. The surface classes live on the <nav>
@@ -809,13 +802,13 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     expect(container.querySelector("nav").innerHTML).not.toMatch(/gap-11|gap-14|px-11/);
   });
 
-  it("logo: the seed mark alone on a phone, the full lockup from md (one link, one name)", () => {
+  it("logo: the seed mark alone on a phone and a tablet, the full lockup from lg (one link, one name)", () => {
     const { container } = render(<Header />);
     const link = screen.getByRole("link", { name: "מהמקור, דף הבית" });
     const mark = within(link).getByTestId("header-home-mobile-symbol");
     const lockup = within(link).getByTestId("header-logo-lockup");
-    expect(mark.className.split(/\s+/)).toContain("md:hidden");
-    expect(lockup.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "md:inline-flex"]));
+    expect(mark.className.split(/\s+/)).toContain("lg:hidden");
+    expect(lockup.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:inline-flex"]));
     // The mark is the logo, never recoloured: light set + on-dark set, one per theme.
     const svgs = mark.querySelectorAll("svg[data-seed-mark]");
     expect([...svgs].map((el) => el.getAttribute("data-seed-mark"))).toEqual(["light", "dark"]);
@@ -825,7 +818,8 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     }
     // The 44px tap target stays on the link.
     expect(link.className).toContain("min-h-touch");
-    expect(container.querySelectorAll('a[href="/"]')).toHaveLength(1);
+    // One logo; «גלו» beside it leads home too (Sapir 31/12).
+    expect(container.querySelectorAll('a[href="/"] [data-testid="header-logo-lockup"]')).toHaveLength(1);
   });
 
   it("phone search fills the rest of the bar", () => {

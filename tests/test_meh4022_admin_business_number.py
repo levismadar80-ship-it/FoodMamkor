@@ -39,35 +39,43 @@ def test_a_given_number_fills_an_empty_one_and_turns_on(client, db, flag_on):  #
         client,
         producer,
         _admin(db),
-        business_id_number="51-234567-8",
+        business_id_number="51-234567-9",
         week={"windows": SUN_TO_THU},
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["enabled"] is True
     assert resp.json()["has_business_id_number"] is True
     row = _row(db, producer)
-    assert row.business_id_number == "512345678"
+    assert row.business_id_number == "512345679"
     assert row.enabled is True
 
 
 def test_an_eight_digit_number_gets_its_leading_zero(client, db, flag_on):  # noqa: F811 — the fixture imported above
     producer = _shop(db, business_id=None)
-    resp = _put(client, producer, _admin(db), business_id_number="12345678")
+    resp = _put(client, producer, _admin(db), business_id_number="12345674")
     assert resp.status_code == 200, resp.text
-    assert _row(db, producer).business_id_number == "012345678"
+    assert _row(db, producer).business_id_number == "012345674"
 
 
 def test_a_saved_number_is_never_changed(client, db, flag_on):  # noqa: F811 — the fixture imported above
-    producer = _shop(db, business_id="512345678")
+    producer = _shop(db, business_id="512345679")
     resp = _put(client, producer, _admin(db), business_id_number="987654321")
     assert resp.status_code == 200, resp.text
-    assert _row(db, producer).business_id_number == "512345678"
+    assert _row(db, producer).business_id_number == "512345679"
 
 
 def test_a_bad_number_is_422_and_writes_nothing(client, db, flag_on):  # noqa: F811 — the fixture imported above
     producer = _shop(db, business_id=None)
     resp = _put(client, producer, _admin(db), business_id_number="12-34")
     assert resp.status_code == 422
+    assert _row(db, producer) is None
+
+
+def test_a_number_with_a_typing_mistake_is_422_and_writes_nothing(client, db, flag_on):  # noqa: F811 — the fixture imported above
+    producer = _shop(db, business_id=None)
+    resp = _put(client, producer, _admin(db), business_id_number="512345678")
+    assert resp.status_code == 422
+    assert "טעות בהקלדה" in resp.text
     assert _row(db, producer) is None
 
 
@@ -80,7 +88,7 @@ def test_a_blank_number_still_needs_one(client, db, flag_on):  # noqa: F811 — 
 
 def test_the_audit_row_says_the_number_was_set(client, db, flag_on):  # noqa: F811 — the fixture imported above
     producer = _shop(db, business_id=None)
-    _put(client, producer, _admin(db), business_id_number="512345678")
+    _put(client, producer, _admin(db), business_id_number="512345679")
     rows = [
         r
         for r in db.query(AdminAuditLog).all()
@@ -89,4 +97,4 @@ def test_the_audit_row_says_the_number_was_set(client, db, flag_on):  # noqa: F8
     assert len(rows) == 1
     assert rows[0].details["after"]["business_id_set"] is True
     # MEH-3306: codes and bools only, never the number itself.
-    assert "512345678" not in str(rows[0].details)
+    assert "512345679" not in str(rows[0].details)

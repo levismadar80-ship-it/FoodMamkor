@@ -209,7 +209,12 @@ class Product(CreatedAt, UpdatedAt, Base):
     in_stock = Column(
         Boolean, default=True, nullable=False, server_default=text("true")
     )
+    # MEH-3218: an alcoholic drink. Left unset, the name answers (product_alcohol.py).
     contains_alcohol = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    # Above 15.5% alcohol: the law has another warning text for it.
+    alcohol_strong = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     # MEH-3618: the days the product is made — a bitmask, Sunday = 1 …
@@ -326,6 +331,11 @@ class Product(CreatedAt, UpdatedAt, Base):
     external_id = Column(String(200), nullable=True)
     # sha256 of the source item as last applied: an unchanged item is skipped.
     source_hash = Column(String(64), nullable=True)
+    # MEH-4425: why a synced draft waits for the admin and does not go live by
+    # itself: "unit" / "price" (that cell was not understood) or "text:<sha256>" (the AI
+    # did not approve that exact text, so it is not asked again until it changes).
+    # "reading:<seconds>:<sha256>": a task sent that text to the AI a moment ago.
+    publish_hold = Column(String(80), nullable=True)
     # Fields the owner edited on the site after a sync; a sync never overwrites
     # them (ADR-044 §4). Names of Product columns, e.g. {'price_min','name'}.
     owner_edited_fields: Column[list[str]] = Column(ARRAY(Text), nullable=True)

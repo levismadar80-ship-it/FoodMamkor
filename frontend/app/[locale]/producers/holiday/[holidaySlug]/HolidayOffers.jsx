@@ -24,6 +24,7 @@ async function readOfferRows(url) {
     const body = await res.json();
     return Array.isArray(body) ? body : [];
   } catch {
+    // serverFetch reported a failed read; the offers block is left out
     return [];
   }
 }

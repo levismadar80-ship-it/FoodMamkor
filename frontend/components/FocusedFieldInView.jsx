@@ -78,8 +78,15 @@ let kept = null;
  *  the page is measured in the same frame. @type {ResizeObserver | null} */
 let size = null;
 
+/** How long after the focus moved or the page changed its height a scroll event
+ *  is still an answer to that, and not the visitor's own. */
+const SETTLE_MS = 500;
+let settledAt = 0;
+const startSettling = () => { settledAt = performance.now() + SETTLE_MS; };
+
 /** @param {HTMLElement | null} el */
 function setKept(el) {
+  startSettling();
   if (el === kept) return;
   if (el) size?.observe(document.body);
   else size?.disconnect();
@@ -94,14 +101,39 @@ function betweenTheBars(el) {
     && bottom <= window.innerHeight - (Number.parseFloat(page.scrollPaddingBottom) || 0);
 }
 
-/** A scroll that takes the control away is the visitor's own: let it go. */
-function letGoOnScroll() {
-  if (kept && !betweenTheBars(kept)) setKept(null);
+/** @param {HTMLElement} el */
+function returnToView(el) {
+  if (!betweenTheBars(el)) el.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
-/** The page grew or shrank. Its own move fires no scroll event in Safari, so `kept` still holds. */
+/** A scroll that takes the control away. Safari sends one of its own around a
+ *  growth, in that frame or a few later, and it must not pass for the visitor's:
+ *  spec 88 lost the footer link that way three times (31/12, 1/1/2027). Later than
+ *  that it is a scroll with no wheel or finger (a screen reader, the scroll bar). */
+function onPageScroll() {
+  if (!kept || betweenTheBars(kept)) return;
+  if (performance.now() < settledAt) returnToView(kept);
+  else setKept(null);
+}
+
+/** The page grew or shrank. */
 function onPageResize() {
-  if (kept && document.activeElement === kept && !betweenTheBars(kept)) kept.scrollIntoView({ block: "nearest", behavior: "instant" });
+  if (!kept) return;
+  startSettling();
+  // A control taken off the page loses the focus without an event.
+  if (document.activeElement !== kept) setKept(null);
+  else returnToView(kept);
+}
+
+/** The visitor went on by wheel, finger, mouse or another key: the page is theirs. @param {Event} event */
+function letGoOnInput(event) {
+  if (event instanceof KeyboardEvent && /^(Tab|Shift|Control|Alt|Meta)$/.test(event.key)) return;
+  setKept(null);
+}
+
+/** The focus left it, also when it went nowhere: stop following the page. */
+function letGoOnBlur() {
+  setKept(null);
 }
 
 /** @param {HTMLElement} el */
@@ -138,9 +170,12 @@ function onFocusIn(event) {
 export default function FocusedFieldInView() {
   useEffect(() => {
     /** @type {Array<[string, any]>} */
-    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", letGoOnScroll]];
+    const heard = [["focusin", onFocusIn], ["pointerdown", onPress], ["pointerup", onLetGo], ["pointercancel", onLetGo], ["scroll", onPageScroll], ["focusout", letGoOnBlur],
+      ["wheel", letGoOnInput], ["touchmove", letGoOnInput], ["pointerdown", letGoOnInput], ["keydown", letGoOnInput]];
     for (const [name, answer] of heard) document.addEventListener(name, answer, { capture: true, passive: true });
     size = new ResizeObserver(onPageResize);
+    // The keyboard can reach a control before this script runs on a slow phone.
+    if (document.activeElement instanceof HTMLElement) keep(document.activeElement);
     return () => {
       setKept(null);
       size = null;

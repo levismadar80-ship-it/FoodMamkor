@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // server-fetch.js imports "server-only", which throws when loaded outside a
 // React Server Component. Stub it to a no-op so the module is testable.
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/sentry-capture", () => ({ captureException: vi.fn() }));
 
 import { serverFetch } from "@/lib/server-fetch";
 
@@ -134,5 +135,37 @@ describe("serverFetch (MEH-977)", () => {
     })));
     const res = await serverFetch("http://api/x", {}, { timeoutMs: 5 });
     await expect(res.json()).resolves.toBe("late but whole");
+  });
+});
+
+// A read that fails for good used to be swallowed by every caller's
+// `catch { return null; }`, so a backend that stopped answering the server
+// left no trace outside Vercel's log. It is reported once, here.
+describe("serverFetch reports a read that failed for good", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reports the error with the first path segment only, then throws it", async () => {
+    const { captureException } = await import("@/lib/sentry-capture");
+    const err = transientError("ENOTFOUND");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(err));
+
+    await expect(serverFetch("http://api/producer-preview/SECRET-CODE", {}, { retries: 0 })).rejects.toBe(err);
+
+    expect(captureException).toHaveBeenCalledWith(err, { tags: { server_fetch: "/producer-preview" } });
+    expect(JSON.stringify(vi.mocked(captureException).mock.calls)).not.toContain("SECRET-CODE");
+  });
+
+  it("does not report a read its caller cancelled", async () => {
+    const { captureException } = await import("@/lib/sentry-capture");
+    vi.mocked(captureException).mockClear();
+    const caller = new AbortController();
+    caller.abort();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("aborted", "AbortError")));
+
+    await expect(serverFetch("http://api/x", { signal: caller.signal }, { retries: 0 })).rejects.toBeTruthy();
+
+    expect(captureException).not.toHaveBeenCalled();
   });
 });

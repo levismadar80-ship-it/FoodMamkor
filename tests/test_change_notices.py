@@ -100,6 +100,7 @@ def _said(monkeypatch, notice, *args, products=("לחם",), **kwargs):
         lambda _db, kind, to, subject, body, **_k: out.append((to, subject, body)),
     )
     monkeypatch.setattr(change_notices, "verified_owner", lambda _db, _id: person)
+    monkeypatch.setattr(change_notices, "_hidden_still_waits", lambda *_: False)
     if args and args[0] == "producer":
         args = (producer, *args[1:])
     notice(_NoDb(producer, person), *args, **kwargs)

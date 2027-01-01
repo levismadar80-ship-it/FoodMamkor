@@ -219,6 +219,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           autoComplete="email"
           inputMode="email"
           value={email}
+          onFocus={() => startHumanCheck("delivery_waitlist")}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={t("email_placeholder")}
           data-testid="delivery-waitlist-email"

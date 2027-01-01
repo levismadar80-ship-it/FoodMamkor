@@ -820,7 +820,8 @@ field comes before the button: ordering, sign-in, password reset, a delivery wai
 account email, the number a code goes to: the value as text and, on the same line, the link «שינוי»
 (a screen reader hears its full name). It drops under a value too long for the line.
 A locked box with a button under it reads as two fields.
-`design-system/no-readonly-or-disabled-inputs` stops the locked box.
+`design-system/no-readonly-or-disabled-inputs` stops the locked box,
+and `design-system/no-value-in-field-box` a value drawn inside a field-like box.
 
 **Near means together (27/12/2026).** The gap between two groups is at least one
 step larger than the gap inside a group, a control stands beside what it
@@ -1002,6 +1003,13 @@ page registers `onOpen`, and the panel (`components/public/ProductPriceFilter.js
 filters its products by price. No second row above the products. In a search the same panel also
 sorts the found products («מיון מוצרים»); businesses are never ranked by price.
 
+**From 768px the header has «גלו» and «מפה» beside the logo (Sapir, 31/12/2026).** They
+had left it on 11/12 with nobody noticing, so the buttons every visitor must have are
+one list, `REQUIRED_NAV` in `frontend/lib/nav-registry.js`: its comment says what checks
+it and what removing one takes. On a tablet the logo is the flower alone, for room. On
+home the search opens at 48rem under the title and narrows to its place in the header
+before it gets there.
+
 **The phone's top row and bottom bar are one family (Sapir, 28/12/2026).** Below md
 both are built from one component, `FloatingShape` in `ui/FloatingShadow.jsx`: a long
 white shape and a round one 8px from it, no border, the same shadow, quiet icons and
@@ -1113,6 +1121,9 @@ header lists what it cannot see):
 - **Width shows no preference, style does.** Equal width; the wanted action is
   filled (green, or red when it deletes, cancels or stops something), the rest
   are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
+- **On an empty screen the button names what it shows** («כל בתי העסק»), not what
+  it erases («ניקוי הסינון»), and does show it all (Sapir 30/12/2026;
+  `FilterWordingParity.test.jsx`). Beside filters that are on, «ניקוי הכול» stays.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
   last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action (`useAskFirst`) the way out always
   reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.
@@ -1492,8 +1503,8 @@ change the skeleton first, then build (Sapir 30/12/2026). A page that gets a new
 part and has none gets its file in the same PR.
 
 `scripts/checks/whole-screen-guard.sh` fails a PR that changes a screen file
-without that line, or a page's order without its skeleton (warns until
-04/01/2027).
+without that line, or a page's order without its skeleton (blocks since
+31/12/2026).
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
@@ -2043,6 +2054,27 @@ the row's place and cost a tap. The number of rows a list opens with comes from
 when it is the only one left. Test: `__tests__/fold-limit.test.js`. The city, area
 and pickup lists of `DeliveryBlock.jsx` do not use it yet.
 
+## Few or many (31/12/2026)
+
+Before drawing a list, or a choice from one, say what it looks like with 0, 1, a
+few and many. The first two are rules, the last two are defaults:
+
+- **0:** no empty area. Draw nothing, or say what can be done.
+- **1:** show the thing itself, already chosen. No select, radios, tabs, chips,
+  filter, sort, search or view switch over a single item.
+- **2 to 6:** everything on the screen, no search.
+- **From 7:** a search, a filter or a fold may help. None is owed.
+
+A list that has its own measured number keeps it (`SEARCH_FROM`,
+`EVENTS_PREVIEW`, `PICKUP_PREVIEW_LIMIT`, `AREA_PREVIEW_LIMIT`): say why beside
+the number. The 7 is our choice, not a standard. A chip that would hold the whole
+list is no choice either, as one with no result is not (`lib/chip-gate.js`).
+
+`__tests__/FewOrMany.test.jsx` draws the lists in its `LISTS` with 0, 1, 3 and 10
+items and fails on a choice there is not; a new file that draws a choice needs a
+row there. It does not see a layout, whether an empty area says enough, or the
+files in `__tests__/helpers/few-or-many-not-drawn.js`, which nobody has drawn yet.
+
 ## Back links (MEH-3085, 13/11/2026)
 
 A link back to a parent page is `components/ui/BackLink` — it draws the arrow
@@ -2157,11 +2189,10 @@ the native `required`/`aria-required`, not "star". Guard:
 `frontend/__tests__/RequiredMarkerParity.test.jsx`, including a source
 scan for literal asterisks inside `label={...}` props.
 
-**The star is explained once per form.** A form with more than one field and a
-star draws `ui/RequiredNote.jsx` («* שדה חובה») at its top. A one-field form
-gets no line, and neither does a staff-only admin screen or a form whose only
-star appears after a rare choice. `frontend/__tests__/RequiredNote.test.jsx`
-lists them, with the reason.
+**No line explains the star** (Sapir, 30/12/2026). «* שדה חובה» above a form
+looked like the name of a missing field, twice on one screen in /settings. Each
+field says it itself: the star, or «(לא חובה)». A screen reader hears
+«required» on the field.
 
 **In a form with a star, a field that may be left empty says so** (26/12):
 `ui/OptionalMark.jsx` after its label. `frontend/__tests__/OptionalFields.test.js`

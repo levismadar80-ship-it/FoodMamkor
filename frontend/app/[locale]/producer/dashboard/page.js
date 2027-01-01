@@ -25,6 +25,7 @@ import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
+import OpeningQuestion from "@/components/producer/OpeningQuestion";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import CommunityRow from "@/components/producer/CommunityRow";
@@ -227,7 +228,7 @@ export default function ProducerDashboardPage() {
   // submit): re-read both copies of the business, like markSubmitted flips both.
   useOwnerPageUpdated(() => {
     setProfileAttempt((n) => n + 1);
-    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => {});
+    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => { /* the dashboard keeps what it shows; lib/api.js reported a 5xx */ });
   });
 
   useEffect(() => {
@@ -352,7 +353,7 @@ export default function ProducerDashboardPage() {
       showToast.error(detailToMessage(err?.response?.data?.detail) || t("error_availability_update"));
       // MEH-2229: roll the optimistic value back to the last server-confirmed
       // state FIRST, from memory. Before this the only thing undoing the
-      // optimistic write was the refetch below — and its `.catch(() => {})`
+      // optimistic write was the refetch below — and its empty catch handler
       // meant a refetch that failed (network, 401 mid-refresh, 500) left the
       // rejected state lit on screen next to an error toast saying it was
       // rejected. The screen must never keep a state the server refused.
@@ -666,7 +667,7 @@ export default function ProducerDashboardPage() {
           <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
           <div className="flex items-center gap-3">
             <Eye size={20} className="text-primary shrink-0" aria-hidden="true" />
-            <p className="text-sm text-fg-muted">{t("states.zero_activity")}</p>
+            <p className="text-sm text-fg-muted">{t(isOrganizer ? "states.zero_activity_organizers" : "states.zero_activity")}</p>
           </div>
           {/* Same gate as «הלינק שלי» on «שיתוף» (slug + complete + approved):
               with the profile incomplete that card shows «share locked», and a
@@ -743,12 +744,12 @@ export default function ProducerDashboardPage() {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="view-public-link"
-          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary hover:underline"
         >
           <Eye size={16} aria-hidden="true" />
-          {/* MEH-2882 (8): one name for the public page everywhere — the tab
-              bar's «צפייה בדף» (approved by Sapir 10/11). */}
-          {t("nav.view_page")}
+          {/* Only organizers read this link, and theirs is «העמוד» and not
+              «החנות» (BRAND.md §11). */}
+          {t("nav.view_page_organizers")}
         </LocaleLink>
       )}
 
@@ -895,6 +896,10 @@ export default function ProducerDashboardPage() {
       )}
 
       {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+
+      {/* MEH-4467: one optional question once the shop was sent for approval, under
+          what waits for the owner. */}
+      {producer.status === "pending" && !profile?.requested_changes && <OpeningQuestion producerId={producer.id} />}
 
       {numbers}
 

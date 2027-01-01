@@ -16,7 +16,7 @@ PUBLIC_LINK = f"/group-buys/{GB_ID}"
 def _capture() -> tuple[dict[str, str], object]:
     sent: dict[str, str] = {}
 
-    def _send(to, subject, body, html=None, test_cause=False, kind=None):  # noqa: ANN001, ANN202, ARG001
+    def _send(to, subject, body, html=None, test_cause=False, kind=None, about=None):  # noqa: ANN001, ANN202, ARG001
         sent.update(to=to, body=body)
 
     return sent, _send

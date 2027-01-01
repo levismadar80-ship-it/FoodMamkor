@@ -91,7 +91,7 @@ def test_dropping_below_goal_tells_those_who_stayed(client, db, mail):
     assert gb.below_goal_notified_at is not None
 
 
-def test_a_leave_that_stays_at_goal_sends_nothing(client, db, mail):
+def test_a_leave_that_stays_at_goal_tells_only_the_business(client, db, mail):
     gb, (a, _b, _c) = _funded_group(
         db, ("a@example.com", "b@example.com", "c@example.com")
     )
@@ -100,7 +100,9 @@ def test_a_leave_that_stays_at_goal_sends_nothing(client, db, mail):
     assert _leave(client, gb, a).status_code == 200
     db.refresh(gb)
     assert gb.status == "funded"
-    assert mail == []
+    # Only the business, which prepares by the count (MEH-4467).
+    [(_kind, _to, news)] = mail
+    assert news[0] == "group_buy_units_changed"
 
 
 def test_back_at_goal_mails_every_member_once(client, db, mail):
@@ -198,7 +200,7 @@ def test_a_deleted_account_tells_like_a_leave(client, db, mail):
     assert "הצטרפות אחת" in body  # without the one who left
 
 
-def test_a_deleted_account_after_the_deadline_changes_nothing(client, db, mail):
+def test_a_deleted_account_after_the_deadline_keeps_the_group_funded(client, db, mail):
     """The group reached its goal and closed to changes: reopened, the next
     expiry run would cancel it and tell everyone it is not going ahead."""
     gb, (a, _b) = _funded_group(db)
@@ -210,7 +212,9 @@ def test_a_deleted_account_after_the_deadline_changes_nothing(client, db, mail):
     assert r.status_code == 200, r.text
     db.expire_all()
     assert gb.status == "funded"
-    assert mail == []
+    # Only the business, which prepares by the count (MEH-4467).
+    [(_kind, _to, news)] = mail
+    assert news[0] == "group_buy_units_changed"
 
 
 def test_a_group_never_announced_as_funded_sends_nothing(client, db, mail):

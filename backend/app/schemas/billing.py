@@ -20,7 +20,7 @@ from pydantic import BaseModel, EmailStr, Field, StrictBool, field_validator
 from app import pricing
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
-    _min_letters_validator,  # noqa: PLC2701 — MEH-555
+    _min_letters_validator,  # MEH-555
 )
 
 

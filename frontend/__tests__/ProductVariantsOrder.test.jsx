@@ -90,7 +90,6 @@ vi.mock("@/components/FadeInSection", () => ({
 }));
 
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
-import OrderBar from "@/components/public/OrderBar";
 import { setQty } from "@/lib/order-cart";
 vi.mock("@/components/public/ProductFacts", () => ({ default: () => null }));
 

@@ -63,7 +63,7 @@ export default function DraftPreviewClient({ token }) {
       api
         .get(`/producer-preview/${code}/events`)
         .then((r) => (Array.isArray(r.data) ? r.data : []))
-        .catch(() => []),
+        .catch(() => /* the preview shows the page without its events; lib/api.js reported a 5xx */ []),
     ])
       .then(([page, events]) => {
         if (cancelled) return;

@@ -837,7 +837,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     def _validate_whatsapp_group(cls, v: str | None) -> str | None:
         return _whatsapp_group_validator(v)
 
-    # MEH-1676: the owner's opt-out for the public «לא מגיעים אליך?» CTA
+    # MEH-1676: the owner's switch for the public «לשאול בוואטסאפ» CTA, off by default
     # (column since MEH-1677). Optional so an absent key leaves it alone; an
     # explicit null is refused because the column is NOT NULL.
     coverage_cta_enabled: bool | None = None
@@ -1023,9 +1023,9 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
         # 0 is legal and load-bearing: it is how an owner says "delivery is
         # free", distinct from NULL ("not stated"). Only negatives are rejected.
         if v < 0:
-            raise ValueError("עלות משלוח לא יכולה להיות שלילית")
+            raise ValueError("דמי משלוח לא יכולים להיות שליליים")
         if v > MAX_DELIVERY_MONEY:
-            raise ValueError("עלות משלוח גבוהה מדי")
+            raise ValueError("דמי משלוח גבוהים מדי")
         return v
 
     @field_validator("free_delivery_above")

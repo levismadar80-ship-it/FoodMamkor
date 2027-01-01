@@ -108,6 +108,7 @@ class ReservationEmail:
     # MEH-4467: the language she reads. `seller`, `address` and the day words
     # are already in it; the business's own note is as the business wrote it.
     locale: str = DEFAULT_LANGUAGE
+    about: str | None = None  # MEH-4467: the reservation, for a late send
 
 
 def send_reservation_email(
@@ -115,7 +116,13 @@ def send_reservation_email(
 ) -> None:
     subject, body, html_body = render_reservation_email(m)
     send_email(
-        to, subject, body, html=html_body, test_cause=test_cause, kind="rescue_reserved"
+        to,
+        subject,
+        body,
+        html=html_body,
+        test_cause=test_cause,
+        kind="rescue_reserved",
+        about=m.about,
     )
 
 
@@ -204,12 +211,12 @@ def render_reservation_email(
     )
     pay_html = (
         f"""\
-            <div style="font-size:15px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{e(settled)}</div>"""
+            <div style="font-size:16px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{e(settled)}</div>"""
         if settled
         else _prepay_html(m.prepay, m.pickup_code, price, words)
         if m.prepay
         else f"""\
-            <div style="font-size:15px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{say_and_pay}</div>"""
+            <div style="font-size:16px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{say_and_pay}</div>"""
     )
     html_body = customer_shell(
         subject_html,
@@ -222,7 +229,7 @@ def render_reservation_email(
           </td></tr>
           <tr><td style="padding:16px 22px 4px;">
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{SURFACE};border:1px solid {CARD_BORDER};border-radius:10px;">
-              <tr><td style="padding:12px 14px;text-align:right;font-size:15px;color:{TEXT};line-height:1.7;">
+              <tr><td style="padding:12px 14px;text-align:right;font-size:16px;color:{TEXT};line-height:1.7;">
                 {e(pickup)}{address_html}
               </td></tr>
             </table>
@@ -270,10 +277,10 @@ def _prepay_html(p: Prepay, code: str, price: str, words: ModuleType) -> str:
     e = html_escape
     ask, via_line, counter = _pay_lines(p, code, price, words)
     return f"""\
-            <div style="font-size:15px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{e(ask)}</div>
+            <div style="font-size:16px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{e(ask)}</div>
             <div style="margin:12px 0 0;">{button_table(p.link, words.BAG_PAY_BUTTON)}</div>
             <div style="font-size:13px;color:{MUTED};margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
-            <div style="font-size:15px;color:{TEXT};margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
+            <div style="font-size:16px;color:{TEXT};margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
 
 
 def business_page(producer_id: Any, locale: str = DEFAULT_LANGUAGE) -> str:

@@ -264,6 +264,7 @@ _ALLOWED_REFERRERS = frozenset(
         "region-landing",
         "diet-landing",
         "holiday-landing",  # MEH-4285
+        "cart-reminder",  # Refs MEH-4069: the email about an unsent order
         "season-hub",  # MEH-4406: /producers/season
         # MEH-4406 (#6011): the category and region-only landing pages that open at
         # 5 businesses.

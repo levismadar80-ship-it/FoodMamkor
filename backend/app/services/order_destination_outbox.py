@@ -70,6 +70,7 @@ from app.services.owner_notices import order_copies_stopped, owe_owner
 from app.services.product_order_clock import active_deadline
 from app.services.product_order_copy import BUSINESS_SUBJECT
 from app.services.product_order_customers import orders_so_far  # MEH-3962
+from app.services.product_order_whatsapp_buttons import with_buttons
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -286,6 +287,14 @@ def by_fulfilment(
     return parcel(**fields), (template,)
 
 
+def choices(
+    db: Session, order: ProductOrder, producer: Producer, template: wt.WhatsAppTemplate
+) -> tuple[wt.WhatsAppTemplate, ...]:
+    """What to send the business, first choice first. Both lanes use it."""
+    first, rest = by_fulfilment(order, template)
+    return with_buttons(db, order, producer, (first, *rest))
+
+
 def _compose_copy(
     db: Session,
     row: ProductOrderDestinationDelivery,
@@ -330,9 +339,9 @@ def _compose_copy(
         if approved is None:
             return "auto_confirmed"  # the template asks for approval
         template = approved
-    first, rest = by_fulfilment(order, template)
+    first, *rest = choices(db, order, producer, template)
     return owner_lane._Message(
-        owner_lane._wa(f"+{destination.address}", first, test, rest)
+        owner_lane._wa(f"+{destination.address}", first, test, tuple(rest))
     )
 
 

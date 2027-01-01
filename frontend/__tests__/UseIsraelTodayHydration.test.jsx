@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 
@@ -77,8 +77,8 @@ describe("useIsraelToday across midnight (MEH-3861)", () => {
     document.head.appendChild(meta);
     vi.setSystemTime(CLIENT_AT);
     const { render } = await import("@testing-library/react");
-    const { getByTestId } = render(<Day />);
-    expect(getByTestId("day").textContent).toBe("2026-11-27");
+    render(<Day />);
+    expect(screen.getByTestId("day").textContent).toBe("2026-11-27");
   });
 });
 
@@ -90,8 +90,8 @@ describe("useNow ticks with the clock (MEH-4100)", () => {
   it("opened at 10:00:45, it turns at 10:01:00 and again at 10:02:00, not a minute after it opened", () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     vi.setSystemTime(Date.parse("2026-12-01T10:00:45Z"));
-    const { getByTestId } = render(<Minute />);
-    const text = () => getByTestId("minute").textContent;
+    render(<Minute />);
+    const text = () => screen.getByTestId("minute").textContent;
     act(() => vi.advanceTimersByTime(14_000));
     expect(text()).toBe("10:00");
     act(() => vi.advanceTimersByTime(1_000));

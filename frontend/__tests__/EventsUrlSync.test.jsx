@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -178,7 +178,6 @@ beforeEach(() => {
 
 afterEach(() => {
   replaceSpy.mockRestore();
-  cleanup();
 });
 
 describe("/events city + category URL sync (MEH-1131 / DISC-08)", () => {

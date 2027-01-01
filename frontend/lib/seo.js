@@ -994,6 +994,7 @@ export function israelOffset(date, time = "12:00") {
     const second = read(new Date(wall.getTime() - first.mins * 60000));
     return (second || first).text;
   } catch {
+    // a runtime without this time zone name: the event goes out with no offset
     return "";
   }
 }
