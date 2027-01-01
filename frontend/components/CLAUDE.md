@@ -29,7 +29,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A field with its button inside; no second field or tick box | `ui/FieldAction.jsx` | `FieldAction` |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else's details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
-| Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
+| Email · phone · current or repeated password (a NEW one: `PasswordInput.jsx`) | `ui/EmailField.jsx`, `ui/PhoneField.jsx`, `ui/PasswordField.jsx` | `FieldTypeOwner` |
 | The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |

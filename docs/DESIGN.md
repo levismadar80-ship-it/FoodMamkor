@@ -1044,9 +1044,14 @@ lists what differs on purpose.
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no
-browser draws its own outline. `FieldLookGuard.test.js` enforces it. Moving the
-hand-written fields onto `ui/Input.jsx` (one label / error / describedby owner)
-is post-launch.
+browser draws its own outline. `FieldLookGuard.test.js` enforces it.
+
+**One field per kind of answer (MEH-4821, Sapir 1/1/2027).** An email is
+`ui/EmailField.jsx` and a phone is `ui/PhoneField.jsx`: each owns its label, side,
+keypad and error text, and has no example inside the field (the error shows one). A
+page passes `label` only when it says whose address it is, and `error` only for a text
+of its own. `ui/Input.jsx` does the same for the side and keypad of a number.
+`FieldTypeOwner.test.js` enforces it.
 
 **No off-scale radius (MEH-1687 phase 5, 06/11/2026).** Radius is a scale step,
 never `rounded-[Npx]`. The 140 off-scale sites (107 of them 10px) were placed by
@@ -1107,6 +1112,12 @@ or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the exist
 A quiet button (grey hairline or a tint around one short line) is an action too, in the
 admin and the owner dashboard as well: `<Button variant="outlined" size="sm">`, or
 `buttonLook("outlined", "sm")` on a link (26/12/2026). Tiles and full-width rows are not buttons.
+
+**Two buttons, or a button and a link (MEH-4821, Sapir 1/1/2027).** Two answers to one
+question («שמירה» / «ביטול», «כן» / «לא») are two buttons of one size, as below. A side road
+or a way out of a full-page message («החלפת חשבון», «חזרה לדף הבית») is a link under the
+one button: `exit` on `components/StatusPage.jsx`, where `secondary` is for a second
+answer. `StatusPageExit.test.js` lists each page that has two answers.
 
 **Actions in a row are one width (MEH-4606, 11/12/2026).** Two or more actions
 under a panel or form sit in `components/ui/ActionRow.jsx`: on a phone each takes
@@ -1997,10 +2008,9 @@ cue is `hover:underline` reads as plain text there — Sapir found «ירקות�
 business page that way (iPhone, 08/11), sitting beside «3 ביקורות», which was
 underlined: two links on one line, two languages.
 
-**The treatment:**
-`underline decoration-[1.5px] underline-offset-[5px]` + the decoration in the
-link's own ink at ~35% (`decoration-primary/35`, `decoration-muted/35`, …), and
-on hover the full colour of that ink (`hover:decoration-current`). When the
+**The treatment:** the class `text-link` (`app/globals.css`): a 1.5px line, 5px under
+the word, in the link's own ink at 35%, and the full ink on hover and focus.
+`TextLinkOwner.test.js` fails a line spelled out in a file (MEH-4821). When the
 link wraps an icon, put the underline on the text span, not on the icon.
 
 **Exempt** — these already carry an always-visible cue, so they keep their

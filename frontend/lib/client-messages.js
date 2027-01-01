@@ -79,6 +79,7 @@ export const CORE_NAMESPACES = [
   "favorites", // MEH-4785: a guest's heart on any business card (CORE_SUBTREES)
   "filter_axes",
   "filters", // MEH-3080: only its button (CORE_SUBTREES)
+  "forms", // MEH-4821: the words of EmailField and PhoneField (CORE_SUBTREES)
   "footer",
   "home",
   "join",
@@ -443,7 +444,7 @@ export const ROUTE_NAMESPACES = {
   "forgot-password": ["auth", "forms"],
   // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`; JoinTypeLinks reads `join_types`.
   "join": ["join", "cart", "join_types", "price_unit", "product_variants"],
-  "login": ["auth"],
+  login: ["auth", "forms"],
   "verify-email": ["auth"],
 };
 
@@ -473,6 +474,8 @@ export const CORE_SUBTREES = {
   // MEH-3080: the word on the header's «סינון» button at the wide sizes. The
   // discovery routes list all of `filters` for the panel itself.
   filters: ["button"],
+  // MEH-4821: ui/EmailField and ui/PhoneField, in windows that open on any page.
+  forms: ["email_label", "phone_label", "missing.email", "missing.email_invalid", "missing.password", "missing.phone"],
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location",

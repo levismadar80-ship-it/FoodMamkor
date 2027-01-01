@@ -53,14 +53,34 @@ function FieldMessage({ id, good, bad, children }) {
 
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
-  email: { spellCheck: false, autoCapitalize: "none" },
+  email: { spellCheck: false, autoCapitalize: "none", dir: "ltr", inputMode: "email" },
+  tel: { dir: "ltr", inputMode: "tel" },
+  number: { dir: "ltr" },
   // MEH-4467: an address in a Hebrew field drew as «…//:https».
   url: { dir: "ltr" },
 };
+const NUMBER_PADS = new Set(["numeric", "decimal"]);
+
+/**
+ * MEH-4821 (Sapir 1/1/2027): how an email, a phone or a number is typed is
+ * decided here, once. Each page used to choose the direction, the side and the
+ * keypad itself, and one email field had eight looks.
+ * @param {string} type
+ * @param {Record<string, any>} props
+ */
+function defaultsOf(type, props) {
+  if (type === "text" && NUMBER_PADS.has(props.inputMode)) return TYPE_DEFAULTS.number;
+  if (type !== "number") return TYPE_DEFAULTS[type] || {};
+  const wholeSteps = props.step === undefined || Number.isInteger(Number(props.step));
+  return { ...TYPE_DEFAULTS.number, inputMode: wholeSteps ? "numeric" : "decimal" };
+}
+
+/** What is typed left to right still stands on the page's reading side. */
+const LTR_SIDE = "text-left rtl:text-right"; // rtl-ok: a physical side, the field itself is LTR
 
 /** Room for the adornment in a compact field; an LTR input swaps sides as in `md`.
  * @param {boolean} isLtr */
-const compactPad = (isLtr) => (isLtr ? "text-left rtl:text-right pe-7 [html[dir=ltr]_&]:ps-7 [html[dir=ltr]_&]:pe-2" : "ps-7");
+const compactPad = (isLtr) => (isLtr ? "pe-7 [html[dir=ltr]_&]:ps-7 [html[dir=ltr]_&]:pe-2" : "ps-7");
 
 /**
  * Input — labelled text field primitive (MEH-602).
@@ -93,10 +113,18 @@ const compactPad = (isLtr) => (isLtr ? "text-left rtl:text-right pe-7 [html[dir=
  * invalid: mark the field red (+ aria-invalid) with no message of its own, for
  *          a caller that renders the error text itself; `error` does both.
  *
+ * holdLine: the message line keeps its height while empty (md). For a field
+ *          whose error appears on leaving it, which is often the press on the
+ *          button below: a button that moved would miss it (MEH-4467).
+ *          The line is read out when it fills.
+ *
  * autoComplete: inside an <AutofillScope> a field without a caller value
  *          gets the standard "off" hint. A caller's own value always wins.
  *
- * Types  : text | email | tel | search (any native type passes through)
+ * Types  : text | email | tel | search (any native type passes through).
+ *          Direction, side and keypad follow the type; a page does not set
+ *          them (FieldTypeOwner.test.js). An email or a phone on a page is
+ *          ui/EmailField or ui/PhoneField, which own the label and the error.
  * States : default | focus | error | success | disabled
  * Slots  : label / helperText / error / successText / startAdornment
  *          (precedence: error > successText > helperText)
@@ -139,6 +167,7 @@ const compactPad = (isLtr) => (isLtr ? "text-left rtl:text-right pe-7 [html[dir=
  *   size?: "md" | "sm" | "xs",
  *   inline?: boolean,
  *   invalid?: boolean,
+ *   holdLine?: boolean,
  * } & Omit<import("react").InputHTMLAttributes<HTMLInputElement>, "size"> & import("react").RefAttributes<HTMLInputElement>>}
  */
 const Input = forwardRef(function Input({
@@ -171,6 +200,7 @@ const Input = forwardRef(function Input({
   inline = false,
   invalid = false,
   pill = false,
+  holdLine = false,
   ...rest
 }, ref) {
   const fieldRef = useFieldRef(type, ref);
@@ -180,7 +210,7 @@ const Input = forwardRef(function Input({
   // business's phone, an invited staff member's email), where the browser
   // would offer the user's own. A field for the user's own details sets
   // autoComplete itself. A caller's prop still wins (spread before ...rest).
-  const typeDefaults = TYPE_DEFAULTS[type] || {};
+  const typeDefaults = defaultsOf(type, rest);
   const autoId = useId();
   const inputId = id || autoId;
   const describedById = `${inputId}-desc`;
@@ -215,7 +245,7 @@ const Input = forwardRef(function Input({
         required={required || undefined}
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
-        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""} ${className}`.replace(/\s+/g, " ").trim()}
+        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""} ${isLtr ? LTR_SIDE : ""} ${className}`.replace(/\s+/g, " ").trim()}
         {...typeDefaults}
         {...rest}
         {...(unitId ? { "aria-describedby": describedBy(compactMessage) } : {})}
@@ -238,6 +268,10 @@ const Input = forwardRef(function Input({
     );
   }
 
+  const messageEl = message
+    ? <FieldMessage id={describedById} good={!!successMessage} bad={hasError}>{successMessage || message}</FieldMessage>
+    : null;
+
   const inputEl = (
     <input
       ref={fieldRef}
@@ -255,9 +289,7 @@ const Input = forwardRef(function Input({
         "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
         stateBorder(hasError, showSuccess),
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
-        // An LTR amount stands beside its unit, not across the field from it.
-        // rtl-ok: a physical side, because the hint's own `end` is by its language (globals.css).
-        unitId && isLtr ? `text-left rtl:text-right ${className}` : className,
+        isLtr ? `${LTR_SIDE} ${className}` : className,
       ].join(" ")}
       {...typeDefaults}
       {...rest}
@@ -296,7 +328,7 @@ const Input = forwardRef(function Input({
         inputEl
       )}
 
-      {message && <FieldMessage id={describedById} good={!!successMessage} bad={hasError}>{successMessage || message}</FieldMessage>}
+      {holdLine ? <div aria-live="polite" className="-mb-3 flex min-h-5 text-xs md:min-h-4">{messageEl}</div> : messageEl}
     </div>
   );
 });
