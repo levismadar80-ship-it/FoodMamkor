@@ -16,4 +16,16 @@ describe("DateCalendar month grid", () => {
     for (const grid of grids) expect(grid).toBeInstanceOf(HTMLTableElement);
     expect(screen.queryAllByRole("table", { hidden: true })).toHaveLength(0);
   });
+
+  // 1/1/2027: at 200% text the digits are taller than 44px, and the days of two
+  // weeks overlapped. jsdom draws no boxes, so the rule itself is read here.
+  it("a week's row grows with its digits, and is never under 44px", () => {
+    const { container } = render(<DateCalendar onSelect={() => {}} />);
+    const style = container.firstChild.style;
+    for (const name of ["--rdp-day-height", "--rdp-day_button-height"]) {
+      const [, px, em] = style.getPropertyValue(name).match(/^max\((\d+)px, ([\d.]+)em\)$/) ?? [];
+      expect(Number(px), name).toBeGreaterThanOrEqual(44);
+      expect(Number(em), name).toBeGreaterThanOrEqual(1.5);
+    }
+  });
 });

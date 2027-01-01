@@ -44,6 +44,7 @@ import { useSeen } from "@/lib/use-seen";
 import { Link } from "@/i18n/navigation";
 import WindowDays from "./WindowDays";
 import WindowRow from "./WindowRow";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 
 const HHMM_LENGTH = 5;
 const MAX_WINDOWS = 28;
@@ -107,16 +108,14 @@ export function styleKindFor(rows, fulfilment) {
 function PlacesFold({ testId, title, lead, startOpen, children }) {
   return (
     <section className="border-t border-border pt-3" data-testid={testId}>
-      <details open={startOpen} className="group/places space-y-3">
-        <summary className="flex items-start justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-          <span className="space-y-1">
-            <Heading level={3} variant="sans" className="font-semibold text-base text-text">{title}</Heading>
-            <span className="block text-sm text-fg-muted">{lead}</span>
-          </span>
-          <CaretDown size={16} aria-hidden="true" className="mt-1 shrink-0 text-fg-muted transition-transform group-open/places:rotate-180 motion-reduce:transition-none" />
-        </summary>
+      <DisclosureRow
+        className="border-t-0 space-y-3"
+        defaultOpen={startOpen}
+        label={<Heading level={3} variant="sans" className="font-semibold text-base text-text">{title}</Heading>}
+        sub={lead}
+      >
         {children}
-      </details>
+      </DisclosureRow>
     </section>
   );
 }

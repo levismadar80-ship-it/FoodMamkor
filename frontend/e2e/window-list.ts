@@ -106,7 +106,7 @@ const OWNER: WindowEntry[] = [
   { file: `${EDITOR}/LocationsEditor.jsx`, role: "producer", at: `${EDIT}#locations`, open: ["אפשרויות עבור: איסוף", "מחקו מיקום"], is: "#ask-first" },
   { file: "components/ProductsSection.jsx", which: "delete", role: "producer", at: `${EDIT}#products`, open: ["אפשרויות עבור: לחם מחמצת כפרי", "מחיקה"], is: "למחוק" },
   { file: "components/ProductsSection.jsx", which: "same name", role: "producer", at: `${EDIT}#products`, open: ["הוספת מוצר", "שם המוצר=חלה קלועה לשבת", "הוספת מוצר"], is: "יש כבר מוצר" },
-  { file: "components/dashboard/ProductSaleField.jsx", role: "producer", as: "farm-owner@example.com", at: `${EDIT}#products`, open: ["ערכו תבנית ביצים", "#product-sale-end"], is: "#ask-first" },
+  { file: "components/dashboard/ProductSaleField.jsx", role: "producer", as: "farm-owner@example.com", at: `${EDIT}#products`, open: ["ערכו סלסלת ביצים (דמו)", "#product-sale-end"], is: "#ask-first" },
   { file: "components/dashboard/PhotoCoachDialog.jsx", role: "producer", at: `${EDIT}#images`, open: ["file=public/icon-512.png"], is: "#photo-coach" },
   { file: "components/dashboard/options/OptionGroupEditor.jsx", role: "producer", at: `${EDIT}#products`, open: ["#option-groups-open", "#option-group-new"], is: "#option-group-editor" },
   { file: "app/[locale]/producer/dashboard/events/page.js", which: "cancel", role: "producer", at: "/producer/dashboard/events", open: ["אפשרויות עבור", "ביטול"], is: "#ask-first" },

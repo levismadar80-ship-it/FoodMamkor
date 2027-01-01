@@ -55,6 +55,10 @@ interface Category {
 // P1 — full wizard → draft → login → dashboard checklist (REAL)
 // ===========================================================================
 test.describe("P1 — wizard → draft → login → dashboard (MEH-1274)", () => {
+  // A visitor of its own: sign-in is limited to 5 a minute per address, and
+  // every other spec of the run signs in from this computer.
+  test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.60.${info.parallelIndex}.${(Date.now() >> 3) % 250}` }) });
+
   test("a business registered through the wizard is a draft, and its owner signs in to the list of what is missing", async ({
     page,
     request,
