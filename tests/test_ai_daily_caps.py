@@ -408,6 +408,10 @@ OPEN_AI_EXEMPT: dict[str, str] = {
     # out of the ceiling so a full ceiling never waves a business through).
     # Bounded by 10/hour per IP and a per-email cap (MEH-624, MEH-1635).
     "/auth/register/producer": "save moderation of a new business; per-IP + per-email caps",
+    # MEH-4821: the same risk check, when an owner takes the page the admin
+    # prepared. It runs only after a live link the admin minted and the emailed
+    # code, and the accept spends the link: once per hand-over.
+    "/auth/owner-invite/accept": "save moderation of a claimed draft; one run per admin-minted link",
 }
 
 

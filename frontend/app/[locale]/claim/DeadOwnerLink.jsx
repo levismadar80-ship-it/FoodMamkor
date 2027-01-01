@@ -1,13 +1,4 @@
 // @ts-check
-"use client";
-
-import { useState } from "react";
-import { LinkBreak } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
-import api from "@/lib/api";
-import StatusPage from "@/components/StatusPage";
-import InlineMessage from "@/components/ui/InlineMessage";
-
 /**
  * Module:   DeadOwnerLink
  * Purpose:  The one page for an owner link that stopped working, whichever
@@ -22,6 +13,15 @@ import InlineMessage from "@/components/ui/InlineMessage";
  * with no link at all: then there is nothing to ask for.
  * @param {{ token?: string | null, testid: string }} props
  */
+"use client";
+
+import { useState } from "react";
+import { LinkBreak } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import api from "@/lib/api";
+import StatusPage from "@/components/StatusPage";
+import InlineMessage from "@/components/ui/InlineMessage";
+
 export default function DeadOwnerLink({ token = null, testid }) {
   const t = useTranslations("claim");
   const tErr = useTranslations("error");

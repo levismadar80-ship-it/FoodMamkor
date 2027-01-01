@@ -1,15 +1,4 @@
 // @ts-check
-"use client";
-
-import {
-  clearClaimToken,
-  clearOwnerInviteCodeSent,
-  readClaimToken,
-  stashClaimToken,
-} from "@/lib/claim-token";
-import OwnerInviteClient from "../owner-invite/OwnerInviteClient";
-import ClaimClient from "./ClaimClient";
-
 /**
  * Module:   OwnerLinkClient
  * Purpose:  What /c/<code> and /claim open (MEH-4821: one link, one page). The
@@ -23,6 +12,17 @@ import ClaimClient from "./ClaimClient";
  *           backend services/owner_link.py (which links the joined page takes).
  * History:  MEH-4821 (creation).
  */
+"use client";
+
+import {
+  clearClaimToken,
+  clearOwnerInviteCodeSent,
+  readClaimToken,
+  stashClaimToken,
+} from "@/lib/claim-token";
+import OwnerInviteClient from "../owner-invite/OwnerInviteClient";
+import ClaimClient from "./ClaimClient";
+
 const CLAIM_LINK = Object.freeze({
   address: "/claim",
   read: readClaimToken,
