@@ -106,4 +106,6 @@ def test_a_price_the_confirmation_would_refuse_is_refused_at_the_preview(
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop)  # a fixed price, so none may be set
     args = {"order_id": str(order.id), "final_total_agorot": 5000}
-    _error(_call(client, token, "confirm_order", args))
+    assert _error(_call(client, token, "confirm_order", args))
+    db.refresh(order)
+    assert order.final_total_agorot is None
