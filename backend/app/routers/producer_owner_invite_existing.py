@@ -53,6 +53,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.auth import (
+    account_under_lock,
     _EMAIL_UNVERIFIED_DETAIL,
     require_verified_email,
     signed_in_at,
@@ -233,13 +234,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     # UPDATE); the account is locked second. Two tabs accepting two
     # different invites on this one account serialise here, and the second
     # re-reads producer_id below.
-    locked = (
-        db.query(User)
-        .filter(User.id == user.id)
-        .with_for_update()
-        .populate_existing()
-        .one()
-    )
+    locked = account_under_lock(db, user)
     _refuse_stale_session(locked, seen_version)
     _refuse_account(locked)
 

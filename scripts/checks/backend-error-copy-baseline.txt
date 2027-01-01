@@ -3,7 +3,7 @@
 3 backend/app/auth.py
 2 backend/app/routers/alerts.py
 15 backend/app/routers/auth.py
-11 backend/app/routers/auth_register_producer.py
+10 backend/app/routers/auth_register_producer.py
 1 backend/app/routers/billing.py
 1 backend/app/routers/category_requests.py
 1 backend/app/routers/chat.py
@@ -17,7 +17,7 @@
 1 backend/app/routers/organizers.py
 1 backend/app/routers/page_fill.py
 1 backend/app/routers/page_freshness.py
-14 backend/app/routers/producer_claim.py
+13 backend/app/routers/producer_claim.py
 5 backend/app/routers/producer_draft_preview.py
 6 backend/app/routers/producer_google_profile.py
 6 backend/app/routers/producer_me_review.py

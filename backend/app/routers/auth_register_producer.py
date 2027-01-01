@@ -27,6 +27,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 from app.auth import (
+    account_under_lock,
     end_presented_session,
     get_current_user_optional,
     hash_password,
@@ -318,17 +319,7 @@ def _upgrade_rows(
     # the later commit would overwrite the earlier link, leaving one
     # business owned by nobody. Lock order user → producer, as in the claim
     # route, so the two cannot deadlock.
-    # DO NOT drop populate_existing() — without it the identity-mapped
-    # `current_user` comes back with its stale attributes.
-    user = (
-        db.query(User)
-        .filter(User.id == current_user.id)
-        .with_for_update()
-        .populate_existing()
-        .first()
-    )
-    if user is None:  # deleted between authentication and the lock
-        raise HTTPException(status_code=401, detail="משתמש לא נמצא")
+    user = account_under_lock(db, current_user)
     # MEH-669: admin accounts must never self-upgrade to producer.
     # Without this guard, line `user.role = "producer"` below silently
     # demotes the admin and locks them out of /admin (vertical privilege

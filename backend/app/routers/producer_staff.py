@@ -37,6 +37,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import (
+    account_under_lock,
     get_current_user,
     require_producer,
     require_verified_email,
@@ -363,13 +364,7 @@ def accept_staff_invite(
         masked = mask_email(str(row.invited_email)) or ""
         raise HTTPException(status_code=403, detail=_WRONG_ADDRESS.format(email=masked))
     # Lock the account so one person cannot accept two invites at once.
-    locked = (
-        db.query(User)
-        .filter(User.id == user.id)
-        .with_for_update()
-        .populate_existing()
-        .one()
-    )
+    locked = account_under_lock(db, user)
     _refuse_staff_account(db, locked)
     producer_id, invited = row.producer_id, str(row.invited_email)
     if not has_owner(db, producer_id):
