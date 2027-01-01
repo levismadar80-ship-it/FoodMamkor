@@ -8696,7 +8696,7 @@
         },
         "releases": {
           "v1_5_56": {
-            "i0": "Under the product list, press \"Change the price of several products\", mark products, and raise or lower the price of all of them together, by percent or in shekels. Before saving you see the new price of each product.",
+            "i0": "Under the product list, press \"Change the price of several products\", mark products, and raise or lower all their prices, by a percent or by an amount. Before saving you see the new price of each product.",
             "i1": "On the sharing page, under \"Ready posts\", pick a design for a story with your business's photo and name, and share it straight from your phone.",
             "i2": "Customers who started an order and did not send it can ask for an email reminder, with a link to go on with the order. There is nothing for you to turn on."
           },
