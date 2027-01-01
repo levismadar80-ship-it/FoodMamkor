@@ -76,7 +76,7 @@ describe("copy rows 1–2", () => {
   it("one label for the way to the map, on every not-found page and /about", () => {
     expect(he.common.discover_nearby).toBe("גלו בתי עסק באזור שלכם");
     for (const f of ["app/[locale]/not-found.js", "app/[locale]/producer/[id]/not-found.js", "app/[locale]/[slug]/ProducerGone.jsx"]) {
-      expect(read(f)).toContain('tCommon("discover_nearby")');
+      expect(read(f)).toContain('tAll("common.discover_nearby")');
     }
   });
 });

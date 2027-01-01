@@ -456,13 +456,9 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
       {/* The hub lists are wider; here the rows keep this page's column. */}
       {faq && <div className="bg-background [&>section]:max-w-3xl md:[&>section]:px-12">{faq}</div>}
 
-      {/* ======== The close: every way on, then one button ========
-          One band on the full brand green (MEH-2439). It took in the contact
-          section that stood under it (MEH-2832), so the page ends once. The button is last: over
-          the first heading it read as part of «a business that deserves a home».
+      {/* Questions and ideas: a card on the page colour, like the ones above it.
           id="contact" stays for old /about#contact links (MEH-1113); the
           form itself is on /contact. */}
-      {/* Questions and ideas: a card on the page colour, like the ones above it. */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pb-9 md:pb-14">
         <div id="contact" data-chat-hide="" className="max-w-3xl mx-auto px-4 md:px-12 scroll-mt-24">
           <SectionHeading size="content" className="leading-snug">{t("contact.heading")}</SectionHeading>
@@ -482,7 +478,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           <SectionHeading size="content" className="text-background leading-snug">{t("cta.heading")}</SectionHeading>
           {/* Phone: the link centred under the full-width button. Wider: beside it. */}
           <div className="mt-5 flex flex-col sm:flex-row items-center gap-x-6 gap-y-3">
-            <LocaleLink href="/join" data-testid="about-close-join-link" className={`${buttonLook("onDark", "lg")} w-full sm:w-auto font-semibold`}>
+            <LocaleLink href="/join" data-testid="about-close-join-link" className={`${buttonLook("onDark", "lg")} w-full sm:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}>
               {t("cta.register")}
             </LocaleLink>
             <LocaleLink href="/about/for-businesses" data-testid="about-biz-strip" className="inline-flex items-center min-h-touch font-body-md font-semibold text-background underline underline-offset-4 decoration-background/50 hover:decoration-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark">

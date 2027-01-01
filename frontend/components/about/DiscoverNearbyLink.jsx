@@ -18,14 +18,14 @@ import { buttonLook } from "@/components/ui/button-look";
 
 /** @param {{ onDark?: boolean, className?: string, testId?: string }} props */
 export default function DiscoverNearbyLink({ onDark = false, className = "", testId }) {
-  const t = useTranslations("common");
+  const t = useTranslations();
   return (
     <Link
       href="/map"
       data-testid={testId}
       className={`${buttonLook(onDark ? "onDark" : "primary", "lg")} w-full sm:w-auto font-semibold ${className}`}
     >
-      {t("discover_nearby")}
+      {t("common.discover_nearby")}
       {/* Forward arrow: points left in Hebrew, flips in English. */}
       <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
     </Link>

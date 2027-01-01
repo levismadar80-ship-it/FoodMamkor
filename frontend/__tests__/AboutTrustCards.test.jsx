@@ -122,7 +122,7 @@ describe("/about trust group — a summary that links to /about/badges", () => {
       expect.arrayContaining(["bg-accent", "text-white", "rounded-full"]),
     );
     expect(faces.querySelector('[data-testid="community-chip"]').textContent).toBe(he.trust.tier_4.label);
-    const link = within(group).getByRole("link", { name: C.badges_link.label });
+    const link = within(group.closest("section")).getByRole("link", { name: C.badges_link.label });
     expect(link.getAttribute("href")).toBe("/about/badges");
   });
 
@@ -197,17 +197,18 @@ describe("founder story — three paragraphs, the rest in a closed row", () => {
   });
 });
 
-describe("the closing band carries every way on", () => {
-  it("join, joining questions, contact, recommend, why local, and last the map button", () => {
+describe("the page ends with a card of ways on, then one band for a business", () => {
+  it("the card: contact, recommend, why local; the band: join and the joining questions", () => {
     renderAbout();
     const band = screen.getByTestId("about-close");
     expect([...band.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/join",
       "/about/for-businesses",
+    ]);
+    expect([...document.getElementById("contact").querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/contact",
       "/recommend",
       "/about/why-local",
-      "/map",
     ]);
     expect(screen.getByTestId("about-biz-strip").textContent).toBe(he.about.biz_strip);
   });
@@ -238,7 +239,7 @@ describe("comparison table — the Mehamakor column stands out", () => {
 
 describe("closing heading in plural (row 2)", () => {
   it("about.consumer.cta.heading", () => {
-    expect(he.about.consumer.cta.heading).toBe("בניתם עסק שמגיע לו בית? אנחנו רוצות להכיר.");
+    expect(he.about.consumer.cta.heading).toBe("בניתם עסק שמגיע לו בית? אנחנו רוצות להכיר");
   });
 });
 

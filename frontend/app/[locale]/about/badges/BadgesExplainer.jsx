@@ -182,18 +182,22 @@ export default function BadgesExplainer() {
               </p>
               <ul className={LIST_CLASS}>
                 {evidence === "system" && <CommunityLeaderItem />}
-                {badges.map((badge) => (
-                  <li
-                    key={badge.key}
-                    id={ITEM_ID[badge.key]}
-                    data-testid={`badges-item-${badge.key}`}
-                    className={`scroll-mt-24 ${ITEM_CLASS}`}
-                  >
-                    {/* A group of one named like its badge says the name once, as the heading. */}
-                    {badge.label !== t(`groups.${evidence}.heading`) && <BadgeFace badge={badge} icon={badgeIcon(badge.key)} />}
-                    <BadgeBody badge={badge} />
-                  </li>
-                ))}
+                {badges.map((badge) => {
+                  // A group of one named like its badge says the name once, as
+                  // the heading, and its text takes the whole row.
+                  const named = badge.label !== t(`groups.${evidence}.heading`);
+                  return (
+                    <li
+                      key={badge.key}
+                      id={ITEM_ID[badge.key]}
+                      data-testid={`badges-item-${badge.key}`}
+                      className={`scroll-mt-24 ${named ? ITEM_CLASS : "space-y-1.5 py-4"}`}
+                    >
+                      {named && <BadgeFace badge={badge} icon={badgeIcon(badge.key)} />}
+                      <BadgeBody badge={badge} />
+                    </li>
+                  );
+                })}
                 {season.length > 0 && <SeasonItem badges={season} />}
               </ul>
             </section>
