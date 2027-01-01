@@ -85,6 +85,7 @@ function CategoryWithIcon({ slug, children }) {
 export default function AboutProcessClient() {
   const t = useTranslations("process");
   const tBadge = useTranslations("producer.badge");
+  const tJoin = useTranslations("join"); // the same button words as /join
 
   // FRL-900 gold-geresh: tier label sits on a cream↔gold seam after its icon —
   // ms-[0.14em] nudges the accent word off the seam (margin-inline-start, RTL-safe).
@@ -356,7 +357,7 @@ export default function AboutProcessClient() {
         body={t("cta.intro")}
         ctaHref="/register/producer"
         ctaPlacement="process-closing"
-        ctaLabel={t("cta.submit")}
+        ctaLabel={tJoin("cta")}
       />
 
       {/* Subtle film grain — house signature for the cream editorial surfaces

@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 export default function ProducerGone() {
   const t = useTranslations("errors.producer_gone");
   const nav = useTranslations("errors.not_found");
+  const tCommon = useTranslations("common");
   // MEH-2567: shared StatusPage layout; copy and testid unchanged.
   return (
     <StatusPage
@@ -20,7 +21,7 @@ export default function ProducerGone() {
       icon="seed"
       title={t("heading")}
       body={t("message")}
-      primary={{ href: "/map", label: nav("discover") }}
+      primary={{ href: "/map", label: tCommon("discover_nearby") }}
       exit={{ href: "/", label: nav("home") }}
     />
   );

@@ -5874,8 +5874,7 @@
     "not_found": {
       "heading": "We couldn't find this page",
       "message": "The link may have expired, or the page has moved.",
-      "home": "Back to home",
-      "discover": "Find businesses on the map"
+      "home": "Back to home"
     },
     "producer_not_found": {
       "heading": "This business wasn't found",
@@ -6011,7 +6010,6 @@
       "cta": {
         "heading": "Built a business that deserves a home? We'd love to meet you.",
         "register": "Add your business",
-        "explore": "Discover businesses near you",
         "why_local_link": "Why local?"
       },
       "contact": {
@@ -12414,8 +12412,7 @@
     },
     "cta": {
       "h2": "Have a business that deserves a home?",
-      "intro": "Tell us about it. We'll read it, get back to you, and start getting to know you.",
-      "submit": "To business registration"
+      "intro": "Tell us about it. We'll read it, get back to you, and start getting to know you."
     }
   },
   "filters": {
@@ -12502,7 +12499,6 @@
     "changes_1": "From the business, straight to you.",
     "changes_2": "Fewer hands along the way. You know who you bought from.",
     "changes_3": "The price you see is the business's own, and the payment goes straight to it.",
-    "cta": "Discover businesses in your area",
     "sources_prefix": "Sources:",
     "source_sustain": "Sustain UK: What is local food and why does it matter?",
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"

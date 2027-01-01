@@ -9,12 +9,13 @@ import StatusPage from "@/components/StatusPage";
 export default function ProducerNotFound() {
   const t = useTranslations("errors.producer_not_found");
   const nav = useTranslations("errors.not_found");
+  const tCommon = useTranslations("common");
   return (
     <StatusPage
       icon="seed"
       title={t("heading")}
       body={t("message")}
-      primary={{ href: "/map", label: nav("discover") }}
+      primary={{ href: "/map", label: tCommon("discover_nearby") }}
       exit={{ href: "/", label: nav("home") }}
     />
   );

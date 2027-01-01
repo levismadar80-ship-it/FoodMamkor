@@ -5874,8 +5874,7 @@
     "not_found": {
       "heading": "לא מצאנו את הדף הזה",
       "message": "יכול להיות שהקישור פג תוקף, או שהדף עבר לכתובת אחרת.",
-      "home": "חזרה לדף הבית",
-      "discover": "גלו בתי עסק במפה"
+      "home": "חזרה לדף הבית"
     },
     "producer_not_found": {
       "heading": "בית העסק הזה לא נמצא",
@@ -6011,7 +6010,6 @@
       "cta": {
         "heading": "בניתם עסק שמגיע לו בית? אנחנו רוצות להכיר",
         "register": "הוסיפו את העסק שלכם",
-        "explore": "גלו בתי עסק קרובים",
         "why_local_link": "למה מקומי?"
       },
       "contact": {
@@ -12408,8 +12406,7 @@
     },
     "cta": {
       "h2": "יש לכם בית עסק שמגיע לו בית?",
-      "intro": "ספרו לנו עליו. נקרא, נחזור אליכם, ונתחיל בהיכרות.",
-      "submit": "להרשמת העסק"
+      "intro": "ספרו לנו עליו. נקרא, נחזור אליכם, ונתחיל בהיכרות."
     }
   },
   "filters": {
@@ -12496,7 +12493,6 @@
     "changes_1": "מבית העסק, ישר אליכם.",
     "changes_2": "פחות ידיים בדרך. יודעים ממי קונים.",
     "changes_3": "המחיר שמופיע הוא של בית העסק, והתשלום עובר ישירות אליו.",
-    "cta": "גלו בתי עסק באזור שלכם",
     "sources_prefix": "מקורות:",
     "source_sustain": "Sustain UK: What is local food and why does it matter?",
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"
