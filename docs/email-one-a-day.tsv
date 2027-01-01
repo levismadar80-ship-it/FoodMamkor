@@ -103,6 +103,7 @@ order_edited	always
 order_expired	always
 order_items_removed	always
 order_late	always
+order_mark_reminder	always
 order_new_order	always
 order_no_show	always
 order_ready	always

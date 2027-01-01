@@ -190,7 +190,7 @@ CLOSED_EMAIL = {
     ),
     "by_buyer": (
         "Your order from {business_name} was cancelled",
-        "You cancelled your order for {day}.",
+        "You cancelled your order from {business_name} for {day}.",
     ),
     "neutral": (
         "Your order from {business_name} was cancelled",
@@ -200,6 +200,7 @@ CLOSED_EMAIL = {
 CLOSED_NOTE_LINE = "The business wrote: {note}"
 CLOSED_LINK_LINE = "Order details: {link}"
 CLOSED_OTHERS_LINE = "Other businesses: {link}"
+CLOSED_AGAIN_LINE = "Want another time? You can order again from the order page."
 _REFUND_LINE = (
     "If you already paid, the money went straight to {name}. "
     "Contact them about a refund."

@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.api_errors import api_error_detail
 from app.market import MARKET  # MEH-4443
-from app.data.cities import town_key, town_keys
+from app.data.cities import canonical_city, town_key, town_keys
 from app.models.models import DeliveryArea, Producer
 from app.services.listed_town import listed_town
 from app.utils.money import AGOROT_PER_SHEKEL, shekels_text
@@ -39,7 +39,7 @@ CITY_NOT_SERVED_DETAIL = api_error_detail(
     "city_not_served", "בית העסק לא עושה משלוחים לעיר הזאת"
 )
 CITY_UNKNOWN_DETAIL = api_error_detail(
-    "city_unknown", "לא מצאנו את העיר הזאת. צריך לבחור עיר מהרשימה"
+    "city_unknown", "לא מצאנו את היישוב הזה. צריך לבחור יישוב מהרשימה"
 )
 FEE_NOT_PUBLISHED_DETAIL = api_error_detail(
     "order_delivery_fee_unpublished",
@@ -254,15 +254,23 @@ def area_of(
     return None
 
 
-def buyer_city(db: Session, producer: Producer, typed: str | None) -> str:
+def buyer_city(
+    db: Session, producer: Producer, typed: str | None, as_typed: bool = False
+) -> str:
     """The town a buyer typed, in the one spelling it is stored in («Haifa» →
     «חיפה»). DeliveryRefused for a town in no list, unless the business itself
-    delivers there under that name."""
+    delivers there under that name.
+
+    `as_typed`: nobody can pick from the list (an order the business writes
+    itself, a week of a repeat order), so a place in no list passes as written
+    and a business that delivers everywhere still takes it."""
     if not producer.offers_delivery:
         raise DeliveryRefused(NO_DELIVERY_DETAIL)
     area = area_of(_delivery_rows(db, producer), typed)
     city = listed_town(db, typed) or (str(area.city) if area is not None else None)
-    if city is None:
+    if city is None and as_typed:
+        city = canonical_city(typed)
+    if not city:
         raise DeliveryRefused(CITY_UNKNOWN_DETAIL)
     return city
 

@@ -363,6 +363,10 @@ REPEAT_KEPT = (
     "We got another request to sign up with this email address. "
     "Your earlier sign-up still stands and nothing changed."
 )
+REPEAT_NOTED = (
+    "We got another request to sign up with this email address. "
+    "Your earlier sign-up still stands, and the note you wrote was added to it."
+)
 HOW_MANY_PEOPLE = "Number of people"
 REPEAT_CHANGE = (
     "To change the number of people, cancel the sign-up and sign up again. "

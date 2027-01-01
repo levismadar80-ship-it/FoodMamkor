@@ -321,7 +321,7 @@ def _run_holiday_hours(db: Any) -> None:
 
 def _run_order_mark_reminder(db: Any) -> None:
     """One email about an order the business never marked, inside the daily
-    tick, after the other reminders (one a day). Off while its OPEN is False."""
+    tick, after the other reminders (one a day)."""
     from app.services.order_mark_reminder import send_mark_reminders
 
     try:

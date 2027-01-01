@@ -67,6 +67,17 @@ def test_the_same_form_sent_twice_in_a_row_sends_nothing_more(client, db):
     assert len(_told(db)) == 1
 
 
+def test_a_note_taken_from_the_second_form_is_not_called_no_change(client, db):
+    ev = _event(db, _owner(db, email="o58@example.com"), max_participants=10)
+    _sign_up(client, ev)
+    reg = db.query(Registration).one()
+    tell_already_signed_up(db, reg, 4, noted=True)
+    db.commit()
+    (mail,) = _told(db)
+    assert "וההערה שכתבתם נוספה אליה" in mail.body
+    assert "לא השתנתה" not in mail.body
+
+
 def test_a_new_address_hears_nothing_of_it(client, db):
     ev = _event(db, _owner(db, email="o58@example.com"), max_participants=10)
     _sign_up(client, ev, 4)

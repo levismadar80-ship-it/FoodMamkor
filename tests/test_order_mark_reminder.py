@@ -9,6 +9,7 @@ import pytest
 from app import pricing
 from app.models.billing import BusinessBilling
 from app.models.email_outbox import EmailOutbox
+from app.services import email_still_true
 from app.services import order_mark_reminder as reminder
 from app.services import owner_email_prefs as prefs
 from app.services.email_layout import text_to_html
@@ -16,11 +17,6 @@ from tests._test_meh3263_order_route__common import Shop, stored_order
 
 NOW = datetime(2027, 1, 12, 10, tzinfo=UTC)  # a Tuesday, the daily tick's hour
 SATURDAY = datetime(2027, 1, 16, 10, tzinfo=UTC)
-
-
-@pytest.fixture(autouse=True)
-def switched_on(monkeypatch):
-    monkeypatch.setattr(reminder, "OPEN", True)
 
 
 def _order(db, shop, status="confirmed", ended=timedelta(hours=30), **over):
@@ -45,10 +41,20 @@ def _mails(db):
     return db.query(EmailOutbox).filter_by(kind="order_mark_reminder").all()
 
 
-def test_it_is_off_until_the_switch_moves(db, monkeypatch):
+def test_the_switch_stops_it(db, monkeypatch):
     monkeypatch.setattr(reminder, "OPEN", False)
     _order(db, Shop(db))
     assert _run(db) == 0
+
+
+def test_one_that_waited_is_dropped_once_the_order_is_marked(db):
+    order = _order(db, Shop(db))
+    _run(db)
+    (mail,) = _mails(db)
+    assert email_still_true.still_true(db, mail, NOW) is True
+    order.status = "handed"
+    db.commit()
+    assert email_still_true.still_true(db, mail, NOW) is False
 
 
 def test_the_owner_gets_the_approved_words_and_a_stop_link(db):
@@ -57,11 +63,12 @@ def test_the_owner_gets_the_approved_words_and_a_stop_link(db):
     assert _run(db) == 1
     (mail,) = _mails(db)
     assert mail.to_email == shop.owner.email
-    assert mail.subject == "ההזמנה של דנה לוי עדיין פתוחה"
+    assert mail.subject == "ההזמנה של דנה לוי נמסרה?"
     assert mail.body.startswith(
-        'המועד של ההזמנה עבר. סמנו "נמסרה ללקוח" או "הלקוח לא הגיע". '
-        "אחרי מסירה, לקוחות עם חשבון מקבלים מייל עם בקשה לביקורת.\n"
-        "לפרטי ההזמנה: http"
+        "ההזמנה נקבעה ליום שני 11.1, ועדיין לא סומן אם נמסרה.\n"
+        'סמנו "נמסרה ללקוח" או "הלקוח לא הגיע", וההזמנה תיסגר.\n'
+        "אחרי שתסמנו שנמסרה, נזמין לקוחות עם חשבון לכתוב עליכם ביקורת.\n"
+        "לסימון ההזמנה: http"
     )
     last = mail.body.splitlines()[-1]
     assert last.startswith(prefs.STOP_LINE[prefs.ORDER_REMINDERS])
@@ -149,3 +156,24 @@ def test_a_charged_business_gets_the_billing_reminder_instead(db, monkeypatch):
     assert _run(db) == 0
     monkeypatch.setattr(pricing, "UNMARKED_ORDERS_COUNT", False)
     assert _run(db) == 1
+
+
+@pytest.mark.parametrize(
+    ("status", "stopped", "goes"),
+    [
+        ("confirmed", False, True),
+        ("handed", False, False),
+        ("no_show", False, False),
+        ("confirmed", True, False),
+    ],
+)
+def test_an_email_that_waited_goes_only_while_it_is_true(db, status, stopped, goes):
+    shop = Shop(db)
+    order = _order(db, shop)
+    assert _run(db) == 1
+    (mail,) = _mails(db)
+    order.status = status
+    if stopped:
+        prefs.opt_out(shop.producer, prefs.ORDER_REMINDERS)
+    db.commit()
+    assert email_still_true.still_true(db, mail, NOW) is goes
