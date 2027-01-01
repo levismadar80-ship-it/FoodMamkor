@@ -38,7 +38,7 @@ LABEL_KEYS = {
     "all": "holiday_pages.back_to_hub",
     "reviews": "producer.detail.tabs.reviews_label",
     "products": "producer.detail.tabs.products",
-    "full_page": "recipes.detail.producer_cta_link",
+    "full_page": "events.detail.owner_page",
     "units": "price_unit",  # MEH-4607: the word after a price, as on the site
     "more_count": "admin.copy.more_screens",
     # MEH-4607 part 2: the order button, chips, and the activity and menu cards.
