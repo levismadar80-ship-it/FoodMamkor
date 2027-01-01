@@ -114,7 +114,7 @@ export function eventSubject(event, { over, next }) {
 
 /**
  * @param {any} workshop GET /experiences/{id}
- * @param {{ over: boolean }} state
+ * @param {{ over: boolean }} state over: its page takes no sign-up any more (a course that began included)
  * @returns {AssistantSubject | null}
  */
 export function workshopSubject(workshop, { over }) {

@@ -97,8 +97,9 @@ def _status(item: Any, *, never_over: bool = False) -> str:
     return "started_today" if last == israel_today().isoformat() else "over"
 
 
-def _is_full(left: int | None, dates: list[dict[str, Any]]) -> bool:
-    if dates:
+def _is_full(method: str, left: int | None, dates: list[dict[str, Any]]) -> bool:
+    # Only the site's own form counts places per date.
+    if dates and method == "site_form":
         return all(d.get("spots_left") == 0 for d in dates)
     return left == 0
 
@@ -163,7 +164,7 @@ def _event_subject(db: Session, event_id: UUID) -> Subject | None:
     method = str(shown.registration_method)
     status = _status(event)
     sign_up = _sign_up_state(
-        db, event, method, status, full=_is_full(shown.spots_left, [])
+        db, event, method, status, full=_is_full(method, shown.spots_left, [])
     )
     return _as_subject(
         owner,
@@ -199,9 +200,9 @@ def _workshop_subject(db: Session, experience_id: UUID) -> Subject | None:
     method = str(shown["registration_method"])
     repeats = bool(ex.is_recurring or ex.by_arrangement)
     status = _status(ex, never_over=repeats)
-    full = _is_full(shown["spots_left"], shown["sessions"])
+    full = _is_full(method, shown["spots_left"], shown["sessions"])
     interest = takes_interest(ex)
-    sign_up = _sign_up_state(db, ex, method, status, full=full and not interest)
+    sign_up = _sign_up_state(db, ex, method, status, full=full)
     return _as_subject(
         owner,
         {

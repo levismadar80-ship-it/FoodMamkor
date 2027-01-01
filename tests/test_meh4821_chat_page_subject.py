@@ -260,6 +260,24 @@ def test_a_workshop_with_every_date_full_is_full(db):
     assert facts["sign_up"]["open"] is False
 
 
+def test_full_dates_close_only_the_form_that_counts_them(db):
+    facts = _facts(
+        db, "experience", _repeating(db, 10, 10, registration_method="whatsapp")
+    )
+    assert facts["sign_up"]["full"] is False
+    assert facts["sign_up"]["open"] is True
+
+
+def test_by_arrangement_and_full_offers_the_waitlist_as_its_page_does(db):
+    full = _repeating(db, by_arrangement=True, participants_count=10)
+    assert _facts(db, "experience", full)["sign_up"] == {
+        "how": "site_form",
+        "open": False,
+        "full": True,
+        "waitlist": True,
+    }
+
+
 def test_by_arrangement_with_no_date_gives_neither_date_nor_places(db):
     facts = _facts(db, "experience", _repeating(db, by_arrangement=True))
     assert facts["by_arrangement"] is True

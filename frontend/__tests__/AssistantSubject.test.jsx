@@ -191,6 +191,19 @@ describe("going on to another page with the window open", () => {
     expect(log.indexOf(he.chat.error_generic)).toBeLessThan(log.indexOf(other.name));
   });
 
+  it("a failure is not wiped by the next question that waits behind it", async () => {
+    let fail;
+    post.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    act(() => openBusinessChat({ id: ID, name: "מאפיית הדגמה", prompts: [], ask: "פתוח היום?" }));
+    render(page(null));
+    await act(async () => {});
+    act(() => openBusinessChat({ id: ID, name: "מאפיית הדגמה", prompts: [], ask: "יש חניה?" }));
+    await act(async () => { fail(new Error("network")); });
+    const log = screen.getByRole("log").textContent;
+    expect(log.indexOf(he.chat.error_generic)).toBeGreaterThan(log.indexOf("פתוח היום?"));
+    expect(log.indexOf(he.chat.error_generic)).toBeLessThan(log.indexOf("יש חניה?"));
+  });
+
   it("nothing asked yet: the opening line is replaced, not repeated", () => {
     const { rerender } = render(page(event));
     press();
