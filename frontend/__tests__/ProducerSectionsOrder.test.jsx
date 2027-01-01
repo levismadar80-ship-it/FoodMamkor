@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 // Verified via DOM document position.
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key) => key,
+  useTranslations: () => Object.assign((key) => key, { rich: (key) => key }),
   useFormatter: () => ({ dateTime: () => "" }),
   useLocale: () => "he",
 }));
@@ -115,9 +115,32 @@ describe("«מוצרים» is said once (Sapir 28/12/2026)", () => {
     expect(heading().className).toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
-  it("with an update between the tab and the products, it is seen", () => {
+  it("an update is one short row, so with it too the heading is for screen readers only (31/12/2026)", () => {
     render(page({ posts: [{ id: 1, body: "עדכון", created_at: "2026-12-01T00:00:00Z" }] }));
-    expect(heading().className).not.toMatch(/sr-only/);
+    expect(heading().className).toMatch(/(^|\s)sr-only(\s|$)/);
+  });
+});
+
+describe("«העסק שלכם?» (Sapir 1/1/2027)", () => {
+  const page = (extra) => render(
+    <ProducerSections
+      producer={{ id: 1, name: "חוות", slug: "x", description: "תיאור", products: [], categories: [], ...extra }}
+      events={[]}
+      similarProducers={[]}
+      reviewsContainerRef={{ current: null }}
+      reviewsVisible={false}
+    />,
+  );
+
+  it("is the page's last line, after the report link, when the server says the page can be asked for", () => {
+    page({ can_request_ownership: true });
+    expect(before(screen.getByTestId("report"), screen.getByTestId("shop-ownership-line"))).toBe(true);
+  });
+
+  it.each([[false], [undefined]])("is not drawn for %s", (can_request_ownership) => {
+    page({ can_request_ownership });
+    expect(screen.getByTestId("report")).toBeTruthy();
+    expect(screen.queryByTestId("shop-ownership-line")).toBeNull();
   });
 });
 

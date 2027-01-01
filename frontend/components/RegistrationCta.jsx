@@ -586,7 +586,7 @@ function QuestionAction({ action, onClick }) {
       label={t("ask")}
       newTab={action.questionExternal}
       testId="registration-question"
-      href={action.questionHref}
+      href={isPreview ? undefined : action.questionHref}
       {...(isPreview ? { ...PREVIEW_INERT, onClick: holdForm } : { onClick })}
     />
   );

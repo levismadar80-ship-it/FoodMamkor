@@ -5240,6 +5240,7 @@
       "groups": "{count, plural, one {# group} other {# groups}}",
       "empty": "No copy matches the search",
       "names": {
+        "ticket": "Card of a workshop, event, bag or group buy",
         "a11y": "A11y",
         "nav": "Nav",
         "auth": "Auth",
