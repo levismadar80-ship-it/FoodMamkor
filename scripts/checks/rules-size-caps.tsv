@@ -24,7 +24,7 @@
 345	.claude/rules/prompting.md
 13646	.claude/rules/rtl.md
 9848	.claude/rules/scripts.md
-7600	.claude/rules/security.md
+7200	.claude/rules/security.md
 19895	.claude/rules/skills.md
 1901	.claude/rules/system-map.md
 27227	.claude/rules/testing-specs.md
@@ -33,7 +33,7 @@
 7474	CLAUDE.md
 5525	backend/app/routers/CLAUDE.md
 24098	docs/STANDING_RULES.md
-28810	frontend/components/CLAUDE.md
+29210	frontend/components/CLAUDE.md
 20930	frontend/e2e/CLAUDE.md
 3024	tests/CLAUDE.md
 2900	.claude/rules/core.md

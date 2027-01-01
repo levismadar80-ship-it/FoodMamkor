@@ -101,6 +101,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
 | How much is missing to the minimum order or free delivery, with a bar | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
+| A progress bar | `ui/ProgressBar.jsx` | `ProgressBar`, `scripts/checks/one-owner-per-job.sh` |
 | A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `RollingAmount` |
 | A product's mark | `public/MostOrderedMark.jsx`, `public/LeadMark.jsx` | `ProductPhotoGrid` |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
