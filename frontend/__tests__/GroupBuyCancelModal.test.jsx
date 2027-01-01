@@ -117,7 +117,7 @@ describe("GroupBuyDetailClient — destructive cancel confirm modal (MEH-1250)",
     fireEvent.click(await screen.findByRole("button", { name: "cancel_cta" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "cancel_cta" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "cancel_cta" })).toBeNull());
-    expect(screen.queryAllByTestId("group-buy-left-refund-note")).toHaveLength(lines);
+    expect(screen.queryAllByTestId("group-buy-after-leave-refund-note")).toHaveLength(lines);
     api.get.mockImplementation(() => Promise.resolve({ data: COMMITTED_GB }));
   });
 

@@ -303,7 +303,7 @@ const variantText = (v, product, t, now) => {
   ], " ");
 };
 
-/** What more units cost («3 ב-100 ₪»), in the product row's words; the server sends only what applies now. @param {any} product @param {T} t */
+/** What more units cost (three for a hundred), in the product row's words; the server sends only what applies now. @param {any} product @param {T} t */
 const quantityDeals = (product, t) =>
   joined([
     product.multi_buy && t("product_variants.multi_buy", { qty: product.multi_buy.qty, price: formatPrice(agorotToShekels(product.multi_buy.price_agorot)) ?? "" }),

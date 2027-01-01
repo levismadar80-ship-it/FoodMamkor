@@ -120,7 +120,7 @@ def group_names(producer: Any) -> dict[str, str]:
 
 
 def _money(value: Any) -> str | None:
-    """«120 ₪», as the page writes it: a price from the database is 120.00."""
+    """A price as the page writes it: 120 with the sign, where the database has 120.00."""
     if value is None or value == 0:
         return None
     amount = shekels_text(agorot_from_shekels(Decimal(value)))

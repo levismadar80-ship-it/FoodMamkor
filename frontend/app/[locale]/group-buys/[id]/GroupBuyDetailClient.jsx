@@ -651,7 +651,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
         )}
 
         {mayGetBack && !gb.user_committed && (
-          <Notice role="status"><RefundNote name={gb.producer_name} testId="group-buy-left-refund-note" /></Notice>
+          <Notice role="status"><RefundNote name={gb.producer_name} testId="group-buy-after-leave-refund-note" /></Notice>
         )}
 
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
