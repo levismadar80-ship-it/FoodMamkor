@@ -18,6 +18,7 @@
  *           COALESCE went in the same chunk. `primaryPoint()` added for the
  *           business page.
  */
+import { sameTown } from "@/lib/city-key";
 
 // A row is map-able only when both coordinates are real numbers. `typeof` alone
 // lets NaN through — it is a number — and a NaN point would poison any bounds
@@ -41,7 +42,7 @@ export function pickupPointsOf(producer) {
  */
 export function sharedTownOf(points) {
   const town = points[0]?.city;
-  return points.length > 1 && town && points.every((p) => p.city === town) ? town : null;
+  return points.length > 1 && town && points.every((p) => sameTown(p.city, town)) ? town : null;
 }
 
 /**
