@@ -135,11 +135,11 @@ describe("owner invite — signed in", () => {
   });
 
   it("signing in after the new-account form said «sent» does not repeat it: nothing was sent (MEH-4821)", async () => {
-    const signedOut = wrap(<OwnerInviteClient />);
+    const { unmount } = wrap(<OwnerInviteClient />);
     fireEvent.change(await screen.findByTestId("owner-invite-email"), { target: { value: CONSUMER.email } });
     fireEvent.click(screen.getByTestId("owner-invite-send-code"));
     await screen.findByTestId("owner-invite-code-sent");
-    signedOut.unmount();
+    unmount();
     authUser = CONSUMER;
     wrap(<OwnerInviteClient />);
     await screen.findByTestId("owner-invite-existing-send-code");
@@ -148,10 +148,10 @@ describe("owner invite — signed in", () => {
 
   it("signing out after a code was sent opens a clean new-account form (MEH-4821)", async () => {
     authUser = CONSUMER;
-    const signedIn = wrap(<OwnerInviteClient />);
+    const { unmount } = wrap(<OwnerInviteClient />);
     fireEvent.click(await screen.findByTestId("owner-invite-existing-send-code"));
     await screen.findByTestId("owner-invite-existing-code-sent");
-    signedIn.unmount();
+    unmount();
     authUser = null;
     wrap(<OwnerInviteClient />);
     expect(await screen.findByTestId("owner-invite-email")).toHaveValue("");
