@@ -44,7 +44,7 @@ scan() {
   | while IFS=: read -r file line _; do
       [ "$file" = "$OWNER" ] && continue
       from=$(( line > 1 ? line - 1 : 1 ))
-      sed -n "${from},$(( line + 1 ))p" "$file" | grep -q 'guard-ok:' && continue
+      grep -q 'guard-ok:' < <(sed -n "${from},$(( line + 1 ))p" "$file") && continue
       echo "$file:$line"
     done
 }

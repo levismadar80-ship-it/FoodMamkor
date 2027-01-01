@@ -64,7 +64,7 @@ KEY_DISC="Discriminates"
 # ---------------------------------------------------------------------------
 # The predicates. Pure, so --self-test drives the real ones.
 # ---------------------------------------------------------------------------
-is_test_path() { printf '%s' "$1" | grep -qE "$TEST_PATH_RE"; }
+is_test_path() { grep -qE "$TEST_PATH_RE" < <(printf '%s' "$1"); }
 
 # has_trailer <message> <key>  -> 0 when a line `Key: <non-blank>` exists
 has_trailer() {

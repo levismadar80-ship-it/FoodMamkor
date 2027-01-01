@@ -40,7 +40,7 @@ VALID_RE='LEGACY\([0-9]{4}-[0-9]{2}-[0-9]{2}, MEH-[0-9]+\)'
 near() {
   local file="$1" lineno="$2" re="$3" start
   start=$(( lineno > 1 ? lineno - 1 : 1 ))
-  sed -n "${start},$(( lineno + 1 ))p" "$file" 2>/dev/null | grep -qE "$re"
+  grep -qE "$re" < <(sed -n "${start},$(( lineno + 1 ))p" "$file" 2>/dev/null)
 }
 
 # Prints "file:line:text" for every marker with no expiry and no guard-ok.
@@ -109,7 +109,7 @@ if [ -n "$new" ]; then
   echo "  NO EXPIRY — a 'temporary' with no date stays forever:"
   printf '%s\n' "$undated" | while IFS= read -r l; do
     k="$(printf '%s\n' "$l" | key)"
-    printf '%s\n' "$new" | grep -qxF "$k" && echo "    ${l%%:*}:$(printf '%s' "$l" | cut -d: -f2)  $(printf '%s' "$l" | cut -d: -f3- | sed 's/^[[:space:]]*//')"
+    grep -qxF "$k" <<<"$new" && echo "    ${l%%:*}:$(printf '%s' "$l" | cut -d: -f2)  $(printf '%s' "$l" | cut -d: -f3- | sed 's/^[[:space:]]*//')"
   done
   echo "    add LEGACY(YYYY-MM-DD, MEH-1234) on that line or a neighbour, or finish it now."
   echo "    not a temporary (e.g. the word quoted in prose)? add 'guard-ok: <reason>'."

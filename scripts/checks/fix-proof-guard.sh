@@ -98,24 +98,24 @@ no_comments() { python3 -c 'import re, sys; sys.stdout.write(re.sub(r"<!--.*?-->
 # siblings_problem <value>: what is wrong with the `Siblings:` line, or nothing.
 siblings_problem() {
   local counts found fixed left value="$1" seen total unseen
-  if printf '%s' "$1" | grep -qiE '^one of a kind.{10,}'; then return 0; fi
-  if printf '%s' "$1" | grep -qiE '^NOT A CONTROL'; then
+  if grep -qiE '^one of a kind.{10,}' < <(printf '%s' "$1"); then return 0; fi
+  if grep -qiE '^NOT A CONTROL' < <(printf '%s' "$1"); then
     echo " 'Siblings: NOT A CONTROL': the search does not see the bug you fixed, so it cannot see the same bug elsewhere. Widen it."; return 0
   fi
-  if ! printf '%s' "$1" | grep -qiE 'found [0-9]+, fixed [0-9]+, left [0-9]+'; then
+  if ! grep -qiE 'found [0-9]+, fixed [0-9]+, left [0-9]+' < <(printf '%s' "$1"); then
     echo " No 'Siblings:' line: run python scripts/pr/variant-hunt.py '<the wrong code as a regex>' and paste what it prints. No regex finds it (design, wording)? 'looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>'. Cannot repeat? 'one of a kind, <why>'."; return 0
   fi
   # The second form: a person or a script looked at screens or strings.
-  if printf '%s' "$1" | grep -qiE '^looked at '; then
+  if grep -qiE '^looked at ' < <(printf '%s' "$1"); then
     read -r seen total <<< "$(printf '%s' "$1" | grep -oiE '^looked at [0-9]+ of [0-9]+ (screens?|strings?)' | grep -oE '[0-9]+' | tr '\n' ' ')"
     if [ -z "$total" ] || [ $(( 10#$seen )) -eq 0 ] || [ $(( 10#$seen )) -gt $(( 10#$total )) ]; then
       echo " 'Siblings: looked at' needs 'N of M screens' (or strings), N at least 1 and no larger than M."; return 0
     fi
     unseen="$(printf '%s' "$1" | grep -oiE ', not seen:.*$' | sed -E 's/^, not seen:[[:space:]]*//I')"
-    if [ -z "$unseen" ] || [[ "$unseen" == "<"* ]] || ! printf '%s' "$unseen" | grep -q '[^[:punct:][:space:]]'; then
+    if [ -z "$unseen" ] || [[ "$unseen" == "<"* ]] || ! grep -q '[^[:punct:][:space:]]' < <(printf '%s' "$unseen"); then
       echo " 'Siblings:' does not say what was not seen: 'not seen: <which, or none>'."; return 0
     fi
-    if [ $(( 10#$seen )) -lt $(( 10#$total )) ] && printf '%s' "$unseen" | grep -qiE '^(none( left)?|nothing|n/a|0)[[:punct:][:space:]]*$'; then
+    if [ $(( 10#$seen )) -lt $(( 10#$total )) ] && grep -qiE '^(none( left)?|nothing|n/a|0)[[:punct:][:space:]]*$' < <(printf '%s' "$unseen"); then
       echo " 'Siblings:' looked at $seen of $total and says 'not seen: $unseen'. Name the rest."; return 0
     fi
     # The reason for the places left must stand before «not seen».
@@ -129,7 +129,7 @@ siblings_problem() {
   if [ $(( 10#$fixed + 10#$left )) -ne $(( 10#$found )) ]; then
     echo " 'Siblings:' found $found, but fixed $fixed and left $left do not add up to it."; return 0
   fi
-  if [ "$left" -gt 0 ] && ! printf '%s' "$value" | grep -qiE ', left [0-9]+: *([^<[:space:]].{9,}|.*(#[0-9]+|MEH-[0-9]+))'; then
+  if [ "$left" -gt 0 ] && ! grep -qiE ', left [0-9]+: *([^<[:space:]].{9,}|.*(#[0-9]+|MEH-[0-9]+))' < <(printf '%s' "$value"); then
     echo " 'Siblings:' leaves $left place(s) and does not say why each is right as it is, or which card or PR fixes it."
   fi
 }
@@ -143,7 +143,7 @@ spread_problem() {
   local found
   found="$(printf '%s' "$1" | grep -oiE 'found [0-9]+, fixed [0-9]+' | tail -n 1 | grep -oE '[0-9]+' | head -n 1)"
   [ -n "$found" ] && [ $(( 10#$found )) -ge "$SPREAD_FROM" ] || return 0
-  printf '%s' "$2" | grep -qiE 'lint|guard|ratchet|scripts/checks/|_screen-checks|retired-wording|shared|one source|closed list|components/ui/|`ui/|default|constraint|generated|mitigation|type check|typed|every ' && return 0
+  grep -qiE 'lint|guard|ratchet|scripts/checks/|_screen-checks|retired-wording|shared|one source|closed list|components/ui/|`ui/|default|constraint|generated|mitigation|type check|typed|every ' < <(printf '%s' "$2") && return 0
   echo " the fault was in $found places, and 'Prevents:' names no shared part or site-wide check (a lint rule, a guard, a screen check, a row in retired-wording.tsv). A test of one screen does not stop the next copy."
 }
 
@@ -152,7 +152,7 @@ pattern_problem() {
   local key
   key="$(printf '%s' "$1" | grep -oiE '^[a-z0-9][a-z0-9-]*' | tr '[:upper:]' '[:lower:]')"
   if [ "$key" = new ]; then
-    printf '%s' "$1" | grep -qiE '^new, *[^<[:space:]].{4,}' || echo " 'Pattern: new' needs a few words: 'Pattern: new, <what kind of bug>'."
+    grep -qiE '^new, *[^<[:space:]].{4,}' < <(printf '%s' "$1") || echo " 'Pattern: new' needs a few words: 'Pattern: new, <what kind of bug>'."
   elif [ -z "$key" ] || ! awk -F'\t' -v key="$key" 'NR > 1 && $3 == key { found = 1 } END { exit !found }' "$here/../../docs/bug-history.tsv"; then
     echo " No 'Pattern:' line with a known type: use a key from the third column of docs/bug-history.tsv, or 'Pattern: new, <a few words>'."
   fi
@@ -168,7 +168,7 @@ blocks() { ! [[ "$2" < "$(blocks_from "$1")" ]]; }
 check() {
   local title body files f product="" proof prevents problems="" siblings spread pattern
   title="$(pr_title)" || { echo "fix-proof-guard: not a pull-request context, nothing to check."; return 2; }
-  if ! printf '%s' "$title" | grep -qiE '^(\[[^]]*\] *)*(hot)?fix([(:! ]|$)'; then
+  if ! grep -qiE '^(\[[^]]*\] *)*(hot)?fix([(:! ]|$)' < <(printf '%s' "$title"); then
     echo "fix-proof-guard: OK, the title does not say this is a bug fix."; return 0
   fi
   files="$(changed_files)" || { echo "::warning::fix-proof-guard: could not read the changed files, nothing checked."; return 2; }
@@ -179,14 +179,14 @@ check() {
   prevents="$(printf '%s\n' "$body" | line_value 'prevents')"
   if [ -z "$proof" ]; then
     problems+=" No 'Fix proof:' line: run python scripts/pr/fix-proof.py and paste what it prints."
-  elif printf '%s' "$proof" | grep -qiE '^NOT PROVEN' && ! printf '%s' "$proof" | grep -qiE 'by hand: .{10,}'; then
+  elif grep -qiE '^NOT PROVEN' < <(printf '%s' "$proof") && ! grep -qiE 'by hand: .{10,}' < <(printf '%s' "$proof"); then
     problems+=" 'Fix proof: NOT PROVEN': the test passes without the fix, so it does not hold it. Add one that fails, or 'by hand: <the e2e spec that went red>'."
-  elif ! printf '%s' "$proof" | grep -qiE '^PROVEN|by hand: .{10,}|^n/a.{10,}'; then
+  elif ! grep -qiE '^PROVEN|by hand: .{10,}|^n/a.{10,}' < <(printf '%s' "$proof"); then
     problems+=" 'Fix proof:' is not PROVEN and does not say how it was checked: add 'by hand: <what went red with the fix reverted>' or 'n/a, <reason>'."
   fi
-  if printf '%s\n' "$prevents" | grep -qiE '^(none|n/?a|nothing|-+|אין)?[.]?$'; then
+  if grep -qiE '^(none|n/?a|nothing|-+|אין)?[.]?$' <<<"$prevents"; then
     problems+=" No 'Prevents:' line: name the test, guard or default that stops this kind of bug, or 'mitigation only, <MEH-N or PR>'."
-  elif printf '%s' "$prevents" | grep -qiE '^(mitigation|פלסטר)' && ! printf '%s' "$prevents" | grep -qE 'MEH-[0-9]+|#[0-9]+'; then
+  elif grep -qiE '^(mitigation|פלסטר)' < <(printf '%s' "$prevents") && ! grep -qE 'MEH-[0-9]+|#[0-9]+' < <(printf '%s' "$prevents"); then
     problems+=" 'Prevents: mitigation only' names no card or PR for the real fix."
   fi
   siblings="$(siblings_problem "$(printf '%s\n' "$body" | line_value 'siblings')")"
