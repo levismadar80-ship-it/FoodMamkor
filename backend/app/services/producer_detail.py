@@ -23,6 +23,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Query, Session, selectinload
 
 from app.services.producer_queries import business_not_found
+from app.delivery_promises import hold_terms
 from app.models import Producer, User
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
@@ -172,6 +173,8 @@ def detail_payload(
 
     result = ProducerDetailOut.model_validate(producer)
     attach_takes_site_orders(db, result, producer, viewer)  # MEH-3216 stage 5b
+    if result.offers_delivery:
+        hold_terms(result)  # MEH-4821: now that the site's minimum is known
     attach_home_pickup(db, [result])  # MEH-4786
     result.custom_request_lead_days = custom_request_lead_days(  # MEH-4390
         db, producer, viewer

@@ -288,8 +288,8 @@ function allergenTerms(product, t) {
       .join(", ");
   return [
     contains.length ? t(`${PRODUCTS}.facts.contains`, { list: list(contains) }) : null,
-    may.length ? t(`${PRODUCTS}.facts.may_contain`, { list: list(may) }) : null,
-    product.no_allergens && !contains.length && !may.length ? t(`${PRODUCTS}.facts.no_allergens`) : null,
+    may.length ? t("settings.products.form.may_contain_line", { list: list(may) }) : null,
+    product.no_allergens && !contains.length && !may.length ? t("settings.products.form.no_allergens_line") : null,
   ];
 }
 

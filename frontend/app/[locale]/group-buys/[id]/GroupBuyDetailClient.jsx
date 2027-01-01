@@ -828,7 +828,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               )}
 
               {/* MEH-3610: what the business declares, as the bag does. */}
-              <AllergenSection allergens={gb.allergens} headingId="group-buy-allergens" testId="group-buy-allergens" />
+              <AllergenSection declared={gb} headingId="group-buy-allergens" testId="group-buy-allergens" />
 
               {/* MEH-2544: how a group buy works, while it can still be joined. */}
               {takesJoins && (

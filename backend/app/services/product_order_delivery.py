@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session, aliased
 from app.api_errors import api_error_detail
 from app.market import MARKET  # MEH-4443
 from app.data.cities import canonical_city
+from app.delivery_promises import free_from, offer_free_from
 from app.models.models import DeliveryArea, Producer
 from app.utils.money import AGOROT_PER_SHEKEL, shekels_text
 
@@ -197,7 +198,7 @@ def unpriced_detail(producer: Producer) -> dict[str, Any]:
 def free_above_agorot(facts: DeliveryFacts) -> int | None:
     """MEH-4857: the order total, in agorot, from which delivery is free —
     only when there is a fee to waive. The same fee order as `quote`."""
-    if not _fee(facts) or facts.free_above is None:
+    if not _fee(facts) or not facts.free_above:  # 0 = an offer with no total
         return None
     return facts.free_above * AGOROT_PER_SHEKEL
 
@@ -207,10 +208,12 @@ def _canonical_set(values: Any) -> frozenset[str]:
 
 
 def _free_above(area: DeliveryArea | None, producer: Producer) -> int | None:
-    # MEH-3484: the city's zone threshold first, else the business's.
+    # MEH-3484: the city's zone threshold first, else the business's. MEH-4821:
+    # a live «משלוח חינם» offer holds in every city.
+    own = cast("int | None", producer.free_delivery_above)
     if area is not None and area.free_delivery_above is not None:
-        return int(area.free_delivery_above)
-    return cast("int | None", producer.free_delivery_above)
+        own = int(area.free_delivery_above)
+    return free_from(own, offer_free_from(producer.active_offer))
 
 
 def _min_order(area: DeliveryArea | None, producer: Producer) -> int | None:

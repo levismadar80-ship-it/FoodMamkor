@@ -590,7 +590,10 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
         "lat": _coord(row.get("lat")),
         "lng": _coord(row.get("lng")),
         "typical_items": row["typical_items"],
-        "allergens": row["allergens"],
+        "allergens": row["allergens"] or ([] if row["no_allergens"] else None),
+        "may_contain": row["may_contain"],
+        "gluten_detail": row["gluten_detail"],
+        "nuts_detail": row["nuts_detail"],
         # MEH-2109 (14/12): as the bag's page shows them. A single item (MEH-4421)
         # has a name; a surprise bag has typical_items instead.
         "item": {
@@ -1055,6 +1058,10 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "pickup_end": "pickup.end",
             "typical_items": "typical_items",
             "allergens": "allergens",
+            "no_allergens": "allergens",
+            "may_contain": "may_contain",
+            "gluten_detail": "gluten_detail",
+            "nuts_detail": "nuts_detail",
             "item_name": "item.name",
             "item_description": "item.description",
             "reason": "why_left",

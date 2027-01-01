@@ -42,6 +42,8 @@ import { PAYMENT_METHODS } from "./payment-info";
 import { parseNaiveUtc } from "./dates";
 import { israelDay } from "./order-basics";
 import { groupBuyJoinState } from "./group-buy-join";
+import { hash } from "./brand-seeds";
+import { cardFacts } from "./og-producer-card";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { runningSale, sizeAgorotNow, variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -266,15 +268,14 @@ export function ogImage(url) {
 
 /**
  * MEH-3329: the branded link-preview card of a business page, or null when it
- * has no slug (the route is keyed by slug). `v` = updated_at in epoch seconds,
- * so an edited page gets a new URL and Facebook/WhatsApp caches cannot keep
- * the old card.
+ * has no slug (the route is keyed by slug). `v` = a number of what the card
+ * shows, so a changed card gets a new URL and Facebook/WhatsApp caches cannot
+ * keep the old one.
  */
 export function producerOgCardUrl(producer) {
   if (!producer?.slug) return null;
-  const ts = Date.parse(producer.updated_at || "");
-  const v = Number.isFinite(ts) ? `?v=${Math.floor(ts / 1000)}` : "";
-  return `/og/business/${encodeURIComponent(producer.slug)}.png${v}`;
+  const v = hash(Object.values(cardFacts(producer)).join("|"));
+  return `/og/business/${encodeURIComponent(producer.slug)}.png?v=${v}`;
 }
 
 /**

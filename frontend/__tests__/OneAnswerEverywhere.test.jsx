@@ -5,6 +5,8 @@
 // the server's places with the same files.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import AllergenSection from "@/components/offer-detail/AllergenSection";
+import ProductFacts from "@/components/public/ProductFacts";
 import ProductPrice from "@/components/ProductPrice";
 import { buildBusinessMd } from "@/lib/agent-twins";
 import { visitsByArrangement } from "@/lib/availability";
@@ -162,5 +164,32 @@ describe("an event with places left", () => {
   ])("%s", (_name, ahead, onOffer) => {
     const said = JSON.stringify(buildEventJsonLd({ ...event, event_date: day(ahead) }));
     expect(said.includes("https://schema.org/InStock")).toBe(onOffer);
+  });
+});
+
+// A single rescue item said «מכיל» and left out «עלול להכיל» (MEH-4821).
+const ALLERGEN_PLACES = {
+  "the product sheet": (product) => renderHe(<ProductFacts product={product} />).container.textContent,
+  "an offer's page": (product) => renderHe(<AllergenSection declared={product} headingId="h" askAtPickup />).container.textContent,
+  "the text page for AI agents": (product) => buildBusinessMd({ ...BASE, products: [product] }, "he", NOW),
+};
+
+describe.each(Object.entries(ALLERGEN_PLACES))("the allergens of a product in %s", (_place, textOf) => {
+  const PRODUCT = { id: "p1", name: "לחם", price_min: 20, price_max: 20, in_stock: true };
+  const UNDECLARED = "לא ציין אלרגנים";
+
+  it("says what it contains and what it may contain, in the owner's words", () => {
+    const text = textOf({ ...PRODUCT, allergens: ["gluten"], gluten_detail: "כוסמין", may_contain: ["peanuts"] });
+    expect(text).toContain("מכיל: גלוטן (כוסמין)");
+    expect(text).toContain("עלול להכיל: בוטנים");
+  });
+  it("says what it may contain when it contains none, and never that nothing was declared", () => {
+    const text = textOf({ ...PRODUCT, allergens: null, may_contain: ["peanuts"] });
+    expect(text).toContain("עלול להכיל: בוטנים");
+    expect(text).not.toContain(UNDECLARED);
+  });
+  it("says there are none only when the business said so", () => {
+    expect(textOf({ ...PRODUCT, no_allergens: true })).toContain("אין במוצר אף אחד");
+    expect(textOf(PRODUCT)).not.toContain("אין במוצר אף אחד");
   });
 });

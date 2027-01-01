@@ -54,7 +54,7 @@ describe("the words on the business page", () => {
 
 describe("the kosher line with a named body", () => {
   const line = (props) => {
-    wrap(<KashrutBadgeStrip variant="quiet" badges={["rabanut", "badatz"]} supervision={{ bodies: [yosef], kosher_shown: true }} producerId="1" {...props} />);
+    wrap(<KashrutBadgeStrip variant="quiet" verified_at="2026-01-01T00:00:00" badges={["rabanut", "badatz"]} supervision={{ bodies: [yosef], kosher_shown: true }} producerId="1" {...props} />);
     return screen.getByTestId("kashrut-quiet-line").textContent;
   };
   it("the name replaces the bare «בד״ץ» label", () => {

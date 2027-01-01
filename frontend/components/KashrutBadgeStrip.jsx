@@ -11,7 +11,7 @@ import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
 import IconButton from "@/components/ui/IconButton";
-import { CODE_TO_KEY } from "@/lib/badges";
+import { CODE_TO_KEY, isKashrutCurrent } from "@/lib/badges";
 
 function daysUntil(dateStr, now) {
   const date = dateStr ? parseNaiveUtc(dateStr) : null;
@@ -148,8 +148,8 @@ export default function KashrutBadgeStrip({
   // MEH-1260: expired certificate → hide the whole strip, not just flip the
   // near-expiry chip (expiry was previously display-only). Legacy NULL
   // expires_at stays visible — pre-expiry-era rows are still valid.
-  // MEH-2518: naive-UTC wire format — parse as UTC, not local time.
-  if (expires_at && parseNaiveUtc(expires_at) <= now) return null;
+  // MEH-4821: the same question the card and the filter ask, approval included.
+  if (!isKashrutCurrent({ kashrut_verified_at: verified_at, kashrut_expires_at: expires_at }, now)) return null;
 
   const expiresInDays = daysUntil(expires_at, now);
   const nearExpiry = expiresInDays !== null && expiresInDays <= 30;

@@ -135,7 +135,7 @@ export default function RescueOfferDetails({ offer, showCancel }) {
 
       {/* MEH-2752: null = not declared; a list = what THIS business declared.
           The block is shared with the group buy (MEH-3610). */}
-      <AllergenSection allergens={offer.allergens} headingId="rescue-allergens" testId="rescue-offer-allergens" askAtPickup />
+      <AllergenSection declared={offer} headingId="rescue-allergens" testId="rescue-offer-allergens" askAtPickup />
 
       {!off && (
         <HowSteps
