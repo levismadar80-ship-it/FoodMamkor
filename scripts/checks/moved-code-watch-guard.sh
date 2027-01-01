@@ -21,16 +21,12 @@ SCAN=scripts/checks/lib/moved_code_watch.py
 python3 "$SCAN" --self-test || { echo "moved-code-watch: self-test failed, so every result below is void."; exit 1; }
 [ "${1:-}" = "--self-test" ] && exit 0
 
-base_commit() {
-  if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] &&
-     [ "$(git cat-file -p HEAD | grep -c '^parent ')" = "2" ]; then
-    # CI checks out the PR merge commit: its first parent is the base.
-    git rev-parse --verify --quiet 'HEAD^1^{commit}' && return 0
-  fi
-  git merge-base HEAD origin/staging 2>/dev/null
-}
-if [ -n "${GITHUB_EVENT_NAME:-}" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
-  echo "moved-code-watch: not a pull request, nothing to compare."; exit 0
+# shellcheck source=scripts/checks/lib/merge-queue-batch.sh
+source scripts/checks/lib/merge-queue-batch.sh
+# shellcheck source=scripts/checks/lib/pr-base.sh
+source scripts/checks/lib/pr-base.sh
+if ! base="$(pr_base)"; then
+  echo "moved-code-watch: not one PR into staging (a batch, a train, a release, a push); each PR was checked on its own."; exit 0
 fi
-base="$(base_commit)" || { echo "moved-code-watch: FAIL. No base commit to compare with."; exit 1; }
+[ "$base" = "unresolved" ] && { echo "moved-code-watch: FAIL. No base commit to compare with."; exit 1; }
 exec python3 "$SCAN" "$base"
