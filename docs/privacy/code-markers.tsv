@@ -73,7 +73,6 @@ env:R2_IMAGES_BUCKET	cloudflare	photo copies in R2
 env:R2_IMAGES_SECRET_ACCESS_KEY	cloudflare	photo copies in R2
 env:RAILWAY_ENVIRONMENT	none	environment name
 env:RAILWAY_GIT_COMMIT_SHA	none	version label
-env:RATELIMIT_STORAGE_URI	none	where the request counters live; not set, so in the server's own memory
 env:REFRESH_TOKEN_EXPIRE_DAYS	none	session length
 env:REVALIDATE_SECRET	none	asks the site to refresh cached business pages; sends only a tag name
 env:RESCUE_BAGS_CITIES	none	feature setting

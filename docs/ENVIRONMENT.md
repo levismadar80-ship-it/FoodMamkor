@@ -139,7 +139,6 @@
 | `RAILWAY_ENVIRONMENT` | `services/job_heartbeat.py` |
 | `RAILWAY_GIT_BRANCH` | `routers/health.py` |
 | `RAILWAY_GIT_COMMIT_SHA` | `routers/health.py`, `sentry.py` |
-| `RATELIMIT_STORAGE_URI` | `rate_limit.py` |
 | `REVALIDATE_SECRET` | `services/page_revalidate.py` |
 | `SECRET_KEY` | `config.py`, `startup.py` |
 | `TRUSTED_PROXY` | `rate_limit.py` |
