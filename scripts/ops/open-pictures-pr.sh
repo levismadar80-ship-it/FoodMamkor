@@ -19,7 +19,7 @@ report="${1:?the report file of site-pictures.mjs --report}"
 repo="${GITHUB_REPOSITORY:-levismadar80-ship-it/FoodMamkor}"
 paths=(frontend/public/images/guides/dashboard frontend/public/join/orders)
 # Matches the allowed names (scripts/checks, workflow rule 3).
-branch="feature/meh-4407-weekly-pictures-$(date -u +%Y%m%d%H%M)"
+branch="feature/meh-4407-pictures-$(date -u +%Y%m%d%H%M)"
 
 if [ ! -f "$report" ]; then echo "::error::pictures: no report file at $report"; exit 1; fi
 # A picture taken for the first time is untracked, so git diff alone misses it.
@@ -29,7 +29,7 @@ if [ "${#changed[@]}" -eq 0 ]; then echo "pictures: nothing changed, no PR."; ex
 body() { # <before sha> <after sha>
   local raw="https://raw.githubusercontent.com/$repo" file
   cat <<TXT
-Some of our screens changed, so the pictures of them in the guides and on /join/orders were taken again (weekly run, demo business on staging). Look at each pair before merging: the new picture should be the same screen, whole and in Hebrew.
+Some of our screens changed, so the pictures of them in the guides and on /join/orders were taken again (nightly run, demo business on staging). Look at each pair before merging: the new picture should be the same screen, whole and in Hebrew.
 
 | Picture | Before | After |
 |---|---|---|
@@ -58,9 +58,9 @@ before="$(git rev-parse HEAD)"
 if [ "$body_only" = 1 ]; then body "$before" "$before"; exit 0; fi
 
 open="$(gh api "repos/$repo/pulls?state=open&base=staging&per_page=100" --paginate \
-  --jq '.[] | select(.head.ref | startswith("feature/meh-4407-weekly-pictures")) | "\(.created_at[:10]) \(.html_url)"')"
+  --jq '.[] | select(.head.ref | test("^feature/meh-4407-(weekly-)?pictures-")) | "\(.created_at[:10]) \(.html_url)"')"
 if [ -n "$open" ]; then
-  # Oldest first: the pictures wait on a person, and a green run every week
+  # Oldest first: the pictures wait on a person, and a green run every night
   # would hide that nobody came.
   if [[ "$(sort <<<"$open" | head -1)" < "$(date -u -d '8 days ago' +%Y-%m-%d)" ]]; then
     echo "::error::pictures: a PR of this job has been open for over a week, so new pictures are not coming in: $open"
