@@ -5,7 +5,8 @@
  * Purpose:  The one door to the AI assistant (MEH-4821, Sapir 25/12; at every
  *           width since 29/12): a round button beside the search, in the same
  *           place on every page, and a row with words for the search screen. On
- *           a business page it opens the assistant about that business.
+ *           a business page it opens the assistant about that business, and on
+ *           a page that declared its subject (an event, a guide…) about that.
  * Does NOT: draw the chat or call the API (ChatWidget.jsx); show on the owner
  *           dashboard or the admin (the dashboard has its own assistant in its
  *           tab row, components/owner-assistant/).
@@ -15,7 +16,8 @@
 
 import { CaretLeft, Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { openSiteChat } from "@/lib/business-chat";
+import { usePageSubject } from "@/lib/assistant-subject";
+import { openSiteChat, openSubjectChat } from "@/lib/business-chat";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
@@ -27,7 +29,10 @@ export default function AssistantButton({ askBusiness, className = "" }) {
   const t = useTranslations("chat");
   // The name is the word on the button, so «press עוזרת» works by voice (WCAG
   // 2.5.3); the longer sentence describes it.
-  const label = askBusiness ? t("business.find_ask") : t("launcher_open_label");
+  const subject = usePageSubject();
+  let label = t("launcher_open_label");
+  if (askBusiness) label = t("business.find_ask");
+  else if (subject) label = t("subject.ask_about", { name: subject.name });
   return (
     <FloatingShape as={Pressable} type="button" aria-haspopup="dialog" aria-label={t("launcher_word")} title={label}
       data-replay-tap="" // a tap before React runs is kept (MEH-4467)
@@ -35,6 +40,7 @@ export default function AssistantButton({ askBusiness, className = "" }) {
       onClick={(event) => {
         event.currentTarget.focus();
         if (askBusiness) askBusiness("header");
+        else if (subject) openSubjectChat(subject, "header");
         else openSiteChat("header");
       }}
       className={`group flex size-touch shrink-0 items-center justify-center gap-1.5 border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted xl:w-auto xl:px-3.5 ${className}`}

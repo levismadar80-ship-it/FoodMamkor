@@ -55,6 +55,7 @@ import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
+import { groupBuySubject, useAssistantSubject } from "@/lib/assistant-subject"; // MEH-4821
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import {
   cancelUntilText,
@@ -355,6 +356,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   const moreGroups = useMoreFromBusiness(producerId, id, readOpenGroups);
+  useAssistantSubject(groupBuySubject(gb, { joinable: Boolean(gb) && isGroupBuyLive(gb, now) && !isGroupBuyFull(gb) && !gb.joins_closed }));
   useEffect(() => {
     // The entry carries its business id and `producer` above reads it only
     // for this group's business: if this instance is reused for another

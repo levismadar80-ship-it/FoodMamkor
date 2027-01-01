@@ -2,6 +2,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import RememberGuide from "@/components/RememberGuide";
+import AssistantSubject from "@/components/AssistantSubject";
+import { guideSubject } from "@/lib/page-subject";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
@@ -141,6 +143,7 @@ export default async function OrdersGuidePage({ params }) {
   return (
     <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
       <RememberGuide href={ORDERS_GUIDE_PATH} />
+      <AssistantSubject subject={guideSubject("orders", t("h1"))} />
       <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 sm:text-center">
           <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
