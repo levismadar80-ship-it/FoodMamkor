@@ -281,8 +281,9 @@ export default function ChatWidget() {
       reply(res.data?.reply || t("fallback_reply"), res.data?.links);
     } catch (e) {
       const words = e.response?.status === 429 ? t("error_rate_limit") : robotRefusal(e) || t("error_generic");
-      // The line at the bottom belongs to the subject now open.
-      if (chatTargetKey(targetRef.current) === chatTargetKey(target)) setError(words);
+      // The line at the bottom is the open subject's, and a question waiting
+      // to be sent clears it.
+      if (chatTargetKey(targetRef.current) === chatTargetKey(target) && !pendingAskRef.current) setError(words);
       else reply(words, undefined);
     } finally { setSending(false); }
   };
