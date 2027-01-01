@@ -337,3 +337,13 @@ EVENT_CATEGORY_KEYS = {key for key, _ in EVENT_CATEGORIES}
 # The 401 text for a sign-in that is broken or over. The site never shows it:
 # lib/errors.js reads it from server-constants.json and says its own line.
 SIGN_IN_OVER_DETAIL = "אסימון לא תקין"
+
+# Every value of producers.status (docs/STATE_MACHINES.md). MEH-4821: the admin
+# MCP and the site (frontend/lib/server-lists.js) read it here.
+PRODUCER_STATUSES: tuple[str, ...] = (
+    "draft",
+    "pending",
+    "approved",
+    "rejected",
+    "inactive",
+)

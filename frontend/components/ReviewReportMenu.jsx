@@ -39,8 +39,7 @@ import SHARED from "@/lib/server-form-constants.json";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-
-const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
+import { REVIEW_REPORT_REASONS } from "@/lib/server-lists";
 
 /**
  * @param {{ reviewId: string, producerId: string, onClose: () => void }} props
@@ -100,7 +99,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
       <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
-          {REASONS.map((r, i) => (
+          {REVIEW_REPORT_REASONS.map((r, i) => (
             <label
               key={r}
               className="flex items-center gap-3 min-h-11 text-sm text-text cursor-pointer"

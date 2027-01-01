@@ -14,8 +14,9 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { dayLabel, handoverOf } from "@/lib/product-orders";
+import { ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
 
-const CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_show"]);
+const CLOSED = new Set(ORDER_CLOSED_STATUSES);
 const WITH_BODY = new Set(["expired", "no_show"]);
 
 /** @param {{ order: any }} props */

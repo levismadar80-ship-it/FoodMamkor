@@ -18,9 +18,10 @@
 
 import { parseNaiveUtc } from "@/lib/dates";
 import { groupBuyJoinState } from "@/lib/group-buy-join";
+import { ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
 
 /** An order in one of these is over: nothing more will happen to it. */
-export const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_show"]);
+export const ORDER_CLOSED = new Set(ORDER_CLOSED_STATUSES);
 
 /**
  * @typedef {{

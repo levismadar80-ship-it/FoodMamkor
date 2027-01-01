@@ -17,10 +17,7 @@ import { useTranslations } from "next-intl";
 import { useInstantProfileSave } from "@/lib/use-instant-profile-save";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
 import Select from "@/components/ui/Select";
-
-// Same three values the API accepts (schemas/producer.py ProducerUpdate) and
-// the filter sends (filter-taxonomy.js kashrut_* apiParam).
-const KITCHEN_VALUES = ["dairy", "meat", "parve"];
+import { KASHRUT_KITCHENS } from "@/lib/server-lists";
 
 export default function KashrutKitchenField({ profile, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
@@ -50,7 +47,7 @@ export default function KashrutKitchenField({ profile, onSave = () => {} }) {
         onChange={(e) => change(e.target.value)}
       >
         <option value="">{t("kitchen_placeholder")}</option>
-        {KITCHEN_VALUES.map((v) => (
+        {KASHRUT_KITCHENS.map((v) => (
           <option key={v} value={v}>
             {tKitchen(v)}
           </option>

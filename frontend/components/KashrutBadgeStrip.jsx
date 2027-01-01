@@ -12,6 +12,7 @@ import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
 import IconButton from "@/components/ui/IconButton";
 import { CODE_TO_KEY } from "@/lib/badges";
+import { KASHRUT_KITCHENS } from "@/lib/server-lists";
 
 function daysUntil(dateStr, now) {
   const date = dateStr ? parseNaiveUtc(dateStr) : null;
@@ -124,9 +125,6 @@ function CertModal({ src, expiryText, onClose, t }) {
  *   caller's win. Layout classes (flex, wrap, gap) always stay. Ignored by
  *   "chips".
  */
-// MEH-4379: the values the API returns for kashrut_dairy.
-const KITCHENS = ["dairy", "meat", "parve"];
-
 export default function KashrutBadgeStrip({
   badges,
   verified_at,
@@ -217,7 +215,7 @@ export default function KashrutBadgeStrip({
               </span>
             );
           })}
-          {KITCHENS.includes(kitchen) && (
+          {KASHRUT_KITCHENS.includes(kitchen) && (
             <span data-testid="kashrut-kitchen-mark">· {t(`kitchen.${kitchen}`)}</span>
           )}
           {supervised && <SupervisedBy supervision={supervised} />}

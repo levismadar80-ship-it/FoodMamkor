@@ -15,6 +15,7 @@ import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
 import MarkedText from "@/components/ui/MarkedText";
+import { NON_FOOD_CATEGORY_SLUGS } from "@/lib/server-lists";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -117,8 +118,8 @@ const REST_DESC_SLUGS = new Set([
 // ADR-007): the transitional pre-rename alias was removed after the production
 // rename to "קוסמטיקה טבעית" was confirmed.
 // MEH-2139: by slug, same reason as POPULAR — renaming any of these three used
-// to silently drop it out of the «בית וטיפוח» group and back into «מזון».
-const HOME_CARE_SLUGS = ["care", "cosmetics", "candles"];
+// to silently drop it out of the «בית וטיפוח» group and back into «מזון». The
+// slugs are the server's: NON_FOOD_CATEGORY_SLUGS in lib/server-lists.js.
 
 // MEH-1297: a producer may pick at most MAX_CATEGORIES categories (Yelp model);
 // MEH-2925 raised it 3 → 5, read from schemas.MAX_PRODUCER_CATEGORIES via lib/server-constants.json. The first
@@ -182,11 +183,11 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
     ? [
         { header: t("group_food"), key: "grp-food" },
         ...ordered
-          .filter((c) => !HOME_CARE_SLUGS.includes(c.slug))
+          .filter((c) => !NON_FOOD_CATEGORY_SLUGS.includes(c.slug))
           .map((c) => ({ cat: c })),
         { header: t("group_home"), key: "grp-home" },
         ...ordered
-          .filter((c) => HOME_CARE_SLUGS.includes(c.slug))
+          .filter((c) => NON_FOOD_CATEGORY_SLUGS.includes(c.slug))
           .map((c) => ({ cat: c })),
       ]
     : shown.map((c) => ({ cat: c }));

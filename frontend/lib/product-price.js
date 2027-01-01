@@ -7,18 +7,15 @@
  *           components/ProductPrice.jsx on every product surface.
  * Does NOT: format shekels — that is lib/utils.js:formatPriceRange (MEH-1140).
  * Related:  backend/app/models/product_orders.py:PRODUCT_PRICE_UNITS (the
- *           same list; tests/test_meh2936_product_unit.py compares them).
+ *           list, generated into lib/server-lists.js, MEH-4821).
  * History:  MEH-2936 (creation).
  */
 import { variantPrice } from "@/lib/product-variants";
+import { PRICE_UNITS } from "@/lib/server-lists";
 import { formatPriceRange } from "@/lib/utils";
 
 /** The order is the order the owner sees them in the form. */
-export const PRICE_UNITS = [
-  "unit", "kg", "100g", "bottle", "box", "pack",
-  // MEH-4423: what eggs, honey, cooked food, oil, bread and catering are sold by.
-  "jar", "liter", "tray", "pan", "loaf", "person",
-];
+export { PRICE_UNITS };
 
 /** Units that print nothing next to the price. */
 const SILENT_UNITS = new Set(["unit"]);

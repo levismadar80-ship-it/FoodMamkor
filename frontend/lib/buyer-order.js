@@ -24,6 +24,7 @@ import {
   ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-form-constants.json";
+import { ORDER_OPEN_STATUSES } from "@/lib/server-lists";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
 const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;
@@ -99,9 +100,8 @@ export async function thankBusiness(ref) {
   return ThankForOwnOrderProductOrdersStatusThankPostResponse.parse(data);
 }
 
-const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
 /** The business can still change this order. @param {string} status */
-export const isOpenOrder = (status) => OPEN.includes(status);
+export const isOpenOrder = (status) => ORDER_OPEN_STATUSES.includes(status);
 
 // MEH-4119: the progress bar on the order page — four steps, the way Wolt
 // and Domino's show an order. A change proposal is still the first step (the

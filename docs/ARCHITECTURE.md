@@ -122,6 +122,7 @@ cause was that the existing thing could not be found.
 | What was checked on the site, when, and what was not | `docs/checks/README.md`; read it with `scripts/ops/check_tracker.py report` | `scripts/checks/checks-tracker-guard.sh` |
 | The order of the parts on a page, and what stays out | `docs/page-skeletons/README.md`, one file per page | `scripts/checks/whole-screen-guard.sh`, `tests/test_page_skeletons.py` |
 | Pages a check walks («every page») | `frontend/e2e/axe-routes.ts`; what each sweep leaves out: `frontend/e2e/sweep-pages.ts` | `frontend/__tests__/AxeRouteCoverage.test.js`, `frontend/__tests__/SweepPages.test.js` |
+| Closed list the server and the site share (statuses, kinds, units) | the backend module named in `scripts/server_lists.py` → `frontend/lib/server-lists.js` — generated | `tests/test_shared_constants.py`, `tests/test_meh4821_server_lists.py`, `frontend/__tests__/ServerCodesHaveCopy.test.js` |
 | Number the server and the site share (a cap, a limit) | `scripts/shared_constants.py` → `frontend/lib/server-constants.json` — generated | `tests/test_shared_constants.py`, `frontend/__tests__/ServerNumbersNotTyped.test.js`; in the texts: `frontend/__tests__/TextFactsMatchCode.test.js` |
 | Document nothing points to | — printed weekly by `scripts/health/unlinked_docs.py` | — (warns in the weekly issue) |
 | Page the site assistant may link | `backend/app/site_pages.py` (+ `frontend/lib/site-pages.js`) | `tests/test_site_pages_registry.py` |

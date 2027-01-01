@@ -14,6 +14,7 @@ import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { VERIFICATION_DOC_TYPES } from "@/lib/server-lists";
 
 /**
  * Module:   AdminVerifiedPanel
@@ -31,8 +32,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
  *           to set verified_at, and nothing in the site called it — found by
  *           the unwired-route guard (MEH-3523).
  */
-
-const DOC_TYPES = ["license", "exemption", "cosmetics"];
 
 /**
  * @param {{
@@ -116,7 +115,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
           className="sm:w-64"
           disabled={busy}
         >
-          {DOC_TYPES.map((d) => (
+          {VERIFICATION_DOC_TYPES.map((d) => (
             <option key={d} value={d}>{t(`doc_${d}`)}</option>
           ))}
         </Select>

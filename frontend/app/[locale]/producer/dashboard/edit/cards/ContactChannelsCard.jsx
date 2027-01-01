@@ -31,6 +31,7 @@ import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
 import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
 import { useSeen } from "@/lib/use-seen";
+import { OWN_PAGE_LINK_FIELDS } from "@/lib/server-lists";
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -57,9 +58,6 @@ export const METHOD_FIELD = {
 
 // MEH-3999: options whose bare name is already a key in edit_accordion.
 const SHARED_NAME = { whatsapp: "channel_whatsapp", phone: "channel_phone" };
-
-// MEH-3999: fields whose link leads OUT of the business page.
-const OWN_LINK_FIELDS = ["website", "external_order_form", "reservation_url"];
 
 const PRIMARY_METHODS = [
   "whatsapp",
@@ -198,7 +196,7 @@ export function ContactChannelsCard({
   // (the server refuses a new one with the same sentence).
   const fieldError = (field) => {
     if (hintField === field) return t("hint_empty");
-    if (OWN_LINK_FIELDS.includes(field) && isMehamakorLink(form[field])) return t("own_link_warning");
+    if (OWN_PAGE_LINK_FIELDS.includes(field) && isMehamakorLink(form[field])) return t("own_link_warning");
     return undefined;
   };
 
