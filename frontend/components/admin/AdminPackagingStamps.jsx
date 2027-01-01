@@ -33,7 +33,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @typedef {{ product_id: string, product_name: string, producer_id: string, producer_name: string, supervisor: string, stamp_url: string }} StampRow */
 
-export default function AdminPackagingStamps() {
+/** @param {{ onAnswered?: () => void }} props `onAnswered`: the read came back, with rows or with an error. */
+export default function AdminPackagingStamps({ onAnswered }) {
   const t = useTranslations("admin.kashrut.stamps");
   const [rows, setRows] = useState(/** @type {StampRow[] | null} */ (null));
   const [failed, setFailed] = useState(false);
@@ -50,11 +51,14 @@ export default function AdminPackagingStamps() {
       })
       .catch(() => {
         if (alive) setFailed(true);
+      })
+      .finally(() => {
+        if (alive) onAnswered?.();
       });
     return () => {
       alive = false;
     };
-  }, [attempt]);
+  }, [attempt, onAnswered]);
 
   const retry = () => {
     setFailed(false);

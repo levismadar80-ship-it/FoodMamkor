@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -58,7 +58,20 @@ vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 // MEH-4254: the package-stamp section has its own test (AdminPackagingStamps.test.jsx).
-vi.mock("@/components/admin/AdminPackagingStamps", () => ({ default: () => null }));
+// Here it has answered, unless a test holds the answer back.
+const stamps = vi.hoisted(() => ({ held: false, answer: () => {} }));
+vi.mock("@/components/admin/AdminPackagingStamps", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function Stamps({ onAnswered }) {
+      useEffect(() => {
+        stamps.answer = onAnswered;
+        if (!stamps.held) onAnswered?.();
+      }, [onAnswered]);
+      return null;
+    },
+  };
+});
 vi.mock("@phosphor-icons/react", () => ({
   CalendarBlank: (props) => <span {...props} />,
   ArrowSquareOut: (props) => <span {...props} />,
@@ -108,6 +121,7 @@ function resetMocks() {
   apiMock.state.getError = null;
   apiMock.state.postError = null;
   apiMock.state.reminders = null;
+  stamps.held = false;
   apiMock.get.mockClear();
   apiMock.post.mockClear();
   toastMock.success.mockClear();
@@ -368,6 +382,15 @@ describe("AdminKashrutPage — decision wiring", () => {
 });
 
 describe("AdminKashrutPage — expiry reminders (dry-run first)", () => {
+  // The stamps grow when their own read comes back, and pushed the reminders under them down (CLS 0.19, 1/1/2027).
+  it("waits for the stamps above it, then shows", async () => {
+    stamps.held = true;
+    await renderWith([]);
+    expect(screen.getByTestId("kashrut-reminders")).not.toBeVisible();
+    act(() => stamps.answer?.());
+    expect(screen.getByTestId("kashrut-reminders")).toBeVisible();
+  });
+
   beforeEach(resetMocks);
 
   it("preview with nobody in the window → dry_run POST, the none copy, and no send button", async () => {

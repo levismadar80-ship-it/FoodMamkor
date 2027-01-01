@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { formatEventDate } from "@/lib/format-date";
@@ -61,6 +61,9 @@ export default function AdminKashrutPage() {
   // The part under the queue waits for the queue's first answer only, so another filter does not take it away.
   const [queueSeen, setQueueSeen] = useState(false);
   if (!loading && !queueSeen) setQueueSeen(true);
+  // The stamps read on their own, so the reminders under them wait for that answer too.
+  const [stampsSeen, setStampsSeen] = useState(false);
+  const onStampsAnswered = useCallback(() => setStampsSeen(true), []);
   const [rejectModal, setRejectModal] = useState(null); // request id
   const [rejectNotes, setRejectNotes] = useState("");
   // MEH-2518: approve asks for the expiry printed on the certificate (it used
@@ -405,11 +408,11 @@ export default function AdminKashrutPage() {
       {/* MEH-4467: shown once the queue above has its height; an empty queue used to pull it up the screen. */}
       <div className="mt-8" hidden={!queueSeen}>
       {/* MEH-4254: product package stamps — a product fact, not the badge above. */}
-      <AdminPackagingStamps />
+      <AdminPackagingStamps onAnswered={onStampsAnswered} />
       {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
           only appears once a preview exists, so nobody can fire the batch
           without having seen exactly who receives it. */}
-      <div className="mb-6 rounded-md border border-border p-4">
+      <div className="mb-6 rounded-md border border-border p-4" hidden={!stampsSeen} data-testid="kashrut-reminders">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Heading level={2} size={4}>{t("kashrut.reminders.title")}</Heading>

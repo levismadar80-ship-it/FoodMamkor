@@ -72,4 +72,14 @@ describe("AdminPackagingStamps", () => {
     expect(await screen.findByText("לא הצלחנו לטעון את החותמות.")).toBeTruthy();
     expect(screen.queryByTestId("admin-product-stamp-row")).toBeNull();
   });
+
+  it.each([
+    ["rows", () => Promise.resolve({ data: [row(1)] })],
+    ["a failed read", () => Promise.reject(new Error("500"))],
+  ])("tells the page it answered, with %s", async (_, answer) => {
+    get.mockImplementation(answer);
+    const onAnswered = vi.fn();
+    render(<AdminPackagingStamps onAnswered={onAnswered} />);
+    await waitFor(() => expect(onAnswered).toHaveBeenCalledOnce());
+  });
 });
