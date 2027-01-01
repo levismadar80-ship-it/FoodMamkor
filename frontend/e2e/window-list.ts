@@ -14,6 +14,7 @@
  * History:  MEH-4467 (Sapir 30/12/2026: every window is opened every night).
  */
 import { FORMS, type FormEntry } from "./form-list";
+import { SUMMARY_ROWS } from "./summary-rows";
 
 export type WindowEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "at" | "chrome"> & {
   /** What is pressed to open it, in order, as in form-list.ts. */
@@ -99,7 +100,7 @@ const OWNER: WindowEntry[] = [
   { file: "components/owner-assistant/OwnerAssistantPanel.jsx", role: "producer", at: "/producer/dashboard", open: ["#owner-assistant-open"], chrome: true, is: "עוזרת" },
   { file: "components/producer/VanityLinkCard.jsx", role: "producer", at: "/producer/dashboard/share", open: ["#vanity-why"], is: "#vanity-why-content" },
   { file: "components/producer/TestimonialsCard.jsx", role: "producer", at: "/producer/dashboard/reviews", open: ["מחיקה"], is: "#ask-first" },
-  { file: "components/producer/BillingStatements.jsx", role: "producer", at: "/producer/dashboard/billing", open: ["#billing-report-open"], reads: [[/\/billing\/statements\/[^/]+$/, (answer) => ({ ...answer, rows: [{ ...COUNTED, counted_at: answer.sent_at ?? `${answer.month}-10T09:00:00Z` }] })]], is: "לדווח" },
+  { file: "components/producer/BillingStatements.jsx", role: "producer", at: "/producer/dashboard/billing", open: ["#billing-report-open"], reads: SUMMARY_ROWS, is: "לדווח" },
   ofForm("components/CategoryRequestModal.jsx", "קטגוריה"),
   { file: `${EDITOR}/LocationsEditor.jsx`, role: "producer", at: `${EDIT}#locations`, open: ["אפשרויות עבור: איסוף", "מחקו מיקום"], is: "#ask-first" },
   { file: "components/ProductsSection.jsx", which: "delete", role: "producer", at: `${EDIT}#products`, open: ["אפשרויות עבור: לחם מחמצת כפרי", "מחיקה"], is: "למחוק" },
@@ -150,8 +151,6 @@ const NOTICES: WindowEntry["reads"] = [
   // The list opens with the many example businesses that have no owner to write to.
   [/\/admin\/billing\/notices$/, (answer) => ({ ...answer, rows: answer.rows.filter((row: any) => !row.no_owner) })],
 ];
-/** Until charging begins, no booking is counted, so a summary lists none. */
-const COUNTED = { id: "00000000-0000-4000-8000-000000000001", kind: "product_order", name: "הזמנה לדוגמה", quantity: 1, value_agorot: 90000, commission_agorot: 1200, cancelled: false, report: null };
 const TEAM: WindowEntry[] = [
   { file: `${ADMIN}/AdminLayoutClient.jsx`, role: "admin", at: "/admin/reports", open: ["#admin-menu-toggle"], chrome: true, is: "#admin-menu", only: "phone" },
   { file: `${ADMIN}/approvals/DecisionDialogs.jsx`, which: "reject", role: "admin", at: "/admin/approvals", open: ["#approval-reject"], reads: WAITING_SHOP, is: "#approval-reason-dialog" },

@@ -9,10 +9,15 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
 import scripts.example_windows as windows
+from app import pricing
+from app.models.billing_accounts import BillingStatement
+from app.models.billing_payments import BillingAccountEntry
+from conftest import make_producer
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 LIST = (FRONTEND / "e2e" / "window-list.ts").read_text(encoding="utf-8")
@@ -60,3 +65,30 @@ def test_a_database_that_is_not_local_is_refused(
     monkeypatch.setattr(windows, "SessionLocal", lambda: pytest.fail("opened"))
     with pytest.raises(SystemExit):
         windows.main()
+
+
+def test_the_example_month_owes_what_the_site_would_charge(
+    db, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It was typed by hand: 5% for a business that pays 3%, on a screen that
+    says 3%, and a sum too small to be collected (Sapir 01/01/2027)."""
+    shop = make_producer(db, name="משק הדגן")
+    # Only the order's id is read here; the order itself is seeded elsewhere.
+    monkeypatch.setattr(windows, "_one", lambda *_: (uuid4(),))
+    charging_from = pricing.CHARGING_FROM
+    windows.monthly_summary(db, shop)
+    db.flush()
+    row = db.query(BillingStatement).filter_by(producer_id=shop.id).one()
+    prices = pricing.PRICE_LISTS[row.price_list_version]
+
+    above = row.value_agorot - prices.threshold_paid_bookings_agorot
+    assert row.bookings == 1
+    assert row.commission_agorot == pricing.percent_of(
+        above, prices.subscriber_booking_percent
+    )
+    assert row.total_agorot >= prices.min_charge_agorot
+    assert row.status == "sent"
+    entry = db.query(BillingAccountEntry).filter_by(producer_id=shop.id).one()
+    assert entry.amount_agorot == row.total_agorot
+    # The charging it needed did not stay on.
+    assert pricing.CHARGING_FROM == charging_from
