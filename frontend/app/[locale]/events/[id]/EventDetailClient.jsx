@@ -32,7 +32,7 @@ import { FEW_SPOTS, toEventEntry } from "@/lib/event-entry";
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
-import { eventSubject, useAssistantSubject } from "@/lib/assistant-subject"; // MEH-4821
+import { useEventSubject } from "@/lib/assistant-subject"; // MEH-4821
 import { EVENT_CATEGORIES, OTHER_CATEGORY, eventCategoryLabel } from "@/lib/event-categories";
 import { downloadIcs } from "@/lib/event-ics";
 import { coordsNavLinks } from "@/lib/nav-links";
@@ -135,10 +135,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     };
   }, [ownerId]);
 
-  const gone = Boolean(event) && (event.is_active === false || eventWhen(event.event_date, today) === "past");
-  useAssistantSubject(
-    preview ? null : eventSubject(event, { over: gone, next: moreEvents.some((e) => String(e.id) !== String(event?.id)) }),
-  );
+  useEventSubject(event, { preview, today, more: moreEvents });
 
   if (loading) {
     // MEH-858 F7: geometry-matched skeleton; MEH-3983 moved it to

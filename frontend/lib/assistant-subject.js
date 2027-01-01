@@ -15,6 +15,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { MAX_BUSINESS_PROMPTS } from "@/lib/business-chat-prompts";
+import { eventWhen } from "@/lib/event-when";
 
 /**
  * `contact`: whom «ask directly» reaches: the owner's public contact fields,
@@ -110,6 +111,16 @@ export function eventSubject(event, { over, next }) {
     ]),
     ...askDirectly(event, over, event),
   };
+}
+
+/**
+ * The event page's call: nothing in the owner's preview.
+ * @param {any} event @param {{ preview: boolean, today: string, more: any[] }} page more: the owner's other events, this one may be among them
+ */
+export function useEventSubject(event, { preview, today, more }) {
+  const over = event?.is_active === false || eventWhen(event?.event_date, today) === "past";
+  const next = more.some((e) => String(e.id) !== String(event?.id));
+  useAssistantSubject(preview ? null : eventSubject(event, { over, next }));
 }
 
 /**
