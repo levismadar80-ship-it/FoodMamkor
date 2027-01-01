@@ -19,6 +19,7 @@ import AnswerHelped from "@/components/AnswerHelped";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import SeedMark from "@/components/brand/SeedMark";
 import AssistantQuestions from "@/components/AssistantQuestions";
+import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import { currentOpener } from "@/lib/opener";
@@ -399,10 +400,11 @@ export default function ChatWidget() {
           />
         )}
         {elsewhere && !sending && (
-          <Pressable type="button" onClick={() => openSubjectChat(elsewhere, "chat")} data-testid="chat-ask-this-page"
-            className="inline-flex min-h-touch max-w-full items-center gap-1.5 rounded-sm px-1 text-start text-sm font-medium text-primary text-link focus-ring">
+          // A button, not a link: on the new page it is the main thing to do here.
+          <Button type="button" variant="secondary" size="sm" className="w-full" data-testid="chat-ask-this-page"
+            onClick={() => openSubjectChat(elsewhere, "chat")}>
             {tSubject("ask_about", { name: elsewhere.name })}
-          </Pressable>
+          </Button>
         )}
       </div>
 
