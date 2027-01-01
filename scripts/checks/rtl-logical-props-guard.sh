@@ -190,7 +190,7 @@ scan() {
     window="$(sed -n "$(( n > 1 ? n - 1 : 1 )),$(( n + 1 ))p" "$repo/$f" 2>/dev/null || true)"
     while IFS= read -r m; do
       [ -n "$m" ] || continue
-      if printf '%s' "$window" | grep -qF "$m"; then ok=1; break; fi
+      if grep -qF "$m" < <(printf '%s' "$window"); then ok=1; break; fi
     done <<<"$markers"
     [ "$ok" -eq 1 ] && continue
     while IFS= read -r cls; do
@@ -315,8 +315,8 @@ PROSE
 
   got="$(scan "$tmp" "$al" | keys_of)"
 
-  _has()   { printf '%s\n' "$got" | grep -qF "$1"; }
-  _hasnt() { ! printf '%s\n' "$got" | grep -qF "$1"; }
+  _has()   { grep -qF "$1" <<<"$got"; }
+  _hasnt() { ! grep -qF "$1" <<<"$got"; }
 
   _has $'frontend/components/Bad.jsx\tml-4' \
     && { pass=$((pass+1)); echo "  ok  1  a physical class is caught"; } \

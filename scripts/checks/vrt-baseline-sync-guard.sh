@@ -214,7 +214,7 @@ CHANGED="$(git diff --name-only "$DIFF_BASE" HEAD 2>/dev/null)" || {
   cannot_compare "git diff against $DIFF_BASE failed"
 }
 
-echo "$CHANGED" | grep -qx "$MSG_FILE" || {
+grep -qx "$MSG_FILE" <<<"$CHANGED" || {
   echo "  $MSG_FILE untouched — nothing to check."
   exit 0
 }
@@ -311,7 +311,7 @@ if [ -z "$REMOVED" ]; then
   exit 0
 fi
 
-if echo "$CHANGED" | grep -q "^$SNAP_DIR/"; then
+if grep -q "^$SNAP_DIR/" <<<"$CHANGED"; then
   echo "  value(s) changed in $MSG_FILE AND $SNAP_DIR/ moved in the same PR — the rule is satisfied."
   exit 0
 fi

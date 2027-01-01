@@ -123,6 +123,8 @@ def no_owner(db: Any) -> None:
             status="approved",
             kind="producer",
             city="תל אביב",
+            # The line is the last one of «אודות», and a page with no text has none.
+            description="מאפייה שכונתית. לחמים ועוגות, נאפים בכל בוקר.",
             phone="050-0000051",
             has_physical_location=True,
             offers_delivery=False,
