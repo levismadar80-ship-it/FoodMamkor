@@ -10,18 +10,20 @@
  *           others left for /contact, Sapir 01/01/2027)
  */
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import SupportContactSheet from "@/components/SupportContactSheet";
 import Pressable from "@/components/ui/Pressable";
 import { useAuth } from "@/lib/auth-context";
 
-/** @param {{ children: React.ReactNode, className?: string, "data-testid"?: string }} props */
+/** With no children it says the window's own name. @param {{ children?: React.ReactNode, className?: string, "data-testid"?: string }} props */
 export default function ContactUsButton({ children, className = "", "data-testid": testId }) {
   const [open, setOpen] = useState(false);
+  const t = useTranslations("dashboard.producer.status.support");
   const user = useAuth()?.user;
   return (
     <>
       <Pressable type="button" tapArea className={`text-primary text-link focus-ring rounded ${className}`} onClick={() => setOpen(true)} data-testid={testId}>
-        {children}
+        {children ?? t("heading")}
       </Pressable>
       {open && <SupportContactSheet canAsk={Boolean(user?.producer_id)} onClose={() => setOpen(false)} />}
     </>

@@ -20,11 +20,14 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import ProductPreview from "@/components/dashboard/ProductPreview";
 import DiscountLeft from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { agorotToShekels, formatAgorot } from "@/lib/money";
+import { wholeIn } from "@/lib/discount-margin";
 import { offerUndo } from "@/lib/offer-undo";
 import { agorotFromInput } from "@/lib/product-orders";
+import { withDeal } from "@/lib/product-preview";
 import SHARED from "@/lib/server-form-constants.json";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 import { MARKET } from "@/lib/site-region";
@@ -60,12 +63,15 @@ export function SetDeal({ productId, qty, price, paused, onSaved }) {
   );
 }
 
+/** How many are in the set being typed, or null until it is a number a set can have. @param {string} qty */
+const countIn = (qty) => wholeIn(qty, { min: MIN_QTY, max: MAX_QTY });
+
 /** The price of one unit in the set being typed, or null until both are numbers.
  * @param {string} qty @param {string} price */
 function unitInSet(qty, price) {
   const agorot = agorotFromInput(price, MAX_SHEKELS);
-  const count = Number(qty.trim());
-  return agorot !== null && Number.isInteger(count) && count >= MIN_QTY && count <= MAX_QTY ? agorot / count : null;
+  const count = countIn(qty);
+  return agorot !== null && count !== null ? agorot / count : null;
 }
 
 /**
@@ -78,10 +84,9 @@ function useDealForm(productId, onSaved) {
   const [price, setPrice] = useState("");
   const { busy, error, setError, send } = useDiscountRequest(onSaved);
   const save = async () => {
-    const count = Number(qty.trim());
+    const count = countIn(qty);
     const agorot = agorotFromInput(price, MAX_SHEKELS);
-    const countOk = Number.isInteger(count) && count >= MIN_QTY && count <= MAX_QTY;
-    if (!countOk) return setError(t("qty_invalid"));
+    if (count === null) return setError(t("qty_invalid"));
     if (agorot === null || !(agorot >= 1)) return setError(t("invalid"));
     await send(() => api.put(`/producers/me/products/${productId}/multi-buy`, { qty: count, price_agorot: agorot }), t("save_failed"));
   };
@@ -93,8 +98,8 @@ function useDealForm(productId, onSaved) {
   return { qty, setQty, price, setPrice, edit, busy, error, save };
 }
 
-/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
-export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
+/** @param {{ productId: string, product: any, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
+export function DealForm({ productId, product, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const { qty, setQty, price, setPrice, edit, busy, error, save } = useDealForm(productId, onSaved);
@@ -112,6 +117,7 @@ export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
       <Input size="sm" inputMode="decimal" label={t("price_label")} required startAdornment={MARKET.currencySymbol} value={price} helperText={t("helper")} onKeyDown={onEnter}
         onChange={(e) => edit(setPrice, e.target.value)} data-testid="product-multi-buy-price-input" />
       <DiscountLeft margin={margin} after={unitInSet(qty, price)} />
+      <ProductPreview testId="discount-preview" product={withDeal(product, countIn(qty), agorotFromInput(price, MAX_SHEKELS))} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-multi-buy-save">{t("save")}</Button>
         <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-multi-buy-cancel">{tCommon("undo")}</Button>

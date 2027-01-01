@@ -20,6 +20,7 @@ import SHARED from "@/lib/server-form-constants.json";
 
 export default function CategoryRequestModal({ open, onClose, producerId }) {
   const t = useTranslations("modals.category_request");
+  const tSend = useTranslations("modals");
   const tMissing = useTranslations("forms.missing");
   // MEH-1981: notice-at-collection (copy approved verbatim 02/09, rule 22).
   const tNotice = useTranslations("privacy.collection_notice");
@@ -99,7 +100,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             testId="category-request-collection-notice"
           />
 
-          <ModalSendRow t={t} loading={loading} onClose={onClose} />
+          <ModalSendRow t={t} submitLabel={tSend("send_request")} loading={loading} onClose={onClose} />
         </form>
     </Dialog>
   );

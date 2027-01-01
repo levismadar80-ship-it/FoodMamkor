@@ -116,9 +116,10 @@ function EstimateLine({ orderable, sharedEstimates }) {
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
  *   sharedEstimates?: string[],
+ *   rowTestId?: string,
  * }} props
  */
-function PhotoCard({ product, lead = false, marked = false, fallbackPrice, desktopOnly = false, orderCart, onOpen, hrefFor, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
+function PhotoCard({ product, lead = false, marked = false, fallbackPrice, desktopOnly = false, orderCart, onOpen, hrefFor, producerId, inPreview, mostOrdered, sharedEstimates = [], rowTestId = "product-row" }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
   return (
@@ -131,7 +132,7 @@ function PhotoCard({ product, lead = false, marked = false, fallbackPrice, deskt
       <ProductTrigger
         href={hrefFor?.(product)}
         onClick={() => onOpen?.(product)}
-        data-testid={lead ? "signature-product-trigger" : "product-row"}
+        data-testid={lead ? "signature-product-trigger" : rowTestId}
         data-row-card={lead ? undefined : ""}
         className={`block w-full rounded-lg text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
       >
@@ -203,6 +204,7 @@ function PhotoCard({ product, lead = false, marked = false, fallbackPrice, deskt
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
  *   sharedEstimates?: string[],
+ *   rowTestId?: string,
  * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
  * `alone`: the business has this one product, so it is drawn full width.
  */

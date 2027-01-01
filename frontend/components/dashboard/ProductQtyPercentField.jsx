@@ -18,11 +18,13 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import ProductPreview from "@/components/dashboard/ProductPreview";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { afterPercent, wholeIn } from "@/lib/discount-margin";
 import { offerUndo } from "@/lib/offer-undo";
 import SHARED from "@/lib/server-form-constants.json";
+import { withSteps } from "@/lib/product-preview";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 
 const MAX_STEPS = SHARED.field_range.QtyDiscountIn.steps.max;
@@ -78,8 +80,8 @@ export function SetPercent({ productId, steps, paused, onSaved }) {
   );
 }
 
-/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
-export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
+/** @param {{ productId: string, product: any, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
+export function PercentForm({ productId, product, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
   const [rows, setRows] = useState(/** @type {Row[]} */ ([{ id: 0, qty: "5", percent: "10" }]));
@@ -99,8 +101,8 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
     setBadRow(null);
   };
   const add = () => setRows((all) => [...all, { id: Math.max(...all.map((row) => row.id)) + 1, qty: "", percent: "" }]);
+  const read = readRows(rows);
   const save = async () => {
-    const read = readRows(rows);
     setBadRow("problem" in read ? read.row : null);
     if ("problem" in read) return setError(t(read.problem));
     await send(() => api.put(`/producers/me/products/${productId}/quantity-discounts`, { steps: read.steps }), t("save_failed"));
@@ -140,6 +142,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
       {margin.sizes
         ? <SizesAfter margin={margin} percent={deepest} priceAfter={afterPercent} />
         : <DiscountLeft margin={margin} after={deepest ? afterPercent(margin.regular, deepest) : null} percent={deepest} />}
+      <ProductPreview testId="discount-preview" product={withSteps(product, "steps" in read ? read.steps : null)} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-percent-save">{t("percent_save")}</Button>
         <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-percent-cancel">{tCommon("undo")}</Button>

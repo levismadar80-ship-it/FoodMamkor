@@ -21,6 +21,7 @@ import Button from "@/components/ui/Button";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import ProductPreview from "@/components/dashboard/ProductPreview";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
@@ -29,6 +30,7 @@ import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { salePriceAfter, wholeIn } from "@/lib/discount-margin";
 import { agorotFromInput } from "@/lib/product-orders";
+import { withSale, withSizesSale } from "@/lib/product-preview";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -65,8 +67,8 @@ export function RunningSale({ productId, sale, onSaved }) {
   );
 }
 
-/** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
-export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
+/** @param {{ productId: string, product: any, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
+export function SaleForm({ productId, product, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.sale");
   const tPercent = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
@@ -77,10 +79,11 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
   useEffect(() => onBusy(busy), [busy, onBusy]);
   const lastDay = picked || addDays(today, DEFAULT_DAYS);
   const percent = wholeIn(price, PERCENT);
+  const endsAt = israelWallClockToIso(`${lastDay}T23:59`);
   const save = () => {
     const agorot = agorotFromInput(price, MAX_SHEKELS);
     if (margin.sizes ? percent === null : agorot === null || !(agorot >= 1)) return setError(t(margin.sizes ? "percent_invalid" : "price_invalid"));
-    const body = { ...(margin.sizes ? { percent } : { price_agorot: agorot }), ends_at: israelWallClockToIso(`${lastDay}T23:59`) };
+    const body = { ...(margin.sizes ? { percent } : { price_agorot: agorot }), ends_at: endsAt };
     return send(() => api.put(`/producers/me/products/${productId}/sale`, body), t("save_failed"));
   };
   return (
@@ -98,6 +101,7 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
       {margin.sizes
         ? <SizesAfter margin={margin} percent={percent ?? 0} priceAfter={salePriceAfter} />
         : <DiscountLeft margin={margin} after={agorotFromInput(price, MAX_SHEKELS)} />}
+      <ProductPreview testId="discount-preview" product={margin.sizes ? withSizesSale(product, percent, endsAt) : withSale(product, agorotFromInput(price, MAX_SHEKELS), endsAt)} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={save} data-testid="product-sale-save">{t("save")}</Button>
         <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-sale-cancel">{tCommon("undo")}</Button>

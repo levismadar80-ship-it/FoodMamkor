@@ -41,6 +41,7 @@ const PROFILE = {
 };
 
 const copy = he.dashboard.producer.badge_request;
+const CONTACT = he.dashboard.producer.status.support.heading;
 
 function mount() {
   render(
@@ -64,7 +65,7 @@ beforeEach(() => {
 describe("Missing-badge request line (MEH-2695)", () => {
   it("uses the copy Sapir approved word-for-word", () => {
     expect(copy.prompt).toBe("חסר תג שמתאים לעסק?");
-    expect(copy.link).toBe("כתבו לנו");
+    expect(CONTACT).toBe("כתבו לנו");
   });
 
   it("sits inside the products group, after the «תגים» card, with «כתבו לנו» in it", async () => {
@@ -76,7 +77,7 @@ describe("Missing-badge request line (MEH-2695)", () => {
     expect(group).toBeVisible();
     expect(line).toHaveTextContent(copy.prompt);
 
-    const link = within(line).getByRole("button", { name: copy.link });
+    const link = within(line).getByRole("button", { name: CONTACT });
     // The dashboard's contact window, not a link out (MEH-4821).
     expect(link.tagName).toBe("BUTTON");
 

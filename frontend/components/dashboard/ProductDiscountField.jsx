@@ -166,7 +166,7 @@ function AddDiscount({ product, cost, priceEdited, onAddCost, onSaved, onCancel 
   // Options sold at the product's price still cost her different sums.
   const flavours = /** @type {import("@/components/dashboard/DiscountLeft").SizePrice[] | null} */ (!sizes && product.variants?.length ? optionsOf(product) : null);
   const margin = { regular: ownPrice(product) ?? 0, cost, onAddCost, sizes, flavours };
-  return <DiscountForm productId={product.id} margin={margin} closed={closed} onSaved={(data) => { setOpen(false); onSaved(data); }} onClose={close} />;
+  return <DiscountForm product={product} margin={margin} closed={closed} onSaved={(data) => { setOpen(false); onSaved(data); }} onClose={close} />;
 }
 
 /** What stands in the way of any discount; empty when the button can open.
@@ -184,11 +184,12 @@ const FORMS = { sale: SaleForm, set: DealForm, percent: PercentForm };
 /**
  * What the owner wants, in two groups, then that discount's short form. A
  * choice that is closed now says why.
- * @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, closed: Closed, onSaved: (product: any) => void, onClose: () => void }} props
+ * @param {{ product: DiscountProduct, margin: import("@/components/dashboard/DiscountLeft").Margin, closed: Closed, onSaved: (product: any) => void, onClose: () => void }} props
  */
-function DiscountForm({ productId, margin, closed, onSaved, onClose }) {
+function DiscountForm({ product, margin, closed, onSaved, onClose }) {
   const t = useTranslations("settings.products.discount");
   const tCommon = useTranslations("common");
+  const productId = product.id;
   const [kind, setKind] = useState(/** @type {Kind | null} */ (null));
   const [busy, setBusy] = useState(false);
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -213,7 +214,7 @@ function DiscountForm({ productId, margin, closed, onSaved, onClose }) {
         {card("percent", closed.percent)}
       </fieldset>
       {Form
-        ? <Form productId={productId} margin={margin} onSaved={onSaved} onClose={onClose} onBusy={setBusy} />
+        ? <Form productId={productId} product={product} margin={margin} onSaved={onSaved} onClose={onClose} onBusy={setBusy} />
         : <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="product-discount-cancel">{tCommon("undo")}</Button>}
     </div>
   );

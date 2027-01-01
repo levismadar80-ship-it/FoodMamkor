@@ -37,7 +37,7 @@ export default function SameNameDialog({ product, saving, onEdit, onAdd, onClose
       </div>
       <p className="text-sm text-text">{t("body")}</p>
       <ActionRow>
-        <Button type="button" data-testid="duplicate-edit" data-autofocus disabled={saving} onClick={onEdit} size="sm">{t("edit")}</Button>
+        <Button type="button" data-testid="duplicate-edit" data-autofocus busy={saving} onClick={onEdit} size="sm">{t("edit")}</Button>
         <Button type="button" data-testid="duplicate-confirm" busy={saving} onClick={onAdd} variant="outlined" size="sm">{t("confirm")}</Button>
       </ActionRow>
     </Dialog>

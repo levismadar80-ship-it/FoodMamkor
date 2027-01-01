@@ -18,7 +18,6 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
-import useMyProducts from "@/hooks/useMyProducts";
 import useImageUpload from "@/lib/image-upload";
 import { agorotFromInput } from "@/lib/product-orders";
 import { countLetters } from "@/lib/count-letters";
@@ -64,14 +63,13 @@ export function itemPayload(item) {
   };
 }
 
-/** @param {{ value: RescueItem, onChange: (next: RescueItem) => void }} props */
-export default function RescueItemFields({ value, onChange }) {
+/** @param {{ value: RescueItem, onChange: (next: RescueItem) => void, products: any[] }} props */
+export default function RescueItemFields({ value, onChange, products }) {
   const t = useTranslations("rescue.dashboard.item");
   const tReason = useTranslations("rescue.reason");
   // Shared strings, not copies (messages-hygiene-guard): the same words
   // already live under these keys.
   const tShared = useTranslations();
-  const products = useMyProducts(); // drafts already left out by the route
   const { uploading, pick } = useImageUpload({ words: { failed: t("image_failed") }, onError: (m) => m && showToast.error(m) });
   const set = (/** @type {Partial<RescueItem>} */ patch) => onChange({ ...value, ...patch });
 

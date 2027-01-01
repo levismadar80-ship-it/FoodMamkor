@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import CityName from "@/components/i18n/CityName";
 import { BagAllergensField, BagItemsField, PickupNotePointer } from "@/components/dashboard/RescueBagContents";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
+import RescueBagPreview from "@/components/dashboard/RescueBagPreview";
 import RescueItemFields, { itemIncomplete } from "@/components/dashboard/RescueItemFields";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
@@ -28,6 +29,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import useMyProducts from "@/hooks/useMyProducts";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { agorotFromInput } from "@/lib/product-orders";
 import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
@@ -40,18 +42,19 @@ import { MARKET } from "@/lib/site-region";
  *   titled: boolean, form: PublishForm, setForm: (f: PublishForm) => void,
  *   item: import("./RescueItemFields").RescueItem, setItem: (i: import("./RescueItemFields").RescueItem) => void,
  *   contents: import("./RescueBagContents").BagContents | null,
- *   points: any[], pointId: string, setPointId: (id: string) => void,
+ *   business: any, points: any[], pointId: string, setPointId: (id: string) => void,
  *   busy: boolean, ready: boolean, onPublish: (dayOffset: number) => void, onLeave: () => void,
  *   emailNotice: boolean, unverifiedHits: number,
  *   notice: import("./RescueNotice").Notice,
  * }} props onLeave: the business goes on to the weekly schedule from here;
  *   ready: the pickup points were read, so publishing has a point to go to
  */
-export default function RescuePublishForm({ titled, form, setForm, item, setItem, contents, points, pointId, setPointId, busy, ready, onPublish, onLeave, emailNotice, unverifiedHits, notice }) {
+export default function RescuePublishForm({ titled, form, setForm, item, setItem, contents, business, points, pointId, setPointId, busy, ready, onPublish, onLeave, emailNotice, unverifiedHits, notice }) {
   const t = useTranslations("rescue.dashboard");
   const tItem = useTranslations("rescue.dashboard.item");
   const tSchedule = useTranslations("rescue.schedule");
   const [more, setMore] = useState(false);
+  const products = useMyProducts(); // drafts already left out by the route
   const isItem = item.kind === "item";
   const set = (/** @type {Partial<PublishForm>} */ patch) => setForm({ ...form, ...patch });
   const cutoff = RESCUE_CANCEL_CUTOFFS.find(([minutes]) => minutes === Number(form.cancelMin)) ?? RESCUE_CANCEL_CUTOFFS[0];
@@ -72,7 +75,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
           ))}
         </Select>
       )}
-      <RescueItemFields value={item} onChange={setItem} />
+      <RescueItemFields value={item} onChange={setItem} products={products} />
       {contents && !isItem && <BagItemsField contents={contents} />}
       <div className="grid grid-cols-2 gap-3">
         <Input label={isItem ? tItem("qty") : t("field.qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={form.qty_total} onChange={(e) => set({ qty_total: e.target.value })} data-testid="rescue-publish-qty" />
@@ -116,6 +119,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
           </div>
         </RescueDisclosure>
       </div>
+      <RescueBagPreview form={form} item={item} itemsText={contents?.items ?? ""} products={products} business={business} point={points.find((p) => String(p.id) === pointId)} />
       <Button onClick={() => onPublish(0)} busy={busy} disabled={blocked} data-testid="rescue-publish-today" className="w-full">
         {(isItem ? tItem : t)("publish_today", labels)}
       </Button>

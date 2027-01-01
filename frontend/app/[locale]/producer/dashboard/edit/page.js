@@ -1056,7 +1056,7 @@ function EditPageInner() {
           className="text-sm text-fg-muted px-1"
         >
           {t("badge_request.prompt")}{" "}
-          <ContactUsButton className="inline-flex items-center min-h-touch font-medium">{t("badge_request.link")}</ContactUsButton>
+          <ContactUsButton className="inline-flex items-center min-h-touch font-medium" />
         </p>
       </div>
 

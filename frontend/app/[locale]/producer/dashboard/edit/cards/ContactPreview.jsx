@@ -12,7 +12,7 @@
  *           dialler, no click counted), and preview mode stops the circles.
  * Related:  ./ContactChannelsCard.jsx (the one caller) ·
  *           app/[locale]/producer/[id]/components/ContactCard.jsx ·
- *           lib/preview-mode.js.
+ *           components/dashboard/CustomerPreview.jsx (the frame, inert).
  * History:  MEH-3999 (creation; Ariel Power could not tell what each field did) ·
  *           MEH-3999 follow-up (a switch that shows the page with site orders,
  *           MEH-4001's «להזמנה», and a link to turn them on; Sapir 29/11) ·
@@ -26,8 +26,7 @@ import { Link } from "@/i18n/navigation";
 import Switch from "@/components/ui/Switch";
 import { loadSettings } from "@/lib/product-orders";
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
-import { PreviewModeProvider } from "@/lib/preview-mode";
-import { INERT_PRESENT } from "@/lib/inert-attr";
+import CustomerPreview from "@/components/dashboard/CustomerPreview";
 
 const ORDERS_HREF = "/producer/dashboard/orders";
 
@@ -104,27 +103,13 @@ export default function ContactPreview({ producer, productsCount = null }) {
   const offerTry = available && producer?.kind !== "organizer" && !producer?.takes_site_orders;
   const shown = previewProducer(producer, offerTry && tryOrders, count);
   return (
-    <section
-      aria-labelledby="contact-preview-heading"
-      className="mb-5 rounded-lg border border-border bg-background p-3"
-      data-testid="contact-preview"
+    <CustomerPreview
+      testId="contact-preview"
+      className="mb-5"
+      note={t("preview_live")}
+      footer={offerTry && <OrdersTry on={tryOrders} onToggle={() => setTryOrders((v) => !v)} hasProducts={count > 0} />}
     >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p id="contact-preview-heading" className="text-sm font-medium text-text">
-          {t("preview_heading")}
-        </p>
-        <span className="rounded-full bg-surface px-2 py-0.5 text-compact text-fg-muted">{t("preview_live")}</span>
-      </div>
-      {/* MEH-3999: inert — a look, not a working button. MEH-1522: the value
-          comes from lib/inert-attr.js, the one that React 19 renders. */}
-      <div inert={INERT_PRESENT}>
-        <PreviewModeProvider>
-          <ContactCard producer={shown} />
-        </PreviewModeProvider>
-      </div>
-      {offerTry && (
-        <OrdersTry on={tryOrders} onToggle={() => setTryOrders((v) => !v)} hasProducts={count > 0} />
-      )}
-    </section>
+      <ContactCard producer={shown} />
+    </CustomerPreview>
   );
 }

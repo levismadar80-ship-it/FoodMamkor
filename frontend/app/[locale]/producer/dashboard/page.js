@@ -441,9 +441,7 @@ export default function ProducerDashboardPage() {
             >
               {tError("retry")}
             </Button>
-            <ContactUsButton data-testid="dashboard-load-error-cta" className="inline-flex items-center min-h-touch font-semibold">
-              {t("load_error.cta")}
-            </ContactUsButton>
+            <ContactUsButton data-testid="dashboard-load-error-cta" className="inline-flex items-center min-h-touch font-semibold" />
           </div>
         </Card>
       </div>
@@ -792,7 +790,7 @@ export default function ProducerDashboardPage() {
           data-testid="status-inactive-banner"
           actions={
             <Button onClick={() => setSupportOpen(true)} data-testid="status-inactive-support">
-              <MarkedText mark="next">{t("status.inactive.support_cta")}</MarkedText>
+              <MarkedText mark="next">{t("status.support.heading")}</MarkedText>
             </Button>
           }
         >

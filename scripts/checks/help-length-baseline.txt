@@ -81,7 +81,7 @@ dashboard.producer.kashrut.none_helper	16
 dashboard.producer.license.required_hint	21
 dashboard.producer.license.where	16
 dashboard.producer.load_error.body	15
-dashboard.producer.manage_events.inactive_note	16
+dashboard.producer.manage_events.inactive_note	15
 dashboard.producer.orders.actions.no_show_lead	16
 dashboard.producer.orders.customer_messages.intro	19
 dashboard.producer.orders.customers.note	15
@@ -212,6 +212,7 @@ rescue.dashboard.item.personal_text_note	19
 rescue.dashboard.item.regular_price_helper	17
 rescue.offer_page.no_show	17
 rescue.review.public_note	16
+rescue.schedule.lead	23
 reviews.contact_first_toast	18
 reviews.login_prompt_message	18
 reviews.reply_suggest.hint	15

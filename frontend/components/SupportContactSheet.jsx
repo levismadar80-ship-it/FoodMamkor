@@ -37,7 +37,7 @@ export default function SupportContactSheet({ onClose, canAsk = false }) {
   const tGuides = useTranslations("dashboard.producer.guides");
   const chatHref = supportChatHref();
   return (
-    <Dialog onClose={onClose} label={t("section_aria")} size="sm" mobileSheet className="space-y-4" testId="support-contact-sheet">
+    <Dialog onClose={onClose} label={t("heading")} size="sm" mobileSheet className="space-y-4" testId="support-contact-sheet">
       <Heading level={2} size={3}>{t("heading")}</Heading>
       <p className="text-sm text-fg-muted">{t("body")}</p>
       {canAsk && (

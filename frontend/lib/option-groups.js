@@ -13,6 +13,7 @@
  * History:  MEH-4572 (creation)
  */
 
+import { clamp } from "@/lib/panel-position";
 import api from "@/lib/api";
 import {
   CreateOptionGroupProducersMeOptionGroupsPostResponse,
@@ -161,8 +162,8 @@ export function groupBodyFrom(draft, sizes) {
   };
 }
 
-/** A number while it is still being typed, kept inside its limits. @param {number} n @param {number} lo @param {number} hi */
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? Math.trunc(n) : lo));
+/** A number while it is still being typed, kept inside its limits. @param {number} lo @param {number} n @param {number} hi */
+const wholeWithin = (lo, n, hi) => clamp(lo, Number.isFinite(n) ? Math.trunc(n) : lo, hi);
 
 /**
  * The draft as the customer's menu would hold it, or null while it has no name
@@ -173,13 +174,13 @@ export function previewGroup(draft) {
   const rows = draft.rows.filter((r) => r.name.trim());
   if (!draft.name.trim() || rows.length === 0) return null;
   const range = selectRangeOf(draft);
-  const max = clamp(range.max_select, 1, MAX_SELECT);
+  const max = wholeWithin(1, range.max_select, MAX_SELECT);
   return {
     id: "preview",
     name: tidy(draft.name),
-    min_select: clamp(range.min_select, 0, max),
+    min_select: wholeWithin(0, range.min_select, max),
     max_select: max,
-    max_per_option: clamp(range.max_per_option, 1, MAX_PER_OPTION),
+    max_per_option: wholeWithin(1, range.max_per_option, MAX_PER_OPTION),
     options: rows.map((r) => ({
       id: r.key,
       name: tidy(r.name),

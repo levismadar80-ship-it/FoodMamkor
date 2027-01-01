@@ -405,7 +405,7 @@ duplicate	2	תקין
 duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	21	סגירה
-duplicate	23	ביטול
+duplicate	22	ביטול
 duplicate	24	בטעינה…
 duplicate	24	שמירה
 duplicate	25	לא הצלחנו לשמור. נסו שוב.
@@ -420,7 +420,6 @@ duplicate	3	בביטול…
 duplicate	3	בחירת עיר
 duplicate	3	ביצים
 duplicate	3	בית עסק מאומת
-duplicate	3	דברו איתנו
 duplicate	3	דירוג
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
@@ -583,6 +582,7 @@ duplicate	6	קטגוריות
 duplicate	6	תאריך
 duplicate	7	חיפוש
 duplicate	7	מאומת
+duplicate	7	צרו קשר
 duplicate	7	שם מלא
 duplicate	8	אירועים
 duplicate	8	בתיאום מראש
@@ -595,4 +595,3 @@ duplicate	9	בתי עסק
 duplicate	9	לכל בתי העסק
 duplicate	9	מחיקה
 duplicate	9	פעולות
-duplicate	9	צרו קשר

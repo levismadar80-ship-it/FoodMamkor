@@ -66,6 +66,7 @@ export default function RejectedBanner({
   onSupport,
 }) {
   const t = useTranslations("dashboard.producer.status.rejected");
+  const tSupport = useTranslations("dashboard.producer.status.support");
   const [status, setStatus] = useState("idle"); // idle | sending | error
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -92,7 +93,7 @@ export default function RejectedBanner({
   };
 
   const support = capped ? (
-    <Button onClick={onSupport} data-testid="status-rejected-support"><MarkedText mark="next">{t("support_cta")}</MarkedText></Button>
+    <Button onClick={onSupport} data-testid="status-rejected-support"><MarkedText mark="next">{tSupport("heading")}</MarkedText></Button>
   ) : (
     <Pressable
       type="button"
@@ -100,7 +101,7 @@ export default function RejectedBanner({
       data-testid="status-rejected-support"
       className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text hover:underline focus-ring rounded"
     >
-      <MarkedText mark="next">{t("support_cta")}</MarkedText>
+      <MarkedText mark="next">{tSupport("heading")}</MarkedText>
     </Pressable>
   );
 

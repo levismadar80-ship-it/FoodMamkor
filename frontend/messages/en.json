@@ -6025,6 +6025,7 @@
     }
   },
   "modals": {
+    "send_request": "Send request",
     "location": {
       "clear_location": "Continue without a location filter",
       "use_saved_city": "Continue with {city}",
@@ -6051,7 +6052,6 @@
       "name_example": "For example: ice cream",
       "examples_label": "What is sold in it? (optional)",
       "examples_hint": "For example: fruit ice cream, sorbet, ice pops",
-      "submit": "Send the request",
       "submit_loading": "Sending…",
       "close": "Close",
       "toasts": {
@@ -6064,7 +6064,6 @@
       "title": "Manage the shop",
       "intro": "To make sure the business is yours, we will contact the business phone or email we have on file.",
       "name_label": "Name",
-      "submit": "Send request",
       "failed": "The request was not sent. Try again later, or <contact>write to us</contact>.",
       "sent_title": "We got your request.",
       "sent_body": "We will get back to you through the business phone or email we have on file.",
@@ -8543,7 +8542,6 @@
         "rule": "Site orders you mark as handed over count, up to one a day per customer.",
         "since": "Counting orders handed over since {date}.",
         "gifts_owed": "{count, plural, one {One customer filled a card and is waiting for the gift.} other {# customers filled a card and are waiting for the gift.}}",
-        "preview": "How customers see it",
         "no_orders": "Customers will see the card once you switch on <link>orders on the site</link>.",
         "load_error": "We couldn't load the punch card.",
         "order": {
@@ -8586,8 +8584,7 @@
       },
       "load_error": {
         "title": "We couldn't load your dashboard",
-        "body": "Your business may not be set up yet, or a temporary error occurred. If the problem persists, we're here to help.",
-        "cta": "Contact us"
+        "body": "Your business may not be set up yet, or a temporary error occurred. If the problem persists, we're here to help."
       },
       "help_row": {
         "title": "Need help?",
@@ -8987,16 +8984,13 @@
           "resubmit_caption": "Submission {n} of {max}",
           "resubmit_toast": "Sent for re-review",
           "resubmit_error": "Couldn't send. Please try again.",
-          "capped": "You have reached the maximum number of submissions.",
-          "support_cta": "Talk to us"
+          "capped": "You have reached the maximum number of submissions."
         },
         "inactive": {
           "title": "Your account is currently inactive",
-          "body": "Your business is hidden from the site. Contact us to reactivate it.",
-          "support_cta": "Talk to us"
+          "body": "Your business is hidden from the site. Contact us to reactivate it."
         },
         "support": {
-          "section_aria": "Contact support",
           "heading": "Contact us",
           "body": "We're happy to help. Pick the channel that suits you:",
           "whatsapp_label": "WhatsApp",
@@ -9499,7 +9493,6 @@
         "field_secondary_phone": "Second phone (optional)",
         "field_secondary_phone_label": "Name for the additional number (e.g. orders)",
         "secondary_phone_where": "Shown in your shop",
-        "preview_heading": "This is how it will look in your shop",
         "preview_live": "Updates live",
         "preview_orders_toggle": "See how it looks with site orders",
         "preview_orders_link": "Turn on site orders",
@@ -9689,8 +9682,7 @@
         "scope_helper": "Will appear as a badge on your card and shop"
       },
       "badge_request": {
-        "prompt": "Missing a tag that fits your business?",
-        "link": "Write to us"
+        "prompt": "Missing a tag that fits your business?"
       },
       "tags": {
         "heading": "Tags",
@@ -15726,7 +15718,6 @@
     "size_price_label": "{size}",
     "add_option": "Add an add-on",
     "options_cap": "Up to {max} add-ons in one group.",
-    "preview_title": "This is how customers will see it",
     "dishes_legend": "Dishes that show this group",
     "dishes_none": "No dishes yet. Add a dish, then link the group to it.",
     "save": "Save group",
@@ -16081,5 +16072,8 @@
     "instead_of": "instead of {price}",
     "until": "Until {date}",
     "join": "Join"
+  },
+  "customer_preview": {
+    "title": "This is how customers will see it"
   }
 }

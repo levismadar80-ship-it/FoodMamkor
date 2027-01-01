@@ -48,6 +48,8 @@ import ProductCopyNote from "@/components/dashboard/ProductCopyNote";
 import { formatEventDate } from "@/lib/format-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { useProductCopy } from "@/lib/use-product-copy";
+import ProductPreview, { ShopProducts } from "@/components/dashboard/ProductPreview";
+import { numberOrNull, previewProduct } from "@/lib/product-preview";
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -109,6 +111,36 @@ function validateProductForm(f, tErr) {
     else if (f.price_min !== "" && maxNum < Number(f.price_min)) errors.price_max = tErr("price_max_below_min");
   }
   return { ...errors, ...costErrors(f, tErr) }; // MEH-3962: the field shows its own message
+}
+
+// What both forms send and what the preview shows, so the three cannot differ.
+function productBody(f) {
+  return {
+    name: (f.name || "").trim(),
+    description: f.description || null,
+    image_url: f.image_url || null,
+    price_min: numberOrNull(f.price_min),
+    price_max: numberOrNull(f.price_max),
+    price_unit: f.price_unit || "unit", // MEH-2936
+    is_gluten_free: !!f.is_gluten_free,
+    is_vegan: !!f.is_vegan,
+    is_vegetarian: !!f.is_vegetarian,
+    is_lactose_free: !!f.is_lactose_free,
+    is_no_added_sugar: !!f.is_no_added_sugar, // MEH-1934
+    // MEH-2662: sent as null when empty, so clearing the box or every chip
+    // clears the stored value rather than leaving the old one.
+    ingredients: (f.ingredients || "").trim() || null,
+    allergens: f.allergens?.length ? f.allergens : null,
+    may_contain: f.may_contain?.length ? f.may_contain : null, // MEH-3439
+    storage_info: (f.storage_info || "").trim() || null, // MEH-3444
+    ...stampPayload(f), // MEH-4254
+    ...costPayload(f), // MEH-3962
+    ...detailPayload(f), // MEH-3442
+    no_allergens: !!f.no_allergens, // MEH-3445
+    ...alcoholPayload(f), // MEH-3218
+    available_weekdays: f.available_weekdays ?? null, // MEH-3618
+    ...seasonPayload(f),
+  };
 }
 
 // Scroll + focus the first invalid field in form order (GOV.UK pattern).
@@ -401,37 +433,10 @@ export default function ProductsSection({
   // directly when the name is unique, and from the dialog's confirm when it is
   // not. Validation already ran in `handleAdd`; this never re-gates.
   const submitAdd = async () => {
-    // MEH-2924: an empty price posts null, never Number("") === 0.
-    const minNum = form.price_min === "" ? null : Number(form.price_min);
-    const maxNum = form.price_max === "" ? null : Number(form.price_max);
     setSaving(true);
     clearError();
     try {
-      const body = {
-        name: form.name.trim(),
-        description: form.description || null,
-        image_url: form.image_url || null,
-        price_min: minNum,
-        price_max: maxNum,
-        price_unit: form.price_unit || "unit",  // MEH-2936
-        is_gluten_free: form.is_gluten_free,
-        is_vegan: form.is_vegan,
-        is_vegetarian: form.is_vegetarian,
-        is_lactose_free: form.is_lactose_free,
-        is_no_added_sugar: form.is_no_added_sugar,  // MEH-1934
-        // MEH-2662: blank → null; the backend also collapses [] to null.
-        ingredients: form.ingredients.trim() || null,
-        allergens: form.allergens.length ? form.allergens : null,
-        may_contain: form.may_contain.length ? form.may_contain : null, // MEH-3439
-        storage_info: form.storage_info.trim() || null, // MEH-3444
-        ...stampPayload(form), // MEH-4254
-        ...costPayload(form), // MEH-3962
-        ...detailPayload(form), // MEH-3442
-        no_allergens: !!form.no_allergens, // MEH-3445
-        ...alcoholPayload(form), // MEH-3218
-        available_weekdays: form.available_weekdays ?? null, // MEH-3618
-        ...seasonPayload(form),
-      };
+      const body = productBody(form);
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
       const r = await api.post("/producers/me/products", body, ...copy.request);
@@ -525,40 +530,11 @@ export default function ProductsSection({
       return;
     }
     setEditFormErrors({});
-    // MEH-2924: clearing the price stores null (ProductUpdate allows it).
-    const minNum =
-      editForm.price_min === "" || editForm.price_min === null || editForm.price_min === undefined ? null : Number(editForm.price_min);
-    const maxNum = editForm.price_max === "" ? null : Number(editForm.price_max);
     if (weekdaysMissing(editForm.available_weekdays) || seasonBackwards(editForm)) return; // MEH-3618: the field already says why, beside the chips
     setSavingEdit(true);
     clearError();
     try {
-      const body = {
-        name: editForm.name.trim(),
-        description: editForm.description || null,
-        image_url: editForm.image_url || null,
-        price_min: minNum,
-        price_max: maxNum,
-        price_unit: editForm.price_unit || "unit",  // MEH-2936
-        is_gluten_free: !!editForm.is_gluten_free,
-        is_vegan: !!editForm.is_vegan,
-        is_vegetarian: !!editForm.is_vegetarian,
-        is_lactose_free: !!editForm.is_lactose_free,
-        is_no_added_sugar: !!editForm.is_no_added_sugar,  // MEH-1934
-        // MEH-2662: sent explicitly so clearing the box / every chip clears
-        // the stored value (null), rather than leaving the old one.
-        ingredients: (editForm.ingredients || "").trim() || null,
-        allergens: editForm.allergens?.length ? editForm.allergens : null,
-        may_contain: editForm.may_contain?.length ? editForm.may_contain : null, // MEH-3439
-        storage_info: (editForm.storage_info || "").trim() || null, // MEH-3444
-        ...stampPayload(editForm), // MEH-4254
-        ...costPayload(editForm), // MEH-3962
-        ...detailPayload(editForm), // MEH-3442
-        no_allergens: !!editForm.no_allergens, // MEH-3445
-        ...alcoholPayload(editForm), // MEH-3218
-        available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
-        ...seasonPayload(editForm),
-      };
+      const body = productBody(editForm);
       const r = await api.put(`/producers/me/products/${productId}`, seen.add(body));
       setProducts((p) => p.map((x) => (x.id === productId ? r.data : x)));
       // Another product's form may have been opened since: it is not this one's to close.
@@ -607,6 +583,7 @@ export default function ProductsSection({
   if (loading && !products) return <SkeletonList count={Math.min(Math.max(expectedCount, 1), SKELETON_MAX)} label={tCommon("loading")} testId="products-loading" />;
 
   return (
+    <ShopProducts.Provider value={products || []}>
     <div
       ref={sectionRef}
       tabIndex={-1}
@@ -821,6 +798,7 @@ export default function ProductsSection({
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
                 )}
               </ProductMoreFields>
+              <ProductPreview product={previewProduct(productBody(editForm), product)} />
               {errorLine("edit")}
               <ActionRow>
                 <Button
@@ -1056,6 +1034,7 @@ export default function ProductsSection({
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
           <ProductMoreFields idPrefix="new-product" form={form} setForm={copy.setAddForm} tForm={tForm} tErr={tErr} variants={copy.sameUnit ? copy.source?.variants : undefined} />
+          <ProductPreview product={previewProduct(productBody(form))} />
           {errorLine("new")}
           <div className="flex gap-2">
             <Button
@@ -1116,6 +1095,7 @@ export default function ProductsSection({
         />
       )}
     </div>
+    </ShopProducts.Provider>
   );
 }
 

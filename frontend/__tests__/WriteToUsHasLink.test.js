@@ -28,7 +28,7 @@ const LINK_BESIDE = /** @type {Record<string, [string, string]>} */ ({
   "owner_invite.invalid.body": ["app/[locale]/owner-invite/OwnerInviteClient.jsx", CONTACT],
   "help.empty_body": ["app/[locale]/help/HelpClient.jsx", CONTACT],
   "dashboard.producer.load_error.body": ["app/[locale]/producer/dashboard/page.js", CONTACT],
-  "dashboard.producer.status.inactive.body": ["app/[locale]/producer/dashboard/page.js", "status.inactive.support_cta"],
+  "dashboard.producer.status.inactive.body": ["app/[locale]/producer/dashboard/page.js", "status.support.heading"],
   "guides.business_story.body.s8": ["components/GuideArticle.jsx", "<GuideHelpLine"],
   "orders_guide.faq_hard_a": ["app/[locale]/join/orders/page.js", CONTACT],
   "pricing.page.counted_body": ["app/[locale]/join/pricing/page.js", "contact\n"],

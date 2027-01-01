@@ -28,13 +28,12 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
-import { israelWallClockToIso } from "@/lib/dates";
 import {
   ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut,
   MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLocationsOut,
 } from "@/lib/generated/api.zod";
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
-import { agorotFromInput } from "@/lib/product-orders";
+import { offerFields, splitItems } from "@/lib/rescue-offer-fields";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -167,7 +166,8 @@ export default function RescueTab({ scheduleLabel = "" }) {
   const [pilotChecked, setPilotChecked] = useState(false);
   // The pickup point the publish form sends to, when there are several.
   const [pickedLocationId, setPickedLocationId] = useState("");
-  const [businessName, setBusinessName] = useState("");
+  const [business, setBusiness] = useState(/** @type {any} */ (null));
+  const businessName = typeof business?.name === "string" ? business.name : "";
   // MEH-2784: the business status. null until it answers; the publish form
   // waits for it, so a pending business never sees a form it cannot submit
   // (the server 403s it, rescue.py:351).
@@ -246,7 +246,7 @@ export default function RescueTab({ scheduleLabel = "" }) {
     reads.push(api
       .get("/producers/me")
       .then((r) => {
-        setBusinessName(typeof r.data?.name === "string" ? r.data.name : "");
+        setBusiness(r.data);
         setProducerStatus(typeof r.data?.status === "string" ? r.data.status : "unknown");
       })
       // A failed read hides the share button (no name). An unknown status falls back to the form; the server still guards.
@@ -310,7 +310,7 @@ export default function RescueTab({ scheduleLabel = "" }) {
   const contentsChanged = savedContents !== null && contentsKey(items, allergens) !== savedContents;
   async function putContents() {
     const payload = {
-      items: items.split(",").map((s) => s.trim()).filter(Boolean),
+      items: splitItems(items),
       // Nothing ticked is sent as [] and the server stores NULL: ticking
       // nothing is not a claim that the bag contains none of them.
       allergens,
@@ -356,22 +356,13 @@ export default function RescueTab({ scheduleLabel = "" }) {
       setNotice(AT.publish, t("no_location"));
       return;
     }
-    // An emptied price field is not a free bag: only a typed 0 is.
-    const priceAgorot = agorotFromInput(form.price);
-    const worthAsked = agorotFromInput(form.worth) || 0; // empty or unreadable: no worth is claimed
-    if (priceAgorot === null || Number.isNaN(priceAgorot)) {
+    const isItem = item.kind === "item";
+    // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside publish(), a click handler after hydration
+    const fields = offerFields(form, addDays(israelToday(), dayOffset), isItem);
+    if (fields.price_agorot === null || Number.isNaN(fields.price_agorot)) {
       setNotice(AT.publish, tLine("error_price"));
       return;
     }
-    // MEH-3702: the day and the hours on the Israel clock, not the device's —
-    // a device on another zone sent the hours off by its own offset.
-    // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside publish(), a click handler after hydration
-    const date = addDays(israelToday(), dayOffset);
-    const iso = (/** @type {string} */ hhmm) => israelWallClockToIso(`${date}T${hhmm}`);
-    // MEH-2722: the business picks how long before pickup free cancellation
-    // ends (Sapir 6/11); half an hour is the default and the old fixed value.
-    const cancelUntil = new Date(new Date(iso(form.from)).getTime() - Number(form.cancelMin) * 60000).toISOString();
-    const isItem = item.kind === "item";
     setPublishing(true);
     try {
       // What the buyers will read is saved first, so no bag goes out with the
@@ -379,15 +370,7 @@ export default function RescueTab({ scheduleLabel = "" }) {
       if (contentsChanged && !isItem) await putContents();
       await api.post("/rescue/offers", {
         producer_location_id: location.id,
-        date, // Israel calendar day, not UTC (MEH-2678)
-        qty_total: Number(form.qty_total),
-        price_agorot: priceAgorot,
-        pickup_start: iso(form.from),
-        pickup_end: iso(form.to),
-        cancel_until: cancelUntil,
-        // Buyers see a worth only above the price (worthAgorot), so one at
-        // or below it is not sent at all.
-        ...(!isItem && worthAsked > priceAgorot ? { value_min_agorot: worthAsked } : {}),
+        ...fields,
         ...itemPayload(item),
       });
       setItem(EMPTY_ITEM);
@@ -509,6 +492,7 @@ export default function RescueTab({ scheduleLabel = "" }) {
           item={item}
           setItem={setItem}
           contents={contents}
+          business={business}
           points={publishLocations}
           pointId={String(publishLocation?.id ?? "")}
           setPointId={setPickedLocationId}

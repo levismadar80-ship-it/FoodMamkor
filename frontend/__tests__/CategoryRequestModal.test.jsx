@@ -14,7 +14,7 @@ vi.mock("next-intl", () => ({
       name_example: "למשל: גלידה",
       examples_label: "דוגמאות למוצרים",
       examples_hint: "קומבוצ'ה, קפיר, וואטר קפיר…",
-      submit: "שלחי בקשה",
+      send_request: "שלחי בקשה",
       submit_loading: "שולחת...",
       close: "סגרי",
       "toasts.success": "תודה, הבקשה התקבלה. בינתיים, בחרי את הקטגוריה הקרובה ביותר.",

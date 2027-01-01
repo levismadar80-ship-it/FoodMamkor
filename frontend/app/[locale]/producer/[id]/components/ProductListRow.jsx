@@ -118,11 +118,12 @@ function RowOrderFacts({ orderable, sharedEstimates }) {
  *   inPreview: boolean,
  *   mostOrdered: Set<string>,
  *   sharedEstimates: string[],
+ *   rowTestId?: string,
  * }} props
  */
 export default function ProductListRow({
   product, lead = false, marked = false, fallbackPrice = null, desktopOnly = false, canOrder, anyPhoto,
-  photoFailed, onPhotoFail, orderCart, onOpen, hrefFor, producerId, inPreview, mostOrdered, sharedEstimates,
+  photoFailed, onPhotoFail, orderCart, onOpen, hrefFor, producerId, inPreview, mostOrdered, sharedEstimates, rowTestId = "product-row",
 }) {
   const t = useTranslations();
   // MEH-3216 stage 5b: the product as the order menu has it, or undefined when
@@ -138,7 +139,7 @@ export default function ProductListRow({
     <ProductTrigger
       href={hrefFor?.(product)}
       onClick={() => onOpen?.(product)}
-      data-testid={lead ? "signature-product-trigger" : "product-row"}
+      data-testid={lead ? "signature-product-trigger" : rowTestId}
       className={`${rowLayoutClass({ orderable, photo, desktopOnly })} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-ring-inset`}
     >
       <div className="flex-1 min-w-0">

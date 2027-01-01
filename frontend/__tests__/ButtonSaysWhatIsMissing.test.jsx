@@ -125,7 +125,7 @@ describe("the forms", () => {
       </NextIntlClientProvider>
     );
     const { rerender } = render(ui(true));
-    press(he.modals.category_request.submit);
+    press(he.modals.send_request);
     expect(screen.getByText(M.category)).toBeTruthy();
     rerender(ui(false));
     rerender(ui(true));
@@ -141,14 +141,14 @@ describe("the forms", () => {
       const line = screen.queryByText(M.category);
       described = !!line?.id && (field.getAttribute("aria-describedby") ?? "").split(" ").includes(line.id);
     });
-    press(he.modals.category_request.submit);
+    press(he.modals.send_request);
     expect(described).toBe(true);
   });
 
   it("a missing category: two letters are not enough, and it says how many", () => {
     wrap(<CategoryRequestModal open onClose={() => {}} />);
     fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "אב" } });
-    press(he.modals.category_request.submit);
+    press(he.modals.send_request);
     expect(screen.getByText(M.category)).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });

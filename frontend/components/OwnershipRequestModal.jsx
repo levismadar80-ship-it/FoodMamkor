@@ -47,6 +47,7 @@ const isName = (name) => NAME.test(name) && (name.match(/\p{L}/gu)?.length ?? 0)
 /** @param {{ onClose: () => void, producerId: string }} props */
 export default function OwnershipRequestModal({ onClose, producerId }) {
   const t = useTranslations("modals.ownership_request");
+  const tSend = useTranslations("modals");
   const tMissing = useTranslations("forms.missing");
   const tRow = useTranslations("modals.report_info");
   const [name, setName, forgetName] = useKeptDraft(`ownership-name:${producerId}`, "");
@@ -130,7 +131,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
             onChange={(e) => setEmail(e.target.value)}
           />
           {failure && <InlineMessage>{failure}</InlineMessage>}
-          <ModalSendRow t={tRow} submitLabel={t("submit")} loading={loading} onClose={onClose} />
+          <ModalSendRow t={tRow} submitLabel={tSend("send_request")} loading={loading} onClose={onClose} />
         </form>
       )}
     </Dialog>

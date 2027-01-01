@@ -28,10 +28,10 @@ import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import DashboardPage from "@/components/ui/DashboardPage";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Switch from "@/components/ui/Switch";
+import CustomerPreview from "@/components/dashboard/CustomerPreview";
 import PunchCard from "@/components/public/PunchCard";
 import { SkeletonRows } from "@/components/Skeleton";
 import { parseLimit } from "@/components/dashboard/orders/DailyLimitField";
@@ -170,13 +170,12 @@ function PunchCardEditor({ saved, name, onSaved }) {
         </form>
       </Card>
       {form.active && complete && (
-        <section className="mt-6" data-testid="punch-card-preview">
-          <Heading level={2} size={4} className="mb-2">{t("preview")}</Heading>
+        <CustomerPreview testId="punch-card-preview" className="mt-6">
           <PunchCard
             name={name}
             card={{ stamps: Math.ceil(needed / 2), needed, reward, full: false, active: true }}
           />
-        </section>
+        </CustomerPreview>
       )}
     </>
   );
