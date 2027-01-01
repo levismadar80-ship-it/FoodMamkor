@@ -98,6 +98,10 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
   // «אחר» connects to the public search only: signing in to order or to run a
   // business works from the listed assistants (the backend's allowlist).
   const picked = goal !== "search" && app === OTHER ? assistants[0].name : app;
+  // An assistant with a filled-in link needs no copying (PREFILL_LINK).
+  const prefilled = Boolean(assistants.find((a) => a.name === picked)?.prefill);
+  // A lone step carries no number.
+  const plain = picked === OTHER || (prefilled && goal === "search");
   /** @param {boolean} on @param {string} [cls] */
   const part = (on, cls = "") => ({ "data-mcp-part": "", className: `${cls} ${on ? "" : "hidden"}`.trim() });
   const apps = assistants.map(({ name }) => ({ value: name, label: name }));
@@ -151,11 +155,10 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
         <ol
           role="list" // list-none drops the list in Safari + VoiceOver
           data-testid="mcp-steps"
-          data-plain={picked === OTHER ? "" : undefined}
+          data-plain={plain ? "" : undefined}
           className="group/steps list-none space-y-4 leading-relaxed text-text/90 [counter-reset:step]"
         >
-          {/* An assistant with a filled-in link needs no copying (PREFILL_LINK). */}
-          <li {...part(!assistants.find((a) => a.name === picked)?.prefill, STEP)}>
+          <li {...part(!prefilled, STEP)}>
             <p className="mb-2">{labels.copy}</p>
             {GOALS.map((value) => (
               <div key={value} data-mcp-goal={value} {...part(value === goal)}>
