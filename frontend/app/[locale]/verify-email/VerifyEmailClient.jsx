@@ -191,7 +191,7 @@ function VerifyError({ t, message, user, authLoading }) {
   const { resendSent, resendError, handleResend } = useResendVerification();
   const canResend = !authLoading && Boolean(user) && !user.email_verified;
   const signedOut = !authLoading && !user;
-  const back = { href: linkHref(claimLanding || "/"), label: t("auth.verifyEmail.error_cta") }; // MEH-3975
+  const back = { href: linkHref(claimLanding || "/"), label: claimLanding ? t("common.back") : t("auth.verifyEmail.error_cta") }; // MEH-3975
   const action = canResend
     ? resendSent
       ? null
