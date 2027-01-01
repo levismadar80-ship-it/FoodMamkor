@@ -19,8 +19,8 @@ def test_system_prompt_has_no_premium_tier_promise():
 
 def test_system_prompt_follows_the_revenue_model():
     # MEH-3166 / ADR-042: the "no transaction fees" lock is gone. The chat must
-    # not promise it, must not promise free-forever, and must not quote a price
-    # (numbers live in frontend/lib/pricing.js) — it points at the price list.
+    # not promise it, must not promise free-forever, and must not have a price
+    # typed into it: the numbers join from app/pricing.py (test_meh4821_chat_prices.py).
     for token in ("אין עמלות", "בלי עמלות", "חינם — תמיד", "חינם לתמיד", "לגמרי חינם — גם"):
         assert token not in chat.SYSTEM_PROMPT, f"old pricing promise {token!r} is back"
     assert "₪" not in chat.SYSTEM_PROMPT

@@ -20,7 +20,7 @@ from app.routers import chat
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
 APP = FRONT / "app" / "[locale]"
-ALL_PAGES = (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+ALL_PAGES = (*site_pages.SITE_PAGES, *site_pages.RESCUE_PAGES)
 
 
 def _route_exists(path: str) -> bool:
@@ -79,12 +79,14 @@ def test_static_page_scan_sees_real_pages() -> None:
     assert not any("[" in p or p.startswith("/admin") for p in pages)
 
 
-def test_every_page_has_a_link_label_in_both_locales() -> None:
+def test_every_link_label_belongs_to_a_page_on_the_list() -> None:
+    # The other way, a name in both locales for every page, whichever message
+    # holds it: frontend/__tests__/ServerCodesHaveCopy.test.js.
     for locale in ("he", "en"):
         labels = json.loads(
             (FRONT / "messages" / f"{locale}.json").read_text(encoding="utf-8")
         )["chat"]["pages"]
-        assert sorted(labels) == sorted(key for key, _, _ in ALL_PAGES), locale
+        assert labels and set(labels) <= {key for key, _, _ in ALL_PAGES}, locale
 
 
 def test_prompt_writes_pages_as_paths_not_names() -> None:
