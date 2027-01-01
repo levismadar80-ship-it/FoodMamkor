@@ -235,7 +235,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
       // shown again re-reads, and that answer (409) must replace the loader.
       setLoaded({ key: previewKey, view: VIEW.LOADING });
       clearClaimToken();
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
@@ -418,7 +418,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
               type="button"
               onClick={logout}
               data-testid="claim-switch-account"
-              className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="tap-area text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("eligible.switch_account")}
             </Pressable>

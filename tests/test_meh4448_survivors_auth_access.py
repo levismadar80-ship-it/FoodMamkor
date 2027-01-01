@@ -191,6 +191,40 @@ def test_a_signed_in_request_commits_last_active(db):
     assert _fresh(db, user).last_active_at is not None
 
 
+class _DeadSession:
+    """A session whose commit fails; `rollback` says what the rollback does."""
+
+    def __init__(self, rollback_error: Exception | None = None):
+        self.rollback_error = rollback_error
+        self.rolled_back = 0
+
+    def commit(self):
+        raise RuntimeError("commit failed")
+
+    def rollback(self):
+        self.rolled_back += 1
+        if self.rollback_error:
+            raise self.rollback_error
+
+
+def test_a_failed_last_active_write_rolls_the_session_back(db):
+    # Kills `rollback_or_log(db, …) → (None, …)`: the request would go on with
+    # a session that refuses every query.
+    user = make_user(db)
+    user.last_active_at = None
+    dead = _DeadSession()
+    auth._maybe_bump_last_active(dead, user)
+    assert dead.rolled_back == 1
+
+
+def test_a_failed_rollback_says_it_was_last_active(db, caplog):
+    # Kills the None/case/XX of the place name in the log line.
+    user = make_user(db)
+    user.last_active_at = None
+    auth._maybe_bump_last_active(_DeadSession(RuntimeError("gone")), user)
+    assert "rollback failed [last_active_at]" in caplog.messages
+
+
 # ── _bcrypt_secret: the NUL refusal, by its message ─────────────────────────
 
 

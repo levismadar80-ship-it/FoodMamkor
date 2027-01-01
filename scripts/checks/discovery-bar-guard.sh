@@ -12,7 +12,7 @@
 #           different from home's box, so the box itself is on every page.
 #           It also keeps one «מיון»: <SortSelect may be rendered only by
 #           components/DiscoverySort.jsx (the business lists) and the files in
-#           SORT_ALLOWED. Sapir 22/12: the map had its own «מיון» pill and its
+#           SORT_ALLOWED, and the same for pills named as a sort. Sapir 22/12: the map had its own «מיון» pill and its
 #           own option order beside /producers' one in the sheet.
 #           It also keeps «stays on screen while scrolling» in shared places:
 #           a class that sticks at some widths only (md:sticky, max-sm:fixed)
@@ -46,12 +46,16 @@ SORT_ALLOWED=(
   "frontend/components/DiscoverySort.jsx"
   # /rescue sorts bags, not businesses: pickup hour and price exist only there.
   "frontend/components/rescue/RescueList.jsx"
+  # The products of a shop and of a search, by price. Pills only, in the panel.
+  "frontend/components/public/ProductPriceFilter.jsx"
 )
+# The face, or the same choice as pills in the panel (Sapir 30/12).
+OWN_SORT='<SortSelect|testId="[^"]*sort'
 
 check_sort() {
   local bad=0 f a ok
   for f in "$@"; do
-    grep -q "<SortSelect" "$f" || continue
+    grep -qE "$OWN_SORT" "$f" || continue
     ok=0
     for a in "${SORT_ALLOWED[@]}"; do [[ "$f" == *"$a" ]] && ok=1; done
     [[ $ok == 1 ]] && continue
@@ -125,6 +129,8 @@ if [[ "${1:-}" == "--self-test" ]]; then
     || { echo "self-test FAIL: a page on the header's bar failed"; exit 1; }
   printf '<SortSelect value={v}><option /></SortSelect>\n' > "$tmp/OwnSort.jsx"
   check_sort "$tmp/OwnSort.jsx" >/dev/null && { echo "self-test FAIL: a page's own sort passed"; exit 1; }
+  printf '<PillChoice label={l} testId="bakery-sort" />\n' > "$tmp/OwnSortPills.jsx"
+  check_sort "$tmp/OwnSortPills.jsx" >/dev/null && { echo "self-test FAIL: a page's own sort pills passed"; exit 1; }
   check_sort "frontend/components/DiscoverySort.jsx" "$tmp/None.jsx" || { echo "self-test FAIL: the shared sort failed"; exit 1; }
   printf '<div className="mt-2 md:sticky md:top-20">\n' > "$tmp/OwnSticky.jsx"
   check_sticky "$tmp/OwnSticky.jsx" >/dev/null && { echo "self-test FAIL: a page's own md:sticky passed"; exit 1; }
@@ -142,8 +148,8 @@ mapfile -t FILES < <(grep -rlE --include='*.jsx' --include='*.js' --exclude-dir=
   "$OWN_BUTTON" frontend/app frontend/components 2>/dev/null)
 [[ ${#FILES[@]} -gt 0 ]] || { echo "discovery-bar-guard: found no city or filter button at all — the probe is broken"; exit 1; }
 check_files "${FILES[@]}" || exit 1
-mapfile -t SORTS < <(grep -rl --include='*.jsx' --include='*.js' --exclude-dir=node_modules --exclude-dir=__tests__ \
-  "<SortSelect" frontend/app frontend/components 2>/dev/null)
+mapfile -t SORTS < <(grep -rlE --include='*.jsx' --include='*.js' --exclude-dir=node_modules --exclude-dir=__tests__ \
+  "$OWN_SORT" frontend/app frontend/components 2>/dev/null)
 [[ ${#SORTS[@]} -gt 0 ]] || { echo "discovery-bar-guard: found no sort control at all — the probe is broken"; exit 1; }
 check_sort "${SORTS[@]}" || exit 1
 mapfile -t STICKIES < <(grep -rlE --include='*.jsx' --include='*.js' --exclude-dir=node_modules --exclude-dir=__tests__ \

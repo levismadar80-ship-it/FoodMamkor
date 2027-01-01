@@ -59,6 +59,11 @@ CHARGING: dict[str, str | None] = {
     "chargeback: recorded, and the admin hears": None,
     "charged but our save failed: found and repaired, not charged again": None,
     "one receipt for each payment, none for a failed one": None,
+    # Tax Authority circular 24/2004, 2.5.3: an emailed receipt with a secured
+    # signature covers a card, a crossed cheque or a bank transfer only.
+    "no emailed receipt on a Bit payment while BIT_BY_LINK is off": None,
+    # The same circular, 2.5.4: billing_receipts keeps a link only.
+    "the signed receipt file itself is kept, not only its link": None,
     "test keys never run on the live site": None,
     "no card details in tables, logs or emails": None,
     "daily comparison with the provider's list": None,
@@ -122,7 +127,7 @@ def test_every_named_test_exists():
 
 def test_the_list_only_grows_and_no_test_stands_for_two_scenarios():
     """Emptying the list, or pointing every line at one test, would open charging."""
-    assert len(CHARGING) >= 21
+    assert len(CHARGING) >= 23
     built = [t for t in CHARGING.values() if t]
     assert len(built) == len(set(built))
 

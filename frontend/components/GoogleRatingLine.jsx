@@ -205,7 +205,7 @@ export default function GoogleRatingLine({ producerId }) {
           href={data.google_maps_uri}
           target="_blank"
           rel="noopener noreferrer nofollow"
-          className="font-semibold"
+          className="font-semibold no-underline hover:underline focus-visible:underline"
         >
           {t.rich("card_cta", { google: () => <GoogleMapsWord /> })}
         </Link>

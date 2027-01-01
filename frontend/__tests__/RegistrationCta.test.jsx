@@ -58,10 +58,11 @@ describe("RegistrationCta — by method", () => {
     expect(a.textContent).toBe(C.phone);
   });
 
-  it("external_url → «להרשמה ←» to the owner's link; none without a link", () => {
+  it("external_url → «להרשמה» with a drawn arrow to the owner's link; none without a link", () => {
     const { unmount } = cta({ method: "external_url", url: "https://example.com/t" });
     const a = screen.getByTestId("registration-external");
-    expect(a.textContent).toBe(C.external);
+    expect(a.textContent.trim()).toBe(C.external);
+    expect(within(a).getByTestId("mark-next")).toBeInTheDocument();
     expect(a.getAttribute("href")).toBe("https://example.com/t");
     unmount();
     cta({ method: "external_url", url: null });
@@ -107,6 +108,14 @@ describe("MEH-4080 — «בלי הרשמה» on an event", () => {
     cta({ kind: "events", method: "none", isFull: true });
     expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
     expect(screen.queryByTestId("registration-full")).toBeNull();
+  });
+});
+
+describe("MEH-3180 — the server takes no sign-up now", () => {
+  it.each([false, true])("one line, and no form, waitlist or bar (full: %s)", (isFull) => {
+    cta({ method: "site_form", phone: "050-1234567", closed: true, isFull });
+    expect(screen.getByTestId("registration-closed").textContent).toBe(C.closed);
+    expect(document.querySelector("a, button")).toBeNull();
   });
 });
 

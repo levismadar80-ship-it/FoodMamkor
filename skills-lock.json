@@ -394,7 +394,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "72e3672c877b33be9cc2089db491337e292caff71c1abb5a4613f12cb154daba"
+      "computedHash": "0dcbff6346b9e76fe0457ba99cfbb66e622864e9d886910e145327201df23bb6"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -434,7 +434,7 @@
     "mehamakor-past-bugs": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "593281a8b4313a2445432a111fef04f412cd26dec474e997b046629ebab1096f"
+      "computedHash": "21aa09167166ddbdaca0b86162d95669f4d7498aa4c06ad5b522fdb8587050d9"
     },
     "mehamakor-social-comments": {
       "source": "local",

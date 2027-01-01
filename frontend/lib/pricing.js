@@ -166,6 +166,20 @@ export function comingPrices(day, bagsOn, lists = PRICE_LISTS) {
   return lines.length > 0 ? { from: listDay(next.effectiveFrom), lines } : null;
 }
 
+/**
+ * The last day of the launch period as «31.5.2027», while the price page has to
+ * show it: from the day it was published until the launch is over (business
+ * terms §4 «early»). Null while no end is set.
+ * @param {string} day `YYYY-MM-DD`, Israel
+ * @param {{ launch_last_day: string | null, launch_end_published_on: string | null }} [set]
+ */
+export function launchEnd(day, set = SHARED) {
+  const last = set.launch_last_day;
+  const published = set.launch_end_published_on;
+  if (!last || !published || day < published || day > last) return null;
+  return listDay(last);
+}
+
 /** A percent or a shekel fee as whole hundredths: in JS 3 − 2.6 is not 0.4. */
 const hundredths = (/** @type {number} */ n) => Math.round(n * 100);
 

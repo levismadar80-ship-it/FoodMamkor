@@ -113,6 +113,8 @@ describe("MEH-2468 — event page actions", () => {
     await renderEvent({ producer_name: "שוק גלם", owner_kind: "organizer", owner_slug: "gelem" });
     const share = screen.getByTestId("share-button");
     expect(share.getAttribute("data-title")).toBe("שוק החורף");
+    // 29/12/2026: beside the heart on the cover, as on a recipe and a business.
+    expect(screen.getByTestId("event-cover-actions").contains(share)).toBe(true);
     expect(share.getAttribute("data-url")).toBe(`${window.location.origin}${window.location.pathname}`);
   });
 

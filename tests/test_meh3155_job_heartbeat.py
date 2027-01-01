@@ -28,6 +28,7 @@ from app.services import (
     registration_reminders,
     request_photo_purge,
     social_publisher,
+    staff_invite_expiry,
     holiday_campaigns_job,
     image_mirror,
     product_order_repeat_job,
@@ -250,6 +251,12 @@ JOBS = [
         "crontab",
         delivery_waitlist.WAITLIST_CATCHUP_CRON,
     ),
+    (
+        "run_staff_invite_expiry_job",
+        "staff-invite-expiry-daily",
+        "crontab",
+        job_heartbeat.STAFF_INVITE_EXPIRY_CRON,
+    ),
     # MEH-3180: own module; sends nothing while BILLING_NOTICES_OPEN is off.
     (
         "run_billing_notice_job",
@@ -350,6 +357,7 @@ def _job(func_name: str):
         registration_reminders,
         request_photo_purge,
         social_publisher,
+        staff_invite_expiry,
     ):
         if hasattr(module, func_name):
             return getattr(module, func_name)

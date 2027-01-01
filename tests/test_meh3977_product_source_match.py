@@ -17,10 +17,15 @@ from app.services.product_source_match import (
     WEBSITE,
     match_products,
     name_phrases,
-    reasons_in,
+    prepare,
+    reasons_for,
     signals_of,
 )
 from tests.conftest import auth_header, make_producer, make_user
+
+
+def reasons_in(text, source):
+    return reasons_for(prepare(text), source)
 
 
 def _source(**kw):

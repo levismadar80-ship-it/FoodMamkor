@@ -45,6 +45,7 @@ import {
 } from "@/app/[locale]/home/HomeStaticBlocks";
 import {
   ensureFavoritesLoaded,
+  favoriteIdsAtLoad,
   getFavoriteProducers,
   setFavoritedLocal,
   resetFavoritesCache,
@@ -97,6 +98,19 @@ describe("HomeFavoritesStrip", () => {
     fireEvent.error(within(photoCard).getByRole("img"));
     expect(photoSurface).not.toHaveAttribute("data-card-photo");
     expect(within(photoCard).getByTestId(imageId)).toHaveAttribute("data-business-card-media");
+  });
+
+  it.each([
+    ["the same three", [1, 2, 3], [1, 2, 3], []],
+    ["two of five", [1, 2, 3, 4, 5], [2, 4], [1, 3, 5]],
+    ["two of four: two left are no row", [1, 2, 3, 4], [2, 4], []],
+    ["none of them", [1, 2, 3], [7], [1, 2, 3]],
+    ["one past the ten the favorites row shows", [1, 2, 3], [...Array.from({ length: 10 }, (_, i) => i + 20), 1], [1, 2, 3]],
+  ])("«צפית לאחרונה» leaves out what the favorites row shows: %s (Sapir 29/12)", (_what, recent, saved, want) => {
+    storeRecent(recent.length);
+    render(<HomeRecentlyViewed items={recent.map(producer)} elsewhere={saved.map(P)} />);
+    expect(screen.queryAllByTestId("home-recent-card").map((c) => c.getAttribute("href"))).toEqual(want.map((n) => `/biz-${n}`));
+    expect(screen.queryAllByText("home.recent.heading")).toHaveLength(want.length ? 1 : 0);
   });
 
   it.each([false, true])("shares favorites across rails without nesting the heart (delete fails: %s)", async (fails) => {
@@ -230,6 +244,20 @@ describe("favorites-cache → getFavoriteProducers", () => {
 
     setFavoritedLocal(P(3), false);
     expect(getFavoriteProducers().map((p) => p.id)).toEqual([P(2), P(1)]);
+  });
+
+  it("the ids the recent row leaves out hold from the first load, and go at logout", async () => {
+    expect(favoriteIdsAtLoad()).toEqual([]);
+    apiGet.mockResolvedValue({ data: [row(1, "2026-11-01T10:00:00Z")] });
+    await ensureFavoritesLoaded();
+    expect(favoriteIdsAtLoad()).toEqual([P(1)]);
+    // A heart on a recent card must not take the card from under the finger.
+    apiGet.mockResolvedValue({ data: [1, 2].map((n) => row(n, "2026-11-01T10:00:00Z")) });
+    setFavoritedLocal(P(2), true);
+    await waitFor(() => expect(getFavoriteProducers()).toHaveLength(2));
+    expect(favoriteIdsAtLoad()).toEqual([P(1)]);
+    resetFavoritesCache();
+    expect(favoriteIdsAtLoad()).toEqual([]);
   });
 
   it("a heart added after the load re-reads the list, so the new card appears", async () => {

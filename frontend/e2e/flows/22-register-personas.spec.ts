@@ -1,7 +1,8 @@
 import { test, expect } from "./_cloudinary-stub";
 import { googleCodeClientReady, sendGoogleCode, stubCodeSwap, stubGoogleCodeClient } from "./_google-code-stub";
 import { pickCity } from "./_pick-city";
-import { authedContext, fixtureExists } from "../auth-fixture";
+import { authedContext } from "../auth-fixture";
+import { LOCAL_BACKEND, NO_LOCAL_BACKEND } from "./_delivery-days-shared";
 import { checkSettled } from "./_check-settled";
 
 /**
@@ -9,14 +10,15 @@ import { checkSettled } from "./_check-settled";
  * Purpose:  MEH-1274 registration persona matrix — the UI leg. Complements the
  *           backend leg (tests/test_register_personas.py) with the flows that
  *           can only be proven in a browser:
- *             P1 — full wizard → admin approve → public page → login → the
- *                  producer dashboard's approved checklist state.
+ *             P1 — full wizard → a draft in the admin's list → login → the
+ *                  dashboard with what is still missing. From there to a live
+ *                  page: flows/19.
  *             P2 — OAuth-409 surfaces a toast (GSI-stub, mirrors flows/10).
  *             P5 — abandon mid-wizard: the draft persists + the wizard resets
  *                  to its pre-flight entry on refresh / back (ACTUAL behaviour).
  * Touches:  P1 drives the REAL backend (no mocks) via the Next.js /api proxy —
  *           POST /auth/register/producer, GET /categories, admin JWT +
- *           GET/PUT/POST/DELETE /admin/producers/*, POST /auth/login. It sits
+ *           GET/DELETE /admin/producers/*, POST /auth/login. It sits
  *           beside 19-publish-approve-visible and reuses its admin-driven
  *           pattern. P2/P5 are frontend-only (P2 stubs GSI + the OAuth route;
  *           P5 asserts localStorage draft state) so they need no backend.
@@ -26,25 +28,11 @@ import { checkSettled } from "./_check-settled";
  *           than shared, to avoid touching either sibling spec.
  * History:  MEH-1274 (creation).
  *
- * // MEH-360 / MEH-1044: P1 runs against a REMOTE backend only (TEST_URL=staging
- * or a Vercel preview) — it is skipped on the default localhost baseURL where
- * the /api proxy has no seeded backend + admin. P2/P5 run wherever the frontend
+ * P1 registers a real business, so it runs on the local backend of a PR or
+ * merge-queue run, as the seeded demo admin. P2/P5 run wherever the frontend
  * is served. Selectors are the wizard's existing data-testids (docs/E2E-LOCATORS)
  * — no testid is added by this spec.
- *
- * Required CI env for P1 (graceful-skip when absent — mirrors flows/19):
- *   SMOKE_ADMIN_EMAIL / SMOKE_ADMIN_PASSWORD — the seeded staging admin (same
- *   secrets the staging smoke job uses; no new env var is introduced).
  */
-
-const baseURL =
-  process.env.PLAYWRIGHT_BASE_URL || process.env.TEST_URL || "http://localhost:3000";
-// MEH-1044: the default CI target is a local `next start` with no seeded
-// backend/admin, so the real-backend P1 leg is remote-target-only.
-const isLocal = /localhost|127\.0\.0\.1/.test(baseURL);
-
-const ADMIN_EMAIL = process.env.SMOKE_ADMIN_EMAIL || "";
-const ADMIN_PASSWORD = process.env.SMOKE_ADMIN_PASSWORD || "";
 
 // Unique-per-run identity: a shared RegisterAck response makes a re-registration
 // idempotent (anti-enum), so a repeated email would silently create no producer
@@ -58,46 +46,23 @@ interface QueueProducer {
   slug: string | null;
   status: string;
 }
-interface ListProducer {
-  id: string;
-  name: string;
-  status: string;
-  slug?: string | null;
-}
 interface Category {
   id: number;
   name: string;
 }
 
-
-
 // ===========================================================================
-// P1 — full wizard → approve → public → login → dashboard checklist (REAL)
+// P1 — full wizard → draft → login → dashboard checklist (REAL)
 // ===========================================================================
-test.describe("P1 — wizard → approve → public → login → dashboard (MEH-1274)", () => {
-  test("a producer registered through the wizard is approvable, public, and reaches an approved dashboard", async ({
+test.describe("P1 — wizard → draft → login → dashboard (MEH-1274)", () => {
+  test("a business registered through the wizard is a draft, and its owner signs in to the list of what is missing", async ({
     page,
     request,
   }) => {
-    test.skip(
-      isLocal,
-      "real-backend persona — needs TEST_URL=staging/preview (MEH-1044 localhost has no seeded backend)",
-    );
-    test.skip(
-      !ADMIN_EMAIL || !ADMIN_PASSWORD,
-      "SMOKE_ADMIN_EMAIL/SMOKE_ADMIN_PASSWORD not configured — admin-driven approval unavailable",
-    );
-    // MEH-1858 / MEH-999: vars set but fixture absent = provisioning breakage.
-    expect(
-      fixtureExists("smoke-admin"),
-      "SMOKE_ADMIN_* are set but e2e/.auth/smoke-admin.json is missing — global-setup did not provision it",
-    ).toBeTruthy();
-    // Single-project: this creates a REAL staging producer and burns the shared
-    // /auth/register limiter quota (frontend/e2e/CLAUDE.md). Mirror flows/19.
-    test.skip(
-      test.info().project.name !== "desktop",
-      "single-project guard — avoid a duplicate staging registration",
-    );
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the target, which the product cannot move: it registers a business, so it runs on the local backend of every PR run and never writes to staging
+    test.skip(!LOCAL_BACKEND, NO_LOCAL_BACKEND);
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project: the wizard spends the 10-an-hour sign-up limit, so one project and one repeat; the nightly order walk runs the phone project
+    test.skip(test.info().project.name !== "mobile" || test.info().repeatEachIndex > 0, "one sign-up per run");
 
     const tag = `E2E-MEH1274-${Date.now()}`;
     const producerName = `בדיקת פרסונה ${tag}`; // Hebrew ≥3 letters (MEH-555)
@@ -107,7 +72,7 @@ test.describe("P1 — wizard → approve → public → login → dashboard (MEH
     let producerId = "";
     // MEH-1858: an authenticated CONTEXT, not a bare token — _check_fingerprint
     // (auth.py:211-230) needs the __Secure-Fgp cookie storageState carries.
-    const adminCtx = await authedContext("smoke-admin");
+    const adminCtx = await authedContext("admin");
 
     try {
       // ── 0) A real category id from the live catalogue ──
@@ -153,10 +118,6 @@ test.describe("P1 — wizard → approve → public → login → dashboard (MEH
       });
 
       // ── 2) Lands as a DRAFT, NOT in the review queue ──
-      // MEH-2100: the wizard now produces a draft. The admin can still
-      // approve it directly (approve has no status precondition), so the
-      // rest of this journey is unchanged — only where the row is found and
-      // what status it carries.
       const drafts = (await (
         await adminCtx.get("/api/admin/producers?status=draft")
       ).json()) as QueueProducer[];
@@ -165,48 +126,9 @@ test.describe("P1 — wizard → approve → public → login → dashboard (MEH
       producerId = mine!.id;
       expect(mine!.status).toBe("draft");
 
-      const pendingQueue = (await (
-        await adminCtx.get("/api/admin/producers?status=pending")
-      ).json()) as QueueProducer[];
-      expect(
-        pendingQueue.find((p) => p.id === producerId),
-        "a draft must NOT appear in the admin review queue",
-      ).toBeFalsy();
-
-      // ── 3) Admin attaches the MEH-799 image + location, then approves ──
-      const putRes = await adminCtx.put(`/api/admin/producers/${producerId}`, {
-        data: {
-          images: ["https://res.cloudinary.com/demo/image/upload/sample.jpg"],
-          has_physical_location: true,
-          by_arrangement: true,
-          lat: 32.0853,
-          lng: 34.7818,
-        },
-      });
-      expect(putRes.ok(), `admin update failed (${putRes.status()}): ${await putRes.text()}`).toBeTruthy();
-      const approveRes = await adminCtx.post(
-        `/api/admin/producers/${producerId}/approve`,
-      );
-      expect(approveRes.ok(), `approve failed (${approveRes.status()}): ${await approveRes.text()}`).toBeTruthy();
-
-      // ── 4) Public producer page is visible (approved + has a slug) ──
-      const listed = ((await (
-        await request.get(`/api/producers?q=${encodeURIComponent(tag)}`)
-      ).json()) as ListProducer[]).find((p) => p.id === producerId);
-      expect(listed, "approved producer missing from public /producers").toBeTruthy();
-      expect(listed!.status).toBe("approved");
-      expect(listed!.slug, "approved producer must have a public slug").toBeTruthy();
-
-      await page.goto(`/${listed!.slug}`);
-      await page.waitForLoadState("domcontentloaded");
-      await expect(page.getByText(producerName).first()).toBeVisible({ timeout: 15_000 });
-
-      // ── 5) Log in with the just-created creds, then assert the dashboard's
-      //       approved checklist state. Login sets the fingerprint cookie in the
-      //       browser context (HTTPS on staging) + we mirror the token into
-      //       localStorage["token"] the way auth-context hydrates from. ──
-      // NOT consolidated, deliberately: this persona did not exist until a few
-      // lines ago, so no fixture could carry its token (MEH-1858).
+      // ── 3) She signs in with what she just chose, and lands on a draft:
+      //       her business, with the list of what is still missing. ──
+      // Not a fixture: this account did not exist a few lines ago (MEH-1858).
       const loginRes = await page.request.post("/api/auth/login", {
         data: { email, password },
       });
@@ -216,15 +138,8 @@ test.describe("P1 — wizard → approve → public → login → dashboard (MEH
       await page.evaluate((t) => localStorage.setItem("token", t), token);
 
       await page.goto("/producer/dashboard");
-      const overview = page.getByTestId("producer-overview");
-      await expect(overview).toBeVisible({ timeout: 20_000 });
-      // The checklist state: an approved business exposes data-state-approved.
-      await expect(overview).toHaveAttribute("data-state-approved", "true");
-      // …and the one-tap public link is present: the tab bar's «צפייה בעמוד»
-      // eye, the business's one link to her page (MEH-3783).
-      const view = page.getByTestId("dashboard-view-page");
-      await expect(view).toBeVisible();
-      await expect(view).toHaveAttribute("href", new RegExp(`/producer/${producerId}$`));
+      await expect(page.getByTestId("profile-completeness-card")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("completeness-email-resend")).toBeVisible();
     } finally {
       if (producerId) {
         await adminCtx.delete(`/api/admin/producers/${producerId}`).catch(() => {

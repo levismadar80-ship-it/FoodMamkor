@@ -297,6 +297,17 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
+def _no_send_before_this_test():
+    """MEH-4467: what email.py keeps about the thread's last send (the quota
+    was used up) belongs to one test. Left over, the next test with a stand-in
+    provider saw its email held for the quota instead of retried."""
+    from app.services import email
+
+    vars(email._last_send).clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _count_from_long_ago(monkeypatch):
     """MEH-4467: views and clicks are counted from one real day on, and the
     tests seed rows at dates of their own. test_meh4467_count_start.py sets
@@ -388,6 +399,22 @@ def _reminders_run_on_a_weekday(monkeypatch):
 
     monkeypatch.setattr(owner_email_prefs, "israel_today", lambda: date(2026, 12, 15))
     yield
+
+
+@pytest.fixture
+def noon_in_israel(monkeypatch):
+    """Today's real date at 12:00, everywhere the app reads the Israel clock.
+
+    MEH-4467: a test that says «today at 23:59 is still ahead» fails in the
+    last minute of the day (a queue run that passed midnight, 31/12/2026).
+    `israel_today` reads `clock.israel_now`, so the two always agree."""
+    from app.utils import clock
+
+    real = clock.israel_now
+    noon = real().replace(hour=12, minute=0, second=0, microsecond=0)
+    for name, module in list(sys.modules.items()):
+        if name.startswith("app.") and getattr(module, "israel_now", None) is real:
+            monkeypatch.setattr(module, "israel_now", lambda: noon)
 
 
 @pytest.fixture(autouse=True)

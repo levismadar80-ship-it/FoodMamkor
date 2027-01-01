@@ -34,6 +34,18 @@ import RescueSection from "@/components/rescue/RescueSection";
 const today = () => israelToday();
 
 describe("RescueSection with single items", () => {
+  it("a bag with no typical items has no title: the arrow stands beside the address, not on a row over it (MEH-4467)", async () => {
+    rows = [row({ id: "b1", date: today(), producer: { id: "p-1", location_address: "רחוב המייסדים 12", location_city: "זכרון יעקב" } })];
+    render(<RescueSection producer={{ id: "p-1" }} />);
+    const card = await screen.findByTestId("rescue-section-card");
+    expect(screen.queryByTestId("rescue-section-typical")).toBeNull();
+    const words = screen.getByTestId("rescue-section-address").parentElement;
+    const arrow = card.querySelector("svg.text-primary");
+    expect(arrow).toBeTruthy();
+    expect(words.contains(arrow)).toBe(false);
+    expect(words.nextElementSibling).toBe(arrow);
+  });
+
   it("shows the bag first, then each item named, with its reason", async () => {
     rows = [
       row({ id: "i1", date: today(), item_name: "עוגת גבינה", reason: "cancelled_order" }),

@@ -134,7 +134,7 @@ export default function OwnerInviteExistingAccount({
       // one that still works. Store it before the refresh, as the new-account
       // form does.
       localStorage.setItem("token", res.data.access_token);
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       // A Google sign-in the server did not take (too old, another Google

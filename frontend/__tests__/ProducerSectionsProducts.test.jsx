@@ -115,7 +115,6 @@ vi.mock("@/components/ReviewsSection", () => ({ default: () => null }));
 
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
 import { productShareUrl } from "@/components/public/ProductSheet";
-import { seedColorFor } from "@/lib/brand-seeds";
 import { showReal } from "./helpers/real-dynamic";
 import ProductSheet from "@/components/public/ProductSheet";
 import ReportInfoModal from "@/components/ReportInfoModal";
@@ -347,13 +346,12 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     // instead. Kept because it pins WHERE the photo is, via the no-photo slot below.)
     const imgs = screen.getAllByTestId("product-image").map((i) => i.getAttribute("src") || "");
     expect(imgs.filter((src) => src.includes("other.jpg"))).toHaveLength(1);
-    // …and the highlight shows the no-photo seed (MEH-2833; was the leaf),
-    // which the old chain could not produce here: it had a real product with a
-    // real image to feature.
-    expect(screen.getByTestId("signature-image-missing")).toBeInTheDocument();
+    // …and the leading name stands as text, which the old chain could not
+    // produce here: it had a real product to feature.
+    expect(screen.getByTestId("signature-text")).toHaveTextContent("לחם");
   });
 
-  it("free-text signature with no matching product: name + no-photo seed slot, grid intact", () => {
+  it("free-text signature with no matching product: its name as text, no empty photo square, grid intact", () => {
     render(
       <ProducerSections
         {...baseProps}
@@ -368,11 +366,10 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
       />,
     );
     expect(screen.getByText("מארז טעימות")).toBeInTheDocument();
-    // no match → the no-photo placeholder in the highlight: sand + one seed
-    // in the business's own colour (MEH-2833; was the leaf)
-    const slot = screen.getByTestId("signature-image-missing");
-    expect(slot.className).toMatch(/\bbg-background-alt\b/);
-    expect(slot.querySelector("svg[data-seed-color]").getAttribute("data-seed-color")).toBe(seedColorFor(1).fill);
+    // Sapir 30/12: no frame and no square where a photo is missing
+    const text = screen.getByTestId("signature-text");
+    expect(text).toHaveTextContent("מארז טעימות");
+    expect(text.querySelector("svg, img")).toBeNull();
     // the grid product remains
     expect(screen.getByText("לחם מחמצת כפרי")).toBeInTheDocument();
   });
@@ -1032,12 +1029,16 @@ describe("MEH-3021 — long product lists collapse", () => {
     }
   });
 
-  it("with a featured product and exactly 9 products, the grid has 8 and there is no toggle", () => {
-    const products = make(9);
-    const producer = { ...producerWith(products), top_product_id: products[0].id, top_product_name: products[0].name };
+  // Sapir 30/12: the leading product is the first row, so it is in the count.
+  it.each([[8, 7, false], [9, 7, true]])("with a featured product among %i: it and %i more rows, toggle: %s", (count, others, toggle) => {
+    const products = make(count);
+    const producer = { ...producerWith(products), top_product_id: products[3].id, top_product_name: products[3].name };
     render(<ProducerSections {...baseProps} producer={producer} />);
-    expect(rows()).toHaveLength(8);
-    expect(screen.queryByTestId("products-toggle")).not.toBeInTheDocument();
+    const lead = screen.getByTestId("signature-product-trigger");
+    expect(lead).toHaveTextContent("מוצר 3");
+    expect(rows()).toHaveLength(others);
+    expect(lead.compareDocumentPosition(rows()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryAllByTestId("products-toggle")).toHaveLength(toggle ? 1 : 0);
   });
 
   it("the sheet pages into the collapsed rows", () => {
@@ -1117,6 +1118,20 @@ describe("MEH-3055 — owner order and group chips", () => {
     render(<ProducerSections {...baseProps} producer={producer} />);
     // Grid holds only g2 → one group → no chips at all.
     expect(screen.queryByTestId("product-group-chips")).not.toBeInTheDocument();
+  });
+
+  it("a chip filters the featured product like every other row", () => {
+    const products = [prod(0, { group_id: "g1" }), prod(1, { group_id: "g1" }), prod(2, { group_id: "g2" })];
+    const producer = { ...producerWith(products), product_groups: groups, top_product_id: products[0].id, top_product_name: products[0].name };
+    render(<ProducerSections {...baseProps} producer={producer} />);
+    const lead = () => screen.queryByTestId("signature-product-trigger");
+    expect(lead()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "עוגות" }));
+    expect(lead()).toBeNull();
+    fireEvent.click(rows()[0]);
+    expect(screen.getByTestId("product-sheet")).toHaveAttribute("aria-label", "פריט 2");
+    fireEvent.click(screen.getByRole("button", { name: "לחמים", hidden: true }));
+    expect(lead()).toHaveTextContent("פריט 0");
   });
 
   it("featured card is the only ungrouped product: no «more» chip", () => {
@@ -1282,12 +1297,12 @@ describe("ProducerSections products — photos or rows", () => {
     expect(screen.getByText("producer.detail.sections.products.signature_label")).toBeInTheDocument();
   });
 
-  it("a leading product named in free text keeps its card; a bare price does not make one", () => {
+  it("a leading product named in free text keeps its line; a bare price does not make one", () => {
     const two = [{ id: 1, name: "חלה", image_url: PHOTO, price_min: 12 }, { id: 2, name: "עוגה", image_url: PHOTO }];
     show(two, { price_range: "10 ₪" });
-    expect(screen.queryByTestId("signature-image-missing")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("signature-text")).not.toBeInTheDocument();
     show(two, { top_product_name: "סלסלת בוקר" });
-    expect(screen.getByTestId("signature-image-missing")).toBeInTheDocument();
+    expect(screen.getByTestId("signature-text")).toBeInTheDocument();
   });
 
   it("the business's price stays when no product has one of its own", () => {

@@ -30,7 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
-import { Eye, MagnifyingGlass, ChatCircle, Phone, Leaf, Star } from "@phosphor-icons/react";
+import { Eye, MagnifyingGlass, ChatCircle, Phone, HeartStraight, Star } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
@@ -105,7 +105,7 @@ export default function ProducerDashboardInsightsPage() {
   // loading branch so a failure never falls through and reads as "loading".
   if (analyticsError) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16">
+      <DashboardPage template="overview" title={t("nav.insights")}>
         <Card padding="xl"
           data-testid="insights-load-error"
           className="text-center"
@@ -119,7 +119,7 @@ export default function ProducerDashboardInsightsPage() {
             {t("section_errors.retry_cta")}
           </Button>
         </Card>
-      </div>
+      </DashboardPage>
     );
   }
 
@@ -342,7 +342,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <SimpleCard
           label={t("simple_cards.followers_label")}
           corner="rounded-s-lg"
-          icon={Leaf}
+          icon={HeartStraight}
           value={follower_count}
           // «+0 השבוע» says nothing (MEH-4467): the line shows only when someone joined.
           sub={new_followers_this_week > 0 ? signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week })) : null}

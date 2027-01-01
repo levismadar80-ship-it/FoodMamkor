@@ -42,6 +42,7 @@ import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
 import { buttonLook } from "@/components/ui/button-look";
+import Notice from "@/components/ui/Notice";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -238,9 +239,9 @@ export default function ManageEventsPage() {
           that is true for it (a rejected or paused business is not waiting
           for an approval). */}
       {NOT_LIVE_NOTE_KEY[user?.producer_status] && (
-        <p data-testid="events-pending-note" role="status" className="text-sm text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-4 py-3 mb-4">
+        <Notice as="p" tone="warning" data-testid="events-pending-note" role="status" className="mb-4">
           {t(NOT_LIVE_NOTE_KEY[user.producer_status])}
-        </p>
+        </Notice>
       )}
       <ToolGuideLink href={guidePath("events-workshops")} label={tGuides("rows.events_workshops")} testId="events-guide-link" className="mb-3" />
       {loadFailed ? (

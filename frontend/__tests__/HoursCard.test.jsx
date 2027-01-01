@@ -59,6 +59,24 @@ beforeEach(() => {
   apiMock.put.mockImplementation(() => Promise.resolve({ data: {} }));
 });
 
+describe("«שעות» card — before the owner's own list of places is here (MEH-4467)", () => {
+  // As GET /producers/me sends them: no id. Saving such a row went to /locations/undefined.
+  const PUBLIC = { ...LOC_A, id: undefined };
+
+  it("nothing to type into yet, and then the rows", () => {
+    const { update } = mount({ locations: [PUBLIC] });
+    expect(screen.queryByTestId("hours-field")).toBeNull();
+    update({ locations: [LOC_A] });
+    expect(screen.getByTestId("hours-field")).toBeInTheDocument();
+  });
+
+  it("the list could not be read: said, with a way to ask again", () => {
+    const { onHoursSaved } = mount({ locations: [PUBLIC], locationsFailed: true });
+    fireEvent.click(screen.getByTestId("hours-locations-error-retry"));
+    expect(onHoursSaved).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("«שעות» card — sections", () => {
   it("holds opening hours, then the order window, then special hours", () => {
     mount();

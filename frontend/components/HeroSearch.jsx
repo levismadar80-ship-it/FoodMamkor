@@ -37,6 +37,7 @@ import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
 import { useDismiss } from "@/lib/use-dismiss";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -575,7 +576,7 @@ export default function HeroSearch({
                 {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
                 className="mt-2 inline-block text-xs font-medium text-primary hover:underline max-md:mt-0 max-md:inline-flex max-md:items-center max-md:min-h-touch max-md:text-sm"
               >
-                {t("no_results_cta")}
+                <MarkedText mark="next">{t("no_results_cta")}</MarkedText>
               </Link>
             </div>
           )}

@@ -177,6 +177,8 @@ POST /producers/me/product-orders/{order_id}/ready	product_orders
 POST /producers/me/product-orders/{order_id}/repeat/stop	standing_orders
 POST /producers/me/product-orders/{order_id}/undo-no-show	product_orders
 GET /producers/me/products	product_details
+PUT /producers/me/product-prices	product_details
+POST /producers/me/product-prices/preview	product_details
 POST /producers/me/products	product_details
 GET /producers/me/products/ordering	product_orders
 PATCH /producers/me/products/ordering	product_orders

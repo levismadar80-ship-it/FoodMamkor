@@ -24,6 +24,15 @@ export const FULFILLMENT_WASH_NEUTRAL = "bg-background-alt text-fg-muted";
 export const FULFILLMENT_ICON_PX = 13;
 
 /**
+ * MEH-4222: a nationwide shipper says so — for a visitor far away it is
+ * the one delivery fact that answers «will it reach me».
+ */
+function deliveryKey(nationwide, solo) {
+  if (nationwide) return "delivery_nationwide";
+  return solo ? "delivery_only" : "delivery";
+}
+
+/**
  * MEH-2046: the fulfillment state of one business, as tags.
  *
  * FOUR states, and the block is present in ALL of them — including the
@@ -96,9 +105,7 @@ export function fulfillmentTags(
   const solo = count === 1;
   const tags = [];
   if (delivers) {
-    // MEH-4222: a nationwide shipper says so — for a visitor far away it is
-    // the one delivery fact that answers «will it reach me».
-    const key = nationwide ? "delivery_nationwide" : solo ? "delivery_only" : "delivery";
+    const key = deliveryKey(nationwide, solo);
     tags.push({ key, label: t(`fulfillment.${key}`), Icon: Truck, neutral: false });
   }
   if (offersPickup) {

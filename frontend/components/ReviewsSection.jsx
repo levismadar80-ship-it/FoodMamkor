@@ -40,7 +40,7 @@ import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { useFold } from "@/lib/fold-limit";
@@ -795,7 +795,7 @@ export default function ReviewsSection({
                 makes that explicit so the owner doesn't mistake this internal
                 coaching copy for something customers see. */}
             <div className="mb-4 flex justify-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background-alt px-3 py-1 text-xs font-label-md text-fg-muted">
+              <span className="inline-flex items-center gap-1.5 text-xs font-label-md text-fg-muted">
                 <EyeSlash size={14} weight="regular" aria-hidden="true" />
                 {t("owner_only_eyebrow")}
               </span>

@@ -52,6 +52,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import FieldAction from "@/components/ui/FieldAction";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Notice from "@/components/ui/Notice";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-2730: the boxes a message can belong to (see RescueNotice).
@@ -60,6 +61,9 @@ const FORBIDDEN = 403;
 
 /** The two values of «what is in the bag», as one string to compare. @param {string} items @param {string[]} allergens */
 const contentsKey = (items, allergens) => JSON.stringify([items.trim(), [...allergens].sort()]);
+
+/** What the loader stands for: the cards, or what is still missing below them. @param {{ loaded: boolean }} lists @param {{ quiet: boolean }} day */
+const loaderFor = (lists, day) => (lists.loaded && !day.quiet ? "rest" : "cards");
 
 /** @param {{ scheduleLabel?: string, guideLabel?: string }} props labels that live in namespaces the page reads */
 export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
@@ -529,10 +533,10 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       {day.quiet && <p className="-mt-5 text-sm text-fg-muted" data-testid="rescue-lead">{t("lead")}</p>}
       {gated &&
         (producerStatus === "pending" ? (
-          <div data-testid="rescue-pending-banner" role="status" className="bg-warning-50 border border-warning-200 rounded-md px-4 py-3">
-            <p className="font-semibold text-warning-800">{t("pending_title")}</p>
-            <p className="text-sm text-warning-800">{t("pending_body")}</p>
-          </div>
+          <Notice tone="warning" data-testid="rescue-pending-banner" role="status">
+            <p className="font-semibold text-text">{t("pending_title")}</p>
+            <p className="text-sm text-text">{t("pending_body")}</p>
+          </Notice>
         ) : (
           <p data-testid="rescue-not-approved" role="status" className="text-sm text-text">
             {t("not_approved")}
@@ -607,7 +611,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           ))}
           {/* After today's cards, so nothing moves when it goes.
               data-route-loader: the site footer waits while this shows (MEH-3878). */}
-          {!settled && <div data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
+          {/* Two loaders, not one that moves: once cards take the first one's place,
+              another (new, by its key) waits below them for the rest. */}
+          {!settled && <div key={loaderFor(lists, day)} data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
           {nothingToday && tomorrowBlock}
           {nothingToday && publishBlock}
         </div>

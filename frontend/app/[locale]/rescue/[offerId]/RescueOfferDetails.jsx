@@ -120,9 +120,9 @@ export default function RescueOfferDetails({ offer, showCancel }) {
         {items.length > 0 && (
           <div className="mt-3" data-testid="rescue-offer-typical">
             <p className="text-sm text-fg-muted mb-2">{t("offer_page.inside_typical")}</p>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
               {items.map((item) => (
-                <li key={item} className="inline-flex items-center gap-1.5 bg-surface-card border border-border rounded-full px-3 py-1 text-sm text-text">
+                <li key={item} className="inline-flex items-center gap-1.5 text-sm text-text">
                   <Bread aria-hidden="true" size={14} className="text-primary" />
                   {item}
                 </li>

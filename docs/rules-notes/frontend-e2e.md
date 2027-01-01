@@ -69,3 +69,13 @@ has a backend of its own. Never point a local site at another API and publish.
 ## A heading pressed under the block above it
 `screenChecks` warns about it on every captured screen; `flows/80-small-targets-phone.spec.ts`
 fails on it on the public pages.
+
+### What a check does not see, and dated reasons (moved 29/12/2026, MEH-4467)
+
+- flows/94: Not seen: words behind another control's background; what a press opens (spec 96), but a window any flow opens is read too (`_state-checks.ts`).
+- flows/96: Not seen: a switch whose two presses send «on» then «off», a write that leaves late (a debounce, a delete with «ביטול»), and a form that refused its values; the test's `pressed` attachment lists it all.
+- flows/95: Not seen: a dialog, a closed row, server reads, which failed read the message is about.
+- flows/88: Not seen: whether a ring is drawn, and what only a press opens (91).
+- flows/_login-submit-diagnostics.ts: Some specs still set `trace: "retain-on-failure"` for a flake not yet explained; drop it from a file once its flake is closed.
+- `_axe-scan.mjs`: axe crashes on a page with a map and files its contrast as «incomplete», so the map pages passed without being read (MEH-4467).
+- `flows/_page-looks.ts` also asks: headings pressed together, dark at both sizes, our sentence said three times.

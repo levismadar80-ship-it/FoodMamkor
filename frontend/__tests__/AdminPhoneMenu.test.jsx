@@ -93,8 +93,21 @@ describe("admin phone menu", () => {
     await open();
     for (const path of ["/admin/users", "/admin"]) {
       nav.pathname = path;
-      await act(async () => rerender(<AdminLayout><div>page</div></AdminLayout>));
+      rerender(<AdminLayout><div>page</div></AdminLayout>);
       expect(screen.queryByTestId("admin-menu"), path).toBeNull();
     }
+  });
+
+  // The computer's side menu is longer than the screen: «חיוב» was marked but out of sight.
+  it("side menu: the row of the current screen is brought into view, also after a move", async () => {
+    const seen = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    seen.mockClear();
+    const shown = () => seen.mock.contexts.map((row) => row.getAttribute("href"));
+    const { rerender, AdminLayout } = await renderAt("/admin/billing", ZERO);
+    expect(shown()).toEqual(["/admin/billing"]);
+    nav.pathname = "/admin/help";
+    rerender(<AdminLayout><div>page</div></AdminLayout>);
+    expect(shown()).toEqual(["/admin/billing", "/admin/help"]);
+    seen.mockRestore();
   });
 });

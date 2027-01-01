@@ -555,7 +555,8 @@ test.describe("dashboard shell — KPI strip", () => {
 
     // No trend arrows/deltas anywhere in the strip — the AC's "labeled deltas"
     // was superseded by data reality (the payload has no prior-period counts).
-    await expect(strip.locator("svg")).toHaveCount(0);
+    // The arrow of «לכל הנתונים» is a drawing since 30/12 (MarkedText), and the only one.
+    await expect(strip.locator("svg:not([data-testid=mark-next])")).toHaveCount(0);
     await expect(strip).not.toContainText("%");
   });
 

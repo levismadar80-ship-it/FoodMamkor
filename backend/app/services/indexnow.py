@@ -102,15 +102,6 @@ def is_public_business(producer: Producer | None) -> bool:
     )
 
 
-def _breadcrumb(message: str) -> None:
-    try:
-        import sentry_sdk
-
-        sentry_sdk.add_breadcrumb(category="indexnow", message=message, level="warning")
-    except Exception:  # pragma: no cover — SDK absent or misbehaving
-        pass
-
-
 def _post(batch: list[str]) -> None:
     body = {
         "host": SITE_DOMAIN,
@@ -122,11 +113,9 @@ def _post(batch: list[str]) -> None:
         resp = httpx.post(ENDPOINT, json=body, timeout=TIMEOUT_SECONDS)
     except Exception as exc:  # never raise — a ping is best-effort
         logger.warning("[indexnow] POST failed: %s", type(exc).__name__)
-        _breadcrumb(f"IndexNow POST failed: {type(exc).__name__}")
         return
     if resp.status_code not in (200, 202):
         logger.warning("[indexnow] POST answered %s", resp.status_code)
-        _breadcrumb(f"IndexNow POST answered {resp.status_code}")
 
 
 def notify(urls: list[str]) -> None:

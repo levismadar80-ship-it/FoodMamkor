@@ -150,7 +150,7 @@ class Account:
         return pricing.price_list_told(self.told, first)
 
     def is_launch_joiner(self) -> bool:
-        return self.launch_over_from is None or self.joined_on < self.launch_over_from
+        return pricing.joined_in_launch(self.joined_on, self.launch_over_from)
 
     def has_joiner_rates(self) -> bool:
         months = pricing.price_list_on(self.joined_on).launch_joiner_months
@@ -292,22 +292,6 @@ def monthly_statement(
         uses_joiner_month=commission >= pl.min_charge_agorot
         and account.has_joiner_rates(),
     )
-
-
-def charge_due(months: Sequence[tuple[int, int]]) -> tuple[int, int]:
-    """(to collect now, carried on) after the last of `months`, each one
-    (total, the list's min_charge_agorot), oldest first. A month's charge under
-    the minimum joins the next one until together they reach it (§4 «small»).
-    What is carried when a business leaves is never collected.
-
-    Pass the totals of the statements as they were sent, never recalculated ones:
-    a changed past month would move what was already collected."""
-    due = carried = 0
-    for total, minimum in months:
-        carried += total
-        due = carried if carried >= minimum else 0
-        carried -= due
-    return due, carried
 
 
 def monthly_end_after_cancel(starts_on: date, cancelled_on: date) -> date:

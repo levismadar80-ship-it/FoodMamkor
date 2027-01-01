@@ -116,6 +116,7 @@ from app.models.models import (
     RescueNoShowTombstone,
 )
 from app.models.order_no_show_tombstones import ProductOrderNoShowTombstone
+from app.services import billing_closing, billing_receipt_details  # MEH-3180
 from app.services.product_order_device import REMEMBER_FOR
 from app.services.product_order_no_show import NO_SHOW_WINDOW as ORDER_NO_SHOW_WINDOW
 from app.services.product_order_privacy import (
@@ -211,6 +212,8 @@ class PurgeResult:
     guest_orders_erased: int = 0
     gift_recipients_erased: int = 0
     leads_deleted: int = 0
+    billing_addresses_deleted: int = 0  # MEH-3180
+    receipt_details_deleted: int = 0
     messages: MessagesPurge = MessagesPurge()
 
 
@@ -741,6 +744,8 @@ def run_purge(
         guest_orders_erased=_erase_guest_orders(db, now),
         gift_recipients_erased=_erase_gift_recipients(db, now),
         leads_deleted=_purge_old_leads(db, now),
+        billing_addresses_deleted=billing_closing.forget_addresses(db, now),
+        receipt_details_deleted=billing_receipt_details.forget_old(db, today),
         messages=purge_messages(db, now),
     )
     logger.info("[RETENTION-PURGE] %s", result)
