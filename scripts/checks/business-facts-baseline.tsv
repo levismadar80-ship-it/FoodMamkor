@@ -32,7 +32,7 @@ backend/app/services/catalog_ingest.py	price	6
 backend/app/services/catalog_ingest.py	stock	9
 backend/app/services/chat_business_context.py	away	2
 backend/app/services/chat_business_context.py	delivery	8
-backend/app/services/chat_business_context.py	order-hours	4
+backend/app/services/chat_business_context.py	order-hours	3
 backend/app/services/chat_business_context.py	price	2
 backend/app/services/chat_business_context.py	stock	2
 backend/app/services/customer_questions.py	delivery	3

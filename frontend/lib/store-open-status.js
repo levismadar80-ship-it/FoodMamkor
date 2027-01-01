@@ -17,11 +17,12 @@
  *           12/12: «פתוח עד חצות» read «נסגר בקרוב» all evening). A tapped
  *           pickup point or market stand reads its own hours, never the shop's.
  */
-import { closedToday } from "@/lib/extra-hours";
+import { closedDates, closedToday } from "@/lib/extra-hours";
 import { DAY_KEYS, parseHours, resolveStoreHours, clockToMinutes } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
 import { isOnVacation, isOpeningSoon } from "@/lib/availability";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 
 /** The last stretch before closing that reads «נסגר בקרוב». */
 const CLOSING_SOON_MIN = 60;
@@ -97,6 +98,30 @@ function clock(m) {
 }
 
 /**
+ * While closed: the next opening, this week or wrapping into the next, and
+ * never on a date marked closed. None within a week = no line.
+ * @param {any} producer @param {Date} now @param {Array<[number, number]>} spans
+ * @param {number} nowW minutes since Sunday 00:00
+ * @returns {StoreOpenStatus | null}
+ */
+function nextOpening(producer, now, spans, nowW) {
+  const dayIndex = Math.floor(nowW / DAY_MIN);
+  const shut = new Set(closedDates(producer, now));
+  const next = spans
+    .map(([a]) => (a > nowW ? a : a + WEEK_MIN))
+    .filter((at) => !shut.has(addDays(israelToday(now), Math.floor(at / DAY_MIN) - dayIndex)))
+    .sort((x, y) => x - y)[0];
+  if (next === undefined) return null;
+  const time = clock(next);
+  const dayDiff = Math.floor(next / DAY_MIN) - dayIndex;
+  const dayKey = DAY_KEYS.at(Math.floor(next / DAY_MIN) % 7);
+  if (dayDiff === 0) return { kind: "closed", when: "today", time };
+  if (dayDiff === 1) return { kind: "closed", when: "tomorrow", time };
+  if (dayDiff === 7) return { kind: "closed", when: "next_week", dayKey, time };
+  return { kind: "closed", when: "day", dayKey, time };
+}
+
+/**
  * @param {any} producer a serialized business (list payload is enough)
  * @param {Date} [now]
  * @param {any} [location] the pin she tapped, if any
@@ -122,13 +147,5 @@ export function storeOpenStatus(producer, now = new Date(), location = null) {
     const end = nowW >= open[0] && nowW < open[1] ? open[1] : open[1] - WEEK_MIN;
     return { kind: end - nowW <= CLOSING_SOON_MIN ? "closing_soon" : "open", until: clock(end) };
   }
-  // Closed: the next opening, this week or wrapping into the next.
-  const next = spans.map(([a]) => (a > nowW ? a : a + WEEK_MIN)).sort((x, y) => x - y)[0];
-  const time = clock(next);
-  const dayDiff = Math.floor(next / DAY_MIN) - dayIndex;
-  const dayKey = DAY_KEYS.at(Math.floor(next / DAY_MIN) % 7);
-  if (dayDiff === 0) return { kind: "closed", when: "today", time };
-  if (dayDiff === 1) return { kind: "closed", when: "tomorrow", time };
-  if (dayDiff === 7) return { kind: "closed", when: "next_week", dayKey, time };
-  return { kind: "closed", when: "day", dayKey, time };
+  return nextOpening(producer, now, spans, nowW);
 }

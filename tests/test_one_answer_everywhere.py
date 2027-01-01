@@ -124,6 +124,9 @@ def _business(db, case):
     if producer.vacation_until:
         producer.availability_state = "on_vacation"
     producer.by_arrangement = case.get("by_arrangement", False)
+    producer.extra_hours = [
+        {"kind": "self_service", "always_open": True, "hours": None}
+    ]
     db.commit()
     db.refresh(producer)
     return producer
@@ -140,6 +143,13 @@ def test_what_a_business_is_now_in_every_place(client, db, monkeypatch, case):
     assert walk_in is case["shop_open"]
     if case.get("closed_in_days") == [0]:
         assert told["next_opening"].startswith("מחר")
+    assert bool(told["extra_services_open_now"]) is case["service_open"]
+    if "after_closing_opens_in_days" in case:
+        ahead = case["after_closing_opens_in_days"]
+        names = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
+        then = names[(noon + timedelta(days=ahead)).weekday()]
+        late = chat.facts(producer, "", now=noon.replace(hour=21))["next_opening"]
+        assert late == f"{'מחר' if ahead == 1 else then} 08:00"
 
     found = client.get("/producers", params={"open_for_orders_now": True})
     assert found.status_code == 200
@@ -184,3 +194,9 @@ def test_a_product_out_of_stock_in_every_place(db, monkeypatch, takes_orders):
     assert outside["sold_out"] is takes_orders
     told = chat.facts(producer, "", takes_site_orders=takes_orders)
     assert bool(told["products"][0].get("sold_out")) is takes_orders
+
+
+def test_a_shop_open_one_day_a_week_that_is_closed_then_says_the_week_after():
+    thursday = datetime(2027, 1, 7, 12, tzinfo=ISRAEL_TZ)
+    closed = frozenset({thursday.date() + timedelta(days=1)})
+    assert chat.next_opening("ו' 08:00-14:00", thursday, closed) == "שישי 15.1 08:00"

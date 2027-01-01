@@ -270,8 +270,10 @@ def next_opening(
         o <= minute < c for o, c in hours.get(today, [])
     ):
         return None
-    for ahead in range(8):
-        if now.date() + timedelta(days=ahead) in closed:
+    # Two weeks: a shop open one day a week whose next day is marked closed.
+    for ahead in range(14):
+        date_then = now.date() + timedelta(days=ahead)
+        if date_then in closed:
             continue
         day = (today + ahead) % 7
         starts = [o for o, _ in hours.get(day, []) if ahead > 0 or o > minute]
@@ -282,8 +284,22 @@ def next_opening(
             )
             if ahead == 7:
                 when += " הבא"  # same weekday as today, a week on
+            elif ahead > 7:
+                when += f" {date_then.day}.{date_then.month}"
             return f"{when} {o // 60:02d}:{o % 60:02d}"
     return None
+
+
+def shop_closed_dates(producer: Any) -> frozenset[date]:
+    """The dates marked closed («סגורים בחג»). One «שעות רגילות בחג» that takes
+    no orders is not among them: the shop keeps the hours of its week. Site
+    twin: closedDates in frontend/lib/extra-hours.js."""
+    special = producer.special_hours or {}  # guard-ok: only which dates are as usual
+    return frozenset(
+        day
+        for day in closed_days(producer).dates
+        if not special.get(day.isoformat(), {}).get("as_usual")
+    )
 
 
 # ---------- the asked city ----------
@@ -545,14 +561,13 @@ def _cutoff(day: Any, time: Any) -> str | None:
 def extra_open_now(producer: Any, state: str | None, now: datetime) -> list[str]:
     """MEH-4563: the kinds of «שעות נוספות» open at `now` (Israel time). The
     site's rule (frontend/lib/extra-hours.js extraOpenAt): vacation or pause,
-    or a date marked closed in special_hours, closes every service; other
+    a business not open yet, or a date marked closed, closes every service; other
     special hours are the business's, not the service's."""
     if state not in (None, "accepting_orders") or not isinstance(
         producer.extra_hours, list
     ):
         return []
-    today = (producer.special_hours or {}).get(now.date().isoformat())
-    if isinstance(today, dict) and today.get("ranges") == []:
+    if opening_soon(producer) or now.date() in shop_closed_dates(producer):
         return []
     clock, day = now.strftime("%H:%M"), now.strftime("%A").lower()
     return [
@@ -652,13 +667,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     # On vacation, paused or not open yet: closed, whatever the hours say.
     works_now = state in (None, "accepting_orders") and not opens_on
     # MEH-4821: nor on a date marked closed («סגורים בחג»).
-    # A date «שעות רגילות בחג» that takes no orders still has the week's hours.
-    special = producer.special_hours or {}  # guard-ok: only which dates are as usual
-    closed = frozenset(
-        day
-        for day in closed_days(producer).dates
-        if not special.get(day.isoformat(), {}).get("as_usual")
-    )
+    closed = shop_closed_dates(producer)
     works_today = works_now and now.date() not in closed
     is_open = open_now(hours, now) if works_today else False
     gated = kashrut_gated(producer)  # MEH-2572: the public page's rule

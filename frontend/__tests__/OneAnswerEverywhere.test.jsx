@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductPrice from "@/components/ProductPrice";
 import { buildBusinessMd } from "@/lib/agent-twins";
 import { visitsByArrangement } from "@/lib/availability";
+import { extraOpenAt } from "@/lib/extra-hours";
 import { openNowChipVisible } from "@/lib/producer-filters";
 import { buildEventJsonLd, buildJsonLd } from "@/lib/seo";
 import { priceLabel } from "@/lib/share-post";
@@ -67,6 +68,7 @@ describe.each(Object.entries(PRICE_PLACES))("the price in %s", (_place, priceIn)
 });
 
 const day = (ahead) => new Date(NOW.getTime() + ahead * 86_400_000).toISOString().slice(0, 10);
+const FRIDGE = { kind: "self_service", always_open: true, hours: null };
 const OPEN = [{ open: "08:00", close: "20:00" }];
 const EVERY_DAY = Object.fromEntries(
   ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].map((key) => [key, OPEN]),
@@ -83,6 +85,7 @@ const businessOf = (row) => ({
   availability_state: row.vacation_until_in_days === undefined ? "accepting_orders" : "on_vacation",
   vacation_until: row.vacation_until_in_days === undefined ? null : day(row.vacation_until_in_days),
   by_arrangement: Boolean(row.by_arrangement),
+  extra_hours: [FRIDGE],
 });
 /** As Google reads the hours: none stated is not open, and a dated 00:00-00:00 is a closed day. */
 function openTodayForGoogle(business) {
@@ -101,6 +104,19 @@ describe.each(businessCases.map((c) => [c.name, c]))("a business now: %s", (_nam
     const kind = storeOpenStatus(businessOf(row), NOW)?.kind;
     expect(kind === "open" || kind === "closing_soon").toBe(row.shop_open);
   });
+
+  it("a fridge open at all hours is open unless the whole business is shut", () => {
+    expect(extraOpenAt(businessOf(row), NOW)(FRIDGE)).toBe(row.service_open);
+  });
+
+  if (row.after_closing_opens_in_days) {
+    it("after closing, the map names the next day it opens", () => {
+      const ahead = row.after_closing_opens_in_days;
+      const next = storeOpenStatus(businessOf(row), new Date("2026-12-30T19:00:00Z"));
+      const when = ahead === 1 ? { when: "tomorrow" } : { when: "day", dayKey: ["wed", "thu", "fri"][ahead] };
+      expect(next).toEqual({ kind: "closed", time: "08:00", ...when });
+    });
+  }
 
   it("Google is told it is open today only when a visitor can walk in", () => {
     expect(openTodayForGoogle(businessOf(row))).toBe(row.shop_open);
