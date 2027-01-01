@@ -365,7 +365,9 @@ class Product(CreatedAt, UpdatedAt, Base):
     @property
     def option_groups(self) -> list[dict[str, Any]]:
         """The groups as a dish shows them (ProductOut reads this)."""
-        from app.models.product_prices import dish_groups  # cycle: it imports this model
+        from app.models.product_prices import (
+            dish_groups,
+        )  # cycle: it imports this model
 
         return dish_groups(self)
 
