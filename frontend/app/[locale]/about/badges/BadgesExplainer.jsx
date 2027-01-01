@@ -157,7 +157,6 @@ export default function BadgesExplainer() {
           <p className="text-lg sm:text-xl leading-[1.8] text-text/90">{t("intro")}</p>
         </header>
 
-
         {groups.map(({ evidence, badges: all }) => {
           const href = GROUP_LINKS[evidence];
           const season = all.filter((b) => SEASON.includes(b.key));
@@ -190,7 +189,8 @@ export default function BadgesExplainer() {
                     data-testid={`badges-item-${badge.key}`}
                     className={`scroll-mt-24 ${ITEM_CLASS}`}
                   >
-                    <BadgeFace badge={badge} icon={badgeIcon(badge.key)} />
+                    {/* A group of one named like its badge says the name once, as the heading. */}
+                    {badge.label !== t(`groups.${evidence}.heading`) && <BadgeFace badge={badge} icon={badgeIcon(badge.key)} />}
                     <BadgeBody badge={badge} />
                   </li>
                 ))}
