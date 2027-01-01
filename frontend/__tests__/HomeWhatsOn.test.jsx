@@ -371,7 +371,7 @@ describe("HomeWhatsOn — what one row says", () => {
     expect(screen.getAllByTestId("whats-on-label").map((l) => l.textContent)).toEqual(["קבוצת רכישה", "אירוע", "חוויה"]);
     expect(screen.getByText("אירוע 1")).toBeInTheDocument();
     // Every link is next-intl's, so /en keeps its prefix (MEH-2497).
-    const hrefs = [...container.querySelectorAll("a")].map((a) => [
+    const hrefs = screen.getAllByRole("link").map((a) => [
       a.getAttribute("href"),
       a.hasAttribute("data-intl-link"),
     ]);
@@ -738,7 +738,7 @@ describe("HomeWhatsOn — what one row says", () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     const { container } = await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(1));
-    const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     // The card goes to the bag; the «all» link still goes to the list.
     expect(hrefs).toEqual(["/rescue", "/rescue/5"]);
   });

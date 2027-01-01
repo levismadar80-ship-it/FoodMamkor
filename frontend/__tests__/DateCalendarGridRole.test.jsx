@@ -32,8 +32,8 @@ describe("DateCalendar month grid", () => {
   // 1/1/2027: at 200% text «20», «24», «28» and «30» are wider than their box, and
   // the site's overflow-wrap put the second digit on a second line.
   it("a day's number never breaks into two lines", () => {
-    const { container } = render(<DateCalendar onSelect={() => {}} />);
-    const days = [...container.querySelectorAll(".rdp-day_button")];
+    render(<DateCalendar onSelect={() => {}} />);
+    const days = screen.getAllByRole("button").filter((button) => /^\d+$/.test(button.textContent));
     expect(days.length).toBeGreaterThan(27);
     for (const day of days) expect(day.style.whiteSpace, day.textContent).toBe("nowrap");
   });
