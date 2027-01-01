@@ -57,6 +57,16 @@ describe("business search: Hebrew words backed by the business page", () => {
     expect(matchBusinessFind("vegetarian", [meat], []).products).toEqual([]);
   });
 
+  it("finds a product whose name says vegetarian though its box is not ticked", () => {
+    const lasagna = { id: "lasagna", name: "לזניה צמחונית" };
+    const patty = { id: "patty", name: "המבורגר לא צמחוני" };
+    const bread = { id: "bread", name: "לחם ללא גלוטן" };
+    const find = (/** @type {string} */ q) => matchBusinessFind(q, [lasagna, patty, bread], []).products;
+    expect(find("לזניה צמחונית")).toEqual([lasagna]);
+    expect(find("צמחוני")).toEqual([lasagna]);
+    expect(find("ללא גלוטן")).toEqual([]);
+  });
+
   it("does not create a result for punctuation-only text", () => {
     expect(matchBusinessFind("?", all, [city])).toEqual({ products: [], topics: [] });
     expect(matchBusinessFind("", all, [city])).toEqual({ products: [], topics: [city] });
