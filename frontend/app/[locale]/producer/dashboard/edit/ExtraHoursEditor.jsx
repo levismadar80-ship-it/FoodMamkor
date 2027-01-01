@@ -6,7 +6,7 @@
  * Purpose:  «שעות נוספות» in the hours card (MEH-4563, Google's «More hours»):
  *           a service with hours of its own beside the opening hours, such as
  *           a 24/7 self-service fridge. One row per service with «עריכה» and
- *           «מחיקה», and «+ הוסיפו שעות לשירות נוסף» under them.
+ *           «מחיקה», and «הוסיפו שעות לשירות נוסף» under them.
  * Touches:  PUT `saveUrl` with `{ extra_hours }` (the whole list): the owner's
  *           /producers/me, or /admin/producers/{id} from the admin edit page.
  * Does NOT: add a location or a map pin (the card rules that out), or own the
@@ -19,7 +19,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle, Warning } from "@phosphor-icons/react";
+import { CheckCircle, Warning, Plus } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { rangePair } from "@/lib/bidi";
@@ -41,7 +41,7 @@ import Pressable from "@/components/ui/Pressable";
 import Select from "@/components/ui/Select";
 import LocationHoursField from "./LocationHoursField";
 
-const LINK_CLASS = "inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm font-medium text-primary underline underline-offset-2";
+const LINK_CLASS = "inline-flex items-center gap-1 min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm font-medium text-primary underline underline-offset-2";
 
 /**
  * The add / edit form of one service.
@@ -255,6 +255,7 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
           className={LINK_CLASS}
           data-testid="extra-hours-add"
         >
+          <Plus size={14} aria-hidden="true" />
           {t("add_link")}
         </Pressable>
       )}

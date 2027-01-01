@@ -43,6 +43,7 @@ vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{c
 // import and dereferences the JSX runtime before vitest has initialised it.
 vi.mock("@phosphor-icons/react", () => ({
   ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
+  Bell: () => null, // MEH-4821: "tell me when" (RestockControl.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,

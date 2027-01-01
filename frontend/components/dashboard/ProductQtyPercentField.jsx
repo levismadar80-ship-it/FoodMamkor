@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
+import { Trash, Plus } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
@@ -135,7 +135,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
         </div>
       ))}
       {rows.length < MAX_STEPS && (
-        <Button type="button" variant="text" size="sm" onClick={add} data-testid="product-percent-add">{t("percent_add")}</Button>
+        <Button type="button" variant="text" size="sm" onClick={add} leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="product-percent-add">{t("percent_add")}</Button>
       )}
       {margin.sizes
         ? <SizesAfter margin={margin} percent={deepest} priceAfter={afterPercent} />

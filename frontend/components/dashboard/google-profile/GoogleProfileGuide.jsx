@@ -13,7 +13,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import { ArrowSquareOut } from "@phosphor-icons/react";
+import { ArrowSquareOut, Copy } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -56,7 +56,7 @@ export default function GoogleProfileGuide({ pageUrl, takesOrders = false }) {
           <Button
             variant="secondary"
             size="sm"
-            data-testid="google-profile-copy-link"
+            leadingIcon={<Copy size={16} aria-hidden="true" />} data-testid="google-profile-copy-link"
             onClick={() => copy(pageUrl)}
           >
             {t("copy_link")}

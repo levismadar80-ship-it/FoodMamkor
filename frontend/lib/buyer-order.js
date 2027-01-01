@@ -23,6 +23,7 @@ import {
   ReportOwnOrderProductOrdersStatusReportPostResponse,
   ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
+import { handoverOf, israelDay } from "@/lib/product-orders";
 import SHARED from "@/lib/server-form-constants.json";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
@@ -150,14 +151,21 @@ function headlineOf(order) {
 /**
  * MEH-3593: «כדאי לבדוק שכל מה שהזמנתם נמצא», for the hand-over still ahead.
  * Pickup: once the order is ready. A delivery has no «מוכנה» (the server
- * refuses it, product_order_state.py), so it shows from the yes. Not once her
- * time passed and the page asks whether she got it, nor when she can't come.
+ * refuses it, product_order_state.py), so it shows on its day, not from the
+ * yes, days ahead (Sapir 31/12/2026). A parcel's day is when it leaves, so it
+ * shows from that day on. Not once her time passed and the page asks whether
+ * she got it, nor when she can't come.
  * @param {any} order
+ * @param {Date} now
  */
-function checkLine(order) {
+function checkLine(order, now) {
   if (order.cant_come || order.answer_options?.length) return null;
   if (order.fulfilment === "pickup") return order.status === "ready" ? "check_pickup" : null;
-  return order.status === "confirmed" || order.status === "ready" ? "check_delivery" : null;
+  const { start } = handoverOf(order);
+  if (!start || !(order.status === "confirmed" || order.status === "ready")) return null;
+  const day = israelDay(start);
+  const today = israelDay(now.toISOString());
+  return today === day || (order.fulfilment === "shipping" && today > day) ? "check_delivery" : null;
 }
 
 /**
@@ -166,8 +174,9 @@ function checkLine(order) {
  * the pickup code block; `cancel` = the cancel button, or `too_late` when
  * the order is still open but past the cutoff.
  * @param {any} order
+ * @param {Date} [now] a component passes useNow(), so the page turns with the day
  */
-export function statusView(order) {
+export function statusView(order, now = new Date()) {
   const open = isOpenOrder(order.status);
   const committed = order.status === "confirmed" || order.status === "ready";
   let cancel = null;
@@ -185,7 +194,7 @@ export function statusView(order) {
     // business's primary address still waits for the yes, as before.
     requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : placeOnce(order.place_label)) || null) : null,
     code: committed && Boolean(order.pickup_code),
-    check: checkLine(order),
+    check: checkLine(order, now),
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would
     // leave her guessing which to pay.

@@ -17,7 +17,7 @@
  */
 
 import { useId, useState } from "react";
-import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, Trash, Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -191,7 +191,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           ))}
           <RemovedRow name={draft.rows.length < MAX_OPTIONS ? removed.gone?.name.trim() : null} row={removed.gone} onUndo={removed.putBack} />
           {draft.rows.length < MAX_OPTIONS ? (
-            <Button type="button" variant="outlined" size="sm" data-testid="option-add"
+            <Button type="button" variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="option-add"
               onClick={() => patch({ rows: [...draft.rows, blankRow(draft.rows.length)] })}>
               {t("add_option")}
             </Button>

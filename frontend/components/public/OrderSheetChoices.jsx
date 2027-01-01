@@ -4,7 +4,7 @@
  * Module:   OrderSheetChoices
  * Purpose:  The tap-to-pick parts of the order sheet: pickup or delivery as
  *           two buttons (ui/PillChoice.jsx), and the note behind
- *           «+ הוספת הערה».
+ *           «הוספת הערה».
  *           Wolt shows delivery/pickup as a switch and times as a list, not a
  *           dropdown (MEH-3658 research).
  * Does NOT: decide which ways or slots exist (lib/order-sheet.js) or hold the
@@ -23,6 +23,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -119,7 +120,8 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }, [ask]);
   if (!shown) {
     return (
-      <Pressable type="button" onClick={() => setOpen(true)} className="min-h-touch self-start text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
+      <Pressable type="button" onClick={() => setOpen(true)} className="inline-flex min-h-touch items-center gap-1 self-start text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
+        <Plus size={14} aria-hidden="true" />
         {t("add_note")}
       </Pressable>
     );

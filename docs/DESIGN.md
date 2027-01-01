@@ -1847,6 +1847,18 @@ icons doing the same job look the same anywhere on the site.
   at 12–14 px, `fill` for a selected or active state (a saved heart, the
   current tab). No `duotone`, `light` or `thin`. The one exception is the
   category fallback glyph (the Leaf), drawn `thin` on the home grid.
+- **When a button gets an icon (Sapir 31/12/2026).** Most buttons have none
+  ([Atlassian](https://atlassian.design/components/button/usage),
+  [Carbon](https://carbondesignsystem.com/components/button/usage/)). Yes: a known
+  symbol for the action itself (calendar, share, copy, download, print, camera,
+  WhatsApp, order again, review star), or several actions side by side that the eye
+  has to tell apart. No: send, save, continue, confirm, cancel, delete, back and
+  try again; a button repeated on every card of a list; a symbol that only
+  decorates. Before the words, 18px, `leadingIcon`, `aria-hidden`; never an emoji.
+  The same action looks the same on every page. An underlined line of words is a
+  link and carries none. The list of words and their icons is
+  `frontend/__tests__/ButtonIconRules.test.js`: it reads every button of the site
+  (the admin's screens apart) and names the ones that differ.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
 - **Sparkle means AI (Sapir 22/12/2026).** `Sparkle` marks only a feature

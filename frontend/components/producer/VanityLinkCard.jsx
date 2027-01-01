@@ -23,7 +23,7 @@ import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyText } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
-import { Question } from "@phosphor-icons/react";
+import { Question, ShareNetwork } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
 import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
@@ -79,7 +79,7 @@ export default function VanityLinkCard({ slug }) {
           labels={{ copy: t("copy_cta"), copied: t("copied"), copyFailed: tFollowers("share_error") }}
         />
       </div>
-      <Button type="button" onClick={share} data-testid="vanity-share" size="sm">
+      <Button type="button" onClick={share} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} data-testid="vanity-share" size="sm">
         {tShare("trigger")}
       </Button>
     </Card>

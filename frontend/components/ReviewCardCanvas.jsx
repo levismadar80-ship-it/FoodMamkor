@@ -35,7 +35,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimple, Copy } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
@@ -495,7 +495,7 @@ export default function ReviewCardCanvas({ producer }) {
             <Button
               type="button"
               onClick={copyCaption}
-              data-testid="review-card-copy-caption"
+              leadingIcon={<Copy size={16} aria-hidden="true" />} data-testid="review-card-copy-caption"
               variant="outlined" size="sm"
             >
               {captionCopied ? t("owner.copied") : t("owner.copy_caption")}

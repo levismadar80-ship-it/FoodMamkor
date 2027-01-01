@@ -17,7 +17,7 @@
 
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, Trash, Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -211,7 +211,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       {/* MEH-4606: one width for both actions; the cap line is not an action, so it sits above the row. */}
       <ActionRow>
         {rows.length < MAX_VARIANTS && (
-          <Button type="button" variant="outlined" size="sm" onClick={add} data-testid="product-variant-add">{t("add")}</Button>
+          <Button type="button" variant="outlined" size="sm" onClick={add} leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="product-variant-add">{t("add")}</Button>
         )}
         <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-variant-save">{t("save")}</Button>
       </ActionRow>

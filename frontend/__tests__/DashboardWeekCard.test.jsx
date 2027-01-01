@@ -50,6 +50,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  ShareNetwork: (p) => <span {...p} />, // MEH-4821: the share button of the empty state
   CheckCircle: (p) => <span {...p} />, // StepMark
   Circle: (p) => <span {...p} />, // StepMark
   ArrowLeft: (p) => <span {...p} />,
