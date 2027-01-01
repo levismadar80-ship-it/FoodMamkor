@@ -24,14 +24,12 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import IconButton from "@/components/ui/IconButton";
-import SectionHeading from "@/components/ui/SectionHeading";
+import WindowHead from "@/components/ui/WindowHead";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { localePrefix } from "@/i18n/languages";
 
@@ -118,19 +116,9 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
   const titleId = useId();
   return (
     <Dialog labelledBy={titleId} onClose={onClose} testId="host-gate" size="sm" className="relative">
-      {/* MEH-2038: X at end-3, symmetric px on a centred panel. */}
-      <IconButton
-        label={tCommon("close")}
-        onClick={onClose}
-        data-autofocus
-        className="absolute top-3 end-3 w-11 h-11 rounded-full hover:bg-green-50 flex items-center justify-center text-fg-muted"
-      >
-        <X size={16} weight="bold" aria-hidden="true" />
-      </IconButton>
-      <SectionHeading size="content" id={titleId} className="mt-6 px-6 leading-snug">
-        {kind === "experiences" ? t("title_experiences") : t("title_events")}
-      </SectionHeading>
-      <p className="mt-2 text-sm text-fg-muted leading-relaxed">{t("body")}</p>
+      <WindowHead centered id={titleId} title={kind === "experiences" ? t("title_experiences") : t("title_events")} onClose={onClose} closeLabel={tCommon("close")} autofocusClose>
+        {t("body")}
+      </WindowHead>
       <JoinLink href="/register/producer" placement="host-gate" data-testid="host-gate-register" className={`${buttonLook("primary", "md")} mt-5 w-full`}>
         {tDenied("cta")}
       </JoinLink>
@@ -138,7 +126,7 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
         <Link
           href={loginLinkFor(href, localePrefix(locale))}
           data-testid="host-gate-login"
-          className="mt-3 min-h-touch inline-flex items-center text-sm font-medium text-primary underline underline-offset-4"
+          className="mt-2 flex min-h-touch w-full items-center justify-center text-sm font-medium text-primary underline underline-offset-4"
         >
           {t("login")}
         </Link>

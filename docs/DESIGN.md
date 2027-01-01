@@ -949,6 +949,21 @@ in-between for smaller cards; modals use `rounded.xl` (20px). **No
 actions, full rounding is reserved for genuinely circular elements (avatars,
 icon buttons).
 
+**The top of a window (Sapir, 1/1/2027).** `components/ui/WindowHead.jsx` draws the title
+and the X of a dialog or a sheet on one line, both on the edges of the text under them.
+A short window with one question and one button is centred, all of it (`centered`, like
+the sign-in prompt); a window to choose or fill in starts at the start. A second action
+under a full-width button stands in its middle. `HandPlacedClose.test.js` holds the
+windows that still place their own X, and `e2e/_window-place-check.mjs` measures the
+windows at night. A video and a photo at full size share one dark screen; nothing stands
+over the video (YouTube's terms).
+
+**Which control for a choice (Sapir, 1/1/2027).** Pills: a word or two each, up to eight
+choices (`ui/PillChoice.jsx` for one, `ui/ToggleChips.jsx` `filled` with a ✓ for several).
+Rows with a box: a filter panel, a long list, long names, or a choice with an ⓘ
+(`FilterOption.jsx`). A plain checkbox (`ui/Checkbox.jsx`): consent, a form, an add-on with
+a price. One question uses one kind.
+
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
 row is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
