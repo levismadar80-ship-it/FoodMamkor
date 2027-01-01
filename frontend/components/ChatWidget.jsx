@@ -136,6 +136,9 @@ export default function ChatWidget() {
   const [opening, setOpening] = useState(openingMessage);
   const thread = messages.slice(messages.indexOf(opening) + 1);
   const pageSubject = usePageSubject();
+  // MEH-4821: a window left open while the visitor went on to another page.
+  const elsewhere = pageSubject && chatTargetKey(pageSubject) !== chatTargetKey(target) ? pageSubject : null;
+  const elsewhereKey = chatTargetKey(elsewhere);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -213,7 +216,7 @@ export default function ChatWidget() {
   // ── Standard chat effects ──
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages, sending]);
+  }, [messages, sending, elsewhereKey]); // the offer to ask about the new page is the last line
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -320,8 +323,6 @@ export default function ChatWidget() {
     ? (target.prompts || []).map((p) => ({ id: p.id, label: target.kind ? tSubject(`prompts.${p.id}`) : tBusiness(`prompts.${p.id}`, p.values) }))
     : sitePrompts.map((id) => ({ id, label: tAny(sitePromptKey(id)) }));
   const answered = !sending && thread.at(-1)?.role === "assistant";
-  // MEH-4821: a window left open while the visitor went on to another page.
-  const elsewhere = pageSubject && chatTargetKey(pageSubject) !== chatTargetKey(target) ? pageSubject : null;
 
   return (
     <div
