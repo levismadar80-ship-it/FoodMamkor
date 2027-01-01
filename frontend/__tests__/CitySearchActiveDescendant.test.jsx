@@ -207,11 +207,13 @@ describe("MEH-2195 — zero visual change (assertion, not a claim)", () => {
       "aria-controls",
       "aria-expanded",
       "autocomplete",
+      "autocorrect",
       "class",
       "dir",
       "id",
       "placeholder",
       "role",
+      "spellcheck",
       "type",
       "value",
     ]);

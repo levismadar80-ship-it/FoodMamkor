@@ -790,12 +790,12 @@ function LocationForm({
   // The client-side half of the same-city rule. The server owns the invariant
   // (`_reject_same_city_without_label`); this only decides whether to REVEAL a
   // field, so a mismatch costs an open section, never a wrong save. Compared
-  // the same way the server compares — trimmed and case-insensitive — so the
+  // the same way the server compares (town_key) so the
   // hint and the 422 agree about what "the same town" means.
-  const typedCity = (form.city || "").trim().toLowerCase();
+  const typedCity = (form.city || "").trim();
   const clashesWithSibling =
     typedCity.length > 0 &&
-    siblings.some((l) => (l?.city || "").trim().toLowerCase() === typedCity);
+    siblings.some((l) => sameTown(l?.city, typedCity));
   // Only a clash WITHOUT a label needs the field: once she has typed one, the
   // rule is satisfied and re-opening the section would be noise.
   const needsLabel =

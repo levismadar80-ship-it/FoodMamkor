@@ -14,6 +14,8 @@ MEH-2919: the QUERY is folded too — typing an everyday alias, or a prefix of
 one, reaches the official locality («גבעת עדה» → «בנימינה-גבעת עדה»). Until
 then the alias table only ever ran on the results, so a name that is not a
 prefix of its official form was unreachable.
+Refs MEH-4467: a geresh or gershayim matches in any of its forms («מג׳דל» and
+«מג’דל» reach «מג'דל שמס»).
 """
 
 import re
@@ -45,6 +47,7 @@ from app.schemas.cities_match import (
 from app.services.city_centroid import city_centroid
 from app.services.producer_listing import is_business  # MEH-2459
 from app.utils.pasted_text import search_text
+from app.utils.text_marks import mark_forms
 
 router = APIRouter(tags=["cities"])
 
@@ -56,7 +59,8 @@ _SEPARATOR_RUN = re.compile(r"[\s\-־–—]+")
 
 
 def _direct_forms(clean: str) -> list[str]:
-    """What the person literally typed, in both yod spellings.
+    """What the person literally typed, in both yod spellings and with its
+    quote marks in each form a name may be stored in.
 
     MEH-2602: «קריית» and «קרית» are one spelling apart — the official list
     uses one yod, owners and the static list two — so a typed prefix in either
@@ -67,7 +71,7 @@ def _direct_forms(clean: str) -> list[str]:
     guess about what she meant. `list_cities` ranks on exactly that difference.
     """
     forms = {clean, clean.replace("קריית", "קרית"), clean.replace("קרית", "קריית")}
-    return sorted(f for f in forms if f)
+    return sorted({m for f in forms if f for m in mark_forms(f)})
 
 
 def _prefixes(clean: str) -> list[str]:
@@ -215,10 +219,14 @@ def list_cities(
     # for ג/ר/כ it does not even start with the letter she pressed. The alias
     # stays in the answer; it just stops displacing her own word.
     direct = _direct_forms(clean)
-    merged.sort(key=lambda n: (not any(n.startswith(f) for f in direct), n))
-    if clean in merged:
-        merged.remove(clean)
-        merged.insert(0, clean)
+    exact = city_key(clean)
+    merged.sort(
+        key=lambda n: (
+            city_key(n) != exact,
+            not any(n.startswith(f) for f in direct),
+            n,
+        )
+    )
     return merged[:MAX_RESULTS]
 
 

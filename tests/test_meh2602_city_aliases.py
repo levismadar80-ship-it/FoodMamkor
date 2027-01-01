@@ -272,10 +272,12 @@ def test_the_chat_answers_yes_for_either_spelling():
         offers_delivery=True,
         delivery_nationwide=False,
         delivery_areas=[Row(city="בנימינה")],
+        delivery_excluded_cities=[],
     )
     nationwide = Row(
         offers_delivery=True,
         delivery_nationwide=True,
+        delivery_areas=[],
         delivery_excluded_cities=["בנימינה"],
     )
 

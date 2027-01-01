@@ -32,7 +32,7 @@ import HomeLocationControl from "./HomeLocationControl";
 import { FollowsCardView } from "@/lib/card-view";
 import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { cityMatchKey } from "@/lib/order-delivery-days";
+import { cityMatchKey } from "@/lib/city-key";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
 // share (it replaced MEH-1934's visibleGatedDietKeys + MEH-2131's open-now
 // call here). CHIPS_CONFIG is shared with /producers, so a chip added there

@@ -509,8 +509,8 @@ def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the mini
         )
     if body.fulfilment != "delivery":
         return 0, None, None
-    city = canonical_city(body.delivery_city) or ""
     try:
+        city = delivery.buyer_city(db, producer, body.delivery_city)
         fee = delivery.quote(
             delivery.facts_for(db, producer, city),
             city,

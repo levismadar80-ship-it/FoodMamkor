@@ -45,6 +45,7 @@ from app.data.cities import (
     ISRAEL_CITIES,
     canonical_city,
     town_key,
+    town_keys,
 )
 from app.models import Producer
 from app.schemas.catalog import ProductOut
@@ -58,6 +59,7 @@ from app.services.kashrut_claim_words import (
 from app.services.mcp_business_out import price_span, sale_by_size
 from app.services.order_places import ORDER_POINT_KINDS, DeliveryHours  # MEH-4206
 from app.services.producer_listing import is_business
+from app.services.product_order_delivery import area_of
 from app.services.product_order_menu import closed_days
 from app.services.product_search import mark_sold_out
 from app.services.store_condition import visits_by_arrangement
@@ -224,15 +226,14 @@ def _delivers_to(producer: Any, city: str) -> bool | None:
     # not a delivery (producer_listing's «משלוחים» filter reads it the same way).
     if not producer.offers_delivery:
         return False
-    key = town_key(city)
+    excluded = producer.delivery_excluded_cities or []
+    if area_of(producer.delivery_areas, city, excluded) is not None:
+        return True
     if producer.delivery_nationwide:
-        excluded = {town_key(c) for c in (producer.delivery_excluded_cities or [])}
-        return key not in excluded
+        return {town_key(c) for c in excluded}.isdisjoint(town_keys(city))
     # MEH-3972: «משלוחים» with no cities is «משלוחים בתיאום מראש» on the page.
     # No list means no answer for one city — None, never a «no».
-    if not producer.delivery_areas:
-        return None
-    return any(town_key(a.city) == key for a in producer.delivery_areas)
+    return False if producer.delivery_areas else None
 
 
 # ---------- the facts ----------

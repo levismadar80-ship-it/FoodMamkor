@@ -20,7 +20,7 @@ import { bloomOnShow } from "@/lib/bloom-on-show";
 import { focusWhenShown } from "@/lib/focus-when-shown";
 import { heldByUnreadNumber } from "@/lib/number-comma";
 import { showToast } from "@/lib/toast";
-import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3610 · MEH-3734
+import { cancelUntilText, isDeliveryOnlyGroup, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3610 · MEH-3734
 import { Link } from "@/i18n/navigation";
 import PrepayButton from "@/components/ui/PrepayButton";
 import RefundNote from "@/components/ui/RefundNote";
@@ -39,7 +39,7 @@ const QTY_MAX = 100;
 function nextLine({ gb, joinable, cancelUntil, locale }, t) {
   if (!joinable) return null;
   if (gb.status !== "funded") return cancelUntil && t("member_next_open", { date: cancelUntil });
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const deliveryOnly = isDeliveryOnlyGroup(gb);
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   return pickupWhen && t("member_next_funded_pickup", { when: pickupWhen });
 }

@@ -4,7 +4,7 @@
 
 import { haversineKm } from "./distance";
 import { HOME_FIRST_PAGE } from "./home-feed-budget";
-import { cityMatchKey } from "./order-delivery-days";
+import { sameTown } from "./city-key";
 import { producerPath } from "./producer-path";
 import { israelToday } from "./israel-date";
 
@@ -64,7 +64,7 @@ const PICKUP_KINDS = new Set(["pickup", "market_stand"]);
 const deliversEverywhere = (source) => source.delivery_nationwide && !source.delivery_excluded_cities?.length;
 
 /** Two spellings of one city are one city. @param {any} a @param {any} b */
-const isSameTown = (a, b) => Boolean(a && b) && cityMatchKey(a) === cityMatchKey(b);
+const isSameTown = (a, b) => Boolean(a && b) && sameTown(a, b);
 
 /**
  * How a buyer gets the food, for the band's one line (22/12/2026, Sapir's

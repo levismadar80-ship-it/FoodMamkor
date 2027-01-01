@@ -19,7 +19,6 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.data.cities import canonical_city
 from app.models.models import Producer, User
 from app.schemas.product_order_buy import OrderQuoteIn, OrderQuoteOut
 from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
@@ -51,14 +50,15 @@ def _quoted_delivery_fee(
 ) -> tuple[int, int | None]:
     """The fee to that city and its free-delivery threshold (MEH-4857), or
     the refusal the order route gives."""
-    city = canonical_city(delivery_city) or ""
     try:
+        city = delivery.buyer_city(db, producer, delivery_city)
         facts = delivery.facts_for(db, producer, city)
         fee = delivery.quote(facts, city, subtotal, for_owner=for_owner)
         return fee, delivery.free_above_agorot(facts)
     except delivery.DeliveryRefused as refused:
-        # MEH-4231: by the code of a city the business does not serve, the
-        # sheet lists the cities it does serve and offers pickup.
+        # MEH-4231: by the code of a city the business does not serve, or that
+        # no list knows, the sheet lists the cities it does serve and offers
+        # pickup.
         raise _conflict(refused.detail) from refused
 
 
