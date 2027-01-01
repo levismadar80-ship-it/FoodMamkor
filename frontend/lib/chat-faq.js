@@ -26,8 +26,8 @@ const BAG = /סל(?:י)? הפתעה/;
 
 /**
  * Questions the assistant answers from its own paragraph instead: the amounts
- * of a price answer are filled in by the page, and the assistant sends to
- * /join/pricing for every amount (tests/test_chat_no_premium_promise.py).
+ * of a price answer are filled in by the page, and the assistant gets its own
+ * from the server's price list (tests/test_meh4821_chat_prices.py).
  */
 export const FAQ_LEFT_OUT = Object.freeze(["business.cost"]);
 

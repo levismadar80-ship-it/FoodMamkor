@@ -44,6 +44,23 @@ def test_every_number_comes_from_the_price_list() -> None:
     assert _numbers(price_section(ODD, bags_on=True)) == ODD_NUMBERS | {"8.50", "3.50"}
 
 
+@pytest.mark.parametrize(
+    "said",
+    [
+        "נודיע בכתב 67 יום לפני",
+        "ב-13 חודשי התשלום הראשונים העמלה היא 4.5%",
+        "7.5% בלי מנוי, או 4.5% עם מנוי של 61.50 ₪ לחודש או 1,234 ₪ לשנה",
+        "עמלה ב-91 הימים הראשונים",
+        "על מה שמעבר ל-810 ₪ בחודש",
+        "חיוב נמוך מ-23 ₪",
+        "8.50 ₪ בלי מנוי, 3.50 ₪ עם מנוי",
+    ],
+)
+def test_each_number_stands_in_its_own_sentence(said: str) -> None:
+    # The set above cannot see two numbers that changed places.
+    assert said in price_section(ODD, bags_on=True)
+
+
 @pytest.mark.parametrize("bags_on", [False, True])
 def test_bags_are_named_only_while_they_are_open(bags_on: bool) -> None:
     assert ("סל הפתעה" in price_section(ODD, bags_on=bags_on)) is bags_on

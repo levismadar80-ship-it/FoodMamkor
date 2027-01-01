@@ -12632,10 +12632,10 @@
       "badges": "What the badges mean",
       "process": "How businesses are accepted",
       "join_tools": "All the tools for businesses",
-      "join_orders": "How orders through Mehamakor work",
-      "join_group_buys": "How to open a group buy",
-      "join_compare": "What a shop here adds to your business",
-      "join_check": "The free check for businesses",
+      "join_orders": "For businesses: how orders work",
+      "join_group_buys": "For businesses: how to open a group buy",
+      "join_compare": "What a shop on Mehamakor gives a business",
+      "join_check": "Free check: how easy is the business to find",
       "guides": "Guides for businesses",
       "guide_business_story": "How to write a good story about your business",
       "guide_product_photography": "How to photograph your products with your phone",
@@ -12649,7 +12649,7 @@
       "guide_events_workshops": "How to publish a workshop or an event",
       "guide_getting_paid": "How to get paid by customers",
       "guide_self_check": "Self-check: where your business shows up",
-      "join_rescue": "How to sell surprise bags"
+      "join_rescue": "For businesses: how to sell surprise bags"
     }
   },
   "holiday_pages": {

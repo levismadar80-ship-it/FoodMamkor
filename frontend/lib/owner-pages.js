@@ -101,8 +101,9 @@ function resolve(raw) {
     return { href: raw, ns: "anchor", key: OWNER_ANCHORS[anchor] };
   }
   if (OWNER_PAGES[path]) return { href: path, ns: "owner", key: OWNER_PAGES[path] };
-  if (SITE_PAGES[path]) return { href: path, ns: "site", key: SITE_PAGES[path] };
+  // Before the site's list, which holds the guides too (MEH-4821): here a guide keeps its own name.
   if (GUIDE_PAGES[path]) return { href: path, ns: "guide", key: GUIDE_PAGES[path] };
+  if (SITE_PAGES[path]) return { href: path, ns: "site", key: SITE_PAGES[path] };
   return null;
 }
 

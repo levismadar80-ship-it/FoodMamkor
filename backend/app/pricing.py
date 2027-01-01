@@ -252,7 +252,8 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # billing has to say it, or the business accepts the current terms first.
     "terms-bag-closing-not-accepted",
     # Business terms §4 «nochoice», the price page (step3_body, sub_example,
-    # early_body) and the joiner_end email offer a choice of a subscription,
+    # early_body), the chat's price_section (services/chat_site_knowledge.py)
+    # and the joiner_end email offer a choice of a subscription,
     # and none is sold while SUBSCRIPTION_BLOCKERS is not empty. Either the
     # sale opens or Sapir words them without it (29/12/2026).
     "texts-offer-a-subscription-that-is-not-sold",
