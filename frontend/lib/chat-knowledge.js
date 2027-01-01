@@ -68,7 +68,7 @@ export function withoutMarks(text) {
  * Every sentence of a guide, in reading order. A sentence with a value the
  * page fills in from elsewhere is left out: a gap is better than a wrong number.
  * @param {any} node
- * @param {Record<string, unknown>} values
+ * @param {Record<string, string | number>} values
  * @returns {string[]}
  */
 function sentences(node, values) {
@@ -76,8 +76,9 @@ function sentences(node, values) {
     const asked = [...node.matchAll(/\{(\w+)[,}]/g)].map(([, name]) => name);
     if (asked.some((name) => !(name in values))) return [];
     // The formatter also reads a plural, «{noShowLimit, plural, …}» (MEH-4821).
-    const text = new IntlMessageFormat(node, "he", undefined, { ignoreTag: true }).format(/** @type {any} */ (values));
-    return [withoutMarks(String(text))];
+    /** @type {IntlMessageFormat<Record<string, string | number>>} */
+    const message = new IntlMessageFormat(node, "he", undefined, { ignoreTag: true });
+    return [withoutMarks(String(message.format(values)))];
   }
   return Object.entries(node).flatMap(([key, value]) =>
     typeof value === "string" && PAGE_ONLY.test(key) && !/_title$/.test(key) ? [] : sentences(value, values));
