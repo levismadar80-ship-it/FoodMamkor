@@ -413,7 +413,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
             ? [{
                 key: "reject",
                 label: t("producers.table.actions.reject"),
-                tone: "danger",
+                tone: /** @type {"danger"} */ ("danger"),
                 disabled: busy(`reject:${p.id}`),
                 onSelect: () => onReject(p),
               }]
@@ -421,7 +421,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
           {
             key: "delete",
             label: t("common.delete"),
-            tone: "danger",
+            tone: /** @type {"danger"} */ ("danger"),
             disabled: busy(`delete:${p.id}`),
             onSelect: () => onDeleteProducer(p.id, p.name),
           },

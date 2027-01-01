@@ -358,7 +358,7 @@ export default function AdminUsersPage() {
                               ? [{
                                   key: "demote",
                                   label: t("users.actions.demote"),
-                                  tone: "danger",
+                                  tone: /** @type {"danger"} */ ("danger"),
                                   onSelect: () => setConfirm({ userId: u.id, userName: u.name, action: "demote" }),
                                 }]
                               : []),
@@ -366,7 +366,7 @@ export default function AdminUsersPage() {
                               ? [{
                                   key: "delete",
                                   label: t("users.actions.delete"),
-                                  tone: "danger",
+                                  tone: /** @type {"danger"} */ ("danger"),
                                   onSelect: () =>
                                     setConfirm({ userId: u.id, userName: u.name, userEmail: u.email, action: "delete" }),
                                 }]

@@ -50,18 +50,6 @@ import { useDismiss } from "@/lib/use-dismiss";
  *           MEH-3260 (`touch` prop — second consumer, the public review card)
  */
 
-/**
- * @param {object} props
- * @param {Array<{key: string, label: string, onSelect: () => void, tone?: "default"|"danger", disabled?: boolean, testId?: string}>} props.items
- *   Menu entries. Empty array → the whole menu (kebab included) renders nothing.
- *   `disabled` mirrors an in-flight busy state — the item renders but can't fire.
- * @param {string} props.ariaLabel — accessible name for the kebab trigger.
- * @param {string} [props.ariaLabelledBy] the id of a <PrivateName>, for a row
- *   that is a person: her name is then text the recorder masks, not an attribute.
- * @param {boolean} [props.touch] MEH-3260: a 44px target and a 20px icon at
- *   every width, for a public page (the review card's ⋮); admin tables keep
- *   their dense trigger.
- */
 // MEH-2230: MENU_GAP_PX + the viewport-fit maths now live in
 // lib/panel-position.js, shared with Popover, which already solved this.
 // SSR-safe layout effect — mirrors the Popover idiom (Popover.jsx:59-60):
@@ -131,6 +119,18 @@ const MENU_NAV = new Map([
   ["End", (at, n) => n - 1],
 ]);
 
+/**
+ * @param {object} props
+ * @param {Array<{key: string, label: string, onSelect: () => void, tone?: "default"|"danger", disabled?: boolean, testId?: string}>} props.items
+ *   Menu entries. Empty array → the whole menu (kebab included) renders nothing.
+ *   `disabled` mirrors an in-flight busy state — the item renders but can't fire.
+ * @param {string} props.ariaLabel — accessible name for the kebab trigger.
+ * @param {string} [props.ariaLabelledBy] the id of a <PrivateName>, for a row
+ *   that is a person: her name is then text the recorder masks, not an attribute.
+ * @param {boolean} [props.touch] MEH-3260: a 44px target and a 20px icon at
+ *   every width, for a public page (the review card's ⋮); admin tables keep
+ *   their dense trigger.
+ */
 export default function AdminRowMenu({ items = [], ariaLabel, ariaLabelledBy, touch = false }) {
   const [open, setOpen] = useState(false);
   // Fixed-position coords for the portaled panel, measured from the trigger
