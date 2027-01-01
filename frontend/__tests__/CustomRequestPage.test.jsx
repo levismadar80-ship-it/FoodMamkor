@@ -4,14 +4,14 @@
 // the form sends a day, guests, text and the phone proof to
 // /product-orders/custom; the status page names it and shows no «0 ₪».
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
@@ -98,7 +98,7 @@ describe("the custom request form", () => {
     auth.value = { user: { name: "דנה לוי", phone: "972501234567", phone_verified: true } };
     vi.mocked(api.post).mockResolvedValue({ data: { id: ORDER, status_token: TOKEN } });
     open();
-    expect(screen.getByTestId("custom-request-photo-input")).toBeTruthy();
+    expect(screen.getByTestId("review-photo-input")).toBeTruthy();
     fill({ "custom-request-day": customDayBounds(LEAD).min, "custom-request-guests": "8", "custom-request-text": "מגש פירות לשמונה" });
     fireEvent.submit(screen.getByTestId("custom-request-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalled());
@@ -174,13 +174,23 @@ describe("the custom request form", () => {
     expect(parts[2].contains(screen.getByTestId("custom-request-name"))).toBe(true);
   });
 
-  it("shows a guest the same «צירוף תמונה» button, with the sign-in line under it", () => {
+  it("shows a guest one link that says what the photo is for and to sign in first", () => {
     open();
-    const signIn = screen.getByTestId("custom-request-photo-signin");
-    expect(signIn.textContent).toContain("צירוף תמונה");
-    expect(signIn.getAttribute("aria-describedby")).toBe("custom-request-photo-login");
-    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("היכנסו לחשבון כדי לצרף תמונה");
-    expect(screen.queryByTestId("custom-request-photo-input")).toBeNull();
+    expect(screen.getByTestId("custom-request-photo-signin").textContent).toBe("קל יותר להראות בתמונה? היכנסו לחשבון כדי לצרף אותה");
+    expect(screen.queryByTestId("review-photo-input")).toBeNull();
+  });
+
+  // MEH-4821 (Sapir 1/1/2027): the X closes; under the form there is only «send».
+  it("ends with the send button alone, and what happens next and the privacy link under it", () => {
+    open();
+    const sheet = screen.getByTestId("custom-request-sheet");
+    expect(within(sheet).getAllByRole("button", { name: "סגירה" })).toEqual([screen.getByTestId("custom-request-x")]);
+    const send = screen.getByTestId("custom-request-send");
+    for (const id of ["custom-request-after-send", "custom-request-privacy"]) {
+      expect(send.compareDocumentPosition(screen.getByTestId(id)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.getByTestId("custom-request-privacy-link")).toHaveAttribute("href", expect.stringContaining("/privacy"));
+    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("הקוד יגיע בוואטסאפ");
   });
 
   it("a guest's tap keeps what she wrote and sends her to sign in, back to this page", () => {
@@ -214,7 +224,7 @@ describe("the custom request form", () => {
       expect(screen.getByTestId("custom-request-sheet")).toBeTruthy();
       expect(/** @type {HTMLTextAreaElement} */ (screen.getByTestId("custom-request-text")).value).toBe("מגש פירות לארבעים");
       expect(/** @type {HTMLInputElement} */ (screen.getByTestId("custom-request-guests")).value).toBe("40");
-      expect(screen.getByTestId("custom-request-photo-input")).toBeTruthy();
+      expect(screen.getByTestId("review-photo-input")).toBeTruthy();
       expect(scrollTo).toHaveBeenCalledWith({ top: 640 });
       expect(sessionStorage.getItem("pending_action")).toBeNull();
     } finally {
@@ -245,10 +255,13 @@ describe("the custom request form", () => {
     auth.value = { user: { name: "דנה לוי" } };
     vi.mocked(api.post).mockResolvedValue({ data: { url: "https://res.cloudinary.com/x/image/upload/cake.jpg" } });
     open();
-    expect(screen.getByTestId("custom-request-photo-add").textContent).toContain("צירוף תמונה");
+    expect(screen.getByRole("group", { name: "קל יותר להראות בתמונה? (לא חובה)" })).toContainElement(screen.getByTestId("review-photo-add"));
     const file = new File(["x"], "cake.jpg", { type: "image/jpeg" });
-    fireEvent.change(screen.getByTestId("custom-request-photo-input"), { target: { files: [file] } });
-    expect(await screen.findByTestId("custom-request-photo-remove")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("review-photo-input"), { target: { files: [file] } });
+    expect(screen.getByTestId("custom-request-send")).toBeDisabled(); // sent now, it would go without the photo
+    fireEvent.click(await screen.findByTestId("review-photo-remove"));
+    expect(screen.getByTestId("custom-request-send")).toBeEnabled();
+    expect(screen.getByTestId("review-photo-add")).toBeTruthy();
     expect(vi.mocked(api.post).mock.calls[0][0]).toBe("/upload/person-photo/orders");
   });
 });

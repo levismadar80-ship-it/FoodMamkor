@@ -94,7 +94,7 @@ describe("order-sheet helpers", () => {
 });
 
 const SEND_56 = "שליחת הבקשה · 56\u00a0₪";
-const NOT_A_PARTY = "מהמקור לא המוכרת ולא צד לעסקה.";
+const NOT_A_PARTY = "לא מול מהמקור.";
 /** MEH-3658: ways and slots are buttons now, picked by their value. */
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 
@@ -198,7 +198,7 @@ describe("OrderSheet", () => {
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
     const sheet = he.producer.detail.order_sheet;
-    expect(refund.textContent).toBe(`${sheet.refund_line} ${sheet.wrong_item_line}`);
+    expect(refund.textContent).toBe(sheet.refund_line);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
@@ -212,6 +212,7 @@ describe("OrderSheet", () => {
     // MEH-4467: the number can be the owner's ID number: nothing asks for it before the tap.
     expect(api.get).not.toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
+    expect(screen.getByTestId("order-sheet-wrong-item").textContent).toBe("הגיע פגום או שונה? פנו לבית העסק.");
     await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679רחובות"));
     expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     unmount();
@@ -516,7 +517,7 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: { ...QUOTE, has_estimate: true } });
     renderSheet();
     expect(screen.getByText("טלפון נייד")).toBeTruthy();
-    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("לקוד ולעדכונים בוואטסאפ");
+    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("בוואטסאפ: קוד, אישור מבית העסק, שינויים ותזכורת יום לפני.");
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · עד\u00a056\u00a0₪"));
   });
   it("moves focus into the note when it opens", () => {

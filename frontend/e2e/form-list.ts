@@ -211,7 +211,6 @@ const OF_THE_SERVER = "the server itself keeps the photo, and a test machine has
 export const UPLOADS: UploadEntry[] = [
   { file: "app/[locale]/settings/page.jsx", role: "consumer", at: "/settings", input: "avatar-upload", saysSo: true },
   { file: "components/ReviewPhotoPicker.jsx", role: "consumer", at: "/[slug]", open: ["#reviews-star-4"], input: "review-photo-input" },
-  { file: "components/public/CustomRequestPhoto.jsx", role: "consumer", at: "/order-journey-demo", open: ["#custom-request-open"], input: "custom-request-photo-input" },
   { file: `${CARDS}/ImagesCard.jsx`, role: "producer", at: `${EDIT}#images`, confirm: "העלאת התמונה" },
   { file: `${CARDS}/LogoCard.jsx`, role: "producer", at: `${EDIT}#images`, input: "logo-input" },
   { file: `${CARDS}/OwnerStoryCard.jsx`, role: "producer", at: `${EDIT}#owner-story`, input: "owner-photo-input" },

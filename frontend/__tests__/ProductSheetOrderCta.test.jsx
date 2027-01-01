@@ -139,7 +139,10 @@ describe("ProductSheet — what the footer offers", () => {
     it("not in the cart yet: no order button, even with other products in the cart", () => {
       renderSheet({ orderable, picks: { other: 3 }, onChange: () => {}, ...cart, onOpenOrder: () => {} });
       expect(screen.queryByTestId("product-sheet-open-order")).toBeNull();
-      expect(screen.getByTestId("product-sheet-contact-secondary")).toBeTruthy();
+      // MEH-4821: a question about the product stands by its price, not under «הוספה».
+      const ask = screen.getByTestId("product-sheet-contact-secondary");
+      expect(ask.textContent).toBe("producer.detail.sections.products.sheet_ask_wa");
+      expect(ask.compareDocumentPosition(screen.getByTestId("product-sheet-order")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("in the cart: the button opens the order, the stepper stays, the contact is a circle about this product", () => {

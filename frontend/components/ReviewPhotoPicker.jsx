@@ -4,18 +4,19 @@
  * Module:   ReviewPhotoPicker
  * Purpose:  Up to 3 photos on a form, as a row of tiles. The review form
  *           (MEH-3034, placement option ב) and the «הכינו לי אתר» request
- *           (MEH-4399, `kind` + `max` + `hint`):
+ *           (MEH-4399, `kind` + `max` + `hint`), and a custom request's one photo:
  *           the chosen photos as 64px tiles, then a dashed «+ תמונה» tile in
  *           the same row, so the row keeps one height and the publish button
  *           never moves. The tile goes away at 3.
  * Does NOT: check or clean the file (POST /upload/review-photo does: magic
  *           bytes, metadata out, the AI check), or save the review
  *           (ReviewsSection sends `photo_urls` with it).
- * Related:  components/public/CustomRequestPhoto.jsx (the same upload shape),
+ * Related:  components/public/CustomRequestPhoto.jsx (uses it, kind "order"),
  *           backend/app/services/review_photos.py
  * History:  MEH-3034 (creation); MEH-4399 (kind, max and hint props, for
  *           the sample-page request — one picker, not a second copy);
- *           MEH-4837 (a review photo is never a HEIC).
+ *           MEH-4837 (a review photo is never a HEIC);
+ *           MEH-4821 (kind "order": the custom request had a copy of its own).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -35,19 +36,20 @@ import serverConstants from "@/lib/server-constants.json";
 // The server's cap (backend services/review_photos.py), read, never copied.
 const MAX_REVIEW_PHOTOS = serverConstants.max_review_photos;
 const TILE_PX = 64;
-// MEH-4399: the two places this picker sends to (routes: lib/image-upload.js).
+// MEH-4399: the places this picker sends to (routes: lib/image-upload.js).
 const UPLOADERS = {
   review: (/** @type {File} */ file) => sendImage(file, "reviewPhoto"),
+  order: (/** @type {File} */ file) => sendImage(file, "orderPhoto"),
   // MEH-4467: the sender has no account here, so the robot check stands in.
   request: async (/** @type {File} */ file, /** @type {Element | null} */ host) =>
     sendImage(file, "requestPhoto", ...(await humanCheck("request_photo", host))),
 };
 
 /**
- * @param {{ value: string[], onChange: (next: string[] | ((prev: string[]) => string[])) => void, onBusy?: (busy: boolean) => void, kind?: "review" | "request", max?: number, hint?: string, labelledBy?: string }} props
- *   kind / max: where it uploads (a review photo, or a sample-page request
+ * @param {{ value: string[], onChange: (next: string[] | ((prev: string[]) => string[])) => void, onBusy?: (busy: boolean) => void, kind?: "review" | "order" | "request", max?: number, hint?: string, labelledBy?: string }} props
+ *   kind / max: where it uploads (a review photo, a custom request's, or a sample-page request
  *   photo, POST /upload/request-photo) and that route's server cap.
- *   hint: the line under the tiles (default: the review form's).
+ *   hint: the line under the tiles (default: the review form's; "" for none).
  *   labelledBy: id of the visible label the caller puts above the tiles.
  *   onChange: a state setter. An upload that ends adds to the list as it is
  *   THEN (an updater), so a photo removed while it uploaded stays removed.
@@ -133,12 +135,12 @@ export default function ReviewPhotoPicker({
             aria-busy={busy || undefined}
             data-testid="review-photo-add"
           >
-            {/* REUSES: components/public/CustomRequestPhoto.jsx — sr-only input inside a label, ring on focus-within. */}
+            {/* sr-only input inside a label, ring on focus-within. */}
             {busy ? <ButtonSpinner /> : <Plus size={20} aria-hidden="true" />}
             <span>{busy ? tImg("image_uploading") : t("photo_add")}</span>
             <input
               type="file"
-              accept={kind === "review" ? PERSON_PHOTO_ACCEPT : "image/*"}
+              accept={kind === "request" ? "image/*" : PERSON_PHOTO_ACCEPT}
               className="sr-only"
               onChange={upload}
               disabled={busy}
@@ -147,7 +149,7 @@ export default function ReviewPhotoPicker({
           </label>
         )}
       </div>
-      <p className="mt-1 text-xs text-fg-muted">{hint ?? t("photo_hint")}</p>
+      {hint !== "" && <p className="mt-1 text-xs text-fg-muted">{hint ?? t("photo_hint")}</p>}
       {error && (
         <InlineMessage tone="error" className="mt-2">
           {error}

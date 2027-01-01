@@ -321,7 +321,7 @@ function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
         {!onlyStop && order.repeat === "active" && <OrderChangeScope scope={scope} disabled={busy} onPick={setScope} />}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
-          <Button onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{onlyStop ? tErr("retry") : t("change_go")}</Button>
+          <Button variant={onlyStop ? "primary" : "danger"} onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{onlyStop ? tErr("retry") : t("change_go")}</Button>
           <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
         </ActionRow>
       </div>

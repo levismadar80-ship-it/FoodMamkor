@@ -229,6 +229,11 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         closed={Boolean(event.signup_closed)}
         paid={Boolean(event.price_on_request || event.price > 0)}
         barNote={barNote}
+        date={{
+          day,
+          month,
+          when: [formatEventDate(event.event_date, locale, DETAIL_DATE_OPTIONS), formatTimeRange(event.event_time)].filter(Boolean).join(", "),
+        }}
       />
     );
 

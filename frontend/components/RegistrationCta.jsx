@@ -37,7 +37,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
+import { Plus, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { detailToMessage, tooLongRefusal } from "@/lib/errors";
@@ -59,6 +59,8 @@ import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
+import DateTile from "@/components/DateTile";
 import DoneMessage from "@/components/ui/DoneMessage";
 import { bloomOnShow } from "@/lib/bloom-on-show";
 import IconButton from "@/components/ui/IconButton";
@@ -109,13 +111,48 @@ const onlySessionKey = (sessions) => (sessions.length === 1 ? sessionKey(session
 function PartySizeSelect({ t, interest, max, value, onChange }) {
   if (max === 1) return null;
   return (
-    <Select id="signup-party" size="md" label={interest ? t("party_size_optional") : t("party_size")} value={value} onChange={onChange} data-testid="registration-party">
-      {PARTY_SIZES.slice(0, max).map((n) => (
-        <option key={n} value={n}>
-          {n}
-        </option>
-      ))}
-    </Select>
+    <div className="flex items-center justify-between gap-3">
+      <label htmlFor="signup-party" className="text-sm font-medium text-text">{interest ? t("party_size_optional") : t("party_size")}</label>
+      <Select inline id="signup-party" size="md" className="w-24 shrink-0" value={value} onChange={onChange} data-testid="registration-party">
+        {PARTY_SIZES.slice(0, max).map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
+/** A note to the business: most people have none, so it is one line until she
+ * asks for it (MEH-4821). Once opened it stays open.
+ * @param {{ t: (key: string) => string, label: string, value: string, onChange: (e: any) => void }} props */
+function NoteField({ t, label, value, onChange }) {
+  const [asked, setAsked] = useState(false);
+  if (!asked && !value) {
+    return (
+      <Button type="button" variant="text" leadingIcon={<Plus size={18} aria-hidden="true" />} onClick={() => setAsked(true)} className="text-start text-link" data-testid="registration-note-open">
+        {t("note_open")}
+      </Button>
+    );
+  }
+  return <Textarea id="signup-note" autoFocus={asked} label={label} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={value} onChange={onChange} data-testid="registration-note" />;
+}
+
+/** What she is signing up to, above the form in the phone's window: the page
+ * that said it is covered. With several dates the form asks for the date, so
+ * the caller passes none here.
+ * @param {{ title: string, host?: string | null, date?: { day: string, month: string, when: string } | null }} props */
+function SignupSummary({ title, host, date }) {
+  const line = [date?.when, host].filter(Boolean).join(" · ");
+  return (
+    <div className="flex items-center gap-3 border-b border-border pb-4" data-testid="registration-summary">
+      {date && <DateTile soft day={date.day} month={date.month} />}
+      <div className="min-w-0">
+        <p className="font-semibold text-text">{title}</p>
+        {line && <p className="mt-0.5 text-sm text-fg-muted">{line}</p>}
+      </div>
+    </div>
   );
 }
 
@@ -269,7 +306,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       <PartySizeSelect t={t} interest={interest} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
-      <Textarea id="signup-note" label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={form.note} onChange={set("note")} data-testid="registration-note" />
+      <NoteField t={t} label={tShared("signup_note")} value={form.note} onChange={set("note")} />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">
@@ -413,6 +450,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string|null} [props.producerName] the business the customer deals with, named under the sign-up button (MEH-3570)
  * @param {string} [props.waitlistLabel]
  * @param {string} [props.barNote]     the date line beside the button on the phone bar
+ * @param {{ day: string, month: string, when: string } | null} [props.date] the one date, for the window's summary
  * @param {Array<{date: string, time: string, spots_left?: number | null}>} [props.sessions] MEH-3447: a recurring workshop's upcoming dates
  * @param {boolean} [props.paid] the item has a price (or «on request»): the form says how a paid sign-up is cancelled (MEH-4467)
  * @param {boolean} [props.interest] MEH-4020: a by-arrangement workshop with no date yet — «אני רוצה להשתתף»
@@ -571,7 +609,8 @@ export default function RegistrationCta(props) {
         </StickyRegistrationBar>
       )}
       {open === "sheet" && (
-        <RegistrationSheet title={`${formHeading} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
+        <RegistrationSheet title={formHeading} closeLabel={tCommon("close")} onClose={closeForm}>
+          <SignupSummary title={title} host={props.producerName} date={props.date} />
           <div id="registration-form-panel">{form}</div>
           {question}
         </RegistrationSheet>

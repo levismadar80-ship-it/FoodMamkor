@@ -54,15 +54,12 @@ const OWN_LAYOUT = {
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
   "components/producer/HolidayHoursRow.jsx": MIXED,
   "components/ProductOrganizer.jsx": MIXED,
-  "components/public/CustomRequestSheet.jsx": FOOTER,
-  "components/public/OrderSheet.jsx": FOOTER,
   "components/SubmitCancelRow.jsx": "the long owner forms end side by side on a phone too (#7526)",
   "components/ui/DateField.jsx": "the date picker's own footer",
 };
 /** Rows whose order or colour is different on purpose: `file «label»`. */
 const ON_PURPOSE = {
   "app/[locale]/favorites/FavoritesShare.jsx «להשאיר את השיתוף»": "«להשאיר» stands where «הפסקת השיתוף» just was, so a double tap does not stop the link",
-  "app/[locale]/order/[id]/OrderStatusClient.jsx «לבטל ולתקן»": "the order opens again to be fixed",
   "components/ui/DateField.jsx «סגירה»": "the picker is a small panel: clearing the field deletes nothing that was saved",
 };
 

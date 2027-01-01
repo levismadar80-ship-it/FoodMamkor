@@ -465,6 +465,8 @@ export default function ProductSheet({
     canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
+  // In the cart the contact is a circle beside «להזמנה» (SheetOrderRow): not twice.
+  const askHere = Boolean(footerOrder && waIsPrimary && primaryHref && !(inCart && order.onOpenOrder));
   const orderRow = inCart && order.onOpenOrder && (
     <SheetOrderRow
       order={order}
@@ -767,6 +769,21 @@ export default function ProductSheet({
               picks={order?.picks}
               onChange={order?.onChange}
             />
+            {/* A question about the product, where its price is read and not
+                under «הוספה» (Sapir 1/1/2027, MEH-4821). */}
+            {askHere && (
+              <ExternalLink
+                href={primaryFinalHref}
+                newTab
+                data-testid="product-sheet-contact-secondary"
+                data-method={primaryMethod}
+                onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
+                className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+                {t("producer.detail.sections.products.sheet_ask_wa")}
+              </ExternalLink>
+            )}
             {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
                 product the owner marked out. */}
             {order?.orderable && !order.orderable.in_stock && !footerOrder && (
@@ -798,7 +815,7 @@ export default function ProductSheet({
               </div>
             )}
             {primaryHref && orderRow}
-            {primaryHref && !orderRow && (
+            {primaryHref && !orderRow && !askHere && (
               <ExternalLink
                 href={primaryFinalHref}
                 {...(opensAway
@@ -810,12 +827,9 @@ export default function ProductSheet({
                 className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
               >
                 {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
-                {/* «או …» only beside the add control it is the other option to. */}
-                {!waIsPrimary
-                  ? getPrimaryContactLabel(producer, t)
-                  : footerOrder
-                    ? t("producer.detail.sections.products.sheet_secondary_wa")
-                    : t("producer.detail.sections.products.sheet_cta")}
+                {waIsPrimary
+                  ? t("producer.detail.sections.products.sheet_cta")
+                  : getPrimaryContactLabel(producer, t)}
               </ExternalLink>
             )}
           </div>

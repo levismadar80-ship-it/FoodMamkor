@@ -6654,7 +6654,7 @@
         "type": "object"
       },
       "BusinessReportCreate": {
-        "description": "A report on a business, from anyone. `category` is optional only for a\npage opened before the dialog asked for it.",
+        "description": "A report on a business, from anyone.",
         "properties": {
           "category": {
             "anyOf": [
@@ -39355,7 +39355,25 @@
         "type": "object"
       },
       "ReportCreate": {
+        "description": "A report on one item of a business. `category` is optional only for a\npage opened before the window asked for it.",
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "food_safety",
+                  "misleading",
+                  "order",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "reason": {
             "maxLength": 500,
             "minLength": 1,

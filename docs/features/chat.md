@@ -54,7 +54,7 @@
 * `frontend/__tests__/PageMentionLinkGuard.test.js` — בכל האתר: מחרוזת שמפנה לעמוד שלנו בשם צריכה תג קישור.
 * `frontend/__tests__/OptionalChunk.test.jsx` + `frontend/e2e/flows/55-optional-chunk-failure.spec.ts` — ‏MEH-3946: הורדה שנכשלה פעם אחת מנוסה שוב, ושתי הורדות שנכשלו מחזירות רכיב ריק ואזהרה; בדפדפן, חסימת הקובץ של הצ'אט לא מביאה את מסך השגיאה (ובקרה: בלי חסימה הכפתור קיים).
 * `frontend/e2e/flows/23-ai-artifact-probe.spec.ts`
-* `frontend/__tests__/AssistantEntries.test.jsx` — ‏MEH-4821: הכפתור, השורה ותפריט החשבון פותחים את החלון הנכון (אתר / בית עסק), נספרים, ולא מופיעים בלוח הבקרה.
+* `frontend/__tests__/AssistantEntries.test.jsx` — ‏MEH-4821: הכפתור והשורה פותחים את החלון הנכון (אתר / בית עסק), נספרים, ותפריט החשבון בלי שורה לעוזרת.
 * `frontend/__tests__/ChatFabClearance.test.jsx` + `frontend/e2e/flows/71-big-text-and-landscape.spec.ts` — ‏MEH-4300: המקום שנשמר בתחתית הפוטר ל«חזרה למעלה», ובדפדפן: בסוף הדף שום כפתור לא מכוסה, לרוחב (844×390) וב-1280.
 
 **מזהי רישום שזה מכסה.** אין — הצ'אט אינו כלי של בית העסק.

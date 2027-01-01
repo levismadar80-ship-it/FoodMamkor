@@ -4,14 +4,13 @@
  * Module:   AssistantButton
  * Purpose:  The one door to the AI assistant (MEH-4821, Sapir 25/12; at every
  *           width since 29/12): a round button beside the search, in the same
- *           place on every page, and a row with words for the search screen and the account menu. On
+ *           place on every page, and a row with words for the search screen. On
  *           a business page it opens the assistant about that business.
  * Does NOT: draw the chat or call the API (ChatWidget.jsx); show on the owner
  *           dashboard or the admin (the dashboard has its own assistant in its
  *           tab row, components/owner-assistant/).
  * Related:  components/Header.jsx and app/[locale]/home/HomeHero.jsx (the
- *           button), components/HeroSearch.jsx and
- *           components/AccountSheet.jsx (the row).
+ *           button), components/HeroSearch.jsx (the row).
  */
 
 import { CaretLeft, Sparkle } from "@phosphor-icons/react";
@@ -54,15 +53,13 @@ const SEARCH_ROW =
 /**
  * The row with words, at every width: on a computer the search opens over the
  * page and its header, so the row is the way in from there (Sapir 26/12).
- * The account menu gives its own row look (`className`); the words, the sparkle
- * and the arrow are one.
- * @param {{ onClick: () => void, testId?: string, className?: string }} props
+ * @param {{ onClick: () => void }} props
  */
-export function AssistantRow({ onClick, testId = "search-ask-assistant", className = SEARCH_ROW }) {
+export function AssistantRow({ onClick }) {
   const t = useTranslations("chat");
   return (
-    <Pressable type="button" aria-haspopup="dialog" onClick={onClick} data-testid={testId}
-      className={className}>
+    <Pressable type="button" aria-haspopup="dialog" onClick={onClick} data-testid="search-ask-assistant"
+      className={SEARCH_ROW}>
       <Sparkle size={20} aria-hidden="true" className="shrink-0 text-primary" />
       <span className="min-w-0 flex-1">
         <span className="block text-base font-medium text-primary">{t("launcher_open_label")}</span>

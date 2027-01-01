@@ -62,10 +62,32 @@ describe("ReportButton for one item", () => {
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     await act(async () => { fireEvent.click(screen.getByText("דיווח על המתכון")); });
     expect(screen.getByRole("dialog")).toHaveTextContent("דיווח על המתכון");
+    fireEvent.click(screen.getByLabelText("category_item_wrong"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "מתכון מסוכן" } });
     await act(async () => { fireEvent.click(screen.getByText("שלחו דיווח")); });
-    expect(apiMock.post).toHaveBeenCalledWith("/reports/recipe/rec-1", { reason: "מתכון מסוכן" });
+    expect(apiMock.post).toHaveBeenCalledWith("/reports/recipe/rec-1", { category: "misleading", reason: "מתכון מסוכן" });
     expect(screen.getByText("תודה על הדיווח")).toBeInTheDocument();
+  });
+
+  it("asks for a reason, offers three, and sends nothing without one", () => {
+    render(<ReportButton kind="recipe" itemId="rec-1" />);
+    fireEvent.click(screen.getByText("דיווח על המתכון"));
+    const options = screen.getAllByRole("radio");
+    expect(options.map((o) => o.value)).toEqual(["misleading", "food_safety", "other"]);
+    expect(options.some((o) => o.checked)).toBe(false);
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "משהו" } });
+    fireEvent.submit(field);
+    expect(apiMock.post).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("reason");
+  });
+
+  it("closes from the X alone: no second close under the form", () => {
+    render(<ReportButton kind="recipe" itemId="rec-1" />);
+    fireEvent.click(screen.getByText("דיווח על המתכון"));
+    expect(screen.queryByText("סגרו")).toBeNull();
+    fireEvent.click(screen.getByTestId("report-item-close"));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("uses the locked term for a group buy", () => {
@@ -80,6 +102,7 @@ describe("ReportButton for one item", () => {
     apiMock.post.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     fireEvent.click(screen.getByText("דיווח על המתכון"));
+    fireEvent.click(screen.getByLabelText("category_other"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
     // A submit event bubbles from the field to its form, past the button.
     const field = screen.getByRole("textbox");
@@ -94,6 +117,7 @@ describe("ReportButton for one item", () => {
     apiMock.post.mockRejectedValueOnce({ response: { data: { detail: "לא נשלח" } } });
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     fireEvent.click(screen.getByText("דיווח על המתכון"));
+    fireEvent.click(screen.getByLabelText("category_other"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
     // A submit event bubbles from the field to its form, past the button.
     const field = screen.getByRole("textbox");

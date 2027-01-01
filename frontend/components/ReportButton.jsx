@@ -5,7 +5,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
+import WindowHead from "@/components/ui/WindowHead";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -13,6 +13,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
+import RadioCard from "@/components/ui/RadioCard";
 import ModalSendRow from "@/components/ModalSendRow";
 import Pressable from "@/components/ui/Pressable";
 import { optionalChunk } from "@/lib/optional-chunk";
@@ -20,6 +21,10 @@ import { usePreviewMode } from "@/lib/preview-mode";
 import SHARED from "@/lib/server-form-constants.json";
 
 const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
+
+// What can be wrong with one item, and its words (Sapir 1/1/2027, MEH-4821).
+// «order» is a business's alone: an item has no order of its own.
+const ITEM_CATEGORIES = [["misleading", "category_item_wrong"], ["food_safety", "category_food_safety"], ["other", "category_other"]];
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
 // underlined link as its neighbours. The red trigger
@@ -42,6 +47,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
   const preview = usePreviewMode();
   const [showModal, setShowModal] = useState(false);
   const [reason, setReason] = useState("");
+  const [category, setCategory] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -57,16 +63,18 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
     if (!submitted) return;
     setSubmitted(false);
     setReason("");
+    setCategory("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (sending) return;
+    if (!category) return setError(tMissing("reason"));
     if (!reason.trim()) return setError(tMissing("details"));
     setSending(true);
     setError("");
     try {
-      await api.post(`/reports/${kind}/${itemId}`, { reason });
+      await api.post(`/reports/${kind}/${itemId}`, { category, reason });
       setSubmitted(true);
     } catch (err) {
       // MEH-959: detailToMessage collapses a 422 array detail to one string
@@ -109,18 +117,24 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
               />
             ) : (
               <form onSubmit={handleSubmit}>
-                <Heading level={3} size={3} id="report-dialog-title" className="mb-4">{label}</Heading>
-                <Textarea inline size="sm" rows={2}
+                <WindowHead id="report-dialog-title" title={label} onClose={close} closeLabel={t("success_close")} closeTestId="report-item-close" className="mb-4" />
+                <fieldset className="mb-4 space-y-2">
+                  <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
+                  {ITEM_CATEGORIES.map(([value, key]) => (
+                    <RadioCard key={value} id={`item-report-${value}`} name="item-report-category" value={value} label={t(key)} checked={category === value} onPick={setCategory} />
+                  ))}
+                </fieldset>
+                <Textarea size="sm" rows={3}
+                  id="item-report-reason"
+                  label={t("details_label")}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder={t("reason_placeholder")}
-                  aria-labelledby="report-dialog-title"
-                  className="w-full mb-3 resize-none h-24"
+                  className="mb-3 resize-none"
                   {...serverTextLimit(SHARED.field_max.ReportCreate.reason)}
                   required
                 />
                 {error && <InlineMessage className="mb-3">{error}</InlineMessage>}
-                <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} onClose={close} />
+                <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} />
               </form>
             )}
         </Dialog>

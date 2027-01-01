@@ -261,6 +261,7 @@ def report_item(  # noqa: PLR0913 — all args are FastAPI-injected
             reporter_id=user.id,
             producer_id=producer.id,
             reason=data.reason,
+            category=data.category,
             target_kind=kind,
             target_title=title,
             **{column: item_id},
@@ -280,6 +281,7 @@ def report_item(  # noqa: PLR0913 — all args are FastAPI-injected
         count,
         test_cause=bool(producer.is_test),  # MEH-2952
         item=f"{noun} «{title}»",
+        category=data.category,
     )
     return {"detail": "Report submitted", "flagged_for_review": flagged}
 
