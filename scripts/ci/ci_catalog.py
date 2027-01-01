@@ -3,7 +3,8 @@ for, when it runs, and who acts on a red.
 
 Three generated tables: the workflows, the test layers in the code
 (docs/ci/test-layers.tsv), and every guard in scripts/checks/ with the
-`Purpose:` line of its own header. A guard with no such line is an error, and so
+`Purpose:` line of its own header. A guard with no such line is an error, so is one
+whose header does not say what it cannot see (`Does NOT:`), and so
 is a table that was not regenerated (scripts/merge-staging.sh does it).
 
 The workflows table joins two sources per file:
@@ -478,6 +479,7 @@ class Guard:
     purpose: str  # "" when the header line is missing
     run_by: str
     runs: bool = True  # False for an .sh without +x, which run-all.sh skips
+    limits: bool = True  # False when the header does not say what it cannot see
 
 
 _COMMENT = re.compile(r"^\s*(?:#|//|\*) ?")
@@ -513,6 +515,16 @@ def purpose_of(text: str) -> str:
     return ""
 
 
+# MEH-4821 (Sapir 01/01/2027): the bugs that came back had a check that read only
+# the places already listed in it, and nobody knew. What a check cannot see stands
+# in its header, where whoever trusts its green reads it.
+_LIMITS = re.compile(r"^(?:#|//| *\*)? *(?:Does NOT|KNOWN (?:GAP|LIMIT)S?|Blind spots?|LIMITS?)\b", re.I | re.M)
+
+
+def says_its_limits(text: str) -> bool:
+    return bool(_LIMITS.search(text))
+
+
 def guards(
     root: Path = GUARDS, workflows_dir: Path = WORKFLOWS, package_json: Path = REPO / "frontend" / "package.json"
 ) -> list[Guard]:
@@ -543,7 +555,7 @@ def guards(
         if path.name == "run-all.sh":
             continue
         if path.suffix == ".sh":
-            out.append(Guard(path.name, purpose_of(text), "Repo guards", os.access(path, os.X_OK)))
+            out.append(Guard(path.name, purpose_of(text), "Repo guards", os.access(path, os.X_OK), says_its_limits(text)))
             continue
         aliases = [path.name, *(f"npm run {n}" for n, cmd in npm.items() if path.name in cmd)]
         callers = [
@@ -557,7 +569,7 @@ def guards(
         )
         if not callers and any(p != path and used.search(body) for p, body in code.items()):
             continue
-        out.append(Guard(path.name, purpose_of(text), ", ".join(f"`{c}`" for c in callers) or "ידני"))
+        out.append(Guard(path.name, purpose_of(text), ", ".join(f"`{c}`" for c in callers) or "ידני", limits=says_its_limits(text)))
     return out
 
 
@@ -572,6 +584,11 @@ def guard_problems(rows: list[Guard]) -> list[str]:
         f"scripts/checks/{g.file}: no `Purpose:` line in its first 40 lines (scripts/checks/README.md)"
         for g in rows
         if not g.purpose
+    ] + [
+        f"scripts/checks/{g.file}: no `Does NOT:` line, so nobody knows which places or cases it "
+        "never looks at; write them in the header (scripts/checks/README.md)"
+        for g in rows
+        if not g.limits
     ]
 
 

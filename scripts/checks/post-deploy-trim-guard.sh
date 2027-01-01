@@ -8,6 +8,7 @@
 #                                             counts
 #           Runs both self-tests and requires every case to have run and
 #           passed; a self-test that printed nothing is a FAIL, not a pass.
+# Does NOT: run the workflow, or check that it still calls the two helpers.
 # History:  MEH-2864 (creation). No network.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1

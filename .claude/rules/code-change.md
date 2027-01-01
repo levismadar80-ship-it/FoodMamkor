@@ -126,7 +126,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 
 50. **A bug fix is proven, and says what prevents the next one (Sapir
     23/12/2026).** A PR whose title starts with `fix` or `hotfix`
-    and changes product code carries four lines:
+    and changes product code carries:
     - `Fix proof:` what `python scripts/pr/fix-proof.py` prints. It runs the
       PR's own tests with the fix taken out; a test that stays green does not
       hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
@@ -144,8 +144,9 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
       `messages/*.json`, and write `looked at N of M screens (states after an
       action included), found X, fixed Y, left Z: <why or #PR>, not seen:
       <which, or none>`. A case that cannot repeat says `one of a kind, <why>`.
-    - `Pattern:` the type of bug: a key from the third column of
-      `docs/bug-history.tsv`, or `new, <a few words>` (blocking).
+    - `Pattern:` key in column 3 of `docs/bug-history.tsv`, or
+      `new, <words>`. A check exists? `Missed by:` why it missed it,
+      what you widened.
 
     **The order for a fix (Sapir 24/12/2026):** a test that fails, the cause, the fix, the search for
     the same shape everywhere, then a guard so it cannot be written again.

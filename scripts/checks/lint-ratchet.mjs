@@ -2,6 +2,8 @@
 /**
  * Purpose:  Fail when Knip finds more unused files, exports or dependencies
  *           than the frozen baseline (MEH-1868).
+ * Does NOT: see an export that only a test uses, or dead code inside a used
+ *           file.
  *
  * lint-ratchet — a Knip gate that can only tighten.
  *

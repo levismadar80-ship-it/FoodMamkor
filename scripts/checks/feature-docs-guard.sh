@@ -2,6 +2,8 @@
 #
 # Purpose:  Fail when a file under docs/features/ names a path that does not
 #           exist, or is missing from docs/features/README.md (MEH-3357).
+# Does NOT: say that the prose is true: only the paths and the list are
+#           compared.
 #
 # MEH-3357 — docs/features/ must stay true to the repo.
 #

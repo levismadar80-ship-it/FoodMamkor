@@ -8,6 +8,7 @@
 #              could skip a production build).
 #           2. scripts/vercel-ignore-build.sh --self-test: every case ran and
 #              passed. A self-test that printed nothing is a FAIL.
+# Does NOT: see what Vercel really built.
 # History:  MEH-3094 (creation); MEH-4825 merge-queue batches are skipped.
 #           No network.
 set -uo pipefail

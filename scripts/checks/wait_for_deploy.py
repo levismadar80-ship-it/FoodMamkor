@@ -20,6 +20,7 @@ Purpose:  Block until a push has actually reached the live site, so the
           Until MEH-0000 this script returned 0 in that case with nothing but a
           printed note, so every check that ran after it measured the OLD
           backend and the workflow went green: a green with two causes.
+Does NOT: check that the new build works.
 Touches:  Nothing. GET only.
 Related:  .github/workflows/post-deploy-checks.yml (the caller) ·
           backend/app/routers/health.py (/health version block) ·

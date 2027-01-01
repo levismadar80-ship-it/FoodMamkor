@@ -42,3 +42,15 @@ run (project files, bug-comparison-2026-12-26).
 Why GitHub issues when Linear is full: the Linear free plan caps non-archived
 issues at 250, and creates were refused again on 26/12. The recurring checks
 already open GitHub issues for the same reason (docs/ci/recurring-checks.patch.md).
+
+## Rule 50, `Missed by:` and what a check cannot see
+
+Sapir 01/01/2027, «איך אתה תוכל לדעת את זה לפני שאני אגיד לך לבדוק», then
+«מאשרת אז תתקן». `bug-history.py --returned` for December: one rule kept in
+several places was fixed 39 times (27 in November), a text that promises what the
+site does not do 24 times (14). Both types had a check, and both checks read only
+the places already listed in them. All fixes rose too (502 to 654), so the share
+grew less than the count. So a type that has a check and comes back says why the
+check missed it, and every check in scripts/checks says in its header what it
+never looks at. The question is asked once per fix, so it holds only the types in
+docs/bug-history.tsv; a new type is still found by a person.

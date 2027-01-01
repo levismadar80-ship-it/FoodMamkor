@@ -26,6 +26,10 @@
 #           part or a site-wide check, warns only: a leaf fixed in one test per
 #           screen left 24 hand-made message boxes unseen (#8616, #8631).
 #           30/12/2026 `Pattern:`, warns until PATTERN_FROM.
+#           01/01/2027 `Missed by:` (Sapir: «מאשרת אז תתקן»), warns until
+#           MISSED_FROM: a type of bug that has a check and came back says why
+#           the check did not see it. In December 39 fixes were of one rule kept
+#           in several places, whose check reads only the jobs listed in it.
 #
 # Overrides for local runs and the self-test:
 #   FIX_PROOF_PR_TITLE, FIX_PROOF_PR_BODY, FIX_PROOF_CHANGED, FIX_PROOF_TODAY
@@ -40,12 +44,16 @@
 #   Siblings: one of a kind, the only place that reads this webhook
 #   Pattern: state-gap        (a key from the third column of docs/bug-history.tsv)
 #   Pattern: new, two carts in one tab
+#   Missed by: one-owner-per-job.sh, the job was not in its list; added here
+#   Missed by: the axe run opens the page signed out; #7540 adds the signed-in one
+#   Missed by: a phone with larger text, no machine check can hold it: it is taste
 
 set -uo pipefail
 
 BLOCK_FROM="2026-12-30"
 SIBLINGS_FROM="2026-12-30"
 PATTERN_FROM="2026-12-31"
+MISSED_FROM="2027-01-03"
 here="$(dirname "${BASH_SOURCE[0]}")"
 source "$here/lib/exact-pr-diff.sh"
 . "$here/lib/merge-queue-batch.sh"
@@ -158,15 +166,32 @@ pattern_problem() {
   fi
 }
 
+# missed_problem <Pattern: value> <Missed by: value> <changed files>: what is missing,
+# or nothing. Asked only when the type already has a check («Held by» in the skill).
+# The answer holds when the PR changes a check or a test, names where it will be
+# widened, or says no machine can. Reads words: it can't tell whether the reason is true.
+missed_problem() {
+  local key held
+  key="$(printf '%s' "$1" | grep -oiE '^[a-z0-9][a-z0-9-]*' | tr '[:upper:]' '[:lower:]')"
+  held="$(python3 "$here/../pr/bug-history.py" --held "$key")" || { echo " scripts/pr/bug-history.py --held failed, so the check of this type is unknown."; return; }
+  [ -n "$held" ] || return 0
+  if ! grep -qE '[^<[:space:]].{19,}' < <(printf '%s' "$2"); then
+    echo " This type of bug already has a check ($held) and came back: add 'Missed by: <why it did not see this one, and what was widened>'."
+  elif ! grep -qE '^(scripts/checks/|frontend/eslint-rules/|frontend/eslint\.config|frontend/__tests__/|frontend/e2e/|tests/)' <<< "$3" \
+    && ! grep -qiE 'MEH-[0-9]+|#[0-9]+|no machine check' < <(printf '%s' "$2"); then
+    echo " 'Missed by:' changes no check: widen it in this PR, name the card or PR that does, or say 'no machine check can hold it: <why>'."
+  fi
+}
+
 # blocks_from <check rc>: the first day that finding fails a PR; empty = never.
-blocks_from() { case "$1" in 1) echo "$BLOCK_FROM" ;; 3) echo "$SIBLINGS_FROM" ;; 4) echo "$PATTERN_FROM" ;; esac; }
+blocks_from() { case "$1" in 1) echo "$BLOCK_FROM" ;; 3) echo "$SIBLINGS_FROM" ;; 4) echo "$PATTERN_FROM" ;; 5) echo "$MISSED_FROM" ;; esac; }
 # blocks <check rc> <YYYY-MM-DD>: true when that finding fails the PR that day.
 blocks() { ! [[ "$2" < "$(blocks_from "$1")" ]]; }
 
 # check: 0 clean, 1 finding, 2 no PR context, 3 only `Siblings:` is missing,
-# 4 only `Pattern:` is missing.
+# 4 only `Pattern:` is missing, 5 only `Missed by:`.
 check() {
-  local title body files f product="" proof prevents problems="" siblings spread pattern
+  local title body files f product="" proof prevents problems="" siblings spread pattern missed
   title="$(pr_title)" || { echo "fix-proof-guard: not a pull-request context, nothing to check."; return 2; }
   if ! grep -qiE '^(\[[^]]*\] *)*(hot)?fix([(:! ]|$)' < <(printf '%s' "$title"); then
     echo "fix-proof-guard: OK, the title does not say this is a bug fix."; return 0
@@ -193,11 +218,13 @@ check() {
   spread="$(spread_problem "$(printf '%s\n' "$body" | line_value 'siblings')" "$prevents")"
   [ -n "$spread" ] && echo "::warning::fix-proof-guard: WARNING:$spread (.claude/rules/code-change.md rule 50)"
   pattern="$(pattern_problem "$(printf '%s\n' "$body" | line_value 'pattern')")"
-  [ -z "$problems$siblings$pattern" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat, where else it looked and which type of bug it was."; return 0; }
-  echo "$problems$siblings$pattern (.claude/rules/code-change.md rule 50)"
+  [ -n "$pattern" ] || missed="$(missed_problem "$(printf '%s\n' "$body" | line_value 'pattern')" "$(printf '%s\n' "$body" | line_value 'missed by')" "$files")"
+  [ -z "$problems$siblings$pattern${missed:-}" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat, where else it looked and which type of bug it was."; return 0; }
+  echo "$problems$siblings$pattern${missed:-} (.claude/rules/code-change.md rule 50)"
   [ -n "$problems" ] && return 1
   [ -n "$siblings" ] && return 3
-  return 4
+  [ -n "$pattern" ] && return 4
+  return 5
 }
 
 self_test() {
@@ -299,6 +326,16 @@ self_test() {
   run_case "a key in backticks, then words"  0 "fix: x" "$code" "$good"$'- **Pattern:** `state-gap` (a paused shop)\n'
   day_case "no type, the day before"         warn  4 2026-12-30
   day_case "no type, the day itself"         block 4 "$PATTERN_FROM"
+  local held=$'Pattern: same-rule-twice\n'
+  run_case "a type with a check, no answer"   5 "fix: x" "$code" "$good$held"
+  run_case "a type with a check, two words"   5 "fix: x" "$code" "$good$held"$'Missed by: not listed\n'
+  run_case "an answer, no check changed"      5 "fix: x" "$code" "$good$held"$'Missed by: one-owner-per-job.sh, the job was not in its list\n'
+  run_case "an answer, and its card"          0 "fix: x" "$code" "$good$held"$'Missed by: one-owner-per-job.sh reads frontend only, MEH-4821\n'
+  run_case "an answer, the check widened"     0 "fix: x" "$code"$'\nscripts/checks/one-owner-per-job.json' "$good$held"$'Missed by: one-owner-per-job.sh, the job was not in its list\n'
+  run_case "no machine can"                   0 "fix: x" "$code" "$good$held"$'Missed by: no machine check can hold it: two laws that differ\n'
+  run_case "a type with no check"             0 "fix: x" "$code" "$good"$'Pattern: money\n'
+  day_case "no Missed by, the day before"     warn  5 2027-01-02
+  day_case "no Missed by, the day itself"     block 5 "$MISSED_FROM"
   run_case "a feature"                       0 "feat: x" "$code" ''
   run_case "a title that only starts alike"  0 "fixtures: x" "$code" ''
   run_case "a fix in tests and docs only"    0 "fix: x" $'tests/test_api.py\nfrontend/__tests__/a.test.js\ndocs/DATA.md' ''

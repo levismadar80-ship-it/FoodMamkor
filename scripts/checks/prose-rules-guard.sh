@@ -4,6 +4,7 @@
 # Purpose:  Hold rules that were written only in words (routers/CLAUDE.md,
 #           db.md, backend.md, testing.md) with a machine check. The rules and
 #           their reasons live in scripts/checks/lib/prose_rules.py.
+# Does NOT: hold a rule that has no R number in lib/prose_rules.py.
 # Touches:  nothing — reads the repo and prints file:line.
 # Related:  scripts/checks/hebrew-detail-allowlist.tsv (R1 exceptions)
 # History:  MEH-3601 (creation, under MEH-3600).

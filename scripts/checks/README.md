@@ -43,6 +43,10 @@ strict mode and cannot affect its siblings.
 - **Start with a `Purpose:` header line** (within the first 40 lines). Its first
   sentence is the guard's row in the full list; `ci-catalog-guard.sh` fails
   without it.
+- **Say what it cannot see** in a `Does NOT:` line (places it never reads, cases
+  it lets through); `ci-catalog-guard.sh` fails without it. Read everything and
+  list the exceptions, never only the places already known: the bugs that came
+  back in 11-12/2026 had a check of the second kind (MEH-4821).
 - **Carry a file header** per the exec §14 contract
   (`.claude/rules/code-execution.md`) — `Purpose` / `Does NOT` / `History` earn
   their keep most on a guard, where the *scope* of a rule is the thing future

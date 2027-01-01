@@ -25,12 +25,14 @@ Example:
 "Siblings: <what python scripts/pr/variant-hunt.py '<the wrong code as a regex>' prints>";
 no regex finds it (design, wording): "Siblings: looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>" (or "strings");
 or "Siblings: one of a kind, <why>".
-"Pattern: <type of bug>": a key from the third column of docs/bug-history.tsv (state-gap, failed-read, promise…), or "new, <a few words>" (blocks since 31/12/2026). -->
+"Pattern: <type of bug>": a key from the third column of docs/bug-history.tsv (state-gap, failed-read, promise…), or "new, <a few words>" (blocks since 31/12/2026).
+"Missed by:" only when that type already has a check (python3 scripts/pr/bug-history.py --held <type>): why the check did not see this bug, and what was widened (blocks from 03/01/2027). -->
 
 Fix proof:
 Prevents:
 Siblings:
 Pattern:
+Missed by:
 
 ## Guardrail change
 
@@ -38,7 +40,8 @@ Pattern:
 "Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date> cmsg_<message id>".
 scripts/checks/guardrail-shrink-guard.sh blocks without it (rule 32). Otherwise delete this section.
 Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12).
-Touches money code (`is_money_file` in scripts/checks/pr-evidence-guard.sh)? Add "Money review: <what the fresh reviewer found with adversarial-review-money.md>" (blocks since 31/12/2026). -->
+Touches money code (`is_money_file` in scripts/checks/pr-evidence-guard.sh)? Add "Money review: <what the fresh reviewer found with adversarial-review-money.md>" (blocks since 31/12/2026).
+"Missed by:" only when that type already has a check (python3 scripts/pr/bug-history.py --held <type>): why the check did not see this bug, and what was widened (blocks from 03/01/2027). -->
 
 Guardrail change:
 

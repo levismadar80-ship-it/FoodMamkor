@@ -5,6 +5,8 @@
 #           (MEH-4459, Sapir 08/12/2026: «כל תאריך עדכון» comes from the code,
 #           never a hand-written month). The dates live in
 #           frontend/lib/page-dates.json; scripts/page-dates.mjs owns them.
+# Does NOT: see a text of the page that comes from the server or from another
+#           file than the script lists.
 # Touches:  nothing: runs `node scripts/page-dates.mjs --check` (or, with
 #           --self-test, the same script on a copy in a temp dir).
 # Fix:      node scripts/page-dates.mjs --write

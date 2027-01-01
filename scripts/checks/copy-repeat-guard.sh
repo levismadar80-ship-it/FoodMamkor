@@ -6,6 +6,8 @@
 #           title. The logic and its self-test live in lib/copy_repeat.py;
 #           the rendered half (the same copy shown 3+ times on one page) is
 #           frontend/e2e/flows/68-repeated-copy.spec.ts.
+# Does NOT: read emails, WhatsApp or a whole screen: one key of he.json at a
+#           time.
 # History:  MEH-4451 (Sapir 08/12/2026: «בכללי האתר יכול להיות כפילויות שלא
 #           באמת צריך»).
 #

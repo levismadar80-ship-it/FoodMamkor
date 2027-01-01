@@ -3,6 +3,7 @@
 # Module:   skill-links-guard.sh
 # Purpose:  Prove scripts/check-skill-links.mjs tells a broken checkout from a
 #           good one, and that this repo's own links are good.
+# Does NOT: see Sapir's own computer: it holds the detector only.
 # Why:      CI runs on Linux, where git always writes real symlinks, so CI can
 #           never see the Windows failure itself (links stored as text files,
 #           project skills silently not loaded; found 11/12/2026). What CI can

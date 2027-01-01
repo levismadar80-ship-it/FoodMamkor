@@ -2,6 +2,7 @@
 #
 # Purpose:  Fail when a screen-tall height uses 100vh, which hides content
 #           under Safari's toolbar on an iPhone, instead of 100svh (MEH-4059).
+# Does NOT: see a height set by a script, or a panel that is part of the screen.
 #
 # viewport-unit-guard.sh — a screen-tall height uses svh, never vh (MEH-4059).
 #

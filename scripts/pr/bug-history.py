@@ -6,6 +6,7 @@ Usage:
     python scripts/pr/bug-history.py --dry-run  # print them only
     python scripts/pr/bug-history.py --count [--since 2026-11]  # fixes per pattern
     python scripts/pr/bug-history.py --returned [--month 2026-12]  # Markdown, last month by default
+    python scripts/pr/bug-history.py --held failed-read  # the check that type has, or nothing; no network
     python scripts/pr/bug-history.py --self-test
 
 --returned (Sapir 30/12/2026): the types of bug that were fixed again although a check
@@ -53,7 +54,7 @@ TRAIN = re.compile(r"\btrains?\b|\b\d+ PRs\b", re.I)
 PATTERN = re.compile(r"^[ \t>*`-]*(?:\[[ x]\][ \t]*)?[*`]*pattern:[*` \t]*(.+)$", re.I | re.M)
 KEY = re.compile(r"[a-z0-9][a-z0-9-]*", re.I)
 BACK = 1500
-FLAGS = {"--dry-run", "--count", "--since", "--returned", "--month", "--self-test"}
+FLAGS = {"--dry-run", "--count", "--since", "--held", "--returned", "--month", "--self-test"}
 # Pattern key: (its section number or its table row in the skill, its name for Sapir).
 TYPES = {
     "same-rule-twice": ("1", "כלל אחד שכתוב בכמה מקומות"),
@@ -260,6 +261,10 @@ def main(argv):
         return 0 if help_asked else 2
     if "--self-test" in argv:
         return self_test()
+    if "--held" in argv:
+        key = argv[argv.index("--held") + 1] if "--held" in argv[:-1] else ""
+        print(held_by(SKILL.read_text(encoding="utf-8")).get(key, ""))
+        return 0
     try:
         text = FILE.read_text(encoding="utf-8")
     except OSError as err:

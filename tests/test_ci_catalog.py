@@ -249,6 +249,16 @@ def test_guards_say_who_runs_them(tmp_path: Path) -> None:
     assert cat.guard_problems([]) != []
 
 
+def test_a_check_says_what_it_cannot_see(tmp_path: Path) -> None:
+    (tmp_path / "a-guard.sh").write_text("# Purpose:  Fail on it.\n", encoding="utf-8")
+    (tmp_path / "a-guard.sh").chmod(0o755)
+    said = "\n".join(cat.guard_problems(cat.guards(tmp_path, tmp_path, tmp_path / "x")))
+    assert "a-guard.sh: no `Does NOT:` line" in said
+    for line in ("# Does NOT: read emails.", "#   KNOWN LIMITS: one line.", " * Does NOT: run."):
+        assert cat.says_its_limits(f"x\n{line}\n"), line
+    assert not cat.says_its_limits('echo "Does NOT: run"\n')
+
+
 def test_a_script_named_only_in_a_message_still_gets_a_row(tmp_path: Path) -> None:
     (tmp_path / "manual.py").write_text("x = 1\n", encoding="utf-8")
     (tmp_path / "a-guard.sh").write_text('# Purpose:  Fail.\necho "run python3 manual.py"\n', encoding="utf-8")

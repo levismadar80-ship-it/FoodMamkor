@@ -2,6 +2,7 @@
 /**
  * Purpose:  Fail on any finding of eslint-plugin-playwright's recommended
  *           rules in frontend/e2e (MEH-4707).
+ * Does NOT: judge what a spec checks, only how it is written.
  *
  * e2e-playwright-lint-ratchet — eslint-plugin-playwright's recommended rules
  * hold in frontend/e2e with zero findings (MEH-4707).

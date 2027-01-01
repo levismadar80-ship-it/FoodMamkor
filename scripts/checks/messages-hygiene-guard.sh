@@ -5,6 +5,7 @@
 #           frontend/messages/he.json. The logic and its self-test live in
 #           messages_hygiene.py next to this file; this wrapper exists so
 #           run-all.sh (which runs every executable *.sh here) picks it up.
+# Does NOT: read server texts, or two texts that say the same in other words.
 # History:  MEH-3657 (creation, under MEH-3652).
 #
 # USAGE

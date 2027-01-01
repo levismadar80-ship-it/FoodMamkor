@@ -3,6 +3,7 @@
 # Purpose:  Fail when one of the three MEH-1779 guardrails (lint-config edits
 #           are blocked, workflow changes are gated at merge, five docs hosts
 #           are allowed) is no longer in place.
+# Does NOT: prove that a session loads these settings: it reads the files.
 #
 # permissions-patch-guard.sh — MEH-1779 hand-off gate.
 #

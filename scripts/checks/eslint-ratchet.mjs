@@ -2,6 +2,8 @@
 /**
  * Purpose:  Fail when a gated ESLint rule has more findings than its frozen
  *           baseline; the counts may only go down (MEH-3160).
+ * Does NOT: see a rule that is not in its list of gated rules, or a file
+ *           ESLint ignores.
  *
  * eslint-ratchet — ESLint warnings that can only go down (MEH-3160).
  *

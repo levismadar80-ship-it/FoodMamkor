@@ -7,6 +7,8 @@ Purpose:  After a deploy, confirm the LIVE site still sends the security
           too. tests/test_meh2750_security_headers.py pins the backend in CI;
           nothing pinned the frontend headers as actually served by Vercel —
           a vercel.json or middleware change could drop them silently.
+Does NOT: open other pages than the two it asks for, or judge whether a header
+          is strict enough.
 Touches:  Nothing. Two GET requests.
 Related:  frontend/next.config.js securityHeaders ·
           backend/app/middleware.py::add_security_headers ·

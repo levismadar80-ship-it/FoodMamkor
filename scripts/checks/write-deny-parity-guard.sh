@@ -2,6 +2,8 @@
 #
 # Purpose:  Fail when a file is denied to Edit in .claude/settings.json but
 #           not to Write and MultiEdit (MEH-1500).
+# Does NOT: see a Bash command that writes the same file, or prove that a
+#           session loads the rules.
 #
 # write-deny-parity-guard.sh — MEH-1500 Phase B gate.
 #

@@ -3,6 +3,7 @@
 # Purpose:  Prove that the two required aggregators still refuse a job that
 #           did not run, against the text of the real workflow files
 #           (MEH-1742).
+# Does NOT: run the workflow: it holds the shape of the text only.
 #
 # e2e-gate-selftest.sh — MEH-1742 item 6
 #

@@ -1,6 +1,7 @@
 /**
  * Purpose:  Fail when a page is slower or heavier than its performance
  *           budget, measured by Lighthouse on a phone profile (MEH-2749).
+ * Does NOT: open a page that is not in its url list, or one behind a sign-in.
  *
  * Lighthouse CI performance budget — MEH-2749.
  *

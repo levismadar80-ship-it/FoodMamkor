@@ -3,6 +3,7 @@
 # Purpose:  Fail a dependabot PR that crosses a major version with no
 #           migration work on the branch and no major-reviewed label
 #           (MEH-3726).
+# Does NOT: read a grouped bump or one made by hand, or judge the migration.
 #
 # dependabot-major-guard.sh — MEH-3726
 #

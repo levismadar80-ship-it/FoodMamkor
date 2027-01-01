@@ -2,6 +2,8 @@
 /**
  * Purpose:  Fail when frontend test coverage drops below the frozen numbers;
  *           they may only go up (MEH-1980).
+ * Does NOT: say that a covered line is checked: a test can run it and expect
+ *           nothing.
  *
  * coverage-ratchet — a frontend coverage gate that can only tighten.
  *

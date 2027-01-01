@@ -6,6 +6,7 @@
 #           (MEH-4440). It must say yes ONLY for a mergify/merge-queue/* branch
 #           whose PR Mergify's app opened, so naming a branch that way is not
 #           a way around the evidence guards.
+# Does NOT: check that each of the 13 guards calls the function (two are tried).
 # Touches:  nothing; writes fixtures to a mktemp dir, stdout only.
 # Cases:    four on the function itself, and two on a real guard
 #           (skills-line-guard.sh): it skips the batch, and fails a lookalike.

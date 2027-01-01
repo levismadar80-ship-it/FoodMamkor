@@ -5,6 +5,8 @@
 #           a «?»: explanations on owner, admin and form screens, and every line
 #           on a customer screen, toasts and errors included. Not the pages people
 #           come to read. The logic and its self-test live in lib/help_length.py.
+# Does NOT: see a text typed in code, or how long a line is once its values are
+#           filled in.
 # History:  MEH-4237 follow-up (Sapir 23/12/2026: «איך תמנע מזה לקרות שוב»).
 #
 # USAGE

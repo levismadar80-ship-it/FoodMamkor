@@ -5,6 +5,7 @@
 #           SEO description over 160, NEW in frontend/messages/he.json. Logic and
 #           self-test live in copy_length.py next to this file; this wrapper is
 #           what run-all.sh discovers.
+# Does NOT: read emails, WhatsApp or texts typed in code: he.json only.
 # History:  MEH-3670 (creation, item 8 of MEH-3652).
 #
 # USAGE

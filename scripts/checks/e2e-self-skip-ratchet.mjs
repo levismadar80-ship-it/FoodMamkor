@@ -2,6 +2,7 @@
 /**
  * Purpose:  Fail when more E2E specs can skip themselves and pass without
  *           checking anything; the count may only go down (MEH-3520).
+ * Does NOT: see a spec that expects too little, or a skip hidden in a helper.
  *
  * e2e-self-skip-ratchet — Playwright specs that neutralise themselves can only
  * go down (MEH-3520, replaces the warn-only patch of MEH-1696).

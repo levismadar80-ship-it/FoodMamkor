@@ -2,6 +2,8 @@
 #
 # Purpose:  Prove that the CI gate still treats a cancelled job as the
 #           MEH-1907 fix says, against the text of the real workflow file.
+# Does NOT: run the workflow: it compares text and a local copy of the
+#           condition.
 #
 # ci-gate-cancelled-selftest.sh — MEH-1907
 #

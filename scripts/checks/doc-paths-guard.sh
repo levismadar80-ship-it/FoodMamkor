@@ -2,6 +2,8 @@
 #
 # Purpose:  Fail when a living doc names a repo file that does not exist
 #           (MEH-4260).
+# Does NOT: say that the prose is true, or read a doc that is not in the LIVING
+#           list.
 #
 # MEH-4260 — a living doc must not name a file that does not exist.
 #
