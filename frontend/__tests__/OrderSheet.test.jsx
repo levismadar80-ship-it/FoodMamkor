@@ -9,7 +9,7 @@ import he from "@/messages/he.json";
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
 vi.mock("@/lib/analytics", async (original) => ({ ...(await original()), trackEvent: vi.fn() }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
 import { trackEvent } from "@/lib/analytics";

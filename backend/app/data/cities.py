@@ -12,7 +12,9 @@ Related:  frontend/data/cities.js (ISRAEL_CITIES — the sibling copy),
 History:  MEH-1349 (creation — GET /cities empty on fresh DB);
           MEH-1343 (demoted to unseeded-env fallback);
           MEH-2456 (city_key + STATIC_SPELLING_BY_KEY: the one comparison
-          form for city names, and the spelling /cities prefers).
+          form for city names, and the spelling /cities prefers);
+          Refs MEH-4467 (town_key also reads every quote form, a trailing dot
+          and English names; town_keys for a neighbourhood of a town).
 
 SYNC DUTY: this list is a byte-for-byte copy of ISRAEL_CITIES in
 frontend/data/cities.js, same order. Enforced by
@@ -21,6 +23,8 @@ the two differ.
 """
 
 import re
+
+from app.utils.text_marks import fold_marks, mark_forms
 
 # MEH-1349: keep ordering identical to frontend/data/cities.js for easy diffing.
 ISRAEL_CITIES = [
@@ -196,7 +200,9 @@ ISRAEL_CITIES = [
 # («תל אביב-יפו» vs the data.gov «תל אביב - יפו»), geresh / gershayim,
 # whitespace and letter case.
 _CITY_SEPARATORS = re.compile(r"[-־–—]")  # hyphen, maqaf, en/em dash
-_CITY_QUOTE_MAP = str.maketrans({"׳": "'", "״": '"'})  # geresh, gershayim
+# A dot or a comma an autofill or a hurried hand leaves around the name. Not a
+# geresh: «דגניה א'» ends with one.
+_EDGE_PUNCTUATION = " .,;:!?"
 
 
 # MEH-2602: the data.gov.il export stores qualifiers with the parentheses
@@ -228,9 +234,8 @@ def city_key(value: str | None) -> str:
     """Collapse a city string to a comparison form; "" when unusable."""
     if not value:
         return ""
-    text = _CITY_SEPARATORS.sub(
-        " ", fix_reversed_parens(value).translate(_CITY_QUOTE_MAP)
-    )
+    text = _CITY_SEPARATORS.sub(" ", fold_marks(fix_reversed_parens(value)))
+    text = text.strip(_EDGE_PUNCTUATION)
     text = _KIRYAT_DOUBLE_YOD.sub("קרית", text)
     return re.sub(r"\s+", " ", text).strip().casefold()
 
@@ -278,6 +283,19 @@ CITY_ALIASES: dict[str, str] = {
     "באקה אל-גרביה": "בקה אל-גרבייה",
     "בני עיש": "בני עי״ש",
     "כרם מהרל": 'כרם מהר"ל',
+    # Refs MEH-4467: other spellings of the same official name.
+    "הרצלייה": "הרצליה",
+    "נהרייה": "נהריה",
+    "טברייה": "טבריה",
+    "קיסרייה": "קיסריה",
+    "זיכרון יעקב": "זכרון יעקב",
+    "יהוד": "יהוד-מונוסון",
+    "אום אלפחם": "אום אל-פחם",
+    "בקה אל-גרביה": "בקה אל-גרבייה",
+    "יוקנעם עילית": "יקנעם עילית",
+    "כוכב יאיר": "כוכב יאיר-צור יגאל",
+    "צור יגאל": "כוכב יאיר-צור יגאל",
+    "מגדל שמס": "מג'דל שמס",
 }
 _ALIAS_BY_KEY: dict[str, str] = {city_key(a): c for a, c in CITY_ALIASES.items()}
 
@@ -300,10 +318,45 @@ def canonical_city(value: str | None) -> str | None:
 
 
 def town_key(value: str | None) -> str:
-    """The form two city strings are compared in: «בנימינה» and
-    «בנימינה-גבעת עדה» are one town. `city_key` alone evens out dashes, quotes
-    and case, not the everyday names. In SQL use `city_variants`."""
-    return city_key(canonical_city(value))
+    """The form two town strings are compared in: «בנימינה» and
+    «בנימינה-גבעת עדה», «חיפה» and «Haifa» are one town. `city_key` alone evens
+    out dashes, quotes and case, not the everyday names. In SQL use
+    `city_variants`. The browser's twin is frontend/lib/town-key.js `townKey`
+    (tests/fixtures/town_key_cases.json holds the two together)."""
+    from app.data.english_places import places_named  # import cycle
+
+    key = city_key(canonical_city(value))
+    names = places_named(key)
+    # «Jaffa» is both «יפו» and its town: the closer name is the one meant.
+    wholes = {_TOWN_OF_PART.get(name) for name in names}
+    closest = [name for name in names if name not in wholes]
+    return city_key(closest[0]) if len(closest) == 1 else key
+
+
+# Refs MEH-4467: neighbourhoods the pick list offers beside the towns, and the
+# town whose delivery reaches them. Only names that mean one place: «כרמל»,
+# «מרכז העיר», «נווה שאנן» and «מושבת הגרמנים» stay out.
+_TOWN_OF_PART: dict[str, str] = {
+    "יפו": "תל אביב-יפו",
+    "פלורנטין": "תל אביב-יפו",
+    "נווה צדק": "תל אביב-יפו",
+    "הצפון הישן": "תל אביב-יפו",
+    "רמת אביב": "תל אביב-יפו",
+    "רחביה": "ירושלים",
+    "קטמון": "ירושלים",
+    "הדר הכרמל": "חיפה",
+}
+
+
+def town_keys(value: str | None) -> tuple[str, ...]:
+    """The keys a buyer's town answers to, its own first: «יפו» is «יפו», then
+    «תל אביב-יפו». One way only: a business that delivers to «יפו» alone does
+    not reach the rest of the town. () when unusable."""
+    key = town_key(value)
+    if not key:
+        return ()
+    whole = _TOWN_OF_PART.get(key)
+    return (key, city_key(whole)) if whole else (key,)
 
 
 def alias_targets(value: str | None) -> list[str]:
@@ -377,7 +430,7 @@ def alias_like_patterns(value: str | None) -> list[str]:
 
 def city_variants(value: str) -> list[str]:
     """MEH-2602: every lower-cased spelling a stored row may hold for the same
-    city as `value` — for a SQL `lower(city) IN (...)`. Rows written before
+    city as `value`, each quote mark in its written forms — for a SQL `lower(city) IN (...)`. Rows written before
     canonical_city existed keep their old spelling, so a filter for
     «בנימינה-גבעת עדה» must still find a business saved as «בנימינה».
     """
@@ -392,5 +445,5 @@ def city_variants(value: str) -> list[str]:
         for f in list(forms):
             forms.add(_KIRYAT_DOUBLE_YOD.sub("קרית", f))
             forms.add(re.sub(r"(?<!\S)קרית(?!\S)", "קריית", f))
-        out |= {f.casefold() for f in forms if f}
+        out |= {m.casefold() for f in forms if f for m in mark_forms(f)}
     return sorted(out)
