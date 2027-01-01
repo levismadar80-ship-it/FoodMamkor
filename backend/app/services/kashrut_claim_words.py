@@ -6,8 +6,10 @@ Purpose:  The one reader of «this text says the business is kosher», and the
           shown while no current certificate stands behind it (חוק איסור
           הונאה בכשרות). The badge lapses by itself on its expiry date; a
           sentence the owner typed cannot, so it is held back at read time.
-Touches:  nothing: pure, no DB, no I/O. Imported by the public read schema,
-          so it must stay a leaf (no producer_listing, no models).
+Touches:  nothing of its own: no query, no I/O. public_product_name and
+          public_offer_name read the row's business, which SQLAlchemy may
+          load. Imported by the public read schema, so it must stay a leaf
+          (no producer_listing, no models).
 Does NOT: change the stored text. The owner and the admin still read and edit
           it as written, and the sentence comes back by itself once a current
           certificate is approved. Does NOT read packaging stamps
@@ -163,9 +165,10 @@ def strip_kashrut_claims(text: str | None) -> str | None:
 # What a product's text says as a set phrase: «כשר», «כשר למהדרין», «כשרים
 # לפסח», «לא כשר לפסח». Unlike a sentence, it can go by itself.
 _PHRASE = (
-    r"(?<![א-ת])(?:לא\s+(?=כשר[א-ת]*\s+לפסח))?[בה]?(?:כשר(?:ה|ים|ות)?|מהדרין)"
-    r"(?:\s+(?:ו?ל?מהדרין|לפסח|בד(?:[\"״”“']|'')?[ץצ]))*(?![א-ת])"
-    r"|\b(?:glatt\s+)?kosher(?:\s+for\s+passover)?\b"
+    r"(?<![א-ת])(?:לא\s+(?=כשר[א-ת]*\s+לפסח))?(?:(?:עם\s+)?ב?תעוד(?:ת|ה)\s+)?"
+    r"ו?[בהלמ]?(?:כשר(?:ה|ים|ות)?|מהדרין|כשל(?:[\"״”“']|'')פ)"
+    r"(?:\s+(?:ו?ל?מהדרין|מהודר(?:ת)?|לפסח|בד(?:[\"״”“']|'')?[ץצ]))*(?![א-ת])"
+    r"|\b(?:glatt\s+)?kosher(?:-style)?(?:\s+for\s+passover)?\b|\bglatt\b"
 )
 _PHRASE_RE = re.compile(_PHRASE, re.IGNORECASE)
 # The phrase as a whole clause, with the comma after it («כשר למהדרין, מינימום
@@ -176,7 +179,9 @@ _CLAUSE_PHRASE = re.compile(
     rf"|(?<!לא)(?<!אינו)(?<!אינה)(?<!אינם)(?<!ללא)\s+(?:{_PHRASE})(?=\s*:)",
     re.IGNORECASE,
 )
-_NAME_SPLIT = re.compile(r"(\s+[—–-]\s+|\s*[|,·(){}\[\]]\s*)")
+_NAME_SPLIT = re.compile(r"(\s+[—–-]\s+|\s*[|,·/(){}\[\]]\s*)")
+# A word that only led to what was taken out («מוצרי בד״ץ», «לחם באישור הבד״ץ»).
+_LED_TO_IT = re.compile(r"(?:\A|\s+)(?:עם|תחת|של|באישור|ב?תעודת|מוצרי)\Z")
 _NAMELESS = "מוצר"
 
 
@@ -186,9 +191,15 @@ def product_description(text: str | None) -> str | None:
     far it is sent) stay; any other claim goes as it does from a business's text."""
     if not text or not CLAIM_RE.search(text):
         return text
-    return strip_kashrut_claims(
-        _CLAUSE_PHRASE.sub(lambda m: m.group("start") or "", text)
-    )
+    parts = _sentences(text)
+    # Only a sentence that claims: «הבשר אינו מוצר כשר: …» stays as written.
+    parts[::2] = [
+        _CLAUSE_PHRASE.sub(lambda m: m.group("start") or "", sentence)
+        if sentence_claims(sentence)
+        else sentence
+        for sentence in parts[::2]
+    ]
+    return strip_kashrut_claims("".join(parts))
 
 
 def product_name(name: str) -> str:
@@ -204,15 +215,20 @@ def product_name(name: str) -> str:
             part = " ".join(_PHRASE_RE.sub(" ", part).split())
             if sentence_claims(part):  # «לחם בהשגחת הרבנות» is «לחם»
                 part = re.split(_SUPERVISED, part, maxsplit=1)[0].strip()
-            if sentence_claims(part):
-                part = ""
+            part = "" if sentence_claims(part) else _LED_TO_IT.sub("", _bare(part))
         if part:
             kept += [part, sep]
-        elif kept and sep.strip() in (")", "]", "}"):
-            kept[-1] = " "  # the opening bracket goes with what it held
+        elif kept and _closes(sep):
+            # An empty bracket goes whole; one that still holds a word closes.
+            kept[-1] = " " if kept[-1].strip() in ("(", "[", "{") else sep
     return "".join(kept[:-1] if kept and not _closes(kept[-1]) else kept).strip() or (
         _NAMELESS
     )
+
+
+def _bare(part: str) -> str:
+    """Without the punctuation that stood next to what was taken out."""
+    return part.strip(" :;.–—-")
 
 
 def _closes(sep: str) -> bool:
@@ -225,6 +241,11 @@ def public_item_name(owner: object, name: Any) -> str | None:
     if not name or not sentence_claims(str(name)) or not kashrut_gated(owner):
         return name or None
     return product_name(str(name))
+
+
+def public_item_text(owner: object, text: str | None) -> str | None:
+    """The description of something the business sells, as a customer reads it."""
+    return product_description(text) if kashrut_gated(owner) else text
 
 
 def public_offer_name(offer: object) -> str | None:
@@ -250,7 +271,7 @@ def public_product_description(product: object) -> str | None:
     text = getattr(product, "description", None)
     if not text or not CLAIM_RE.search(text):
         return text
-    return product_description(text) if kashrut_gated(product.producer) else text  # type: ignore[attr-defined]
+    return public_item_text(product.producer, text)  # type: ignore[attr-defined]
 
 
 def faq_claims(question: str, answer: str) -> bool:

@@ -37,6 +37,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_LEAD_HOURS,
     ProducerOrderSettings,
 )
+from app.services.kashrut_claim_words import public_product_name
 from app.services.product_daily_stock import israel_day
 
 
@@ -64,15 +65,16 @@ def refuse_too_soon(
     """409 with the product's name when the slot is sooner than its lead."""
     ahead = days_ahead(start, now)
     rows = (
-        db.query(Product.id, Product.name, Product.lead_days)
+        db.query(Product.id, Product.lead_days)
         .filter(Product.id.in_(product_ids), Product.lead_days.isnot(None))
         .all()
     )
-    by_id = {pid: (name, lead) for pid, name, lead in rows}
+    by_id = {pid: lead for pid, lead in rows}
     # In the order of the lines, so the product named is always the same one.
     for pid in product_ids:
-        name, lead = by_id.get(pid, ("", None))
+        lead = by_id.get(pid)
         if lead is not None and ahead < lead:
+            name = public_product_name(db.get(Product, pid))  # MEH-2572
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=too_soon_detail(name, int(lead)),

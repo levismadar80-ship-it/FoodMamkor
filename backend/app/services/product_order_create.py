@@ -65,7 +65,6 @@ from app.services.product_order_guards import order_settings
 from app.services import product_options  # MEH-4572
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
-from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
@@ -410,7 +409,7 @@ def order_lines(
         lines.append(
             ProductOrderItem(
                 product_id=product.id,
-                name=public_product_name(product),  # MEH-2572: as she saw it
+                name=product.name,
                 variant_id=variant.id if variant is not None else None,
                 variant_name=variant.name if variant is not None else None,
                 options=options.picked or None,  # MEH-4572

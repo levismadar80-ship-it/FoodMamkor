@@ -24,6 +24,7 @@ import sys
 from typing import Any
 
 from app.market import MARKET  # MEH-4443
+from app.services.kashrut_claim_words import public_item_name
 from app.services.prepay_copy import buyer_refund_line as paid_refund_line
 
 __all__ = ["paid_refund_line"]  # a buyer's words too; the English one is in the twin
@@ -489,12 +490,16 @@ def _option_label(option: dict[str, Any]) -> str:
     return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
 
 
-def order_item_text(item: Any, words: Any = None) -> str:
+def order_item_text(item: Any, words: Any = None, seller: Any = None) -> str:
     """One ordered item as text, without its price: «2 × פיצה · גדולה · בלי
     בצל». `item` is a ProductOrderItem. Every message, list and calendar that
     writes an order's items as text calls this, so none of them can leave out
-    the size or the add-ons (tests/test_order_item_text.py checks it)."""
-    name = _no_links(str(item.name))
+    the size or the add-ons (tests/test_order_item_text.py checks it).
+    `seller` is the business, given when a customer reads the text: a line
+    keeps the name as the owner wrote it, and she gets it without a kashrut
+    claim no current certificate backs (MEH-2572)."""
+    written = item.name if seller is None else public_item_name(seller, item.name)
+    name = _no_links(str(written))
     line = item_line_text(int(item.qty), name, item.price_unit, words)
     if item.variant_name:
         line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))

@@ -128,7 +128,7 @@ def create_owner_product(
         "new_product",
         AlertContent(
             title=f"מוצר חדש מ{producer_name}",
-            body=product.name,
+            body=public_product_name(product),  # MEH-2572
             url=f"/producer/{user.producer_id}",
         ),
     )

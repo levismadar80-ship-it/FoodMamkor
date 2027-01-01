@@ -44,6 +44,8 @@ from sqlalchemy.orm import Session
 from app.api_errors import detail_code
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
+from app.models.models import Producer
+from app.services.kashrut_claim_words import public_item_name
 from app.services.mcp_owner_orders import line_options
 from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
 from app.services import mcp_confirm_token as confirm_token
@@ -464,11 +466,13 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
         ) from None
 
 
-def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
+def _preview_lines(checked: Checked, seller: Any = None) -> list[dict[str, Any]]:
     return [
         {
-            "text": order_item_text(line),
-            "name": line.name,
+            "text": order_item_text(line, seller=seller),
+            "name": line.name
+            if seller is None  # the owner's own preview
+            else public_item_name(seller, line.name),  # MEH-2572
             "variant": line.variant_name,
             "options": line_options(line.options),
             "qty": line.qty,
@@ -494,7 +498,9 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
         "slot_end": _iso_time(checked.slot_end),
         "time_coordinated": checked.time_coordinated,
         "place": checked.place_label,
-        "items": _preview_lines(checked),
+        "items": _preview_lines(
+            checked, ctx.db.get(Producer, uuid.UUID(cart["producer_id"]))
+        ),
         "customer_name": ctx.session.user.name,
         "goods_ils": quote.subtotal_agorot / 100,
         "goods_agorot": quote.subtotal_agorot,
