@@ -50,6 +50,9 @@ function toConnections(data) {
   return parsed.success ? /** @type {Connection[]} */ (parsed.data) : [];
 }
 
+/** @param {HTMLElement | null} el */
+const takeFocus = (el) => { el?.focus(); };
+
 /**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
@@ -62,6 +65,7 @@ function toConnections(data) {
 export default function CatalogSync({ onSynced, hidden = false, offered = null, onOfferClosed = undefined, onConnected = undefined, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
+  const tList = useTranslations("screenshot_import");
   const tErr = useTranslations("error");
   const locale = useLocale();
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -270,12 +274,12 @@ export default function CatalogSync({ onSynced, hidden = false, offered = null, 
             ) : (
               <ActionRow className="[&>:only-child]:justify-self-start">
                 {!c.is_primary ? null : c.kind === "sheet" ? (
-                  <Button type="button" size="sm" variant="outlined" busy={busy} loadingText={t("reading")}
+                  <Button type="button" size="sm" variant="outlined" busy={busy} loadingText={tList("list_reading")}
                     data-testid="catalog-run" onClick={() => runAndShow(runSheet(c.id, false), null)}>
                     {t("run")}
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={t("reading")}
+                  <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={tList("list_reading")}
                     leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
                     data-testid="catalog-upload-new" onClick={() => fileRef.current?.click()}>
                     {t("upload_new")}
@@ -306,7 +310,8 @@ export default function CatalogSync({ onSynced, hidden = false, offered = null, 
 
   return (
     <section data-testid="catalog-panel" className="border border-primary/30 rounded-lg p-4 mb-4 space-y-3">
-      <p className="text-sm font-semibold text-text">{t("title")}</p>
+      {/* The button that opened this is gone: the focus comes here, and the page with it. */}
+      <p ref={takeFocus} tabIndex={-1} className="scroll-mt-40 text-sm font-semibold text-text outline-none">{t("submit_sheet")}</p>
       <p className="text-sm text-fg-muted">{t("how")}</p>
       <Checkbox checked={consent} onChange={(e) => { setConsent(e.target.checked); setFieldError(""); }}
         aria-invalid={fieldError === "consent_required" || undefined}
@@ -319,7 +324,7 @@ export default function CatalogSync({ onSynced, hidden = false, offered = null, 
       {resultBlock}
       {error && <InlineMessage size="sm">{error}</InlineMessage>}
       <ActionRow>
-        <Button type="button" onClick={submit} busy={busy} loadingText={t("reading")} data-testid="catalog-submit">
+        <Button type="button" onClick={submit} busy={busy} loadingText={tList("list_reading")} data-testid="catalog-submit">
           {t("submit_sheet")}
         </Button>
         <Button type="button" variant="outlined" busy={busy}

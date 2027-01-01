@@ -44,6 +44,20 @@ export default function ProductImports({ products, loadError, hidden, folded, si
   const [connected, setConnected] = useState(true);
   return (
     <div id="products-import">
+      {/* MEH-4425: the connected list. MEH-4821: a new one is connected from
+          the offer after an import, not from a row of its own. It comes first:
+          under the rows the panel opened a screen away from its button. */}
+      {shown && (
+        <CatalogSync
+          hidden={hidden}
+          offered={sheet}
+          onOfferClosed={() => setSheet(null)}
+          onConnected={setConnected}
+          beforeWrite={beforeWrite}
+          onSynced={onChanged}
+        />
+      )}
+
       {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
           Steps aside while a product form is open; a review in progress stays. */}
       {shown && (
@@ -61,25 +75,13 @@ export default function ProductImports({ products, loadError, hidden, folded, si
           initialReadInfo={signup.from?.readInfo ?? null}
           initialSheetUrl={signup.from?.sheetUrl ?? null}
           // A shop follows one list: with one connected there is nothing to offer.
-          onConnectSheet={connected ? null : setSheet}
+          // While the panel is open its button steps aside.
+          onConnectSheet={connected || sheet ? null : setSheet}
           onClosed={signup.rows ? clearPendingImport : undefined}
           beforeWrite={beforeWrite}
           onPublished={onChanged}
           onDelivery={onDelivery}
           onOpenDelivery={onOpenDelivery}
-        />
-      )}
-
-      {/* MEH-4425: the connected list. MEH-4821: a new one is connected from
-          the offer after an import, not from a row of its own. */}
-      {shown && (
-        <CatalogSync
-          hidden={hidden}
-          offered={sheet}
-          onOfferClosed={() => setSheet(null)}
-          onConnected={setConnected}
-          beforeWrite={beforeWrite}
-          onSynced={onChanged}
         />
       )}
     </div>

@@ -24,6 +24,7 @@ import Button from "@/components/ui/Button";
 /** @param {{ done: ImportDone, onOpenDelivery?: (() => void) | null, onConnectSheet?: ((url: string) => void) | null }} props */
 export default function MenuImportResult({ done, onOpenDelivery = null, onConnectSheet = null }) {
   const t = useTranslations("settings.products.menu_import");
+  const tSync = useTranslations("settings.products.catalog_sync");
   const lines = [
     done.created > 0 && t("done_created", { count: done.created }),
     done.updated > 0 && t("done_updated", { count: done.updated }),
@@ -44,7 +45,7 @@ export default function MenuImportResult({ done, onOpenDelivery = null, onConnec
       {sheetUrl && onConnectSheet && (
         <>
           <p className="text-sm text-fg-muted">{t("sheet_offer")}</p>
-          <Button type="button" variant="outlined" size="sm" data-testid="menu-connect-sheet" onClick={() => onConnectSheet(sheetUrl)}>{t("sheet_offer_cta")}</Button>
+          <Button type="button" variant="outlined" size="sm" data-testid="menu-connect-sheet" onClick={() => onConnectSheet(sheetUrl)}>{tSync("submit_sheet")}</Button>
         </>
       )}
     </section>

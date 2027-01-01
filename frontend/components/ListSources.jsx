@@ -45,8 +45,6 @@ export default function ListSources({ busy, busyText, onFiles, onSheet, allowed 
   };
   return (
     <div className="space-y-4" data-testid="list-sources">
-      <input ref={fileRef} type="file" accept={ACCEPT_LIST} multiple className="sr-only" tabIndex={-1}
-        aria-hidden="true" data-testid={fileTestId} onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
       <Button type="button" loading={busy === "file"} loadingText={busyText} disabled={busy === "sheet"} data-testid={pickTestId}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
         onClick={() => { if (allowed()) fileRef.current?.click(); }}>
@@ -63,6 +61,8 @@ export default function ListSources({ busy, busyText, onFiles, onSheet, allowed 
           {t("list_link_cta")}
         </Button>
       </div>
+      <input ref={fileRef} type="file" accept={ACCEPT_LIST} multiple className="sr-only" tabIndex={-1}
+        aria-hidden="true" data-testid={fileTestId} onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
     </div>
   );
 }

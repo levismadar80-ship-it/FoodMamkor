@@ -416,10 +416,10 @@ def _adopt_same_names(
             continue
         owned.add(item.external_id)
         match.connection_id = conn.id
-        match.external_id = item.external_id  # type: ignore[assignment]
-        match.source_seen_at = now  # type: ignore[assignment]
+        match.external_id = item.external_id  # type: ignore[assignment]  # a Column to mypy, a value at run time
+        match.source_seen_at = now  # type: ignore[assignment]  # a Column to mypy, a value at run time
         # Not empty: «no stock column» then leaves her own stock switch alone.
-        match.source_hash = "adopted"  # type: ignore[assignment]
+        match.source_hash = "adopted"  # type: ignore[assignment]  # a Column to mypy, a value at run time
         locks = _edit_locks(match)
         same = checked.price is not None and (
             _amount_key(checked.price) == _amount_key(match.price_min)
@@ -433,7 +433,7 @@ def _adopt_same_names(
             locks |= {"price_min", "price_max"}
         if checked.unit != match.price_unit:
             locks.add("price_unit")
-        match.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]
+        match.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]  # a Column to mypy, a value at run time
     db.flush()
 
 

@@ -100,7 +100,7 @@ describe("CatalogSync — not connected", () => {
     fireEvent.click(screen.getByTestId("catalog-consent"));
     api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: { code: "catalog_too_big" } } } });
     fireEvent.click(screen.getByTestId("catalog-submit"));
-    await waitFor(() => expect(screen.getByTestId("catalog-panel").textContent).not.toContain(C.reading));
+    await waitFor(() => expect(screen.getByTestId("catalog-panel").textContent).not.toContain(he.screenshot_import.list_reading));
     expect(screen.getByTestId("catalog-panel")).toBeInTheDocument();
     expect(screen.queryByTestId("catalog-result")).toBeNull();
   });

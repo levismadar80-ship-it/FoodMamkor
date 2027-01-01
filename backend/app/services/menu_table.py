@@ -74,7 +74,7 @@ def _check_unpacked(data: bytes) -> None:
                 raise SourceError("too_big", "unpacks past the limit")
 
 
-def _cell(value: object) -> str:
+def _cell_text(value: object) -> str:
     if value is None:
         return ""
     if isinstance(value, bool):
@@ -100,7 +100,7 @@ def xlsx_to_csv(data: bytes) -> bytes:
             for row in sheet.iter_rows(
                 max_row=MAX_TABLE_ROWS, max_col=MAX_COLUMNS, values_only=True
             ):
-                cells = [_cell(v) for v in row]
+                cells = [_cell_text(v) for v in row]
                 if any(cells):
                     writer.writerow(cells)
         finally:

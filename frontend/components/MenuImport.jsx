@@ -302,10 +302,12 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
         <div id={panelId} data-testid="menu-panel" className="rounded-lg bg-primary/5 p-3">
           <ListSources busy={phase === "reading" ? reading.from : null} busyText={readingText}
             fileTestId="menu-file-input" onFiles={(list) => onFiles(list)} onSheet={(url) => onFiles(null, "menu", url)} />
+          {error && <InlineMessage size="sm" className="mt-3">{error}</InlineMessage>}
         </div>
       )}
       <ScreenshotEntries busy={phase === "reading"} busyText={readingText} onFiles={onFiles} />
-      {error && <InlineMessage size="sm">{error}</InlineMessage>}
+      {/* By the field it is about while that is open, under the rows otherwise. */}
+      {error && !open && <InlineMessage size="sm">{error}</InlineMessage>}
     </>
   );
   return (

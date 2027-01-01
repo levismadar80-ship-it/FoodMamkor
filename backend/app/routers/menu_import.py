@@ -39,6 +39,7 @@ from fastapi import (
 from limits import parse as parse_limit
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.body_limit import FORM_LIMITS
 from app.auth import require_producer
 from app.database import get_db
@@ -110,7 +111,9 @@ _MEDIA = {
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
 _BAD_FILE = "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF"
-_BAD_MENU_FILE = "אפשר להעלות תמונות JPG/PNG/WebP, קובץ PDF או קובץ אקסל"
+_BAD_MENU_FILE = api_error_detail(
+    "menu_bad_file", "אפשר להעלות תמונות JPG/PNG/WebP, קובץ PDF או קובץ אקסל"
+)
 _TOO_BIG = "הקבצים גדולים מדי. אפשר עד 5 קבצים, עד 4MB כל אחד."
 _TOO_MANY_PAGES = f"אפשר להעלות PDF של עד {MAX_PDF_PAGES} עמודים"
 _UNAVAILABLE = "לא הצלחנו לקרוא את התפריט כרגע"
