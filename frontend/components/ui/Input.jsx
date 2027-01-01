@@ -75,6 +75,7 @@ const NUMBER_PADS = new Set(["numeric", "decimal"]);
  * keypad itself, and one email field had eight looks.
  * @param {string} type
  * @param {Record<string, any>} props
+ * @returns {import("react").InputHTMLAttributes<HTMLInputElement>}
  */
 function defaultsOf(type, props) {
   if (type === "text" && NUMBER_PADS.has(props.inputMode)) return TYPE_DEFAULTS.number;

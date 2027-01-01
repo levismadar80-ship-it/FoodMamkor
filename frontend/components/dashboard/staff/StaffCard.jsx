@@ -117,7 +117,6 @@ function useStaff() {
 /** @param {{ onSend: (email: string, scope: string) => Promise<boolean>, groups: import("@/lib/order-scope").OrderGroups, busy: boolean, full: boolean }} props */
 function InviteForm({ onSend, groups, busy, full }) {
   const t = useTranslations("dashboard.producer.staff");
-  const tAuth = useTranslations("auth.login");
   const [email, setEmail] = useState("");
   const [scope, setScope] = useState("all");
   const submit = async (/** @type {import("react").FormEvent} */ e) => {
