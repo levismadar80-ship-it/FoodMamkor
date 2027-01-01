@@ -148,6 +148,7 @@ from app.services.owner_link import (  # MEH-4821
     page_state,
     farmer_line_needed,
 )
+from app.services.share_links import revoke_share_codes
 from app.services.social_consent import consent_if_ticked
 
 logger = structlog.get_logger(__name__)
@@ -334,6 +335,10 @@ def create_owner_invite(  # noqa: PLR0913 — six FastAPI-injected parameters, n
     if body.email and _email_taken(db, body.email):
         raise HTTPException(status_code=409, detail=_EMAIL_TAKEN)
 
+    # MEH-4821: one link at a time. A /c/ link sent before the page was
+    # published could still take it, whoever holds it. Expired, not forgotten:
+    # its page still offers «שלחו לי קישור חדש».
+    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
     producer.owner_invite_email = body.email  # type: ignore[assignment]
     producer.owner_invite_name = body.name  # type: ignore[assignment]
     producer.owner_invite_consent_note = body.consent_note  # type: ignore[assignment]
@@ -415,6 +420,12 @@ def resend_owner_invite(
         logger.info(
             "owner_invite.resend_dropped_taken_email", producer_id=str(producer.id)
         )
+        producer.owner_invite_email = None  # type: ignore[assignment]
+
+    # MEH-4821: an invite the site sent by itself (access_request) leaves a
+    # /c/ link alive, and its holder may have typed the address on the row. The
+    # new link must not be mailed there, and the /c/ link ends here.
+    if revoke_share_codes(db, producer_id=producer.id, scope="producer_claim"):  # type: ignore[arg-type]
         producer.owner_invite_email = None  # type: ignore[assignment]
 
     token, expires_at = _mint(producer, user.id)  # type: ignore[arg-type]
@@ -954,6 +965,9 @@ def _claim_and_create(
     # announces: an already-approved business's URL did not change, and pinging
     # it would claim a change that did not happen. MEH-3268: a hidden page
     # that lost its photo or licence is held, not published.
+    # The code check left the row locked; read it again, so an admin edit that
+    # landed just before it counts (MEH-4821).
+    db.refresh(producer)
     published, held_gaps = _accept_plan(db, producer)
     claimed = _claim_invite(
         db,

@@ -332,6 +332,49 @@ class TestRaces:
         assert [u.id for u in _owners(db, p)] == [first_id]
 
 
+class TestAnInviteReplacesTheDraftLink:
+    def test_inviting_the_owner_ends_the_link_sent_before(self, client, db, sends):
+        """The /c/ link went to a wrong number, the page was published, and the
+        admin invites the right owner: the first holder is out at once."""
+        p = _draft(db)
+        old = _link(client, db, p)
+        _publish_with_consent(db, p)
+        assert client.post(OPEN, json={"token": old}).status_code == 200
+        r, new = invite(client, db, p)
+        assert r.status_code == 200, r.text
+        _assert_dead_everywhere(client, db, old)
+        assert _row(db, p).owner_invite_email == INVITE_EMAIL
+        # The button on the dead link still reaches the admin.
+        client.post(NEW_LINK, json={"token": old})
+        assert sends.count("notify_admin_claim_link_requested") == 1
+        assert accept_invite(client, new).status_code == 200
+
+    def test_a_resend_never_mails_what_the_old_link_holder_typed(self, client, db):
+        """An invite the site made by itself (access_request._send_link) keeps
+        the /c/ link alive, so its holder can still write the address."""
+        from app.routers.producer_owner_invite import _mint
+
+        p = _draft(db)
+        old = _link(client, db, p)
+        _publish_with_consent(db, p)
+        _mint(_row(db, p), None)
+        db.commit()
+        r = client.post(
+            EMAIL_CODE, json={"token": old, "email": "stranger-4821@example.com"}
+        )
+        assert r.status_code == 200, r.text
+        assert _row(db, p).owner_invite_email == "stranger-4821@example.com"
+
+        admin = make_user(db, role="admin")
+        r = client.post(
+            f"/admin/producers/{p.id}/owner-invite/resend", headers=auth_header(admin)
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["email"] is None
+        assert _row(db, p).owner_invite_email is None
+        _assert_dead_everywhere(client, db, old)
+
+
 class TestNewLinkRequest:
     def test_a_lapsed_invite_tells_the_admin_once(self, client, db, sends):
         p = approved(db)

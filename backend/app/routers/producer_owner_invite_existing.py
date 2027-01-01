@@ -256,6 +256,8 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
 
     # MEH-3268: a hidden page that lost its photo is held, not
     # published — the same rule as `/accept`, from the same helper.
+    # Read again under the lock `_prove_address` took, as `/accept` does.
+    db.refresh(producer)
     published, held_gaps = _accept_plan(db, producer)
     p_id, p_name, p_slug = producer.id, producer.name, producer.slug
     p_test = bool(producer.is_test or locked.is_test)
