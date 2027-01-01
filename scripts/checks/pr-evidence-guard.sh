@@ -145,7 +145,13 @@ base_range() {  # 1 no base declared; 2 declared base unavailable
   local oid
   oid="$(fetch_base_oid)" || oid=""
   # Ask about the commit the diff will use, not the tracking ref, which can be older.
-  { [ -n "$oid" ] && git merge-base "$oid" HEAD >/dev/null 2>&1; } || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  if ! { [ -n "$oid" ] && git merge-base "$oid" HEAD >/dev/null 2>&1; }; then
+    git fetch --no-tags --quiet --deepen=100 || true
+    # On git 2.56 that left the base's own history cut where the remote's refspec
+    # names the PR alone (git 2.43 did not). So the second try names the base.
+    [ -z "$oid" ] || git merge-base "$oid" HEAD >/dev/null 2>&1 ||
+      git fetch --no-tags --quiet --deepen=100 origin "refs/heads/$GITHUB_BASE_REF" || true
+  fi
   if [ -z "$oid" ]; then
     # Retry only the failed explicit fetch; never trust an old tracking ref.
     oid="$(fetch_base_oid)" || return 2
