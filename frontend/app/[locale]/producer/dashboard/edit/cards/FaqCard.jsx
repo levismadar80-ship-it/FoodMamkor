@@ -182,7 +182,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
 function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children = null }) {
   const t = useTranslations("dashboard.producer.faq");
   const tEvents = useTranslations("dashboard.producer.manage_events");
-  const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
+  const tBack = useTranslations("common");
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -221,7 +221,7 @@ function OwnerFaqRow({ faq, locked, onEdit, onDeleted, action = null, children =
             {t("delete_confirm_cta")}
           </Button>
           <Button variant="outlined" size="sm" onClick={() => ask(false)} disabled={deleting} data-focus="cancel">
-            {tCancel("cancel")}
+            {tBack("back")}
           </Button>
         </ActionRow>
       ) : (

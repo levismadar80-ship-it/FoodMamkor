@@ -322,6 +322,6 @@ describe("buttons in a row", () => {
   it("reads each component's own t", () => {
     const [a, b] = buttonRows(`function A(){ const t = useTranslations("ask_first"); return <ActionRow><Button>{t("recipe.confirm")}</Button><Button/></ActionRow>; }
       function B(){ const t = useTranslations("settings.products.delete_confirm"); return <ActionRow><Button/><Button>{t("cancel")}</Button></ActionRow>; }`);
-    expect([a.buttons[0].labels, b.buttons[1].labels]).toEqual([["מחיקת המתכון"], ["ביטול"]]);
+    expect([a.buttons[0].labels, b.buttons[1].labels]).toEqual([["מחיקת המתכון"], ["חזרה"]]);
   });
 });

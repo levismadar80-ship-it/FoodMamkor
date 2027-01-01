@@ -350,8 +350,8 @@ test.describe("decision modal — reject", () => {
     await expect(submit).toHaveText("דחייה ושליחת מייל");
   });
 
-  // MT:MEH-226:4 — no mail without the confirm step; «ביטול» returns to the form; confirming is what POSTs.
-  test("the reject asks «להמשיך?» first, sends nothing until confirmed, and «ביטול» returns to the form", async ({ page }) => {
+  // MT:MEH-226:4 — no mail without the confirm step; «חזרה» returns to the form; confirming is what POSTs.
+  test("the reject asks «להמשיך?» first, sends nothing until confirmed, and «חזרה» returns to the form", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { rows: [row({ id: 301, name: "ממתין לבדיקה" })], writes });
     await openQueue(page);
@@ -360,7 +360,7 @@ test.describe("decision modal — reject", () => {
     await modal(page).getByTestId("decision-submit").click();
     await expect(modal(page).getByTestId("decision-confirm-message")).toHaveText("פעולה זו תשלח מייל לבית העסק. להמשיך?");
     await expectNoPost(writes, "/reject", "the confirm step must not have sent anything yet");
-    await modal(page).getByRole("button", { name: "ביטול" }).click();
+    await modal(page).getByRole("button", { name: "חזרה" }).click();
     await expect(modal(page).getByRole("radio", { name: "עסק לא עומד בתנאי הפלטפורמה" }), "cancel must return to the form with the choice intact").toBeChecked();
     await expect(modal(page).getByTestId("decision-confirm-message")).toHaveCount(0);
     await modal(page).getByTestId("decision-submit").click();

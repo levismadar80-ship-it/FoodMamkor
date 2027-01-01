@@ -237,7 +237,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
         {error && <InlineMessage tone="error" className="mb-2">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" busy={busy} data-testid="option-group-save">{t("save")}</Button>
-          <Button type="button" variant="outlined" onClick={cancel}>{tp("delete_confirm.cancel")}</Button>
+          <Button type="button" variant="outlined" onClick={cancel}>{tp("cancel_edit_cta")}</Button>
         </ActionRow>
       </DialogFooter>
     </Dialog>

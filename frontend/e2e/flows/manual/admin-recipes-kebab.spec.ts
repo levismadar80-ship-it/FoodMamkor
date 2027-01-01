@@ -533,7 +533,7 @@ test.describe("approvals queue — overflow menu", () => {
     await expect(deleteDialog(page)).toBeVisible();
     await expect(deleteDialog(page)).toContainText('למחוק את "עסק מאושר"? פעולה זו אינה הפיכה.');
     await expect(deleteDialog(page).getByRole("button", { name: "מחיקה" })).toBeVisible();
-    await expect(deleteDialog(page).getByRole("button", { name: "ביטול" })).toBeVisible();
+    await expect(deleteDialog(page).getByRole("button", { name: "חזרה" })).toBeVisible();
     expect(nativeDialogs, "a native confirm() must not be used").toBe(0);
   });
 
@@ -567,13 +567,13 @@ test.describe("approvals queue — delete dialog", () => {
     await deleteDialog(page).getByTestId("producer-delete-name").fill(name);
   }
 
-  // MT:MEH-530:31 — «ביטול» and Escape close without a DELETE; Escape is ignored mid-delete.
-  test("«ביטול» and Escape close without deleting; Escape mid-delete does nothing", async ({ page }) => {
+  // MT:MEH-530:31 — «חזרה» and Escape close without a DELETE; Escape is ignored mid-delete.
+  test("«חזרה» and Escape close without deleting; Escape mid-delete does nothing", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { rows: [approvedRow()], delayMs: 1_500, writes });
     await openQueue(page);
     await openDelete(page, "עסק מאושר");
-    await deleteDialog(page).getByRole("button", { name: "ביטול" }).click();
+    await deleteDialog(page).getByRole("button", { name: "חזרה" }).click();
     await expect(deleteDialog(page)).toHaveCount(0);
     await openDelete(page, "עסק מאושר");
     await page.keyboard.press("Escape");
@@ -597,7 +597,7 @@ test.describe("approvals queue — delete dialog", () => {
     await confirm.click();
     await expect(confirm).toHaveText("במחיקה…");
     await expect(confirm).toBeDisabled();
-    await expect(deleteDialog(page).getByRole("button", { name: "ביטול" })).toBeDisabled();
+    await expect(deleteDialog(page).getByRole("button", { name: "חזרה" })).toBeDisabled();
     await expect(deleteDialog(page)).toHaveCount(0, { timeout: 5_000 });
     expect(writes.filter((w) => w.method === "DELETE").map((w) => w.url)).toEqual(["/admin/producers/502"]);
     await expect(rowOf(page, "עסק מאושר")).toHaveCount(0);

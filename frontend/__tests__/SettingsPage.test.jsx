@@ -352,7 +352,7 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     const press = (button) => { button.focus(); fireEvent.click(button); };
     press(screen.getByTestId("avatar-remove"));
-    const cancel = screen.getByRole("button", { name: "settings.security.common.cancel" });
+    const cancel = screen.getByRole("button", { name: "common.back" });
     expect(cancel).toHaveFocus();
     press(cancel);
     expect(screen.getByTestId("avatar-remove")).toHaveFocus();

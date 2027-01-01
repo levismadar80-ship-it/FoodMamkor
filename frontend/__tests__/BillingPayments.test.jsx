@@ -111,7 +111,7 @@ describe("BillingPayments", () => {
     const dialog = await screen.findByTestId("admin-billing-undo-payment");
     // «ביטול» beside «ביטול הרישום» reads as the same act: the way out is «חזרה», as in every such window.
     expect(within(dialog).getByRole("button", { name: he.common.back })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: he.admin.common.cancel })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "ביטול" })).toBeNull();
     expect(dialog).toHaveTextContent("מאפיית הכפר");
     expect(server.posts).toEqual([]);
     press(words.undo.button, dialog);

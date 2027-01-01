@@ -455,7 +455,7 @@ test.describe("products card — edit flow", () => {
     const dialog = page.getByRole("dialog", { name: 'למחוק את «לחם שיפון»?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
-    await dialog.getByRole("button", { name: "ביטול" }).click();
+    await dialog.getByRole("button", { name: "חזרה" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(rowOf(page, "לחם שיפון")).toBeVisible();
     expect(writes, "cancel must not DELETE").toHaveLength(0);
@@ -526,7 +526,7 @@ test.describe("products card — edit flow", () => {
       await trigger.click();
       await items.filter({ hasText: "מחיקה" }).click();
       const dialog = page.getByRole("dialog", { name: `למחוק את «${name}»?` });
-      await dialog.getByRole("button", { name: "ביטול" }).click();
+      await dialog.getByRole("button", { name: "חזרה" }).click();
       await expect(dialog).toHaveCount(0);
       await expect(notice, "the notice is still there to answer").toBeVisible();
       expect(writes).toHaveLength(0);

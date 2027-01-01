@@ -71,7 +71,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
   const t = useTranslations("producer.posts");
   // Shared words reused, not copied (messages-hygiene guard).
   const tDash = useTranslations("dashboard.producer");
-  const tCancel = useTranslations("experiences.new");
+  const tBack = useTranslations("common");
   const locale = useLocale();
   const bodyId = useId();
   const [posts, setPosts] = useState(/** @type {Post[] | null} */ (null));
@@ -397,7 +397,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                         onClick={() => setConfirmId(null)}
                         className="text-xs text-fg-muted underline min-h-touch min-w-touch"
                       >
-                        {tCancel("cancel")}
+                        {tBack("back")}
                       </Pressable>
                     </>
                   ) : (

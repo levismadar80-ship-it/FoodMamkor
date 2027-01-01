@@ -18,6 +18,7 @@ duplicate	12	משלוח
 duplicate	13	חזרה לדף הבית
 duplicate	14	אינסטגרם
 duplicate	14	הקישור הזה כבר לא פעיל
+duplicate	14	חזרה
 duplicate	16	נשמר
 duplicate	17	בשליחה…
 duplicate	17	טלפון
@@ -203,7 +204,6 @@ duplicate	2	לא הצלחנו לשמור. בדקו את החיבור ונסו ש
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל
 duplicate	2	לא עכשיו
-duplicate	2	לא, להשאיר
 duplicate	2	לאשר
 duplicate	2	לבטל את ההזמנה
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
@@ -410,10 +410,10 @@ duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	20	מייל
 duplicate	21	סגירה
+duplicate	23	ביטול
 duplicate	24	בטעינה…
 duplicate	24	שמירה
 duplicate	25	לא הצלחנו לשמור. נסו שוב.
-duplicate	29	ביטול
 duplicate	29	בשמירה…
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
@@ -530,7 +530,6 @@ duplicate	4	הסרה
 duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
-duplicate	4	חזרה
 duplicate	4	חינם
 duplicate	4	טבעוני
 duplicate	4	טופס הזמנות
