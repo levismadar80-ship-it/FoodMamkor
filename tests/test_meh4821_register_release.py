@@ -25,6 +25,7 @@ class World:
     """GitHub and git as the script sees them."""
 
     def __init__(self, monkeypatch, prs, *, releases=(), ahead="1", main=NEW, back=(), closed_back=(), refuse=()):
+        monkeypatch.setenv("GH_TOKEN", "own")
         self.published, self.opened = [], []
         self.token_used = None
 
@@ -126,12 +127,10 @@ def test_a_hotfix_on_main_after_the_release_gets_no_back_merge_from_here(monkeyp
 
 
 def test_the_back_merge_is_opened_with_the_apps_token_only(monkeypatch):
-    monkeypatch.setenv("GH_TOKEN", "own")
     monkeypatch.setenv("BACK_MERGE_TOKEN", "app")
     world = World(monkeypatch, [pr(2, "v1.5.56", NEW, "2027-01-01")])
     assert reg.register(NOW) == []
     assert world.token_used == "app"
-    assert reg.os.environ["GH_TOKEN"] == "own"
 
 
 def test_dry_run_creates_nothing(monkeypatch, capsys):

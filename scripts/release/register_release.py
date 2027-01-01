@@ -90,17 +90,12 @@ def open_back_merge(version: str) -> list[str]:
     if any(p["title"].endswith(f" {version}") for p in past):
         print(f"already handled: the back-merge of {version}")
         return []
-    token = os.environ.get("BACK_MERGE_TOKEN")
-    own = os.environ.get("GH_TOKEN")
-    if token:
-        os.environ["GH_TOKEN"] = token
+    # The run's last write, so the app's token may stay in place after it.
+    os.environ["GH_TOKEN"] = os.environ.get("BACK_MERGE_TOKEN") or os.environ.get("GH_TOKEN", "")
     try:
         release.back_merge(version)
     except SystemExit as exc:
         return [f"back-merge of {version}: {exc}"]
-    finally:
-        if token and own is not None:
-            os.environ["GH_TOKEN"] = own
     return []
 
 
