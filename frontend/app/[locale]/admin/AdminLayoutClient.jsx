@@ -30,7 +30,6 @@ import {
   Lock,
   SignOut,
   List,
-  X,
 } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
@@ -47,6 +46,7 @@ import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
+import WindowHead from "@/components/ui/WindowHead";
 import { useStoredValue } from "@/lib/use-client-store";
 
 // MEH-3818: the longest the home's logout button waits for the counts (the
@@ -395,18 +395,7 @@ function AdminShell({ children }) {
       )}
       {menuOpen && (
         <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
-          <div className="flex items-center justify-between gap-3 pb-2">
-            <p className="text-base font-semibold text-text">{t("layout.menu")}</p>
-            <Pressable
-              type="button"
-              data-testid="admin-menu-close"
-              onClick={() => setMenuOpenOn(null)}
-              aria-label={t("common.close")}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring"
-            >
-              <X size={20} aria-hidden="true" />
-            </Pressable>
-          </div>
+          <WindowHead title={t("layout.menu")} onClose={() => setMenuOpenOn(null)} closeLabel={t("common.close")} closeTestId="admin-menu-close" className="pb-2" />
           <nav aria-label={t("layout.menu")}>
             {NAV_SECTIONS.map((section) => (
               <div key={section.key} className="space-y-1 pt-4 first:pt-0">

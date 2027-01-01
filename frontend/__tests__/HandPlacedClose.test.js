@@ -19,25 +19,26 @@ const OWN_X = /<X[\s/>]/;
 // Full screens whose X stands alone on a dark ground, with no title beside it.
 const NO_TITLE = ["components/Lightbox.jsx", "components/VideoChip.jsx"];
 
+// Their X is not the top of a window, or the top holds more than a title. The
+// line says which, and the same X (20, thin, 44px to the finger) is drawn by hand.
+const REASONED = {
+  "app/[locale]/map/components/MapPickedCardPanel.jsx": "a business card on the map, with its save button beside the X",
+  "app/[locale]/map/components/VisitRouteDialog.jsx": "the window uses WindowHead; this X takes a stop off the list",
+  "components/ChatWidget.jsx": "the chat's top: the seed mark, the name and the X",
+  "components/ExperienceSessionsField.jsx": "the X takes a date off the form",
+  "components/FilterSheet.jsx": "a side panel on a computer, where it has no X at all",
+  "components/HeaderSearchSheet.jsx": "the top is the search field itself",
+  "components/MiniMap.jsx": "a full-screen map, its X is one of the map's buttons",
+  "components/ProductsSection.jsx": "the X closes a product form inside the page",
+  "components/owner-assistant/OwnerAssistantPanel.jsx": "the chat's top: the name, a new chat and the X",
+};
+
 // Each moves to WindowHead once Sapir has seen how it will look.
 const STILL_OWN = [
-  "app/[locale]/admin/AdminLayoutClient.jsx",
   "app/[locale]/favorites/FavoritesShare.jsx",
-  "app/[locale]/map/components/MapPickedCardPanel.jsx",
-  "app/[locale]/map/components/VisitRouteDialog.jsx",
   "components/AccountSheet.jsx",
-  "components/CategoryDirectoryDialog.jsx",
-  "components/ChatWidget.jsx",
-  "components/ExperienceSessionsField.jsx",
-  "components/FilterSheet.jsx",
   "components/HandoverChooser.jsx",
-  "components/HeaderSearchSheet.jsx",
-  "components/KashrutBadgeStrip.jsx",
-  "components/LoginPromptModal.jsx",
-  "components/MiniMap.jsx",
-  "components/ProductsSection.jsx",
   "components/RegistrationOverlays.jsx",
-  "components/owner-assistant/OwnerAssistantPanel.jsx",
   "components/public/CustomRequestSheet.jsx",
   "components/public/OrderSheet.jsx",
   "components/public/ProductSheet.jsx",
@@ -67,6 +68,6 @@ describe("the X of a window comes from ui/WindowHead", () => {
   });
 
   it("no new window places its own X, and a file that moved leaves the list", () => {
-    expect(found).toEqual(STILL_OWN);
+    expect(found).toEqual([...STILL_OWN, ...Object.keys(REASONED)].sort());
   });
 });
