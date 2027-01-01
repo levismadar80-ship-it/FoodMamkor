@@ -11954,7 +11954,7 @@
         "change": "The price was {before} and is now {after}",
         "title_one": "{change}. Is that right?",
         "title_many": "Some prices changed a lot. Is that right?",
-        "yes": "Yes, save",
+        "yes": "Save the price",
         "no": "Fix the price"
       },
       "duplicate_name_confirm": {

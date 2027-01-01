@@ -11935,7 +11935,7 @@
         "change": "המחיר היה {before} ועכשיו {after}",
         "title_one": "{change}. נכון?",
         "title_many": "כמה מחירים השתנו הרבה. נכון?",
-        "yes": "כן, לשמור",
+        "yes": "לשמור את המחיר",
         "no": "לתקן את המחיר"
       },
       "duplicate_name_confirm": {
