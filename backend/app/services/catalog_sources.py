@@ -6,7 +6,8 @@ Purpose:  The Sheet / CSV door of catalog sync (ADR-044 §8 phase 2): turn a
           services/catalog_ingest.ingest_snapshot.
 Touches:  network (docs.google.com and *.googleusercontent.com only). No DB.
 Does NOT: write products (catalog_ingest does), decide who may connect
-          (routers/catalog_connections.py), or run on a schedule.
+          (routers/catalog_connections.py), or run on a schedule
+          (services/catalog_daily.py).
 Related:  tests/test_catalog_sheet_door.py · docs/features/catalog-sync.md.
 History:  ADR-044 phase 2, built 09/12/2026 under MEH-4425 (Linear was full).
 """
@@ -410,3 +411,9 @@ def parse_csv(raw: bytes) -> ParsedSource:
     except csv.Error:
         raise SourceError("bad_file", "unreadable CSV")
     return out
+
+
+def read_sheet(url: str) -> ParsedSource:
+    """Fetch and parse a sheet from its link. The caller holds no open
+    transaction: the fetch can take seconds (ADR-044 §6)."""
+    return parse_csv(fetch_sheet_csv(parse_sheet_url(url)))

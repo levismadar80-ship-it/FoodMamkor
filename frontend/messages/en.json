@@ -11978,8 +11978,8 @@
         "delivery_where": "The catalog also had delivery or pickup prices. You can set them under \"Delivery and pickup\".",
         "delivery_cta": "Go to delivery settings",
         "rows_capped": "We read only the first 100 products in the list.",
-        "sheet_offer": "When a price or stock changes in the sheet, you can update your shop in one click.",
-        "sheet_offer_note": "By pressing it you let Mehamakor read the sheet and update your products.",
+        "sheet_offer": "When a price or stock changes in the sheet, your shop updates by itself once a day.",
+        "sheet_offer_note": "By pressing it you let Mehamakor read the sheet every day and update your products.",
         "sold_out_row": "The list says this product is sold out."
       },
       "catalog_sync": {
@@ -12015,7 +12015,7 @@
           "other": "The row couldn't be read"
         },
         "rows_more": "There are more rows like this. Worth checking the sheet.",
-        "hint_sheet": "When the sheet changes, press \"Update now\". A product removed from the sheet is marked \"Sold out for now\".",
+        "hint_sheet": "Your shop updates from the sheet once a day. Want it now? Press \"Update now\". A product removed from the sheet is marked \"Sold out for now\".",
         "hint_csv": "When the list changes, upload a new file.",
         "not_primary": "This list doesn't update your shop, because another list is already connected.",
         "paused_csv": "Updating stopped because the file had far fewer products than last time. Check the file and upload it again.",

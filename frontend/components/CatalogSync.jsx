@@ -254,7 +254,7 @@ export default function CatalogSync({ onSynced, hidden = false, connectRef = und
             <p className="text-xs text-fg-muted">
               {c.last_ok_at ? t("last_ok", { when: when(c.last_ok_at) }) : t("never_ok")}
             </p>
-            {c.is_primary ? (
+            {c.is_primary ? c.status === "active" && (
               <p className="text-xs text-fg-muted">{c.kind === "sheet" ? t("hint_sheet") : t("hint_csv")}</p>
             ) : (
               <InlineMessage tone="info" size="xs">{t("not_primary")}</InlineMessage>

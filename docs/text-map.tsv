@@ -6,8 +6,8 @@
 # New text that describes the site = new surface here, not a new guard.
 backend/app/routers/menu_import.py	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF, an Excel file, a CSV or a Google Sheet, or screenshots of a WhatsApp catalog)
 frontend/components/MenuImport.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF, an Excel file, a CSV or a Google Sheet, or screenshots of a WhatsApp catalog)
-frontend/components/CatalogSync.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (a connected Google Sheet or CSV: updates when the owner taps «עדכון עכשיו» or uploads a file; no nightly run yet)
-backend/app/services/catalog_*	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (Google Sheet sync: connect once, price and stock update on «עדכון עכשיו»; no nightly run yet)
+frontend/components/CatalogSync.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (a connected Google Sheet or CSV: a sheet updates when the owner taps «עדכון עכשיו» (the once-a-day update is not said there yet, MEH-4821), a CSV when she uploads a file)
+backend/app/services/catalog_*	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (Google Sheet sync: connect once, price and stock update on «עדכון עכשיו»; the once-a-day update is not said there yet, MEH-4821)
 backend/app/models/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/alembic/versions/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/pyproject.toml	privacy	Privacy	frontend/messages/he.json → privacy
