@@ -22,7 +22,8 @@ import { showToast } from "@/lib/toast";
 import { formatPrice } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import EmptyState from "@/components/ui/EmptyState";
-import ListFirstLoad from "@/components/ListFirstLoad";
+import { SkeletonList } from "@/components/Skeleton";
+import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import Input from "@/components/ui/Input";
 import DateTimeField from "@/components/ui/DateTimeField";
 import CitySearch from "@/components/CitySearch";
@@ -914,7 +915,9 @@ export default function ProducerGroupBuysPage() {
       )}
 
       {items === null ? (
-        <ListFirstLoad failed={loadFailed} onRetry={retry} testId="manage-group-buys-error" label={t("loading")} />
+        <ListFirstLoad failed={loadFailed} onRetry={retry} testId="manage-group-buys-error">
+          <SkeletonList count={4} label={t("loading")} className="py-4" />
+        </ListFirstLoad>
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).

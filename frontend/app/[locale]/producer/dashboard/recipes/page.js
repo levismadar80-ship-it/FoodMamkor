@@ -22,7 +22,8 @@ import { Bread, Plus } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import ListFirstLoad from "@/components/ListFirstLoad";
+import { SkeletonList } from "@/components/Skeleton";
+import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
@@ -105,7 +106,9 @@ export default function ProducerRecipesPage() {
       )}
 
       {items === null ? (
-        <ListFirstLoad failed={Boolean(list.error) && !list.validating} onRetry={load} testId="manage-recipes-error" label={t("loading")} />
+        <ListFirstLoad failed={Boolean(list.error) && !list.validating} onRetry={load} testId="manage-recipes-error">
+          <SkeletonList count={4} label={t("loading")} className="py-4" />
+        </ListFirstLoad>
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).

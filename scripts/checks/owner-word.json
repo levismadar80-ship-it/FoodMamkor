@@ -173,7 +173,6 @@
     "auth.register.producer.preflight.group_buy_note": "read as a customer of another business",
     "about_business.faq.organizers.a": "read as a customer of another business",
     "claim.admin.body": "an admin reads it",
-    "backend/app/routers/producer_claim.py: אפשר לערוך מוצרים מהאדמין רק ב": "an admin reads it",
     "backend/app/services/draft_merge_emails.py: ייתכן שיש כבר עמוד ל": "the admin digest",
     "auth.register.producer.success.next_organizer": "workshop hosts and market organizers get «עמוד», not a shop",
     "auth.register.producer.fields.organizer_hint": "workshop hosts and market organizers get «עמוד», not a shop",
