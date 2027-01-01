@@ -72,7 +72,8 @@ vi.mock("@/lib/api", () => ({
 //   EXTRA — Storefront/WhatsappLogo/EnvelopeSimple/Plus/Package/Trash/Pencil/X,
 //   left behind by the MEH-1355 business-tab removal. Inert, but they described
 //   a page that no longer exists.
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   UserCircle: (props) => <span data-testid="icon-user" {...props} />,
   Lock: (props) => <span data-testid="icon-lock" {...props} />,
   EnvelopeSimple: (props) => <span data-testid="icon-envelope" {...props} />,

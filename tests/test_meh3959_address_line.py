@@ -153,6 +153,7 @@ def test_an_order_kept_with_a_repeated_city_shows_it_once(point_id):
         logged=set(),
         punch={},
         cards={},
+        whatsapp_off=set(),
     )
     assert buyer.pickup_address(order) == "דוכן בחיפה"
     assert facts.business_pickup_place(order) == "דוכן בחיפה"

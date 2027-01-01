@@ -45,7 +45,8 @@ vi.mock("@/lib/api", () => ({
 // Mirrors page.jsx's icon imports exactly. A name missing here resolves to
 // `undefined`, `<undefined />` throws during render, the tree unmounts, and the
 // symptom reads as a missing element rather than a missing mock (MEH-1700).
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   UserCircle: (props) => <span data-testid="icon-user" {...props} />,
   Lock: (props) => <span data-testid="icon-lock" {...props} />,
   EnvelopeSimple: (props) => <span data-testid="icon-envelope" {...props} />,

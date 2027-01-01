@@ -37,8 +37,8 @@ def add_marks(
     db: Session, producer_id: Any, days: list[dict[str, Any]], scope: OrderScope
 ) -> None:
     """Put `key` and `done` on every line, group buy and bag of `days`."""
-    marks = {
-        (row.day, row.line_key): row.qty
+    marks: dict[tuple[Any, str], Any] = {
+        (row.day, str(row.line_key)): row.qty
         for row in db.query(PrepDoneMark).filter(
             PrepDoneMark.producer_id == producer_id,
             PrepDoneMark.day.in_([d["day"] for d in days]),

@@ -40,7 +40,7 @@ KEYED_MAPS = [
         "CONTACT_METHODS",
     ),
     ("components/ContactCtaVariants.jsx", "ICONS", "CONTACT_METHODS"),
-    ("components/dashboard/edit/PaymentInfoEditor.jsx", "METHOD_ICON", "PAYMENT_METHODS"),
+    ("lib/owner-choice-lists.js", "PAYMENT", "PAYMENT_METHODS"),
     ("lib/seo.js", "PAYMENT_ACCEPTED_NAME", "PAYMENT_METHODS"),
     ("components/dashboard/edit/LocationHoursField.jsx", "WHERE_KEY_BY_KIND", "LOCATION_KINDS"),
     ("app/[locale]/admin/reports/page.js", "KIND_LABEL_KEYS", "REPORT_ITEM_KINDS"),
@@ -105,6 +105,10 @@ def _keys(path: str, name: str) -> list[str]:
         re.S | re.M,
     )
     assert found, f"{path}: {name} was renamed or moved; update KEYED_MAPS"
+    # A choice list (lib/choice-lists.js) keeps its entries inside glyphs({...}).
+    icons = re.search(r"\bicon: glyphs\(\{(.*?)\}\)", found.group(1), re.S)
+    if icons:
+        return re.findall(r"([\w-]+):", icons.group(1))
     return re.findall(r'^  "?([\w-]+)"?:', found.group(1), re.M)
 
 

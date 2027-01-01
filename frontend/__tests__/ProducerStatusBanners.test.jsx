@@ -38,7 +38,8 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   PaperPlaneTilt: () => <span />,
   ArrowLeft: (p) => <span {...p} />,
   ArrowRight: (p) => <span {...p} />,

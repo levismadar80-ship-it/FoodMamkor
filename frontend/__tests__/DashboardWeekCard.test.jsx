@@ -49,7 +49,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   ShareNetwork: (p) => <span {...p} />, // MEH-4821: the share button of the empty state
   CheckCircle: (p) => <span {...p} />, // StepMark
   Circle: (p) => <span {...p} />, // StepMark
