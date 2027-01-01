@@ -15,7 +15,7 @@
  *           passes as children: help with the order, the seller's details.
  * Related:  components/PrimaryContactButton.jsx (the business page's
  *           contact button, rendered here as is),
- *           components/NavAppGlyphs.jsx AddressNavLinks.
+ *           components/NavigateButton.jsx.
  * History:  MEH-3755 (creation); MEH-4111 (useOrderBusiness: the page waits
  *           for this read, so the block is in the first paint, not pushed in);
  *           MEH-2526 (`updates` slot: the order page puts «קבלת עדכונים»
@@ -26,7 +26,7 @@
 import { Storefront } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import Card from "@/components/ui/Card";
 import { addressNavLinks } from "@/lib/nav-links";
@@ -35,10 +35,10 @@ import { useOrderBusiness } from "@/lib/use-order-business";
 
 export { useOrderBusiness };
 
-/** Waze / Google Maps to the pickup address. @param {{ address?: string | null }} props */
+/** «ניווט» to the pickup address. @param {{ address?: string | null }} props */
 export function OrderNav({ address = null }) {
   const links = address ? addressNavLinks(address) : null;
-  return links ? <AddressNavLinks links={links} testId="order-nav" className="" /> : null;
+  return <NavigateButton links={links} testId="order-nav" className="w-full sm:w-auto" />;
 }
 
 /**

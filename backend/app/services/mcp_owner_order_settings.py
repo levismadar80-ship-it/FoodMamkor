@@ -66,17 +66,9 @@ from app.services.mcp_owner_page_writes import (
 )
 from app.services.product_order_menu import takes_orders
 from app.services.seller_details import check_seller_address
+from app.utils.weekdays import DAY_KEYS
 
 _ORDERS_URL = "producer/dashboard/orders"
-_WEEKDAYS = (
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-)
 
 # MCP argument → producer_order_settings column, one to one except the money
 # (shekels here, agorot in the row, like every other owner tool).
@@ -141,7 +133,7 @@ def _windows(db: Session, producer_id: Any) -> list[dict[str, Any]]:
     )
     return [
         {
-            "day": _WEEKDAYS[row.weekday],
+            "day": DAY_KEYS[row.weekday],
             "start": row.start_time.strftime("%H:%M"),
             "end": row.end_time.strftime("%H:%M"),
             "fulfilment": row.fulfilment,

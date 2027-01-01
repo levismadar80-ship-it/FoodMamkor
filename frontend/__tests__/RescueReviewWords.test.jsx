@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import RescueReview from "@/components/rescue/RescueReview";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 import he from "../messages/he.json";
 
 vi.mock("next-intl", () => ({

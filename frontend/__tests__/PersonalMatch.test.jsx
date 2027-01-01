@@ -5,7 +5,7 @@
  * (PersonalMatchSheet.jsx): the allergen note, «אין», apply and clear.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, renderHook, act, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, renderHook, act, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import PersonalMatchSheet from "@/components/PersonalMatchSheet";
@@ -111,20 +111,37 @@ describe("PersonalMatchSheet", () => {
     }
   });
 
+  it("the common allergies first, the rest behind «עוד אלרגיות», which starts open when one of them is picked", () => {
+    sheet();
+    const more = screen.getByTestId("personal-match-more-allergens");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("personal-match-allergen-milk")).toBeVisible();
+    expect(screen.getByTestId("personal-match-allergen-lupin")).not.toBeVisible();
+    fireEvent.click(more);
+    fireEvent.click(screen.getByTestId("personal-match-allergen-lupin"));
+    expect(screen.getByTestId("personal-match-allergen-lupin")).toBeVisible();
+    expect(screen.getByTestId("personal-match-allergen-note")).toBeInTheDocument();
+    fireEvent.click(more);
+    expect(more.textContent).toContain("(1)");
+    cleanup();
+    sheet({ profile: p({ allergens: ["fava_beans"] }) });
+    expect(screen.getByTestId("personal-match-allergen-fava_beans")).toBeVisible();
+  });
+
   it("the allergen note appears only once an allergy is ticked; «אין» clears it", () => {
     sheet();
     expect(screen.queryByTestId("personal-match-allergen-note")).toBeNull();
-    fireEvent.click(screen.getByLabelText("בוטנים"));
+    fireEvent.click(screen.getByRole("button", { name: "בוטנים" }));
     expect(screen.getByTestId("personal-match-allergen-note").textContent)
       .toBe("המידע על אלרגנים הוא לפי הצהרת בית העסק. כדאי לוודא איתו לפני הזמנה.");
-    fireEvent.click(screen.getByLabelText("אין"));
+    fireEvent.click(screen.getByRole("button", { name: "אין" }));
     expect(screen.queryByTestId("personal-match-allergen-note")).toBeNull();
   });
 
   it("«הצגת התוצאות» hands over the answers", () => {
     const { onApply } = sheet();
     fireEvent.click(screen.getByRole("radio", { name: "טבעוני" }));
-    fireEvent.click(screen.getByLabelText("שומשום"));
+    fireEvent.click(screen.getByRole("button", { name: "שומשום" }));
     fireEvent.click(screen.getByRole("radio", { name: "איסוף עצמי" }));
     fireEvent.click(screen.getByRole("button", { name: "הצגת התוצאות" }));
     expect(onApply).toHaveBeenCalledWith({ diet: "vegan", allergens: ["sesame"], city: "", receive: "pickup" });

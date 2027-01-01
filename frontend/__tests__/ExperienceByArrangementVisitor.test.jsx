@@ -27,6 +27,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -110,9 +112,9 @@ describe("the experience page", () => {
     expect(screen.queryByTestId("experience-by-arrangement")).toBeNull();
   });
 
-  it("a one-off workshop keeps its date tile", async () => {
+  it("a one-off workshop keeps its date", async () => {
     await page({ by_arrangement: false, is_recurring: false, event_date: "2026-12-20" });
-    expect(screen.getByTestId("experience-date-tile")).toBeInTheDocument();
+    expect(screen.getByTestId("experience-date")).toBeInTheDocument();
     expect(screen.queryByTestId("experience-by-arrangement")).toBeNull();
   });
 });

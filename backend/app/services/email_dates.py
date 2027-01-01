@@ -14,15 +14,14 @@ History:  MEH-4467 (creation)
 
 from datetime import date, time
 
-# Python's weekday(): Monday = 0.
-_DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
+from app.utils.weekdays import DAY_NAMES_HE_FROM_MONDAY
 
 
 def day_he(day: date | None) -> str:
     """«יום שישי, 08.01.2027»; "" without a date."""
     if day is None:
         return ""
-    return f"יום {_DAYS[day.weekday()]}, {day:%d.%m.%Y}"
+    return f"יום {DAY_NAMES_HE_FROM_MONDAY[day.weekday()]}, {day:%d.%m.%Y}"
 
 
 HEBREW_MONTHS = (
@@ -44,7 +43,7 @@ HEBREW_MONTHS = (
 def in_sentence_he(day: date, at: time | None) -> str:
     """A near day inside a sentence, as Sapir approved it on 29/12/2026:
     «ביום שלישי, 5 בינואר, בשעה 18:00»; no hour, no «בשעה»."""
-    text = f"ביום {_DAYS[day.weekday()]}, {day.day} ב{HEBREW_MONTHS[day.month - 1]}"
+    text = f"ביום {DAY_NAMES_HE_FROM_MONDAY[day.weekday()]}, {day.day} ב{HEBREW_MONTHS[day.month - 1]}"
     return text + (f", בשעה {at:%H:%M}" if at else "")
 
 

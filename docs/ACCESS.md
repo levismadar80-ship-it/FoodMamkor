@@ -58,14 +58,14 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
 | `SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` | — |
 | `SMOKESHOW_AUTH_KEY` | Backend coverage upload (`pr-checks.yml`) | — |
-| `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374) | — |
+| `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374); a card for each test close to its time limit (`recurring-checks.yml`, job slow_tests) | — |
 | `STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` — restore drill against staging, read-only (5 uses in that one workflow); `migration-timing.yml` — a PR's migrations on a copy of staging, read-only (3 uses) | — |
 | `MEH_SYNC_APP_ID`, `MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml`. Without both the workflow exits with a notice | 2026-12-20 |
 | `VERCEL_TOKEN` | `post-deploy-checks.yml`: rolls production back when the post-deploy render check fails twice (`scripts/checks/vercel_rollback.mjs`) | unchecked |
 | `SENTRY_RELEASE_READ_TOKEN` | `release-check.yml`: request counts per release (`scripts/release/release_check.py`, MEH-4448) | 2026-12-23 (created) |
 | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml`: a real iPhone run at BrowserStack, by hand only (free minutes, MEH-4167) | unchecked |
 | `K6_CLOUD_TOKEN`, `K6_CLOUD_PROJECT_ID`, `K6_CLOUD_STACK_ID` | `load-test.yml`: k6 load test against staging, by hand only, results in Grafana Cloud (MEH-3564) | unchecked |
-| `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` (MEH-4249), `recurring-checks.yml` (MEH-4407) | by 2026-12-20 |
+| `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` (MEH-4249), `recurring-checks.yml` (MEH-4407), `product-shots.yml` (MEH-4467; push, and since MEH-4821 the PR) | by 2026-12-20 |
 | ~~`ANTHROPIC_API_KEY`~~ | Deleted 2026-12-20; no workflow read it since PR #842. The site's key is the Railway one | 2026-12-20 |
 
 Backend runtime variables (Railway) are listed in `backend/app/config.py` and

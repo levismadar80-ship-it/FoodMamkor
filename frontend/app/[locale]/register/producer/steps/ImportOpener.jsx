@@ -32,6 +32,7 @@
  *           the one opening screen, with «אמלא בעצמי» as a row).
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp, Globe, HandHeart, NotePencil, Storefront } from "@phosphor-icons/react";
@@ -50,20 +51,20 @@ import {
   ReadForSignupRegisterProducerImportReadPostResponse as ReadOut,
 } from "@/lib/generated/api.zod";
 import AiNotice from "@/components/AiNotice";
+import ImportWay from "@/components/ImportWay";
+import ListSources, { isTableFile } from "@/components/ListSources";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
-import Pressable from "@/components/ui/Pressable";
 import PageTitle from "@/components/ui/PageTitle";
 import ImportPreview from "./ImportPreview";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
 
 const MAX_MENU_FILES = 5;
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 const DRAFT_HREF = "/recommend?mine=1";
 
 /** @param {any} err @param {string} fallback */
@@ -71,7 +72,7 @@ function importErrorText(err, fallback) {
   const refused = robotRefusal(err);
   if (refused) return refused;
   const status = err?.response?.status;
-  if ([413, 415, 422, 429, 503].includes(status)) {
+  if ([400, 413, 415, 422, 429, 503].includes(status)) {
     return detailToMessage(err.response.data?.detail) || fallback;
   }
   return fallback;
@@ -101,25 +102,6 @@ async function menuForm(files, source = null) {
   return total > MAX_UPLOAD_BYTES ? null : fd;
 }
 
-/**
- * One way in: a big tappable row with an icon, a title and a line.
- * @param {{ icon: import("react").ReactNode, title: string, body?: string, testId: string, onClick?: () => void, href?: string }} props
- */
-function Way({ icon, title, body, testId, onClick, href }) {
-  const inner = (
-    <span className="flex items-center gap-3 text-start">
-      <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary-dark flex items-center justify-center" aria-hidden="true">{icon}</span>
-      <span className="flex flex-col">
-        <span className="font-semibold text-text">{title}</span>
-        {body && <span className="text-sm text-fg-muted">{body}</span>}
-      </span>
-    </span>
-  );
-  const look = "block w-full rounded-md border border-primary/30 bg-surface px-4 py-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-  if (href) return <Link href={href} onClick={onClick} data-testid={testId} className={look}>{inner}</Link>;
-  return <Pressable data-testid={testId} onClick={onClick} className={look}>{inner}</Pressable>;
-}
-
 export const NOTHING_TYPED = { url: "", consentedAt: "" };
 
 /** What a visitor can see before the form; "form" is the sign-up itself. */
@@ -127,9 +109,10 @@ export const IMPORT_SCREENS = ["form", "choose", "link", "menu", "wolt", "previe
 
 /**
  * @typedef {"form"|"choose"|"link"|"menu"|"wolt"|"preview"} ImportScreen
- * @typedef {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean } | null, from: "link"|"menu"|"wolt" }} ImportRead
+ * @typedef {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean, rowsCapped?: boolean } | null, from: "link"|"menu"|"wolt", sheetUrl?: string | null }} ImportRead
  *   `readInfo`: how the batched read went (MEH-4590), shown on the dashboard
- *   review; `source`: where the rows came from; `from`: the screen that read it.
+ *   review; `sheetUrl`: the Google sheet it was read from, kept in this browser only, so
+ *   the dashboard can offer to connect it (MEH-4821); `source`: where the rows came from; `from`: the screen that read it.
  * @typedef {{ url: string, consentedAt: string }} ImportTyped
  *   The address, and when the ownership box was ticked ("" = not ticked). The
  *   page keeps them, so Back from the filled form finds them as she left them.
@@ -158,6 +141,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const tMissing = useTranslations("forms.missing");
   const missing = useMissingFields([{ id: "import-url", problem: !url.trim() && tMissing("site_link") }]);
   const [busy, setBusy] = useState(false);
+  const [readingSheet, setReadingSheet] = useState(false);
+  const [readingList, setReadingList] = useState(false);
   const [part, setPart] = useState({ n: 1, total: 1 });
   const [error, setError] = useState("");
   // The address typed is an Instagram or Facebook page: nothing to read, and
@@ -242,25 +227,33 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     }
   };
 
-  const readMenu = async (/** @type {FileList | null} */ list) => {
+  /** Files, or the link of a Google sheet (MEH-4821). @param {FileList | null} list @param {string | null} [sheetUrl] */
+  const readMenu = async (list, sheetUrl = null) => {
     const files = Array.from(list ?? []);
-    if (fileRef.current) fileRef.current.value = "";
-    if (files.length === 0 || needOwner()) return;
+    if ((files.length === 0 && !sheetUrl) || needOwner()) return;
+    const isList = sheetUrl !== null || files.every(isTableFile);
+    setReadingSheet(sheetUrl !== null);
+    setReadingList(isList);
     const gen = ++readGen.current;
     setBusy(true);
     setError("");
     try {
       const fd = await menuForm(files);
+      if (fd && sheetUrl) fd.append("sheet_url", sheetUrl);
       if (!fd) throw { response: { status: 413 } };
       const res = await api.post("/register/producer/import/read", fd, ...(await robotCheck()));
       if (gen !== readGen.current) return;
       const parsed = ReadOut.safeParse(res.data);
       const found = parsed.success ? parsed.data.rows : [];
       if (found.length === 0) throw new Error("empty");
-      showPreview({ scan: null, rows: found, source: null, readInfo: null, from: "menu" });
+      const rowsCapped = parsed.success && parsed.data.rows_capped === true;
+      showPreview({
+        scan: null, rows: found, source: null, from: "menu", sheetUrl,
+        readInfo: rowsCapped ? { merged: 0, failed: false, capped: false, rowsCapped } : null,
+      });
     } catch (err) {
       if (gen !== readGen.current) return;
-      setError(importErrorText(err, t("read_failed")));
+      setError(importErrorText(err, isList ? ts("list_failed") : t("read_failed")));
       trackReadFailed("menu", err);
     } finally {
       if (gen === readGen.current) setBusy(false);
@@ -334,7 +327,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {social && (
           <InlineMessage size="sm" data-testid="import-social">
             {t.rich("social_link", {
-              link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={() => choose("draft")} data-testid="import-social-draft" className="underline underline-offset-4">{chunks}</Link>,
+              link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={() => choose("draft")} data-testid="import-social-draft" className="text-link">{chunks}</Link>,
             })}
           </InlineMessage>
         )}
@@ -342,7 +335,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
           <Button type="submit" loading={busy} loadingText={tWait("reading_site")} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
-          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+          <ActionButton action="back" size="md" onClick={back}>{t("back")}</ActionButton>
         </ActionRow>
         {busy && <LongWaitNote />}
       </form>
@@ -352,20 +345,15 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (screen === "menu") {
     return (
       <section ref={screenRef} data-testid="import-menu" className="space-y-4">
-        <PageTitle kind="page" className="text-center">{t("menu_title")}</PageTitle>
-        <p className="text-fg-muted text-center">{t("menu_body")}</p>
+        <PageTitle kind="page" className="text-center">{ts("ways.menu_title")}</PageTitle>
+        <p className="text-fg-muted text-center">{ts("ways.menu_body")}</p>
         {ownerBox}
         {aiNotice}
         {message}
-        <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
-          aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
+        <ListSources busy={!busy ? null : readingSheet ? "sheet" : "file"} busyText={readingList ? ts("list_reading") : t("reading")}
+          fileTestId="import-file" pickTestId="import-pick" allowed={() => !needOwner()} onFiles={(list) => readMenu(list)} onSheet={(link) => readMenu(null, link)} />
         <ActionRow>
-          <Button type="button" loading={busy} loadingText={t("reading")} data-testid="import-pick"
-            leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-            onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
-            {t("file_cta")}
-          </Button>
-          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+          <ActionButton action="back" size="md" onClick={back}>{t("back")}</ActionButton>
         </ActionRow>
         {busy && <LongWaitNote />}
       </section>
@@ -375,8 +363,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (screen === "wolt") {
     return (
       <section ref={screenRef} data-testid="import-wolt" className="space-y-4">
-        <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
-        {/* Other companies are named here only, never on the opener (Sapir 31/12/2026, MEH-4590). */}
+        <PageTitle kind="page" className="text-center">{ts("ways.wolt_title")}</PageTitle>
+        {/* No company is named, here or anywhere on the site (Sapir 01/01/2027; SignupImportOpener.test.jsx). */}
         <p className="text-fg-muted text-center" data-testid="import-wolt-apps">{t("wolt_apps")}</p>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}
@@ -390,7 +378,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {ts("pick")}
           </Button>
-          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+          <ActionButton action="back" size="md" onClick={back}>{t("back")}</ActionButton>
         </ActionRow>
         {busy && <LongWaitNote part={part} />}
       </section>
@@ -401,14 +389,14 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     <section data-testid="import-opener" className="space-y-3">
       <PageTitle kind="page" className="text-center">{t("title")}</PageTitle>
       <p className="text-fg-muted text-center mb-2">{t("body")}</p>
-      <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => choose("link")} />
-      <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => choose("menu")} />
-      <Way testId="import-way-wolt" icon={<Storefront size={24} />} title={t("wolt_title")} body={t("wolt_body")} onClick={() => choose("wolt")} />
-      <Way testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} onClick={() => choose("draft")} />
-      <Way testId="import-way-self" icon={<NotePencil size={24} />} title={t("self_title")} body={t("self_body")} onClick={() => choose("self")} />
+      <ImportWay testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => choose("link")} />
+      <ImportWay testId="import-way-menu" icon={<FileArrowUp size={24} />} title={ts("ways.menu_title")} body={ts("ways.menu_body")} onClick={() => choose("menu")} />
+      <ImportWay testId="import-way-wolt" icon={<Storefront size={24} />} title={ts("ways.wolt_title")} body={ts("ways.wolt_body")} onClick={() => choose("wolt")} />
+      <ImportWay testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} onClick={() => choose("draft")} />
+      <ImportWay testId="import-way-self" icon={<NotePencil size={24} />} title={t("self_title")} body={t("self_body")} onClick={() => choose("self")} />
       <p className="pt-3 text-center text-sm" data-testid="register-organizer-door">
         <Link href="/register/organizer" data-testid="register-preflight-organizer-link"
-          className="tap-area text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          className="tap-area text-primary text-link hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           {tRoot("auth.register.producer.preflight.organizer_link")}
         </Link>
       </p>

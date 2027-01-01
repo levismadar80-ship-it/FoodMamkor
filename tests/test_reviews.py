@@ -106,7 +106,7 @@ def test_post_review_rejects_producer_owner(client, db):
     )
     assert r.status_code == 403, r.text
     # MEH-2709 (ADR-037): gender-neutral, asserted by equality.
-    assert r.json().get("detail") == "אי אפשר לכתוב ביקורת על בית עסק בבעלות החשבון הזה"
+    assert r.json()["detail"]["message"] == "אי אפשר לכתוב ביקורת על בית עסק בבעלות החשבון הזה"
 
 
 def test_post_review_rejects_the_business_order_staff(client, db):

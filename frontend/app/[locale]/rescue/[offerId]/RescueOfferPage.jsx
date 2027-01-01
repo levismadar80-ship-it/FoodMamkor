@@ -8,18 +8,14 @@ import { ShoppingBagOpen } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import ListLoadError from "@/components/ui/ListLoadError";
 import EntityCover from "@/components/EntityCover";
-import OwnerRow from "@/components/OwnerRow";
+import EntityHead from "@/components/business/EntityHead";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
-import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
-import BusinessRating from "@/components/ui/BusinessRating";
 import BagRow from "@/components/rescue/BagRow";
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { bagDay, fetchBusinessOffers, fetchOffer, pickupEnds } from "@/lib/rescue";
-import { readFirstReviewsPage } from "@/lib/reviews-page";
-import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
 import { producerPath } from "@/lib/producer-path";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
@@ -27,11 +23,6 @@ import useRescueReservation from "@/lib/use-rescue-reservation";
 
 import RescueOfferAction from "./RescueOfferAction";
 import RescueOfferDetails from "./RescueOfferDetails";
-import PageTitle from "@/components/ui/PageTitle";
-import { useCityLabel } from "@/lib/place-names-context";
-import { hebrewLang } from "@/lib/hebrew-lang";
-import KindLine from "@/components/public/KindLine";
-import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 /**
  * Module:   RescueOfferPage
@@ -52,11 +43,9 @@ import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  const cityLabel = useCityLabel();
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
   const [failed, setFailed] = useState(false);
-  const [quote, setQuote] = useState(/** @type {string | null} */ (null));
 
   // A newer load (a reload after a cancel) wins; an older answer is dropped.
   const latest = useRef(0);
@@ -64,20 +53,9 @@ export default function RescueOfferPage({ offerId }) {
     (keepOnError = false) => {
       const ticket = ++latest.current;
       return fetchOffer(offerId)
-        // Sapir 09/12: the review quote sits under the business row, so it is
-        // read with the bag and drawn in the same frame: nothing below it (the
-        // reserve card) moves. No reviews → no read. A failed read → no quote.
-        .then(async (row) => {
-          const excerpt =
-            row?.producer?.reviews_count > 0
-              ? await readFirstReviewsPage(row.producer.id)
-                  .then(excerptFromReviewsPage)
-                  .catch(() => /* undefined: the reviews line is left out; lib/api.js reported a 5xx */ undefined)
-              : null;
+        .then((row) => {
           if (ticket !== latest.current) return;
           setOffer(row);
-          // undefined = the read failed: keep the quote already shown, if any.
-          if (excerpt !== undefined) setQuote(excerpt);
           setFailed(false);
         })
         .catch(() => {
@@ -110,7 +88,7 @@ export default function RescueOfferPage({ offerId }) {
     return (
       <Shell t={t}>
         <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-offer-load-error" />
-        <Link href="/rescue" className="mt-2 inline-flex min-h-touch items-center text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
+        <Link href="/rescue" className="mt-2 inline-flex min-h-touch items-center text-primary font-semibold text-link">{t("offer_page.other_bags")}</Link>
       </Shell>
     );
   }
@@ -142,64 +120,28 @@ export default function RescueOfferPage({ offerId }) {
           With the business's photo → the cover; without one → no cover at
           all, the page opens on the title (the group-buy card dropped its
           icon tile the same day, #5044). */}
-      {coverUrl && (
-        <EntityCover
-          imageUrl={coverUrl}
-          alt={itemName || producer.name}
-          actions={<ShareButton variant="overlay" subject="rescue" title={shareTitle} city={town || undefined} />}
-          testIdPrefix="rescue-offer"
-        />
-      )}
+      <EntityCover
+        imageUrl={coverUrl}
+        alt={itemName || producer.name}
+        actions={<ShareButton variant="overlay" subject="rescue" title={shareTitle} city={town || undefined} />}
+        testIdPrefix="rescue-offer"
+      />
       <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
-          <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
-            <KindLine Icon={ShoppingBagOpen} href="/rescue" data-testid="rescue-offer-kind">{eyebrow}</KindLine>
-            {/* No cover → share sits on this row instead of the photo's corner. */}
-            {!coverUrl && (
-              <div className="ms-auto" data-testid="rescue-offer-share-inline">
-                <ShareButton variant="outline" subject="rescue" title={shareTitle} city={town || undefined} />
-              </div>
-            )}
-          </div>
-          <PageTitle kind="page" className="mb-2" data-testid="rescue-offer-title">
-            {itemName || producer.name}
-          </PageTitle>
-          {/* TGTG puts the pickup window right under the name: it is the
-              first thing a buyer decides on, and on a phone the «where»
-              section starts below the fold. */}
-          <PickupLine
-            label={pickupLabel(offer.date)}
-            text={ends ? `${ends.from}–${ends.until}` : ""}
-            testId="rescue-offer-pickup"
-            className="mb-4"
-          />
-          <OwnerRow href={businessHref} name={producer.name} logoUrl={producer.logo_url} testId="rescue-offer-business">
-            <span className="block font-semibold">{t("offer_page.business_link", { name: producer.name })}</span>
-            {/* The business's own one-liner (Wolt's «about the venue» line): who packs the bag. */}
-            {producer.short_description && (
-              <span className="block text-sm text-text line-clamp-2" data-testid="rescue-offer-business-about" lang={hebrewLang(producer.short_description)}>
-                <bdi>{producer.short_description}</bdi>
-              </span>
-            )}
-            <span className="flex items-center gap-2 text-sm text-fg-muted">
-              {town && <span>{cityLabel(town)}</span>}
-              {/* From 3 reviews, as on every card; one or two → how many, no average. */}
-              <BusinessRating business={producer} testId="rescue-offer" />
-            </span>
-          </OwnerRow>
-          {/* Sapir 05/12 · 09/12: what buyers say, beside who packs the bag, as
-              Too Good To Go and Wolt put it — the business page's own quote,
-              linked to its reviews. Read with the bag (load), never after. */}
-          <ReviewExcerpt
-            producerId={producer.id}
-            initialExcerpt={quote}
-            href={producerPath(producer, "reviews") || "#reviews"}
+          <EntityHead
+            joined={!reservation.order}
+            testId="rescue-offer"
+            photo={coverUrl}
+            title={itemName || eyebrow}
+            kind={itemName ? { Icon: ShoppingBagOpen, label: eyebrow, href: "/rescue", testId: "rescue-offer-kind" } : null}
+            facts={[
+              <PickupLine key="pickup" label={pickupLabel(offer.date)} text={ends ? `${ends.from}–${ends.until}` : ""} testId="rescue-offer-pickup" className="" />,
+            ]}
+            business={{ ...producer, city: town, href: businessHref }}
           />
         </div>
 
-        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
-          <RescueOfferAction offer={offer} reservation={reservation} />
-        </aside>
+        <RescueOfferAction offer={offer} reservation={reservation} />
 
         <div className="lg:col-start-1">
           {/* A bag that can't be reserved has no cancel rule to read, except

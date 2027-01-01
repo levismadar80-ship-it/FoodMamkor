@@ -13,10 +13,9 @@
  * History:  MEH-3616 (creation)
  */
 
-import { CalendarPlus } from "@phosphor-icons/react";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 
-import Button from "@/components/ui/Button";
 import { buildSlotIcs, downloadIcsText } from "@/lib/event-ics";
 
 /**
@@ -25,13 +24,8 @@ import { buildSlotIcs, downloadIcsText } from "@/lib/event-ics";
 export default function AddToCalendarButton({ slot, testId = "add-to-calendar" }) {
   const t = useTranslations("events.detail");
   return (
-    <Button
-      variant="outlined"
-      leadingIcon={<CalendarPlus size={18} aria-hidden="true" />}
-      onClick={() => downloadIcsText(buildSlotIcs(slot), `${slot.uid}.ics`)}
-      data-testid={testId}
-    >
+    <ActionButton action="calendar" size="md" onClick={() => downloadIcsText(buildSlotIcs(slot), `${slot.uid}.ics`)} data-testid={testId}>
       {t("add_to_calendar")}
-    </Button>
+    </ActionButton>
   );
 }

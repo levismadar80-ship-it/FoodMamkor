@@ -97,6 +97,12 @@ MESSAGES: dict[str, dict[str, Answer]] = {
         "until": OVER, "details": HOME},
     "signup_she_cancelled": {
         "why": "בוטלה ההרשמה שלכם", "money": REFUND, "next": "אין צורך להגיע", "until": DATE, "details": HOME},
+    "signed_up_again": {
+        "why": "ההרשמה הקודמת בתוקף", "money": NO_MONEY, "next": "כדי לשנות את מספר האנשים",
+        "until": DATE, "details": "/events/"},
+    "waiting_again": {
+        "why": "כבר ברשימת ההמתנה", "money": NO_MONEY, "next": "כדי לשנות את מספר האנשים",
+        "until": DATE, "details": "/events/"},
     "owner_new_registration": {
         "why": "הרשמה חדשה", "money": No("the business set the price"), "next": No("she is on its list"),
         "until": DATE, "details": DASHBOARD},

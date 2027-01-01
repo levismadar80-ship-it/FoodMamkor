@@ -19,7 +19,7 @@ from app import auth, cloudinary_utils
 from app.models import AlertLog, FavoriteAlert
 from app.models.models import RescueOffer, RescueOrder
 from app.routers import health
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.services.push import PUSH_SENT
 from app.services import (
@@ -118,7 +118,7 @@ def test_a_reservation_answers_201_when_its_email_read_fails(
     client, db, shop, rescue_on, monkeypatch
 ):
     monkeypatch.setattr(
-        "app.routers.rescue.queue_business_reservation_email", _broken_read
+        "app.services.rescue_offer_writes.queue_business_reservation_email", _broken_read
     )
     _reserved(client, db, shop["location"])
 
@@ -141,12 +141,12 @@ def test_paid_buyers_are_still_refunded_when_the_cancel_email_fails(
     email: without a rollback it was never sent."""
     offer, _buyer, order = _reserved(client, db, shop["location"])
     refunds = []
-    monkeypatch.setattr("app.routers.rescue.queue_business_cancel_emails", _broken_read)
+    monkeypatch.setattr("app.services.rescue_offer_writes.queue_business_cancel_emails", _broken_read)
     monkeypatch.setattr(
-        "app.routers.rescue.paid_open_order_ids", lambda *_a: [order.id]
+        "app.services.rescue_offer_writes.paid_open_order_ids", lambda *_a: [order.id]
     )
     monkeypatch.setattr(
-        "app.routers.rescue.queue_paid_refunds",
+        "app.services.rescue_offer_writes.queue_paid_refunds",
         lambda _bg, _db, _offers, orders: refunds.extend(o.id for o in orders),
     )
     order_id = order.id
@@ -207,9 +207,9 @@ def test_the_business_hears_of_a_reservation_when_the_buyers_email_fails(
     client, db, shop, rescue_on, monkeypatch
 ):
     told = []
-    monkeypatch.setattr("app.routers.rescue.queue_reservation_email", _broken_read)
+    monkeypatch.setattr("app.services.rescue_offer_writes.queue_reservation_email", _broken_read)
     monkeypatch.setattr(
-        "app.routers.rescue.queue_business_reservation_email",
+        "app.services.rescue_offer_writes.queue_business_reservation_email",
         lambda *_a, **_k: told.append(1),
     )
     _reserved(client, db, shop["location"])
@@ -293,7 +293,7 @@ def test_an_unread_daily_cap_skips_one_person_only(db, monkeypatch, caplog):
             session.execute(text("SELECT 1/0"))
         return False
 
-    monkeypatch.setattr("app.routers.alerts._recently_told", cap)
+    monkeypatch.setattr("app.services.alert_sends._recently_told", cap)
     monkeypatch.setattr(
         "app.services.push.send_push_notification", lambda *_a, **_k: sent.append(1)
     )

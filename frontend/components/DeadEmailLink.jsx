@@ -15,18 +15,19 @@
 import { useTranslations } from "next-intl";
 import { LinkBreak } from "@phosphor-icons/react/dist/ssr";
 import StatusPage from "@/components/StatusPage";
+import { useContactUs } from "@/components/ContactUsLink";
 
 /** @param {{ title: import("react").ReactNode, home: string, testid?: string }} props */
 export default function DeadEmailLink({ title, home, testid }) {
   const t = useTranslations("error");
-  const tFooter = useTranslations("nav.footer");
+  const contact = useContactUs();
   return (
     <StatusPage
       icon={LinkBreak}
       title={title}
       body={t("dead_link_body")}
-      primary={{ href: "/contact", label: tFooter("contact") }}
-      secondary={{ href: "/", label: home }}
+      primary={contact}
+      exit={{ href: "/", label: home }}
       testid={testid}
     />
   );

@@ -16,6 +16,7 @@ import pytest
 
 from app.models import Product
 from app.routers import chat_owner
+from app.services import owner_chat_gate
 from app.routers import chat_owner_photo as route
 from app.services.image_ownership import owner_key
 from app.services import ai_client, menu_reader, product_photo_reader
@@ -174,10 +175,10 @@ def test_a_menu_photo_is_named_as_a_menu_not_as_a_product(client, db, monkeypatc
 def test_the_photo_and_the_chat_product_read_spend_one_daily_count(
     client, db, ai_on, monkeypatch
 ):
-    monkeypatch.setattr(chat_owner, "HEAVY_DAILY", 2)
+    monkeypatch.setattr(owner_chat_gate, "HEAVY_DAILY", 2)
     user, _ = _owner(db)
     business = f"{user.producer_id}"
-    assert chat_owner._heavy_allowed(business)  # one product read in the chat
+    assert owner_chat_gate._heavy_allowed(business)  # one product read in the chat
     assert _post(client, user).json()["status"] == "ok"  # the second spend
     body = _post(client, user).json()
     assert body["status"] == "limit"
@@ -190,7 +191,7 @@ def test_a_spent_site_wide_ai_day_does_not_spend_her_count(
 ):
     monkeypatch.setattr(product_photo_reader.ai_budget, "allow", lambda tier: False)
     spent: list[str] = []
-    monkeypatch.setattr(chat_owner, "_heavy_allowed", lambda b: spent.append(b) or True)
+    monkeypatch.setattr(owner_chat_gate, "_heavy_allowed", lambda b: spent.append(b) or True)
     user, _ = _owner(db)
     body = _post(client, user).json()
     assert (body["status"], bool(body["image_url"])) == ("offline", True)

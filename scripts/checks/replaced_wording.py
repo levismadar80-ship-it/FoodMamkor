@@ -12,6 +12,8 @@ Used by:  retired-wording-guard.sh, on a pull request that edits
 Also:     concepts.tsv names the things and facts the site repeats, each with
           all its names. A text that stops saying one, or a changed row, lists
           every text that says it in any of its names.
+Reads:    the places left are looked for in the server's texts too: emails,
+          WhatsApp, refusals, the assistant (lib/shown_texts.py, MEH-4821).
 Does NOT: judge which wording is right, or see an idea that has no row there.
 
 USAGE  python3 scripts/checks/replaced_wording.py <base-commit> [<head-commit>]
@@ -23,6 +25,10 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import shown_texts
 
 CONCEPTS = "scripts/checks/concepts.tsv"
 FILES = ("frontend/messages/he.json", "frontend/messages/en.json")
@@ -145,6 +151,11 @@ def read(commit, path):
     return flat(json.loads(show(commit, path)))
 
 
+def server_texts():
+    """{"file (n)": text} of the working tree, beside the keys of he.json."""
+    return {f"{where} ({n})": text for n, (where, text) in enumerate(shown_texts.server())}
+
+
 def main(args):
     base, head = args[0], args[1] if len(args) > 1 else None
     concepts = rows(show(head, CONCEPTS))
@@ -158,6 +169,8 @@ def main(args):
         except (subprocess.CalledProcessError, ValueError, OSError):
             print(f"cannot read {path} at {base}", file=sys.stderr)
             return 2
+        if path == shown_texts.HE:
+            after |= server_texts()
         for phrase, places in sorted(left(before, after).items()):
             for place in places[:SHOWN]:
                 print(f"{path}: «{phrase}» still in {place}: {after[place][:90]}")

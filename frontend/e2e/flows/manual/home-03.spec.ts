@@ -45,6 +45,7 @@ import {
   stubTiles,
   mockApi,
   seedStorage,
+  forceFridayMode,
   consent,
   gotoHome,
   mountEffectRan,
@@ -111,7 +112,7 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
   // project but not the other in the section-order check (:2192) — both seen
   // in this window on 12/11. These tests are about layout, not the strip, so
   // pin a weekday noon; the strip's own tests force it with
-  // friday_mode_override, which wins over the clock.
+  // forceFridayMode (MEH-3455), which wins over the clock.
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-07-15T09:00:00Z")); // Wed 12:00 IDT
   });
@@ -665,12 +666,12 @@ test.describe("manual › Friday delivery strip (סרגל שישי)", () => {
   // outside Friday mode is checked by every other case in this file.
   test.use({ loadGuard: "errors" });
 
-  // MT:FRI:1 — inside the Friday window (forced through the documented
-  //   `friday_mode_override` localStorage flag, lib/friday-mode.js:6) and with
+  // MT:FRI:1 — inside the Friday window (forced through the admin's override
+  //   as the home page's HTML sets it, forceFridayMode, MEH-3455) and with
   //   businesses delivering on Friday (MEH-2759), the strip renders REAL copy — not an
   //   untranslated key path — and the cards carry the "today" badge.
   test("in the Friday window the strip renders real Hebrew copy, not a key path", async ({ page }) => {
-    await seedStorage(page, "friday_mode_override", "1");
+    await forceFridayMode(page);
     await gotoWithFeed(page, "/", (u: URL) =>
       // MEH-2759: the strip asks for Friday delivery, not available_today.
       u.searchParams.get("delivery_day") === "שישי" ? [P1, P2] : PRODUCERS,
@@ -685,7 +686,7 @@ test.describe("manual › Friday delivery strip (סרגל שישי)", () => {
 
   // MT:FRI:2 — the same strip on `/en`, in English.
   test("the same strip renders in English on /en", async ({ page }) => {
-    await seedStorage(page, "friday_mode_override", "1");
+    await forceFridayMode(page);
     await gotoWithFeed(page, "/en", (u: URL) =>
       // MEH-2759: the strip asks for Friday delivery, not available_today.
       u.searchParams.get("delivery_day") === "שישי" ? [P1, P2] : PRODUCERS,

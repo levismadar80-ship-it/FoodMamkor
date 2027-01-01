@@ -17,23 +17,8 @@ import { useTranslations } from "next-intl";
 
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { hasSeason } from "@/lib/product-weekdays";
+import { seasonBackwards } from "@/lib/product-season";
 import OptionalMark from "@/components/ui/OptionalMark";
-
-/** Whether the form's last day is before its first. @param {Record<string, any>} f */
-export function seasonBackwards(f) {
-  return Boolean(f.available_from && f.available_until && f.available_until < f.available_from);
-}
-
-/** The form's two dates as the API takes them: empty is null. @param {Record<string, any>} f */
-export function seasonPayload(f) {
-  return { available_from: f.available_from || null, available_until: f.available_until || null };
-}
-
-/** The season is over: the product is off the page. @param {any} product @param {string} today YYYY-MM-DD */
-export function seasonOver(product, today) {
-  return hasSeason(product) && Boolean(product.available_until) && product.available_until < today;
-}
 
 /** @param {{ idPrefix: string, form: Record<string, any>, set: (p: Record<string, any>) => void }} props */
 export default function ProductSeasonField({ idPrefix, form, set }) {

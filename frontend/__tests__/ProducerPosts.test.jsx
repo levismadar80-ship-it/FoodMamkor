@@ -1,12 +1,12 @@
 /**
  * MEH-4569 — «עדכונים מבית העסק» on a business page. Real he.json copy.
  *
- * Cells: none (nothing renders) · one (the update, no «עוד») · many (newest
- * shown, the rest behind «עוד N עדכונים», which opens and closes) · a photo
+ * Cells: none (nothing renders) · one / many, each closed (one row with the
+ * newest line) and open (every update) · opened by the follower alert's link · a photo
  * renders beside its text · ProducerDetailSchema keeps `posts`.
  */
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { ProducerDetailSchema } from "@/lib/schemas";
@@ -41,38 +41,49 @@ describe("ProducerPosts (MEH-4569)", () => {
     expect(screen.queryByTestId("producer-posts")).toBeNull();
   });
 
-  it("one update: the heading, the text, no «עוד»", () => {
-    renderPosts([post(1)]);
+  const row = () => screen.getByTestId("producer-posts-row");
+  // aria-controls names an element that is always there, hidden while closed.
+  const body = () => document.getElementById(row().getAttribute("aria-controls"));
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("one update, closed: a row with the heading, the date and the update's first line", () => {
+    renderPosts([post(1, { body: "שורה ראשונה\nשורה שנייה" })]);
     const section = screen.getByTestId("producer-posts");
     expect(section.id).toBe("section-posts");
-    expect(section.textContent).toContain(T.heading);
-    expect(screen.getByTestId("producer-post-latest").textContent).toContain("עדכון 1");
-    expect(screen.queryByTestId("producer-posts-more")).toBeNull();
-    // The API's naive UTC becomes a real instant on the <time> element.
-    expect(section.querySelector("time").getAttribute("datetime")).toBe("2026-12-11T10:00:00.000Z");
+    expect(row()).toHaveAttribute("aria-expanded", "false");
+    expect(row().textContent).toContain(T.heading);
+    expect(row().textContent).toContain("11 בדצמבר");
+    expect(row().textContent).toContain("שורה ראשונה");
+    expect(row().textContent).not.toContain("שורה שנייה");
+    expect(body().hidden).toBe(true);
   });
 
-  it("three updates: the newest shows, two fold under «עוד», which opens and closes", () => {
-    renderPosts([post(1), post(2), post(3)]);
-    expect(screen.getByTestId("producer-post-latest").textContent).toContain("עדכון 1");
-    const more = screen.getByTestId("producer-posts-more");
-    // aria-controls names an element that is always there, hidden while folded.
-    const older = document.getElementById(more.getAttribute("aria-controls"));
-    expect(older).not.toBeNull();
-    expect(older.hidden).toBe(true);
-    expect(more.textContent).toContain("עוד שני עדכונים");
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(more);
-    expect(older.hidden).toBe(false);
-    expect(screen.getAllByTestId("producer-post-older")).toHaveLength(2);
-    expect(more.textContent).toContain(he.producer.detail.sections.products.show_less);
-    fireEvent.click(more);
-    expect(older.hidden).toBe(true);
+  it.each([1, 3])("%i updates: a tap opens all of them, another closes", (count) => {
+    renderPosts(Array.from({ length: count }, (_, i) => post(i + 1)));
+    fireEvent.click(row());
+    expect(row()).toHaveAttribute("aria-expanded", "true");
+    expect(body().hidden).toBe(false);
+    expect(within(body()).getAllByTestId("producer-post")).toHaveLength(count);
+    fireEvent.click(row());
+    expect(body().hidden).toBe(true);
   });
 
-  it("two updates: the fold says one more", () => {
+  it("the older ones carry their own date, as a real instant (the API sends naive UTC)", () => {
     renderPosts([post(1), post(2)]);
-    expect(screen.getByTestId("producer-posts-more").textContent).toContain("עוד עדכון אחד");
+    expect([...body().querySelectorAll("time")].map((el) => el.getAttribute("datetime"))).toEqual(["2026-12-11T10:00:00.000Z"]);
+  });
+
+  it("the follower alert's link opens it, on arrival and when the page is already open", () => {
+    window.history.replaceState(null, "", "/#section-posts");
+    const { unmount } = renderPosts([post(1)]);
+    expect(body().hidden).toBe(false);
+    unmount();
+    window.history.replaceState(null, "", "/");
+    renderPosts([post(1)]);
+    expect(body().hidden).toBe(true);
+    window.history.replaceState(null, "", "/#section-posts");
+    fireEvent(window, new Event("hashchange"));
+    expect(body().hidden).toBe(false);
   });
 
   it("an update with a photo shows it", () => {

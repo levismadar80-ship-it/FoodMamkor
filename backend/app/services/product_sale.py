@@ -27,14 +27,20 @@ Related:  services/product_order_create.py::order_lines and
 """
 
 from datetime import datetime, timedelta
-from typing import Any
 
 from app.models.catalog import Product, ProductVariant
 from app.services import product_variants
 from app.utils.clock import utc_now
-from app.utils.money import agorot_from_shekels
+from app.models.product_prices import (
+    REGULAR_DAYS,
+    after_percent,
+    percent_now,
+    regular_agorot,
+    regular_since,
+    sale_running,
+    size_prices,
+)
 
-REGULAR_DAYS = 30
 MAX_SALE_DAYS = 30
 
 # Hebrew refusals, shown to the owner as is.
@@ -51,69 +57,6 @@ class SaleRefused(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
-
-
-def own_agorot(product: Product) -> int | None:
-    """The product's own price when it is one exact number, sizes aside."""
-    if product.price_min is None:
-        return None
-    low = agorot_from_shekels(product.price_min)  # type: ignore[arg-type]
-    if product.price_max is not None and agorot_from_shekels(product.price_max) != low:  # type: ignore[arg-type]
-        return None
-    return low
-
-
-def regular_agorot(product: Product) -> int | None:
-    """The one regular price of the product, or None when it has none, a
-    range, or a size priced on its own (`size_prices` has those)."""
-    if product_variants.priced_by_size(product):
-        return None
-    return own_agorot(product)
-
-
-def size_prices(product: Product) -> dict[Any, int] | None:
-    """The exact regular price of each size, by size id, when at least one has
-    a price of its own; None otherwise, or when a size has no exact price."""
-    if not product_variants.priced_by_size(product):
-        return None
-    own = own_agorot(product)
-    prices: dict[Any, int] = {}
-    for variant in product_variants.variants_of(product):
-        price = own if variant.price_agorot is None else int(variant.price_agorot)
-        if price is None:
-            return None
-        prices[variant.id] = price
-    return prices
-
-
-def after_percent(agorot: int, percent: int) -> int:
-    """A price after the percent, down to a whole 10 agorot, so the buyer
-    never gets less than the percent that is written."""
-    return agorot * (100 - percent) // 1000 * 10
-
-
-def sale_running(product: Product, now: datetime | None = None) -> bool:
-    """A sale runs now: a price or a percent, started, not ended, and still
-    below the regular price (a stale row never charges more or shows a false
-    «במקום»)."""
-    now = now or utc_now()
-    if product.sale_ends_at is None or product.sale_ends_at <= now:
-        return False
-    if product.sale_started_at is None or product.sale_started_at > now:
-        return False
-    if product.sale_percent is not None:
-        return size_prices(product) is not None
-    if product.sale_price_agorot is None:
-        return False
-    regular = regular_agorot(product)
-    return regular is not None and int(product.sale_price_agorot) < regular
-
-
-def percent_now(product: Product, now: datetime | None = None) -> int | None:
-    """The percent off every size while such a sale runs, else None."""
-    if product.sale_percent is None or not sale_running(product, now):
-        return None
-    return int(product.sale_percent)
 
 
 def price_agorot_now(product: Product, now: datetime | None = None) -> tuple[int, int]:
@@ -135,68 +78,6 @@ def unit_now(
     price, is_range = product_variants.unit_price(low, high, variant)
     percent = percent_now(product, now)
     return (price if percent is None else after_percent(price, percent)), is_range
-
-
-def sizes_now(product: Product, now: datetime | None = None) -> dict[Any, int] | None:
-    """The price of each size, by size id, while a percent sale runs."""
-    percent, prices = percent_now(product, now), size_prices(product)
-    if percent is None or prices is None:
-        return None
-    return {size: after_percent(price, percent) for size, price in prices.items()}
-
-
-def regular_since(product: Product) -> datetime | None:
-    """Since when the regular price has stood with no sale on it. An unknown
-    change date (rows from before this column) reads as the last edit."""
-    since = product.price_changed_at or product.updated_at or product.created_at
-    if product.sale_ends_at is not None and (
-        since is None or product.sale_ends_at > since
-    ):
-        since = product.sale_ends_at
-    return since  # type: ignore[return-value]
-
-
-def opens_at(product: Product) -> datetime | None:
-    """The first moment a new sale may open, or None when it may open now
-    (or the product cannot have one: regular_agorot says)."""
-    since = regular_since(product)
-    if since is None:
-        return None
-    ready = since + timedelta(days=REGULAR_DAYS)
-    return ready if ready > utc_now() else None
-
-
-def public_sale(product: Product, now: datetime | None = None) -> dict[str, Any] | None:
-    """What the page shows while a sale runs: the price, the prior price and
-    the end. None otherwise. With a percent off the sizes it carries both
-    prices of each size, and as its own those of the cheapest one in stock."""
-    if not sale_running(product, now):
-        return None
-    after, regular = sizes_now(product, now), size_prices(product)
-    if after is not None and regular is not None:
-        sizes = product_variants.variants_of(product)
-        shown = min(
-            [s for s in sizes if s.in_stock] or sizes, key=lambda s: after[s.id]
-        )
-        return {
-            "price_agorot": after[shown.id],
-            "regular_agorot": regular[shown.id],
-            "ends_at": product.sale_ends_at,
-            "percent": int(product.sale_percent),
-            "sizes": [
-                {
-                    "id": size.id,
-                    "price_agorot": after[size.id],
-                    "regular_agorot": regular[size.id],
-                }
-                for size in sizes
-            ],
-        }
-    return {
-        "price_agorot": int(product.sale_price_agorot),
-        "regular_agorot": regular_agorot(product),
-        "ends_at": product.sale_ends_at,
-    }
 
 
 def _check_price(product: Product, price_agorot: int | None) -> None:

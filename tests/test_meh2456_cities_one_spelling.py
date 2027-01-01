@@ -52,7 +52,7 @@ def test_control_city_without_a_static_twin_keeps_the_table_spelling(client, db)
 
 def test_alerts_normalizer_is_the_shared_city_key():
     from app.data.cities import city_key
-    from app.routers.alerts import _normalize_city
+    from app.services.alert_sends import _normalize_city
 
     for raw in (TA_TABLE, TA_STATIC, "תל אביב – יפו", "  קריית   שמונה ", "", None):
         assert _normalize_city(raw) == city_key(raw)

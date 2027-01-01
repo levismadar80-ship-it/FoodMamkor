@@ -13,7 +13,7 @@
  * REUSES: __tests__/ProductsSectionSubmitValidation.test.jsx (harness shape).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -142,7 +142,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("a well-formed url passes — the check restores parity, it does not tighten it", () => {
+  it("a well-formed url passes — the check restores parity, it does not tighten it", async () => {
     renderForm();
     api.post.mockResolvedValue({ data: { id: 3 } });
 
@@ -160,7 +160,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     fireEvent.change(document.getElementById("city"), { target: { value: "תל אביב" } });
     fireEvent.click(screen.getByText(T.submit));
 
-    expect(api.post).toHaveBeenCalled();
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
   });
 
   it("fixing the title clears only its own error", () => {
@@ -173,7 +173,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     expect(screen.getByText(T.error_date_required)).toBeInTheDocument();
   });
 
-  it("a fully valid submit passes validation and posts", () => {
+  it("a fully valid submit passes validation and posts", async () => {
     renderForm();
     api.post.mockResolvedValue({ data: { id: 3 } });
 
@@ -186,10 +186,11 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     fireEvent.change(document.getElementById("city"), { target: { value: "תל אביב" } });
     fireEvent.click(screen.getByText(T.submit));
 
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/events",
       expect.objectContaining({ title: "יום פתוח", event_date: "2026-09-01" }),
-    );
+      expect.anything(),
+    ));
   });
 
   // MEH-2469 — optional end time («09:30–15:00»). Same rule as the server.
@@ -200,17 +201,18 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     fireEvent.change(document.getElementById("city"), { target: { value: "חיפה" } });
   }
 
-  it("MEH-2469: end after start posts both times", () => {
+  it("MEH-2469: end after start posts both times", async () => {
     renderForm();
     api.post.mockResolvedValue({ data: { id: 3 } });
     fillValid();
     setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
     setTime(document.getElementById("end_time").closest("[data-time-value]"), "15:00");
     fireEvent.click(screen.getByText(T.submit));
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/events",
       expect.objectContaining({ event_time: "09:30", end_time: "15:00" }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("MEH-2469: end before start shows the approved error on the end field and blocks", () => {
@@ -237,11 +239,11 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("MEH-2469: no end time → end_time null in the payload (unchanged behaviour)", () => {
+  it("MEH-2469: no end time → end_time null in the payload (unchanged behaviour)", async () => {
     renderForm();
     api.post.mockResolvedValue({ data: { id: 3 } });
     fillValid();
     fireEvent.click(screen.getByText(T.submit));
-    expect(api.post.mock.calls[0][1].end_time).toBeNull();
+    await waitFor(() => expect(api.post.mock.calls[0]?.[1].end_time).toBeNull());
   });
 });

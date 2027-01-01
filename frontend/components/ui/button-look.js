@@ -17,10 +17,8 @@ const VARIANT_CLASSES = {
   // `contact-look` (globals.css) turns the words light there.
   contact:
     "contact-look bg-[color-mix(in_srgb,theme(colors.green-300)_35%,rgb(var(--color-surface)))] hover:bg-[color-mix(in_srgb,theme(colors.green-300)_48%,rgb(var(--color-surface)))] active:bg-[color-mix(in_srgb,theme(colors.green-300)_56%,rgb(var(--color-surface)))] text-primary-dark border border-transparent",
-  // Beige with no drawn edge (Sapir 29/12/2026: the green outline crowded the
-  // page). The name stays: every caller and guard uses it. `.quiet-fill`
-  // (app/globals.css) picks the fill by the ground, so it never sinks into a
-  // beige box or the night page.
+  // White with a thin line (Sapir 1/1/2027; beige before it, a green outline
+  // before that). `.quiet-fill` (app/globals.css) draws the fill and the line.
   outlined:
     "quiet-fill text-text border border-transparent",
   ghost:

@@ -177,7 +177,7 @@ function VerifyEmailContent() {
         icon={LinkBreak}
         title={t("error.generic")}
         primary={{ label: t("error.retry"), onClick: retry, testid: "verify-email-retry" }}
-        secondary={{ href: "/", label: t("auth.verifyEmail.error_cta") }}
+        exit={{ href: "/", label: t("auth.verifyEmail.error_cta") }}
       />
     );
   }
@@ -191,7 +191,7 @@ function VerifyError({ t, message, user, authLoading }) {
   const { resendSent, resendError, handleResend } = useResendVerification();
   const canResend = !authLoading && Boolean(user) && !user.email_verified;
   const signedOut = !authLoading && !user;
-  const back = { href: linkHref(claimLanding || "/"), label: t("auth.verifyEmail.error_cta") }; // MEH-3975
+  const back = { href: linkHref(claimLanding || "/"), label: claimLanding ? t("common.back") : t("auth.verifyEmail.error_cta") }; // MEH-3975
   const action = canResend
     ? resendSent
       ? null
@@ -207,7 +207,7 @@ function VerifyError({ t, message, user, authLoading }) {
       // No button until we know who is reading, so it never changes under a
       // finger (MEH-2492, as on success).
       primary={authLoading ? undefined : action || back}
-      secondary={authLoading || !action ? undefined : back}
+      exit={authLoading || !action ? undefined : back}
     >
       {signedOut && <p className="mt-2 text-fg-muted">{t("auth.verifyEmail.error_login_hint")}</p>}
       {canResend && resendSent && (

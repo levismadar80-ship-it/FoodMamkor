@@ -29,11 +29,11 @@
  * History:  MEH-2766 (creation); MEH-3447 (grouped by date); MEH-4020; MEH-3576.
  */
 
-import { useState } from "react";
+import ActionButton from "@/components/ui/ActionButton";
+import { useState, useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CaretDown, DownloadSimple } from "@phosphor-icons/react";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import api from "@/lib/api";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -44,7 +44,8 @@ import { registrationsCsv } from "@/lib/registrations-export";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Pressable from "@/components/ui/Pressable";
+import ToggleChips from "@/components/ui/ToggleChips";
+import { SIGNUP_ACTIVE_STATUSES, SIGNUP_STATUSES } from "@/lib/server-lists";
 
 /**
  * @param {object} props
@@ -85,15 +86,13 @@ export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0
   }
 
   return (
-    <details
-      className="group mt-3 pt-3 border-t border-border text-sm"
-      data-testid="registrations-list"
+    <DisclosureRow
+      look="list"
+      className="mt-3 text-sm"
+      testId="registrations-list"
       onToggle={onToggle}
+      label={<span className="numeric font-medium">{count === 0 && waiting > 0 ? t("summary_waiting", { count: waiting }) : t("summary", { count })}</span>}
     >
-      <summary className="cursor-pointer min-h-touch flex items-center gap-2 font-medium text-text list-none [&::-webkit-details-marker]:hidden">
-        <span className="numeric">{count === 0 && waiting > 0 ? t("summary_waiting", { count: waiting }) : t("summary", { count })}</span>
-        <CaretDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
-      </summary>
       <div className="mt-2">
         {failed ? (
           <ListLoadError inline message={t("load_error")} onRetry={load} testId="registrations-load-error" />
@@ -126,27 +125,28 @@ export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0
           </>
         )}
       </div>
-    </details>
+    </DisclosureRow>
   );
 }
 
 /** The server's statuses (RegistrationOwnerOut), beside «בוטלה», which the list
  * already words; a new one prints as it came. */
-const CSV_STATUSES = new Set(["registered", "waitlisted", "interested"]);
+const CSV_STATUSES = new Set(SIGNUP_STATUSES);
 
 /** MEH-3576: the list as a file the owner opens in Excel or Google Sheets. */
 function ExportButton({ rows, fileName }) {
   const t = useTranslations("registration.list");
   // The words of the sign-up form and the workshop form, for the same fields.
   const tSignup = useTranslations("registration.signup");
+  const tField = useTranslations("forms");
   const tWorkshop = useTranslations("experiences.new");
   const download = () => {
     const headers = {
       date: tWorkshop("field_date"),
       time: t("csv.time"),
       name: tSignup("name"),
-      phone: tSignup("phone"),
-      email: tSignup("email"),
+      phone: tField("phone_label"),
+      email: tField("email_label"),
       people: tSignup("party_size"),
       status: t("csv.status"),
       note: t("csv.note"),
@@ -158,16 +158,9 @@ function ExportButton({ rows, fileName }) {
     downloadCsv(registrationsCsv(rows, { headers, statusText }), fileName);
   };
   return (
-    <Button
-      variant="outlined"
-      size="sm"
-      onClick={download}
-      leadingIcon={<DownloadSimple size={18} aria-hidden="true" />}
-      className="mb-2"
-      data-testid="registrations-csv"
-    >
+    <ActionButton action="download" onClick={download} className="mb-2" data-testid="registrations-csv">
       {t("csv.button")}
-    </Button>
+    </ActionButton>
   );
 }
 
@@ -192,7 +185,7 @@ function groupBySession(rows) {
 /** A date is always named; «בלי תאריך» only beside dates, and only for people
  * who signed up or wait (the interested have a heading of their own). */
 const titled = (g, groups) =>
-  g.date || (groups.length > 1 && g.rows.some((r) => r.status === "registered" || r.status === "waitlisted"));
+  g.date || (groups.length > 1 && g.rows.some((r) => SIGNUP_ACTIVE_STATUSES.includes(r.status)));
 
 /** People holding a place: registered rows, by party size (MEH-3315). */
 const placesTaken = (rows) => rows.filter((r) => r.status === "registered").reduce((n, r) => n + (r.party_size ?? 1), 0);
@@ -237,7 +230,7 @@ function Rows({ rows, onMarked }) {
 }
 
 /** A full-height tap area: 44px on a phone, 32px from md up (DESIGN.md). */
-const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-offset-2 md:min-h-8";
+const CONTACT_LINK = "inline-flex min-h-touch items-center text-link md:min-h-8";
 
 /** One block of rows; `ordered` numbers them (the waitlist's queue order). */
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
@@ -299,15 +292,15 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
   );
 }
 
-const CHIP = "min-h-touch px-3 rounded-full border text-xs font-medium focus-ring transition disabled:opacity-50";
-
 /** MEH-3315: «הגיעו» / «לא הגיעו» — the owner's own note; a second tap on
  * the chosen one clears it. Nothing reads it to block anyone. */
 function Attendance({ row, onMarked }) {
   const t = useTranslations("registration.list");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const labelId = useId();
   const mark = (value) => {
+    if (saving) return;
     setSaving(true);
     setFailed(false);
     api
@@ -317,23 +310,17 @@ function Attendance({ row, onMarked }) {
       .finally(() => setSaving(false));
   };
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-2" role="group" aria-label={t("attendance")} data-testid="registration-attendance">
-      {["attended", "no_show"].map((value) => {
-        const on = row.attendance === value;
-        return (
-          <Pressable
-            key={value}
-            type="button"
-            busy={saving}
-            aria-pressed={on}
-            onClick={() => mark(value)}
-            className={`${CHIP} ${on ? "bg-primary text-white border-primary" : "bg-surface-card text-text border-border"}`}
-            data-testid={`attendance-${value}`}
-          >
-            {t(value)}
-          </Pressable>
-        );
-      })}
+    <div className="mt-1 flex flex-wrap items-center gap-2" data-testid="registration-attendance">
+      <span id={labelId} className="sr-only">{t("attendance")}</span>
+      <ToggleChips
+        filled
+        busy={saving}
+        labelledBy={labelId}
+        testIdPrefix="attendance"
+        value={[row.attendance]}
+        onToggle={mark}
+        options={["attended", "no_show"].map((value) => ({ value, label: t(value) }))}
+      />
       {failed && <InlineMessage size="inherit">{t("attendance_error")}</InlineMessage>}
     </div>
   );

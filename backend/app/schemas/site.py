@@ -42,6 +42,9 @@ from app.schemas.schemas import (
 from app.schemas.events import EventOut
 from app.schemas.experiences import ExperienceListOut
 
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+SearchOfferKind = Literal["event", "experience", "group_buy", "rescue"]
+
 
 class StoryCardUploadRequest(BaseModel):
     image_data: str  # base64-encoded JPEG data URI: "data:image/jpeg;base64,..."
@@ -236,6 +239,7 @@ class CardProductOut(BaseModel):
     price_max: Decimal | None = None
     price_unit: str | None = None
     variants: list[ProductVariantOut] = []
+    sale: ProductSaleOut | None = None  # while it runs: what the buyer pays
 
     model_config = {"from_attributes": True}
 
@@ -269,7 +273,7 @@ class OfferHit(BaseModel):
     bag); `date` is null when there is no one day to show.
     """
 
-    kind: Literal["event", "experience", "group_buy", "rescue"]
+    kind: SearchOfferKind
     id: UUID
     title: str | None = None
     producer_name: str | None = None
@@ -292,7 +296,7 @@ class SearchOut(BaseModel):
 # MEH-460 Pkg 4: relocated from routers/alerts.py per ADR-006 R1.
 # AlertContent has cross-router callers (events.py, producer_me.py); the
 # router re-exports it via `from app.schemas.schemas import AlertContent`
-# so existing `from app.routers.alerts import AlertContent` paths keep
+# so existing `from app.services.alert_sends import AlertContent` paths keep
 # resolving without touching the callers (same pattern as Pkg 1).
 class AlertPrefsIn(BaseModel):
     notify_new_product: bool = True
@@ -374,6 +378,9 @@ class AlertContent(BaseModel):
     title: str
     body: str
     url: str = "/"
+    # MEH-4467: the line WhatsApp shows instead of the title. An update's title
+    # only repeats the business name, which the template already says.
+    whatsapp_line: str | None = None
     # MEH-4467: the update the alert is about, kept on its alert_log rows.
     post_id: UUID | None = None
 

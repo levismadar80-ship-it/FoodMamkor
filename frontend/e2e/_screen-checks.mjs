@@ -13,9 +13,12 @@ import { looseBetweenCardsChecks } from "./_loose-checks.mjs";
 import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 import { loneButtonPlaceChecks } from "./_lone-button-check.mjs";
 import { emptyStripChecks } from "./_empty-strip-check.mjs";
+import { lineChecks } from "./_line-checks.mjs";
+import { imageChecks } from "./_image-checks.mjs";
+import { entityCardChecks } from "./_entity-card-check.mjs";
 import { noticeStackChecks } from "./_notice-stack-check.mjs";
 
-export { looseBetweenCardsChecks, noticeStackChecks };
+export { imageChecks, looseBetweenCardsChecks, noticeStackChecks };
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
  * below reports it, and waitForLoadedState() waits for it to go. */
@@ -393,23 +396,6 @@ export async function runLayoutChecks(page, viewportName) {
 
     return { docW, W, H, viewport: vp, out };
   }, { vp: viewportName, loadingSource: LOADING_SOURCE });
-}
-
-/**
- * Images that were asked for and did not load, and images with no alt.
- * @param {import("@playwright/test").Page} page
- */
-export async function imageChecks(page) {
-  return page.evaluate(() => {
-    const broken = [];
-    const noAlt = [];
-    document.querySelectorAll("img").forEach((img) => {
-      const src = (img.currentSrc || img.getAttribute("src") || "").slice(0, 80);
-      if (img.complete && img.naturalWidth === 0 && src) broken.push(src);
-      if (!img.hasAttribute("alt")) noAlt.push(src || "(no src)");
-    });
-    return { broken, noAlt };
-  });
 }
 
 /**
@@ -1369,8 +1355,7 @@ export async function repeatedFactChecks(page) {
  * Found when the painted block above (a fill of another colour, or a border)
  * is under 24px away AND nearer than the content below by a step (8px). One short line right
  * over the heading (an eyebrow) counts as part of it.
- *
- * Skipped: words for a screen reader only, which nobody sees pressed (1/1/2027), a photo above (it belongs to its heading), the name on a business
+ * Skipped: a heading for screen readers only (a clipped 1px box), a photo above (it belongs to its heading), the name on a business
  * or product card (article, li), blocks outside the heading's own card, sticky and fixed bars, a closed <details>.
  * Not covered: a heading too close to plain text above it.
  * @param {import("@playwright/test").Page} page
@@ -1435,6 +1420,7 @@ export async function headingSpaceChecks(page) {
     let headings = 0;
     main.querySelectorAll("h2,h3").forEach((h) => {
       if (!visible(h) || floats(h) || h.closest('article,li,[role="listitem"]')) return;
+      if (h.offsetWidth <= 1 && h.offsetHeight <= 1 && getComputedStyle(h).overflow === "hidden") return;
       const ink = inkOf(h);
       if (ink.width < 2 || ink.height < 2) return;
       headings += 1;
@@ -1486,13 +1472,15 @@ export async function screenChecks(page, label = "") {
   const emptyStrip = await emptyStripChecks(page);
   const looseParts = await looseBetweenCardsChecks(page);
   const noticeStack = await noticeStackChecks(page);
+  const lineFaults = await lineChecks(page);
+  const entityCard = await entityCardChecks(page);
   const lines = (checks) => checks.flatMap((c) => c.out).map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`);
   const problems = [
     ...lines([layout]),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
     ...images.noAlt.map((s) => `[HIGH] Image without alt: ${s}`),
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
-    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack]),
+    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, lineFaults, entityCard]),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, lines: lineFaults, entityCard };
 }

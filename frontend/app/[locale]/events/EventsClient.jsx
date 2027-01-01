@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
@@ -9,8 +9,8 @@ import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 // router.push, and the shared (whats-on)/layout.js keeps this screen mounted.
 import { usePathname, useRouter } from "@/i18n/navigation";
 import {
-  ArrowCounterClockwise,
   ArrowRight,
+  ArrowCounterClockwise,
   CalendarBlank,
   Plus,
   Rows,
@@ -23,13 +23,13 @@ import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
-import { useScopedSearch } from "@/lib/use-scoped-search";
+import { useScopedSearch } from "@/components/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import FilterOption from "@/components/FilterOption";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
-import { cityMatchKey } from "@/lib/order-delivery-days";
+import { cityMatchKey } from "@/lib/city-key";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, rowsWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
@@ -46,7 +46,7 @@ import { presentCategories, visibleCategoryChips } from "@/lib/event-category-ga
 import HubShell from "@/components/HubShell";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import { FEW_ROWS } from "@/lib/empty-page-businesses";
-import HostAddCta from "@/components/HostAddCta";
+import HostAddCta, { HostAddFooter } from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ListDivider from "@/components/ui/ListDivider";
@@ -104,6 +104,28 @@ const offersKinds = (shown, chips) => shown && chips.some((c) => c.key !== "all"
 const offersOtherView = ({ view, settled, filtersActive, count }) =>
   view === "calendar" || !settled || filtersActive || count > 1;
 
+// With no kinds to choose from, a toolbar for the view button alone would be an
+// almost empty row: it stands on the list's first month line.
+const viewFitsHeading = ({ showKinds, view, filteredToZero }) => !showKinds && view === "list" && !filteredToZero;
+
+/** The view button may stand in another place after the switch (over the list, or on
+ * its first month's line), so keyboard focus is handed to the new one.
+ * @param {string} view @param {(next: any) => void} setView */
+function useViewSwitch(view, setView) {
+  const buttonRef = useRef(/** @type {HTMLElement | null} */ (null));
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    buttonRef.current?.focus({ preventScroll: true });
+  }, [view]);
+  const press = (/** @type {any} */ next) => {
+    pressed.current = true;
+    setView(next);
+  };
+  return { buttonRef, press };
+}
+
 /** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null }, initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null, faq?: { events: import("react").ReactNode, experiences: import("react").ReactNode } | null }} props
  * faq: each tab's questions, built on the server by the (whats-on) layout. */
 export default function EventsPage({ initialTab = "events", initialRows = undefined, initialBusinesses = null, faq = null }) {
@@ -137,6 +159,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // View mode — list (default) vs calendar. Independent of tab; applies
   // to whichever data set (events / experiences) is loaded.
   const [view, setView] = useState("list");
+  const { buttonRef: viewButtonRef, press: pressView } = useViewSwitch(view, setView);
 
   // MEH-1085 (DISC-08): city + category are deep-linkable. MEH-2847: categories
   // are MULTI-select (ProducersClient.jsx:227), carried as repeated
@@ -496,7 +519,17 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const OtherViewIcon = view === "list" ? CalendarBlank : Rows;
   const showKinds = offersKinds(showChipRow, gatedCategoryChips);
   const showOtherView = offersOtherView({ view, settled, filtersActive, count: events.length });
-  const discoveryToolbar = !datasetEmpty && [showKinds, showOtherView].includes(true) && (
+  // With one kind there is no row of kinds, so the button stands on the first month's line.
+  const viewOnHeading = viewFitsHeading({ showKinds, view, filteredToZero });
+  const otherViewButton = showOtherView && (
+    <Pressable ref={viewButtonRef} onClick={() => pressView(otherView)} data-testid="events-view-other"
+      className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0`}>
+      <OtherViewIcon size={18} className="text-primary" aria-hidden="true" />
+      {t(`view_${otherView}`)}
+    </Pressable>
+  );
+  const headingButtons = viewOnHeading ? [otherViewButton] : []; // the first month's line only
+  const discoveryToolbar = !datasetEmpty && !viewOnHeading && [showKinds, showOtherView].includes(true) && (
     <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-7xl md:px-4" slots={{
       chipRow: "flex items-center gap-2 max-md:min-h-[52px] max-md:px-4",
     }}
@@ -510,11 +543,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             onChipClick={onChipClick}
           />
         </div>}
-        {showOtherView && <Pressable onClick={() => setView(otherView)} data-testid="events-view-other"
-          className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0`}>
-          <OtherViewIcon size={18} className="text-primary" aria-hidden="true" />
-          {t(`view_${otherView}`)}
-        </Pressable>}
+        {otherViewButton}
       </>} />
   );
 
@@ -622,7 +651,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           <div className="space-y-2">
             {groupedByMonth.map((group, groupIndex) => (
               <section key={group.key}>
-                <ListDivider aside={group.yearLabel}>{group.monthLabel}</ListDivider>
+                <ListDivider aside={group.yearLabel} action={headingButtons[groupIndex]}>{group.monthLabel}</ListDivider>
                 <div>
                   {group.items.map((row, index) => (
                     <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} underMonth lead={groupIndex === 0 && index === 0} />
@@ -651,30 +680,24 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           visitor read it before the first date, for the end of the list. The
           empty experiences shelf already carries its own add button
           (EmptyState), so the end line is left out there. An admin gets no
-          button (HostAddCta returns null), and empty:hidden drops the strip.
+          line (HostAddFooter returns null).
           Not drawn while the list loads: under a skeleton taller than the
           result it would sit below the fold and then jump up into view when
           the rows land, a layout shift the load guard (MEH-3809) measured at
           0.375 on /events?city=… at 390. Drawn with the rows, it is inserted,
           not moved. */}
       {!busy && !(datasetEmpty && isExp) && (
-        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 empty:hidden" data-testid="events-add-footer">
-          {/* MEH-3969: owner → the dashboard form; anyone else → a short
-              dialog to business sign-up. */}
+        <HostAddFooter testId="events-add-footer">
           <HostAddCta
             href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
             kind={isExp ? "experiences" : "events"}
-            variant="text"
+            variant="outlined"
             size="sm"
             testId="events-add-cta"
-            /* -ms-3: the words start where the rows above start. */
-            className="-ms-3 min-w-0 hover:underline"
-            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
-            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
           >
             {isExp ? t("submit_experience") : t("add_event")}
           </HostAddCta>
-        </div>
+        </HostAddFooter>
       )}
       {/* Waits for the list for the same reason as the line above. */}
       {!busy && faq?.[isExp ? "experiences" : "events"]}
@@ -740,7 +763,6 @@ function LoadError({ tErr, onRetry }) {
         data-testid="events-retry"
         variant="primary" size="sm" className="mt-6"
       >
-        <ArrowCounterClockwise size={18} />
         {tErr("retry")}
       </Button>
     </div>

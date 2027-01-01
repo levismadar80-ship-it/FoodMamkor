@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.config import settings
-from app.models.models import Producer
+from app.models.models import Producer, User
 from app.models.product_orders import (
     CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
     PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
@@ -44,6 +44,18 @@ from app.services import product_lead_days  # MEH-4145
 from app.services.delivery_zones import follow_order_hours
 
 NO_BUSINESS_DETAIL = "בית עסק לא נמצא"
+
+
+def own_producer_id(user: User) -> Any:
+    """The caller's own business. No business id is taken from the request, so
+    there is no other business's row to reach: the ownership check is
+    structural."""
+    if not user.producer_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("business_not_found", NO_BUSINESS_DETAIL),
+        )
+    return user.producer_id
 
 
 def product_orders_enabled() -> bool:

@@ -1,11 +1,11 @@
 // @ts-check
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import { useInsideScreen } from "@/lib/use-inside-screen";
-import { useDismiss } from "@/lib/use-dismiss";
+import { useBubbleOpen } from "@/lib/use-bubble-open";
 
 const POSITION_CLASSES = {
   top: "bottom-full left-1/2 -translate-x-1/2 mb-2", // rtl-ok: horizontal center, direction-neutral
@@ -22,33 +22,12 @@ export default function InfoTooltip({
 }) {
   const t = useTranslations("common.info_tooltip");
   const triggerLabel = label ?? t("trigger_aria");
-  const [open, setOpen] = useState(false);
+  /** @type {import("react").RefObject<HTMLSpanElement | null>} */
   const wrapperRef = useRef(null);
   /** @type {import("react").RefObject<HTMLSpanElement | null>} */
   const bubbleRef = useRef(null);
   const tooltipId = useId();
-  // MEH-2178: what `open` was BEFORE hover touched it, so a click can toggle
-  // against the user's intent rather than against the hover state.
-  //
-  // The bug this replaces: onMouseEnter set open=true and onClick then read
-  // that fresh `true` and toggled it straight back to false. A real browser
-  // fires mouseenter -> pointerdown -> mousedown -> focus -> click, so the
-  // opener and the toggle were fighting over one boolean and the toggle
-  // always won. Result: dead glass on tap AND on click.
-  const openBeforeHoverRef = useRef(false);
-
-  // Hover is a mouse affordance only. Touch devices synthesize mouseenter
-  // just before click, so an unguarded hover handler re-creates the same
-  // race on mobile — which is where the ⓘ is actually used.
-  const isMouse = (e) => e.pointerType === "mouse";
-
-  // This closes from OUTSIDE the trigger's own handlers, so it must clear the
-  // baseline too. Otherwise Escape-then-click computes !true === false and the
-  // click reads as a no-op (MEH-2178).
-  useDismiss(open, [wrapperRef], () => {
-    openBeforeHoverRef.current = false;
-    setOpen(false);
-  }, { press: "pointerdown" });
+  const { open, triggerProps } = useBubbleOpen(wrapperRef);
 
   useInsideScreen(bubbleRef, open && (position === "top" || position === "bottom"), content);
 
@@ -59,27 +38,7 @@ export default function InfoTooltip({
         aria-label={triggerLabel}
         aria-expanded={open}
         aria-describedby={open ? tooltipId : undefined}
-        onClick={() => {
-          // Toggle the pre-hover baseline, not the current value.
-          const next = !openBeforeHoverRef.current;
-          openBeforeHoverRef.current = next;
-          setOpen(next);
-        }}
-        onPointerEnter={(e) => {
-          if (!isMouse(e)) return;
-          openBeforeHoverRef.current = open;
-          setOpen(true);
-        }}
-        onPointerLeave={(e) => {
-          if (!isMouse(e)) return;
-          openBeforeHoverRef.current = false;
-          setOpen(false);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => {
-          openBeforeHoverRef.current = false;
-          setOpen(false);
-        }}
+        {...triggerProps}
         className="tap-area inline-flex items-center justify-center w-4 h-4 mx-1 rounded-full border border-fg-muted/40 text-fg-muted text-2xs leading-none hover:bg-fg-muted/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
       >
         <span aria-hidden="true">i</span>

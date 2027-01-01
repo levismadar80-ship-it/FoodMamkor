@@ -34,6 +34,17 @@ vi.mock("@/lib/api", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowRight: () => null,
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Check: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   EnvelopeSimple: () => null,
   CheckCircle: () => null,
   LinkBreak: () => null,

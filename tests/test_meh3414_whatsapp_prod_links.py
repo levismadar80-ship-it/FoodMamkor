@@ -22,7 +22,7 @@ def graph_spy(monkeypatch):
     monkeypatch.setattr(settings, "admin_whatsapp_to", STAFF)
     monkeypatch.setattr(settings, "otp_test_numbers", "")
 
-    def fake_post(payload, *, kind, to):
+    def fake_post(payload, *, kind, to, **kw):
         calls.append(payload["template"]["name"])
         return True
 

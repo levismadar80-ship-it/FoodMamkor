@@ -15,8 +15,7 @@
  *           (photos and a wide layout instead of a numbered column, 24/12/2026).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowLeft } from "@phosphor-icons/react/ssr";
-import { Link } from "@/i18n/navigation";
+import DiscoverNearbyLink from "@/components/about/DiscoverNearbyLink";
 import StockFoodPhoto, { STOCK_FOOD_PHOTOS } from "@/components/StockFoodPhoto";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import ReadingProgress from "@/components/ReadingProgress";
@@ -65,7 +64,7 @@ const CHANGES_LINES = ["changes_1", "changes_2", "changes_3"];
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 const BODY = "max-w-[31em] text-base leading-[1.8] text-text/90 sm:text-lg";
-const SOURCE_LINK = "underline hover:text-primary focus-ring rounded-sm";
+const SOURCE_LINK = "text-link hover:text-primary focus-ring rounded-sm";
 
 /** One reason: its place in the five, its title and its text; `wide` puts the title beside the text on a wide screen. */
 function Reason({ n = 0, title, wide = false, children }) {
@@ -138,7 +137,7 @@ export default async function WhyLocalPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "about_why_local" });
   const studyLink = (/** @type {import("react").ReactNode} */ chunks) => (
-    <ExternalLink href={NEF_URL} newTab className="underline text-primary hover:opacity-90 focus-ring rounded-sm">
+    <ExternalLink href={NEF_URL} newTab className="text-link text-primary hover:opacity-90 focus-ring rounded-sm">
       {chunks}
     </ExternalLink>
   );
@@ -203,15 +202,7 @@ export default async function WhyLocalPage({ params }) {
       {/* Padded container (as the /about close): without it the button sat
           flush to both screen edges once a longer label (en) wrapped at 375. */}
       <div className="max-w-2xl mx-auto px-4">
-      <Link
-        href="/map"
-        data-testid="why-local-cta"
-        className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-full font-semibold text-lg hover:bg-background-alt hover:text-primary-dark transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
-      >
-        {t("cta")}
-        {/* Forward arrow: points left in Hebrew, flips to point right in English. */}
-        <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
-      </Link>
+      <DiscoverNearbyLink onDark testId="why-local-cta" />
       </div>
     </section>
     </>

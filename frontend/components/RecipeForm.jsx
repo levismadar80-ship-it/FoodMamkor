@@ -34,8 +34,9 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { AI_CHECKED_TIMEOUT_MS, createOnce } from "@/lib/create-once";
 import { withSeen } from "@/lib/use-seen";
-import { isUnverifiedEmailError } from "@/lib/errors";
+import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
@@ -52,11 +53,10 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useChanged } from "@/lib/use-changed";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
-import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
+import PhotoField from "@/components/PhotoField";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -85,6 +85,7 @@ function toInt(v) {
 export default function RecipeForm({ mode = "create", initial, onSaved, onCancel, beforeCreate, emailUnverified = false }) {
   const t = useTranslations("recipes.form");
   // MEH-848: shared generic error copy (collapsed from recipes.form.errors.generic).
+  const tPhoto = useTranslations("settings.products.form"); // "image_replace", one key for every form
   const tError = useTranslations("error");
   const tProducts = useTranslations("settings.products.errors");
   // MEH-1096: per-instance id prefix so label↔control ids never collide if two
@@ -162,7 +163,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       const res =
         mode === "edit" && initial?.id
           ? await api.patch(`/producers/me/recipes/${initial.id}`, withSeen(payload, initial))
-          : await Promise.resolve(beforeCreate?.()).then(() => api.post("/producers/me/recipes", payload));
+          : await Promise.resolve(beforeCreate?.()).then(() => createOnce("recipe", payload, (once) => api.post("/producers/me/recipes", payload, { ...once, timeout: AI_CHECKED_TIMEOUT_MS })));
       // MEH-4150: a recipe the AI approved is published at once.
       const createdToast =
         res.data?.moderation_status === "approved" ? t("toast_published") : t("toast_created");
@@ -180,10 +181,10 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         setError(detail.reason || t("errors.rejected_default"));
       } else if (typeof detail === "string") {
         setError(detail);
-      } else if (detail?.code && typeof detail.message === "string") {
+      } else if (detail?.code) {
         // MEH-1943 chunk 2: the {code, message, params} contract
         // (products_not_found). Pydantic's 422 array still goes generic.
-        setError(detail.message);
+        setError(detailToMessage(detail) || tError("generic"));
       } else {
         setError(tError("generic"));
       }
@@ -238,7 +239,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-ingredients`} label={t("ingredients_label")} help={help("ingredients")} required testId="recipe-help-ingredients" />
-        <Textarea
+        <Textarea counter={false}
           id={`${uid}recipe-ingredients`}
           {...serverTextLimit(SHARED.recipe_ingredients_max)}
           required
@@ -254,7 +255,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-instructions`} label={t("instructions_label")} help={help("instructions")} required testId="recipe-help-instructions" />
-        <Textarea
+        <Textarea counter={false}
           id={`${uid}recipe-instructions`}
           {...serverTextLimit(SHARED.recipe_instructions_max)}
           required
@@ -280,8 +281,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           max={FORM_SHARED.field_range.ProducerRecipeBase.prep_time_min.max}
           value={form.prep_time_min}
           onChange={set("prep_time_min")}
-          className="text-end"
-          dir="ltr"
         />
         </div>
         <div>
@@ -293,8 +292,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           max={FORM_SHARED.field_range.ProducerRecipeBase.cook_time_min.max}
           value={form.cook_time_min}
           onChange={set("cook_time_min")}
-          className="text-end"
-          dir="ltr"
         />
         </div>
         <div>
@@ -306,8 +303,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           max={FORM_SHARED.field_range.ProducerRecipeBase.servings.max}
           value={form.servings}
           onChange={set("servings")}
-          className="text-end"
-          dir="ltr"
         />
         </div>
       </div>
@@ -317,40 +312,12 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             is labelled by its own wrapping <label>, so this stays a <span> to
             avoid an orphan-label / multiple-labels a11y violation. */}
         <FieldHelpLabel label={t("image_label")} help={help("image_url")} testId="recipe-help-image_url" />
-        {form.image_url ? (
-          <div className="flex items-center gap-3">
-            {/* raw img: upload preview, same mixed provenance as EventForm (upload.py:115). */}
-            {/* MEH-2033: NOT alt="" — there is no live region for upload
-                success, so the preview appearing IS the success state; an
-                empty alt announces nothing (same reasoning as EventForm:379). */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
-            <img
-              src={optimizeCloudinary(form.image_url, { width: 320 })}
-              alt={t("image_label")}
-              className="w-24 h-24 object-cover rounded-sm border border-border"
-            />
-            <Pressable
-              type="button"
-              onClick={() => setForm({ ...form, image_url: "" })}
-              className="inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
-            >
-              {t("image_remove")}
-            </Pressable>
-          </div>
-        ) : (
-          <label className="inline-flex items-center text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer hover:bg-green-50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-            {/* MEH-2033: sr-only + focus-within — keyboard reachability, the
-                MEH-2031 pattern. */}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              disabled={uploading}
-              onChange={handleImageUpload}
-            />
-            {uploading ? t("image_uploading") : t("image_upload")}
-          </label>
-        )}
+        {/* alt is the field's name: the preview appearing is the success state (MEH-2033). */}
+        <PhotoField
+          url={form.image_url} alt={t("image_label")}
+          words={{ add: t("image_upload"), replace: tPhoto("image_replace"), busy: t("image_uploading"), remove: t("image_remove") }}
+          onPick={handleImageUpload} onRemove={() => setForm({ ...form, image_url: "" })} busy={uploading}
+        />
       </div>
 
       <div>

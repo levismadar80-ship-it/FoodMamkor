@@ -1,7 +1,8 @@
 /**
- * MEH-4821 — on a phone the join button of a group buy starts below the first
- * screen, so a bar at the bottom carries it. Cells: in the server HTML · gone
- * while the card's join form is on screen, back when it is not · the states
+ * MEH-4821 — on a phone the ticket card at the top has a join button that goes to
+ * the form below; once neither is on screen a bar at the bottom carries it.
+ * Cells: the ticket's button in the server HTML · the bar gone while either of
+ * the two is on screen, back when neither is · the states
  * with nothing to join (closed, full, stopped, joined, the owner) · a tap
  * shows the form and never joins, for a guest and for someone signed in · the chat button's mark.
  */
@@ -40,11 +41,15 @@ class FakeIO {
   disconnect() { this.targets.clear(); }
 }
 const cardButton = () => within(screen.getByTestId("group-buy-join-card")).queryAllByRole("button").find((b) => b.type === "submit") ?? null;
-const cardButtonOnScreen = (isIntersecting) => {
-  const button = cardButton();
-  act(() => {
-    for (const o of observers) for (const el of o.targets) if (el.contains(button)) o.cb([{ target: el, isIntersecting }]);
-  });
+const topButton = () => screen.getByTestId("group-buy-ticket-join");
+/** Tells every observer of an element around `node` whether it is on screen. */
+const onScreen = (node, isIntersecting) => act(() => {
+  for (const o of observers) for (const el of o.targets) if (el.contains(node)) o.cb([{ target: el, isIntersecting }]);
+});
+/** The reader is between the ticket card and the form: neither button shows. */
+const between = () => {
+  onScreen(topButton(), false);
+  onScreen(cardButton(), false);
 };
 const bar = () => screen.queryByTestId("registration-bar");
 const barButton = () => within(bar()).getByRole("button");
@@ -83,22 +88,26 @@ describe("the join bar of a group buy", () => {
     expect(watched.some((el) => el === cardButton() || el === cardButton().parentElement)).toBe(false);
   });
 
-  it("is in the server HTML, phone only, with the price and the card's own words", () => {
+  it("the server HTML already has the way to the form, in the ticket, and no second button under it", () => {
     const html = renderToString(<GroupBuyDetailClient id="gb-1" initialGroupBuy={GB} />);
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const el = within(doc.body).getByTestId("registration-bar");
-    expect(el.className).toContain("lg:hidden");
-    expect(el.textContent).toContain("80");
-    expect(within(el).getByText("group_buys.detail.submit_join").tagName).toBe("BUTTON");
+    const el = within(doc.body).getByTestId("group-buy-ticket-join");
+    expect(el.tagName).toBe("BUTTON");
+    expect(within(doc.body).getByTestId("group-buy-ticket").textContent).toContain("80");
+    expect(within(doc.body).queryByTestId("registration-bar")).toBeNull();
   });
 
-  it("goes while the card's button is on screen and comes back after it", async () => {
+  it("shows only while neither the ticket's button nor the form is on screen", async () => {
     await show();
-    expect(bar()).toBeTruthy();
-    cardButtonOnScreen(true);
     expect(bar()).toBeNull();
-    cardButtonOnScreen(false);
+    between();
+    expect(bar().className).toContain("lg:hidden");
+    onScreen(cardButton(), true);
+    expect(bar()).toBeNull();
+    onScreen(cardButton(), false);
     expect(bar()).toBeTruthy();
+    onScreen(topButton(), true);
+    expect(bar()).toBeNull();
   });
 
   it.each([
@@ -126,6 +135,7 @@ describe("the join bar of a group buy", () => {
   ])("%s: a tap brings the form into view, joins nothing and opens nothing; the card's button joins once", async (_name, user) => {
     auth.user = user;
     await show();
+    between();
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "3" } });
     fireEvent.click(barButton());
     expect(scrolled).toHaveBeenCalledTimes(1);
@@ -146,6 +156,7 @@ describe("the join bar of a group buy", () => {
 
   it("beside the button: the quantity and the sum in the form, at the price reached so far", async () => {
     await show({ price_tiers: [{ min_units: 10, price: "70.00" }], current_unit_price: "70.00" });
+    between();
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "3" } });
     expect(bar().textContent).toMatch(/^3 \u2068מארז\u2069 · \D*210\D*group_buys/);
   });
@@ -155,6 +166,7 @@ describe("the chat button steps aside for the join controls", () => {
   const marked = () => queryAllByAttribute("data-chat-hide", screen.getByTestId("group-buy-join-card"), /^/).at(0) ?? null;
   it("the card's controls and the bar carry the mark", async () => {
     await show();
+    between();
     expect(marked()?.contains(cardButton())).toBe(true);
     expect(bar()?.hasAttribute("data-chat-hide")).toBe(true);
   });

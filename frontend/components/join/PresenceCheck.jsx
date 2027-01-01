@@ -24,6 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
+import { CHOICE_ROW, CHOICE_ROW_OFF, CHOICE_ROW_ON } from "@/components/ui/RadioCard";
 import Heading from "@/components/ui/Heading";
 import PresenceResult from "@/components/join/PresenceResult";
 import { trackEvent } from "@/lib/analytics";
@@ -36,6 +37,7 @@ import PresenceOpening from "@/components/join/PresenceOpening";
 import { firstUnanswered, settledAnswers, stepFrom, stepPosition } from "@/lib/presence-flow";
 import { clearProgress, readScore, saveProgress, saveScore, useSavedProgress } from "@/lib/presence-saved";
 import { useHistoryStep } from "@/lib/use-history-step";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 const INTRO = -1;
 
@@ -89,7 +91,6 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
   const q = QUESTIONS[index];
   const example = t(`q.ai.example.${answers.type || "other"}`, { area: t("q.ai.area.mine") });
   const { current, total } = stepPosition(index, settled);
-  const percent = Math.round(((current - 1) / total) * 100);
   // MEH-4407 prefill: her own answer wins; a suggestion is only pre-selected
   // until she taps it or another one.
   const chosen = answers[q.id] ?? suggested[q.id];
@@ -100,9 +101,7 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
         <p className="mb-2 text-sm text-fg-muted" data-testid="presence-progress" data-current={current}>
           {t("progress", { current, total })}
         </p>
-        <div className="h-2 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percent}%` }} />
-        </div>
+        <ProgressBar share={(current - 1) / total} />
       </div>
       {notice && <InlineMessage size="sm" className="mb-4" data-testid="presence-scan-failed">{notice}</InlineMessage>}
       <Heading level={2} id="presence-q-title" tabIndex={-1} className={`${marked ? "mb-2" : "mb-6"} text-balance focus:outline-none`}>
@@ -116,16 +115,15 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
       <ul className="flex flex-col gap-3">
         {q.answers.map((a) => (
           <li key={a.id}>
-            <Button
-              variant={chosen === a.id ? "primary" : "outlined"}
-              size="lg"
-              className="w-full !justify-start text-start"
+            <button
+              type="button"
+              className={`${CHOICE_ROW} w-full min-h-touch text-start font-medium text-text transition hover:border-primary focus-ring ${chosen === a.id ? CHOICE_ROW_ON : CHOICE_ROW_OFF}`}
               aria-pressed={chosen === a.id}
               onClick={() => onAnswer(q.id, a.id)}
               data-testid={`presence-answer-${a.id}`}
             >
               {t(`q.${q.id}.a.${a.id}`)}
-            </Button>
+            </button>
           </li>
         ))}
       </ul>

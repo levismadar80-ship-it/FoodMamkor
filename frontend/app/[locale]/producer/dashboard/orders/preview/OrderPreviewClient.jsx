@@ -95,7 +95,7 @@ function MissingStepText({ step, onRetry }) {
       )}
       {step !== "failed" && (
         // MEH-4561: the address is set with her places, not on the orders tab.
-        <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
+        <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium text-link">
           {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
         </Link>
       )}
@@ -135,7 +135,7 @@ export default function OrderPreviewClient() {
   return (
     <div className="max-w-6xl mx-auto" data-testid="order-preview" data-menu-step={step ?? "ready"}>
       <div className="px-4 pt-4">
-        <BackLink href="/producer/dashboard/orders" label={t("title")} />
+        <BackLink href="/producer/dashboard/orders" label={t("day.back")} />
       </div>
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
         {/* MEH-4882: with a step missing there is nothing to send yet. */}

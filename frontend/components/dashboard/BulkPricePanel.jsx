@@ -16,6 +16,7 @@
  *           place), components/ProductsSection.jsx (the host)
  * History:  MEH-4467 (creation; Sapir chose the place 30/12/2026).
  */
+import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -45,7 +46,7 @@ import { formatPriceRange } from "@/lib/utils";
 /** @typedef {{ product_id: string, prices: Step[], problem: "no_price" | "out_of_range" | "same" | null, ends_sale: boolean, multi_buy?: { qty: number, price_agorot: number } | null, qty_discounts?: { min_qty: number, percent: number }[] | null, shows_deal: boolean, hides_deal: boolean }} Row */
 /** @typedef {{ body: Record<string, any>, rows: Row[], seen: string }} Preview */
 
-const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium text-link";
 const PERCENT = FORM.field_range.BulkPriceIn.percent;
 const PRICES_CHANGED = 409;
 const HIGHEST_PRICE = SHARED.product_price_max;
@@ -232,9 +233,9 @@ function BulkPriceForm({ products, onProductsChange, onClose }) {
           {changing > 0 && (
             <Button type="button" size="sm" loading={busy} onClick={save} data-testid="bulk-price-save">{t("save")}</Button>
           )}
-          <Button type="button" size="sm" variant="outlined" disabled={busy} onClick={() => { setErrors({}); setPreview(null); }} data-testid="bulk-price-back">
+          <ActionButton action="back" disabled={busy} onClick={() => { setErrors({}); setPreview(null); }} data-testid="bulk-price-back">
             {t("back")}
-          </Button>
+          </ActionButton>
         </ActionRow>
       </Card>
     );

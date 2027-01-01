@@ -39,8 +39,7 @@ import { cutoffOfRow } from "@/lib/next-delivery";
 import { pickupNoteText } from "@/lib/pickup-note-link";
 import { humanTime } from "@/lib/time-format";
 import { rangesText, weekHoursText } from "@/lib/week-hours-text";
-
-const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
 /**
  * The quiet line's parts, in order: the point, then what the green line does
@@ -56,7 +55,7 @@ function quietParts({ location, placeName, next, hoursSaid }, { t, tRoot, tWeekd
     placeName,
     days.length > 1 || (!next && days.length) ? t("pickup_days", { count: days.length, days: daysText(days, locale) }) : "",
     !hoursSaid && raw ? weekHoursText(raw, tRoot, humanTime) : "",
-    cutoff ? t("order_cutoff", { day: tWeekdays(WEEKDAY_KEYS[cutoff.dayIndex]), time: cutoff.close }) : "",
+    cutoff ? t("order_cutoff", { day: tWeekdays(DAY_KEYS[cutoff.dayIndex]), time: cutoff.close }) : "",
   ].filter(Boolean);
 }
 

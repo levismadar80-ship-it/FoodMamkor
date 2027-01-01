@@ -16,12 +16,14 @@ const files = ["app", "components"].flatMap((dir) =>
     .map((f) => join(dir, f)),
 );
 const summaries = files.flatMap((f) =>
-  [...readFileSync(join(ROOT, f), "utf8").matchAll(/<summary\b[^>]*?className="([^"]*)"/g)].map((m) => ({ f, cls: m[1] })),
+  [...readFileSync(join(ROOT, f), "utf8").matchAll(/(?:<summary\b[^>]*?className=|\bsummary: )"([^"]*)"/g)].map((m) => ({ f, cls: m[1] })),
 );
 
 describe("fold rows keep 32px on a computer", () => {
   it("finds the fold rows", () => {
-    expect(summaries.length).toBeGreaterThan(15);
+    // 1/1/2027: the rows moved into ui/DisclosureRow, one class string per look.
+    expect(summaries.filter(({ f }) => f.endsWith("DisclosureRow.jsx")).length).toBeGreaterThan(4);
+    expect(summaries.length).toBeGreaterThan(12);
   });
 
   it("no fold row drops its vertical padding from md up", () => {

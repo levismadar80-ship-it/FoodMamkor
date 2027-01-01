@@ -16,7 +16,7 @@ Does NOT: delete the account (she keeps her favourites and reviews), touch the
           owner (routers/producer_owner_invite.py — the row is invitable again
           once this returns).
 Related:  routers/producer_owner_invite.py `_load_invitable` (the refusals this
-          lifts: `_has_owner`, `owner_invite_accepted_at`) ·
+          lifts: `has_owner`, `owner_invite_accepted_at`) ·
           services/onboarding_followup.py (reads the owner by producer_id, so a
           detached owner gets no more onboarding mail).
 History:  MEH-3256 (grill retro D9, creation). MEH-4106: old claim codes die.

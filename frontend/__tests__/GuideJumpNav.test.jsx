@@ -22,6 +22,7 @@ import en from "../messages/en.json";
 const MESSAGES = { he, en };
 const h = vi.hoisted(() => ({ locale: "he" }));
 vi.mock("next-intl/server", () => ({
+  getLocale: async () => h.locale,
   getTranslations: async (arg) => {
     const namespace = typeof arg === "string" ? arg : arg?.namespace;
     const locale = (typeof arg === "object" && arg?.locale) || h.locale;

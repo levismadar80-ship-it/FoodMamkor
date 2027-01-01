@@ -663,11 +663,11 @@ def test_a_product_token_dies_when_another_field_changed(client, db):
 
 
 def test_a_new_product_alerts_followers_after_the_save(client, db, monkeypatch):
-    from app.routers import alerts
+    from app.services import alert_sends
 
     fired = []
     monkeypatch.setattr(
-        alerts, "fire_alerts", lambda db, pid, kind, content: fired.append(kind)
+        alert_sends, "fire_alerts", lambda db, pid, kind, content: fired.append(kind)
     )
     _, token = _token(client, db)
     _ok(_confirm(client, token, "create_product", {"name": "לחם שיפון"}))

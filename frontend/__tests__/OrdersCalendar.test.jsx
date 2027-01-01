@@ -59,7 +59,7 @@ const answer = (orders) => api.get.mockResolvedValue({ data: { orders, total: or
 
 async function openCalendar() {
   wrap(<OrdersViewSwitch orders={[]} onChanged={vi.fn()} />);
-  fireEvent.click(screen.getByRole("radio", { name: T.mode_date }));
+  fireEvent.click(screen.getByRole("button", { name: T.mode_date }));
   await screen.findByTestId("orders-calendar");
 }
 
@@ -75,7 +75,7 @@ describe("orders by date", () => {
     answer([]);
     wrap(<OrdersViewSwitch orders={[]} onChanged={vi.fn()} />);
     expect(screen.queryByTestId("orders-calendar")).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: T.mode_date }));
+    fireEvent.click(screen.getByRole("button", { name: T.mode_date }));
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     const params = api.get.mock.calls[0][1].params;
     expect([params.from, params.to]).toEqual(["2026-12-06", "2026-12-12"]);
@@ -153,7 +153,7 @@ describe("orders by date", () => {
       </NextIntlClientProvider>
     );
     const { rerender } = render(view(waiting));
-    fireEvent.click(screen.getByRole("radio", { name: T.mode_date }));
+    fireEvent.click(screen.getByRole("button", { name: T.mode_date }));
     fireEvent.click(await screen.findByTestId("calendar-order-row"));
     expect(screen.getByTestId("order-action-confirm")).toBeInTheDocument();
     rerender(view({ ...waiting, status: "confirmed" }));
@@ -177,7 +177,7 @@ describe("orders by date", () => {
     api.post.mockResolvedValue({ data: { ...mine, paid_at: "2026-12-09T10:00:00Z", owed: false } });
     const onChanged = vi.fn();
     wrap(<OrdersViewSwitch orders={[mine]} onChanged={onChanged} />);
-    fireEvent.click(screen.getByRole("radio", { name: T.mode_date }));
+    fireEvent.click(screen.getByRole("button", { name: T.mode_date }));
     fireEvent.click(await screen.findByTestId("calendar-order-row"));
     fireEvent.click(screen.getByTestId("order-paid-mark"));
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ id: mine.id, owed: false })));

@@ -162,8 +162,8 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.getByTestId("register-details-name").fill("העסק שלי");
     await phone.fill("12"); // invalid IL number
     await expect(phone).toHaveAttribute("aria-invalid", "true");
-    await expect(phone).toHaveAttribute("aria-describedby", "register-phone-error");
-    await expect(page.locator("#register-phone-error")).toBeVisible();
+    await expect(phone).toHaveAttribute("aria-describedby", "producer-phone-desc");
+    await expect(page.locator("#producer-phone-desc")).toBeVisible();
     await phone.fill("0501234567"); // valid → wiring clears
     await expect(phone).not.toHaveAttribute("aria-invalid");
 

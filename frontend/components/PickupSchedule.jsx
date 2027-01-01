@@ -29,8 +29,8 @@ import { parseHours } from "@/lib/hours";
 import { humanTime } from "@/lib/time-format";
 import { weekHoursText } from "@/lib/week-hours-text";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
-const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
  * @param {{ loc: { pickup_days?: string[] | null, order_cutoff_day?: string | null,
@@ -71,7 +71,7 @@ export default function PickupSchedule({ loc, producer = null, hoursText = "" })
           )}
           {cutoff && (
             <span data-testid="pickup-cutoff">
-              {t("order_cutoff", { day: tWeekdays(WEEKDAY_KEYS[cutoff.dayIndex]), time: cutoff.close })}
+              {t("order_cutoff", { day: tWeekdays(DAY_KEYS[cutoff.dayIndex]), time: cutoff.close })}
             </span>
           )}
         </p>

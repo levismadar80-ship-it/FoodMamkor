@@ -6,7 +6,7 @@
  */
 import { CaretDown, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 

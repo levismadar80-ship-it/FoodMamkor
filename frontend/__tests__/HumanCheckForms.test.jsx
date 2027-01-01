@@ -41,7 +41,7 @@ const FORMS = {
     send: () => {
       render(<ContactClient />);
       type("field_name_label", "דנה");
-      type("field_email_label", "dana@example.com");
+      type("forms.email_label", "dana@example.com");
       type("field_message_label", "שאלה");
       press("submit");
     },

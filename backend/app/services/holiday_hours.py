@@ -52,6 +52,7 @@ from app.services.hebrew_calendar import (
 )
 from app.sentry import capture_background_exception
 from app.utils.clock import ISRAEL_TZ, israel_day_start, israel_today
+from app.utils.weekdays import DAY_KEYS_FROM_MONDAY, DAY_NAMES_HE_FROM_MONDAY
 
 logger = logging.getLogger(__name__)
 
@@ -89,15 +90,6 @@ CHOICES = ("as_usual", "closed")
 CONFIRM_PATH = "/holiday-hours/confirm"
 EDIT_PATH = "/producer/dashboard/edit?group=location"
 
-_DAY_KEYS = (
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-    "sunday",
-)  # date.weekday() order
 
 # ---------------------------------------------------------------------------
 # Copy — approved word for word by Sapir on 11/12/2026 (workflow rule 22).
@@ -116,7 +108,6 @@ SEASON_NAMES = {
     "pesach": "פסח",
     "shavuot": "שבועות",
 }
-_WEEKDAYS_HE = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
 _MONTHS_HE = (
     "בינואר",
     "בפברואר",
@@ -207,7 +198,7 @@ def _weekday_ranges(order_window: Any, day: date) -> list[dict[str, str]]:
     legacy single-dict row is read as one range)."""
     if not isinstance(order_window, dict):
         return []
-    hours = order_window.get(_DAY_KEYS[day.weekday()])
+    hours = order_window.get(DAY_KEYS_FROM_MONDAY[day.weekday()])
     if isinstance(hours, dict):
         hours = [hours]
     if not isinstance(hours, list):
@@ -406,7 +397,7 @@ def stop_holiday_reminders(
 
 def format_day(h: HolidayDay) -> str:
     d = h.day
-    return f"יום {_WEEKDAYS_HE[d.weekday()]}, {d.day} {_MONTHS_HE[d.month - 1]}: {HOLIDAY_NAMES[h.name]}"
+    return f"יום {DAY_NAMES_HE_FROM_MONDAY[d.weekday()]}, {d.day} {_MONTHS_HE[d.month - 1]}: {HOLIDAY_NAMES[h.name]}"
 
 
 def build_holiday_email(

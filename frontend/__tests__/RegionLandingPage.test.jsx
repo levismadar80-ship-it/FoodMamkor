@@ -42,6 +42,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock("@/components/landing/LandingSort", () => ({ default: () => null }));
+vi.mock("@/components/landing/LandingCityButton", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => children }));
 // MEH-2233: forwards imagePriority so the first-screen set is observable.
 vi.mock("@/components/ProducerCard", () => ({

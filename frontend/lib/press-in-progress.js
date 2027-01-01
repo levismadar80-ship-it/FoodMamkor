@@ -8,7 +8,7 @@
  * Does NOT: measure time. How long she holds the button makes no difference;
  *           only a press whose click never comes (a drag, a disabled button)
  *           ends by itself, NO_CLICK_MS after the button is let go.
- * Related:  components/CitiesAutocomplete.jsx, producer/dashboard/edit/LocationsEditor.jsx
+ * Related:  components/CitiesAutocomplete.jsx, components/dashboard/edit/LocationsEditor.jsx
  * History:  MEH-4467 (moved out of CitiesAutocomplete, second user).
  */
 

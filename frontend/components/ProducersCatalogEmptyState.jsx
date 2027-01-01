@@ -2,7 +2,7 @@
 "use client";
 // The /producers page with no businesses at all (moved out of ProducersClient
 // to keep it under the 1,500-line cap, file-size-ratchet).
-import { Leaf } from "@phosphor-icons/react";
+import { Leaf, Bell } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -49,6 +49,7 @@ export default function CatalogEmptyState() {
           href="#newsletter"
           className={buttonLook("outlined", "lg")}
         >
+          <Bell size={18} aria-hidden="true" />
           {t("notify_cta")}
         </Link>
       </div>

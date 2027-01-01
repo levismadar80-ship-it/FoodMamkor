@@ -20,8 +20,9 @@
  *     on as an Instagram link sticker in the empty band under the city line.
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
-import { Camera, DownloadSimple, X, ShareNetwork } from "@phosphor-icons/react";
+import { Camera, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import api from "@/lib/api";
@@ -531,15 +532,15 @@ export default function StoryCardCanvas({ producer, mode = "admin", draw = drawC
             owner mode the button is not rendered at all (a disabled button
             would advertise an action she can never take). */}
         {isOwner ? (
-          <Button
+          <ActionButton
+            action="share"
             onClick={() => sharePicture(canvasRef.current, { name: fileName, text: caption })}
             disabled={!rendered}
             data-testid="story-card-share"
-            variant="primary" size="sm"
+            variant="primary"
           >
-            <ShareNetwork size={16} aria-hidden="true" />
             {t("owner.post.share")}
-          </Button>
+          </ActionButton>
         ) : (
           <Button
             onClick={uploadToCloudinary}
@@ -550,22 +551,12 @@ export default function StoryCardCanvas({ producer, mode = "admin", draw = drawC
             {uploading ? t("uploading") : t("save_cloudinary")}
           </Button>
         )}
-        <Button
-          onClick={download}
-          disabled={!rendered}
-          data-testid="story-card-download"
-          variant="outlined" size="sm"
-        >
-          <DownloadSimple size={16} aria-hidden="true" />
+        <ActionButton action="download" onClick={download} disabled={!rendered} data-testid="story-card-download">
           {downloadLabel}
-        </Button>
-        <Button
-          onClick={copyCaption}
-          data-testid="story-card-copy-caption"
-          variant="outlined" size="sm"
-        >
+        </ActionButton>
+        <ActionButton action="copy" done={captionCopied} onClick={copyCaption} data-testid="story-card-copy-caption">
           {captionCopied ? copiedLabel : copyLabel}
-        </Button>
+        </ActionButton>
       </ActionRow>
 
       {/* The uploaded Cloudinary URL is an admin artifact — never surfaced to

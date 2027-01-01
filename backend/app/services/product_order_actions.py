@@ -31,7 +31,9 @@ from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.api_errors import api_error_detail
 from app.models.models import Producer
 from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_CODE_STATUSES,
+    PRODUCT_ORDER_WAITING_STATUSES,
     ProducerOrderSettings,
     ProductOrder,
 )
@@ -237,7 +239,7 @@ def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | 
 def buyer_can_cancel(order: ProductOrder, cutoff: int, now: datetime) -> bool:
     """A request not yet agreed can always be withdrawn; an agreed order only
     until the business's cutoff before the slot; a packed one not at all."""
-    if order.status in ("pending", "change_proposed"):
+    if order.status in PRODUCT_ORDER_WAITING_STATUSES:
         return True
     if order.status == "confirmed":
         # MEH-4012: a day order's cutoff runs from the agreed hour.
@@ -253,7 +255,7 @@ def buyer_cancel(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     cutoff = cutoff_hours(db, order)
     # A packed (`ready`) order gets the same answer as one past the cutoff:
     # where to turn, not the state machine's "not allowed".
-    if order.status in ("confirmed", "ready") and not buyer_can_cancel(
+    if order.status in PRODUCT_ORDER_ACCEPTED_STATUSES and not buyer_can_cancel(
         order, cutoff, utc_now()
     ):
         raise HTTPException(
@@ -574,8 +576,8 @@ def business_simple_move(
 # (product_order_outbox.on_status: system + a note that is not the account
 # deletion's). The ones it accepted stay open, to be handed over.
 DELISTED_ORDER_NOTE = "בית העסק הוסר מהאתר"
-UNACCEPTED_ORDER_STATUSES = ("pending", "change_proposed")
-ACCEPTED_ORDER_STATUSES = ("confirmed", "ready")
+UNACCEPTED_ORDER_STATUSES = PRODUCT_ORDER_WAITING_STATUSES
+ACCEPTED_ORDER_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
 
 
 def _unaccepted(db: Session, producer_id: Any) -> Any:

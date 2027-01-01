@@ -6,9 +6,12 @@ database: the guard, the dry run, and one full wipe + seed-chain run.
 
 import importlib.util
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+from _warm_python import WarmPython
 from sqlalchemy import text
 
 from app.database import engine
@@ -200,10 +203,37 @@ def test_seed_failure_after_wipe_says_so(db, demo_env, monkeypatch, capsys):
     assert "WIPED and only partly seeded" in capsys.readouterr().err
 
 
-def test_confirm_wipes_then_reseeds(db, demo_env, alembic_version_row):
+@pytest.fixture
+def warm_python(monkeypatch):
+    warm = WarmPython(reset_staging.ROOT)
+    # The script's own name for the module, so nobody else's is replaced.
+    monkeypatch.setattr(reset_staging, "subprocess", warm)
+    yield warm
+    warm.close()
+
+
+@pytest.mark.parametrize("step", sorted({s[0] for s in reset_staging.SEED_CHAIN}))
+def test_each_step_finds_the_app_by_itself(step):
+    # The warm process has the app imported, so it cannot show this.
+    path = SCRIPT.parents[1] / step
+    in_backend = path.parent == SCRIPT.parents[1]  # Python adds a script's folder
+    assert in_backend or "sys.path.insert(" in path.read_text(encoding="utf-8")
+
+
+def test_a_step_that_fails_is_not_taken_for_a_pass(tmp_path, warm_python):
+    for body, code in (("raise SystemExit(3)", 3), ("1 / 0", 1), ("pass", 0)):
+        script = tmp_path / f"step{code}.py"
+        script.write_text(body, encoding="utf-8")
+        assert warm_python.run([sys.executable, str(script)]).returncode == code
+    with pytest.raises(subprocess.CalledProcessError):
+        warm_python.run([sys.executable, str(tmp_path / "step3.py")], check=True)
+
+
+def test_confirm_wipes_then_reseeds(db, demo_env, alembic_version_row, warm_python):
     _seed_old_state(db)
 
     assert reset_staging.main(["--confirm"]) == 0
+    assert warm_python.ran == list(reset_staging.SEED_CHAIN)
     db.expire_all()
 
     # wiped

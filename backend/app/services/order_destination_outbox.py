@@ -52,8 +52,9 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.models.product_orders import (
-    ProductOrderEvent,
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderNotification,
 )
 from app.services.business_owner import owner_account
@@ -222,7 +223,7 @@ def _skip_code(
     ):
         return "not_relevant"
     over = {  # MEH-3768, MEH-4467: as on the owner's route
-        "new_order": ("cancelled", "declined", "expired"),
+        "new_order": PRODUCT_ORDER_CALLED_OFF_STATUSES,
         "change_accepted": ("cancelled", "no_show"),
     }
     if status in over.get(str(row.kind), ()):

@@ -15,16 +15,9 @@
  */
 
 import { resolveStoreHours } from "@/lib/hours";
+import { DIET_FLAGS, hasDiet } from "@/lib/product-diet-keys";
 
 export const MAX_BUSINESS_PROMPTS = 3;
-
-// Product flag → prompt id. Order breaks a tie in the product count.
-const DIETARY = /** @type {const} */ ([
-  ["is_gluten_free", "diet_gluten_free"],
-  ["is_vegan", "diet_vegan"],
-  ["is_lactose_free", "diet_lactose_free"],
-  ["is_no_added_sugar", "diet_no_added_sugar"],
-]);
 
 /** @param {unknown} s */
 const filled = (s) => typeof s === "string" && s.trim().length > 0;
@@ -50,10 +43,11 @@ export function businessChatPrompts(producer, signatureProduct = null) {
   const products = Array.isArray(producer.products) ? producer.products : [];
   let diet = null;
   let dietCount = 0;
-  for (const [flag, id] of DIETARY) {
-    const n = products.filter((p) => p?.[flag] === true).length;
+  // The order of DIET_FLAGS breaks a tie in the product count.
+  for (const { key } of DIET_FLAGS) {
+    const n = products.filter((p) => hasDiet(p, key)).length;
     if (n > dietCount) {
-      diet = id;
+      diet = `diet_${key}`;
       dietCount = n;
     }
   }

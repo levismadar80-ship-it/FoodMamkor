@@ -9,7 +9,7 @@ import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
 import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
-import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
+import { DESCRIPTION_PENDING_KEY, STEP } from "@/lib/register-producer-shared";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
@@ -99,7 +99,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
               }
             }}
             tapArea
-            className="text-xs text-primary underline mt-4 hover:text-primary-dark"
+            className="text-xs text-primary text-link mt-4 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.write_later")}
           </Pressable>
@@ -124,7 +124,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
               }
             }}
             tapArea
-            className="text-xs text-primary underline mt-4 hover:text-primary-dark"
+            className="text-xs text-primary text-link mt-4 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.edit_description")}
           </Pressable>

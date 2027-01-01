@@ -32,6 +32,8 @@ export interface ProducerSummary {
   reviews_count?: number;
   favorites_count?: number;
   [key: string]: unknown;
+  by_arrangement?: boolean;
+  has_physical_location?: boolean;
 }
 
 /** A rescue-bag offer row (lib/rescue.js formats its units). */

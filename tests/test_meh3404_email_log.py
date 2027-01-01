@@ -447,7 +447,7 @@ def test_every_send_in_the_code_names_its_kind():
 
 
 def test_kinds_built_at_runtime_are_listed():
-    from app.routers.registrations import _COMPOSERS
+    from app.services.signup_writes import _COMPOSERS
     from app.services import (
         admin_digest,
         billing_bills,

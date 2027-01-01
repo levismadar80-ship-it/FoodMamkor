@@ -19,12 +19,11 @@
 import { useMemo, useRef } from "react";
 import Button from "@/components/ui/Button";
 import { StickyRegistrationBar, useInView } from "@/components/RegistrationOverlays";
-import { useHydrated } from "@/lib/use-client-store";
 
 /**
- * @param {{ label: string, barLabel: string, disabled: boolean, note: import("react").ReactNode }} props
+ * @param {{ label: string, barLabel: string, disabled: boolean, note: import("react").ReactNode, topRef: import("react").RefObject<HTMLElement | null> }} props topRef: the button of the card at the top of the phone's page
  */
-export default function GroupBuyJoinAction({ label, barLabel, disabled, note }) {
+export default function GroupBuyJoinAction({ label, barLabel, disabled, note, topRef }) {
   const buttonRef = useRef(null);
   // The whole form, not the button alone: while its quantity, its total or
   // its terms are on screen the bar would lie on top of them, a second
@@ -37,11 +36,8 @@ export default function GroupBuyJoinAction({ label, barLabel, disabled, note }) 
     },
   }), []);
   const inView = useInView(formRef);
-  const hydrated = useHydrated();
-  // In the server HTML and until the observer's first answer the bar shows:
-  // on a phone the button is below the first screen. A browser with no
-  // observer never answers, so there the card's button stands alone.
-  const measuring = inView === undefined && (!hydrated || typeof IntersectionObserver !== "undefined");
+  // One join button on the screen at a time: the bar waits for both answers.
+  const topInView = useInView(topRef);
   const showForm = () => {
     // The bar goes once the card's button is on screen, so focus moves there with it.
     const button = buttonRef.current?.querySelector("button");
@@ -55,7 +51,7 @@ export default function GroupBuyJoinAction({ label, barLabel, disabled, note }) 
           {label}
         </Button>
       </div>
-      {(inView === false || measuring) && (
+      {inView === false && topInView === false && (
         <StickyRegistrationBar note={note}>
           <Button
             type="button"

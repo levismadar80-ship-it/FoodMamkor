@@ -47,7 +47,7 @@ ALLOWED_CERT_HOSTS = frozenset({"res.cloudinary.com"})
 MAX_CERT_BYTES = 8 * 1024 * 1024
 
 # MEH-2128: the media types Cloudinary may report for a file that
-# `_sniff_image_type` (upload.py:47-61) accepts at upload time — jpeg / png /
+# `_sniff_image_type` (services/image_type.py) accepts at upload time — jpeg / png /
 # webp / gif, plus HEIC and HEIF, whose ISO-BMFF brands that function folds
 # into the single label "heic" while Cloudinary still distinguishes the two on
 # delivery. A `startswith("image/")` gate served ANY image/*,

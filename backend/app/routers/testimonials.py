@@ -18,29 +18,25 @@ History:  MEH-4271 (creation, chunk 2)
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
-from sqlalchemy.orm import Session
-
-from app.body_limit import FORM_LIMITS
 from app.api_errors import api_error_detail
 from app.auth import require_admin, require_producer
+from app.body_limit import FORM_LIMITS
 from app.cloudinary_utils import destroy_image
 from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
-from app.routers.upload import (  # REUSES: one size cap, one sniff, one folder rule
-    keep_person_photo,
-    read_validated_image,
-)
 from app.schemas.testimonials import (
     TestimonialOut,
     TestimonialQueueRow,
     TestimonialStatusIn,
 )
 from app.services import admin_audit, people_photos
-from app.utils.db_worker import run_db_worker_anyio
 from app.services import testimonials as svc
+from app.services.image_upload import keep_person_photo, read_validated_image
 from app.services.producer_queries import get_producer_or_404
+from app.utils.db_worker import run_db_worker_anyio
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
+from sqlalchemy.orm import Session
 
 router = APIRouter(
     prefix="/producers/me", tags=["producer-management"], form_limits=FORM_LIMITS

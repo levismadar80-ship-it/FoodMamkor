@@ -80,7 +80,7 @@ passes, but silently bills real bandwidth. A spec that opens its own context use
 
 What each check cannot see: [notes](../../docs/rules-notes/frontend-e2e.md).
 
-- **Home specs run on a weekday noon (MEH-3905).** home-01/02/03 pin the browser clock to Wednesday 12:00 (`pinWeekdayNoon` in `flows/manual/_home-shared.ts`), so Friday mode appears only where a test forces `friday_mode_override`.
+- **Home specs run on a weekday noon (MEH-3905).** home-01/02/03 pin the browser clock to Wednesday 12:00 (`pinWeekdayNoon` in `flows/manual/_home-shared.ts`), so Friday mode appears only where a test calls `forceFridayMode`.
 - **The default `/stats` stub passes the backend's answer through (MEH-4427)** unless the test passes `stats`: the server shell reads `/stats` too, and a fixed default made the page shift.
 - **`_chunk-route.ts`** (`routeChunks`): read or block a page's own JS chunks by content. End the test with its `settle()`, or a chunk still being read fails it with «Response has been disposed».
 - **Split specs (MEH-3540).** `flows/manual/home-NN.spec.ts` and `map-NN.spec.ts` share fixtures and helpers through `flows/manual/_home-shared.ts` / `_map-shared.ts` (not a spec — `testMatch` needs `.spec.ts`). A new home or map test goes in the part whose describes it sits beside; a new fixture goes in the shared file, exported. Each part repeats the top-level `beforeAll` fixture check.

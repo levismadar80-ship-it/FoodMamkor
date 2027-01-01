@@ -98,7 +98,7 @@ def test_rows_past_the_window_are_dropped_on_the_next_capture(staging, db):
 
 def test_allowed_number_is_sent_not_recorded_as_blocked(staging, db, monkeypatch):
     sent = []
-    monkeypatch.setattr(whatsapp, "_post", lambda p, *, kind, to: sent.append(to) or True)
+    monkeypatch.setattr(whatsapp, "_post", lambda p, *, kind, to, **kw: sent.append(to) or True)
     assert whatsapp.send_text("0501234567", "שלום") is True
     assert sent == ["0501234567"]
     assert _rows(db) == []
@@ -106,7 +106,7 @@ def test_allowed_number_is_sent_not_recorded_as_blocked(staging, db, monkeypatch
 
 def test_production_records_nothing_blocked(staging, db, monkeypatch):
     monkeypatch.setattr(outbound_guard, "is_production", lambda: True)
-    monkeypatch.setattr(whatsapp, "_post", lambda p, *, kind, to: True)
+    monkeypatch.setattr(whatsapp, "_post", lambda p, *, kind, to, **kw: True)
     assert whatsapp.send_text(REAL, "שלום") is True
     assert _rows(db) == []
 

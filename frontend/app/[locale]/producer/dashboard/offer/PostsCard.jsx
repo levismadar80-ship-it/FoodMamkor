@@ -44,6 +44,7 @@ import AlertReachLine, { alertAtWords } from "@/components/producer/AlertReachLi
 import UpdateShare from "@/components/dashboard/UpdateShare";
 import WritingHelp from "@/components/dashboard/WritingHelp";
 import { invalidateApi } from "@/lib/use-api";
+import PhotoField from "@/components/PhotoField";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py), generated into server-constants.json (MEH-4443): the server
@@ -71,7 +72,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
   const t = useTranslations("producer.posts");
   // Shared words reused, not copied (messages-hygiene guard).
   const tDash = useTranslations("dashboard.producer");
-  const tCancel = useTranslations("experiences.new");
+  const tBack = useTranslations("common");
   const locale = useLocale();
   const bodyId = useId();
   const [posts, setPosts] = useState(/** @type {Post[] | null} */ (null));
@@ -235,43 +236,12 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
           </div>
 
           {/* The optional photo: upload saves nothing until «פרסום». */}
-          <div className="flex items-center gap-3">
-            {imageUrl && (
-              /* raw img: an owner-uploaded preview that may be the local
-                 /placeholder-image.png fallback; authenticated chrome, 64px. */
-              /* eslint-disable-next-line @next/next/no-img-element -- an owner's update photo preview Cloudinary already sized; next/image would resize it a second time */
-              <img
-                src={optimizeCloudinary(imageUrl, { width: 320 })}
-                alt=""
-                className="w-16 h-16 rounded-md object-cover border border-border"
-                data-testid="posts-image-preview"
-              />
-            )}
-            <label className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={upload}
-                disabled={uploading || publishing}
-                data-testid="posts-image-input"
-              />
-              <span aria-live="polite">
-                {uploading ? tDash("images.uploading") : imageUrl ? tDash("owner_story.photo_replace_cta") : t("image_cta")}
-              </span>
-            </label>
-            {imageUrl && !uploading && (
-              <Pressable
-                type="button"
-                onClick={() => setImageUrl("")}
-                tapArea
-                className="text-xs text-fg-muted hover:text-text underline"
-                data-testid="posts-image-remove"
-              >
-                {tDash("images.remove_aria")}
-              </Pressable>
-            )}
-          </div>
+          <PhotoField
+            url={imageUrl} alt={t("image_alt")}
+            words={{ add: t("image_cta"), replace: tDash("owner_story.photo_replace_cta"), busy: tDash("images.uploading"), remove: tDash("images.remove_aria") }}
+            onPick={upload} onRemove={() => setImageUrl("")} busy={uploading} disabled={publishing}
+            data-testid="posts-image-input" previewTestId="posts-image-preview" removeTestId="posts-image-remove"
+          />
 
           <PillChoice
             label={t("days_label")}
@@ -287,12 +257,12 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
             <p className="text-xs text-fg-muted" data-testid="posts-closed-hint">
               {t.rich("closed_hint", {
                 hours: (chunks) => (
-                  <Link href="/producer/dashboard/edit#special-hours" className="text-primary underline">
+                  <Link href="/producer/dashboard/edit#special-hours" className="text-primary text-link">
                     {chunks}
                   </Link>
                 ),
                 vacation: (chunks) => (
-                  <Link href="/producer/dashboard#availability" className="text-primary underline">
+                  <Link href="/producer/dashboard#availability" className="text-primary text-link">
                     {chunks}
                   </Link>
                 ),
@@ -395,16 +365,16 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                       <Pressable
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="text-xs text-fg-muted underline min-h-touch min-w-touch"
+                        className="text-xs text-fg-muted text-link min-h-touch min-w-touch"
                       >
-                        {tCancel("cancel")}
+                        {tBack("back")}
                       </Pressable>
                     </>
                   ) : (
                     <Pressable
                       type="button"
                       onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
+                      className="text-xs text-fg-muted hover:text-text text-link min-h-touch min-w-touch"
                       data-testid="posts-delete"
                     >
                       {tDash("manage_events.action_delete")}

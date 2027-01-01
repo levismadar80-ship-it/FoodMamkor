@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -42,22 +41,15 @@ from sqlalchemy.orm import Session
 
 from app.data.cities import canonical_city, city_key, town_key
 from app.models.models import City
+from app.services.submission_gate import _is_usable_coord
 
 Centroid = tuple[float, float]
 
 logger = logging.getLogger(__name__)
 
 
-def _usable(value: object) -> bool:
-    # bool is excluded on purpose: isinstance(True, int) is True in Python, so
-    # a stray boolean would read as latitude 1. Mirrors submission_gate.
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return False
-    return math.isfinite(value)
-
-
 def _as_centroid(row: City | None) -> Centroid | None:
-    if row is None or not (_usable(row.lat) and _usable(row.lng)):
+    if row is None or not (_is_usable_coord(row.lat) and _is_usable_coord(row.lng)):
         return None
     return float(row.lat), float(row.lng)
 
@@ -87,7 +79,7 @@ def _load_bundled() -> tuple[dict[str, Centroid], dict[str, Centroid]]:
             lat, lng = float(pair[0]), float(pair[1])
         except (TypeError, ValueError, IndexError):
             continue
-        if not (_usable(lat) and _usable(lng)):
+        if not (_is_usable_coord(lat) and _is_usable_coord(lng)):
             continue
         exact[name] = (lat, lng)
         for key in (city_key(name), town_key(name)):
@@ -108,6 +100,11 @@ def _bundled() -> tuple[dict[str, Centroid], dict[str, Centroid]]:
             _COORDS_FILE,
         )
         return {}, {}
+
+
+def bundled_town_names() -> list[str]:
+    """Every locality the bundled file names (services/listed_town.py)."""
+    return list(_bundled()[0])
 
 
 def _bundled_centroid(clean: str) -> Centroid | None:

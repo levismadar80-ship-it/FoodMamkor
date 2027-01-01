@@ -14,6 +14,7 @@
  * History:  MEH-4467 (Sapir 30/12/2026: every window is opened every night).
  */
 import { FORMS, type FormEntry } from "./form-list";
+import { SUMMARY_ROWS } from "./summary-rows";
 
 export type WindowEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "at" | "chrome"> & {
   /** What is pressed to open it, in order, as in form-list.ts. */
@@ -35,7 +36,7 @@ export type WindowEntry = Pick<FormEntry, "file" | "which" | "role" | "as" | "at
 };
 
 const EDIT = "/producer/dashboard/edit";
-const EDITOR = "app/[locale]/producer/dashboard/edit";
+const EDITOR = "components/dashboard/edit";
 const ORDERS = "/producer/dashboard/orders";
 const SETTINGS = `${ORDERS}?tab=settings`;
 const GROUP_BUYS = "/producer/dashboard/group-buys";
@@ -66,7 +67,7 @@ const VISITOR: WindowEntry[] = [
   { file: "components/ChatWidget.jsx", role: "guest", at: "/help", open: ["#header-assistant"], chrome: true, is: "עוזרת" },
   { file: "components/ProducerCard.jsx", role: "guest", at: "/producers", open: ["#badge-overflow"], is: "#badge-overflow-popover", only: "phone" },
   { file: "components/LoginPromptModal.jsx", role: "guest", at: "/[slug]", open: ["#producer-updates-button"], is: "היכנסו" },
-  { file: "components/PersonalMatchSheet.jsx", role: "guest", at: "/producers", open: ["#personal-match-chip"], is: "#personal-match-sheet" },
+  { file: "components/PersonalMatchSheet.jsx", role: "guest", at: "/producers", open: ["התאמה אישית"], is: "#personal-match-sheet" },
   { file: "components/HostAddCta.jsx", role: "guest", at: "/events", open: ["#events-add-cta"], is: "#host-gate" },
   { file: "app/[locale]/map/components/VisitRouteDialog.jsx", role: "guest", at: "/map", open: ["משק הבקר של הראל", "#map-route-tile", "#map-route-pill"], is: "#map-route-dialog" },
   { file: "app/[locale]/cart/CartClearDialog.jsx", role: "guest", at: "/order-journey-demo", open: ["#order-add", "/cart", "#cart-clear"], is: "#cart-clear-dialog" },
@@ -77,6 +78,8 @@ const VISITOR: WindowEntry[] = [
   { file: "components/VideoChip.jsx", role: "guest", at: "/farm-by-weight-demo", open: ["#video-chip"], is: "#video-dialog" },
   { file: "components/HandoverChooser.jsx", role: "guest", at: "/meshek-arugot-vatelem", open: ["#primary-contact-button"], is: "#handover-dialog" },
   { file: "components/MiniMap.jsx", role: "guest", at: "/events/[id]", open: ["הגדלת המפה למסך מלא"], is: "מפה" },
+  { file: "components/WindowButton.jsx", role: "guest", at: "/experiences/[id]", open: ["#experience-nav"], is: "#experience-nav-window" },
+  { file: "components/WindowButton.jsx", role: "guest", at: "/events/[id]", open: ["#event-nav"], is: "#event-nav-window", same: true },
   { file: "components/public/ProductSheet.jsx", role: "guest", at: "/[slug]", open: ["#product-row"], is: "#product-sheet" },
   ofForm("components/public/OrderSheet.jsx", "#order-sheet"),
   ofForm("components/public/CustomRequestSheet.jsx", "#custom-request-sheet"),
@@ -90,7 +93,7 @@ const VISITOR: WindowEntry[] = [
   { file: "app/[locale]/order/[id]/OrderStatusClient.jsx", which: "cancel", role: "guest", at: "/order/[id]", open: ["#order-cancel"], is: "#order-cancel-dialog" },
   { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", open: ["#group-buy-member-cancel"], is: "לבטל" },
   { file: "components/group-buy/GroupBuyWaitlistPanel.jsx", role: "consumer", at: "/group-buys/[id] (waiting)", open: ["יציאה מרשימת ההמתנה"], is: "#ask-first" },
-  { file: "components/auth/SignInAgain.jsx", role: "consumer", at: "/settings", open: ["profile-name=נועה", "שמרו"], saves: { status: 401, json: { detail: "ended" } }, is: "#sign-in-again", held: "what was typed is behind it, and nothing can be saved before a new sign-in" },
+  { file: "components/auth/SignInAgain.jsx", role: "consumer", at: "/settings", open: ["profile-name=נועה", "שמירה"], saves: { status: 401, json: { detail: "ended" } }, is: "#sign-in-again", held: "what was typed is behind it, and nothing can be saved before a new sign-in" },
 ];
 
 /** What a business owner opens in the dashboard. */
@@ -99,12 +102,12 @@ const OWNER: WindowEntry[] = [
   { file: "components/owner-assistant/OwnerAssistantPanel.jsx", role: "producer", at: "/producer/dashboard", open: ["#owner-assistant-open"], chrome: true, is: "עוזרת" },
   { file: "components/producer/VanityLinkCard.jsx", role: "producer", at: "/producer/dashboard/share", open: ["#vanity-why"], is: "#vanity-why-content" },
   { file: "components/producer/TestimonialsCard.jsx", role: "producer", at: "/producer/dashboard/reviews", open: ["מחיקה"], is: "#ask-first" },
-  { file: "components/producer/BillingStatements.jsx", role: "producer", at: "/producer/dashboard/billing", open: ["#billing-report-open"], reads: [[/\/billing\/statements\/[^/]+$/, (answer) => ({ ...answer, rows: [{ ...COUNTED, counted_at: answer.sent_at ?? `${answer.month}-10T09:00:00Z` }] })]], is: "לדווח" },
+  { file: "components/producer/BillingStatements.jsx", role: "producer", at: "/producer/dashboard/billing", open: ["#billing-report-open"], reads: SUMMARY_ROWS, is: "לדווח" },
   ofForm("components/CategoryRequestModal.jsx", "קטגוריה"),
-  { file: `${EDITOR}/LocationsEditor.jsx`, role: "producer", at: `${EDIT}#locations`, open: ["אפשרויות עבור: איסוף", "מחקו מיקום"], is: "#ask-first" },
+  { file: `${EDITOR}/LocationsEditor.jsx`, role: "producer", at: `${EDIT}#locations`, open: ["אפשרויות עבור: איסוף", "מחיקת המיקום"], is: "#ask-first" },
   { file: "components/ProductsSection.jsx", which: "delete", role: "producer", at: `${EDIT}#products`, open: ["אפשרויות עבור: לחם מחמצת כפרי", "מחיקה"], is: "למחוק" },
   { file: "components/ProductsSection.jsx", which: "same name", role: "producer", at: `${EDIT}#products`, open: ["הוספת מוצר", "שם המוצר=חלה קלועה לשבת", "הוספת מוצר"], is: "יש כבר מוצר" },
-  { file: "components/dashboard/ProductSaleField.jsx", role: "producer", as: "farm-owner@example.com", at: `${EDIT}#products`, open: ["ערכו סלסלת ביצים (דמו)", "#product-sale-end"], is: "#ask-first" },
+  { file: "components/dashboard/ProductSaleField.jsx", role: "producer", as: "farm-owner@example.com", at: `${EDIT}#products`, open: ["עריכת סלסלת ביצים (דמו)", "#product-sale-end"], is: "#ask-first" },
   { file: "components/dashboard/PhotoCoachDialog.jsx", role: "producer", at: `${EDIT}#images`, open: ["file=public/icon-512.png"], is: "#photo-coach" },
   { file: "components/dashboard/options/OptionGroupEditor.jsx", role: "producer", at: `${EDIT}#products`, open: ["#option-groups-open", "#option-group-new"], is: "#option-group-editor" },
   { file: "app/[locale]/producer/dashboard/events/page.js", which: "cancel", role: "producer", at: "/producer/dashboard/events", open: ["אפשרויות עבור", "ביטול"], is: "#ask-first" },
@@ -150,8 +153,6 @@ const NOTICES: WindowEntry["reads"] = [
   // The list opens with the many example businesses that have no owner to write to.
   [/\/admin\/billing\/notices$/, (answer) => ({ ...answer, rows: answer.rows.filter((row: any) => !row.no_owner) })],
 ];
-/** Until charging begins, no booking is counted, so a summary lists none. */
-const COUNTED = { id: "00000000-0000-4000-8000-000000000001", kind: "product_order", name: "הזמנה לדוגמה", quantity: 1, value_agorot: 90000, commission_agorot: 1200, cancelled: false, report: null };
 const TEAM: WindowEntry[] = [
   { file: `${ADMIN}/AdminLayoutClient.jsx`, role: "admin", at: "/admin/reports", open: ["#admin-menu-toggle"], chrome: true, is: "#admin-menu", only: "phone" },
   { file: `${ADMIN}/approvals/DecisionDialogs.jsx`, which: "reject", role: "admin", at: "/admin/approvals", open: ["#approval-reject"], reads: WAITING_SHOP, is: "#approval-reason-dialog" },
@@ -175,13 +176,15 @@ const TEAM: WindowEntry[] = [
   { file: `${ADMIN}/reports/page.js`, role: "admin", at: "/admin/reports", open: ["התעלם"], is: "להתעלם" },
   { file: `${ADMIN}/reviews/page.jsx`, role: "admin", at: "/admin/reviews", open: ["מחקי"], is: "למחוק את הביקורת" },
   { file: "components/admin/AdminReviewReply.jsx", role: "admin", at: "/admin/reviews", open: ["#review-remove-reply"], is: "להסיר את התגובה" },
-  { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב שוק שישי: עקיפה ידנית פעילה", "שמרו הגדרות"], is: "#ask-first" },
+  { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב שוק שישי: עקיפה ידנית פעילה", "שמירת ההגדרות"], is: "#ask-first" },
   { file: `${ADMIN}/users/page.js`, which: "promote", role: "admin", at: PEOPLE, open: ["פעולות נוספות", "העלי לאדמין"], is: "אדמין" },
   { file: `${ADMIN}/users/page.js`, which: "delete", same: true, role: "admin", at: PEOPLE, open: ["פעולות נוספות", "מחיקה"], is: "למחוק" },
   { file: "components/admin/BlockUserConfirm.jsx", role: "admin", at: PEOPLE, open: ["חסימה"], is: "לא תהיה אפשרות" },
   { ...ofForm(`${ADMIN}/experiences/page.js`, "שינויים"), file: "components/admin/AdminFeedbackModal.jsx" },
   { file: "components/admin/AdminProductImport.jsx", role: "admin", at: HANDED, open: ["כלים", "מחיקה"], is: "#ask-first" },
   { file: "components/admin/AdminVideoRemove.jsx", role: "admin", at: HANDED, open: ["#admin-video-remove-open"], is: "להסיר את הסרטון" },
+  // Asks only about a page that is on the site, so not on HANDED (a draft).
+  { file: "components/admin/TestBusinessToggle.jsx", role: "admin", at: "/admin/producers/[id]/edit", open: ["#admin-test-business-toggle"], is: "להסתיר את בית העסק מהאתר" },
   { file: "components/admin/OwnerInvitePanel.jsx", role: "admin", at: HANDED, open: ["בעלות ופרסום", "#owner-invite-cancel"], is: "#ask-first" },
   { file: "components/admin/BillingNoticeAction.jsx", role: "admin", at: "/admin/billing", open: ["#billing-notice-open"], reads: NOTICES, is: "#billing-notice-dialog" },
   { file: "components/admin/BillingPayments.jsx", role: "admin", at: "/admin/billing", open: ["רישום תשלום"], reads: [[BILLING, (answer) => ({ ...answer, payments_open: true })]], is: "#admin-billing-add-payment" },

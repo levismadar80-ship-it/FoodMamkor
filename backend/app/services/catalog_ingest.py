@@ -381,6 +381,64 @@ def _rekey(
     return product
 
 
+def _adopt_same_names(
+    db: Session, conn: CatalogConnection, items: list[SourceItem], now: datetime
+) -> None:
+    """MEH-4821: products she imported from this very sheet, before it was
+    connected, become its products. Only a product of this business that no
+    source owns, by the one name rule. One sold in sizes stays hers: a row
+    holds one price. A price or a unit that differs from the sheet is hers
+    (she changed it in the review), so the sheet does not write over it."""
+    # A sheet connected before and then disconnected still owns its products.
+    owned = {
+        str(ext)
+        for (ext,) in db.query(Product.external_id)
+        .filter(Product.connection_id == conn.id)
+        .all()
+    }
+    by_name: dict[str, Product] = {}
+    for product in (
+        db.query(Product)
+        .filter(
+            Product.producer_id == conn.producer_id,
+            Product.connection_id.is_(None),
+            not_owner_removed(),
+        )
+        .order_by(Product.id)
+        .with_for_update()
+        .all()
+    ):
+        by_name.setdefault(_name_key(str(product.name)), product)
+    for item in items:
+        checked = None if item.external_id in owned else _validated_item(item)
+        match = by_name.pop(_name_key(checked.name), None) if checked else None
+        if checked is None or match is None or match.variants:
+            continue
+        owned.add(item.external_id)
+        match.connection_id = conn.id
+        match.external_id = item.external_id  # type: ignore[assignment]  # a Column to mypy, a value at run time
+        match.source_seen_at = now  # type: ignore[assignment]  # a Column to mypy, a value at run time
+        # Not empty: «no stock column» then leaves her own stock switch alone.
+        match.source_hash = "adopted"  # type: ignore[assignment]  # a Column to mypy, a value at run time
+        locks = _edit_locks(match)
+        same = checked.price is not None and (
+            # guard-ok: the regular price, as the file gives it
+            _amount_key(checked.price) == _amount_key(match.price_min)  # guard-ok: same
+            and _amount_key(match.price_max)  # guard-ok: same
+            in ("", _amount_key(checked.price))
+        )
+        if same:
+            # One price is stored as both bounds, as for every synced product:
+            # a pair that differs reads as a range and waits for review.
+            match.price_max = match.price_min  # guard-ok: saving the regular price
+        else:
+            locks |= {"price_min", "price_max"}  # guard-ok: field names
+        if checked.unit != match.price_unit:
+            locks.add("price_unit")
+        match.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]  # a Column to mypy, a value at run time
+    db.flush()
+
+
 def _mark_gone(
     synced: dict[str, Product],
     present: set[str],
@@ -508,6 +566,8 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     *,
     allow_shrink: bool = False,
     unread: Collection[str] | None = (),
+    adopt: bool = False,
+    tell_buyers: bool = True,
 ) -> CatalogSyncRun:
     """Apply one snapshot of `conn`'s source. Commits once, at the end; the
     «back in stock» emails it makes due are owed right after, on their own.
@@ -518,6 +578,9 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     (ParsedSource.unread_ids); their products are not marked out of stock.
     None: too many unread rows to list (ParsedSource.unread_overflow), so no
     product is marked out of stock for being missing this run.
+    `adopt`: products of the same name that no source owns join this one first.
+    `tell_buyers`: False on a rest day's automatic run; the «back in stock»
+    requests stay and go out with the next run or owner save.
 
     Raises IngestRefused before writing anything when the connection is not
     active or another run of it is open. The shrink guard (an empty snapshot,
@@ -538,6 +601,8 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
         db.commit()
         return run
     if conn.is_primary:
+        if adopt:
+            _adopt_same_names(db, conn, items, now)
         _apply_snapshot(db, conn, items, now, counts, unread)
     else:
         counts.skipped = len(items)
@@ -546,7 +611,7 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     conn.failure_count = 0  # type: ignore[assignment]
     conn.last_error = None  # type: ignore[assignment]
     db.commit()
-    if conn.is_primary:
+    if conn.is_primary and tell_buyers:
         # A product the source brought back is back for the buyers who asked
         # to hear, as after any owner save (product_restock.take_due). The run
         # is already saved, so a failure here is not a failed sync.

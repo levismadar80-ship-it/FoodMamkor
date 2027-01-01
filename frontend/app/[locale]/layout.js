@@ -9,6 +9,7 @@ import { MotionConfig } from "framer-motion";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthProvider } from "@/lib/auth-context";
 import ForgetOnSignOut from "@/components/ForgetOnSignOut";
+import NewWindowHint from "@/components/ui/NewWindowHint";
 import SignInAgain from "@/components/auth/SignInAgain"; // MEH-4467
 import { R2_IMAGE_HOST } from "@/lib/cloudinary"; // MEH-4443
 import Header from "@/components/Header";
@@ -391,6 +392,7 @@ export default async function LocaleLayout({ children, params }) {
                 <SlowLoadingNotice />
                 <SignInAgain />
                 <ApiErrorCopyBridge />
+                <NewWindowHint />
                 <CookieBanner />
                 <CustomCursor />
                 <ForgetOnSignOut><Suspense fallback={null}><ChatWidgetLazy /></Suspense></ForgetOnSignOut>

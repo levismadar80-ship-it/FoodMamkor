@@ -211,6 +211,89 @@ def test_every_known_dynamic_expansion_still_has_its_caller():
     assert not stale, f"KNOWN_DYNAMIC_EXPANSIONS: no such call any more, delete: {stale}"
 
 
+
+class ReadTimeout(Exception):
+    """Named as the one `requests` raises: the probe reports the class name."""
+
+
+PREVIEW = ("POST", "/producer-claim/preview")
+
+
+def _answers(path, *answers):
+    """The routes answer 200; `path` answers each of `answers` in turn."""
+    left = list(answers)
+
+    def answer(_m, url):
+        if path not in url:
+            return (200, [])
+        now = left.pop(0) if len(left) > 1 else left[0]
+        if isinstance(now, Exception):
+            raise now
+        return now
+
+    return answer
+
+
+def _times(sent, path):
+    return sum(path in url for _, url, _ in sent)
+
+
+def test_a_reading_route_that_was_lost_once_is_asked_again(monkeypatch, capsys):
+    # 29/12: this route answered 422 after 10.6 s, past the probe's 10 s, while
+    # a browser run held staging's one process.
+    answer = _answers(PREVIEW[1], ReadTimeout(), (422, {"detail": []}))
+    code, sent = _probe_exit(monkeypatch, [PREVIEW], answer)
+    assert code == 0
+    assert _times(sent, PREVIEW[1]) == 2
+    # The slow first answer is still said, apart from the verdict.
+    assert (
+        "::warning title=Slow or lost first answer::POST /producer-claim/preview: "
+        "ERR:ReadTimeout, then 422"
+    ) in capsys.readouterr().out
+
+
+def test_a_route_that_never_answers_still_fails(monkeypatch):
+    code, sent = _probe_exit(monkeypatch, [PREVIEW], _answers(PREVIEW[1], (502, None)))
+    assert code == 1
+    assert _times(sent, PREVIEW[1]) == 2
+
+
+def test_a_writing_route_is_never_sent_twice(monkeypatch):
+    # The first request was processed and only its answer was lost, so a second
+    # one would write again.
+    done = []
+
+    def answer(_m, url):
+        if "/orders" not in url:
+            return (200, [])
+        done.append(url)
+        raise ReadTimeout
+
+    code, _ = _probe_exit(monkeypatch, [("POST", "/orders")], answer)
+    assert code == 1
+    assert len(done) == 1
+
+
+def test_a_fault_of_the_script_is_not_asked_again(monkeypatch):
+    answer = _answers("/recipes", TypeError("a fault"), (200, []))
+    code, sent = _probe_exit(monkeypatch, [("GET", "/recipes")], answer)
+    assert code == 1
+    assert _times(sent, "/recipes") == 1
+
+
+def test_an_error_of_the_app_is_not_asked_again(monkeypatch):
+    code, sent = _probe_exit(monkeypatch, [PREVIEW], _answers(PREVIEW[1], (500, None)))
+    assert code == 1
+    assert _times(sent, PREVIEW[1]) == 1
+
+
+def test_many_unanswered_routes_are_the_servers_trouble(monkeypatch):
+    calls = [("GET", f"/quiet-{i}") for i in range(cac.MAX_ASKED_AGAIN + 1)]
+    code, sent = _probe_exit(monkeypatch, calls, _answers("/quiet-", ReadTimeout()))
+    assert code == 1
+    assert _times(sent, "/quiet-") == len(calls)
+
+
 def test_an_optional_chain_in_a_placeholder_is_not_a_query():
     """`item.business?.id` cut the path at its «?» (1/1/2027, PR 8720)."""
     path = "/admin/producers/${item.business?.id}/toggle-status?x=1"

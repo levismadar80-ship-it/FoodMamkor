@@ -56,9 +56,13 @@ beforeEach(() => {
 });
 
 describe("FaqCard (MEH-3506)", () => {
-  it("no questions: the form is open, with nothing to cancel and save off", () => {
+  it("no questions: the form is open, with nothing to cancel; save says what is missing", () => {
     openCard([]);
-    expect(screen.getByTestId("faq-save")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("faq-save"));
+    expect(screen.getByText(he.forms.missing.faq_question)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.faq_answer)).toBeInTheDocument();
+    expect(screen.getByLabelText(T.question_label)).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
     expect(screen.queryByTestId("faq-cancel")).toBeNull();
     expect(screen.queryByTestId("faq-list")).toBeNull();
     expect(screen.queryByTestId("faq-add")).toBeNull();
@@ -70,7 +74,7 @@ describe("FaqCard (MEH-3506)", () => {
     write(" יש חניה? ", " כן ");
     fireEvent.click(screen.getByTestId("faq-save"));
     expect(await screen.findByTestId("faq-saved")).toHaveTextContent(T.saved);
-    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "יש חניה?", answer: "כן" });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "יש חניה?", answer: "כן" }, expect.anything()));
     expect(screen.getAllByTestId("faq-item")).toHaveLength(1);
     expect(screen.queryByTestId("faq-form")).toBeNull();
   });
@@ -78,7 +82,11 @@ describe("FaqCard (MEH-3506)", () => {
   it("a question with no answer cannot be saved", () => {
     openCard([]);
     write("יש חניה?", "   ");
-    expect(screen.getByTestId("faq-save")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("faq-save"));
+    expect(screen.queryByText(he.forms.missing.faq_question)).toBeNull();
+    expect(screen.getByLabelText(T.answer_label)).toHaveAccessibleDescription(he.forms.missing.faq_answer);
+    expect(screen.getByLabelText(T.answer_label)).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it("one question: the form waits behind the button, and cancel closes it", () => {
@@ -174,8 +182,8 @@ describe("FaqCard (MEH-3506)", () => {
     api.delete.mockResolvedValue({ data: {} });
     openCard(many(2));
     fireEvent.click(screen.getAllByTestId("faq-delete")[1]);
-    expect(screen.getByRole("button", { name: he.experiences.new.cancel })).toHaveFocus();
-    fireEvent.click(screen.getByRole("button", { name: he.experiences.new.cancel }));
+    expect(screen.getByRole("button", { name: he.common.back })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: he.common.back }));
     expect(screen.getAllByTestId("faq-delete")[1]).toHaveFocus();
 
     fireEvent.click(screen.getAllByTestId("faq-edit")[1]);
@@ -238,11 +246,13 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
     expect(screen.getAllByTestId("faq-form")).toHaveLength(1);
     expect(screen.getByLabelText(T.question_label)).toHaveValue(T.topic_questions.parking);
     expect(screen.getByLabelText(T.answer_label)).toHaveFocus();
-    expect(screen.getByTestId("faq-save")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("faq-save"));
+    expect(screen.getByText(he.forms.missing.faq_answer)).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(T.answer_label), { target: { value: "כן" } });
     fireEvent.click(screen.getByTestId("faq-save"));
     await screen.findByTestId("faq-saved");
-    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: T.topic_questions.parking, answer: "כן", topic: "parking" });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: T.topic_questions.parking, answer: "כן", topic: "parking" }, expect.anything()));
     expect(screen.queryByTestId("unanswered-topic-parking")).toBeNull();
     expect(screen.getByTestId("unanswered-topic-visits")).toBeInTheDocument();
   });
@@ -266,7 +276,7 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
     write("ש?", "ת");
     fireEvent.click(screen.getByTestId("faq-save"));
     await screen.findByTestId("faq-saved");
-    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "ש?", answer: "ת" });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "ש?", answer: "ת" }, expect.anything()));
     expect(screen.getByTestId("unanswered-topic-parking")).toBeInTheDocument();
   });
 

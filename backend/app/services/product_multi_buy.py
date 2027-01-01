@@ -44,8 +44,7 @@ from itertools import accumulate
 from typing import Any, Iterable
 
 from app.models.catalog import Product
-from app.models.product_orders import WEIGHED_PRICE_UNITS
-from app.services import product_sale, product_variants
+from app.models.product_prices import deal_of, public_steps, unit_agorot, unit_prices
 
 MIN_QTY = 2
 MAX_QTY = 20
@@ -63,63 +62,6 @@ class DealRefused(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
-
-
-def unit_agorot(product: Product) -> int | None:
-    """The one price of one unit, or None when the product cannot have a deal."""
-    if product.price_unit in WEIGHED_PRICE_UNITS:
-        return None
-    return product_sale.regular_agorot(product)
-
-
-def unit_prices(product: Product) -> dict[Any, int] | None:
-    """The exact price of one unit of each size, by size id (None = a product
-    without sizes), or None when the product is weighed or a size it sells has
-    no exact price."""
-    if product.price_unit in WEIGHED_PRICE_UNITS:
-        return None
-    if product_variants.priced_by_size(product):
-        return product_sale.size_prices(product)
-    own = product_sale.own_agorot(product)
-    if own is None:
-        return None
-    return {v.id: own for v in product_variants.variants_of(product)} or {None: own}
-
-
-def deal_of(product: Product, now: datetime | None = None) -> tuple[int, int] | None:
-    """(how many, the price of the set) while the deal applies, else None."""
-    qty, price = product.multi_buy_qty, product.multi_buy_price_agorot
-    if qty is None or price is None or product_sale.sale_running(product, now):
-        return None
-    unit = unit_agorot(product)
-    if unit is None or int(price) >= int(qty) * unit:
-        return None  # the regular price changed under it: no saving, no deal
-    return int(qty), int(price)
-
-
-def public_deal(product: Product, now: datetime | None = None) -> dict[str, int] | None:
-    """What the page and the agents show: «{qty} ב-{price}»."""
-    deal = deal_of(product, now)
-    if deal is None:
-        return None
-    return {"qty": deal[0], "price_agorot": deal[1]}
-
-
-def public_steps(
-    product: Product, now: datetime | None = None
-) -> list[dict[str, int]] | None:
-    """The percent steps while they apply, lowest quantity first, else None."""
-    steps: Any = product.qty_discounts
-    if (
-        not steps
-        or product_sale.sale_running(product, now)
-        or unit_prices(product) is None
-    ):
-        return None
-    return [
-        {"min_qty": int(step["min_qty"]), "percent": int(step["percent"])}
-        for step in steps
-    ]
 
 
 def set_steps(product: Product, steps: list[dict[str, int]]) -> None:

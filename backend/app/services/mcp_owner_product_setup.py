@@ -46,6 +46,7 @@ from app.schemas.product_options import (
 from app.schemas.product_order_offer import ProductsOrderingBulkIn, VariantLimitIn
 from app.schemas.product_variants import ProductVariantsIn
 from app.services import approved_edit_moderation, product_options, product_restock
+from app.models import product_prices
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import _READ, _require
@@ -75,10 +76,10 @@ from app.services.owner_products import (
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.product_options import _size_key
 from app.utils.money import agorot_from_shekels
+from app.utils.weekdays import DAY_KEYS
 from app.utils.weekdays import days_of, mask_of
 
 _PRODUCTS_URL = "producer/dashboard/offer"
-_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _PER_DAY_MAX = 999
 _ORDER_QTY_MAX = 99
 _TRIES = "60/hour"  # as the dashboard's own routes
@@ -247,7 +248,7 @@ def _ordering_view(product: Product) -> dict[str, Any]:
         "per_day": product.daily_limit,
         "min_order_qty": product.min_order_qty,
         "order_qty_step": product.order_qty_step,
-        "sale_days": [_DAYS[d] for d in days_of(mask)],  # type: ignore[arg-type]
+        "sale_days": [DAY_KEYS[d] for d in days_of(mask)],  # type: ignore[arg-type]
         "ships": bool(product.ships) and not product.contains_alcohol,
     }
 
@@ -313,7 +314,7 @@ def tool_get_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         "sizes": _sizes_view(product),
         "addon_groups": [
             {"group_id": g["id"], "name": g["name"]}
-            for g in product_options.dish_groups(product)
+            for g in product_prices.dish_groups(product)
         ],
         "dashboard_url": site_url(_PRODUCTS_URL),
     }
@@ -363,12 +364,16 @@ def _settings_change(arguments: dict[str, Any], clear: list[str]) -> dict[str, A
             )
     if "sale_days" in arguments:
         days = arguments["sale_days"]
-        if not isinstance(days, list) or not days or set(map(str, days)) - set(_DAYS):
+        if (
+            not isinstance(days, list)
+            or not days
+            or set(map(str, days)) - set(DAY_KEYS)
+        ):
             raise ToolInputError(
                 "sale_days must name at least one day (sunday … saturday); for "
                 "every day, name it in clear"
             )
-        fields["available_weekdays"] = mask_of(_DAYS.index(d) for d in days)
+        fields["available_weekdays"] = mask_of(DAY_KEYS.index(d) for d in days)
     if not fields:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     if set(fields) - {"available_weekdays"} and not _orders_enabled():
@@ -551,7 +556,7 @@ def _sizes_effect(
     names = {_size_key(s["name"]) for s in after}
     lost = {
         f"«{option['name']}» ({size})"
-        for group in product_options.dish_groups(product)
+        for group in product_prices.dish_groups(product)
         for option in group["options"]
         for size in option["size_prices"]
         if _size_key(size) not in names
@@ -1089,7 +1094,7 @@ PRODUCT_SETUP_TOOLS: list[dict[str, Any]] = [
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 7,
-                    "items": {"type": "string", "enum": list(_DAYS)},
+                    "items": {"type": "string", "enum": list(DAY_KEYS)},
                     "description": "The full list of days it can be ordered for.",
                 },
                 "ships": {

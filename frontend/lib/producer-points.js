@@ -18,6 +18,7 @@
  *           COALESCE went in the same chunk. `primaryPoint()` added for the
  *           business page.
  */
+import { sameTown } from "@/lib/city-key";
 
 // A row is map-able only when both coordinates are real numbers. `typeof` alone
 // lets NaN through — it is a number — and a NaN point would poison any bounds
@@ -31,6 +32,17 @@ const isSecondary = (kind) => kind === "pickup" || kind === "market_stand";
 /** The pickup points and market stands a customer collects from. @param {any} producer */
 export function pickupPointsOf(producer) {
   return (producer?.locations || []).filter((/** @type {any} */ l) => l && isSecondary(l.kind));
+}
+
+/**
+ * The one town of two pickup points or more, or null. It is said once, in the
+ * pickup row's line, and not again beside every point (Sapir 31/12/2026).
+ * @param {any[]} points
+ * @returns {string | null}
+ */
+export function sharedTownOf(points) {
+  const town = points[0]?.city;
+  return points.length > 1 && town && points.every((p) => sameTown(p.city, town)) ? town : null;
 }
 
 /**

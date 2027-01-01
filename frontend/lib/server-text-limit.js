@@ -49,6 +49,8 @@ export function serverTextLimit(max) {
   }
 
   return {
+    // Read by ui/Textarea, which shows the count near the limit.
+    "data-text-max": max,
     /** @param {import("react").FocusEvent<TextField>} event */
     onFocusCapture(event) {
       before.set(event.currentTarget, count(event.currentTarget.value));

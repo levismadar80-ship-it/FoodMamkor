@@ -1,111 +1,36 @@
-from typing import Any
 import asyncio
 import logging
 import secrets
-from functools import partial
 from datetime import datetime, timedelta, timezone
-from uuid import UUID, uuid4
-
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    HTTPException,
-    Request,
-    Response,
-    status,
-)
-from sqlalchemy.orm import Session
+from functools import partial
+from typing import Any
 
 from app.auth import (
     SESSION_INVALIDATED_BY_PASSWORD_CHANGE,
-    create_access_token,
-    create_refresh_token,
     decode_refresh_token,
     delete_refresh_cookie,
     end_presented_session,
-    generate_fingerprint,
     get_current_user,
-    hash_fingerprint,
     hash_password,
     is_ended,
     read_refresh_cookie,
     session_id_of,
     signed_in_at,
-    set_refresh_cookie,
     verify_password,
 )
 from app.config import settings
-from app.services.auth_emails import (
-    # Aliases preserve the legacy underscore-prefixed module attribute
-    # surface so tests that monkeypatch `app.routers.auth._send_*` keep
-    # working. New code should use the public names directly.
-    send_deletion_email as _send_deletion_email,
-    send_duplicate_attempt_email as _send_duplicate_attempt_email,
-    send_password_changed_notice,
-    send_reset_email as _send_reset_email,
-    send_verify_email as _send_verify_email,
-    send_welcome_email as _send_welcome_email,
-)
-from app.services.buyer_language import (
-    SiteLocale,
-    page_language,
-    language_site_url,
-)  # MEH-4467
-from app.services.account_guards import (  # MEH-3248
-    AccountDeleteRequest,
-    assert_deletable,
-    can_manage_admins,
-    is_super_admin,
-    verify_deletion_credentials,
-)
-from app.services.user_deletion import delete_user_and_data  # MEH-2585
-from app.services.admin_digest import defer_reason_for_leaving  # MEH-4467
-from app.services import resend_verify_cap  # MEH-2906
-from app.services import address_move, email_change, one_time_secret  # MEH-4467
-from app.services import admin_passkey as admin_passkey_service  # MEH-3305
-from app.services import owner_passkey as owner_passkey_service
-from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
-from app.schemas.producer_staff import StaffOfOut  # MEH-3526
-from app.services.order_access import staff_of  # MEH-3526
-from app.services.signup_race import (  # MEH-4104
-    commit_new_oauth_user,
-    commit_new_signup,
-    drop_orphan_avatar,
-    email_taken_error,  # MEH-4467
-    user_by_email,  # Refs MEH-4259: one address, any letter case
-)
-from app.services.staff_membership import end_staff_membership  # MEH-4138
-from app.services.business_push import end_push_elsewhere  # MEH-4650
-from app.schemas.business_push import LogoutAllIn  # MEH-4650
-from app.services.verify_session import (  # MEH-3087
-    set_signup_marker,
-    reset_link_proves_address,
-    verify_email_session,
-)
-from app.services.oauth_verifiers import (
-    # Aliases preserve the legacy underscore-prefixed module attribute
-    # surface so tests that monkeypatch / import
-    # `app.routers.auth._verify_apple_token` / `_upload_google_avatar_or_none`
-    # keep working. New code should use the public names directly.
-    upload_google_avatar_or_none as _upload_google_avatar_or_none,
-    verify_apple_token as _verify_apple_token,
-    verify_google_token as _verify_google_token,
-)
 from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
-from app.services.human_check import require_human  # MEH-4467
-from app.services.password_policy import validate_password
-from app.services.sanitization import person_name
 from app.database import get_db
 from app.middleware import refuse_other_sites, refuse_page_opens  # MEH-4467
-from app.models import Producer, User
+from app.models import User
 from app.rate_limit import (
     email_from_body,
     limiter,
     login_failures_exceeded,
     record_login_failure,
 )
-from app.logging_config import log_session_opened  # MEH-4861
+from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
+from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.schemas.schemas import (
     AppleAuthRequest,
     AppleAuthResponse,
@@ -122,8 +47,97 @@ from app.schemas.schemas import (
     UserRegister,
     VerifyEmailRequest,
 )
+from app.services import (  # MEH-4467
+    address_move,
+    email_change,
+    one_time_secret,
+    resend_verify_cap,  # MEH-2906
+)
+from app.services import admin_passkey as admin_passkey_service  # MEH-3305
+from app.services import owner_passkey as owner_passkey_service
+from app.services.account_guards import (  # MEH-3248
+    AccountDeleteRequest,
+    assert_deletable,
+    verify_deletion_credentials,
+)
+from app.services.admin_digest import defer_reason_for_leaving  # MEH-4467
+from app.services.auth_emails import (
+    # Aliases preserve the legacy underscore-prefixed module attribute
+    # surface so tests that monkeypatch `app.routers.auth._send_*` keep
+    # working. New code should use the public names directly.
+    send_deletion_email as _send_deletion_email,
+)
+from app.services.auth_emails import (
+    send_duplicate_attempt_email as _send_duplicate_attempt_email,
+)
+from app.services.auth_emails import (
+    send_password_changed_notice,
+)
+from app.services.auth_emails import (
+    send_reset_email as _send_reset_email,
+)
+from app.services.auth_emails import (
+    send_verify_email as _send_verify_email,
+)
+from app.services.auth_emails import (
+    send_welcome_email as _send_welcome_email,
+)
+from app.services.business_push import end_push_elsewhere  # MEH-4650
+from app.services.buyer_language import (
+    SiteLocale,
+    language_site_url,
+    page_language,
+)  # MEH-4467
+from app.services.human_check import require_human  # MEH-4467
+from app.services.login_session import (
+    _REGISTER_ACK_DETAIL,
+    _commit_and_refresh,
+    _set_fingerprint_cookie,
+    _set_refresh_cookie,
+    issue_session,
+    me_out,
+)
+from app.services.oauth_verifiers import (
+    # Aliases preserve the legacy underscore-prefixed module attribute
+    # surface so tests that monkeypatch / import
+    # `app.routers.auth._verify_apple_token` / `_upload_google_avatar_or_none`
+    # keep working. New code should use the public names directly.
+    upload_google_avatar_or_none as _upload_google_avatar_or_none,
+)
+from app.services.oauth_verifiers import (
+    verify_apple_token as _verify_apple_token,
+)
+from app.services.oauth_verifiers import (
+    verify_google_token as _verify_google_token,
+)
+from app.services.password_policy import validate_password
+from app.services.sanitization import person_name
+from app.services.signup_race import (  # MEH-4104
+    commit_new_oauth_user,
+    commit_new_signup,
+    drop_orphan_avatar,
+    email_taken_error,  # MEH-4467
+    user_by_email,  # Refs MEH-4259: one address, any letter case
+)
+from app.services.staff_membership import end_staff_membership  # MEH-4138
+from app.services.user_deletion import delete_user_and_data  # MEH-2585
+from app.services.verify_session import (  # MEH-3087
+    reset_link_proves_address,
+    set_signup_marker,
+    verify_email_session,
+)
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_for_session
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
@@ -133,92 +147,6 @@ logger = logging.getLogger(__name__)
 # branches to match wrong-password branch's bcrypt cost.
 # Computed once at import time.
 SENTINEL_HASH = hash_password("sentinel-password-do-not-use")
-
-
-def _set_refresh_cookie(
-    response: Response,
-    user: User,
-    session_id: UUID | None = None,
-    auth_time: int | None = None,
-) -> UUID:
-    """MEH-326: attach a fresh refresh-token cookie to the outgoing response.
-
-    Single source of truth for cookie attributes used by every endpoint
-    that issues an access token (login/register/OAuth/refresh/logout-all).
-    SameSite=Lax + HttpOnly + Secure + same-origin Next.js proxy means no
-    separate CSRF token is needed as long as /auth/refresh is POST-only.
-    Path is scoped to /api/auth so the cookie isn't sent on unrelated
-    /api/* requests. No `domain` attribute — host-only is more secure.
-
-    MEH-4467: returns the session's id, for the access token minted beside it.
-    A new sign-in gets a new id; /auth/refresh passes the one it was given.
-    """
-    session_id = session_id or uuid4()
-    set_refresh_cookie(
-        response,
-        create_refresh_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
-            session_id=session_id,
-            auth_time=auth_time,
-        ),
-    )
-    return session_id
-
-
-def _set_fingerprint_cookie(response: Response, fingerprint: str) -> None:
-    """MEH-327: attach the raw fingerprint as an HttpOnly cookie.
-
-    The SHA-256 hash of this value is embedded in the access token as the
-    `userFingerprint` claim. On every authenticated request get_current_user
-    hashes the cookie value and compares it to the claim, so a stolen access
-    token cannot be replayed without also stealing this HttpOnly cookie.
-
-    Path=/ (required by the __Secure- prefix, RFC 6265bis) so the browser
-    sends it on all /api/* requests, not only /api/auth.
-    max_age matches the refresh cookie so the fingerprint outlives any access
-    token, avoiding the timing edge-case where a valid 15-min access token
-    arrives with an already-expired fingerprint cookie.
-    SameSite=Lax matches _set_refresh_cookie — see its docstring for rationale.
-    """
-    response.set_cookie(
-        key="__Secure-Fgp",
-        value=fingerprint,
-        max_age=settings.refresh_token_expire_days * 24 * 3600,
-        httponly=True,
-        secure=True,
-        samesite="lax",
-        path="/",
-    )
-
-
-def issue_session(
-    response: Response,
-    user: User,
-    session_id: UUID | None = None,
-    auth_time: int | None = None,
-) -> str:
-    """Open a sign-in session on this response: both cookies are set, and the
-    access token that belongs with them is returned for the body (MEH-4467).
-
-    /auth/refresh passes the id of the session it continues and when it began
-    (`auth_time`, MEH-4865); every sign-in leaves both out and gets new ones.
-    A session opened without a new proof passes `signed_in_at(request)`.
-    """
-    if auth_time is None:
-        auth_time = int(utc_now().timestamp())
-    fp = generate_fingerprint()
-    sid = _set_refresh_cookie(response, user, session_id, auth_time)
-    _set_fingerprint_cookie(response, fp)
-    if session_id is None:
-        log_session_opened(user.id, user.role)
-    return create_access_token(
-        user.id,  # type: ignore[arg-type]
-        user.token_version,  # type: ignore[arg-type]
-        fingerprint_hash=hash_fingerprint(fp),
-        session_id=sid,
-        auth_time=auth_time,
-    )
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -315,15 +243,6 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
         secure=True,
         samesite="lax",
     )
-
-
-# MEH-328: OWASP-strict anti-enumeration response. Identical body bytes
-# across (new email / existing password user / existing OAuth user); the
-# legitimate owner finds out via send_duplicate_attempt_email. No
-# access_token — caller must verify via email then POST /auth/login.
-_REGISTER_ACK_DETAIL = (
-    "אם המייל פנוי, שלחנו אליו הודעת אימות. כדאי לבדוק את תיבת הדואר."
-)
 
 
 @router.post("/register", response_model=RegisterAck)
@@ -697,30 +616,6 @@ def get_me(
     return me_out(db, user)
 
 
-def me_out(db: Session, user: User) -> UserOut:
-    """The signed-in user as the site keeps them. PATCH /users/me answers with
-    the same object: the client replaces its user with it, so a field filled
-    only here vanished after every save (Refs MEH-4467)."""
-    out = UserOut.model_validate(user)
-    out.pending_email = email_change.waiting_address(user)
-    # MEH-3248: /settings explains instead of offering a delete button.
-    out.is_super_admin = is_super_admin(user)
-    out.can_manage_admins = can_manage_admins(user)  # Refs MEH-4467
-    # MEH-3526: order staff of a business (read per request, never in the JWT).
-    staff = None if user.producer_id else staff_of(db, user)
-    out.staff_of = StaffOfOut(**staff) if staff else None
-    if user.producer_id:
-        producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-        if producer:
-            out.producer_status = producer.status  # type: ignore[assignment]
-            out.producer_kind = producer.kind  # type: ignore[assignment]  # MEH-2460
-            out.producer_rejection_reason = producer.rejection_reason  # type: ignore[assignment]
-            # MEH-2210: the code + resubmission count ride with the reason.
-            out.producer_rejection_reason_code = producer.rejection_reason_code  # type: ignore[assignment]
-            out.producer_resubmission_count = producer.resubmission_count  # type: ignore[assignment]
-    return out
-
-
 @router.post("/logout-all-devices", response_model=Token)
 @limiter.limit("5/hour")
 def logout_all_devices(
@@ -992,13 +887,6 @@ def _user_by_reset_token(db: Session, token: str) -> User | None:
         .filter(User.reset_token == one_time_secret.token_hash(token))
         .first()
     )
-
-
-async def _commit_and_refresh(db: Session, user: User) -> None:
-    """Release the existing transaction on the default lane; reload on the
-    checkout lane, so the new transaction cannot block a connection holder."""
-    await run_db_worker_for_session(db, db.commit)
-    await run_db_worker_for_session(db, db.refresh, user)
 
 
 @router.post(

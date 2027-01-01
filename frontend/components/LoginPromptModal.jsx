@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
 import { landingPath } from "@/lib/safe-redirect";
@@ -11,8 +10,7 @@ import { preloadGsiWhenIdle } from "@/lib/use-google-sign-in";
 import { env } from "@/lib/env";
 import Dialog from "@/components/ui/Dialog";
 import Pressable from "@/components/ui/Pressable";
-import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
+import WindowHead from "@/components/ui/WindowHead";
 
 /**
  * LoginPromptModal — lightweight modal that nudges guests toward /login
@@ -93,30 +91,8 @@ export default function LoginPromptModal({
 
   return (
     <Dialog open={open} onClose={onClose} labelledBy="login-prompt-title" size="sm" interrupt>
-      <div className="relative text-center">
-        <IconButton
-          type="button"
-          onClick={onClose}
-          label={t("close_aria")}
-          className="absolute -top-3 -end-3 w-11 h-11 flex items-center justify-center text-fg-muted hover:text-text transition rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <X size={20} weight="bold" aria-hidden="true" />
-        </IconButton>
-
-        {/* MEH-2038: the button spans 12→56px in from the card edge (end-3 +
-            w-11) and the p-6 content box starts at 24px, so 32px needs
-            clearing — px-8. Reserved SYMMETRICALLY (px-8, not pe-8) because
-            this panel is text-center: a one-sided pad would visibly shift the
-            heading off its centre while the body copy below stayed centred.
-            The reserve is tied to the button's WIDTH, so it grew with it — at
-            the earlier 28px button px-6 was enough. Growing a close button
-            without re-deriving this number re-opens the collision. */}
-        <Heading level={2} size={3}
-          id="login-prompt-title"
-          className="mb-3 px-8"
-        >
-          {title ?? t("title")}
-        </Heading>
+      <div className="text-center">
+        <WindowHead centered id="login-prompt-title" title={title ?? t("title")} onClose={onClose} closeLabel={t("close_aria")} className="mb-3" />
         <p className="text-text mb-6 leading-relaxed">{promptMessage}</p>
 
         {/* MEH-3661: Google first, as on /login and /register — one tap and

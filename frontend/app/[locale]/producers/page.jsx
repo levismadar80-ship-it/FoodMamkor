@@ -9,14 +9,17 @@ import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { slimCardList } from "@/lib/delivery-fee";
 import { fetchChipGate } from "@/lib/chip-gate-ssr";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { brandNameFor } from "@/lib/constants";
-import { RATING_SORT_THRESHOLD, isRatingSortEnabled } from "@/lib/rating-gate";
+import { CATALOG_REVALIDATE_SECONDS, fetchRatingSortEnabled } from "@/lib/rating-sort-source";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { redirect } from "@/i18n/navigation";
 import { resolveCategoryParams } from "@/lib/category-param";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
+import { buildItemListNode } from "@/lib/item-list-node";
+import { serializeJsonLd } from "@/lib/seo";
+import { producerPath } from "@/lib/producer-path";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -35,7 +38,8 @@ export const instant = false;
 
 const PER_PAGE = LISTING_PAGE_SIZE;
 
-// MEH-1876: the second of two stacked cache layers. This number is NOT
+// MEH-1876: the second of two stacked cache layers. Its number
+// (CATALOG_REVALIDATE_SECONDS, lib/rating-sort-source.js) is NOT
 // independent — it composes with the backend's `_PUBLIC_CATALOG_CACHE`
 // (backend/app/routers/producers.py:88) as
 //     revalidate + s-maxage + stale-while-revalidate = worst-case staleness
@@ -43,7 +47,6 @@ const PER_PAGE = LISTING_PAGE_SIZE;
 // 30/30/30 that is 90s, the bound MEH-1876 was opened to restore; the old
 // 60 + 60 + 300 measured ~6 minutes on staging, during which a removed offer
 // stayed publicly visible. Changing either side alone re-opens the gap.
-const CATALOG_REVALIDATE_SECONDS = 30;
 
 // MEH-3193: a backend failure is an error, not an empty catalogue. Returning
 // {items: [], total: 0} here served "0 businesses" with a 200 — cached for
@@ -63,34 +66,6 @@ async function fetchPage(page) {
   const items = await res.json();
   // MEH-3891: the cards need only the distinct delivery fees, not every city.
   return { items: Array.isArray(items) ? slimCardList(items) : [], total: count ?? 0, count };
-}
-
-/**
- * MEH-1864: is a sort-by-rating control worth offering at all?
- *
- * One extra SSR request against the SAME endpoint, cached for
- * CATALOG_REVALIDATE_SECONDS alongside the page fetch (MEH-1876 moved this off
- * a hardcoded 60) — no new backend surface, no client-side cost. `?sort=rating`
- * orders reviewed businesses strictly above unreviewed ones, so counting the
- * reviewed rows inside a RATING_SORT_THRESHOLD-sized window answers
- * "are there >= threshold reviewed businesses?" exactly (see lib/rating-gate.js).
- *
- * Fail-closed: any network/parse error hides the rating sort rather than
- * offering an ordering we could not verify has data behind it.
- */
-async function fetchRatingSortEnabled() {
-  try {
-    const res = await serverFetch(
-      `${API_URL}/producers?sort=rating&limit=${RATING_SORT_THRESHOLD}&offset=0`,
-      { next: { revalidate: CATALOG_REVALIDATE_SECONDS } },
-    );
-    if (!res.ok) return false;
-    const items = await res.json();
-    return isRatingSortEnabled(items);
-  } catch {
-    // serverFetch reported a failed read; the list keeps its default sort
-    return false;
-  }
 }
 
 /**
@@ -212,8 +187,13 @@ export default async function ProducersIndexPage(props) {
     const qs = query.toString();
     redirect({ href: qs ? `/producers?${qs}` : "/producers", locale });
   }
+  const { locale: pageLocale } = await props.params;
+  const t = await getTranslations({ locale: pageLocale, namespace: "producers" });
+  const listUrl = urlForLocalePath("/producers", pageLocale);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = clampPage(requestedPage, totalPages);
+  // The filters run in the browser, so with one the list below is not `items`.
+  const filtered = Object.keys(searchParams ?? {}).some((key) => key !== "page");
 
   // Phone: the sticky search and category rail (ProducersClient's
   // producers-sticky-controls) has the div below as its containing block. With
@@ -222,6 +202,16 @@ export default async function ProducersIndexPage(props) {
   // max-md:min-h-svh keeps the rail pinned until <main> itself ends.
   return (
     <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8 max-md:min-h-svh">
+      {items.length > 0 && !filtered ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+          "@context": "https://schema.org",
+          ...buildItemListNode({
+            name: t("title.all"),
+            pageUrl: page > 1 ? `${listUrl}?page=${page}` : listUrl,
+            items: items.map((p) => ({ name: p.name, url: urlForLocalePath(producerPath(p), pageLocale) })),
+          }),
+        }) }} />
+      ) : null}
       {/* data-route-loader: no footer until the list is in (globals.css). The
           placeholder is shorter than the list, so the footer sat on screen for
           a reader who had scrolled, and the cards pushed it away. */}

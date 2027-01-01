@@ -21,6 +21,7 @@ vi.mock("next-intl", () => ({
     const flat = {
       "home.whats_on.more": "עוד",
       "home.whats_on.lead": "שווקים, סדנאות וחוויות.",
+      "home.whats_on.lead_with_group_buys": "שווקים, סדנאות, חוויות וקבוצות רכישה.",
       "home.whats_on.heading": "מה קורה אצל בתי העסק",
       "home.whats_on.all": "לכל מה שקורה",
       "home.whats_on.type.event": "אירוע",
@@ -226,14 +227,28 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     responses.current = {
       [EVENTS]: [event(1, "2026-08-01"), event(2, "2026-08-02")],
       [EXPERIENCES]: [experience(3, "2026-08-20")],
-      [GROUP_BUYS]: [groupBuy(4, "2026-08-10T12:00:00Z")],
+      [GROUP_BUYS]: [4, 5, 6].map((id) => groupBuy(id, "2026-08-10T12:00:00Z")),
     };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(6));
     expect(groups()).toEqual(["go", "groupBuy"]);
     expect(typesIn("go")).toEqual(["event", "experience", "event"]);
-    expect(typesIn("groupBuy")).toEqual(["groupBuy"]);
+    expect(typesIn("groupBuy")).toEqual(["groupBuy", "groupBuy", "groupBuy"]);
+  });
+
+  it.each([1, 2])("%i group buys join the first row, named as what they are (Sapir 1/1/2027)", async (n) => {
+    responses.current = {
+      [EVENTS]: [event(1, "2026-08-01"), event(2, "2026-08-02")],
+      [GROUP_BUYS]: Array.from({ length: n }, (_, i) => groupBuy(10 + i, "2026-08-10T12:00:00Z")),
+    };
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    await renderNear(HomeWhatsOn);
+    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(2 + n));
+    expect(groups()).toEqual(["go"]);
+    expect(typesIn("go").slice(0, 2)).toEqual(["event", "groupBuy"]);
+    expect(screen.getAllByText("קבוצת רכישה")).toHaveLength(n);
+    expect(screen.getByTestId("whats-on-group-lead")).toHaveTextContent(/^שווקים, סדנאות, חוויות וקבוצות רכישה\.$/);
   });
 
   it("all four types in supply: three rows, in a fixed order whatever the dates", async () => {
@@ -242,12 +257,12 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     responses.current = {
       [EVENTS]: [event(1, "2026-08-04")],
       [EXPERIENCES]: [experience(2, "2026-08-03")],
-      [GROUP_BUYS]: [groupBuy(3, "2026-08-02T12:00:00Z")],
+      [GROUP_BUYS]: [3, 5, 6].map((id) => groupBuy(id, "2026-08-02T12:00:00Z")),
       [RESCUE]: [basket(4, "2026-08-01", "2026-08-01T15:00:00Z")],
     };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(6));
     expect(groups()).toEqual(["go", "groupBuy", "rescue"]);
     expect(typesIn("go")).toEqual(["experience", "event"]);
   });
@@ -271,12 +286,12 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
   it("uses the same title, lead and navigation link for every shelf", async () => {
     responses.current = {
       [EVENTS]: [event(1, "2026-08-04")],
-      [GROUP_BUYS]: [groupBuy(3, "2026-08-02T12:00:00Z")],
+      [GROUP_BUYS]: [3, 5, 6].map((id) => groupBuy(id, "2026-08-02T12:00:00Z")),
       [RESCUE]: [basket(4, "2026-08-01", "2026-08-01T15:00:00Z")],
     };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(3));
+    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(5));
     const group = (id) => screen.getByTestId("home-whats-on").querySelector(`[data-group="${id}"]`);
     // The rows are siblings: every heading is an h2, whichever renders first.
     const heading = (id) => within(group(id)).getByRole("heading", { level: 2 });
@@ -351,22 +366,21 @@ describe("HomeWhatsOn — what one row says", () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     const { container } = await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(3));
-    // No category on these fixtures ⇒ the label falls back to the type. A group
-    // buy carries no label of its own: its row's heading already says it.
-    expect(screen.getAllByTestId("whats-on-label").map((l) => l.textContent)).toEqual(["אירוע", "חוויה"]);
+    // No category on these fixtures ⇒ the label falls back to the type. A single
+    // group buy stands in this row too, so it says what it is.
+    expect(screen.getAllByTestId("whats-on-label").map((l) => l.textContent)).toEqual(["קבוצת רכישה", "אירוע", "חוויה"]);
     expect(screen.getByText("אירוע 1")).toBeInTheDocument();
     // Every link is next-intl's, so /en keeps its prefix (MEH-2497).
-    const hrefs = [...container.querySelectorAll("a")].map((a) => [
+    const hrefs = screen.getAllByRole("link").map((a) => [
       a.getAttribute("href"),
       a.hasAttribute("data-intl-link"),
     ]);
     // The shelf destination precedes its cards in each group.
     expect(hrefs).toEqual([
       ["/events", true],
+      ["/group-buys/3", true],
       ["/events/1", true],
       ["/experiences/2", true],
-      ["/group-buys", true],
-      ["/group-buys/3", true],
     ]);
   });
 
@@ -433,7 +447,7 @@ describe("HomeWhatsOn — what one row says", () => {
         // A labelled card with no city: the label alone, no dangling « · ».
         { ...event(2, "2026-08-06"), producer_name: "מארגנת" },
       ],
-      // No label on a group buy: its city stays on the muted line, as before.
+      // Among events a group buy is labelled, so its city moves up as well.
       [GROUP_BUYS]: [{ ...groupBuy(3, "2026-08-10T12:00:00Z"), producer_name: "חווה", city: "עכו" }],
     };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
@@ -449,8 +463,17 @@ describe("HomeWhatsOn — what one row says", () => {
     expect(row("אירוע 2").querySelector('[data-testid="whats-on-city"]')).toBeNull();
     expect(muted("אירוע 2")).toBe("מארגנת");
 
-    expect(row("רכישה 3").querySelector('[data-testid="whats-on-label"]')).toBeNull();
-    expect(muted("רכישה 3")).toBe("חווה · עכו");
+    expect(row("רכישה 3").querySelector('[data-testid="whats-on-label"]').textContent).toBe("קבוצת רכישה · עכו");
+    expect(muted("רכישה 3")).toBe("חווה");
+  });
+
+  it("a group buy in its own row has no label: the heading says it, and the city stays with the organizer", async () => {
+    responses.current = { [GROUP_BUYS]: [{ ...groupBuy(3, "2026-08-10T12:00:00Z"), producer_name: "חווה", city: "עכו" }] };
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    await renderNear(HomeWhatsOn);
+    const row = await screen.findByTestId("whats-on-row");
+    expect(row.querySelector('[data-testid="whats-on-label"]')).toBeNull();
+    expect(row.querySelector(".text-fg-muted.line-clamp-1").textContent).toBe("חווה · עכו");
   });
 
   it("price: a number when there is one, «כניסה חופשית» for a free event, nothing for a priceless group buy", async () => {
@@ -715,7 +738,7 @@ describe("HomeWhatsOn — what one row says", () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     const { container } = await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(1));
-    const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     // The card goes to the bag; the «all» link still goes to the list.
     expect(hrefs).toEqual(["/rescue", "/rescue/5"]);
   });
@@ -861,7 +884,8 @@ describe("HomeWhatsOn — rows the server already read are in the first render (
     const one = render(<HomeWhatsOn initialSeed={{ event: [event(1, "2026-08-20")], experience: [], groupBuy: [], rescue: [] }} />);
     expect(screen.getAllByRole("heading")).toHaveLength(1);
     one.unmount();
-    render(<HomeWhatsOn initialSeed={{ ...SEED, rescue: [basket(4, "2026-08-21", "2026-08-21T15:00:00")] }} />);
+    const groupBuys = [5, 6, 7].map((id) => groupBuy(id, "2026-08-10T12:00:00Z"));
+    render(<HomeWhatsOn initialSeed={{ ...SEED, groupBuy: groupBuys, rescue: [basket(4, "2026-08-21", "2026-08-21T15:00:00")] }} />);
     expect(screen.getAllByRole("heading")).toHaveLength(3);
   });
 

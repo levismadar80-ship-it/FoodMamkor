@@ -18,7 +18,7 @@ vi.mock("next-intl", () => ({
 
 // The day-row picker has its own tests (LocationHoursField.test.jsx). Here it
 // only has to hand a value up, the way the real one does after a touch.
-vi.mock("@/app/[locale]/producer/dashboard/edit/LocationHoursField", () => ({
+vi.mock("@/components/dashboard/edit/LocationHoursField", () => ({
   default: ({ value, onChange }) => (
     <div data-testid="hours-field" data-value={value}>
       <button type="button" data-testid="hours-field-change" onClick={() => onChange("Sun 08:00-14:00")}>
@@ -27,7 +27,7 @@ vi.mock("@/app/[locale]/producer/dashboard/edit/LocationHoursField", () => ({
     </div>
   ),
 }));
-vi.mock("@/app/[locale]/producer/dashboard/edit/OrderWindowEditor", () => ({
+vi.mock("@/components/dashboard/edit/OrderWindowEditor", () => ({
   default: () => <div data-testid="order-window-editor" />,
 }));
 vi.mock("@/app/[locale]/producer/dashboard/edit/SpecialHoursEditor", () => ({

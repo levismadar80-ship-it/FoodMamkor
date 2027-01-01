@@ -1,12 +1,11 @@
 // @ts-check
 "use client";
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } from "@/lib/generated/api.zod";
-import Button from "@/components/ui/Button";
 import { showToast } from "@/lib/toast";
 import { buildBillingCsv, downloadBillingCsv } from "@/lib/admin-billing-export";
 
@@ -46,15 +45,8 @@ export default function BillingCsvButton({ month }) {
   };
 
   return (
-    <Button
-      variant="outlined"
-      size="sm"
-      loading={busy}
-      leadingIcon={<DownloadSimple aria-hidden="true" />}
-      onClick={exportMonth}
-      data-testid={`admin-billing-csv-${month}`}
-    >
+    <ActionButton action="download" loading={busy} onClick={exportMonth} data-testid={`admin-billing-csv-${month}`}>
       {t("csv.button")}
-    </Button>
+    </ActionButton>
   );
 }

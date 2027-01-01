@@ -7,7 +7,7 @@
  *           (app/[locale]/producers/[category]/...) and by sitemap.js, which
  *           must agree with it exactly.
  * Touches:  nothing — pure data + pure helpers, no React, no fetch.
- * Does NOT: own the region → cities mapping (data/regions.js is the SoT, per
+ * Does NOT: own the region → cities mapping (backend/app/data/regions.py is the SoT, per
  *           MEH-1256), the category slugs (the backend owns those —
  *           CategoryOut.slug, MEH-2139), or the page copy (messages/*.json
  *           under `region_pages`).

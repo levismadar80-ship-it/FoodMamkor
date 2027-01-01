@@ -7,7 +7,7 @@ created from the admin, so its slug comes from transliteration, never from the
 frozen NAME_TO_SLUG table. If either side changes, the frontend keys go dead
 without an error; this pins the value they rely on."""
 
-from app.services.category_slug import NAME_TO_SLUG, slug_for_name
+from app.utils.hebrew_slug import NAME_TO_SLUG, slug_for_name
 
 
 def test_coffee_is_not_in_the_frozen_table():

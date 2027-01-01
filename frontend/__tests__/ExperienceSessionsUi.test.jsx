@@ -92,12 +92,12 @@ describe("ExperienceSessionsField — the owner's dates", () => {
     expect(onChange).toHaveBeenCalledWith([date("2026-12-14")]);
   });
 
-  it("removing a date with sign-ups asks first; «ביטול» keeps it, the second button removes it", () => {
+  it("removing a date with sign-ups asks first; «חזרה» keeps it, the second button removes it", () => {
     const { onChange } = field([date("2026-12-07", { registered: 3 })]);
     fireEvent.click(screen.getByTestId("experience-session-remove"));
     const ask = screen.getByTestId("experience-session-remove-confirm");
     expect(ask.textContent).toContain("3");
-    fireEvent.click(screen.getByRole("button", { name: N.cancel }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה" }));
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.queryByTestId("experience-session-remove-confirm")).toBeNull();
 
@@ -182,7 +182,7 @@ describe("ExperienceForm — sends the dates", () => {
     const TWO = [date("2026-12-07", { registered: 3 }), date("2026-12-14", { registered: 1 }), date("2026-12-21", { registered: 0 })];
     const toOneDate = (initial) => {
       editForm({ is_recurring: true, sessions: TWO, ...initial });
-      fireEvent.click(screen.getByTestId("experience-when-single"));
+      fireEvent.click(screen.getByTestId("experience-when-mode").querySelector('[data-value="single"]'));
     };
     const pressSave = () => fireEvent.click(screen.getByRole("button", { name: N.save_cta }));
 
@@ -296,11 +296,11 @@ describe("ExperienceForm — sends the dates", () => {
     });
 
     it.each([
-      ["nobody is signed up", { sessions: [date("2026-12-07", { registered: 0 })] }, "experience-when-single"],
-      ["it went back to «כמה מועדים»", {}, "experience-when-many"],
+      ["nobody is signed up", { sessions: [date("2026-12-07", { registered: 0 })] }, "single"],
+      ["it went back to «כמה מועדים»", {}, "many"],
     ])("does not ask when %s", async (_why, initial, last) => {
       toOneDate(initial);
-      fireEvent.click(screen.getByTestId(last));
+      fireEvent.click(screen.getByTestId("experience-when-mode").querySelector(`[data-value="${last}"]`));
       await save();
       expect(screen.queryByTestId("ask-first")).toBeNull();
     });

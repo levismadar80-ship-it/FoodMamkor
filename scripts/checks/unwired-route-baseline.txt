@@ -4,8 +4,6 @@
 # gets a caller (or is deleted) must leave it, and a new unwired route fails.
 #
 # --- the scanner misses a call built from a variable; DETAIL is the real caller
-GET	/producers/holiday-order-by	scanner-miss	frontend/lib/holiday-order-by.js
-GET	/openapi-public.json	scanner-miss	frontend/app/openapi.json/route.js
 POST	/delivery-waitlist/unsubscribe	scanner-miss	frontend/app/[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx
 GET	/search/products	scanner-miss	frontend/components/SearchProductRow.jsx
 GET	/producers/{_}/kashrut-cert/{_}	scanner-miss	frontend/components/KashrutBadgeStrip.jsx
@@ -79,7 +77,6 @@ POST	/oauth/token	webhook
 POST	/oauth/revoke	webhook
 POST	/oauth/authorize/approve	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
 POST	/oauth/authorize/deny	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
-GET	/recipes/in-season	scanner-miss	frontend/app/[locale]/page.js
 POST	/producers/me/catalog-connections/{_}/run	scanner-miss	frontend/components/CatalogSync.jsx
 # MEH-4310: the leads Google Sheet's Apps Script pulls it with a shared secret.
 GET	/internal/leads-sync	webhook
@@ -98,13 +95,12 @@ POST	/producers/me/option-groups	scanner-miss	frontend/lib/option-groups.js
 PUT	/producers/me/option-groups/{_}	scanner-miss	frontend/lib/option-groups.js
 PUT	/producers/me/option-groups/{_}/options/{_}/stock	scanner-miss	frontend/lib/option-groups.js
 PUT	/producers/me/option-groups/{_}/products	scanner-miss	frontend/lib/option-groups.js
-GET	/shared-favorites/{_}	scanner-miss	frontend/app/[locale]/favorites/shared/[token]/page.js
 #
 # --- the owners' passkeys: the server ships first, off by OWNER_PASSKEYS_ON; the settings card and login button wire them
 #
 # --- the site calls these, by a path the scanner cannot read (built from a variable)
-POST	/producers/me/locations	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx
-DELETE	/producers/me/locations/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx
+POST	/producers/me/locations	scanner-miss	frontend/components/dashboard/edit/LocationsEditor.jsx
+DELETE	/producers/me/locations/{_}	scanner-miss	frontend/components/dashboard/edit/LocationsEditor.jsx
 GET	/producers/me/recipes	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/page.js
 DELETE	/producers/me/recipes/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/page.js
 GET	/producers/me/recipes/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/[id]/edit/page.js

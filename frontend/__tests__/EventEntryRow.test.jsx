@@ -6,6 +6,8 @@ import { render, screen } from "@testing-library/react";
 // a consumer: 0/1 image, free/paid, the experience branch, and `compact`.
 vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (/** @type {string} */ key) => key }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...props }) => (
     <a href={href} {...props}>
       {children}
@@ -59,7 +61,8 @@ describe("EventEntryRow", () => {
     expect(tile.querySelector("svg")).toBeTruthy();
     expect(container.querySelector("a").className).toContain("grid-cols-[64px_1fr_auto]");
     expect(screen.getByText("חינם")).toBeTruthy();
-    expect(screen.getByText("מארגן: שוק גלם · חיפה")).toBeTruthy();
+    expect(screen.getByText("מארגן: שוק גלם")).toBeTruthy();
+    expect(screen.getByText("חיפה")).toBeTruthy();
     expect(container.querySelector("a").getAttribute("href")).toBe("/events/7");
   });
 
@@ -69,7 +72,7 @@ describe("EventEntryRow", () => {
     );
     const img = screen.getByTestId("event-row-image");
     expect(img.className).not.toContain("lg:hidden");
-    expect(screen.getByText("משק ברק · קצרין · כל יום שישי")).toBeTruthy();
+    for (const fact of ["משק ברק", "קצרין", "כל יום שישי"]) expect(screen.getByText(fact)).toBeTruthy();
     expect(screen.queryByText("חינם")).toBeNull();
     expect(container.querySelector("a").getAttribute("href")).toBe("/experiences/9");
     expect(container.querySelector("a").className).not.toContain("lg:grid-cols-[104px_1fr]");
@@ -195,7 +198,9 @@ describe("EventEntryRow", () => {
     for (const [part, classes] of Object.entries(FILL)) {
       for (const cls of classes) expect(parts[part].classList.contains(cls), `${part} lacks ${cls}`).toBe(false);
     }
-    expect(parts.wrapper.className).toBe("relative [container:event-row/inline-size]");
+    expect(parts.wrapper.className).toBe(
+      "relative [container:event-row/inline-size] max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card",
+    );
     // The container-query classes make the title go around the heart at enlarged text.
     const classes = parts.title.className.split(" ");
     expect(classes.filter((c) => c.startsWith("[@container_event-row_(max-width:14rem)]:before:"))).toHaveLength(3);
@@ -218,11 +223,26 @@ describe("EventEntryRow", () => {
     // No forced direction: ₪ sits where it does in every price (24/12).
     expect(paidEl.hasAttribute("dir")).toBe(false);
     expect(paidEl.className.split(/\s+/).sort()).toEqual(freeCls);
-    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-text"]) {
+    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "text-text"]) {
       expect(freeCls, want).toContain(want);
     }
+    // MEH-4821: the row spreads chip and price; a price alone stands at its start.
+    // An ms-auto on the price left «כניסה חופשית» floating at the far side.
+    expect(freeCls).not.toContain("ms-auto");
+    expect(paidEl.parentElement.className).toContain("justify-between");
     for (const banned of ["italic", "font-english", "text-sm"]) expect(freeCls, banned).not.toContain(banned);
     paid.unmount();
+  });
+
+  it("a description that only repeats the title is not said twice; any other is", () => {
+    const text = (description) => {
+      const { container, unmount } = render(<EventEntryRow entry={toEventEntry({ ...EVENT, description }, "events", t)} freeLabel="חינם" />);
+      const found = container.textContent;
+      unmount();
+      return found;
+    };
+    expect(text(EVENT.title).split(EVENT.title)).toHaveLength(2);
+    expect(text("טעימות ומוזיקה")).toContain("טעימות ומוזיקה");
   });
 
   it("a priced workshop says the price is per person; an event and a free workshop do not", () => {
@@ -244,12 +264,12 @@ describe("EventEntryRow", () => {
       const { container, unmount } = render(
         <EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="כניסה חופשית" compact={compact} />,
       );
-      const cls = container.querySelector('[data-testid="event-row-price"]').className.split(/\s+/);
+      const cls = container.querySelector('[data-testid="event-row-price"]').parentElement.className.split(/\s+/);
       unmount();
       return cls;
     };
-    expect(price(false)).toContain("md:ms-1");
-    expect(price(true)).not.toContain("md:ms-1");
+    expect(price(false)).toContain("md:justify-start");
+    expect(price(true)).not.toContain("md:justify-start");
   });
 
   // MEH-4487 (Sapir 08/12): the time on the date rail is upright Frank Ruhl
@@ -289,6 +309,25 @@ describe("EventEntryRow", () => {
     unmount();
     render(<EventEntryRow entry={entry} freeLabel="free" underMonth />);
     expect(screen.getByText("נובמבר")).toHaveClass("sr-only");
+  });
+
+  // Sapir 01/01/2027: under its own heading the label was printed twice.
+  it("a by-arrangement row says so, except under the heading that already did", () => {
+    const entry = toEventEntry({ ...EXPERIENCE, by_arrangement: true }, "experiences", t);
+    const { unmount } = render(<EventEntryRow entry={entry} freeLabel="free" />);
+    expect(screen.getByTestId("event-row-by-arrangement")).toBeTruthy();
+    unmount();
+    const { container } = render(<EventEntryRow entry={entry} freeLabel="free" underMonth />);
+    expect(screen.queryByTestId("event-row-by-arrangement")).toBeNull();
+    expect(container.querySelector("a").className).toContain("grid-cols-[1fr_auto]");
+  });
+
+  it("a price with no chip before it opens the line", () => {
+    render(<EventEntryRow entry={toEventEntry({ ...EVENT, category: "אחר" }, "events", t)} freeLabel="free" />);
+    const price = screen.getByTestId("event-row-price");
+    expect(price.parentElement.firstElementChild).toBe(price);
+    // Nothing pushes it to the far end, where it would stand alone.
+    expect(price.className).not.toMatch(/\bms-auto\b/);
   });
 
   it("draws no tag for «אחר», and still draws a real category", () => {

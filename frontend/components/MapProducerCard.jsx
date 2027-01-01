@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { visitsByArrangement } from "@/lib/availability";
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import BusinessLink from "@/components/BusinessLink";
@@ -226,7 +227,7 @@ export default function MapProducerCard({ producer, active, framed = true, onCli
               // the ?on_site predicate's own result, so tag and filter agree.
               storeWithHours: !!p.sells_on_site,
               // MEH-2447: the owner's «בתיאום מראש» answer, only with a place.
-              byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
+              byArrangement: visitsByArrangement(p),
               // MEH-3977: sold only through other stores.
               partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
               // MEH-4222: «משלוח לכל הארץ», same as the list card.

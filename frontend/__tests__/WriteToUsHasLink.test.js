@@ -10,10 +10,10 @@ import he from "../messages/he.json";
 
 const ASK = /(?:כתבו|לכתוב|פנו|לפנות|צרו קשר|ליצור קשר|דברו|לדבר) ?(?:לנו|אלינו|איתנו)/;
 const LINKED = /<(\w+)>[^<]*(?:כתבו|לכתוב|פנו|לפנות|צרו קשר|ליצור קשר|דברו|לדבר)[^<]*<\/\1>/;
-const CONTACT = "/contact";
+const CONTACT = /ContactUs|contactPageHref\(|href="\/contact/;
 
-/** The sentence's key → the file that shows it with the link, and the link's text there. */
-const LINK_BESIDE = /** @type {Record<string, [string, string]>} */ ({
+/** The sentence's key → the file that shows it with the link, and the link there. */
+const LINK_BESIDE = /** @type {Record<string, [string, string | RegExp]>} */ ({
   "auth.register.producer.identity_check.body_unowned": ["components/RegisterIdentityCheck.jsx", CONTACT],
   "auth.register.producer.identity_check.request_failed": ["components/RegisterIdentityCheck.jsx", CONTACT],
   "account.email_bounced.body_oauth": ["components/producer/EmailBouncedBanner.jsx", CONTACT],
@@ -28,14 +28,12 @@ const LINK_BESIDE = /** @type {Record<string, [string, string]>} */ ({
   "owner_invite.invalid.body": ["app/[locale]/owner-invite/OwnerInviteClient.jsx", CONTACT],
   "help.empty_body": ["app/[locale]/help/HelpClient.jsx", CONTACT],
   "dashboard.producer.load_error.body": ["app/[locale]/producer/dashboard/page.js", CONTACT],
-  "dashboard.producer.status.inactive.body": ["app/[locale]/producer/dashboard/page.js", "status.inactive.support_cta"],
+  "dashboard.producer.status.inactive.body": ["app/[locale]/producer/dashboard/page.js", "help_row.cta"],
   "guides.business_story.body.s8": ["components/GuideArticle.jsx", "<GuideHelpLine"],
   "orders_guide.faq_hard_a": ["app/[locale]/join/orders/page.js", CONTACT],
   "pricing.page.counted_body": ["app/[locale]/join/pricing/page.js", "contact\n"],
   "pricing.page.counted_body_no_rescue": ["app/[locale]/join/pricing/page.js", "contact\n"],
   "pricing.page.dispute_body": ["app/[locale]/join/pricing/page.js", "contact\n"],
-  "about_business.footer_questions_prefix": ["app/[locale]/about/for-businesses/page.js", CONTACT],
-  "dashboard.producer.welcome_card.question": ["components/producer/OwnerWelcomeCard.jsx", "onClick={onSupport}"],
   "terms.sections.orders.p10": ["app/[locale]/terms/page.js", CONTACT],
   "terms.sections.orders.p11": ["app/[locale]/terms/page.js", CONTACT],
   "terms.sections.conduct.p5": ["app/[locale]/terms/page.js", CONTACT],
@@ -51,6 +49,7 @@ const NOT_ON_A_PAGE = {
   "error.api.orders_month_too_many": "the owner's AI app reads it; the card has its own line",
   "error.api.rescue_two_uncollected_blocked": "apps read it; the site shows rescue.errors.blocked, with a link",
   "rescue.dashboard.leftover_share_text": "a business speaks to its own followers",
+  "seo.contact.description": "the search result of the contact page itself",
   "dashboard.producer.orders.sold_out.tell_text": "a business writes to its own customer",
 };
 
@@ -81,7 +80,9 @@ describe("«כתבו לנו» comes with a link", () => {
   it("the link beside the sentence is still there", () => {
     const gone = Object.entries(LINK_BESIDE).filter(([, [file, link]]) => {
       const path = join(process.cwd(), file);
-      return !existsSync(path) || !readFileSync(path, "utf8").includes(link);
+      if (!existsSync(path)) return true;
+      const source = readFileSync(path, "utf8");
+      return !(typeof link === "string" ? source.includes(link) : link.test(source));
     });
     expect(gone).toEqual([]);
   });

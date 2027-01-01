@@ -131,7 +131,7 @@ describe("MEH-2012 — the image field is an upload, not a URL box", () => {
     expect(path).toBe("/upload/image");
     expect(body).toBeInstanceOf(FormData);
     expect(body.get("file")).toBeInstanceOf(File);
-    await waitFor(() => expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 320 })));
+    await waitFor(() => expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 900 })));
   });
 
   it("shows a thumbnail preview, and remove clears it back to the upload control", async () => {
@@ -151,7 +151,7 @@ describe("MEH-2012 — the image field is an upload, not a URL box", () => {
     // mode="edit" must not make the owner re-upload an image she already has.
     renderForm({ mode: "edit", initial: { image_url: CLOUD_URL, title: "", description: "" } });
 
-    expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 320 }));
+    expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 900 }));
   });
 
   it("a failed upload reports INLINE, not as a toast", async () => {

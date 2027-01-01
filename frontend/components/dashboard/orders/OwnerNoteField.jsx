@@ -35,7 +35,7 @@ const OWNER_NOTE_MAX = SHARED.order_owner_note_max;
  * @typedef {{
  *   kind: "order" | "customer",
  *   note: string | null,
- *   onSave: (text: string) => Promise<string | null>,
+ *   onSave: (text: string, opened: string | null) => Promise<string | null>,
  *   open?: boolean,
  *   onOpenChange?: (open: boolean) => void,
  * }} Props
@@ -75,6 +75,9 @@ export default function OwnerNoteField({ kind, note, onSave, open: openProp, onO
   const open = controlled ? openProp : ownOpen;
   const setOpen = (/** @type {boolean} */ next) => (controlled ? onOpenChange?.(next) : setOwnOpen(next));
   const [draft, setDraft] = useState(note ?? "");
+  // What the box was opened with: the list refreshes under it, and a colleague
+  // may save a note meanwhile.
+  const [opened, setOpened] = useState(note);
   const [saving, setSaving] = useState(false);
   // Opened from outside (the card's footer): start from the saved note, as
   // `start` does (adjusting state on a prop change, react.dev «You Might Not
@@ -82,17 +85,21 @@ export default function OwnerNoteField({ kind, note, onSave, open: openProp, onO
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setDraft(note ?? "");
+    if (open) {
+      setDraft(note ?? "");
+      setOpened(note);
+    }
   }
 
   const start = () => {
     setDraft(note ?? "");
+    setOpened(note);
     setOpen(true);
   };
   const save = async () => {
     setSaving(true);
     try {
-      await onSave(draft);
+      await onSave(draft, opened);
       setOpen(false);
       showToast.success(t("saved"));
     } catch (err) {

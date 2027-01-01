@@ -65,7 +65,8 @@ describe("a change that looks material", () => {
     // 2026-12v16 (§11.1 names the review link, as the site already worked): nothing new for anyone, no notice.
     // 2026-12v17 (§10.10-10.11, the block after two no-shows, and §5): the same. It
     // says what the site already does.
-    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v17");
+    // 2026-12v18 (§11.1 names event and workshop sign-ups, as the site already worked): the same.
+    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v18");
   });
 
   it("a new company or a new kind of data in the privacy policy", () => {

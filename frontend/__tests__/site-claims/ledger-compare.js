@@ -112,7 +112,7 @@ export const COMPARE_CLAIMS = {
     sha: "d041cd926353",
     claims: [
       { says: "an order the business took itself (phone, WhatsApp) is not counted", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
-      { says: "the price page says orders on WhatsApp, phone or another site are not counted", check: () => he.pricing.page.results_lead.includes("הזמנות בוואטסאפ, בטלפון או באתר אחר שלכם לא נספרות") },
+      { says: "the price page counts only orders that came through Mehamakor", check: () => he.pricing.page.results_lead.includes("בתשלום דרך מהמקור") },
       { says: "the shop without paid orders or sign-ups stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },

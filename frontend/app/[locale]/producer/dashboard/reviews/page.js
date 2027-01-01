@@ -184,7 +184,7 @@ export default function ProducerDashboardReviewsPage() {
         <>
         <Card data-testid="owner-reviews-error" className="flex items-center justify-between gap-3">
           <p className="text-sm text-fg-muted">{t("section_errors.tools")}</p>
-          <Pressable type="button" onClick={load} className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0">
+          <Pressable type="button" onClick={load} className="tap-area text-sm text-primary font-medium text-link shrink-0">
             {t("section_errors.retry_cta")}
           </Pressable>
         </Card>
