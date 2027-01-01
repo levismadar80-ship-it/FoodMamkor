@@ -6,6 +6,9 @@
 #       note   not failed on purpose; detail says why
 # A list typed inside check code is written path::NAME (Sapir 31/12/2026); it
 # takes test or note. «nothing fails on a stale line yet» counts what is still open.
+# Marked test, and covered only in part: a row of specs 69 and 76 with `dataDecides`
+# is not failed when stale (the backend's records decide); KNOWN_CLS fails when the page
+# is gone, not when it stopped shifting; ALLOWED_ON_LOOP when the function is gone.
 scripts/checks/api-docs-baseline.txt	probe	scripts/checks/api-docs-route-guard.sh	/gone	-
 scripts/checks/backend-error-copy-baseline.txt	probe	scripts/checks/backend-error-copy-guard.sh	2 backend/app/gone.py	python3 scripts/checks/lib/backend_error_copy.py --write-baseline
 scripts/checks/brand-lexicon-baseline.txt	probe	scripts/checks/brand-lexicon-guard.sh	backend/app/gone.py{TAB}singular-address{TAB} שלך	-
@@ -87,8 +90,8 @@ frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED	test	fronte
 frontend/__tests__/backend-contract-parity.test.js::KNOWN_UNDECLARED_NESTED	test	frontend/__tests__/backend-contract-parity.test.js	a field the backend no longer serves is red	-
 frontend/e2e/flows/103-every-page-said-twice.spec.ts::KNOWN	test	frontend/e2e/flows/103-every-page-said-twice.spec.ts		
 frontend/e2e/flows/57-first-frame-controls.spec.ts::KNOWN	note	a stale row is not failed: whether a control arrives late depends on how fast the run is and on records other specs add, so a run where it did not proves nothing		
-frontend/e2e/flows/69-viewport-parity.spec.ts::KNOWN	test	frontend/e2e/flows/_known-rows.ts		
-frontend/e2e/flows/76-discovery-bar-parity.spec.ts::KNOWN	test	frontend/e2e/flows/_known-rows.ts		
+frontend/e2e/flows/69-viewport-parity.spec.ts::KNOWN	test	frontend/e2e/flows/69-viewport-parity.spec.ts		
+frontend/e2e/flows/76-discovery-bar-parity.spec.ts::KNOWN	test	frontend/e2e/flows/76-discovery-bar-parity.spec.ts		
 frontend/e2e/flows/_load-guard.ts::CONSOLE_ALLOW	note	only the bread.jpg rows fail when stale (E2eKnownLists.test.js); the rest are the browsers' and Google's own messages, and a run without one proves nothing		
 frontend/e2e/flows/_load-guard.ts::KNOWN_CLS	test	frontend/__tests__/E2eKnownLists.test.js		
 frontend/e2e/flows/manual/_home-shared.ts::ALLOWED_BETWEEN	test	frontend/__tests__/E2eKnownLists.test.js		
