@@ -53,6 +53,13 @@ describe("the admin's messages", () => {
     expect(await screen.findByText(T.empty_answered)).toBeInTheDocument();
   });
 
+  it("keeps mail query characters in the address", async () => {
+    server.waiting = [{ ...contact, email: "a@b?c=d&e@f" }];
+    show();
+    const [mail] = await rows();
+    expect(within(mail).getByTestId("request-reply")).toHaveAttribute("href", "mailto:a@b%3Fc%3Dd%26e@f");
+  });
+
   it("each kind says how to answer it", async () => {
     server.waiting = [contact, chat, wrong, newLink];
     show();

@@ -33,7 +33,7 @@ if [ "$rc" -ne 0 ] || [ "$pass" -eq 0 ]; then
   exit 1
 fi
 label="$(sed -n 's/^FIX_LABEL = "\(.*\)"$/\1/p' scripts/ci/staging_health.py)"
-if [ -z "$label" ] || ! sed -n '/^priority_rules:/,$p' .mergify.yml | grep -qE "^ *- label=${label}\$"; then
+if [ -z "$label" ] || ! grep -qE "^ *- label=${label}\$" < <(sed -n '/^priority_rules:/,$p' .mergify.yml); then
   echo ".mergify.yml:1: priority_rules does not use the label «${label:-?}» that staging_health.py passes on a red staging" >&2
   exit 1
 fi

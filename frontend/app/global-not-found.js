@@ -67,7 +67,7 @@ export async function generateMetadata() {
 // carries `lang`/`dir` too, for a reader without JavaScript.
 const DIRECTIONS = JSON.stringify(Object.fromEntries(PREFIXED_LOCALES.map((l) => [l, LANGUAGES[l].dir])));
 const HTML_LOCALE_SCRIPT =
-  `(function(){var m=/^\\/(${PREFIXED_LOCALES.join("|")})(\\/|$)/.exec(location.pathname);if(m){var d=document.documentElement;d.lang=m[1];d.dir=${DIRECTIONS}[m[1]]}})()`;
+  '(function(){var l=location.pathname.split("/")[1],m=JSON.parse(document.currentScript.dataset.directions);if(Object.hasOwn(m,l)){var d=document.documentElement;d.lang=l;d.dir=m[l]}})()';
 
 /**
  * Something to paint while the content streams in. React shows a streamed part
@@ -84,7 +84,7 @@ export default function GlobalNotFound() {
   return (
     <html lang="he" dir="rtl" className={FONT_VARIABLES} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: HTML_LOCALE_SCRIPT }} />
+        <script data-directions={DIRECTIONS} dangerouslySetInnerHTML={{ __html: HTML_LOCALE_SCRIPT }} />
         {/* MEH-4353: the same pre-paint flags as the locale layout, so a
             visitor who chose dark gets a dark 404 from the first frame. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_FLAGS_SCRIPT }} />
