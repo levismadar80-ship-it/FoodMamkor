@@ -1046,6 +1046,12 @@ export const SITE_CLAIMS = {
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
+  "kashrut.cert.source": {
+    sha: "c820e0270838",
+    claims: [
+      { says: "a business that asks for the badge gives its own certificate photo", check: "pytest:tests/test_meh3081_admin_kashrut_grant.py::test_owner_request_needs_a_photo" },
+    ],
+  },
   "kashrut.cert.verified_by": {
     sha: "30ba76631486",
     claims: [

@@ -992,7 +992,7 @@ class ProductCreate(BaseModel):
     # MEH-3218: null = the name answers (app/alcohol_names.py).
     contains_alcohol: bool | None = None
     alcohol_strong: bool | None = None
-    # MEH-4254: «על האריזה: בהשגחת X» — the body as printed + the stamp photo.
+    # MEH-4254: «כשרות: X» — the body as printed + the stamp photo.
     # The review status is never the owner's (services/packaging_stamp.py).
     packaging_supervisor: PackagingSupervisorField | None = None
     packaging_stamp_url: str | None = Field(None, max_length=500)
@@ -1279,7 +1279,7 @@ class ProductOut(BaseModel):
 
     # MEH-3977: «מבית» — null unless the source is a live business.
     source_producer: ProductSourceOut | None = None
-    # MEH-4254: «על האריזה: בהשגחת X» — only once admin approved it; read from
+    # MEH-4254: «כשרות: X» — only once admin approved it; read from
     # Product.public_packaging_stamp. Never the business's kashrut badge.
     packaging_stamp: PackagingStampOut | None = Field(
         None, validation_alias="public_packaging_stamp"

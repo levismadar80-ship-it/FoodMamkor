@@ -134,7 +134,7 @@ class Product(CreatedAt, UpdatedAt, Base):
     no_allergens = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    # MEH-4254: «על האריזה: בהשגחת X» — the supervising body as PRINTED on the
+    # MEH-4254: «כשרות: X» — the supervising body as PRINTED on the
     # package, and the owner's photo of that stamp. A product fact, never the
     # business's kashrut badge (ADR-022) and never the word «כשר» on the page.
     # Public only while packaging_stamp_status = 'approved' (admin, /admin/kashrut);

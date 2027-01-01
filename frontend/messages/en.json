@@ -1670,8 +1670,8 @@
             "no_allergens": "None of the 15 main allergens",
             "storage_heading": "Storage and shelf life",
             "declared_by_business": "As declared by the business",
-            "packaging_stamp": "On the package: supervised by {supervisor}",
-            "packaging_stamp_source": "From the package photo the business uploaded",
+            "packaging_stamp": "Kashrut: {supervisor}",
+            "packaging_stamp_source": "From a photo the business sent. The exact details are on the package",
             "packaging_stamp_photo_alt": "Photo of the stamp on the package"
           },
           "sheet_close_aria": "Close product details",
@@ -4012,7 +4012,7 @@
       },
       "stamps": {
         "title": "Stamps on product packages",
-        "subtitle": "The line «On the package: supervised by …» appears on the business page only after approval. Check that the name in the field matches what is printed in the photo.",
+        "subtitle": "The line «Kashrut: …» appears on the business page only after approval. Check that the name in the field matches what is printed in the photo.",
         "empty": "No stamps waiting for review",
         "name_label": "The supervising body, as printed",
         "approved_toast": "Stamp approved",
@@ -6194,6 +6194,7 @@
       "dialog_label": "Kashrut certificate",
       "close": "Close",
       "image_alt": "Photo of the kashrut certificate",
+      "source": "Certificate source: the business",
       "verified_by": "The Mehamakor team checked the certificate",
       "original_at_business": "The original is displayed at the business",
       "image_unavailable": "The certificate photo isn't available right now"

@@ -2,10 +2,10 @@
 "use client";
 /**
  * Module:   ProductStampLine
- * Purpose:  «על האריזה: בהשגחת X» on a packed product (MEH-4254, Sapir's
+ * Purpose:  «כשרות: X» on a packed product (MEH-4254, Sapir's
  *           option ב 04/12): one grey line in the product row, and in the
  *           product sheet the same line with the photo of the stamp (tap →
- *           full size) and «לפי צילום האריזה שבית העסק העלה».
+ *           full size) and «לפי צילום מבית העסק. הפרטים המדויקים מופיעים על האריזה».
  * Does NOT: say «כשר», draw a badge, or feed the «כשרות מאומתת» filter — a
  *           quote of the package, not the business's kashrut (ADR-022; חוק
  *           איסור הונאה בכשרות ס׳ 4(א), תקנה 5(ב)). Renders nothing unless the
@@ -13,7 +13,8 @@
  * Related:  backend/app/schemas/packaging_stamp.py (public_packaging_stamp) ·
  *           app/[locale]/producer/[id]/components/ProducerSections.jsx (row) ·
  *           components/public/ProductSheet.jsx (sheet).
- * History:  MEH-4254 (creation).
+ * History:  MEH-4254 (creation); 01/01/2027 worded like the big chains
+ *           («כשרות: X» + «הפרטים המדויקים… על האריזה»), Sapir.
  */
 
 import { useState } from "react";

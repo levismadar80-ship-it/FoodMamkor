@@ -218,7 +218,7 @@ def supervisor_removed(name: str, body: str, notes: str | None) -> OwnerMail:
 
 def stamp_approved(product: str, supervisor: str, path: str | None) -> OwnerMail:
     """`path` is None while customers cannot see the product."""
-    line = f"על האריזה: בהשגחת {_one_line(supervisor)}"
+    line = f"כשרות: {_one_line(supervisor)}"
     showing = f", והשורה «{line}» מופיעה עכשיו במוצר" if path else ""
     return _letter(
         "stamp_approved",
