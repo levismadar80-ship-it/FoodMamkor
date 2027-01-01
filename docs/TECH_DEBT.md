@@ -37,7 +37,7 @@ anthropic-sdk, github-actions, rest).
 
 ## Found open in old audits (29/12/2026)
 
-Documents that no living file named were read against the code (MEH-4467).
+132 documents that no living file named were read against the code and deleted (MEH-4467); git keeps them.
 What was still open in them moved here. Read in the code, not tried in a browser.
 
 | Item | Where | Due when |
