@@ -195,7 +195,7 @@ BUSINESS_SUBJECT = "{business_name}: {subject}"
 REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
 REVIEW_REQUEST_BODY = (
     "תודה על ההזמנה אצל {business_name} דרך מהמקור. "
-    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
+    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת איך היה. "
     "לכתיבת ביקורת: {link}"
 )
 

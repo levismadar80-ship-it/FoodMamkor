@@ -774,7 +774,7 @@ export default function ReviewsSection({
               title={t("owner_empty_title")}
               description={t("owner_empty_description")}
               ctaLabel={t("owner_empty_cta")}
-              ctaHref="/producer/dashboard/insights"
+              ctaHref="/producer/dashboard/reviews"
             />
           </>
         ) : (

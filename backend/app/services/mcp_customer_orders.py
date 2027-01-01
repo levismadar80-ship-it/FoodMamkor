@@ -115,7 +115,7 @@ _CONFIRM_KEYS = frozenset({"confirm", "confirm_token"})
 # MEH-4620: her «ההזמנות שלי» words for each status (he.json
 # my_orders.status; tests/test_meh4620_customer_mcp.py keeps them equal).
 STATUS_HE = {
-    "pending": "מחכה לאישור",
+    "pending": "מחכה לאישור בית העסק",
     "change_proposed": "בית העסק מציע שינוי",
     "confirmed": "אושרה",
     "ready": "מוכנה",
