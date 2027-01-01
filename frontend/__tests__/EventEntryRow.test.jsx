@@ -306,6 +306,24 @@ describe("EventEntryRow", () => {
     expect(screen.getByText("נובמבר")).toHaveClass("sr-only");
   });
 
+  // Sapir 01/01/2027: under its own heading the label was printed twice.
+  it("a by-arrangement row says so, except under the heading that already did", () => {
+    const entry = toEventEntry({ ...EXPERIENCE, by_arrangement: true }, "experiences", t);
+    const { unmount } = render(<EventEntryRow entry={entry} freeLabel="free" />);
+    expect(screen.getByTestId("event-row-by-arrangement")).toBeTruthy();
+    unmount();
+    const { container } = render(<EventEntryRow entry={entry} freeLabel="free" underMonth />);
+    expect(screen.queryByTestId("event-row-by-arrangement")).toBeNull();
+    expect(container.querySelector("a").className).toContain("grid-cols-[1fr_auto]");
+  });
+
+  it("a price with no chip before it opens the line", () => {
+    render(<EventEntryRow entry={toEventEntry({ ...EVENT, category: "אחר" }, "events", t)} freeLabel="free" />);
+    const price = screen.getByTestId("event-row-price");
+    expect(price.parentElement.firstElementChild).toBe(price);
+    expect(price.className).toContain("first:ms-0");
+  });
+
   it("draws no tag for «אחר», and still draws a real category", () => {
     const { unmount } = render(<EventEntryRow entry={toEventEntry({ ...EVENT, category: "אחר" }, "events", t)} freeLabel="free" />);
     expect(screen.queryByText("אחר")).toBeNull();

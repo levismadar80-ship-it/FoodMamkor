@@ -104,12 +104,15 @@ describe("/help", () => {
     expect(container.innerHTML).not.toContain("application/ld+json");
   });
 
-  it("the two jump links reach the two parts", async () => {
+  // Sapir 1/1/2027: "ללקוחות" stood twice, as a jump link and as the heading under it.
+  it("the two parts are two tabs: one shows at a time, and a tab's name is not drawn again as a heading", async () => {
     await open();
-    for (const [id, name] of [["customers", he.help.customers], ["business", he.nav.footer.group_business_heading]]) {
-      expect(jump(name)).toHaveAttribute("href", `#${id}`);
-      expect(screen.getByRole("region", { name })).toHaveAttribute("id", id);
-    }
+    const business = he.nav.footer.group_business_heading;
+    expect(screen.getByRole("tab", { name: he.help.customers })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: he.help.customers })).toHaveClass("sr-only");
+    fireEvent.click(screen.getByRole("tab", { name: business }));
+    expect(screen.getByRole("tab", { name: business })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: business })).toHaveClass("sr-only");
   });
 
   it("many matches: only matching rows, closed, headings of empty parts gone", async () => {
@@ -138,7 +141,7 @@ describe("/help", () => {
     const box = screen.getByRole("region", { name: he.help.order_problem.title });
     expect(within(box).getByRole("link", { name: he.my_orders.title })).toHaveAttribute("href", "/my-orders");
     expect(box).toHaveTextContent("הקישור להזמנה מגיע בוואטסאפ כשבית העסק עונה.");
-    expect(within(box).getByRole("link", { name: "כתבו לנו" })).toHaveAttribute("href", "/contact");
+    expect(within(box).getByRole("link", { name: he.nav.footer.contact })).toHaveAttribute("href", "/contact");
     for (const word of ["בעיה בהזמנה", "ביטול", "החזר"]) {
       search(word);
       expect(screen.getByRole("region", { name: he.help.order_problem.title })).toBeInTheDocument();

@@ -31,6 +31,8 @@ vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{c
 // MEH-990: ProducersClient now renders MapPin/Plant/Leaf icons too (Emoji LOCK
 // swap of 📍🌱🌿) — mock all four so the partial mock doesn't throw on render.
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
+  Bell: () => null, // MEH-4821: the alert button of the empty state
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,

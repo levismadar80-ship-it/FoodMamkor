@@ -24,6 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
+import { CHOICE_ROW, CHOICE_ROW_OFF, CHOICE_ROW_ON } from "@/components/ui/RadioCard";
 import Heading from "@/components/ui/Heading";
 import PresenceResult from "@/components/join/PresenceResult";
 import { trackEvent } from "@/lib/analytics";
@@ -116,16 +117,15 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
       <ul className="flex flex-col gap-3">
         {q.answers.map((a) => (
           <li key={a.id}>
-            <Button
-              variant={chosen === a.id ? "primary" : "outlined"}
-              size="lg"
-              className="w-full !justify-start text-start"
+            <button
+              type="button"
+              className={`${CHOICE_ROW} w-full min-h-touch text-start font-medium text-text transition hover:border-primary focus-ring ${chosen === a.id ? CHOICE_ROW_ON : CHOICE_ROW_OFF}`}
               aria-pressed={chosen === a.id}
               onClick={() => onAnswer(q.id, a.id)}
               data-testid={`presence-answer-${a.id}`}
             >
               {t(`q.${q.id}.a.${a.id}`)}
-            </Button>
+            </button>
           </li>
         ))}
       </ul>

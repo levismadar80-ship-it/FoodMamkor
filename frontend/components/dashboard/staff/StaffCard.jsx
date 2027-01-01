@@ -23,7 +23,7 @@ import { PrivateName } from "@/components/PrivateScreen";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -117,7 +117,6 @@ function useStaff() {
 /** @param {{ onSend: (email: string, scope: string) => Promise<boolean>, groups: import("@/lib/order-scope").OrderGroups, busy: boolean, full: boolean }} props */
 function InviteForm({ onSend, groups, busy, full }) {
   const t = useTranslations("dashboard.producer.staff");
-  const tAuth = useTranslations("auth.login");
   const [email, setEmail] = useState("");
   const [scope, setScope] = useState("all");
   const submit = async (/** @type {import("react").FormEvent} */ e) => {
@@ -133,15 +132,13 @@ function InviteForm({ onSend, groups, busy, full }) {
       <div>
         {/* MEH-4467: the invited person's email, not the owner's own. */}
         <AutofillScope>
-        <Input
-          type="email"
+        <EmailField
           label={t("email_label")}
-          placeholder={tAuth("email_placeholder")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          dir="ltr"
           required
-          data-testid="staff-email"
+          autoComplete="off"
+            data-testid="staff-email"
         />
         </AutofillScope>
       </div>

@@ -107,11 +107,7 @@ dashboard.producer.status.pending.body	16
 dashboard.producer.supervisors.intro	37
 dashboard.producer.testimonials.hint	22
 dashboard.producer.vanity_link.why_body	18
-diet_pages.pages.gluten_free.intro_types	17
-diet_pages.pages.lactose_free.intro_types	17
-diet_pages.pages.vegan.intro_types	17
 diet_pages.pages.vegetarian.intro	19
-diet_pages.pages.vegetarian.intro_types	23
 directory.seller.law	18
 dish_choice.cart_full	16
 draft_preview.about.body	27
@@ -153,7 +149,7 @@ events.form.fill.intro	17
 experiences.detail.cancel_law	44
 experiences.new.by_arrangement_hint	18
 experiences.new.subtitle	32
-favorites.share.intro	17
+favorites.share.intro	22
 favorites.share.intro_live	15
 forms.category_selector.dietary_hint	16
 google_profile.fix_hint	15
@@ -196,6 +192,7 @@ page_fill.intro	19
 phone_verify.description	21
 producer.detail.header.gluten_facility.shared	18
 producer.detail.order_sheet.cart_reminder_hint	19
+producer.detail.order_sheet.privacy_line	17
 producer.detail.order_sheet.refund_line	18
 producer.posts.closed_hint	19
 producers.product_results.cart_full	17
@@ -222,7 +219,6 @@ settings.locations.form.pickup_cutoff_hint	17
 settings.locations.form.pickup_days_hint	15
 settings.locations.form.pickup_note_hint	20
 settings.locations.intro	18
-settings.products.catalog_sync.intro	18
 settings.products.delete_confirm.body	15
 settings.products.describe.hint	19
 settings.products.empty.description	17

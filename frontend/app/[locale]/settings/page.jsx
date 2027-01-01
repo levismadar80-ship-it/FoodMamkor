@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import {
   UserCircle,
+  EnvelopeSimple,
   Lock,
   Camera,
   CheckCircle,
@@ -23,6 +24,7 @@ import ConfirmInCard from "@/components/ConfirmInCard";
 import Card from "@/components/ui/Card";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import PasswordField from "@/components/ui/PasswordField";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
@@ -113,7 +115,7 @@ function SettingsPageBody() {
   // MEH-1355: the "business" tab was removed — its status/support surface is
   // now the canonical /producer/dashboard (per MEH-963). ?tab=business falls
   // back to profile.
-  const validTabs = ["profile", "security"];
+  const validTabs = ["profile", "emails", "security"];
   const initialTab = validTabs.includes(urlTab) ? urlTab : "profile";
   const [tab, setTab] = useState(initialTab);
 
@@ -167,6 +169,11 @@ function SettingsPageBody() {
             icon: (active) => <UserCircle size={16} weight={active ? "fill" : "regular"} />,
           },
           {
+            value: "emails",
+            label: tCommon("tab_emails"),
+            icon: (active) => <EnvelopeSimple size={16} weight={active ? "fill" : "regular"} />,
+          },
+          {
             value: "security",
             label: tCommon("tab_security"),
             icon: (active) => <Lock size={16} weight={active ? "fill" : "regular"} />,
@@ -177,8 +184,10 @@ function SettingsPageBody() {
       {tab === "profile" && (
         <div className="space-y-4">
           <ProfileTab />
-          <CartReminderSetting />
         </div>
+      )}
+      {tab === "emails" && (
+        <div role="tabpanel" aria-label={tCommon("tab_emails")}><CartReminderSetting /></div>
       )}
       {tab === "security" && <SecurityTab />}
     </div>
@@ -379,9 +388,8 @@ export function ProfileTab() {
         {/* MEH-1145 Wave E3: plain tel field → ui/Input; the optional-suffix
             label passes as a node and the hint folds into helperText (wired to
             aria-describedby, start-aligned = right in RTL — same as before). */}
-        <Input
+        <PhoneField
           id="profile-phone"
-          type="tel"
           autoComplete="tel"
           label={
             <>
@@ -390,7 +398,7 @@ export function ProfileTab() {
             </>
           }
           helperText={t("field_phone_hint")}
-          error={phoneTouched && !phoneValid ? t("field_phone_error") : undefined}
+          invalid={phoneTouched && !phoneValid}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           onBlur={() => setPhoneTouched(true)}
@@ -400,8 +408,6 @@ export function ProfileTab() {
           onPaste={() => setPhoneTouched(true)}
           // MEH-1617: value moved to settings.profile.field_phone_placeholder,
           // alongside its field_phone_label / _hint / _error siblings.
-          placeholder={t("field_phone_placeholder")}
-          dir="ltr"
         />
 
         {message && (
@@ -569,7 +575,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
       <div className="flex items-center justify-between gap-4 min-h-touch">
         <SectionHeading size="tool">{t("oauth_heading")}</SectionHeading>
         {open ? (
-          <Link href="/forgot-password" className="tap-area text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+          <Link href="/forgot-password" className="tap-area text-sm text-primary text-link">
             {t("forgot_link")}
           </Link>
         ) : (

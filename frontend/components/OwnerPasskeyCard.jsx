@@ -22,6 +22,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -249,7 +250,7 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
         variant="outlined"
         size="sm"
         aria-expanded={false}
-        data-testid="owner-passkey-add"
+        leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="owner-passkey-add"
         onClick={() => {
           onOpen();
           setOpen(true);
@@ -382,7 +383,7 @@ function AddArea({ supported, method, ...rest }) {
     return (
       <p className="text-sm text-fg-muted" data-testid="owner-passkey-no-proof">
         {t("no_proof")}{" "}
-        <Link href="/forgot-password" className="text-primary underline underline-offset-[5px]">{t("no_proof_cta")}</Link>
+        <Link href="/forgot-password" className="text-primary text-link">{t("no_proof_cta")}</Link>
       </p>
     );
   }

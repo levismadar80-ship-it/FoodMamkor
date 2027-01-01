@@ -66,7 +66,7 @@ function DayHoursRow({ row, name, onChange, onRemove }) {
     <div role="group" aria-labelledby={nameId} className="space-y-2 rounded-md border border-border px-3 py-3" data-testid="rescue-day-hours-row">
       <div className="flex items-center justify-between gap-2">
         <p id={nameId} className="text-sm text-text font-medium">{name}</p>
-        <Button variant="text" size="sm" aria-label={`${t("day_hours_remove")} ${name}`} onClick={onRemove} data-testid="rescue-day-hours-remove" className="underline">
+        <Button variant="text" size="sm" aria-label={`${t("day_hours_remove")} ${name}`} onClick={onRemove} data-testid="rescue-day-hours-remove" className="text-link">
           {t("day_hours_remove")}
         </Button>
       </div>

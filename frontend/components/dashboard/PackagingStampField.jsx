@@ -90,7 +90,7 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
           </div>
         )}
         {/* MEH-2033: sr-only (not hidden) keeps the input in the tab order. */}
-        <label className="cursor-pointer rounded text-sm text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-within:ring-2 focus-within:ring-primary">
+        <label className="cursor-pointer rounded text-sm text-primary text-link focus-within:ring-2 focus-within:ring-primary">
           {uploading ? tForm("image_uploading") : form.packaging_stamp_url ? tForm("image_replace") : tForm("stamp_upload_cta")}
           <input type="file" accept="image/*" className="sr-only" data-testid="product-stamp-upload" onChange={onUpload} disabled={uploading} />
         </label>

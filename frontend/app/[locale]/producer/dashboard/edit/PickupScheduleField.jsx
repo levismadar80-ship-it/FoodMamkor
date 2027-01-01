@@ -42,7 +42,7 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromO
       {fromOrders ? (
         <p className="text-sm text-fg-muted" data-testid="pickup-days-from-orders">
           {t("pickup_days_from_orders")}{" "}
-          <Link href="/producer/dashboard/orders#order-windows" className="font-medium text-primary underline">
+          <Link href="/producer/dashboard/orders#order-windows" className="font-medium text-primary text-link">
             {t("pickup_days_from_orders_link")}
           </Link>
         </p>

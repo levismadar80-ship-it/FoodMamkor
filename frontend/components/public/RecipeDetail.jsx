@@ -417,7 +417,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                 )}
                 <Link
                   href={`/${producer.slug}`}
-                  className={`inline-flex items-center min-h-touch md:min-h-8 text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current ${LINK_FOCUS}`}
+                  className={`inline-flex items-center min-h-touch md:min-h-8 text-sm text-primary text-link ${LINK_FOCUS}`}
                 >
                   {t("producer_cta_link", { name: producer.name })}
                 </Link>

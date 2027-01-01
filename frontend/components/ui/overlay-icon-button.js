@@ -59,3 +59,27 @@ export const ACTION_TILE_FACE =
 // Two lines, not a cut word: with five columns (MEH-4784) «מפות Google» is
 // wider than its column on a phone.
 export const ACTION_TILE_LABEL = "max-w-full line-clamp-2 break-words text-center leading-tight";
+
+/**
+ * MEH-1931: the controls on a dark full screen: the three of the photo
+ * (Lightbox.jsx) and the X of the video (VideoChip.jsx). One owner so the contrast fix cannot drift between them.
+ *
+ * All four ratios below are MEASURED from composited pixels by
+ * qa-meh1931-lightbox-visibility.mjs [deleted probe, docs/media-archive.md], not computed by hand. An earlier
+ * draft of this comment carried hand-arithmetic (1.17 / 7.3) that the
+ * measurement contradicted; the probe is the source of truth.
+ *
+ *   bg-white/10 (prior)  -> rgb(38,38,37)    = 1.29:1  FAILS WCAG 1.4.11 (3:1)
+ *   bg-white/40 (now)    -> rgb(110,110,110) = 3.84:1  passes on the fill
+ *   ring-white/70 at 1px -> rgb(182,182,182) = 9.65:1  passes again on the border
+ *   focus-visible        -> 1px white/70 becomes 2px opaque white
+ *
+ * Sizes (w-11/w-12 = 44/48px) are unchanged — the hit area was never the bug.
+ * The focus row matters because the base ring is NEW: focus-visible now has to
+ * distinguish itself from a ring rather than from nothing, so it is asserted
+ * rather than assumed.
+ */
+export const OVERLAY_CONTROL_CLS =
+  "rounded-full bg-white/40 hover:bg-white/60 ring-1 ring-white/70 " +
+  "flex items-center justify-center text-white transition " +
+  "focus-visible:ring-2 focus-visible:ring-white/70";

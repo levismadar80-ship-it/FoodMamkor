@@ -296,7 +296,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
             ? { label: t("invalid.new_link"), onClick: askForNewLink, testid: "claim-new-link" }
             : contact
         }
-        secondary={canAsk ? contact : null}
+        exit={canAsk ? contact : null}
       >
         {newLink === "sent" && (
           <p className="mt-4 text-lg font-medium text-text" role="status" data-testid="claim-new-link-sent">
@@ -344,7 +344,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         title={t("claimed.title")}
         body={t("claimed.body")}
         primary={primary}
-        secondary={user && !hasBusiness ? null : contact}
+        exit={user && !hasBusiness ? null : contact}
       />
     );
   }
@@ -385,7 +385,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
           <p className="text-sm text-fg-muted">{t("logged_out.email_note")}</p>
           <p className="text-sm text-fg-muted">
             {t("logged_out.have_account")}{" "}
-            <Link href={loginHref} data-testid="claim-login" className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+            <Link href={loginHref} data-testid="claim-login" className="text-primary font-medium text-link">
               {t("logged_out.login")}
             </Link>
           </p>
@@ -433,7 +433,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
               onClick={logout}
               data-testid="claim-switch-account"
               tapArea
-              className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="text-primary font-medium text-link"
             >
               {t("eligible.switch_account")}
             </Pressable>

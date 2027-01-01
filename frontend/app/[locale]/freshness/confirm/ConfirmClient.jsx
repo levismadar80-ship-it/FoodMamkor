@@ -44,7 +44,7 @@ export default function ConfirmClient({ token, children = null }) {
         icon={LinkBreak}
         title={tErr("generic")}
         primary={{ label: tErr("retry"), onClick: send, testid: "freshness-retry" }}
-        secondary={update}
+        exit={update}
       />
     );
   }

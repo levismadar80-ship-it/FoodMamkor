@@ -2,7 +2,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { ShareNetwork, LinkSimple, EnvelopeSimple, Check } from "@phosphor-icons/react";
+import { ShareNetwork, Copy, EnvelopeSimple, Check } from "@phosphor-icons/react";
 import { showToast } from "@/lib/toast";
 import { SITE_URL } from "@/lib/env";
 import { brandNameFor } from "@/lib/constants";
@@ -127,7 +127,7 @@ export default function ShareSiteActions({
           type="button"
           onClick={share}
           data-testid="share-native"
-          className="inline-flex min-h-touch items-center gap-2 rounded text-base font-semibold text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-ring"
+          className="inline-flex min-h-touch items-center gap-2 rounded text-base font-semibold text-primary text-link focus-ring"
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {t("h1")}
@@ -159,7 +159,7 @@ export default function ShareSiteActions({
       {shareButton}
       <div className="mt-3 grid grid-cols-2 gap-2.5">
         <Pressable type="button" onClick={copyLink} className={CARD_CLASSES} data-testid="share-copy">
-          <LinkSimple size={18} aria-hidden="true" />
+          <Copy size={18} aria-hidden="true" />
           {t("copy")}
         </Pressable>
         <ExternalLink href={mailHref} onClick={handleEmailClick} className={CARD_CLASSES} data-testid="share-email">

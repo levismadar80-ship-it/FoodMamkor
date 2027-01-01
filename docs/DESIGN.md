@@ -949,6 +949,30 @@ in-between for smaller cards; modals use `rounded.xl` (20px). **No
 actions, full rounding is reserved for genuinely circular elements (avatars,
 icon buttons).
 
+**The top of a window (Sapir, 1/1/2027).** `components/ui/WindowHead.jsx` draws the title
+and the X of a dialog or a sheet on one line, both on the edges of the text under them.
+A short window with one question and one button is centred, all of it (`centered`, like
+the sign-in prompt); a window to choose or fill in starts at the start. A second action
+under a full-width button stands in its middle. `HandPlacedClose.test.js` holds the
+windows that still place their own X, and `e2e/_window-place-check.mjs` measures the
+windows at night. A video and a photo at full size share one dark screen; nothing stands
+over the video (YouTube's terms).
+
+**Which control for a choice (Sapir, 1/1/2027).** The kind of question decides, and one
+question uses one kind:
+- **Tiles**, up to eight answers that have an icon on the site: `ui/PillChoice.jsx`
+  `layout="tiles"` for one, `ui/ToggleChips.jsx` `tiles` for several.
+- **Pills**, up to eight answers of a word or two with no icon: the same two parts
+  (`filled` with a ✓ for several).
+- **Dropdown** (`ui/Select.jsx`), only a long list, or a row that repeats many times.
+- **Rows with a box** (`FilterOption.jsx`), a filter panel, long names, or a choice with an
+  ⓘ. A plain checkbox (`ui/Checkbox.jsx`): consent, a form, an add-on with a price.
+
+The answers of a list with icons, their names and their icons are in one place,
+`lib/choice-lists.js`; a screen takes them with `useChoices(LIST)`. `ChoiceLists.test.js`
+fails on a value with no name or no icon, and `ChoiceTileOwner.test.js` on a question or a
+dropdown, outside admin, that is not listed there with its reason.
+
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
 row is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
@@ -986,10 +1010,17 @@ PR when they do not.
 under the header answers one question, «which kind?»: the category of a business or
 an event, the status of a group buy, the kind of a surprise bag. It is the same
 `ChipScrollRow` on every list, at every width, with an icon on each kind, and it
-stays on screen while the list scrolls. Everything else (when, diet, kosher, sort)
-is in «סינון». A choice is never in both. A page with nothing left for «סינון» has
+stays on screen while the list scrolls. Everything else (when, diet, kosher)
+is in «סינון». The order is not a filter: «מיון» stands above the list, beside the
+button that changes the view, and scrolls away with it (Sapir, 31/12/2026). A choice is never in both. A page with nothing left for «סינון» has
 no such button (group buys), and a row with one kind is not drawn. The city is a
 button that opens the city window, never a text field on the page.
+
+**Every list has the same four controls (Sapir, 31/12/2026).** City, «סינון»,
+«מיון» and the view button. `frontend/lib/list-pages.js` names every list page and,
+for a control it lacks, why. `ListPages.test.js` fails on a list page that is not
+there, and `e2e/flows/106-list-pages-same-controls.spec.ts` opens the pages at phone
+width and looks for each control.
 
 **City, search and «סינון» are one box, the same on every list (Sapir, 26/12/2026).**
 `DiscoverySearchBar` is the only place that draws them: under the title on home, in
@@ -1044,9 +1075,14 @@ lists what differs on purpose.
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no
-browser draws its own outline. `FieldLookGuard.test.js` enforces it. Moving the
-hand-written fields onto `ui/Input.jsx` (one label / error / describedby owner)
-is post-launch.
+browser draws its own outline. `FieldLookGuard.test.js` enforces it.
+
+**One field per kind of answer (MEH-4821, Sapir 1/1/2027).** An email is
+`ui/EmailField.jsx` and a phone is `ui/PhoneField.jsx`: each owns its label, side,
+keypad and error text, and has no example inside the field (the error shows one). A
+page passes `label` only when it says whose address it is, and `error` only for a text
+of its own. `ui/Input.jsx` does the same for the side and keypad of a number.
+`FieldTypeOwner.test.js` enforces it.
 
 **No off-scale radius (MEH-1687 phase 5, 06/11/2026).** Radius is a scale step,
 never `rounded-[Npx]`. The 140 off-scale sites (107 of them 10px) were placed by
@@ -1107,6 +1143,12 @@ or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the exist
 A quiet button (grey hairline or a tint around one short line) is an action too, in the
 admin and the owner dashboard as well: `<Button variant="outlined" size="sm">`, or
 `buttonLook("outlined", "sm")` on a link (26/12/2026). Tiles and full-width rows are not buttons.
+
+**Two buttons, or a button and a link (MEH-4821, Sapir 1/1/2027).** Two answers to one
+question («שמירה» / «ביטול», «כן» / «לא») are two buttons of one size, as below. A side road
+or a way out of a full-page message («החלפת חשבון», «חזרה לדף הבית») is a link under the
+one button: `exit` on `components/StatusPage.jsx`, where `secondary` is for a second
+answer. `StatusPageExit.test.js` lists each page that has two answers.
 
 **Actions in a row are one width (MEH-4606, 11/12/2026).** Two or more actions
 under a panel or form sit in `components/ui/ActionRow.jsx`: on a phone each takes
@@ -1840,6 +1882,18 @@ icons doing the same job look the same anywhere on the site.
   at 12–14 px, `fill` for a selected or active state (a saved heart, the
   current tab). No `duotone`, `light` or `thin`. The one exception is the
   category fallback glyph (the Leaf), drawn `thin` on the home grid.
+- **When a button gets an icon (Sapir 31/12/2026).** Most buttons have none
+  ([Atlassian](https://atlassian.design/components/button/usage),
+  [Carbon](https://carbondesignsystem.com/components/button/usage/)). Yes: a known
+  symbol for the action itself (calendar, share, copy, download, print, camera,
+  WhatsApp, order again, review star), or several actions side by side that the eye
+  has to tell apart. No: send, save, continue, confirm, cancel, delete, back and
+  try again; a button repeated on every card of a list; a symbol that only
+  decorates. Before the words, 18px, `leadingIcon`, `aria-hidden`; never an emoji.
+  The same action looks the same on every page. An underlined line of words is a
+  link and carries none. The list of words and their icons is
+  `frontend/__tests__/ButtonIconRules.test.js`: it reads every button of the site
+  (the admin's screens apart) and names the ones that differ.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
 - **Sparkle means AI (Sapir 22/12/2026).** `Sparkle` marks only a feature
@@ -1866,6 +1920,7 @@ icons doing the same job look the same anywhere on the site.
   | A favourite | `HeartStraight` |
   | Email | `EnvelopeSimple` |
   | Editing | `PencilSimple` |
+  | The order of a list | `ArrowsDownUp` |
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
   is known without a word, and the bottom bar shows none under it.
@@ -1997,10 +2052,9 @@ cue is `hover:underline` reads as plain text there — Sapir found «ירקות�
 business page that way (iPhone, 08/11), sitting beside «3 ביקורות», which was
 underlined: two links on one line, two languages.
 
-**The treatment:**
-`underline decoration-[1.5px] underline-offset-[5px]` + the decoration in the
-link's own ink at ~35% (`decoration-primary/35`, `decoration-muted/35`, …), and
-on hover the full colour of that ink (`hover:decoration-current`). When the
+**The treatment:** the class `text-link` (`app/globals.css`): a 1.5px line, 5px under
+the word, in the link's own ink at 35%, and the full ink on hover and focus.
+`TextLinkOwner.test.js` fails a line spelled out in a file (MEH-4821). When the
 link wraps an icon, put the underline on the text span, not on the icon.
 
 **Exempt** — these already carry an always-visible cue, so they keep their

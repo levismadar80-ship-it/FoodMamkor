@@ -612,8 +612,6 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               // F-1 (locale-breaking); it belongs in F-5 (correct use, marker
               // missing) — swapping to text-start would misalign it. Only in
               // the Hebrew form: on /en the fields start on the left.
-              className="rtl:text-right"
-              dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
             {/* MEH-4467: the business reads the note beside the pickup code. A
@@ -654,11 +652,6 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           />
         )}
 
-        {expired && open && (
-          <div className="rounded-md bg-border px-4 py-3 text-fg-muted text-sm text-center">
-            {t("deadline_passed")}
-          </div>
-        )}
         {/* MEH-3592: the business stopped joins — said plainly, no waitlist. */}
         {joinable && joinsClosed && !gb.user_committed && (
           <div className="rounded-md bg-border px-4 py-3 text-fg-muted text-sm text-center" data-testid="group-buy-joins-closed">
@@ -752,14 +745,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               <PageTitle kind="page" className="mt-1" lang={hebrewLang(gb.title)}>{gb.title}</PageTitle>
               {/* One notice for any cancelled group. No column keeps who cancelled it
                   or why, so the page never states a cause (review of #7752). */}
-              {cancelled && (
-                <OffNotice
-                  data-testid="group-buy-off"
-                  href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
-                  linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
-                >
-                  {t("cancelled")}
-                </OffNotice>
+              {(cancelled || (expired && open)) && (
+                <OffNotice data-testid="group-buy-off">{t(cancelled ? "cancelled" : "deadline_passed")}</OffNotice>
               )}
               {/* MEH-2472: the product being bought. */}
               {/* MEH-4451: hidden when it only repeats the title. */}

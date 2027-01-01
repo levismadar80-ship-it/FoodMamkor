@@ -94,7 +94,7 @@ describe("order-sheet helpers", () => {
 });
 
 const SEND_56 = "שליחת הבקשה · 56\u00a0₪";
-const NOT_A_PARTY = "מהמקור לא המוכרת ולא צד לעסקה.";
+const NOT_A_PARTY = "לא מול מהמקור.";
 /** MEH-3658: ways and slots are buttons now, picked by their value. */
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 
@@ -198,7 +198,7 @@ describe("OrderSheet", () => {
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
     const sheet = he.producer.detail.order_sheet;
-    expect(refund.textContent).toBe(`${sheet.refund_line} ${sheet.wrong_item_line}`);
+    expect(refund.textContent).toBe(sheet.refund_line);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
@@ -212,12 +212,27 @@ describe("OrderSheet", () => {
     // MEH-4467: the number can be the owner's ID number: nothing asks for it before the tap.
     expect(api.get).not.toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
+    expect(screen.getByTestId("order-sheet-wrong-item").textContent).toBe("הגיע פגום או שונה? פנו לבית העסק.");
     await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679רחובות"));
     expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     unmount();
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: " " });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679"));
+  });
+
+  // MEH-4821: section 11 of the privacy law wants the notice beside the request for the details.
+  it("keeps the privacy line and the fresh-food line in view, and the returns behind the toggle", () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 });
+    const phone = screen.getByTestId("order-sheet-phone-help");
+    const privacy = screen.getByTestId("order-sheet-privacy");
+    expect(privacy).toBeVisible();
+    expect(phone.compareDocumentPosition(privacy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(privacy.compareDocumentPosition(screen.getByTestId("order-sheet-fresh")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("order-sheet-fresh")).toBeVisible();
+    expect(screen.getByTestId("order-sheet-refund")).not.toBeVisible();
+    expect(screen.getByTestId("order-sheet-seller-toggle")).toHaveTextContent("החזרות ופרטי המוכר");
   });
 
   it("asks for the age declaration when a line is alcohol", () => {
@@ -500,7 +515,7 @@ describe("OrderSheet", () => {
     });
     renderSheet();
     expect(screen.queryByTestId("order-sheet-note")).toBeNull();
-    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הערה להזמנה");
+    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("הערה להזמנה");
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(screen.queryByTestId("order-sheet-add-note")).toBeNull();
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });

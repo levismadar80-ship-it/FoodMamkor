@@ -53,7 +53,7 @@ function BusinessSignals({ row }) {
   return (
     <Card as="li" data-testid="admin-billing-signal">
       <Heading level={3} size={4} className="break-words">
-        <Link href={`/admin/producers/${row.producer_id}/edit`} className="tap-area underline">{row.name}</Link>
+        <Link href={`/admin/producers/${row.producer_id}/edit`} className="tap-area text-link">{row.name}</Link>
       </Heading>
       {row.accepted_orders > 0 && (
         <p className="mt-1 text-sm text-fg-muted">{t("accepted_orders", { count: row.accepted_orders })}</p>

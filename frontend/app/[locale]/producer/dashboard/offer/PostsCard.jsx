@@ -265,7 +265,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                 type="button"
                 onClick={() => setImageUrl("")}
                 tapArea
-                className="text-xs text-fg-muted hover:text-text underline"
+                className="text-xs text-fg-muted hover:text-text text-link"
                 data-testid="posts-image-remove"
               >
                 {tDash("images.remove_aria")}
@@ -287,12 +287,12 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
             <p className="text-xs text-fg-muted" data-testid="posts-closed-hint">
               {t.rich("closed_hint", {
                 hours: (chunks) => (
-                  <Link href="/producer/dashboard/edit#special-hours" className="text-primary underline">
+                  <Link href="/producer/dashboard/edit#special-hours" className="text-primary text-link">
                     {chunks}
                   </Link>
                 ),
                 vacation: (chunks) => (
-                  <Link href="/producer/dashboard#availability" className="text-primary underline">
+                  <Link href="/producer/dashboard#availability" className="text-primary text-link">
                     {chunks}
                   </Link>
                 ),
@@ -395,7 +395,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                       <Pressable
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="text-xs text-fg-muted underline min-h-touch min-w-touch"
+                        className="text-xs text-fg-muted text-link min-h-touch min-w-touch"
                       >
                         {tCancel("cancel")}
                       </Pressable>
@@ -404,7 +404,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                     <Pressable
                       type="button"
                       onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
+                      className="text-xs text-fg-muted hover:text-text text-link min-h-touch min-w-touch"
                       data-testid="posts-delete"
                     >
                       {tDash("manage_events.action_delete")}

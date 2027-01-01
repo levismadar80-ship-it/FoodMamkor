@@ -181,7 +181,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
                   onFail={() => setFailedImages((prior) => new Map(prior).set(tile.key, tile.image))} />
                 <span
                   className={[
-                    "pt-1.5 md:pt-2 font-headline-md font-bold leading-tight text-sm [overflow-wrap:anywhere] group-hover:underline decoration-accent decoration-1 underline-offset-4",
+                    "pt-1.5 md:pt-2 font-headline-md font-bold leading-tight text-sm [overflow-wrap:anywhere] group-hover:underline decoration-accent",
                     active ? "text-primary" : "text-text",
                     // «ירקות ופירות» is 76px: it uses half the gap on each side
                     // and stays on one line, so the row grows no taller.

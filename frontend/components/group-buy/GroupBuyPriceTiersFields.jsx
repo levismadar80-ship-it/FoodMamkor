@@ -86,7 +86,6 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               onChange={setRow(i, "units")}
               required={started}
               placeholder={t("tier_units_placeholder")}
-              dir="ltr"
             />
           </div>
           <div className="flex-[2_1_5rem] min-w-0">
@@ -99,8 +98,6 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               onChange={setRow(i, "price")}
               required={started}
               startAdornment={MARKET.currencySymbol}
-              className="text-end"
-              dir="ltr"
             />
           </div>
           <IconButton

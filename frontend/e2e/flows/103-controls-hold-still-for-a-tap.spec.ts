@@ -52,12 +52,14 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
       const first = page.waitForResponse((r) => isList(new URL(r.url())) && r.ok());
       await page.goto(`/producers?q=${encodeURIComponent(QUERY)}${extra}`);
 
-      const map = page.getByTestId("list-view-map");
+      const bar = page.getByTestId("bottom-nav");
+      const map = bar.getByRole("link", { name: "מפה" });
       const skeleton = page.locator('[role="status"][data-card-grid]');
       await expect(map).toBeVisible();
       await expect(skeleton).toHaveCount(0);
       // The products belong to the words alone, so another filter hides the row at once.
       await expect(page.getByTestId("search-product-row")).toHaveCount(extra ? 0 : 1);
+      await expect(page.getByTestId("search-offer-row")).toHaveCount(extra ? 0 : 1);
 
       const chips = page.getByTestId("producers-category-row").locator("button[data-roving-chip]");
       await hydrated(chips.nth(1), "category chip");
@@ -72,13 +74,15 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
 
       const chipTop = (await chips.nth(1).boundingBox())?.y;
       const box = await map.boundingBox();
+      const barTop = (await bar.boundingBox())?.y;
       if (!box) throw new Error("«map» has no box while the list loads");
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       list.letGo();
       await expect(skeleton).toHaveCount(0);
 
-      expect.soft((await map.boundingBox())?.y, "«map» moved when the answer arrived").toBeCloseTo(box.y, 0);
+      // The bar, not the link: a pressed link shrinks a little, which is not a move.
+      expect.soft((await bar.boundingBox())?.y, "«map» moved when the answer arrived").toBeCloseTo(barTop ?? NaN, 0);
       expect.soft((await chips.nth(1).boundingBox())?.y, "the categories moved when the answer arrived").toBeCloseTo(chipTop ?? NaN, 0);
       await page.mouse.up();
       await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();

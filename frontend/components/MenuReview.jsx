@@ -26,6 +26,7 @@ const MAX_PRODUCTS = SHARED.max_products;
 /** @typedef {import("./MenuReviewRow").MenuDraftRow} Row */
 /**
  * @typedef {{ source: "menu" | "wolt" | "whatsapp", merged: number, failed: boolean, capped: boolean,
+ *   rowsCapped: boolean, sheetUrl: string | null,
  *   delivery: import("@/lib/menu-delivery").DeliveryRow[] }} ReadInfo
  */
 
@@ -49,6 +50,7 @@ function ReviewNotes({ rows, read, overCap }) {
       )}
       {read.failed && <InlineMessage tone="info" size="xs" data-testid="menu-partial">{t("partial")}</InlineMessage>}
       {read.capped && <InlineMessage tone="info" size="xs" data-testid="menu-capped">{t("capped")}</InlineMessage>}
+      {read.rowsCapped && <InlineMessage tone="info" size="xs" data-testid="menu-rows-capped">{t("rows_capped")}</InlineMessage>}
       {read.source !== "menu" && <ScreenshotNotes source={read.source} />}
       {overCap && <InlineMessage tone="info" size="xs" data-testid="menu-cap">{t("cap")}</InlineMessage>}
       <MenuDeliveryRows rows={read.delivery} />

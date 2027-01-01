@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import Textarea from "@/components/ui/Textarea";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import { giftPhoneOk } from "@/lib/order-gift";
@@ -49,12 +50,9 @@ export default function OrderSheetGift({ gift, onChange }) {
           <div role="group" aria-labelledby={heading} className="space-y-4" data-testid="order-sheet-gift-fields">
             <p id={heading} className="font-semibold text-text">{t("heading")}</p>
             <Input label={t("name")} required value={gift.name} {...serverTextLimit(SHARED.order_gift_name_max)} onChange={(e) => set({ name: e.target.value })} data-testid="order-sheet-gift-name" />
-            <Input
+            <PhoneField
               label={t("phone")}
               required
-              type="tel"
-              inputMode="tel"
-              dir="ltr"
               value={gift.phone}
               onChange={(e) => set({ phone: stripDirectionMarks(e.target.value) })}
               onBlur={() => setLeft(true)}

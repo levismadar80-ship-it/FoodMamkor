@@ -48,6 +48,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   UserCircle: (props) => <span data-testid="icon-user" {...props} />,
   Lock: (props) => <span data-testid="icon-lock" {...props} />,
+  EnvelopeSimple: (props) => <span data-testid="icon-envelope" {...props} />,
   Eye: (props) => <span data-testid="icon-eye" {...props} />,
   EyeSlash: (props) => <span data-testid="icon-eye-slash" {...props} />,
   Camera: (props) => <span data-testid="icon-camera" {...props} />,
@@ -77,53 +78,53 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("SettingsPage — profile/security tablist keyboard (MEH-2199)", () => {
+describe("SettingsPage — profile/emails/security tablist keyboard (MEH-2199)", () => {
   it("exposes exactly one tab stop, on the selected tab", () => {
     render(<SettingsPage />);
-    expect(tabIndexes()).toEqual(["0", "-1"]);
+    expect(tabIndexes()).toEqual(["0", "-1", "-1"]);
     // Numeric, not a spot check: N-1 tabs must be out of the tab order.
     expect(tabIndexes().filter((v) => v === "0")).toHaveLength(1);
-    expect(selectedStates()).toEqual(["true", "false"]);
+    expect(selectedStates()).toEqual(["true", "false", "false"]);
   });
 
   it("ArrowLeft moves to the NEXT tab and activates it (RTL contract)", async () => {
     render(<SettingsPage />);
-    const [profile, security] = tabs();
+    const [profile, emails] = tabs();
     profile.focus();
     fireEvent.keyDown(profile, { key: "ArrowLeft" });
 
-    expect(document.activeElement).toBe(security);
-    await waitFor(() => expect(selectedStates()).toEqual(["false", "true"]));
-    expect(tabIndexes()).toEqual(["-1", "0"]);
+    expect(document.activeElement).toBe(emails);
+    await waitFor(() => expect(selectedStates()).toEqual(["false", "true", "false"]));
+    expect(tabIndexes()).toEqual(["-1", "0", "-1"]);
   });
 
   it("ArrowRight moves to the PREVIOUS tab, wrapping (RTL contract)", async () => {
     render(<SettingsPage />);
-    const [profile, security] = tabs();
+    const [profile, , security] = tabs();
     profile.focus();
     fireEvent.keyDown(profile, { key: "ArrowRight" });
 
     expect(document.activeElement).toBe(security);
-    await waitFor(() => expect(selectedStates()).toEqual(["false", "true"]));
+    await waitFor(() => expect(selectedStates()).toEqual(["false", "false", "true"]));
   });
 
   it("End selects the last tab and Home the first", async () => {
     render(<SettingsPage />);
-    const [profile, security] = tabs();
+    const [profile, , security] = tabs();
 
     profile.focus();
     fireEvent.keyDown(profile, { key: "End" });
     expect(document.activeElement).toBe(security);
-    await waitFor(() => expect(selectedStates()).toEqual(["false", "true"]));
+    await waitFor(() => expect(selectedStates()).toEqual(["false", "false", "true"]));
 
     fireEvent.keyDown(security, { key: "Home" });
     expect(document.activeElement).toBe(profile);
-    await waitFor(() => expect(selectedStates()).toEqual(["true", "false"]));
+    await waitFor(() => expect(selectedStates()).toEqual(["true", "false", "false"]));
   });
 
   it("switching by keyboard renders the other tab's panel, not just the ARIA state", async () => {
     render(<SettingsPage />);
-    const [profile, security] = tabs();
+    const [profile, , security] = tabs();
     // aria-selected is a CLAIM; the rendered panel is the outcome. Without this
     // case every assertion above could hold on a page whose panels never
     // changed at all — the exact shape of a test that reads as coverage while
@@ -131,7 +132,7 @@ describe("SettingsPage — profile/security tablist keyboard (MEH-2199)", () => 
     // panel does not, so the heading discriminates in both directions.
     expect(screen.queryByText("settings.security.password.heading")).toBeNull();
     profile.focus();
-    fireEvent.keyDown(profile, { key: "ArrowLeft" });
+    fireEvent.keyDown(profile, { key: "End" });
     await waitFor(() => expect(security).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByText("settings.security.password.heading")).toBeInTheDocument();
   });
@@ -142,11 +143,11 @@ describe("SettingsPage — profile/security tablist keyboard (MEH-2199)", () => 
     profile.focus();
     // fireEvent returns false when preventDefault was called.
     expect(fireEvent.keyDown(profile, { key: "a" })).toBe(true);
-    expect(selectedStates()).toEqual(["true", "false"]);
+    expect(selectedStates()).toEqual(["true", "false", "false"]);
   });
 
   it("every tab carries the wire value the shared handler reads", () => {
     render(<SettingsPage />);
-    expect(tabs().map((el) => el.dataset.tabValue)).toEqual(["profile", "security"]);
+    expect(tabs().map((el) => el.dataset.tabValue)).toEqual(["profile", "emails", "security"]);
   });
 });

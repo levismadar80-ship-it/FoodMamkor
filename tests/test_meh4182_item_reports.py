@@ -175,6 +175,31 @@ class TestEachKind:
         assert db.query(Report).count() == 0
 
 
+@pytest.mark.parametrize("category", ["misleading", "food_safety", "other", None])
+def test_the_chosen_reason_is_kept_and_told_to_the_admin(client, db, category):
+    # MEH-4821: None = a page opened before the window asked for a reason.
+    recipe = _recipe(db, _business(db))
+    body = {"reason": "המחיר שגוי"} | ({"category": category} if category else {})
+    with patch(NOTIFY) as notify:
+        resp = client.post(
+            f"/reports/recipe/{recipe.id}", json=body, headers=auth_header(_visitor(db))
+        )
+    assert resp.status_code == 201, resp.text
+    assert db.query(Report).one().category == category
+    assert notify.call_args.kwargs["category"] == category
+
+
+def test_an_unknown_reason_is_422(client, db):
+    recipe = _recipe(db, _business(db))
+    resp = client.post(
+        f"/reports/recipe/{recipe.id}",
+        json={"reason": "x", "category": "spam"},
+        headers=auth_header(_visitor(db)),
+    )
+    assert resp.status_code == 422
+    assert db.query(Report).count() == 0
+
+
 def test_an_unpublished_recipe_is_404(client, db):
     recipe = _recipe(db, _business(db), published=False)
     resp, _ = _post(client, _visitor(db), "recipe", recipe.id)

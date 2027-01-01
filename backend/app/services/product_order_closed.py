@@ -1,3 +1,4 @@
+# guard-ok: new module, passes mypy --strict; its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """
 Module:   product_order_closed
 Purpose:  How a closed order ended (declined, cancelled and by whom, expired),

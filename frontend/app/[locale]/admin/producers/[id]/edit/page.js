@@ -251,7 +251,7 @@ export default function EditProducerPage() {
             {t("producers.edit.last_confirmed", { date: formatDate(producer.last_confirmed_at, locale) })}
           </p>
         )}
-        <TestBusinessToggle producerId={String(id)} />
+        <TestBusinessToggle producerId={String(id)} live={producer.status === "approved"} />
       </div>
       {/* Design review 24/12: one section at a time, each with its own save.
           Every panel stays mounted (hidden), so switching tabs keeps what was
@@ -408,7 +408,7 @@ export default function EditProducerPage() {
               data-testid="consent-screenshot-link"
               href={producer.consent_screenshot_url}
               newTab
-              className="tap-area underline text-primary"
+              className="tap-area text-link text-primary"
             >
               {t("producers.consent_publish.screenshot_view")}
             </ExternalLink>

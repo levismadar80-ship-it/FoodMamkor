@@ -67,7 +67,7 @@ const VISITOR: WindowEntry[] = [
   { file: "components/ChatWidget.jsx", role: "guest", at: "/help", open: ["#header-assistant"], chrome: true, is: "עוזרת" },
   { file: "components/ProducerCard.jsx", role: "guest", at: "/producers", open: ["#badge-overflow"], is: "#badge-overflow-popover", only: "phone" },
   { file: "components/LoginPromptModal.jsx", role: "guest", at: "/[slug]", open: ["#producer-updates-button"], is: "היכנסו" },
-  { file: "components/PersonalMatchSheet.jsx", role: "guest", at: "/producers", open: ["#personal-match-chip"], is: "#personal-match-sheet" },
+  { file: "components/PersonalMatchSheet.jsx", role: "guest", at: "/producers", open: ["התאמה אישית"], is: "#personal-match-sheet" },
   { file: "components/HostAddCta.jsx", role: "guest", at: "/events", open: ["#events-add-cta"], is: "#host-gate" },
   { file: "app/[locale]/map/components/VisitRouteDialog.jsx", role: "guest", at: "/map", open: ["משק הבקר של הראל", "#map-route-tile", "#map-route-pill"], is: "#map-route-dialog" },
   { file: "app/[locale]/cart/CartClearDialog.jsx", role: "guest", at: "/order-journey-demo", open: ["#order-add", "/cart", "#cart-clear"], is: "#cart-clear-dialog" },
@@ -181,6 +181,8 @@ const TEAM: WindowEntry[] = [
   { ...ofForm(`${ADMIN}/experiences/page.js`, "שינויים"), file: "components/admin/AdminFeedbackModal.jsx" },
   { file: "components/admin/AdminProductImport.jsx", role: "admin", at: HANDED, open: ["כלים", "מחיקה"], is: "#ask-first" },
   { file: "components/admin/AdminVideoRemove.jsx", role: "admin", at: HANDED, open: ["#admin-video-remove-open"], is: "להסיר את הסרטון" },
+  // Asks only about a page that is on the site, so not on HANDED (a draft).
+  { file: "components/admin/TestBusinessToggle.jsx", role: "admin", at: "/admin/producers/[id]/edit", open: ["#admin-test-business-toggle"], is: "להסתיר את בית העסק מהאתר" },
   { file: "components/admin/OwnerInvitePanel.jsx", role: "admin", at: HANDED, open: ["בעלות ופרסום", "#owner-invite-cancel"], is: "#ask-first" },
   { file: "components/admin/BillingNoticeAction.jsx", role: "admin", at: "/admin/billing", open: ["#billing-notice-open"], reads: NOTICES, is: "#billing-notice-dialog" },
   { file: "components/admin/BillingPayments.jsx", role: "admin", at: "/admin/billing", open: ["רישום תשלום"], reads: [[BILLING, (answer) => ({ ...answer, payments_open: true })]], is: "#admin-billing-add-payment" },

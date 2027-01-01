@@ -10,6 +10,7 @@
  * History:  MEH-4480 (creation; Sapir picked the mockup 23/12).
  */
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -36,7 +37,7 @@ export default function RescueRoutineList({ groups, empty, busy, onEdit }) {
         <section className={`${RESCUE_CARD} space-y-3`} data-testid="rescue-schedule-empty">
           <Heading level={2} size={3}>{t("empty_title")}</Heading>
           <PlaceTags rows={empty} />
-          <Button busy={busy} onClick={() => onEdit(empty, [])} data-points={empty.map(pointId).join(" ")} data-testid="rescue-schedule-add" className="w-full sm:w-auto">{t("add")}</Button>
+          <Button busy={busy} onClick={() => onEdit(empty, [])} data-points={empty.map(pointId).join(" ")} leadingIcon={<Plus size={18} aria-hidden="true" />} data-testid="rescue-schedule-add" className="w-full sm:w-auto">{t("add")}</Button>
         </section>
       )}
     </>
@@ -66,7 +67,7 @@ function RoutineCard({ group, busy, onEdit }) {
             </p>
           ))}
         </div>
-        <Button variant="text" size="sm" busy={busy} onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 underline">
+        <Button variant="text" size="sm" busy={busy} onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 text-link">
           {t("edit")}
         </Button>
       </div>

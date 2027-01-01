@@ -4,7 +4,7 @@
  * line and pickup code only once committed, cancel until the cutoff, and the
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -186,29 +186,25 @@ describe("a number that asked us to stop", () => {
 describe("what each status shows", () => {
   it("pending: the deadline line, the cancel button, no hand-over line, no code", () => {
     show(order());
-    expect(screen.getByText(/אם לא תגיע תשובה עד/)).toBeTruthy();
+    expect(screen.getByText(/^תקבלו הודעה כשתהיה תשובה\. אם לא תהיה עד .+, הבקשה תתבטל\.$/)).toBeTruthy();
     expect(screen.getByTestId("order-cancel")).toBeTruthy();
     expect(screen.queryByTestId("order-when")).toBeNull();
     expect(screen.queryByTestId("order-code")).toBeNull();
   });
 
-  // 23/12: the two buttons touched each other. 29/12 (Sapir): cancel is a quiet
-  // line of its own under a rule, after the change and not beside it; with
-  // neither there is no empty row.
-  it("cancel sits apart from change, last, and no row is left when neither shows", () => {
+  // 31/12 (Sapir): change and cancel are both quiet lines, one at each end of
+  // the last row, under a rule; with neither there is no empty row.
+  it("change and cancel share the last row as quiet lines, and no row is left when neither shows", () => {
     const { unmount } = show(
       order({ items: [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }] }),
     );
-    const actions = screen.getByTestId("order-actions");
     const last = screen.getByTestId("order-cancel-row");
-    expect(actions.contains(screen.getByTestId("order-change"))).toBe(true);
-    expect(actions.contains(screen.getByTestId("order-cancel"))).toBe(false);
-    expect(last.contains(screen.getByTestId("order-cancel"))).toBe(true);
+    expect(within(last).getAllByRole("button").map((b) => b.dataset.testid)).toEqual(["order-change", "order-cancel"]);
+    for (const b of within(last).getAllByRole("button")) expect(b.className).toMatch(/\bunderline\b/);
     expect(last.className).toMatch(/\bborder-t\b/);
-    expect(actions.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     show(order({ status: "handed", can_cancel: false }));
-    expect(screen.queryByTestId("order-actions")).toBeNull();
+    expect(screen.queryByTestId("order-change")).toBeNull();
     expect(screen.queryByTestId("order-cancel-row")).toBeNull();
   });
 
@@ -224,6 +220,34 @@ describe("what each status shows", () => {
     unmount();
     show(order());
     expect(screen.queryByTestId("order-next")).toBeNull();
+  });
+
+  // MEH-4821: a business that said no or did not answer: the way on is another one.
+  it.each([
+    ["declined", {}, true],
+    ["expired", {}, true],
+    ["expired", { lapsed_proposal: true }, false],
+    ["cancelled", {}, false],
+  ])("%s %o: a link to other businesses: %s", (status, extra, shown) => {
+    const items = [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }];
+    show(order({ status, can_cancel: false, items, ...extra }));
+    const link = screen.queryByTestId("order-others");
+    expect(Boolean(link)).toBe(shown);
+    // The same business leads in green, the others come after it.
+    const again = screen.getByTestId("order-again");
+    expect(again.className).toContain("bg-action-primary");
+    if (!link) return;
+    expect(link.className).not.toContain("bg-action-primary");
+    expect(again.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(link.textContent).toBe("לבתי עסק אחרים");
+    expect(link.getAttribute("href")).toMatch(/\/producers$/);
+    expect(screen.getByTestId("order-closed-body").textContent).toMatch(/לא חויבתם\.$/);
+  });
+
+  it("declined with nothing to order again still offers other businesses", () => {
+    show(order({ status: "declined", can_cancel: false, items: [] }));
+    expect(screen.getByTestId("order-others").className).toContain("bg-action-primary");
+    expect(screen.queryByTestId("order-again")).toBeNull();
   });
 
   // MEH-3960: while she waits, the time she asked for is on the page — no
@@ -325,11 +349,28 @@ describe("what each status shows", () => {
   // MEH-3593: the reminder to check the order at the hand-over.
   it.each([
     ["a pickup that is ready", { status: "ready" }, he.order_status.check_pickup],
-    ["a delivery the business approved", { status: "confirmed", fulfilment: "delivery" }, he.order_status.check_delivery],
-    ["a parcel the business approved", { status: "confirmed", fulfilment: "shipping" }, he.order_status.check_delivery],
   ])("%s: the reminder to check the order", (_name, over, text) => {
     show(order({ pickup_code: "4821", ...over }));
     expect(screen.getByTestId("order-check").textContent).toBe(text);
+  });
+
+  // Sapir 31/12/2026: a delivery's reminder waits for its day, 20.11 here.
+  describe("the reminder to check a delivery", () => {
+    afterEach(() => vi.useRealTimers());
+    it.each([
+      ["delivery", "the last minute of the day before", "2026-11-19T21:59:00Z", {}, false],
+      ["delivery", "the first minute of the day, in Israel", "2026-11-19T22:00:00Z", {}, true],
+      ["delivery", "the evening of the day", "2026-11-20T18:00:00Z", {}, true],
+      ["delivery", "the day after", "2026-11-20T22:00:00Z", {}, false],
+      ["delivery", "the first day, once it moved to the next one", "2026-11-20T09:00:00Z", { handover_start: "2026-11-21T07:00:00Z", handover_end: "2026-11-21T08:00:00Z" }, false],
+      ["shipping", "the day before it leaves", "2026-11-19T10:00:00Z", {}, false],
+      ["shipping", "the day it leaves", "2026-11-20T10:00:00Z", {}, true],
+      ["shipping", "two days later, on its way", "2026-11-22T10:00:00Z", {}, true],
+    ])("%s, %s", (fulfilment, _when, now, over, shown) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+      show(order({ status: "confirmed", pickup_code: "4821", fulfilment, ...over }));
+      expect(screen.queryByTestId("order-check")?.textContent ?? null).toBe(shown ? "כשההזמנה מגיעה, כדאי לבדוק שהכול נמצא." : null);
+    });
   });
 
   it("the reminder to check the order stands under the pickup code", () => {
@@ -483,7 +524,7 @@ describe("acting on the order", () => {
     const onChange = vi.fn();
     show(order({ status: "change_proposed", proposal }), onChange);
     expect(screen.getByTestId("order-headline").textContent).toBe("בית העסק מציע שינוי");
-    expect(screen.getByTestId("order-proposal-pending").textContent).toMatch(/עדיין לא אושרה/);
+    expect(screen.getByTestId("order-proposal-pending").textContent).toMatch(/^אפשר לענות עד .+\. בלי תשובה, ההזמנה תתבטל\.$/);
     expect(screen.getByTestId("order-proposed-time").textContent).toMatch(/^איסוף מוצע:/);
     expect(screen.queryByTestId("order-when")).toBeNull();
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
@@ -832,7 +873,7 @@ describe("a custom request (MEH-4389)", () => {
 describe("until when to cancel", () => {
   it("shows the server's deadline on an open order, worded for one not yet confirmed", () => {
     show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
-    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל גם אחרי שההזמנה תאושר, עד יום חמישי 19.11,\u00a0\u200f09:00.");
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11,\u00a0\u200f09:00, גם אחרי האישור.");
   });
 
   it("never leaves a bare no-break space between two numbers (RTL would swap them)", () => {
@@ -840,13 +881,13 @@ describe("until when to cancel", () => {
     expect(screen.getByTestId("order-cancel-until").textContent).not.toMatch(/\d\u00a0\d/);
   });
 
-  it("a proposed change: the line sits in the proposal card, above its cancel, once", () => {
+  it("a proposed change: no second deadline, and its cancel says it is the way to refuse", () => {
     const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null };
     show(order({ status: "change_proposed", proposal, cancel_until: "2026-11-20T07:00:00Z" }));
-    const line = screen.getByTestId("order-cancel-until");
-    expect(screen.getByTestId("order-proposal").contains(line)).toBe(true);
-    expect(line.nextElementSibling).toBe(screen.getByTestId("order-cancel"));
-    expect(line.textContent).toMatch(/^גם אחרי שתאשרו, אפשר לבטל עד /);
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+    const cancel = screen.getByTestId("order-cancel");
+    expect(screen.getByTestId("order-proposal").contains(cancel)).toBe(true);
+    expect(cancel.textContent).toBe("לא מתאים, לבטל את ההזמנה");
   });
 
   it("a confirmed order gets the plain line", () => {

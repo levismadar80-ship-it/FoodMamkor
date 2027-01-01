@@ -19,9 +19,9 @@ import { daysWithNoHours } from "@/lib/order-delivery-terms";
 /** @param {{ href?: string }} props  href: the hours on the admin's page (an anchor there) */
 function HoursLink({ href }) {
   const t = useTranslations("settings.locations.form");
-  if (href) return <a href={href} className="font-medium text-primary underline">{t("pickup_days_from_orders_link")}</a>;
+  if (href) return <a href={href} className="font-medium text-primary text-link">{t("pickup_days_from_orders_link")}</a>;
   return (
-    <Link href="/producer/dashboard/orders#order-windows" className="font-medium text-primary underline">
+    <Link href="/producer/dashboard/orders#order-windows" className="font-medium text-primary text-link">
       {t("pickup_days_from_orders_link")}
     </Link>
   );

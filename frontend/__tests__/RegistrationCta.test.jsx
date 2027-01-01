@@ -20,7 +20,8 @@ let mockAuth = null;
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => mockAuth }));
 
 const C = he.registration.cta;
-const S = he.registration.signup;
+// Email and phone carry the shared fields' own labels.
+const S = { ...he.registration.signup, phone: he.forms.phone_label, email: he.forms.email_label };
 
 function cta(props) {
   return render(
@@ -121,6 +122,22 @@ describe("MEH-3180 — the server takes no sign-up now", () => {
   });
 });
 
+describe("MEH-4821 — what she signs up to, above the form", () => {
+  it.each([
+    ["a date and a business", { day: "9", month: "ינו׳", when: "יום שבת, 10:00" }, "מאפיית רוח השדה", "יום שבת, 10:00 · מאפיית רוח השדה"],
+    ["no date: the business alone", null, "מאפיית רוח השדה", "מאפיית רוח השדה"],
+    ["neither: the name alone, no empty line", null, null, null],
+  ])("%s", (_case, date, producerName, line) => {
+    cta({ method: "site_form", date, producerName });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    const summary = screen.getByTestId("registration-summary");
+    expect([...summary.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["סדנת מחמצת", ...(line ? [line] : [])]);
+    expect(summary.textContent.includes("ינו׳")).toBe(Boolean(date));
+    // The tile is hidden from a screen reader, so the day is also in words.
+    expect(within(summary).queryAllByText(/^\d+ ינו׳$/)).toHaveLength(date ? 1 : 0);
+  });
+});
+
 describe("MEH-4467 — «הערה לבית העסק, לא חובה»", () => {
   it.each([["  אלרגיה לאגוזים ", "אלרגיה לאגוזים"], ["   ", undefined]])("«%s» is sent as %s", async (typed, sent) => {
     api.post.mockResolvedValue({ data: { status: "registered" } });
@@ -129,6 +146,10 @@ describe("MEH-4467 — «הערה לבית העסק, לא חובה»", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(S.name)), { target: { value: "נועה כהן" } });
     fireEvent.change(screen.getByLabelText(new RegExp(S.phone)), { target: { value: "050-1112233" } });
     fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "noa@example.com" } });
+    // MEH-4821: one line until she asks for it, then the field, with the focus in it.
+    expect(screen.queryByTestId("registration-note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "+ הערה לבית העסק, למשל אלרגיה" }));
+    expect(screen.getByLabelText(he.common.signup_note)).toHaveFocus();
     fireEvent.change(screen.getByLabelText(he.common.signup_note), { target: { value: typed } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -369,7 +390,7 @@ describe("RegistrationCta — the on-site form", () => {
     expect(link).toHaveTextContent(he.auth.register.consumer.terms.privacy_link);
     // MEH-1981 a11y: underlined at rest, not on hover — the link sits inside a
     // block of body copy and does not carry 3:1 against it.
-    expect(link.className).toContain("underline");
+    expect(link.className).toContain("text-link");
   });
 
   it("the notice carries a REAL colour token", () => {
@@ -396,7 +417,7 @@ describe("RegistrationCta — the on-site form", () => {
   it("empty submit → every field says so, nothing sent", () => {
     openForm();
     send();
-    expect(screen.getAllByText(S.required)).toHaveLength(3);
+    for (const text of [S.required, he.forms.missing.phone, he.forms.missing.email]) expect(screen.getByText(text)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -404,7 +425,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@");
     send();
-    expect(screen.getByText(S.email_invalid)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.email_invalid)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -445,7 +466,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@example.com");
     send();
-    expect(await screen.findByText(S.phone_invalid)).toBeInTheDocument();
+    expect(await screen.findByText(he.forms.missing.phone)).toBeInTheDocument();
     expect(screen.queryByText(/SERVER-TEXT/)).toBeNull();
   });
 

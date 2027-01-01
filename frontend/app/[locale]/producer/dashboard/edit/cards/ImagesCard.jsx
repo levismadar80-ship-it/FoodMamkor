@@ -126,7 +126,7 @@ function OrderEntry({ count, buttonRef, disabled, onOpen }) {
       tapArea
       disabled={disabled}
       onClick={onOpen}
-      className="mt-4 block text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring"
+      className="mt-4 block text-sm font-semibold text-primary hover:underline focus-ring"
     >
       {t("open_cta")}
     </Pressable>

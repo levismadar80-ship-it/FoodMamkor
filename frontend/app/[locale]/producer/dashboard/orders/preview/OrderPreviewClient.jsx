@@ -95,7 +95,7 @@ function MissingStepText({ step, onRetry }) {
       )}
       {step !== "failed" && (
         // MEH-4561: the address is set with her places, not on the orders tab.
-        <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
+        <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium text-link">
           {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
         </Link>
       )}

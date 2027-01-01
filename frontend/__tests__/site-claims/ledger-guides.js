@@ -244,8 +244,9 @@ export const GUIDE_CLAIMS = {
     claims: [{ says: "there are three ways", check: () => ORDER_STYLE_IDS.length === 3 }],
   },
   "orders_guide.styles_lead": {
-    sha: "5d449f602669",
+    sha: "fa0f4763b0a8",
     claims: [
+      { says: "the settings tab carries the name the sentence quotes, and the question is in it", check: () => he.orders_guide.styles_lead.includes(`"${he.dashboard.producer.orders.title}", בלשונית "${he.account.menu.settings}"`) },
       { says: "the dashboard asks «איך מזמינים אצלכם?»", check: () => he.dashboard.producer.orders.style.title === "איך מזמינים אצלכם?" },
       { says: "one answer fills the settings", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a tap fills the settings and every window (many windows); nothing is saved" },
       { says: "each value can still be changed", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a second tap on the same answer puts back a value she changed" },
@@ -425,14 +426,6 @@ export const GUIDE_CLAIMS = {
         const ends = staff.match(/^def end_business_access\([\s\S]*?(?=^def |(?![\s\S]))/m)?.[0] ?? "";
         return says(ends) && !/\bdb\.add|ProducerOrderDestination\(|"active",/.test(ends) && !says(staff.replace(ends, ""));
       } },
-    ],
-  },
-  "help.cancel.order_body": {
-    sha: "f61052bd66c6",
-    claims: [
-      { says: "after sending, the order's own page opens", check: "vitest:__tests__/OrderSheet.test.jsx::sends the request and lands on the status page with its token in the hash" },
-      { says: "the buyer can cancel on that page", check: "vitest:__tests__/OrderStatusPage.test.jsx::cancel asks first, then sends the token and shows the new state" },
-      { says: "the WhatsApp of the approval carries the link to it", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_due_message_is_sent_once_with_the_buyer_link_in_the_fragment" },
     ],
   },
   "orders_guide.after_steps.ready.body": {
@@ -924,6 +917,56 @@ export const GUIDE_CLAIMS = {
       { says: "customers see the worth beside the price, in words", check: "vitest:__tests__/RescueWorthNotStruck.test.jsx::a bag: the worth in words, nothing struck, the sentence read once" },
     ],
   },
+  "rescue_guide.chip_2": {
+    sha: "4ed7fe092cb1",
+    claims: [
+      { says: "nothing is billed in the launch period", check: () => currentPriceList().phase === "launch" },
+    ],
+  },
+  "group_buys_guide.chip_3": {
+    sha: "4ed7fe092cb1",
+    claims: [
+      { says: "nothing is billed in the launch period", check: () => currentPriceList().phase === "launch" },
+    ],
+  },
+  "rescue_guide.setup_title": { sha: "4592dd322141", noClaim: "a heading" },
+  "rescue_guide.setup_option": { sha: "d798add0afc1", noClaim: "a question that heads the optional step" },
+  "rescue_guide.setup_1_body": {
+    sha: "9981703bde95",
+    claims: [
+      { says: "the button and the field carry the names the step quotes", check: () => [he.rescue.dashboard.needs_address_cta, he.settings.products.form.more_details_cta, `${he.settings.locations.form.precision_label}: ${he.settings.locations.form.precision_exact}`].every((label) => he.rescue_guide.setup_1_body.includes(`"${label}"`)) },
+      { says: "a shop with no exact address is told so, with the link", check: "vitest:__tests__/RescueSchedule.test.jsx::no points: says an exact address is needed, with the link" },
+    ],
+  },
+  "rescue_guide.setup_option_body": {
+    sha: "92fd43b144c0",
+    claims: [
+      { says: "the chosen days go up by themselves, the day before", check: "pytest:tests/test_meh3703_rescue_schedule.py::TestPublish::test_only_the_routine_days_publish" },
+    ],
+  },
+  "rescue_guide.answer_nothing_left_a": {
+    sha: "672cbf9adc7a",
+    claims: [
+      { says: "both buttons carry the names the answer quotes", check: () => [he.rescue.schedule.skip_tomorrow, he.rescue.dashboard.cancel_offer].every((label) => he.rescue_guide.answer_nothing_left_a.includes(`"${label}"`)) },
+      { says: "whoever reserved gets an email", check: "pytest:tests/test_meh3702_rescue_tomorrow.py::TestTomorrowEmails::test_a_buyer_hears_the_business_cancelled_tomorrows_bag" },
+    ],
+  },
+  "group_buys_guide.setup_3": { sha: "9bae5fac8375", noClaim: "a step heading" },
+  "group_buys_guide.setup_3_body": {
+    sha: "5399b6ef3723",
+    claims: [
+      { says: "the goal counts customers, not units", check: "pytest:tests/_test_group_buys_api__p01.py::TestCommitLifecycle::test_the_goal_counts_customers_not_units" },
+      { says: "a maximum can be set", check: "pytest:tests/test_meh3592_group_buy_capacity.py::test_units_cap_refuses_a_join_past_it_and_names_what_is_left" },
+    ],
+  },
+  "orders_guide.setup_2_body": {
+    sha: "f8a6b7935840",
+    claims: [
+      { says: "the setting carries the name the step quotes", check: () => he.orders_guide.setup_2_body.includes(`"${he.dashboard.producer.orders.settings.lead_time}"`) },
+      { says: "the notice is counted back from the day", check: "pytest:tests/test_cart_order_by.py::test_notice_in_hours_counts_back_from_the_last_hour_of_the_day" },
+    ],
+  },
+  "orders_guide.faq_wolt_q": { sha: "5e37931e4b50", noClaim: "a question; its answer carries the claims" },
   "rescue_guide.fit": {
     sha: "5f091b995f01",
     claims: [
@@ -955,7 +998,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "group_buys_guide.owner_email_body": {
-    sha: "3ecf69268e57",
+    sha: "cfe8df786e35",
     claims: [
       { says: "an email about whoever joins after the goal", check: "pytest:tests/test_meh3592_group_buy_capacity.py::test_a_join_after_the_goal_tells_the_business_count_and_units" },
       { says: "and when the group drops below its goal", check: "pytest:tests/test_meh3311_group_buy_below_goal.py::test_the_business_hears_the_count_and_the_goal" },
@@ -974,21 +1017,6 @@ export const GUIDE_CLAIMS = {
       { says: "a created group is open in the list", check: "pytest:tests/_test_group_buys_api__p01.py::TestCreate::test_create_happy" },
       { says: "it can be joined", check: "pytest:tests/_test_group_buys_api__p01.py::TestFullLifecycle::test_create_join_fund_cancel_reopen" },
       { says: "and shows on the business page", check: "vitest:__tests__/ProducerActivities.test.jsx::1 group buy: a compact card with no photo and no business name" },
-    ],
-  },
-  "about_business.showcase.heading": {
-    sha: "626d48b70732",
-    noClaim: "a heading: it names the list below, which is checked item by item",
-  },
-  "about_business.showcase.intro": {
-    sha: "8fa7911c4bf7",
-    noClaim: "a comparison and a sentence that opens the list below, which is checked item by item",
-  },
-  "about_business.showcase.nudge": {
-    sha: "b2ac14205733",
-    claims: [
-      { says: "the dashboard counts what is missing and opens the missing step", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::one missing (photo) → «לשפר את החנות», 6 מתוך 7, the photo row is the open one" },
-      { says: "at 100% it says the shop is complete", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::all steps done → collapses to «החנות מלאה», no list, no counter" },
     ],
   },
   "guides.index.card_previews.business_story": {
@@ -1091,23 +1119,11 @@ export const GUIDE_CLAIMS = {
   },
   "process.matrix.groupB_title": { sha: "0b603c73a72d", noClaim: "a heading" },
   "process.matrix.groupB_desc": {
-    sha: "baddce3fef39",
+    sha: "f7e9ede53db3",
     claims: [
       { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "every owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
-    ],
-  },
-  "process.matrix.catB.oils.doc": {
-    sha: "34469f4e9a5c",
-    claims: [
-      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
-    ],
-  },
-  "process.matrix.catB.spices.doc": {
-    sha: "f24227f14293",
-    claims: [
-      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "badges.kosher.tooltip": {

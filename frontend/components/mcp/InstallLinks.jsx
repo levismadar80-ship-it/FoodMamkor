@@ -21,13 +21,13 @@
  *             in the docs' HTTPS redirect `https://vscode.dev/redirect?url=…`
  *             (a page can't tell whether VS Code is installed; the redirect
  *             page says what to do when it isn't).
- *           Claude and ChatGPT publish no such link (checked 21/12/2026:
- *           claude.com/docs/connectors/custom/add-unlisted, OpenAI's
- *           «developer mode» guide): a server is added only on their own
- *           connectors screen, by pasting its address. So their buttons copy
- *           the address and open that screen (Sapir 21/12, «להוסיף»), one
- *           per assistant in lib/ai-assistants (the site's one list) that has
- *           a screen there: CONNECTORS_SCREEN.
+ *           Claude has a link that opens its "add custom connector" window
+ *           with the name and the address filled in (PREFILL_LINK in
+ *           lib/ai-assistants.js; claude.com/docs/connectors/building/
+ *           directory-vs-custom, checked 1/1/2027). ChatGPT publishes none
+ *           (checked 21/12/2026), so its button copies the address and opens
+ *           its connectors screen (Sapir 21/12), one button per assistant that
+ *           has a screen there: CONNECTORS_SCREEN.
  * Does NOT: hold the address (app/[locale]/mcp/page.js passes it) or the words
  *           (the page passes them, from `mcp_docs.install`).
  * Related:  app/[locale]/mcp/page.js (the editor buttons), components/mcp/McpGuide.jsx
@@ -82,7 +82,7 @@ export function OpenAssistant({ name, href, url, label, newWindow }) {
     <ExternalLink
       href={href}
       newTab
-      className={`${buttonLook("primary", "sm")} gap-2 mb-2`}
+      className={`${buttonLook("primary", "md")} w-full sm:w-auto gap-2 mb-3`}
       data-testid={`mcp-open-${name.toLowerCase()}`}
       // copyText never throws and starts the write in this tick, so the click
       // keeps its user activation and the tab always opens.

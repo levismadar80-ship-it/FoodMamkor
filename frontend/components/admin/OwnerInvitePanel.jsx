@@ -15,6 +15,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import useCopied from "@/lib/use-copied";
 import { getWhatsAppHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
+import SHARED from "@/lib/server-form-constants.json";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
 import { showToast } from "@/lib/toast";
@@ -368,19 +370,22 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             value={form.name}
             onChange={(v) => setForm((f) => ({ ...f, name: v }))}
           />
-          <Field
+          <EmailField
+            size="sm"
             id="owner-invite-email"
+            data-testid="owner-invite-email"
             label={t("fields.email")}
-            type="email"
-            dir="ltr"
+            autoComplete="off"
+            maxLength={SHARED.field_max.ContactIn.email}
             value={form.email}
-            onChange={(v) => setForm((f) => ({ ...f, email: v }))}
+            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
           />
           <Field
             id="owner-invite-note"
             label={t("fields.note")}
             placeholder={t("fields.note_placeholder")}
             value={form.note}
+            maxLength={SHARED.field_max.DraftConsentPublishIn.consent_note}
             onChange={(v) => setForm((f) => ({ ...f, note: v }))}
           />
           <Checkbox
@@ -452,8 +457,8 @@ function firstName(full) {
   return parts[0] || "";
 }
 
-/** @param {{ id: string, label: string, value: string, onChange: (v: string) => void, type?: string, dir?: string, placeholder?: string }} props */
-function Field({ id, label, value, onChange, type = "text", dir, placeholder }) {
+/** @param {{ id: string, label: string, value: string, onChange: (v: string) => void, placeholder?: string, maxLength?: number }} props */
+function Field({ id, label, value, onChange, placeholder, maxLength }) {
   return (
     <div>
       <label className="block text-sm text-muted mb-1" htmlFor={id}>
@@ -462,8 +467,8 @@ function Field({ id, label, value, onChange, type = "text", dir, placeholder }) 
       <Input inline size="sm"
         id={id}
         data-testid={id}
-        type={type}
-        dir={dir}
+        type="text"
+        maxLength={maxLength}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}

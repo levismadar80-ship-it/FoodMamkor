@@ -162,7 +162,6 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
         }}
         min={MIN_ESTABLISHED_YEAR}
         max={currentIsraelYear()}
-        dir="ltr"
         inputMode="numeric"
         data-testid="owner-established-year-input"
       />

@@ -13,14 +13,16 @@ import { join } from "node:path";
 
 import he from "@/messages/he.json";
 
-const FIELDS = "Input|Textarea|Select|PasswordField|DateField|DateTimeField";
+const FIELDS = "Input|EmailField|PhoneField|Textarea|Select|PasswordField|DateField|DateTimeField";
 const WITHOUT_STAR_BASELINE = 96;
 
 // "<file> <label source>": why neither mark belongs there.
 const EXEMPT = {
   'app/[locale]/recommend/RecommendClient.jsx t("field_instagram_label")': "one of three is needed, and the group says so",
-  'app/[locale]/recommend/RecommendClient.jsx t("field_phone_label")': "one of three is needed, and the group says so",
+  'app/[locale]/recommend/RecommendClient.jsx PhoneField': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx t("field_website_label")': "one of three is needed, and the group says so",
+  'app/[locale]/recommend/RecommendClient.jsx t("field_reason_label")': "stands under the heading «לא חובה»",
+  'app/[locale]/recommend/RecommendClient.jsx t("field_suggester_name_label")': "stands under the heading «לא חובה»",
   'app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx t("unit_label")': "no visible label",
   'app/[locale]/register/producer/steps/MarketStandsField.jsx t("market_stands.hours")': "the words say it; `t` comes in as a prop, so this check cannot read them",
   'components/ExperienceForm.jsx t("is_recurring")': "no visible label",
@@ -46,6 +48,7 @@ const files = (dir) =>
 const drawsStar = (/** @type {string} */ source) =>
   new RegExp(`<(${FIELDS})\\b(?:(?!\\n\\s*\\/>)[^<])*?\\srequired\\b`).test(source) || source.includes('{" *"}');
 
+// `aria-required`: a form where every field is needed has no stars (Sapir 1/1/2027, MEH-4821).
 /** The attribute text of every field's opening tag. @param {string} source */
 function fieldTags(source) {
   const tags = [];
@@ -55,7 +58,10 @@ function fieldTags(source) {
       if (source[i] === "{") depth += 1;
       else if (source[i] === "}") depth -= 1;
     }
-    tags.push(source.slice(m.index + m[0].length, i));
+    // Email and phone carry a label of their own when the page gives none.
+    const attrs = source.slice(m.index + m[0].length, i);
+    const own = /^<(Email|Phone)Field$/.test(m[0]) && !/\b(aria-)?label=/.test(attrs);
+    tags.push(own ? `${attrs} label="${m[0].slice(1)}"` : attrs);
   }
   return tags;
 }
@@ -91,7 +97,7 @@ const unmarked = [...files("app"), ...files("components")].flatMap((file) => {
   const source = readFileSync(file, "utf8");
   return fieldTags(source).flatMap((attrs) => {
     const label = labelSource(attrs);
-    if (label === null || /(?<![\w-])required\b|optional/i.test(attrs) || saysOptional(source, label)) return [];
+    if (label === null || /(?<![\w-])required\b|aria-required="true"|optional/i.test(attrs) || saysOptional(source, label)) return [];
     return [{ file, label, starred: drawsStar(source) }];
   });
 });

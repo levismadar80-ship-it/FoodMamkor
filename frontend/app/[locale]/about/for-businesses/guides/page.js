@@ -18,10 +18,8 @@ import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
 import { linkPreview } from "@/lib/share-card-metadata";
 import { indexGuideCards } from "@/lib/owner-guides";
 import Heading from "@/components/ui/Heading";
-import SampleScreen from "@/components/join/SampleScreen";
 import GuideCard from "@/components/GuideCard";
 import PageTitle from "@/components/ui/PageTitle";
-import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -54,18 +52,6 @@ export async function generateMetadata({ params }) {
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-// MEH-4467: each topic opens with one whole piece of the screen its guides are
-// about. On a phone only the first one shows: four pictures would push the
-// guides themselves down.
-// Decorative: the rows beside it say what each guide holds.
-const GROUP_SCREENS = {
-  your_page: PRODUCT_SHOTS["shop-bakery-products"],
-  new_customers: PRODUCT_SHOTS["shop-visits"],
-  orders_payment: PRODUCT_SHOTS["for-delivery-yes"],
-  more_ways: PRODUCT_SHOTS["group-buys-price-group"],
-};
-const PHONE_GROUP = "your_page";
-
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function GuidesIndexPage({ params }) {
   const { locale } = await params;
@@ -78,7 +64,6 @@ export default async function GuidesIndexPage({ params }) {
   // MEH-4039: the reading-time label lives once, under the dashboard's guides
   // card (client components can't read the server-only `guides` namespace).
   const tm = await getTranslations({ locale, namespace: "dashboard.producer.guides" });
-  const tJoin = await getTranslations({ locale, namespace: "join.features" });
   return (
     <section className="bg-background text-text">
       <header className={`${WRAP} pb-10 pt-10 md:pb-16 md:pt-16`}>
@@ -94,13 +79,8 @@ export default async function GuidesIndexPage({ params }) {
             data-testid={`guides-group-${group.key}`}
             className="grid items-start gap-x-14 gap-y-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
           >
-            <div>
-              {/* The group is the h2; each guide's title is an h3 under it. */}
-              <Heading level={2}>{tm(`groups.${group.key}`)}</Heading>
-              {GROUP_SCREENS[group.key] ? (
-                <SampleScreen screen={GROUP_SCREENS[group.key]} alt="" label={tJoin("sample_label")} className={`mt-7 ${group.key === PHONE_GROUP ? "" : "hidden md:block"}`} />
-              ) : null}
-            </div>
+            {/* The group is the h2; each guide's title is an h3 under it. */}
+            <Heading level={2}>{tm(`groups.${group.key}`)}</Heading>
             <ul className="divide-y divide-border border-y border-border">
               {group.cards.map((g) => (
                 <li key={g.slug}>
@@ -125,7 +105,7 @@ export default async function GuidesIndexPage({ params }) {
         <p className={`${WRAP} py-8 text-base text-text/90`} data-testid="guides-footer-question">
           {ti.rich("footer_prefix", {
             link: (chunks) => (
-              <Link href="/contact?topic=business" className="underline text-primary">
+              <Link href="/contact?topic=business" className="text-link text-primary">
                 {chunks}
               </Link>
             ),

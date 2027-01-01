@@ -14,11 +14,17 @@
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import LegalPage from "@/components/legal/LegalPage";
+import { Receipt, CalendarCheck, UsersThree, Basket, WhatsappLogo } from "@phosphor-icons/react/ssr";
+import PageTitle from "@/components/ui/PageTitle";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { rescueBagsEnabled } from "@/lib/rescue";
 
-const LINK = "text-primary underline";
+const LINK = "text-primary text-link";
+// One card, one title size and one text size for every part of the page.
+const CARD = "rounded-lg border border-border bg-surface-card px-4 sm:px-5";
+const TITLE = "text-lg";
+const BODY = "mt-1 max-w-read text-text/85 leading-relaxed";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -30,45 +36,67 @@ export default async function CancelPage({ params }) {
   setRequestLocale(locale);
   // Each kind names the button of the screen that owns it. One namespace per
   // call: a server read, so none of them is shipped to the browser.
-  const [t, order, registration, groupBuys, rescue, kinds, orders] = await Promise.all([
+  const [t, order, registration, groupBuys, rescue, kinds] = await Promise.all([
     getTranslations({ locale, namespace: "help.cancel" }),
     getTranslations({ locale, namespace: "order_status" }),
     getTranslations({ locale, namespace: "registration.cancel" }),
     getTranslations({ locale, namespace: "group_buys.detail" }),
     getTranslations({ locale, namespace: "rescue.confirm" }),
     getTranslations({ locale, namespace: "home.whats_on.type" }),
-    getTranslations({ locale, namespace: "my_orders.kind" }),
   ]);
-  const sections = [
+  // Screen review 1/1/2027: one row per kind, in the order people look for it,
+  // each with the same three lines (what, where, which button), all in one
+  // card, then what the law says after receiving and what to do when nothing
+  // works, in cards of the same look.
+  const kindsList = [
     {
       id: "order",
-      title: orders("order"),
-      body: t.rich("order_body", {
-        button: order("cancel"),
-        link: (chunks) => <Link href="/my-orders" className={LINK}>{chunks}</Link>,
-      }),
+      Icon: Receipt,
+      title: t("order_account_title"),
+      where: t.rich("order_account_where", { link: (chunks) => <Link href="/my-orders" className={LINK}>{chunks}</Link> }),
+      button: order("cancel"),
     },
-    // The words of the order page and the confirmation email: one text for one right.
-    { id: "after-receiving", title: t("after_receiving_title"), body: order("return_terms") },
-    { id: "registration", title: t("registration_title"), body: t("registration_body", { button: registration("confirm") }) },
-    { id: "group-buy", title: kinds("group_buy"), body: t("group_buy_body", { button: groupBuys("cancel_cta") }) },
+    { id: "order-guest", Icon: WhatsappLogo, title: t("order_guest_title"), where: t("order_guest_where"), button: order("cancel") },
+    { id: "registration", Icon: CalendarCheck, title: t("registration_title"), where: t("registration_where"), button: registration("confirm") },
+    { id: "group-buy", Icon: UsersThree, title: kinds("group_buy"), where: t("group_buy_where"), button: groupBuys("cancel_cta") },
     ...(rescueBagsEnabled()
-      ? [{ id: "rescue", title: kinds("rescue"), body: t("rescue_body", { button: rescue("cancel") }) }]
+      ? [{ id: "rescue", Icon: Basket, title: kinds("rescue"), where: t("rescue_where"), button: rescue("cancel") }]
       : []),
-    {
-      id: "other",
-      title: t("other_title"),
-      body: t.rich("other_body", {
-        link: (chunks) => <Link href="/contact" className={LINK}>{chunks}</Link>,
-      }),
-    },
   ];
   return (
-    <LegalPage
-      testId="cancel-page"
-      heading={t("meta_title")}
-      dateLines={[t("intro")]}
-      sections={sections}
-    />
+    <section className="min-h-svh" data-testid="cancel-page">
+      <div className="read-lines mx-auto max-w-read-page px-4 py-16">
+        <PageTitle kind="page" className="mb-2">{t("meta_title")}</PageTitle>
+        <p className="mb-8 text-fg-muted">{t("intro")}</p>
+        <div className="space-y-4">
+          <ul className={`${CARD} divide-y divide-border`}>
+            {kindsList.map(({ id, Icon, title, where, button }) => (
+              <li key={id} id={id} className="flex scroll-mt-24 items-start gap-3 py-5">
+                <Icon size={24} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <SectionHeading size="content" className={TITLE}>{title}</SectionHeading>
+                  <p className={BODY}>
+                    {where}
+                    <br />
+                    {t("press", { button })}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {/* The words of the order page and the confirmation email: one text for one right. */}
+          <section id="after-receiving" className={`${CARD} scroll-mt-24 py-5`}>
+            <SectionHeading size="content" className={TITLE}>{t("after_receiving_title")}</SectionHeading>
+            <p className={BODY}>{order("return_terms")}</p>
+          </section>
+          <section id="other" className={`${CARD} scroll-mt-24 py-5`}>
+            <SectionHeading size="content" className={TITLE}>{t("other_title")}</SectionHeading>
+            <p className={BODY}>
+              {t.rich("other_body", { link: (chunks) => <Link href="/contact" className={LINK}>{chunks}</Link> })}
+            </p>
+          </section>
+        </div>
+      </div>
+    </section>
   );
 }

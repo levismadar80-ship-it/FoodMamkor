@@ -84,7 +84,7 @@ export default function OwnerAssistantText({ text, onNavigate }) {
             key={i}
             href={part.href}
             onClick={(e) => onClick(e, part)}
-            className="underline underline-offset-2 text-primary font-medium"
+            className="text-link text-primary font-medium"
             data-testid="owner-assistant-link"
           >
             {label(part)}

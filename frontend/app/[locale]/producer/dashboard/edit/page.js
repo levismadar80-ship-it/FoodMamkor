@@ -732,7 +732,7 @@ function EditPageInner() {
                   tapArea
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
-                  className="underline underline-offset-2 font-medium hover:text-primary transition-colors"
+                  className="text-link font-medium hover:text-primary transition-colors"
                 >
                   {DIRTY_CARD_NAMES[key]}
                 </Pressable>
@@ -1045,7 +1045,7 @@ function EditPageInner() {
           {t("badge_request.prompt")}{" "}
           <Link
             href="/contact?topic=business"
-            className="inline-flex items-center min-h-touch font-medium text-primary underline underline-offset-2"
+            className="inline-flex items-center min-h-touch font-medium text-primary text-link"
           >
             {t("badge_request.link")}
           </Link>

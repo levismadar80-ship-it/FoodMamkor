@@ -565,6 +565,11 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     waitlistLabel={t("waitlist_cta")}
                     interest={interest}
                     paid={paid}
+                    date={interest || (ex.sessions ?? []).length > 1 ? null : {
+                      day,
+                      month,
+                      when: [formatEventDate(shownDate, locale, { weekday: "long" }), shownTime ? formatTime(shownTime) : null].filter(Boolean).join(", "),
+                    }}
                     barNote={interest ? t("by_arrangement") : [
                       formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
                       shownTime ? formatTime(shownTime) : null,

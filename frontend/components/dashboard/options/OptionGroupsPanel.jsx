@@ -18,6 +18,7 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
@@ -54,7 +55,7 @@ export function relinked(products, groupId, saved) {
   });
 }
 
-const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium text-link";
 /** The examples offered when there is no group yet, with their rule. */
 const TEMPLATES = /** @type {const} */ ([
   ["extras", "any"], ["sauces", "any"], ["bread", "one_required"], ["remove", "any"],
@@ -139,7 +140,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
           one under the other, on a phone). */}
       <ActionRow>
         {groups && !capped && (
-          <Button type="button" variant="outlined" size="sm" data-testid="option-group-new" onClick={() => setEditing({ id: null, draft: blankDraft() })}>
+          <Button type="button" variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="option-group-new" onClick={() => setEditing({ id: null, draft: blankDraft() })}>
             {t("add_group")}
           </Button>
         )}

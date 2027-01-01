@@ -36,7 +36,7 @@ const MAX_NAME = FORM_SHARED.field_max.ProducerRegister.producer_name;
 /** @param {any} v  stored by an older or tampered page: only booleans and a count pass */
 const readInfoFrom = (v) =>
   v && typeof v === "object"
-    ? { merged: Number.isInteger(v.merged) ? v.merged : 0, failed: v.failed === true, capped: v.capped === true }
+    ? { merged: Number.isInteger(v.merged) ? v.merged : 0, failed: v.failed === true, capped: v.capped === true, ...(v.rowsCapped === true ? { rowsCapped: true } : {}) }
     : null;
 
 /** @param {string} email */
@@ -44,10 +44,11 @@ const accountTag = (email) => hash(email.trim().toLowerCase());
 
 /**
  * @param {{ rows: any[], sourceUrl?: string | null, consentedAt: string, source?: "wolt" | null,
- *   readInfo?: { merged: number, failed: boolean, capped: boolean } | null }} pending
+ *   readInfo?: { merged: number, failed: boolean, capped: boolean, rowsCapped?: boolean } | null,
+ *   sheetUrl?: string | null }} pending  `sheetUrl` stays in this browser: it opens her sheet (MEH-4821)
  * @param {number} [now]
  */
-export function savePendingImport({ rows, sourceUrl = null, consentedAt, source = null, readInfo = null }, now = Date.now()) {
+export function savePendingImport({ rows, sourceUrl = null, consentedAt, source = null, readInfo = null, sheetUrl = null }, now = Date.now()) {
   // A new import replaces the one before it, also when it has no products.
   if (!Array.isArray(rows) || rows.length === 0) { clearPendingImport(); return; }
   try {
@@ -55,7 +56,7 @@ export function savePendingImport({ rows, sourceUrl = null, consentedAt, source 
       PENDING_KEY,
       // MEH-4590: `source` ("wolt") and how the read went, so the dashboard
       // review shows the Wolt notes and a partial read.
-      JSON.stringify({ rows: rows.slice(0, MAX_ROWS), sourceUrl, consentedAt, source, readInfo, savedAt: now }),
+      JSON.stringify({ rows: rows.slice(0, MAX_ROWS), sourceUrl, consentedAt, source, readInfo, sheetUrl, savedAt: now }),
     );
   } catch {
     // storage full or off: the rows are lost, the signup itself is not
@@ -83,7 +84,7 @@ export function claimPendingImport(email, consent) {
 /**
  * The rows waiting for review, or null (none, too old, or unreadable).
  * @param {number} [now]
- * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean } | null, savedAt: number, account: number | null } | null}
+ * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean, rowsCapped?: boolean } | null, sheetUrl: string | null, savedAt: number, account: number | null } | null}
  */
 export function readPendingImport(now = Date.now()) {
   let raw = null;
@@ -102,7 +103,7 @@ export function readPendingImport(now = Date.now()) {
       clearPendingImport();
       return null;
     }
-    return { rows: data.rows, sourceUrl: data.sourceUrl ?? null, consentedAt: String(data.consentedAt ?? ""), source: data.source === "wolt" ? "wolt" : null, readInfo: readInfoFrom(data.readInfo), savedAt: data.savedAt, account: data.account ?? null };
+    return { rows: data.rows, sourceUrl: data.sourceUrl ?? null, consentedAt: String(data.consentedAt ?? ""), source: data.source === "wolt" ? "wolt" : null, readInfo: readInfoFrom(data.readInfo), sheetUrl: typeof data.sheetUrl === "string" ? data.sheetUrl : null, savedAt: data.savedAt, account: data.account ?? null };
   } catch {
     clearPendingImport();
     return null;
@@ -140,7 +141,7 @@ const readPendingRaw = () => localStorage.getItem(PENDING_KEY);
  * review; null on the server, while hydrating, when there are none, and when
  * another account signed up with them.
  * @param {string | null | undefined} email  the signed-in owner's
- * @returns {{ rows: any[], source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean } | null } | null}  MEH-4590: with where they came from
+ * @returns {{ rows: any[], source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean, rowsCapped?: boolean } | null, sheetUrl: string | null } | null}  MEH-4590: with where they came from
  */
 export function usePendingImport(email) {
   const raw = useStoredValue(readPendingRaw, null);
@@ -148,7 +149,7 @@ export function usePendingImport(email) {
     // eslint-disable-next-line clock/no-clock-in-render -- `raw` is null on the server, so this never runs there; useNow() would hand the review a new list every minute
     const pending = raw && email ? readPendingImport() : null;
     return pending && pending.account === accountTag(email ?? "")
-      ? { rows: pending.rows, source: pending.source, readInfo: pending.readInfo }
+      ? { rows: pending.rows, source: pending.source, readInfo: pending.readInfo, sheetUrl: pending.sheetUrl }
       : null;
   }, [raw, email]);
 }

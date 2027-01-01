@@ -65,7 +65,7 @@ export default function RescueScheduleForm({ today }) {
     return (
       <div className="space-y-3" data-testid="rescue-schedule-no-points">
         <p className="text-sm text-text">{t("no_points")}</p>
-        <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-primary underline font-medium">{t("no_points_cta")}</LocaleLink>
+        <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-primary text-link font-medium">{t("no_points_cta")}</LocaleLink>
       </div>
     );
   }
@@ -158,7 +158,7 @@ function Schedules({ rows, today, onRows, onSkips, onReread }) {
 function LocationsLink() {
   const t = useTranslations("rescue.dashboard");
   return (
-    <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-sm font-medium text-primary underline underline-offset-2 focus-ring rounded-sm">
+    <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-sm font-medium text-primary text-link focus-ring rounded-sm">
       {t("pickup_note_pointer_link")}
     </LocaleLink>
   );

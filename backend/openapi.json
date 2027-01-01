@@ -5522,18 +5522,37 @@
       "Body_read_for_signup_register_producer_import_read_post": {
         "properties": {
           "files": {
-            "items": {
-              "contentMediaType": "application/octet-stream",
-              "format": "binary",
-              "type": "string"
-            },
-            "title": "Files",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
           },
           "owner_confirmed": {
             "default": false,
             "title": "Owner Confirmed",
             "type": "boolean"
+          },
+          "sheet_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Url"
           },
           "source": {
             "anyOf": [
@@ -5548,22 +5567,38 @@
             "title": "Source"
           }
         },
-        "required": [
-          "files"
-        ],
         "title": "Body_read_for_signup_register_producer_import_read_post",
         "type": "object"
       },
       "Body_read_my_menu_producers_me_menu_import_read_post": {
         "properties": {
           "files": {
-            "items": {
-              "contentMediaType": "application/octet-stream",
-              "format": "binary",
-              "type": "string"
-            },
-            "title": "Files",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          },
+          "sheet_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Url"
           },
           "source": {
             "anyOf": [
@@ -5581,9 +5616,6 @@
             "title": "Source"
           }
         },
-        "required": [
-          "files"
-        ],
         "title": "Body_read_my_menu_producers_me_menu_import_read_post",
         "type": "object"
       },
@@ -6659,7 +6691,7 @@
         "type": "object"
       },
       "BusinessReportCreate": {
-        "description": "A report on a business, from anyone. `category` is optional only for a\npage opened before the dialog asked for it.",
+        "description": "A report on a business, from anyone.",
         "properties": {
           "category": {
             "anyOf": [
@@ -17257,6 +17289,11 @@
             ],
             "title": "Image Url"
           },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
           "ingredients": {
             "anyOf": [
               {
@@ -17555,6 +17592,11 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "rows_capped": {
+            "default": false,
+            "title": "Rows Capped",
+            "type": "boolean"
           }
         },
         "required": [
@@ -17600,6 +17642,11 @@
                 "type": "null"
               }
             ]
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -39411,7 +39458,25 @@
         "type": "object"
       },
       "ReportCreate": {
+        "description": "A report on one item of a business. `category` is optional only for a\npage opened before the window asked for it.",
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "food_safety",
+                  "misleading",
+                  "order",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "reason": {
             "maxLength": 500,
             "minLength": 1,
@@ -43491,6 +43556,11 @@
       },
       "SheetConnectionCreate": {
         "properties": {
+          "adopt": {
+            "default": false,
+            "title": "Adopt",
+            "type": "boolean"
+          },
           "consent": {
             "title": "Consent",
             "type": "boolean"
@@ -63803,8 +63873,7 @@
                 "$ref": "#/components/schemas/Body_read_my_menu_producers_me_menu_import_read_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -71744,8 +71813,7 @@
                 "$ref": "#/components/schemas/Body_read_for_signup_register_producer_import_read_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {

@@ -139,7 +139,10 @@ describe("ProductSheet — what the footer offers", () => {
     it("not in the cart yet: no order button, even with other products in the cart", () => {
       renderSheet({ orderable, picks: { other: 3 }, onChange: () => {}, ...cart, onOpenOrder: () => {} });
       expect(screen.queryByTestId("product-sheet-open-order")).toBeNull();
-      expect(screen.getByTestId("product-sheet-contact-secondary")).toBeTruthy();
+      // MEH-4821: a question about the product stands by its price, not under «הוספה».
+      const ask = screen.getByTestId("product-sheet-contact-secondary");
+      expect(ask.textContent).toBe("producer.detail.sections.products.sheet_ask_wa");
+      expect(ask.compareDocumentPosition(screen.getByTestId("product-sheet-order")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("in the cart: the button opens the order, the stepper stays, the contact is a circle about this product", () => {
@@ -147,6 +150,8 @@ describe("ProductSheet — what the footer offers", () => {
       renderSheet({ orderable, picks: { "11": 1 }, onChange: () => {}, ...cart, onOpenOrder });
       expect(within(screen.getByTestId("product-sheet-order")).getByTestId("order-qty").textContent).toBe("1");
       const button = screen.getByTestId("product-sheet-open-order");
+      // Above the stepper, so a second tap on «+» does not land on this button.
+      expect(button.compareDocumentPosition(screen.getByTestId("product-sheet-order")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(button.textContent).toContain("producer.detail.order_cart.bar");
       fireEvent.click(button);
       expect(onOpenOrder).toHaveBeenCalledTimes(1);

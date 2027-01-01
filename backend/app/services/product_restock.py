@@ -37,6 +37,7 @@ from app.services.email_branding import MUTED, TEXT
 from app.services.buyer_language import notice_words, language_site_url, user_language
 from app.services.email_outbox import enqueue_email
 from app.services.email_layout import button, frame, note_row
+from app.services.hebrew_calendar import is_rest_day
 from app.services.product_order_guards import (
     order_settings,
     product_orders_enabled,
@@ -48,7 +49,7 @@ from app.services.product_order_menu import (
 )
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_variants import has_stock
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -187,11 +188,24 @@ def _take_each(db: Session, waited: list[Product]) -> int:
     return owed
 
 
+# The tick's own emails go out from this hour, Israel time.
+TICK_SEND_FROM_HOUR = 9
+
+
+def _quiet_now() -> bool:
+    """A rest day, or before the morning. Only the tick asks: an owner's own
+    save tells the buyers at once (take_due)."""
+    local = utc_now().astimezone(ISRAEL_TZ)
+    return local.hour < TICK_SEND_FROM_HOUR or is_rest_day(local.date())
+
+
 def take_due_all(db: Session) -> int:
     """The order tick: take_due for every product somebody waits for. A
     vacation can end with no owner save (its date passes), or by a save that
     touches no product."""
     if scheduled_send_blocked():  # nothing would be queued: keep the requests
+        return 0
+    if _quiet_now():  # nobody saved anything: the email waits for the morning
         return 0
     waited = db.query(Product).filter(
         Product.id.in_(db.query(ProductRestockRequest.product_id))

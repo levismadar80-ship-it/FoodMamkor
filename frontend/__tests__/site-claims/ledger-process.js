@@ -30,4 +30,57 @@ export const PROCESS_CLAIMS = {
       { says: "«דברו איתנו» opens the contact page", check: "vitest:__tests__/AboutProcessMatrix.test.jsx::«דברו איתנו» under the table opens the contact page" },
     ],
   },
+  "process.matrix.groupB_doc": {
+    sha: "2ab24dfe16ec",
+    claims: [
+      { says: "a document that was checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.docB.permit": {
+    sha: "0535dfba915a",
+    claims: [
+      { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.docB.local": {
+    sha: "473fed38a264",
+    claims: [
+      { says: "an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.docB.cosmetics": {
+    sha: "f4aade662ad7",
+    claims: [
+      { says: "a cosmetics registration, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.docB.none": {
+    sha: "219ba61df488",
+    claims: [
+      { says: "a business that showed no document is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  // The other pages of the same screen review (MEH-4821).
+  "recommend.field_contact_label": {
+    sha: "d9bb4caa986f",
+    claims: [
+      { says: "no way to reach the business: an error, nothing is sent", check: "vitest:__tests__/RecommendBusiness.test.jsx::no contact method → field error, and NOTHING is posted" },
+    ],
+  },
+  "recommend.field_contact_hint": {
+    sha: "96e719fb416c",
+    claims: [
+      { says: "one way is enough", check: "vitest:__tests__/RecommendBusiness.test.jsx::a phone alone satisfies the contact rule" },
+    ],
+  },
+  "recommend.field_reason_label": { sha: "f81341dee41b", noClaim: "a field's name" },
+  "recommend.field_suggester_name_label": { sha: "dd1aecb12252", noClaim: "a field's name" },
+  "about.consumer.cta.heading": { sha: "71b062ac9bb5", noClaim: "an invitation; the button under it opens the sign-up" },
+  "join.h1": { sha: "b5dd2d069ddc", noClaim: "a headline; the sections under it carry the claims" },
+  "about_badges.season_body": {
+    sha: "b99fbdaf563b",
+    claims: [
+      { says: "a seasonal badge is there only in its season", check: "pytest:tests/test_meh4159_cert_badges.py::test_season_by_slug_and_month" },
+    ],
+  },
 };

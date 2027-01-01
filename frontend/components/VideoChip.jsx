@@ -16,12 +16,15 @@
  * History:  MEH-339 (creation, 04/12/2026).
  */
 
-import { useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import useBackCloses from "@/lib/use-back-closes";
+import { acquireScrollLock } from "@/lib/scroll-lock";
+import { OVERLAY_CONTROL_CLS } from "./ui/overlay-icon-button";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Play, X } from "@phosphor-icons/react";
-import Dialog from "./ui/Dialog";
 import IconButton from "./ui/IconButton";
-import Heading from "./ui/Heading";
 import ExternalLink from "./ui/ExternalLink";
 import Pressable from "./ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
@@ -30,6 +33,51 @@ const CHIP =
   "tap-area inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-sm font-label-md text-white shadow-lg hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark";
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * The same dark screen as a photo at full size (Lightbox.jsx). The X stands in a
+ * row of its own above the player: YouTube allows nothing over it.
+ * @param {{ title: string, closeLabel: string, src: string, onClose: () => void }} props
+ */
+function VideoWindow({ title, closeLabel, src, onClose }) {
+  const ref = useRef(null);
+  useDialogFocus(ref, true);
+  useDialogEscape(true, onClose);
+  useBackCloses(true, onClose);
+  useEffect(() => acquireScrollLock(document.body), []);
+  return createPortal(
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      data-testid="video-dialog"
+      className="fixed inset-0 z-modal flex flex-col bg-black pb-[env(safe-area-inset-bottom)] enter-scrim"
+    >
+      <div className="flex shrink-0 justify-end p-4">
+        <IconButton label={closeLabel} onClick={onClose} data-autofocus className={`h-11 w-11 ${OVERLAY_CONTROL_CLS}`}>
+          <X size={24} weight="bold" aria-hidden="true" />
+        </IconButton>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center pb-4">
+        {/* 9rem: the X's row, the name and the padding; a phone on its side shows all of the video. */}
+        <div className="w-[min(100%,64rem,calc((100dvh-9rem)*16/9))]">
+          <iframe
+            src={src}
+            title={title}
+            className="block aspect-video w-full"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+            data-testid="video-iframe"
+          />
+          <p className="m-0 px-4 pt-3 text-base font-medium text-white">{title}</p>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
 
 /** @param {string} id @param {{ autoplay?: boolean }} [opts] */
 export function youtubeEmbedSrc(id, { autoplay = true } = {}) {
@@ -48,7 +96,6 @@ export function youtubeEmbedSrc(id, { autoplay = true } = {}) {
 export default function VideoChip({ video, producerName = "", className = "" }) {
   const t = useTranslations("gallery");
   const [open, setOpen] = useState(false);
-  const titleId = useId();
   if (!video) return null;
   const provider = t(`video_provider_${video.provider}`);
   const track = () => trackEvent("video_click", { provider: video.provider });
@@ -87,32 +134,7 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
         {t("video_chip")}
       </Pressable>
       {open && (
-        <Dialog onClose={() => setOpen(false)} labelledBy={titleId} size="lg" className="!p-0 !max-w-3xl overflow-hidden" testId="video-dialog">
-          <div className="flex items-center justify-between gap-3 p-3">
-            <Heading level={2} variant="sans" size={4} id={titleId}>
-              {t("video_dialog_title", { name: producerName })}
-            </Heading>
-            <IconButton
-              label={t("video_close")}
-              onClick={() => setOpen(false)}
-              className="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-background-alt"
-              data-autofocus
-            >
-              <X size={20} aria-hidden="true" />
-            </IconButton>
-          </div>
-          <div className="aspect-video w-full bg-black">
-            <iframe
-              src={youtubeEmbedSrc(video.id)}
-              title={t("video_dialog_title", { name: producerName })}
-              className="w-full h-full"
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-              data-testid="video-iframe"
-            />
-          </div>
-        </Dialog>
+        <VideoWindow title={t("video_dialog_title", { name: producerName })} closeLabel={t("video_close")} src={youtubeEmbedSrc(video.id)} onClose={() => setOpen(false)} />
       )}
     </>
   );

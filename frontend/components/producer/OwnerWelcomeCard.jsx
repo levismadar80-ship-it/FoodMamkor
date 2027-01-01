@@ -28,6 +28,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/button-look";
 import Notice from "@/components/ui/Notice";
+import { ShareNetwork } from "@phosphor-icons/react";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
@@ -97,6 +98,7 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
         {children}
         <div className="flex items-center gap-3 mt-3">
           <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={OUTLINED}>
+            <ShareNetwork size={16} aria-hidden="true" />
             {t("share")}
           </Link>
           {close}
@@ -136,7 +138,7 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
             type="button"
             onClick={onSupport}
             data-testid="owner-welcome-support"
-            className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start focus-ring rounded"
+            className="min-h-touch inline-flex items-center text-sm text-fg-muted text-link hover:text-text text-start focus-ring rounded"
           >
             {t("question")}
           </Pressable>

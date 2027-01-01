@@ -26,7 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { formErrorMessage } from "@/lib/errors";
 import { AppleReauth, GoogleReauth, PROVIDER_LABEL } from "@/components/IdentityReauth";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import OptionalMark from "@/components/ui/OptionalMark";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-form-constants.json";
@@ -78,7 +78,7 @@ function OwnerWarning({ name }) {
       <p className="text-danger-700">{t("business_warning", { name })}</p>
       <p className="text-fg-muted">
         {t("pause_offer")}{" "}
-        <Link href={PAUSE_HREF} className="text-primary underline underline-offset-[5px]">
+        <Link href={PAUSE_HREF} className="text-primary text-link">
           {t("pause_cta")}
         </Link>
       </p>
@@ -173,16 +173,13 @@ export default function AccountDeleteCard() {
             value={reason}
             onChange={(/** @type {any} */ e) => setReason(e.target.value)}
           />
-          <label htmlFor="danger-email" className="block text-sm font-medium text-text">
-            {t("confirm_email_label")}
-          </label>
-          <Input
+          <EmailField
             id="danger-email"
-            type="email"
+            label={t("confirm_email_label")}
+            required
             value={emailInput}
             onChange={(e) => setEmailInput(e.target.value)}
             placeholder={user.email || ""}
-            dir="ltr"
             autoComplete="off"
           />
           {!provider && (

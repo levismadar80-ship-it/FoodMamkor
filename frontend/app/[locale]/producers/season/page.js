@@ -109,7 +109,7 @@ function SeasonPager({ page, hasNext, t }) {
   if (page <= 1 && !hasNext) return null;
   /** @param {number} n */
   const href = (n) => (n <= 1 ? SEASON_PAGE_PATH : `${SEASON_PAGE_PATH}?page=${n}`);
-  const cls = "font-semibold text-primary hover:underline underline-offset-4";
+  const cls = "font-semibold text-primary hover:underline";
   return (
     <nav aria-label={t("aria_label")} className="mt-4 flex items-center justify-between gap-3" data-testid="season-pager">
       {page > 1 ? <Link href={href(page - 1)} className={cls}><MarkedText mark="back">{t("prev")}</MarkedText></Link> : <span />}
@@ -225,7 +225,6 @@ export default async function SeasonHubPage({ params, searchParams }) {
       {/* The footer link and this H1 are one string, nav.footer.season. */}
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: tNav("season") }]} />
       <PageTitle kind="page">{tNav("season")}</PageTitle>
-      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{t("intro")}</p>
 
       <section className="mt-3" aria-labelledby="season-businesses">
         {/* The page title says the same just above, so it is for screen readers only. */}
@@ -264,7 +263,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         <NextHolidayShelf
           shelf={shelf}
           heading={tH.has(`${nextHoliday.key}.shelf_heading`) ? tH(`${nextHoliday.key}.shelf_heading`) : tH(`${nextHoliday.key}.name`)}
-          dateLine={tP("date_line", { name: tH(`${nextHoliday.key}.name`), date: holidayDate(nextHoliday) })}
+          dateLine={holidayDate(nextHoliday)}
           cta={tH(`${nextHoliday.key}.cta`)}
         />
       )}
@@ -275,7 +274,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         <SectionHeading id="season-owners">{tAccount("biz_cta")}</SectionHeading>
         <p className="mt-2 max-w-read text-base text-fg">{t("owners_text")}</p>
         <p className="mt-3">
-          <Link href={GUIDE_PATH} className="tap-area text-sm font-semibold text-primary underline underline-offset-4">
+          <Link href={GUIDE_PATH} className="tap-area text-sm font-semibold text-primary text-link">
             {t("owners_link")}
           </Link>
         </p>

@@ -338,17 +338,13 @@ function RegisterProducerPageBody({ routeKind }) {
   for (const c of CROSS_STEP_REQUIRED) {
     if (!gatedFields.includes(c.field) || !c.isMissing(form)) continue;
     const key = typeof c.messageKey === "function" ? c.messageKey(form) : c.messageKey;
-    fieldErrors[c.field] = t(`auth.register.producer.validation.${key}`);
+    fieldErrors[c.field] = t(key.startsWith("forms.") ? key : `auth.register.producer.validation.${key}`);
   }
   // MEH-1807: the phone field has two distinct error sources — the pre-existing
   // as-you-type format check (fires only once something is typed) and the new
-  // required-gate message (fires on empty too). One derived string so the
-  // aria-invalid / aria-describedby / border wiring has a single condition.
-  const phoneErrorMessage =
-    fieldErrors.phone ||
-    (form.phone && !validateIsraeliPhone(form.phone)
-      ? t("auth.register.producer.validation.phone_invalid")
-      : "");
+  // required-gate message (fires on empty too). One derived flag so the
+  // field turns red on a single condition; its text is PhoneField's.
+  const phoneInvalid = !!fieldErrors.phone || (!!form.phone && !validateIsraeliPhone(form.phone));
   // MEH-2640: addressConfirmed / addressConfirmLabel / addressCityMismatch
   // left with the address block. `form.address` and lat/lng stay in the form
   // shape (and in the payload, where the schema makes them optional) so the
@@ -608,10 +604,10 @@ function RegisterProducerPageBody({ routeKind }) {
       return;
     }
     appliedRead.current = result;
-    const { scan, rows, consentedAt, source = null, readInfo = null } = result;
+    const { scan, rows, consentedAt, source = null, readInfo = null, sheetUrl = null } = result;
     const import_consent = { consentedAt, sourceUrl: scan?.url ?? null };
     setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
-    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source, readInfo });
+    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source, readInfo, sheetUrl });
     trackEvent("producer_register_import", { kind: scan ? "link" : source ?? "menu", products: rows.length });
     closeOpener();
   };
@@ -1155,7 +1151,7 @@ function RegisterProducerPageBody({ routeKind }) {
             isOrganizer={isOrganizer}
             isUpgrade={isUpgrade}
             numberedTitle={numberedTitle}
-            phoneErrorMessage={phoneErrorMessage}
+            phoneInvalid={phoneInvalid}
             requestFocus={requestFocus}
             runRequiredGate={runRequiredGate}
             set={set}

@@ -6,5 +6,9 @@
  */
 export const REPORT_CATEGORIES = Object.freeze(["food_safety", "misleading", "order", "other"]);
 
-/** @param {string} category @returns {string} a key from the messages root */
-export const reportCategoryKey = (category) => `report.category_${category}`;
+/** One item (a recipe, an event…) asks about its details, not about a business
+ * that pretends to be another.
+ * @param {string} category @param {string} [kind] what was reported; none = a business
+ * @returns {string} a key from the messages root */
+export const reportCategoryKey = (category, kind = "business") =>
+  category === "misleading" && kind !== "business" ? "report.category_item_wrong" : `report.category_${category}`;

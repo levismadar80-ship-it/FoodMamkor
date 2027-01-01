@@ -75,13 +75,14 @@ export default async function CategoriesPage({ params }) {
       {tiles.length === 0 ? (
         <div className="mt-6 max-w-3xl" data-testid="categories-empty">
           <p className="text-base text-fg">{t("empty")}</p>
+          {/* Only here: with tiles on the page, a link out of it is one too many (Sapir 31/12, MEH-4821). */}
+          <p className="mt-6">
+            <BackLink href="/producers" label={tCell("back_to_hub")} />
+          </p>
         </div>
       ) : (
         <CategoriesGrid tiles={tiles} />
       )}
-      <p className="mt-10">
-        <BackLink href="/producers" label={tCell("back_to_hub")} />
-      </p>
     </div>
   );
 }

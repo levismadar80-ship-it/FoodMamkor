@@ -21,11 +21,6 @@ import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import {
-  DeviceMobile,
-  Bank,
-  Money,
-  CreditCard,
-  Check,
   CheckCircle,
   Warning,
 } from "@phosphor-icons/react";
@@ -45,40 +40,9 @@ import {
 } from "@/lib/payment-info";
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
-import Pressable from "@/components/ui/Pressable";
+import ToggleChips from "@/components/ui/ToggleChips";
+import { PAYMENT, useChoices } from "@/lib/choice-lists";
 import { toggleInSet } from "@/lib/toggle-in-set";
-
-// Icons appear only here, in the picker (option א) — the public page uses one
-// Wallet icon for the whole answer. Bit and PayBox share the phone glyph: no
-// brand marks (no logos of third parties in product UI).
-const METHOD_ICON = {
-  bit: DeviceMobile,
-  paybox: DeviceMobile,
-  bank_transfer: Bank,
-  cash: Money,
-  credit_card: CreditCard,
-};
-
-function MethodTile({ method, on, label, onToggle }) {
-  const Icon = METHOD_ICON[method];
-  return (
-    <Pressable
-      type="button"
-      aria-pressed={on}
-      onClick={onToggle}
-      data-testid={`payment-method-${method}`}
-      className={`relative flex flex-col items-center justify-start gap-1.5 text-center min-h-[72px] rounded-lg px-2 py-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        on ? "bg-green-50 text-primary ring-2 ring-primary" : "bg-background-alt text-text hover:bg-green-50"
-      }`}
-    >
-      {on && (
-        <Check size={14} weight="bold" aria-hidden="true" className="absolute top-1.5 start-1.5" />
-      )}
-      <Icon size={24} weight={on ? "fill" : "regular"} aria-hidden="true" />
-      <span className="leading-tight text-center">{label}</span>
-    </Pressable>
-  );
-}
 
 function SelectAllSwitch({ on, label, onToggle }) {
   return (
@@ -104,6 +68,7 @@ function SelectAllSwitch({ on, label, onToggle }) {
  */
 export default function PaymentInfoEditor({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
   const t = useTranslations("dashboard.producer.payment_info");
+  const methodChoices = useChoices(PAYMENT);
   const seed = profile?.payment_info ?? null;
   const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
   const seen = useSeen(profile, seedPayload); // MEH-3625
@@ -170,43 +135,30 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     <div className="space-y-5">
       <p className="text-xs text-fg-muted">{t("where")}</p>
 
-      <fieldset className="[container:payment-methods/inline-size] space-y-3">
-        <legend className="sr-only">{t("heading")}</legend>
+      <fieldset className="space-y-3">
+        <legend id="payment-methods-legend" className="sr-only">{t("heading")}</legend>
         <SelectAllSwitch on={allOn} label={t("select_all")} onToggle={toggleAll} />
-        <div className="grid grid-cols-3 sm:grid-cols-5 [@container_payment-methods_(max-width:12rem)]:grid-cols-1 gap-2">
-          {PAYMENT_METHODS.map((m) => (
-            <MethodTile
-              key={m}
-              method={m}
-              on={state.methods.has(m)}
-              label={t(`methods.${m}`)}
-              onToggle={() => toggleMethod(m)}
-            />
-          ))}
-        </div>
+        <ToggleChips
+          tiles
+          labelledBy="payment-methods-legend"
+          testIdPrefix="payment-method"
+          options={methodChoices}
+          value={[...state.methods]}
+          onToggle={toggleMethod}
+        />
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium mb-2">{t("timing_heading")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {PAYMENT_TIMINGS.map((k) => {
-            const on = state.timing === k;
-            return (
-              <Pressable
-                key={k}
-                type="button"
-                aria-pressed={on}
-                onClick={() => toggleTiming(k)}
-                data-testid={`payment-timing-${k}`}
-                className={`min-h-touch rounded-full px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  on ? "bg-primary text-white" : "bg-background-alt text-text hover:bg-green-50"
-                }`}
-              >
-                {t(`timings.${k}`)}
-              </Pressable>
-            );
-          })}
-        </div>
+        <legend id="payment-timing-legend" className="text-sm font-medium mb-2">{t("timing_heading")}</legend>
+        {/* One of three, and a second tap clears it: so not ui/PillChoice. */}
+        <ToggleChips
+          filled
+          labelledBy="payment-timing-legend"
+          testIdPrefix="payment-timing"
+          value={state.timing ? [state.timing] : []}
+          onToggle={toggleTiming}
+          options={PAYMENT_TIMINGS.map((k) => ({ value: k, label: t(`timings.${k}`) }))}
+        />
       </fieldset>
 
       {prepay && (

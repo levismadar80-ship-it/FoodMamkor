@@ -197,7 +197,7 @@ test.describe("locations editor — list, add, primary", () => {
     await stubEdit(page, { writes });
     await openLocations(page);
     await startAdding(page, "עכו");
-    await form(page).getByTestId("location-kind").selectOption("pickup");
+    await form(page).getByTestId("location-kind").getByRole("radio", { name: "נקודת איסוף" }).click();
     await openDetails(page);
     await labelInput(page).fill("הדוכן בשוק");
     await saveBtn(page).click();

@@ -1,8 +1,6 @@
 # copy-length guard baseline (MEH-3670). Only shrinks. key<TAB>size<TAB>kind
-about.consumer.hero.cta_map	4	button
 about.consumer.testimonials.cta	5	button
 about_business.cta	4	button
-about_why_local.cta	5	button
 account.sheet.biz_cta	4	button
 category_pages.meta_description	393	seo-description
 dashboard.producer.images.add_cta	6	button

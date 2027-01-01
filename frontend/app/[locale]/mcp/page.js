@@ -19,12 +19,13 @@
  *           long lists in closed rows. All of it stays in the server HTML).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { brandNameFor } from "@/lib/constants";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import DisclosureRow from "@/components/ui/DisclosureRow";
-import { AI_ASSISTANTS, CONNECTORS_SCREEN } from "@/lib/ai-assistants";
+import { AI_ASSISTANTS, CONNECTORS_SCREEN, PREFILL_LINK } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
 import McpGuide from "@/components/mcp/McpGuide";
@@ -160,21 +161,28 @@ const ToolList = ({ tr }) => (
 
 /**
  * The steps of each listed assistant (lib/ai-assistants.json, so a new one
- * shows here with the general «custom connector» step). @param {T} tr
+ * shows here with the general «custom connector» step). @param {T} tr @param {string} locale
  */
-function assistantSteps(tr) {
+function assistantSteps(tr, locale) {
   /** @param {string} key */
   const text = (key) => tr.rich(`sections.connect.${key}`, { ui: ltrLabel });
-  /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode, signedIn?: import("react").ReactNode }>} */
+  /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode, signedIn?: import("react").ReactNode, openKey?: string, fallback?: import("react").ReactNode }>} */
   const own = {
-    Claude: { paste: text("item_claude") },
+    Claude: { paste: text("item_claude_prefill"), openKey: "install.add", fallback: text("item_claude_fallback") },
     ChatGPT: { before: text("item_chatgpt_settings"), paste: text("item_chatgpt") },
     Antigravity: { paste: text("item_antigravity"), signedIn: text("item_antigravity_auth") },
   };
   return AI_ASSISTANTS.map((name) => ({
     name,
     href: CONNECTORS_SCREEN[name],
-    openLabel: tr.rich("install.open", { name, ui: ltrLabel }),
+    // Per goal, because each goal has its own address; plain strings, so they
+    // cross to the client component.
+    prefill: PREFILL_LINK[name] && {
+      search: PREFILL_LINK[name](MCP_URL, brandNameFor(locale)),
+      order: PREFILL_LINK[name](MCP_CUSTOMER_URL, brandNameFor(locale)),
+      manage: PREFILL_LINK[name](MCP_OWNER_URL, brandNameFor(locale)),
+    },
+    openLabel: tr.rich(own[name]?.openKey ?? "install.open", { name, ui: ltrLabel }),
     ...(own[name] ?? { paste: text("item_custom") }),
   }));
 }
@@ -199,14 +207,14 @@ const OtherApp = ({ tr, newWindow }) => (
 
 /** @param {{ tr: T }} props */
 const DetailRows = ({ tr }) => (
-  <div className="space-y-2">
-    <DisclosureRow look="card" testId="mcp-tools-row" label={tr("sections.tools.title")}>
+  <div className="rounded-lg border border-border bg-surface px-5 shadow-sm md:px-7">
+    <DisclosureRow className="border-t-0" testId="mcp-tools-row" label={tr("sections.tools.title")}>
       <ToolList tr={tr} />
     </DisclosureRow>
-    <DisclosureRow look="card" testId="mcp-data-row" label={tr("sections.data.title")}>
+    <DisclosureRow testId="mcp-data-row" label={tr("sections.data.title")}>
       <p>{tr.rich("sections.data.body", { privacy: (chunks) => <Link href="/privacy">{chunks}</Link> })}</p>
     </DisclosureRow>
-    <DisclosureRow look="card" testId="mcp-technical-row" label={tr("sections.technical.title")}>
+    <DisclosureRow testId="mcp-technical-row" label={tr("sections.technical.title")}>
       <p className="mb-3">{tr.rich("sections.technical.body", { ui: ltrLabel })}</p>
       <p>{tr("sections.technical.limits")}</p>
     </DisclosureRow>
@@ -246,7 +254,7 @@ export default async function McpDocsPage({ params }) {
             order: address(MCP_CUSTOMER_URL, "mcp-customer-url"),
             manage: address(MCP_OWNER_URL, "mcp-owner-url"),
           }}
-          assistants={assistantSteps(tr)}
+          assistants={assistantSteps(tr, locale)}
           otherApp={<OtherApp tr={tr} newWindow={newWindow} />}
           signIn={tr("sections.connect.sign_in")}
         />

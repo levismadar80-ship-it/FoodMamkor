@@ -22,10 +22,10 @@
 import { useEffect, useRef } from "react";
 
 // REUSES: components/public/ProductGroupChips.jsx:18 — the pill look.
-const PILL =
+export const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
-const ON = "bg-primary text-white border-primary";
-const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
+export const PILL_ON = "bg-primary text-white border-primary";
+export const PILL_OFF = "bg-surface-card text-text border-border hover:border-primary/40";
 // A choice that cannot be taken but still answers a tap (a full time slot:
 // the tap shows what is open instead). Dashed and faded, still 44px.
 const MUTED = "bg-surface text-fg-muted border-dashed border-border";
@@ -45,12 +45,13 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
 const TIME =
   "w-full inline-flex flex-col items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
 // Tiles: equal columns of one row, the glyph above the words (Sapir 15/12).
-const EQUAL_TILE =
+export const EQUAL_TILE =
   "flex w-full min-h-touch flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-center text-sm leading-tight transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 // Pictures: the options are what they look like, in one row that scrolls
 // sideways on a phone; a ring marks the picked one (MEH-4467, the story designs).
 const PICTURE = "shrink-0 snap-start rounded-md border-2 p-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
-const EQUAL_TILE_OFF = "text-text border-border hover:border-primary/40";
+export const EQUAL_TILE_OFF = "text-text border-border hover:border-primary/40";
+export const EQUAL_ROW = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5";
 /** The row and the button of each layout. */
 const LAYOUT = {
   pills: { row: "flex flex-wrap gap-2", button: PILL },
@@ -60,7 +61,7 @@ const LAYOUT = {
   grid: { row: GRID, button: TIME },
   // MEH-3080: equal tiles, the glyph above the words (home «איך מקבלים?»).
   // Three beside each other; one under the other when enlarged text no longer fits a third.
-  tiles: { row: "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
+  tiles: { row: EQUAL_ROW, button: EQUAL_TILE, off: EQUAL_TILE_OFF },
   pictures: { row: PICTURES, button: PICTURE, on: "border-primary", off: "border-transparent hover:border-primary/40" },
 };
 
@@ -105,7 +106,8 @@ function runs(options) {
  * Options that carry a `group` are shown under that group's heading, once
  * per run of the same group (MEH-4004: the day above its times); they stay
  * one radiogroup, so the arrow keys still walk every option.
- * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" | "tiles" | "pictures" }} props
+ * @template {string} [V=string]
+ * @param {{ label: string, value: V, options: PillOption[], onChange: (v: V) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" | "tiles" | "pictures" }} props
  *   layout "strip": tiles in one row, each `top` (small) above its `label`.
  *   layout "grid": equal-width pills in equal columns, digits in tabular figures.
  *   layout "tiles": three equal tiles a row, an optional glyph above the label.
@@ -138,7 +140,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
     if (!step) return;
     event.preventDefault();
     const to = (at + step + options.length) % options.length;
-    onChange(options[to].value);
+    onChange(/** @type {V} */ (options[to].value));
     /** @type {HTMLElement | undefined} */ (group.current?.querySelectorAll("[role=radio]")[to])?.focus();
   };
   return (
@@ -161,9 +163,9 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     aria-label={option.ariaLabel ?? (pictures ? option.label : undefined)}
                     tabIndex={at === stop ? 0 : -1}
                     data-value={option.value}
-                    onClick={() => onChange(option.value)}
+                    onClick={() => onChange(/** @type {V} */ (option.value))}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? (look.on ?? ON) : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
+                    className={`${look.button} ${on ? (look.on ?? PILL_ON) : option.muted ? MUTED : (look.off ?? PILL_OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
                   >
                     {pictures ? option.icon : strip ? (
                       <>
@@ -172,7 +174,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                       </>
                     ) : (
                       <>
-                        {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
+                        {tiles && option.icon && <span className="inline-flex gap-1 [&>svg]:size-6" aria-hidden="true">{option.icon}</span>}
                         {option.label}
                         {option.sub && <span className="text-xs font-medium leading-tight">{option.sub}</span>}
                       </>

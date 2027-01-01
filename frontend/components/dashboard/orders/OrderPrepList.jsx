@@ -26,9 +26,11 @@ import { useLocale, useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import PillChoice from "@/components/ui/PillChoice";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
 import { soldOutForDay } from "@/lib/product-orders"; // MEH-4875
+import useDayTile from "@/lib/use-day-tile";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -95,6 +97,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
   const tWhat = useTranslations("whats_this"); // MEH-4462
   const tOrders = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
+  const tile = useDayTile();
   const [days, setDays] = useState(/** @type {any[] | null} */ (initial?.days ?? null));
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
@@ -163,20 +166,15 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
           doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
       <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" className="!-mt-2" />
       {days.length > 1 && (
-        <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">
-          {days.map((d) => (
-            <Button
-              key={d.day}
-              size="sm"
-              variant={d.day === day.day ? "primary" : "outlined"}
-              aria-pressed={d.day === day.day}
-              onClick={() => setPicked(d.day)}
-              data-testid="orders-prep-day"
-            >
-              {prepDayName(d.day, locale, tOrders)}
-            </Button>
-          ))}
-        </div>
+        <PillChoice
+          hideLabel
+          label={t("days")}
+          value={day.day}
+          options={days.map((d) => ({ value: d.day, ...tile(d.day) }))}
+          onChange={setPicked}
+          layout="strip"
+          testId="orders-prep-days"
+        />
       )}
       {days.length === 1 && <p className="text-sm text-fg-muted">{prepDayName(day.day, locale, tOrders)}</p>}
       {soldOutBox}
@@ -206,7 +204,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
       {/* MEH-4201: the whole day — by place, the deliveries, to print. */}
       <Link
         href={`/producer/dashboard/orders/day?d=${day.day}`}
-        className="inline-flex items-center min-h-touch text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm"
+        className="inline-flex items-center min-h-touch text-sm font-semibold text-primary hover:underline focus-ring rounded-sm"
         data-testid="orders-prep-day-link"
       >
         {t("day_link", { day: prepDayName(day.day, locale, tOrders) })}

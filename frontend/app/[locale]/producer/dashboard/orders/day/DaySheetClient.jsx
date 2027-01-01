@@ -20,7 +20,7 @@ import { useSearchParams } from "next/navigation";
 
 import BackLink from "@/components/ui/BackLink";
 import SeedMark from "@/components/brand/SeedMark";
-import Button from "@/components/ui/Button";
+import PillChoice from "@/components/ui/PillChoice";
 import PrintButton from "@/components/producer/PrintButton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { TEMPLATE_WIDTH } from "@/components/ui/DashboardPage";
@@ -38,6 +38,7 @@ import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
 import { useAuth } from "@/lib/auth-context";
 import { handoverListOf } from "@/lib/order-handover";
 import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, onlyPlace, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
+import useDayTile from "@/lib/use-day-tile";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
@@ -79,25 +80,22 @@ function useDayData() {
 }
 
 /** @param {{ days: string[], day: string, placeQuery?: string }} props */
-function DayChips({ days, day, placeQuery = "" }) {
+export function DayChips({ days, day, placeQuery = "" }) {
   const t = useTranslations("dashboard.producer.orders");
-  const locale = useLocale();
+  const tile = useDayTile();
   const router = useRouter();
   if (days.length < 2) return null;
   return (
-    <div role="group" aria-label={t("prep.days")} className="flex flex-wrap gap-2 print:hidden">
-      {days.map((d) => (
-        <Button
-          key={d}
-          size="sm"
-          variant={d === day ? "primary" : "outlined"}
-          aria-pressed={d === day}
-          onClick={() => router.replace(`${ORDERS_PATH}/day?d=${d}${placeQuery}`, { scroll: false })}
-          data-testid="order-day-chip"
-        >
-          {prepDayName(d, locale, t)}
-        </Button>
-      ))}
+    <div className="print:hidden">
+      <PillChoice
+        hideLabel
+        label={t("prep.days")}
+        value={day}
+        options={days.map((d) => ({ value: d, ...tile(d) }))}
+        onChange={(d) => router.replace(`${ORDERS_PATH}/day?d=${d}${placeQuery}`, { scroll: false })}
+        layout="strip"
+        testId="order-day-chips"
+      />
     </div>
   );
 }

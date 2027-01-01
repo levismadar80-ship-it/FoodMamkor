@@ -64,7 +64,7 @@ function CancelSection({ onSite, paid }) {
       {onSite && paid && (
         <>
           <p className="mt-2 text-sm text-fg-muted" data-testid="experience-cancel-law">{t("cancel_law")}</p>
-          <Link href="/terms" className="tap-area mt-2 inline-block text-sm text-primary underline">{t("cancel_terms_link")}</Link>
+          <Link href="/terms" className="tap-area mt-2 inline-block text-sm text-primary text-link">{t("cancel_terms_link")}</Link>
         </>
       )}
     </Card>

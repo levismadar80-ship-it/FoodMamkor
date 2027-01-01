@@ -74,14 +74,15 @@ describe("MEH-4024 · /join benefits", () => {
 });
 
 describe("MEH-4024 · /join/tools", () => {
-  it("shows the tool list with its heading as the one h1, a join button and a way back", async () => {
+  it("shows the tool list with its heading as the one h1, a join button and no link back", async () => {
     const { container } = render(await JoinToolsPage({ params: Promise.resolve({ locale: "he" }) }));
     expect(screen.getByTestId("join-features")).toBeTruthy();
     const h1s = container.querySelectorAll("h1");
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toBe("features.heading");
     expect(screen.getByTestId("join-tools-cta").getAttribute("href")).toBe("/register/producer");
-    expect(screen.getByTestId("join-tools-back").getAttribute("href")).toBe("/join");
+    // Sapir 1/1/2027: no link back to /join at the end of these pages.
+    expect(container.querySelector('a[href="/join"]')).toBeNull();
   });
 
   // Sapir 22/12 («לקצר ולאחד»): the full comparison and the sample card left /join for here.

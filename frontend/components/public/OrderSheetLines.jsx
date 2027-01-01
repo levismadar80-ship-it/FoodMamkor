@@ -14,7 +14,7 @@
  * Related:  components/public/OrderSheet.jsx, components/public/OrderStepper.jsx,
  *           components/ui/ProductThumb.jsx, lib/order-cart.js (pickedLine)
  * History:  MEH-4002 (creation: photo, unit price and stepper per line);
- *           MEH-4073 («+ הערה למוצר» under each line, LineNote);
+ *           MEH-4073 («הערה למוצר» under each line, LineNote);
  *           `cartLook` for /cart (22/12); a product's minimum and step (27/12)
  */
 
@@ -22,7 +22,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import OrderStepper from "@/components/public/OrderStepper";
-import Button from "@/components/ui/Button";
+import AddNoteLink from "@/components/AddNoteLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import WasPrice from "@/components/WasPrice";
@@ -110,9 +110,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
             </span>
           )}
           {onNote && !noteOpen && (
-            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start text-start underline" data-testid="order-sheet-add-line-note">
-              {t("add_line_note")}
-            </Button>
+            <AddNoteLink onClick={() => { setNoteOpen(true); setAsked(true); }} className="-my-1" testId="order-sheet-add-line-note">{t("line_note")}</AddNoteLink>
           )}
         </span>
         </div>
@@ -121,7 +119,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
           product={{ id: pickKey, name: fullName, in_stock: Boolean(line), left: leftFor(line, picks, pickKey) }}
           qty={qty}
           onChange={onChange}
-          outlined={cartLook}
+          outlined
           rule={manual ? ANY_QUANTITY : stepperRule(product)}
         />
         </div>
@@ -180,7 +178,7 @@ function LineWas({ line }) {
 }
 
 /**
- * MEH-4073: «+ הערה למוצר» opens one short field under the whole line, full
+ * MEH-4073: «הערה למוצר» opens one short field under the whole line, full
  * width (Wolt and 10bis give the dish note the sheet's width, not the name's
  * column: at 390 the column was ~135px). Open by itself when the line already
  * holds a note.

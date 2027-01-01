@@ -88,7 +88,7 @@ function CertModal({ src, expiryText, onClose, t }) {
           {/* MEH-4159: every other badge popover links to its group on
               /about/badges (BadgeRow); the certificate dialog did not. Reuses
               the footer's label, so no new copy. */}
-          <Link href="/about/badges#admin-verified" className="tap-area inline-block text-primary underline underline-offset-2">
+          <Link href="/about/badges#admin-verified" className="tap-area inline-block text-primary text-link">
             {tNav("footer.badges")}
           </Link>
         </div>

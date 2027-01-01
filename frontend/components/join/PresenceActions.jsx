@@ -63,7 +63,7 @@ export function PresenceSignup({ score, band, gaps }) {
           {t("cta")}
         </JoinLink>
         {gaps.some((g) => DASHBOARD_GAPS.includes(g.question)) && <p className="mx-auto mt-3 max-w-md text-sm text-white/90" data-testid="presence-kept">{t("kept")}</p>}
-        <p className="mt-4"><Link href="/join/tools" className="tap-area text-sm text-white underline underline-offset-4" data-testid="presence-tools-link">{tf("tools")}</Link></p>
+        <p className="mt-4"><Link href="/join/tools" className="tap-area text-sm text-white text-link" data-testid="presence-tools-link">{tf("tools")}</Link></p>
       </div>
       {/* The /join draft card, word for word: one way to ask for a site, one form. */}
       <div className="bg-surface-card px-5 py-6" data-testid="presence-help">

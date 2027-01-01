@@ -51,7 +51,7 @@ const ALLOWED = {
 // there and its name here.
 const KNOWN = new Set(`
   Armchair ArrowCounterClockwise ArrowDown ArrowLeft ArrowRight ArrowSquareOut ArrowUp
-  ArrowUpLeft ArrowsClockwise ArrowsOut Bank Barn Basket Bell BellRinging BellSlash
+  ArrowUpLeft ArrowsClockwise ArrowsDownUp ArrowsOut Bank Barn Basket Bell BellRinging BellSlash
   BookOpenText BowlFood Bread Cake CalendarBlank CalendarCheck CalendarPlus CalendarStar
   Camera CaretDown CaretLeft CaretRight CaretUp Carrot Certificate ChartLine ChartLineUp
   ChatCircle ChatCircleSlash ChatCircleText ChatText ChatsCircle Check CheckCircle Cheese
@@ -61,7 +61,7 @@ const KNOWN = new Set(`
   Export Eye EyeSlash FacebookLogo Faders FileArrowUp Fingerprint FishSimple Flame FlowerLotus
   ForkKnife Gauge Gear GearSix Gift Globe GraduationCap GrainsSlash HandHeart HandSoap Handbag
   Heart HeartStraight HourglassSimple House IdentificationCard Image ImageBroken ImageSquare
-  Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak LinkSimple List ListChecks
+  Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak List ListChecks
   Lock LockSimple MagnifyingGlass MapPin MapPinLine MapTrifold Medal Megaphone Minus Money
   Note NotePencil Package PaperPlaneTilt Path Pause PauseCircle PencilSimple Pepper
   PersonSimpleWalk Phone PhoneCall Plant Play PlugsConnected Plus Printer Prohibit Question

@@ -234,7 +234,7 @@ export default function HandoverListClient() {
       {state.failed && (
         <div className="space-y-2" data-testid="handover-failed">
           <InlineMessage tone="error">{t("failed")}</InlineMessage>
-          {!state.list && <Button variant="outlined" size="sm" onClick={refresh} busy={state.busy} data-testid="handover-retry">{t("refresh")}</Button>}
+          {!state.list && <Button variant="outlined" size="sm" onClick={refresh} busy={state.busy} leadingIcon={<ArrowsClockwise size={18} aria-hidden="true" />} data-testid="handover-retry">{t("refresh")}</Button>}
         </div>
       )}
       {/* Always mounted, so a list that dies on refresh is read out. StatusPage

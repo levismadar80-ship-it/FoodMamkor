@@ -97,7 +97,7 @@ export default function NewEventPage() {
       title={t("heading")}
       description={t.rich("intro", {
         link: (chunks) => (
-          <Link href="/producer/dashboard/experiences/new" className="text-primary underline underline-offset-4">
+          <Link href="/producer/dashboard/experiences/new" className="text-primary text-link">
             {chunks}
           </Link>
         ),

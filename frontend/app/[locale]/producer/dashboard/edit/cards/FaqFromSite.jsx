@@ -97,7 +97,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
               onClick={() => onPick(row)}
               disabled={locked}
               aria-label={t("from_site_pick_aria", { question: row.question })}
-              className="shrink-0 text-xs text-primary underline min-h-touch min-w-touch disabled:opacity-50 disabled:cursor-not-allowed"
+              className="shrink-0 text-xs text-primary text-link min-h-touch min-w-touch disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="faq-site-pick"
             >
               {t("from_site_pick")}

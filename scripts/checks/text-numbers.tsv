@@ -1,0 +1,196 @@
+# The numbers our texts promise, and the code that enforces each one (MEH-4821).
+# Read by scripts/checks/lib/text_numbers.py: a number with no row fails, so does
+# a row whose code says another number, and a row no text needs.
+# where   a he.json key or a server file; * stands for anything
+# phrase  the number as the text says it, or * in a file whose numbers bind nobody
+# source  file::NAME, or file::/a regex whose group is the number/, several with « ; »;
+#         or «note: » and why no code can hold it
+# «N ימי עסקים» needs no row: it must be REPLY_BUSINESS_DAYS (backend/app/constants.py).
+# The phrases found now: python3 scripts/checks/lib/text_numbers.py --list
+auth.*	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+error.api.order_age_needed	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+producer.detail.order_cart.alcohol	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+privacy.sections.minors.body	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+terms.sections.age.body	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+settings.products.form.alcohol_help	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+backend/app/schemas/schemas.py	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+backend/app/services/product_order_create.py	18	note: the age of majority and of buying alcohol, set by law; the boxes ask for a declaration
+auth.register.producer.subtitle	3 דקות	note: how long the sign-up takes, an estimate
+seo.join.og_description	3 דקות	note: how long the sign-up takes, an estimate
+join.*	3 דקות	note: how long the sign-up takes, an estimate
+about_business.faq.time.a	3 דקות	note: how long the sign-up takes, an estimate
+join_types.workshops.meta_line	3 דקות	note: how long the sign-up takes, an estimate
+auth.register.producer.fields.description_hint	100 מילים	note: an example or advice, not a rule
+auth.register.producer.import.preview_note	14 יום	frontend/lib/signup-import.js::KEEP_MS
+error.api.group_buy_last_call_*	24 שעות	backend/app/services/group_buy_capacity.py::LAST_CALL
+error.api.group_buy_last_call_*	24 השעות	backend/app/services/group_buy_capacity.py::LAST_CALL
+error.api.admin_passkey_limit_reached	10 מפתחות	backend/app/services/admin_passkey.py::MAX_PASSKEYS
+error.api.catalog_too_big	5MB	backend/app/services/catalog_sources.py::MAX_SOURCE_BYTES
+error.api.review_photo_unhide_full	3 תמונות	backend/app/limits.py::MAX_REVIEW_PHOTOS
+error.api.email_log_not_found	30 הימים	backend/app/services/retention_purge.py::EMAIL_LOG_RETENTION_DAYS
+ask_first.no_show.*	פעמיים	backend/app/services/rescue_no_show.py::NO_SHOW_BLOCK_AT
+ask_first.no_show.*	30 יום	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
+producer.extra_hours.*	24 שעות	note: a whole day
+producer.posts.days_90	3 חודשים	note: the label of a choice; the value sits beside it in the form
+recipes.dashboard.sample_meta	30 דקות	note: an example or advice, not a rule
+group_buys.detail.note_privacy	30 יום	backend/app/services/retention_messages.py::FINISHED_WAIT_RETENTION_DAYS
+group_buys.dashboard.pickups.closed	14 יום	backend/app/services/group_buy_no_show.py::MARK_WINDOW_DAYS
+group_buys.faq.items.cancel.a	24 השעות	backend/app/services/group_buy_capacity.py::LAST_CALL
+map.route.full	4 עצירות	frontend/lib/visit-route.js::MAX_ROUTE_STOPS
+about.consumer.can_do.items.route	4 בתי עסק	frontend/lib/visit-route.js::MAX_ROUTE_STOPS
+experiences.detail.cancel_law	14 יום	note: the Consumer Protection Law, distance-sale cancellation
+experiences.detail.cancel_law	יומיים	note: the Consumer Protection Law, distance-sale cancellation
+experiences.detail.cancel_law	5%	note: the Consumer Protection Law, distance-sale cancellation
+experiences.new.error_description_short	20 תווים	backend/app/schemas/experiences.py::/description: str = Field\(\.\.\., min_length=(\d+)/
+about.consumer.community_leader.body_1	10 ביקורות	backend/app/services/trust_tier.py::/"reviews_count", 0\) or 0\) >= (\d+)/
+reviews.error_body_too_short	10 תווים	backend/app/schemas/reviews.py::/body: str = Field\(\.\.\., min_length=(\d+)/
+reviews.contact_first_toast	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS
+privacy.sections.data.items.registrations.value	30 יום	backend/app/services/retention_purge.py::REGISTRATION_RETENTION_DAYS
+privacy.sections.data.items.registrations.value	180 יום	backend/app/services/retention_purge.py::INTEREST_RETENTION_DAYS
+privacy.sections.data.items.orders.value	24 שעות	backend/app/services/order_handover.py::LIVE_AFTER_LAST_HANDOVER
+privacy.sections.data.items.orders.value	30 יום	backend/app/services/product_order_state.py::GIFT_RECIPIENT_RETENTION
+privacy.sections.data.items.orders.value	14 יום	frontend/lib/order-cart-saved.js::KEEP_DAYS + backend/app/services/retention_purge.py::SAVED_CART_RETENTION_DAYS
+privacy.sections.data.items.messages.value	30 יום	backend/app/services/retention_messages.py::OUTBOUND_RETENTION_DAYS ; backend/app/services/retention_purge.py::EMAIL_LOG_RETENTION_DAYS
+privacy.sections.third_parties.items.infra	24 שעות	note: Vercel Analytics replaces its visitor hash daily; the vendor's rule
+privacy.sections.rights.outro	30 ימים	note: how soon a privacy request is answered, a promise people keep
+privacy.sections.cookies.storage_10	30 יום	backend/app/services/product_order_device.py::REMEMBER_FOR
+privacy.sections.retention.body	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS ; backend/app/services/retention_messages.py::SEARCH_RETENTION_DAYS ; backend/app/services/retention_purge.py::SHARE_LINK_RETENTION_AFTER_EXPIRY ; backend/app/services/retention_purge.py::POST_RETENTION_AFTER_EXPIRY
+privacy.sections.retention.body	90 הימים	backend/app/services/product_order_no_show.py::NO_SHOW_WINDOW
+privacy.sections.retention.body	30 הימים	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
+privacy.sections.retention.body	30 יום	backend/app/services/retention_purge.py::ALERT_LOG_RETENTION_DAYS ; backend/app/services/retention_purge.py::EMAIL_OUTBOX_RETENTION_DAYS ; backend/app/services/retention_purge.py::EMAIL_EVENTS_RETENTION_DAYS ; backend/app/services/retention_messages.py::OUTBOUND_RETENTION_DAYS ; backend/app/services/retention_messages.py::FINISHED_WAIT_RETENTION_DAYS
+privacy.sections.retention.body	180 יום	backend/app/services/retention_purge.py::SUGGESTER_RETENTION_DAYS ; backend/app/services/retention_purge.py::INTEREST_RETENTION_DAYS
+privacy.sections.retention.body	שנתיים	backend/app/services/retention_purge.py::GUEST_ORDER_RETENTION ; backend/app/services/retention_purge.py::LEAD_RETENTION ; backend/app/services/retention_purge.py::STOPPED_REPEAT_RETENTION
+privacy.sections.retention.body	7 שנים	backend/app/services/retention_purge.py::PAST_CONSENT_RETENTION
+privacy.sections.retention.body	יומיים	note: «daily», not two days
+terms.sections.orders.p5	24 השעות	backend/app/services/group_buy_capacity.py::LAST_CALL
+terms.sections.orders.p6	14 יום	note: the Consumer Protection Law, distance-sale cancellation
+terms.sections.orders.p6	5%	note: the Consumer Protection Law, distance-sale cancellation
+terms.sections.orders.p9	30 יום	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
+terms.sections.orders.p10	90 יום	backend/app/services/product_order_no_show.py::NO_SHOW_WINDOW
+terms.sections.orders.p11	30 יום	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
+terms_business.sections.pricing.unmarked	48 שעות	backend/app/services/billing_unmarked_orders.py::HOURS_TO_MARK
+terms_business.sections.pricing.unmarked	48 השעות	backend/app/services/billing_unmarked_orders.py::HOURS_TO_MARK
+pricing.page.counted_unmarked*	יומיים	backend/app/services/billing_unmarked_orders.py::HOURS_TO_MARK
+dashboard.producer.analytics.page_payoffs.footnote	30 כניסות	backend/app/services/page_payoffs.py::MIN_VIEWS
+dashboard.producer.analytics.page_payoffs.footnote	30 הימים	backend/app/services/page_payoffs.py::WINDOW_DAYS
+dashboard.producer.analytics.page_payoffs.rate	100 כניסות	note: the unit of the rate
+dashboard.producer.analytics.page_payoffs.gallery.*	3 תמונות	backend/app/services/page_payoffs.py::GALLERY_MIN
+dashboard.producer.analytics.busy_times.intro	4 השבועות	backend/app/services/busy_times.py::WINDOW_DAYS
+dashboard.producer.analytics.item_interest.intro	30 הימים	backend/app/services/item_interest.py::WINDOW_DAYS
+dashboard.producer.analytics.coverage_requests.scope	30 הימים	backend/app/routers/producer_me_analytics.py::/clicked_at >= utc_now\(\) - timedelta\(days=(\d+)/
+dashboard.producer.analytics.*	30 הימים	note: the window this screen offers, named by its own key
+dashboard.producer.analytics.*	7 הימים	note: the window this screen offers, named by its own key
+dashboard.producer.pulse.window_7d	7 הימים	note: the window this screen offers, named by its own key
+dashboard.producer.insights_period.*	7 ימים	note: the window this screen offers, named by its own key
+dashboard.producer.insights_period.*	30 ימים	note: the window this screen offers, named by its own key
+dashboard.producer.insights_period.*	7 הימים	note: the window this screen offers, named by its own key
+dashboard.producer.insights_period.*	30 הימים	note: the window this screen offers, named by its own key
+business_features.*	7 ימים	note: the window this screen offers, named by its own key
+business_features.*	30 יום	note: the window this screen offers, named by its own key
+business_features.*	10%	note: an example or advice, not a rule
+dashboard.producer.kashrut.upload_label	4MB	frontend/lib/upload-limits.js::MAX_UPLOAD_BYTES
+settings.*.upload_size*	4MB	frontend/lib/upload-limits.js::MAX_UPLOAD_BYTES
+dashboard.producer.orders.style.coordinated_hint	יומיים	note: an example or advice, not a rule
+dashboard.producer.orders.settings.slot_*	שעתיים	note: the label of a choice; the value sits beside it in the form
+dashboard.producer.orders.settings.horizon_*	שבועיים	note: the label of a choice; the value sits beside it in the form
+dashboard.producer.orders.settings.horizon_*	3 שבועות	note: the label of a choice; the value sits beside it in the form
+dashboard.producer.orders.settings.horizon_*	6 שבועות	note: the label of a choice; the value sits beside it in the form
+dashboard.producer.orders.settings.horizon_*	חודשיים	note: the label of a choice; the value sits beside it in the form
+dashboard.producer.orders.settings.business_id_format	9 ספרות	backend/app/schemas/product_orders.py::BUSINESS_ID_DIGITS
+dashboard.producer.orders.help.lead_time_hours	24 שעות	backend/app/services/product_lead_days.py::_DAY_HOURS
+dashboard.producer.orders.late.in_15	15 דקות	note: the label of a choice; the value sits beside it in the form
+dashboard.producer.orders.late.in_30	30 דקות	note: the label of a choice; the value sits beside it in the form
+dashboard.producer.staff.sent	7 ימים	backend/app/routers/producer_staff.py::INVITE_TTL
+dashboard.producer.punch_card.off_note	30 יום	backend/app/services/product_order_punch.py::SHOWN_AFTER_STOP
+sweep_tail.alert_prefs.whatsapp_verify_description	6 ספרות	backend/app/services/one_time_secret.py::CODE_DIGITS
+phone_verify.description	6 ספרות	backend/app/services/one_time_secret.py::CODE_DIGITS
+settings.products.sale.percent_invalid	90 אחוזים	backend/app/schemas/product_sale.py::/percent: int = Field\(\.\.\., ge=1, le=(\d+)/
+settings.products.multi_buy.percent_invalid	90 אחוזים	backend/app/schemas/product_sale.py::/percent: int \| None = Field\(None, ge=1, le=(\d+)/
+settings.products.sale.*	30 יום	backend/app/services/product_sale.py::REGULAR_DAYS
+settings.products.bulk_price.ends_sale	30 יום	backend/app/services/product_sale.py::REGULAR_DAYS
+settings.products.discount.sale_wait	30 יום	backend/app/services/product_sale.py::REGULAR_DAYS
+settings.products.multi_buy.percent_helper	10%	note: an example or advice, not a rule
+settings.products.discount.*	10%	note: an example or advice, not a rule
+settings.products.empty.description	3 מוצרים	note: an example or advice, not a rule
+settings.products.empty.description	5 דקות	note: an example or advice, not a rule
+settings.products.form.alcohol_strong_label	15.5%	note: the line the law draws for a strong drink
+settings.products.catalog_sync.reason.too_many_rows	2,000 מוצרים	backend/app/services/catalog_sources.py::MAX_ROWS
+screenshot_import.*	20 צילומים	frontend/lib/menu-batches.js::MENU_MAX_FILES
+about_why_local.taste_body	שבועיים	note: an example or advice, not a rule
+qr_card.hints.*	100%	note: the printer's own setting
+rescue.dashboard.field.cancel_*	שעתיים	note: the label of a choice; the value sits beside it in the form
+rescue.dashboard.field.cancel_*	3 שעות	note: the label of a choice; the value sits beside it in the form
+rescue.dashboard.field.cancel_*	6 שעות	note: the label of a choice; the value sits beside it in the form
+rescue.dashboard.field.cancel_*	12 שעות	note: the label of a choice; the value sits beside it in the form
+registration.signup.privacy	30 יום	backend/app/services/retention_purge.py::REGISTRATION_RETENTION_DAYS
+registration.signup.interest_privacy	180 יום	backend/app/services/retention_purge.py::INTEREST_RETENTION_DAYS
+registration.signup.name_short	2 אותיות	backend/app/schemas/experiences.py::/_LETTER_REGEX\.sub\("", cleaned\)\) < (\d+)/
+filter_axes.well_rated.subtext	3 ביקורות	backend/app/services/listing_extra_filters.py::RATING_MIN_REVIEWS
+orders_guide.faq_friday_a	יומיים	note: an example or advice, not a rule
+orders_guide.setup_2_body	3 ימים	note: an example or advice, not a rule
+rescue_guide.*	4 ספרות	backend/app/constants.py::PICKUP_CODE_DIGITS
+group_buys_guide.customer_3_body	4 ספרות	backend/app/constants.py::PICKUP_CODE_DIGITS
+rescue_guide.customer_2_body	2 סלים	backend/app/models/rescue.py::RESCUE_MAX_QTY_PER_ORDER
+order_status.return_terms	14 יום	note: the Consumer Protection Law, distance-sale cancellation
+my_orders.guest_link.*	30 הימים	backend/app/services/product_order_views.py::BUYER_VIEW_AFTER_CLOSE
+google_profile.not_linked	10 ביקורות	backend/app/routers/google_rating.py::MIN_REVIEWS
+market_stands.required_row	3 אותיות	backend/app/schemas/market_stands.py::/count_letters\(cleaned\) < (\d+)/
+mcp_docs.sections.technical.limits	60 בקשות	backend/app/routers/mcp.py::/limiter\.limit\("(\d+)\/minute/
+mcp_docs.sections.technical.limits	20 תוצאות	backend/app/services/mcp_directory.py::SEARCH_MAX_LIMIT
+presence_check.lead	14 שאלות	frontend/lib/presence-check.js::count /^    category: /
+presence_check.q.maps.a.*	20 ביקורות	note: the label of a choice; the value sits beside it in the form
+backend/app/body_limit.py	5MB	backend/app/routers/upload.py::MAX_FILE_SIZE
+backend/app/routers/admin_emails.py	30 הימים	backend/app/services/retention_purge.py::EMAIL_LOG_RETENTION_DAYS
+backend/app/routers/admin_passkey.py	10 מפתחות	backend/app/services/admin_passkey.py::MAX_PASSKEYS
+backend/app/routers/catalog_connections.py	5MB	backend/app/services/catalog_sources.py::MAX_SOURCE_BYTES
+backend/app/routers/chat.py	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS
+backend/app/routers/reviews.py	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS
+backend/app/routers/reviews.py	3 תמונות	backend/app/limits.py::MAX_REVIEW_PHOTOS
+backend/app/routers/group_buy_capacity.py	24 השעות	backend/app/services/group_buy_capacity.py::LAST_CALL
+backend/app/services/group_buy_capacity.py	24 שעות	backend/app/services/group_buy_capacity.py::LAST_CALL
+backend/app/routers/marketing.py	48 שעות	backend/app/routers/marketing.py::CONFIRM_TTL
+backend/app/routers/menu_import.py	4MB	backend/app/routers/menu_import.py::MAX_FILE_BYTES
+backend/app/routers/menu_import.py	5 קבצים	backend/app/routers/menu_import.py::MAX_FILES
+backend/app/routers/signup_import.py	4 מ״ב	backend/app/routers/menu_import.py::MAX_FILE_BYTES
+backend/app/routers/signup_import.py	5 קבצים	backend/app/routers/menu_import.py::MAX_FILES
+backend/app/schemas/experiences.py	2 אותיות	backend/app/schemas/experiences.py::/_LETTER_REGEX\.sub\("", cleaned\)\) < (\d+)/
+backend/app/schemas/market_stands.py	3 אותיות	backend/app/schemas/market_stands.py::/count_letters\(cleaned\) < (\d+)/
+backend/app/schemas/product_orders.py	9 ספרות	backend/app/schemas/product_orders.py::BUSINESS_ID_DIGITS
+backend/app/schemas/product_orders.py	שעתיים	note: the label of a choice; the value sits beside it in the form
+backend/app/schemas/recipes_outreach.py	10 קישורים	backend/app/schemas/recipes_outreach.py::EXTRA_LINKS_MAX
+backend/app/schemas/reviews.py	2 תווים	backend/app/schemas/reviews.py::/len\(stripped\) < (\d+)/
+backend/app/schemas/schemas.py	24 שעות	note: a whole day
+backend/app/schemas/schemas.py	3 אותיות	backend/app/schemas/schemas.py::/_LETTER_RE\.findall\(note\)\) < (\d+)/
+backend/app/schemas/schemas.py	3 תווים	backend/app/schemas/schemas.py::/def _min_letters_validator\(value: str \| None, min_count: int = (\d+)/
+backend/app/services/admin_digest.py	24 השעות	note: the digest goes out once a day
+backend/app/services/auth_email_copy.py	24 שעות	backend/app/routers/auth.py::/verify_expires = utc_now\(\) \+ timedelta\(hours=(\d+)/ ; backend/app/routers/auth_register_producer.py::/verify_expires = utc_now\(\) \+ timedelta\(hours=(\d+)/ ; backend/app/services/email_change.py::LINK_LIFE
+backend/app/services/auth_email_copy.py	30 יום	backend/app/services/retention_purge.py::REGISTRATION_RETENTION_DAYS
+backend/app/services/auth_emails.py	10 דקות	backend/app/routers/producer_owner_invite.py::OWNER_INVITE_CODE_TTL_MINUTES
+backend/app/services/auth_emails.py	7 ימים	backend/app/routers/producer_owner_invite.py::INVITE_TTL_DAYS
+backend/app/services/bio_generator.py	3 מוצרים	note: an instruction to the model that writes a draft
+backend/app/services/booking_copy.py	30 הימים	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
+backend/app/services/booking_copy.py	30 יום	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
+backend/app/services/group_buy_no_show.py	30 הימים	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
+backend/app/services/group_buy_no_show.py	14 יום	backend/app/services/group_buy_no_show.py::MARK_WINDOW_DAYS
+backend/app/services/cloudinary_usage_alert.py	75%	backend/app/services/cloudinary_usage_alert.py::ALERT_AT_PERCENT
+backend/app/services/content_notifications.py	24 שעות	note: Instagram takes a story down after a day
+backend/app/services/draft_reminder.py	30 ימים	backend/app/services/draft_reminder.py::REMIND_AFTER_DAYS
+backend/app/services/form_filler.py	*	note: words an owner types, which the reader understands
+backend/app/services/hebrew_numbers.py	*	note: the patterns that fix Hebrew number forms
+backend/app/services/image_mirror.py	8GB	backend/app/services/image_mirror.py::SIZE_ALERT_BYTES
+backend/app/services/image_mirror.py	10GB	note: what Cloudflare R2 gives free
+backend/app/services/onboarding_day30_numbers.py	30 הימים	backend/app/services/onboarding_day30_numbers.py::WINDOW_DAYS
+backend/app/services/onboarding_followup.py	750 תווים	backend/app/limits.py::BUSINESS_DESCRIPTION_MAX
+backend/app/services/onboarding_followup.py	3 שאלות	note: the questions stand right below it
+backend/app/services/onboarding_followup.py	*	note: an example or advice, not a rule
+backend/app/services/order_date_filter.py	60 יום	backend/app/services/product_order_slots.py::SLOT_HORIZON_MAX_DAYS
+backend/app/services/page_freshness_digest.py	60 יום	backend/app/services/page_freshness.py::STALE_AFTER
+backend/app/services/pending_nudge.py	5 דקות	note: how long the task takes, an estimate
+backend/app/services/producer_approval.py	40 תווים	backend/app/slug_utils.py::LATIN_SLUG_MAX
+backend/app/services/product_lead_days.py	יומיים	note: a word of the count, chosen by the code
+backend/app/services/product_order_copy.py	שבועיים	note: a word of the count, chosen by the code
+backend/app/services/product_order_copy.py	14 יום	note: the Consumer Protection Law, distance-sale cancellation
+backend/app/services/product_sale.py	30 יום	backend/app/services/product_sale.py::MAX_SALE_DAYS ; backend/app/services/product_sale.py::REGULAR_DAYS
+backend/app/services/staff_emails.py	7 ימים	backend/app/routers/producer_staff.py::INVITE_TTL
+backend/app/services/staff_invite_expiry.py	7 ימים	backend/app/routers/producer_staff.py::INVITE_TTL
+backend/app/services/weekly_owner_summary.py	7 הימים	backend/app/services/weekly_owner_summary.py::/day - timedelta\(days=(\d+)\), FIRE_TIME/

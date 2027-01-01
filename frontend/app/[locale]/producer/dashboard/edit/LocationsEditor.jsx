@@ -40,6 +40,8 @@ import LocationHoursField from "./LocationHoursField";
 import useLocationsReadFailed from "@/hooks/useLocationsReadFailed";
 import LocationAddressState from "@/components/LocationAddressState";
 import { Field, TextInput } from "@/components/LocationField";
+import PhoneField from "@/components/ui/PhoneField";
+import OptionalMark from "@/components/ui/OptionalMark";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "./PickupScheduleField";
 import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
@@ -80,7 +82,9 @@ import Button from "@/components/ui/Button";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import PillChoice from "@/components/ui/PillChoice";
 import Select from "@/components/ui/Select";
+import { LOCATION_KIND, useChoices } from "@/lib/choice-lists";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 import { pointNameParts } from "@/lib/pickup-point-name";
@@ -94,7 +98,6 @@ import { sameTown } from "@/lib/city-key";
 // lookup has been issued, so nothing has failed yet.
 const ADDRESS_QUERY_FLOOR = 3;
 
-const KINDS = ["branch", "pickup", "market_stand"];
 
 /**
  * MEH-2944: the town's centre, or null while it loads, when the town is
@@ -328,7 +331,7 @@ export default function LocationsEditor({
         head = t("errors.same_city.many", { count, city });
       } else if (params?.existing_label) {
         head = t("errors.same_city.labelled", { label: params.existing_label, city });
-      } else if (KINDS.includes(kind)) {
+      } else if (LOCATION_KIND.values.includes(kind)) {
         head = t("errors.same_city.unlabelled", { kind: tKind(kind), city });
       } else {
         // An unrecognised kind must not throw inside a catch branch and lose the
@@ -648,7 +651,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
           <Pressable
             type="button"
             onClick={onSetPrimary}
-            className="min-h-touch px-2 text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+            className="min-h-touch px-2 text-xs font-medium text-primary text-link"
           >
             {t("set_primary_cta")}
           </Pressable>
@@ -687,7 +690,7 @@ function LocationForm({
 }) {
   const t = useTranslations("settings.locations");
   const tForm = useTranslations("settings.locations.form");
-  const tKind = useTranslations("settings.locations.kind");
+  const kinds = useChoices(LOCATION_KIND);
   const [form, setForm] = useState(initial);
   // MEH-3915: unsaved = differs from what the form opened with. A save closes
   // the form, so the unmount clears it, as does «ביטול».
@@ -1004,26 +1007,23 @@ function LocationForm({
           `precision_helper` to 4. Full width fixes both at once; `sm:` and up
           is unchanged. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Field label={tForm("kind_label")} hint={tForm("kind_helper")}>
-          <Select inline size="sm"
+        <div className="sm:col-span-2">
+          <PillChoice
+            layout="tiles"
+            label={tForm("kind_label")}
             value={form.kind}
-            onChange={(e) => {
-              set("kind")(e);
+            options={kinds}
+            onChange={(kind) => {
+              setForm((f) => ({ ...f, kind }));
               // MEH-4544: a pickup point is known to buyers by its name (the
               // order sheet, the approved order), and the name field sits in
               // the details below. Picking «נקודת איסוף» opens them.
-              if (e.target.value === "pickup") setDetailsOpen(true);
+              if (kind === "pickup") setDetailsOpen(true);
             }}
-            className="w-full"
-            data-testid="location-kind"
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {tKind(k)}
-              </option>
-            ))}
-          </Select>
-        </Field>
+            testId="location-kind"
+          />
+          <p className="mt-1 text-xs text-fg-muted">{tForm("kind_helper")}</p>
+        </div>
         {/* MEH-1940: sits directly under the תווית field — the field the
             same-city 422 asks her to fill — instead of in the bottom strip
             shared by the cookie banner, the chat widget and the BottomNav.
@@ -1175,13 +1175,8 @@ function LocationForm({
               testid="location-label"
             />
           </Field>
-          <Field label={tForm("phone_label")}>
-            <TextInput
-              value={form.phone}
-              onChange={set("phone")}
-              type="tel"
-              placeholder={tForm("phone_placeholder")}
-            />
+          <Field label={<>{tForm("phone_label")} <OptionalMark /></>}>
+            <PhoneField size="sm" aria-label={tForm("phone_label")} value={form.phone} onChange={set("phone")} />
           </Field>
           {/* MEH-3593: how to collect here, read by every pickup surface. */}
           <Field label={tForm("pickup_note_label")} hint={tForm("pickup_note_hint")}>

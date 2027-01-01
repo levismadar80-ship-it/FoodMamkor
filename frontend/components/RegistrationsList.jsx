@@ -29,7 +29,7 @@
  * History:  MEH-2766 (creation); MEH-3447 (grouped by date); MEH-4020; MEH-3576.
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CaretDown, DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -44,7 +44,7 @@ import { registrationsCsv } from "@/lib/registrations-export";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Pressable from "@/components/ui/Pressable";
+import ToggleChips from "@/components/ui/ToggleChips";
 
 /**
  * @param {object} props
@@ -139,14 +139,15 @@ function ExportButton({ rows, fileName }) {
   const t = useTranslations("registration.list");
   // The words of the sign-up form and the workshop form, for the same fields.
   const tSignup = useTranslations("registration.signup");
+  const tField = useTranslations("forms");
   const tWorkshop = useTranslations("experiences.new");
   const download = () => {
     const headers = {
       date: tWorkshop("field_date"),
       time: t("csv.time"),
       name: tSignup("name"),
-      phone: tSignup("phone"),
-      email: tSignup("email"),
+      phone: tField("phone_label"),
+      email: tField("email_label"),
       people: tSignup("party_size"),
       status: t("csv.status"),
       note: t("csv.note"),
@@ -237,7 +238,7 @@ function Rows({ rows, onMarked }) {
 }
 
 /** A full-height tap area: 44px on a phone, 32px from md up (DESIGN.md). */
-const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-offset-2 md:min-h-8";
+const CONTACT_LINK = "inline-flex min-h-touch items-center text-link md:min-h-8";
 
 /** One block of rows; `ordered` numbers them (the waitlist's queue order). */
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
@@ -299,15 +300,15 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
   );
 }
 
-const CHIP = "min-h-touch px-3 rounded-full border text-xs font-medium focus-ring transition disabled:opacity-50";
-
 /** MEH-3315: «הגיעו» / «לא הגיעו» — the owner's own note; a second tap on
  * the chosen one clears it. Nothing reads it to block anyone. */
 function Attendance({ row, onMarked }) {
   const t = useTranslations("registration.list");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const labelId = useId();
   const mark = (value) => {
+    if (saving) return;
     setSaving(true);
     setFailed(false);
     api
@@ -317,23 +318,17 @@ function Attendance({ row, onMarked }) {
       .finally(() => setSaving(false));
   };
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-2" role="group" aria-label={t("attendance")} data-testid="registration-attendance">
-      {["attended", "no_show"].map((value) => {
-        const on = row.attendance === value;
-        return (
-          <Pressable
-            key={value}
-            type="button"
-            busy={saving}
-            aria-pressed={on}
-            onClick={() => mark(value)}
-            className={`${CHIP} ${on ? "bg-primary text-white border-primary" : "bg-surface-card text-text border-border"}`}
-            data-testid={`attendance-${value}`}
-          >
-            {t(value)}
-          </Pressable>
-        );
-      })}
+    <div className="mt-1 flex flex-wrap items-center gap-2" data-testid="registration-attendance">
+      <span id={labelId} className="sr-only">{t("attendance")}</span>
+      <ToggleChips
+        filled
+        busy={saving}
+        labelledBy={labelId}
+        testIdPrefix="attendance"
+        value={[row.attendance]}
+        onToggle={mark}
+        options={["attended", "no_show"].map((value) => ({ value, label: t(value) }))}
+      />
       {failed && <InlineMessage size="inherit">{t("attendance_error")}</InlineMessage>}
     </div>
   );
