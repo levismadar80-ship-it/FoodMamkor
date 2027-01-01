@@ -3,9 +3,9 @@
  * Module:   e2e/_window-place-check
  * Purpose:  Where things stand inside one open window: the X on the title's
  *           line, the title over the words it opens, a link under a full-width
- *           button in its middle. One list, WINDOW_PLACE_RULES; a check of
- *           another kind of thing in a window (a field, a text link) is one
- *           more entry in it, with a faulty page in 103-every-window.spec.ts.
+ *           button in its middle, fields of one size, one line under links.
+ *           One list, WINDOW_PLACE_RULES; a check of another kind of thing in
+ *           a window is one more entry in it, with a faulty page in 103-every-window.spec.ts.
  * Does NOT: open the window (_window-check.ts does) or measure a page
  *           (_lone-button-check.mjs, _page-looks.ts).
  * Related:  components/ui/WindowHead.jsx (draws the top this way) ·
@@ -84,6 +84,26 @@ export const WINDOW_PLACE_RULES = [
         if (alone && off > 6) found.push(`"${/** @type {HTMLElement} */ (link).innerText.trim().slice(0, 40)}" ${off}px off`);
       }
       return found;
+    },
+  },
+  {
+    name: "fields of one window are not one size",
+    find: (box) => {
+      // A plain field to type in. A search or a list of suggestions has a shape of its own.
+      const fields = [...box.querySelectorAll("input")].filter((f) => /^(text|email|tel|password)$/.test(f.type) && !f.getAttribute("role") && f.checkVisibility({ visibilityProperty: true }));
+      const size = (/** @type {Element} */ f) => `${Math.round(f.getBoundingClientRect().height)}px high, corners ${getComputedStyle(f).borderStartStartRadius}`;
+      const sizes = [...new Set(fields.map(size))];
+      return sizes.length > 1 ? [sizes.join(" | ")] : [];
+    },
+  },
+  {
+    name: "the line under a link is not at the site's distance",
+    find: (box) => {
+      const site = getComputedStyle(document.body).textUnderlineOffset;
+      return [...box.querySelectorAll("a[href],button")]
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }) && el.textContent?.trim())
+        .filter((el) => getComputedStyle(el).textDecorationLine.includes("underline") && getComputedStyle(el).textUnderlineOffset !== site)
+        .map((el) => `"${el.textContent?.trim().slice(0, 40)}" ${getComputedStyle(el).textUnderlineOffset}, the site ${site}`);
     },
   },
 ];

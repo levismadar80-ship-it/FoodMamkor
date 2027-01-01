@@ -44,6 +44,8 @@ const FAULTS: Record<string, [Parts, RegExp]> = {
   "an X above the title": [{ inside: head("position:absolute;top:0;left:0", "margin-top:40px") }, /X is not on the title's line/],
   "a title away from its words": [{ inside: head("", "margin-inline-start:24px") }, /title does not start where/],
   "a link at the side of a full-width button": [{ inside: `${head()}<button style="width:100%;background:#2e6853;color:#fff;border:0">רשמו בית עסק</button><div><a href="/login" style="display:inline-block;padding:14px 0">כבר רשומים?</a></div>` }, /link under a full-width button/],
+  "two fields of two sizes": [{ inside: `${head()}<label>מייל <input type="email" style="height:48px"></label><label>טלפון <input type="tel" style="height:60px"></label>` }, /fields of one window are not one size/],
+  "a link with a line of its own": [{ inside: `${head()}<p><a href="/login" style="display:inline-block;padding:14px 0;text-underline-offset:9px">התחברות</a></p>` }, /line under a link is not at the site's distance/],
   "a window that does not close": [{ close: "void 0", after: "void 0" }, /close/],
   "the focus lost after it closed": [{ after: "document.activeElement.blur()" }, /focus is nowhere/],
 };
@@ -65,6 +67,11 @@ test.describe("the check itself", () => {
 
   test("a good top, with a link in the middle under its button, is clean", async ({ page }) => {
     await page.setContent(pageWith({ inside: `${head()}<button style="width:100%;background:#2e6853;color:#fff;border:0">רשמו בית עסק</button><a href="/login" style="display:block;text-align:center;padding:14px 0">כבר רשומים?</a>` }));
+    expect(await wrongIn(new WindowOnPage(page, ENTRY))).toEqual([]);
+  });
+
+  test("two fields of one size and an ordinary link are clean", async ({ page }) => {
+    await page.setContent(pageWith({ inside: `${head()}<label>מייל <input type="email" style="height:48px"></label><label>טלפון <input type="tel" style="height:48px"></label><p><a href="/login" style="display:inline-block;padding:14px 0">התחברות</a></p>` }));
     expect(await wrongIn(new WindowOnPage(page, ENTRY))).toEqual([]);
   });
 
