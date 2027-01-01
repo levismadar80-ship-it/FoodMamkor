@@ -44,7 +44,7 @@ while IFS= read -r f; do
   [ -n "$f" ] || continue; npy=$((npy + 1))
   grep -qxF "$f" "$BASELINE" && continue
   grep -qxF "$f" <<<"$typed" && continue
-  sed -n '1,3p' "$f" | grep -q 'guard-ok:' && continue
+  grep -q 'guard-ok:' < <(sed -n '1,3p' "$f") && continue
   echo "$f:1: new backend module is not type-checked — add \"${f#backend/}\" to [tool.mypy].files in $PYPROJECT"
   fail=1
 done < <(py_files)
@@ -52,8 +52,8 @@ done < <(py_files)
 while IFS= read -r f; do
   [ -n "$f" ] || continue; njs=$((njs + 1))
   grep -qxF "$f" "$BASELINE" && continue
-  sed -n '1,5p' "$f" | grep -qx '[[:space:]]*// @ts-check[[:space:]]*' && continue
-  sed -n '1,3p' "$f" | grep -q 'guard-ok:' && continue
+  grep -qx '[[:space:]]*// @ts-check[[:space:]]*' < <(sed -n '1,5p' "$f") && continue
+  grep -q 'guard-ok:' < <(sed -n '1,3p' "$f") && continue
   echo "$f:1: new frontend file has no \`// @ts-check\` — add it as the first line of the file"
   fail=1
 done < <(js_files)
@@ -61,7 +61,7 @@ done < <(js_files)
 # A baseline line for a file that is gone or type-checked by now is stale (MEH-4467).
 while IFS= read -r f; do
   case "$f" in "" | \#*) continue ;; esac
-  if [ -f "$f" ] && ! grep -qxF "$f" <<<"$typed" && ! sed -n '1,5p' "$f" | grep -qx '[[:space:]]*// @ts-check[[:space:]]*'; then continue; fi
+  if [ -f "$f" ] && ! grep -qxF "$f" <<<"$typed" && ! grep -qx '[[:space:]]*// @ts-check[[:space:]]*' < <(sed -n '1,5p' "$f"); then continue; fi
   echo "$BASELINE:1: $f is gone or type-checked by now, delete its line"
   fail=1
 done < "$BASELINE"

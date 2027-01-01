@@ -534,7 +534,7 @@ mid_cycle_case() {
   printf '%s\n' "$out" | sed 's/^/     /'
   rm -rf "$tmp"
 
-  if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "docs-only diff"; then
+  if [ "$rc" -eq 0 ] && grep -q "docs-only diff" <<<"$out"; then
     echo "   [ok] got PASS"
     echo
     return 0

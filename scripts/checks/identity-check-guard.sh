@@ -48,7 +48,7 @@ scan() {
   | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' \
   | while IFS=: read -r file line _; do
       from=$(( line > 1 ? line - 1 : 1 ))
-      sed -n "${from},$(( line + 1 ))p" "$file" | grep -q 'guard-ok:' && continue
+      grep -q 'guard-ok:' < <(sed -n "${from},$(( line + 1 ))p" "$file") && continue
       echo "$file:$line"
     done
 }
