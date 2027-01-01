@@ -330,6 +330,12 @@ export default async function ToolGuide({ locale, ns, path, testId, ctaHref, ans
         <OwnerSection ctx={ctx} ownerItems={ownerItems} />
         <SideSection id="setup" title={t("setup_title")} lead={t("setup_lead")} testId={`${testId}-setup`}>
           <GuideRows ctx={ctx} rows={range(setupSteps).map((n) => ({ key: `setup_${n}`, title: t(`setup_${n}`) }))} numbered />
+          {t.has("setup_option") && (
+            <div className="mt-6 rounded-lg bg-background-alt p-4" data-testid={`${testId}-setup-option`}>
+              <Heading level={3}>{t("setup_option")}</Heading>
+              {ctx.body("setup_option_body")}
+            </div>
+          )}
         </SideSection>
         <Handover ctx={ctx} handover={handover} />
         <Faq ctx={ctx} faq={faq} />

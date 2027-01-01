@@ -27,6 +27,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
+import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 import { buttonLook } from "@/components/ui/button-look";
 
 const LOGO_MARK_PX = 56;
@@ -74,6 +75,7 @@ export default function ClosingCtaBand({
   ctaLabel,
   meta,
   contact = false,
+  login,
   ctaTestId,
   ctaPlacement,
   className = "",
@@ -114,6 +116,7 @@ export default function ClosingCtaBand({
         </div>
         {meta && <p className="mt-3 text-sm text-background">{meta}</p>}
         {contact && <ContactLine />}
+        {login && <OwnerLoginLink onDark>{login}</OwnerLoginLink>}
       </div>
     </section>
   );

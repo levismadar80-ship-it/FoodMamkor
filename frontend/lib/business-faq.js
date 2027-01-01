@@ -48,9 +48,6 @@ export const BUSINESS_FAQ_CATEGORIES = [
       { key: "new_site" },
       // Sapir 25/12: why «בתי עסק דומים» stands at the end of every shop.
       { key: "similar" },
-      // Sapir 13/12: moved here from /join.
-      { key: "home" },
-      { key: "branches" },
     ],
   },
   {
@@ -63,7 +60,7 @@ export const BUSINESS_FAQ_CATEGORIES = [
   },
   {
     key: "time_effort",
-    items: [{ key: "time" }, { key: "updates" }],
+    items: [{ key: "time" }, { key: "updates" }, { key: "home" }, { key: "branches" }],
   },
   {
     key: "difference",

@@ -20,6 +20,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { ForkKnife, Globe, InstagramLogo, MapPin, Plant, WhatsappLogo } from "@phosphor-icons/react";
 import { PLACES, suggestFromPlaces, togglePlace } from "@/lib/presence-flow";
 import { linkKind, suggestFromLink } from "@/lib/presence-prefill";
 import { startHumanCheck } from "@/lib/human-check";
@@ -36,6 +37,8 @@ import ToggleChips from "@/components/ui/ToggleChips";
  *   suggested: Record<string, string>, origin: Record<string, "site">, failed: "site" | null }} Start
  *   `origin`: the suggestions that were read, by question; the rest come from what she told us.
  */
+
+const PLACE_ICONS = { site: Globe, social: InstagramLogo, whatsapp: WhatsappLogo, maps: MapPin, ordering: ForkKnife, none: Plant };
 
 /**
  * What was read wins over what the places imply, except that a WhatsApp link
@@ -122,7 +125,8 @@ export default function PresenceOpening({ last, quiet, onStart }) {
         <p id="presence-where-hint" className="mb-3 text-sm text-fg-muted">{t("where.hint")}</p>
         <ToggleChips
           labelledBy="presence-where" describedBy="presence-where-hint" value={places} testIdPrefix="presence-place" busy={busy}
-          options={PLACES.map((p) => ({ value: p, label: t(`where.a.${p}`) }))} onToggle={(p) => { if (!busy) toggle(p); }}
+          tiles
+          options={PLACES.map((p) => { const Icon = PLACE_ICONS[p]; return { value: p, label: t(`where.a.${p}`), icon: <Icon size={26} /> }; })} onToggle={(p) => { if (!busy) toggle(p); }}
         />
       </div>
       {asksSite && (

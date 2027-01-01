@@ -107,6 +107,13 @@ export default async function PricingPage({ params }) {
   const launchEnds = await launchEndToday();
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
+  const rows = [
+    [t("table_monthly"), t("table_none"), t("table_sub_price", v)],
+    [t("table_fee"), `${v.percent}%`, `${v.subPercent}%`, true],
+    ...(bags ? [[t("table_bag"), `${v.bagFee} ₪`, `${v.subBagFee} ₪`]] : []),
+    [t("table_fit"), t("table_fit_plain"), t("table_fit_sub", v)],
+  ];
+
   return (
     <div className="min-h-svh bg-background text-text" data-testid="pricing-page">
       <div className="read-lines mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
@@ -158,47 +165,31 @@ export default async function PricingPage({ params }) {
           </ul>
         </section>
 
-        {/* ── Free ── */}
-        <section className="mb-12 sm:mb-16" data-testid="pricing-free">
-          <SectionHeading className="mb-3">{t("free_title")}</SectionHeading>
-          <p className="mb-5 leading-relaxed text-text/85">{t("free_lead")}</p>
-          <div className={CARD}>
-            <CheckList items={FREE_ITEMS.map((key) => t(key))} />
-          </div>
-        </section>
-
         {/* ── Once there are results: two ways ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-results">
           {/* The no-break space keeps the last two words together, so no browser leaves the last one alone on a line. */}
           <SectionHeading className="mb-3 text-balance">{t("results_title").replace(/ (\S+)$/, "\u00A0$1")}</SectionHeading>
           <p className="mb-5 leading-relaxed text-text/85">{t("results_lead", v)}</p>
-          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-4">
-            <OptionCard label={t("sub_title")} price={t("sub_price", v)} testId="pricing-subscription">
-              <p className="leading-relaxed text-text/85">{t("sub_note", v)}</p>
-              <p className="leading-relaxed text-text">{t(pricingCopyKey("sub_fee", bags), v)}</p>
-              <div className="border-t border-border pt-3">
-                <p className="font-medium text-text">{t("sub_fit", v)}</p>
-                <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("sub_more")} testId="pricing-subscription-more">
-                  <p className="text-sm leading-relaxed text-text/85" data-testid="pricing-subscription-example">
-                    {t("sub_example", v)}
-                  </p>
-                </MoreDetails>
-              </div>
-            </OptionCard>
-            <p className="self-center text-center font-headline-md text-lg font-bold text-fg-muted" aria-hidden="true">
-              {t("or")}
-            </p>
-            <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
-              <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
-              <p className="leading-relaxed text-text" data-testid="pricing-fee-off">{t("fee_off")}</p>
-              <div className="border-t border-border pt-3">
-                <p className="font-medium text-text">{t("fee_fit")}</p>
-                <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("fee_more")} testId="pricing-commission-more">
-                  <CheckList items={feeItems.map((key) => t(key, v))} />
-                </MoreDetails>
-              </div>
-            </OptionCard>
-          </div>
+          <table className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-lg border border-border bg-surface-card text-start" data-testid="pricing-table">
+            <thead>
+              <tr>
+                <td className="w-[30%]" />
+                <th scope="col" className="px-3 pb-3 pt-4 text-start text-lg font-bold">{t("fee_title")}</th>
+                <th scope="col" className="px-3 pb-3 pt-4 text-start text-lg font-bold">{t("sub_title")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([label, plain, sub, strong]) => (
+                <tr key={label}>
+                  <th scope="row" className="border-t border-border px-3 py-3 text-start align-top text-sm font-medium text-fg-muted">{label}</th>
+                  <td className={`border-t border-border px-3 py-3 align-top ${strong ? "text-2xl font-bold" : "leading-snug"}`}>{plain}</td>
+                  <td className={`border-t border-border px-3 py-3 align-top ${strong ? "text-2xl font-bold" : "leading-snug"}`}>{sub}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-sub-note">{t("table_note")}</p>
+          <p className="mt-2 leading-relaxed text-text/85" data-testid="pricing-fee-off">{t("fee_off")}</p>
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
             <div className={`${CARD} mt-4`} data-testid="pricing-next">
@@ -211,44 +202,24 @@ export default async function PricingPage({ params }) {
               </ul>
             </div>
           )}
-          <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
-            {t("compare_body", v)}
-          </p>
-        </section>
-
-        {/* ── Joining during the launch: about every business reading this now, so it stays open ── */}
-        <section className={`${CARD} mb-12 w-fit sm:mb-16`} data-testid="pricing-early">
-          <Gift size={24} className="mb-3 text-primary" aria-hidden="true" />
-          <SectionHeading size="content" className="mb-2">{t("early_title")}</SectionHeading>
-          <p className="leading-relaxed text-text/85">{t(pricingCopyKey("early_body", bags), v)}</p>
-          {launchEnds && (
-            <p className="mt-2 font-medium leading-relaxed text-text" data-testid="pricing-launch-end">{t("early_ends", { until: launchEnds })}</p>
-          )}
         </section>
 
         {/* ── Questions about being charged ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-notes">
           <SectionHeading className="mb-5">{t("notes_title")}</SectionHeading>
           <FaqList>
+            <FaqRow question={t("free_title")} asHeading testId="pricing-note"><CheckList items={FREE_ITEMS.map((key) => t(key))} /></FaqRow>
+            <FaqRow question={t("early_title")} asHeading testId="pricing-note">{t(pricingCopyKey("early_body", bags), v)}</FaqRow>
+            <FaqRow question={t("fee_more")} asHeading testId="pricing-note"><CheckList items={feeItems.map((key) => t(key, v))} /></FaqRow>
+            <FaqRow question={t("sub_more")} asHeading testId="pricing-note">{t("sub_example", v)}</FaqRow>
             {NOTES.map((key) => (
               <FaqRow key={key} question={t(`${key}_title`)} asHeading testId="pricing-note">
                 {t(pricingCopyKey(`${key}_body`, bags), v)}
                 {key === "counted" && UNMARKED_ORDERS_COUNT && ` ${t(pricingCopyKey("counted_unmarked", bags))}`}
               </FaqRow>
             ))}
+            <FaqRow question={t("never_title")} asHeading testId="pricing-note">{t("never_body")}</FaqRow>
           </FaqList>
-        </section>
-
-        {/* ── Not for sale: never, and not today (ADR-030 Amendment) ── */}
-        <section
-          className="mb-10 flex w-fit items-start gap-4 rounded-lg border border-primary/20 bg-background-alt px-5 py-5 sm:px-7"
-          data-testid="pricing-never"
-        >
-          <Prohibit size={24} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
-          <div>
-            <SectionHeading size="content" className="mb-1">{t("never_title")}</SectionHeading>
-            <p className="leading-relaxed text-text/85">{t("never_body")}</p>
-          </div>
         </section>
 
         <p className="mb-6 text-center text-sm text-fg-muted" data-testid="pricing-as-of">
