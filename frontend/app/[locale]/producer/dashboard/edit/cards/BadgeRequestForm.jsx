@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Warning, CheckCircle } from "@phosphor-icons/react";
+import { Warning, CheckCircle, Camera } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
@@ -177,6 +177,7 @@ function PhotoField({ form, t, idPrefix, required }) {
             required={(required && !form.certUrl) || undefined}
             data-testid={`${idPrefix}-cert-input`}
           />
+          <Camera size={16} aria-hidden="true" />
           <span aria-live="polite">
             {form.uploading
               ? t("uploading")

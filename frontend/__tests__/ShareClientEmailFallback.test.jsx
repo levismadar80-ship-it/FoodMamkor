@@ -46,6 +46,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     WhatsappLogo: Stub,
     LinkSimple: Stub,
+    Copy: Stub, // MEH-4821
     ShareNetwork: Stub,
     EnvelopeSimple: Stub,
     Check: Stub,

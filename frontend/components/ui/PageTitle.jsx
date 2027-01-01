@@ -24,6 +24,8 @@
  *           h2. Guard: __tests__/PageTitleRatchet.test.js.
  */
 const ROLE_CLASS = {
+  // A list whose filter row already names the place or the diet: its count is its title (MEH-4821).
+  count: "text-base font-semibold leading-snug",
   tool: "font-headline-md text-headline-md font-bold leading-tight",
   page: "font-headline-lg text-headline-lg font-bold leading-tight",
   card: "font-headline-md text-headline-md md:font-headline-display md:text-headline-lg lg:text-headline-display font-bold leading-tight",
@@ -49,7 +51,7 @@ const TONE_CLASS = {
 };
 
 /**
- * @param {{ kind?: "tool" | "page" | "card" | "hero", tone?: "default" | "onDark" | "onPhoto", className?: string, children: import("react").ReactNode, "data-testid"?: string } & Omit<import("react").HTMLAttributes<HTMLHeadingElement>, "className" | "children">} props
+ * @param {{ kind?: "count" | "tool" | "page" | "card" | "hero", tone?: "default" | "onDark" | "onPhoto", className?: string, children: import("react").ReactNode, "data-testid"?: string } & Omit<import("react").HTMLAttributes<HTMLHeadingElement>, "className" | "children">} props
  */
 export default function PageTitle({ kind = "page", tone = "default", className = "", children, ...rest }) {
   // A title can carry what someone typed (a search, a business name): one long

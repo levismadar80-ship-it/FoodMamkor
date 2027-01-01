@@ -986,10 +986,17 @@ PR when they do not.
 under the header answers one question, «which kind?»: the category of a business or
 an event, the status of a group buy, the kind of a surprise bag. It is the same
 `ChipScrollRow` on every list, at every width, with an icon on each kind, and it
-stays on screen while the list scrolls. Everything else (when, diet, kosher, sort)
-is in «סינון». A choice is never in both. A page with nothing left for «סינון» has
+stays on screen while the list scrolls. Everything else (when, diet, kosher)
+is in «סינון». The order is not a filter: «מיון» stands above the list, beside the
+button that changes the view, and scrolls away with it (Sapir, 31/12/2026). A choice is never in both. A page with nothing left for «סינון» has
 no such button (group buys), and a row with one kind is not drawn. The city is a
 button that opens the city window, never a text field on the page.
+
+**Every list has the same four controls (Sapir, 31/12/2026).** City, «סינון»,
+«מיון» and the view button. `frontend/lib/list-pages.js` names every list page and,
+for a control it lacks, why. `ListPages.test.js` fails on a list page that is not
+there, and `e2e/flows/106-list-pages-same-controls.spec.ts` opens the pages at phone
+width and looks for each control.
 
 **City, search and «סינון» are one box, the same on every list (Sapir, 26/12/2026).**
 `DiscoverySearchBar` is the only place that draws them: under the title on home, in
@@ -1840,6 +1847,18 @@ icons doing the same job look the same anywhere on the site.
   at 12–14 px, `fill` for a selected or active state (a saved heart, the
   current tab). No `duotone`, `light` or `thin`. The one exception is the
   category fallback glyph (the Leaf), drawn `thin` on the home grid.
+- **When a button gets an icon (Sapir 31/12/2026).** Most buttons have none
+  ([Atlassian](https://atlassian.design/components/button/usage),
+  [Carbon](https://carbondesignsystem.com/components/button/usage/)). Yes: a known
+  symbol for the action itself (calendar, share, copy, download, print, camera,
+  WhatsApp, order again, review star), or several actions side by side that the eye
+  has to tell apart. No: send, save, continue, confirm, cancel, delete, back and
+  try again; a button repeated on every card of a list; a symbol that only
+  decorates. Before the words, 18px, `leadingIcon`, `aria-hidden`; never an emoji.
+  The same action looks the same on every page. An underlined line of words is a
+  link and carries none. The list of words and their icons is
+  `frontend/__tests__/ButtonIconRules.test.js`: it reads every button of the site
+  (the admin's screens apart) and names the ones that differ.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
 - **Sparkle means AI (Sapir 22/12/2026).** `Sparkle` marks only a feature
@@ -1866,6 +1885,7 @@ icons doing the same job look the same anywhere on the site.
   | A favourite | `HeartStraight` |
   | Email | `EnvelopeSimple` |
   | Editing | `PencilSimple` |
+  | The order of a list | `ArrowsDownUp` |
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
   is known without a word, and the bottom bar shows none under it.

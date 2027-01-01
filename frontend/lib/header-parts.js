@@ -8,6 +8,7 @@
  * History:  MEH-4847 (creation, inside Header.jsx); MEH-4467 (a file of its own).
  */
 
+import { hasControl, listPageOf } from "@/lib/list-pages";
 import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import { SEARCH_SCOPES } from "@/lib/offer-search";
 import { pageHasOwnSearch } from "@/lib/page-search";
@@ -77,13 +78,13 @@ export function headerPartsOf(pathname, mobileToolbar) {
   // Decided by the path, not by the page's registration, so the server HTML
   // already holds the button and the search slot does not shrink when the
   // page hydrates (58 «same search slot», MEH-3080).
-  const hasDiscoveryArea = pathname === "/" || ["/producers", "/map", "/events", "/experiences", "/group-buys"].includes(pathname)
-    || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
+  const listPage = listPageOf(pathname);
+  const hasDiscoveryArea = (hasControl(listPage, "city") && !listPage?.sometimes?.city) || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
   // Events, experiences and group buys pick a city only (no delivery or
   // pickup), so the button is named the way their desktop row is.
   const locationName = ["/events", "/experiences", "/group-buys"].includes(pathname) ? "home.location.choose_locality" : "home.location.fulfillment_and_area";
   // Route-owned controls reserve their width even before their client lists register.
-  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/rescue"].includes(pathname);
+  const reserveFilter = hasControl(listPage, "filters");
   return { inAdmin, noShopperSearch, hasDiscoveryArea, locationName, reserveFilter };
 }
 

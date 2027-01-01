@@ -426,12 +426,10 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     },
   );
 
-  // MEH-4467: the map left the bottom bar for the line above a list, on a phone.
-  it("draws the phone's way to the map as the registry's listPhone surface names it", () => {
+  // Sapir 31/12/2026: the map is in the bottom bar only, not above the list too.
+  it("a phone's line above a list has no second way to the map", () => {
     render(<BusinessListBar />);
-    const link = screen.getByTestId("list-view-map");
-    expect([{ href: link.getAttribute("href"), label: link.textContent }])
-      .toEqual(expectedLinks("listPhone", STATES.guest));
+    expect(screen.queryByTestId("list-view-map")).toBeNull();
     expect(screen.getByTestId("list-view-switch")).toHaveClass("md:hidden");
   });
 

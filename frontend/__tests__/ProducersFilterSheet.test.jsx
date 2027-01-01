@@ -69,6 +69,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producers",
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
   Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
@@ -541,7 +542,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(stack).not.toContainElement(toolbar);
     expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));
     expect(toolbar).not.toContainElement(screen.getByTestId("producers-map-link"));
-    expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
+    expect(screen.getByTestId("producers-control-line")).toContainElement(screen.getByTestId("producers-sort"));
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
     expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
   });

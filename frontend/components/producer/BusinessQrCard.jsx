@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { DownloadSimple } from "@phosphor-icons/react";
 import { showToast } from "@/lib/toast";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -127,10 +128,10 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
           </LocaleLink>
           <DisclosureRow look="inline" label={t("more_formats")} testId="business-qr-formats">
             <ActionRow className="pt-1">
-              <Button variant="outlined" size="sm" onClick={downloadSvg} disabled={!svg} data-testid="business-qr-download-svg">
+              <Button variant="outlined" size="sm" onClick={downloadSvg} disabled={!svg} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} data-testid="business-qr-download-svg">
                 {t("download_svg")}
               </Button>
-              <Button variant="outlined" size="sm" onClick={downloadPng} disabled={!svg} data-testid="business-qr-download-png">
+              <Button variant="outlined" size="sm" onClick={downloadPng} disabled={!svg} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} data-testid="business-qr-download-png">
                 {t("download_png")}
               </Button>
             </ActionRow>

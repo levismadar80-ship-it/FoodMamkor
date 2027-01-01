@@ -470,6 +470,7 @@ duplicate	3	לחמים ואפייה
 duplicate	3	ללוח הבקרה
 duplicate	3	למדיניות הפרטיות
 duplicate	3	למה מקומי?
+duplicate	3	לעמוד של {name}
 duplicate	3	לפרטים
 duplicate	3	מאושר
 duplicate	3	מאושרות
@@ -549,7 +550,6 @@ duplicate	4	לכל הנתונים
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	למשלוחים
-duplicate	4	לעמוד של {name}
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.

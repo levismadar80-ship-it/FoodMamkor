@@ -2517,16 +2517,10 @@ html[data-has-cart] [data-testid="bottom-nav-cart"] .nav-open-fill,
   background-color: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), inset 0 0 10px rgb(255 255 255 / 0.12);
 }
-/* The view switch shows its choice from the first paint, filled. On the map
-   neither is chosen: the map is. */
-[data-view-option] [data-view-fill],
-html:not([data-card-view="large"]) [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="two"] [data-view-outline],
-html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="large"] [data-view-outline] {
+/* The view button shows the view on now, from the first paint. */
+html:not([data-card-view="large"]) [data-view-glyph="large"],
+html[data-card-view="large"] [data-view-glyph="two"] {
   display: none;
-}
-html:not([data-card-view="large"]) [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="two"] [data-view-fill],
-html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="large"] [data-view-fill] {
-  display: block;
 }
 [data-card-caption] {
   display: flex;

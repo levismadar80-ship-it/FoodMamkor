@@ -105,7 +105,8 @@ describe("a cancelled group", () => {
   it("cancelled by the business before the deadline still says cancelled, and leads to its page", async () => {
     await show({ status: "cancelled", producer_id: "p9", producer_name: "מאפיית רוח השדה" });
     expect(screen.getByText("cancelled")).not.toBeNull();
-    expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/producer/p9");
+    expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/producer/p9").length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("off-notice-link")).toBeNull();
     expect(screen.queryByText("deadline_passed")).toBeNull();
   });
 });

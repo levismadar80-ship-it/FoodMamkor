@@ -183,7 +183,12 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
     : null;
   const picture = ownPicture || ownerPicture;
   const big = lead && Boolean(picture);
-  const cols = compact
+  // Under the heading "by arrangement" the rail would only say it again
+  // (Sapir 01/01), so the row has no rail and its words start at the edge.
+  const noRail = entry.byArrangement && underMonth;
+  const cols = noRail
+    ? "grid-cols-[1fr_auto]"
+    : compact
     ? "grid-cols-[64px_1fr_auto] ltr:max-md:grid-cols-[76px_1fr_auto] md:grid-cols-[104px_1fr_auto] lg:grid-cols-[104px_1fr]"
     : "grid-cols-[64px_1fr_auto] ltr:max-md:grid-cols-[76px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
   // MEH-2802: in the home 3-up grid (lg+) every row must FILL its grid cell, or
@@ -268,7 +273,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
         {/* date rail */}
         {/* MEH-4020: a by-arrangement workshop's date is a placeholder —
             the rail names the arrangement instead. */}
-        {entry.byArrangement ? (
+        {noRail ? null : entry.byArrangement ? (
           <ByArrangementRail className={catChip} />
         ) : (
         <div className="py-4 md:py-5 grid justify-items-center content-start gap-0.5">
@@ -285,7 +290,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
         </div>
         )}
         {/* body */}
-        <div className={`py-4 md:py-5 ps-3 pe-4 min-w-0${fill.body}`}>
+        <div className={`py-4 md:py-5 ${noRail ? "" : "ps-3 "}pe-4 min-w-0${fill.body}`}>
           {/* MEH-858 F5: category eyebrow removed — it duplicated the pill chip
               below (and uppercase tracking was a no-op on Hebrew). The glyph now
               leads the chip, so the category shows once, still with its icon. */}

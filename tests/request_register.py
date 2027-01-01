@@ -239,5 +239,4 @@ PROMISES: dict[str, str | No] = {
     "admin.requests.mark": No("the admin's own button"),
     "admin.requests.unmark": No("the admin's own button"),
     "admin.help.topics.requests.steps.2": No("read by the admin"),
-    "order_status.waiting": No("the business answers, see order_message_register.py"),
 }

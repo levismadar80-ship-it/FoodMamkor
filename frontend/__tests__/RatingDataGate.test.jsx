@@ -47,6 +47,7 @@ vi.mock("next/link", () => ({
   default: ({ children, href }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   ShoppingBagOpen: () => null,
   Basket: () => null,

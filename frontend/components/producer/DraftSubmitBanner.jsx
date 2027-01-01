@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { PaperPlaneTilt, Check, Warning } from "@phosphor-icons/react";
+import { PaperPlaneTilt, Warning } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -183,7 +183,6 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
           disabled={submitting || !canSend}
           data-testid="draft-submit-cta"
         >
-          <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
           {submitting ? t("confirm_sending") : t("submit_cta")}
         </Button>
       </div>
@@ -269,7 +268,6 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
             data-testid="draft-submit-cta"
             aria-describedby={ready ? undefined : "draft-cta-hint"}
           >
-            <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
             {t("submit_cta")}
           </Button>
         ) : (
@@ -290,7 +288,6 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
               disabled={submitting || !ready}
               data-testid="draft-submit-confirm-yes"
             >
-              <Check size={16} weight="bold" aria-hidden="true" />
               {submitting ? t("confirm_sending") : t("confirm_yes")}
             </Button>
             <Pressable

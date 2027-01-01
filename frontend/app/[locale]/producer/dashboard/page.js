@@ -3,7 +3,7 @@
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
+import { Eye, PauseCircle, WhatsappLogo, ShareNetwork } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
@@ -1051,7 +1051,7 @@ function ZeroStateShareButton({ slug }) {
   return (
     <Button
       type="button"
-      data-testid="overview-zero-share"
+      leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} data-testid="overview-zero-share"
       onClick={() => shareOrCopy({ url, text: tVanity("wa_text_template", { url: "" }).trim(), copy })}
       size="sm" className="mt-4"
     >
