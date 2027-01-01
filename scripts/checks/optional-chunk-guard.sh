@@ -35,7 +35,7 @@ PATTERN='dynamic\(\s*\(\)\s*=>\s*import\('
 scan() { # $@ = roots; prints violations
   grep -rnE --include='*.js' --include='*.jsx' "$PATTERN" "$@" 2>/dev/null | while IFS=: read -r file line _; do
     for r in "${REQUIRED[@]}"; do [[ "$file" == "$r" ]] && continue 2; done
-    if sed -n "$((line > 1 ? line - 1 : 1)),$((line + 1))p" "$file" | grep -q 'guard-ok:'; then continue; fi
+    if grep -q 'guard-ok:' < <(sed -n "$((line > 1 ? line - 1 : 1)),$((line + 1))p" "$file"); then continue; fi
     echo "$file:$line"
   done
 }

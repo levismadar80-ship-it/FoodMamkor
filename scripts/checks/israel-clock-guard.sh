@@ -110,7 +110,7 @@ suppressed() {
   local file="$1" line="$2" from to
   from=$(( line > 1 ? line - 1 : 1 ))
   to=$(( line + 1 ))
-  sed -n "${from},${to}p" "$file" 2>/dev/null | grep -q 'guard-ok:'
+  grep -q 'guard-ok:' < <(sed -n "${from},${to}p" "$file" 2>/dev/null)
 }
 
 report() {
