@@ -267,7 +267,7 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             Product.producer_id == producer_id,
             Product.is_draft.is_(False),  # MEH-2312: the owner never sees drafts
         )
-        .order_by(Product.position.asc().nullslast(), Product.name)
+        .order_by(*Product.shop_order())
         .all()
     )
     # MEH-4000 follow-up: buyers waiting for each product («לעדכן אותי»).

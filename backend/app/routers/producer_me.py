@@ -422,6 +422,7 @@ def list_my_products(
     return (
         db.query(Product)
         .filter(Product.producer_id == user.producer_id, Product.is_draft.is_(False))
+        .order_by(*Product.shop_order())
         .all()
     )
 
