@@ -183,7 +183,7 @@ def _take_down(
 
 
 def _reports(db: Session) -> list[ApprovalItem]:
-    from app.routers.reports import OPEN_STATUS, item_path
+    from app.services.report_items import OPEN_STATUS, item_path
 
     rows = (
         db.query(Report)
@@ -265,7 +265,7 @@ def _suggested_slug(db: Session, p: Producer) -> str | None:
 
 
 def _new_businesses(db: Session) -> list[ApprovalItem]:
-    from app.routers.admin_decisions import PRODUCER_REJECTION_PRESETS
+    from app.services.producer_rejection_presets import PRODUCER_REJECTION_PRESETS
 
     rows = (
         db.query(Producer)
@@ -318,7 +318,7 @@ def _new_businesses(db: Session) -> list[ApprovalItem]:
 
 
 def _name_items(db: Session) -> list[ApprovalItem]:
-    from app.routers.producer_name_requests import _with_taken_by
+    from app.services.producer_name_taken import _with_taken_by
     from app.services.cert_badges import attach_cert_badges
 
     rows = _with_taken_by(

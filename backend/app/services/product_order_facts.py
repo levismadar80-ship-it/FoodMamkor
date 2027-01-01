@@ -30,10 +30,11 @@ from app.services.product_order_copy import (
     _no_links,
     order_item_text,
 )
-from app.services.product_order_news import starts_at as _starts
+from app.services.product_order_handover import agreed_start
 from app.utils.clock import ISRAEL_TZ
 from app.utils.money import shekels_text
 from app.utils.phone import local_digits
+from app.services.product_order_handover import agreed_end
 
 _WA_PARAM_MAX_LEN = 200
 # MEH-4012: a day order before its hour is agreed («יום שלם, השעה בתיאום»).
@@ -134,12 +135,17 @@ def _hhmm(at: object) -> str:
     return _local(at).strftime("%H:%M")
 
 
-def _ends(order: ProductOrder) -> object:
-    return order.handover_end or order.slot_end
-
-
 def _coordinating(order: ProductOrder) -> bool:
     return bool(order.time_coordinated) and order.handover_start is None
+
+
+def to_pay_agorot(order: ProductOrder) -> int:
+    """What the buyer owes in all: the final price, else the estimate, plus
+    delivery."""
+    goods = order.final_total_agorot
+    if goods is None:
+        goods = order.estimated_total_agorot
+    return int(goods) + int(order.delivery_fee_agorot or 0)
 
 
 def _shipping(order: ProductOrder) -> bool:
@@ -152,7 +158,7 @@ def _hours_text(order: ProductOrder, words: ModuleType = hebrew) -> str:
         return str(words.SHIPPING_DAY)
     if _coordinating(order):
         return str(words.HOUR_OPEN)
-    return f"{_hhmm(_starts(order))}–{_hhmm(_ends(order))}"
+    return f"{_hhmm(agreed_start(order))}–{_hhmm(agreed_end(order))}"
 
 
 def _when_day(order: ProductOrder, words: ModuleType = hebrew) -> str:
@@ -162,13 +168,6 @@ def _when_day(order: ProductOrder, words: ModuleType = hebrew) -> str:
     if _shipping(order):
         return f"{day} {words.SHIPPING_DAY}"
     return f"{day} ({words.HOUR_OPEN})" if _coordinating(order) else day
-
-
-def _to_pay(order: ProductOrder) -> int:
-    goods = order.final_total_agorot
-    if goods is None:
-        goods = order.estimated_total_agorot
-    return int(goods) + int(order.delivery_fee_agorot or 0)
 
 
 def buyer_link(order: ProductOrder) -> str | None:
@@ -254,7 +253,7 @@ def order_facts(
     # No sum once the business marked the order paid (MEH-3962 lets it from
     # «אושרה» on): «לתשלום» would ask for money already taken.
     total = (
-        words.TOTAL_LINE.format(total=shekels_text(_to_pay(order)))
+        words.TOTAL_LINE.format(total=shekels_text(to_pay_agorot(order)))
         if order.paid_at is None
         else ""
     )

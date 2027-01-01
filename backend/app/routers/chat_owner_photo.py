@@ -30,10 +30,10 @@ from app.rate_limit import limiter
 from app.routers import chat_owner
 from app.routers.upload import (
     UPLOAD_IMAGE_LIMIT,
-    _sniff_image_type,
     _upload_to_own_folder,
     read_validated_image,
 )
+from app.services.image_type import _sniff_image_type
 from app.schemas.owner_chat import OwnerPhotoOut
 from app.services import menu_reader, product_photo_reader
 

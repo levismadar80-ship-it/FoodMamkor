@@ -54,7 +54,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span data-testid="spinner" /> }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => <span data-testid="spinner" /> }));
 vi.mock("@/components/PasswordInput", () => ({ default: () => <input data-testid="pw" /> }));
 vi.mock("@/components/ui/Input", () => ({
   default: ({ label, ...props }) => (

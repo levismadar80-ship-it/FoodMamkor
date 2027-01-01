@@ -32,6 +32,7 @@ from app.config import settings
 from app.database import engine
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder, RescueReview
 from app.routers import rescue as rescue_module
+from app.services import rescue_offer_writes
 from app.services import rescue_reads
 from app.services import rescue_notify
 from app.routers.rescue import (
@@ -71,7 +72,8 @@ def rescue_on(monkeypatch):
     # with the clock freezes the clock). A test that needs another day still
     # patches `rescue_module.israel_today` itself, after this.
     today = israel_today()
-    monkeypatch.setattr(rescue_module, "israel_today", lambda: today)
+    for module in (rescue_module, rescue_offer_writes):
+        monkeypatch.setattr(module, "israel_today", lambda: today)
     monkeypatch.setitem(_seed_offer.__globals__, "israel_today", lambda: today)
     return True
 
@@ -513,7 +515,7 @@ class TestHandOver:
         )
         if action == "no_show":
             self._ended(db, order)
-        real = rescue_module._offer_for_update
+        real = rescue_offer_writes._offer_for_update
 
         def cancel_wins_then_lock(session, offer_id):
             session.query(RescueOrder).filter(RescueOrder.id == order["id"]).update(
@@ -521,7 +523,8 @@ class TestHandOver:
             )
             return real(session, offer_id)
 
-        monkeypatch.setattr(rescue_module, "_offer_for_update", cancel_wins_then_lock)
+        for module in (rescue_module, rescue_offer_writes):
+            monkeypatch.setattr(module, "_offer_for_update", cancel_wins_then_lock)
         r = client.post(
             f"/rescue/orders/{order['id']}/{action.replace('_', '-')}", headers=auth_header(shop["owner"])
         )
@@ -557,7 +560,7 @@ class TestHandOver:
         db.execute(
             text("UPDATE rescue_offers SET qty_left = 1 WHERE id = :i"), {"i": offer.id}
         )
-        locked = rescue_module._offer_for_update(db, offer.id)
+        locked = rescue_offer_writes._offer_for_update(db, offer.id)
         assert locked.qty_left == 1, (
             "the lock returned the cached qty_left, not the row's"
         )

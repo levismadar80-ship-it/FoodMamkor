@@ -523,13 +523,11 @@ def test_if_the_email_cannot_be_queued_the_signup_is_still_kept(
     def _boom(*a, **k):
         raise RuntimeError("queue down")
 
-    import app.routers.registrations as reg_router
 
     reported = []
-    monkeypatch.setattr(reg_router, "enqueue_email", _boom)
+    monkeypatch.setattr("app.services.signup_writes.enqueue_email", _boom)
     monkeypatch.setattr(
-        reg_router,
-        "capture_background_exception",
+        "app.services.signup_writes.capture_background_exception",
         lambda exc, task: reported.append(task),
     )
     r = client.post(f"/events/{ev.id}/registrations", json=_signup())

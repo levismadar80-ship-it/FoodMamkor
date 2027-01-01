@@ -70,7 +70,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
@@ -80,6 +80,7 @@ import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { isWholeNumber } from "@/lib/number-shape";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -260,8 +261,6 @@ const EXPERIENCE_FIELD_ID = {
 // the owner filled in correctly. Server-side `_image_url_validator` (MEH-1222)
 // still governs what the API accepts.
 
-const isWholeNumber = (value) => Number.isInteger(Number(value));
-
 // http(s) only — the server's _url_scheme_validator refuses anything else.
 function isUrl(value) {
   try {
@@ -277,7 +276,7 @@ function validateExperienceForm(f, t, tReg, isEdit) {
   const errors = {};
   if (f.title.trim().length < 4) errors.title = t("error_title_short");
   if (f.description.trim().length < 20) errors.description = t("error_description_short");
-  // MEH-2012: no image_url check — see the note above isWholeNumber. The value
+  // MEH-2012: no image_url check — see the note above the URL check. The value
   // comes from our own upload endpoint now, and an upload failure sets
   // fieldErrors.image_url directly from handleImageUpload.
   // MEH-3898: a course's date is its first meeting; it needs two whole ones.

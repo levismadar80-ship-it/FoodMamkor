@@ -13,6 +13,7 @@ import json
 import pytest
 
 from app.config import settings
+from app.services import review_public_writes
 
 
 class _Text:
@@ -62,12 +63,10 @@ def _recipe():
 
 
 def _review():
-    from app.routers import reviews as mod
-
     return (
-        mod,
+        review_public_writes,
         "_get_ai_client",
-        lambda: mod._moderate_review_body("ביקורת כלשהי לבדיקה"),
+        lambda: review_public_writes._moderate_review_body("ביקורת כלשהי לבדיקה"),
         "review",
     )
 
@@ -75,12 +74,10 @@ def _review():
 def _review_reply():
     # MEH-3259: the owner reply runs the real _moderate_text path under its
     # own surface tag, so a fail-open on replies is visible on its own.
-    from app.routers import reviews as mod
-
     return (
-        mod,
+        review_public_writes,
         "_get_ai_client",
-        lambda: mod._moderate_reply_text("תודה רבה, נשמח לראות אותך שוב"),
+        lambda: review_public_writes._moderate_reply_text("תודה רבה, נשמח לראות אותך שוב"),
         "review_reply",
     )
 
@@ -336,7 +333,6 @@ def test_review_fail_open_reaches_sentry_end_to_end(monkeypatch):
 
     import sentry_sdk
 
-    from app.routers import reviews as mod
 
     class _Scope:
         def __init__(self):
@@ -359,9 +355,9 @@ def test_review_fail_open_reaches_sentry_end_to_end(monkeypatch):
         "capture_message",
         lambda msg, level=None: captured.append((msg, level)),
     )
-    monkeypatch.setattr(mod, "_get_ai_client", lambda: _Client(exc=RuntimeError("x")))
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: _Client(exc=RuntimeError("x")))
 
-    assert mod._moderate_review_body("ביקורת כלשהי לבדיקה") is None
+    assert review_public_writes._moderate_review_body("ביקורת כלשהי לבדיקה") is None
     assert scope.tags == {
         "moderation_fail_open": "true",
         "moderation_surface": "review",

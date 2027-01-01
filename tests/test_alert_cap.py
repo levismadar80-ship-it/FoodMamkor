@@ -10,7 +10,7 @@ from datetime import timedelta
 from conftest import make_producer, make_user, verify_phone
 
 from app.models import AlertLog, FavoriteAlert
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.utils.clock import utc_now
 
@@ -63,7 +63,7 @@ def _patch(monkeypatch):
         "app.services.push.send_push_notification", lambda *a, **k: push.append(1) or "sent"
     )
     monkeypatch.setattr(
-        "app.routers.alerts.send_template", lambda *a, **k: wa.append(1) or True
+        "app.services.alert_sends.send_template", lambda *a, **k: wa.append(1) or True
     )
     return push, wa
 
@@ -156,7 +156,7 @@ class TestFrequencyCap:
             raise RuntimeError("boom")
 
         monkeypatch.setattr("app.services.push.send_push_notification", boom)
-        monkeypatch.setattr("app.routers.alerts.send_template", lambda *a, **k: True)
+        monkeypatch.setattr("app.services.alert_sends.send_template", lambda *a, **k: True)
 
         producer = make_producer(db, name="Fail Farm")
         user = make_user(db, email="fail@example.com")

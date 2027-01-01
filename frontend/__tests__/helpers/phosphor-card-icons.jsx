@@ -42,7 +42,7 @@ export const phosphorCardIcons = {
   DropSlash: () => null,
   Cube: () => null,
   Clock: () => null,
-  // 25/12: the category icon on a card with no photo (components/CategoryIcons.jsx).
+  // 25/12: the category icon on a card with no photo (components/icons/CategoryIcons.jsx).
   FishSimple: () => null, Cheese: () => null, Bread: (props) => <span {...props} />, Egg: () => null,
   Jar: () => null, Pepper: () => null, Wine: () => null, HandSoap: () => null,
   FlowerLotus: () => null, CoffeeBean: () => null, BowlFood: () => null, Cake: () => null,

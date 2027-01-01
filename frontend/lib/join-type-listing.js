@@ -10,7 +10,7 @@
  * Related:  app/[locale]/join/for/[type]/page.js · app/sitemap.js
  * History:  MEH-4735 (creation: /join/for/bakery was noindex and in the sitemap).
  */
-import { RECENT_MIN, fetchStripOrNull } from "@/components/join/RecentBusinesses";
+import { RECENT_MIN, fetchStripOrNull } from "@/lib/join-recent";
 import { joinTypeQuery } from "@/lib/join-types";
 import { fetchLandingCategories } from "@/lib/landing-listing";
 

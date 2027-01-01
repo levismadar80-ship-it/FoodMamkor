@@ -17,7 +17,7 @@ vi.mock("@/lib/product-orders", async (actual) => ({ ...(await actual()), loadMe
 import api from "@/lib/api";
 import { loadMenuForOwner } from "@/lib/product-orders";
 import { addableLines, changeAgorot, needsFinalPrice, startDraft } from "@/lib/order-edit";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
 
 const E = he.dashboard.producer.orders.edit;

@@ -69,7 +69,7 @@ const oauthStub = vi.hoisted(() => (/** @type {string} */ id) => {
 });
 vi.mock("@/components/GoogleAuthButton", () => ({ default: oauthStub("google-stub") }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: oauthStub("apple-stub") }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 async function submitAs(me) {
   loginMock.mockResolvedValue(me);

@@ -53,6 +53,7 @@ from app.api_errors import api_error_detail
 from app.auth import (
     PRODUCER_CLAIM_RENEW_GRACE_DAYS,
     PRODUCER_CLAIM_TTL_DAYS,
+    account_under_lock,
     decode_lapsed_producer_claim_token,
     decode_producer_claim_token,
     get_current_user_optional,
@@ -121,6 +122,7 @@ from app.services.user_phone_verify import (
     keep_proved_phone,
 )
 from app.utils.phone import canonical_il_msisdn
+from app.services.business_owner import has_owner
 
 logger = structlog.get_logger(__name__)
 
@@ -170,10 +172,6 @@ _ALREADY_CLAIMED = "החנות הזאת כבר שויכה לחשבון."
 #   this line used to describe that as an open, accepted residual risk.
 
 
-def _has_owner(db: Session, producer_id: UUID) -> bool:
-    return db.query(User.id).filter(User.producer_id == producer_id).first() is not None
-
-
 def _claimable(db: Session, producer: Producer) -> bool:
     # DO NOT widen to approved / imported listings without a decision — a
     # claim there would hand a stranger holding a leaked link control of a
@@ -181,7 +179,7 @@ def _claimable(db: Session, producer: Producer) -> bool:
     # page published with the owner's consent, is `_claim_link_usable`
     # (MEH-3945). The admin's product editing has its own, wider rule:
     # `_admin_products_editable` (MEH-4286).
-    return producer.status == "draft" and not _has_owner(db, producer.id)  # type: ignore[arg-type,return-value]
+    return producer.status == "draft" and not has_owner(db, producer.id)  # type: ignore[return-value]
 
 
 def _claim_link_usable(db: Session, producer: Producer) -> bool:
@@ -207,7 +205,7 @@ def _claim_link_usable(db: Session, producer: Producer) -> bool:
         producer.status == "approved"
         and producer.owner_invite_consent_note
         and producer.claim_link_sent_at is not None
-        and not _has_owner(db, producer.id)  # type: ignore[arg-type]
+        and not has_owner(db, producer.id)
     )
 
 
@@ -267,7 +265,7 @@ def create_claim_link(
             status_code=409,
             detail="אפשר ליצור קישור הזמנה רק לטיוטה שעוד לא נשלחה לבדיקה",
         )
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     # MEH-4106: the new link replaces every earlier one. Before, an earlier
     # link stayed valid until its own expiry, so a link sent to the wrong
@@ -572,27 +570,17 @@ def claim_producer(
     # email go to this address, and the owner-invite path (accept-existing)
     # already required it. An email sign-up from the claim page is verified
     # before she is signed in (MEH-3087), and comes back here (MEH-3975).
-    user: User = Depends(require_verified_email),
+    current_user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> ProducerClaimOut:
     # MEH-2322: lock the claimant's row FIRST, and re-read it under the lock.
-    # `user` was loaded by get_current_user before any lock, so a second claim
+    # `current_user` was loaded before any lock, so a second claim
     # by the same account, started before the first one committed, would check
     # a stale producer_id, pass, and overwrite it — leaving the first page
     # stamped with her declaration and owned by nobody. Lock order is always
     # user → producer, so two claims cannot deadlock.
-    # DO NOT drop populate_existing() — without it SQLAlchemy hands back the
-    # identity-mapped `user` with its stale attributes, and the lock fixes
-    # nothing. test_same_account_two_links_in_flight_second_is_409 covers it.
-    user = (
-        db.query(User)  # type: ignore[assignment]
-        .filter(User.id == user.id)
-        .with_for_update()
-        .populate_existing()
-        .first()
-    )
-    if user is None:  # deleted between authentication and the lock
-        raise HTTPException(status_code=401, detail="משתמש לא נמצא")
+    # test_same_account_two_links_in_flight_second_is_409 covers it.
+    user = account_under_lock(db, current_user)
 
     # Who may claim. Same two refusals, same wording family, as the register
     # upgrade path (routers/auth.py register_producer).
@@ -763,10 +751,7 @@ def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
     )
     if not producer:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    if producer.status not in _ADMIN_PRODUCT_STATUSES or _has_owner(
-        db,
-        producer.id,  # type: ignore[arg-type]
-    ):
+    if producer.status not in _ADMIN_PRODUCT_STATUSES or has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_NOT_EDITABLE)
     return producer
 

@@ -21,7 +21,7 @@ vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <secti
 
 import AboutSection from "@/app/[locale]/producer/[id]/components/AboutSection";
 import OwnershipRequestModal from "@/components/OwnershipRequestModal";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 const about = (extra) => wrap(<AboutSection producer={{ id: "b1", name: "חוות", description: "דבש מהגליל.", ...extra }} />);

@@ -45,7 +45,7 @@ from app.services.product_order_margin import order_margin
 # REUSES: services/product_order_month.py:32 — an Israel month edge as the
 # naive UTC the order columns store.
 from app.services.product_order_month import _utc_naive
-from app.services.product_order_payments import to_pay_agorot
+from app.services.product_order_facts import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
 

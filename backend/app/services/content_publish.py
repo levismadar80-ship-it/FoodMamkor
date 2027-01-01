@@ -59,7 +59,8 @@ def _fire_new_recipe_alert(
 ) -> None:
     # REUSES: producer_me.py delivery-area call site — lazy import +
     # BackgroundTasks fan-out; fire_alerts is fail-open end to end.
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     # Copy approved by Sapir 20/07; "לך" dropped under MEH-3815 (BRAND §9,
     # no singular address). The business name gives the notification its

@@ -4,8 +4,8 @@ Purpose:   Who besides the owner may handle a business's orders. One row per
            invite; an accepted invite is the staff member's access.
 Touches:   producer_staff.
 Does NOT:  Put anything on the staff member's `users` row. `users.producer_id`
-           still means «owner» everywhere (`_has_owner`, the order-email
-           recipient, `_own_producer_id`), and this table is what keeps that
+           still means «owner» everywhere (`has_owner`, the order-email
+           recipient, `own_producer_id`), and this table is what keeps that
            true. Decide what a staff member may do: that is
            services/order_access.py.
 Related:   alembic/versions/*_meh3526_producer_staff.py (the schema),

@@ -41,12 +41,12 @@ from app.services.mcp_owner_orders import _run, _shekels, _validated, _whole
 from app.services.mcp_owner_page_writes import _attempt_ok, _spend_token
 from app.services.mcp_owner_page_writes import _token_unspent
 from app.services.product_order_paid import NOT_PAYABLE_DETAIL, PAYABLE_STATUSES
+from app.services.product_order_facts import to_pay_agorot
 from app.services.product_order_payments import (
     FUTURE_DAY_DETAIL,
     TOO_MANY_DETAIL,
     add_payment,
     payments_by_order,
-    to_pay_agorot,
 )
 from app.services.product_order_state import Actor
 from app.utils.clock import israel_today

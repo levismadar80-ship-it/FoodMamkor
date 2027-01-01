@@ -7,7 +7,7 @@
  *           (Sapir 22/12).
  * Does NOT: ask the server. It matches only rows already loaded for the
  *           active city, day and status.
- * Related:  lib/use-scoped-search.jsx (the page side), components/Header.jsx,
+ * Related:  components/use-scoped-search.jsx (the page side), components/Header.jsx,
  *           __tests__/SearchScopeParity.test.jsx (every hub tab is listed).
  */
 import { normalizeBusinessText as normalize } from "./business-find-keywords";

@@ -108,7 +108,7 @@ def _capture_fire_alerts(monkeypatch):
             {"producer_id": producer_id, "alert_type": alert_type, "content": content}
         )
 
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", fake)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", fake)
     return calls
 
 
@@ -118,7 +118,7 @@ def _mock_channels(monkeypatch):
         "app.services.push.send_push_notification",
         lambda sub, **kw: pushes.append({"sub": sub, **kw}) or "sent",
     )
-    monkeypatch.setattr("app.routers.alerts.send_template", lambda to, tmpl, **kw: True)
+    monkeypatch.setattr("app.services.alert_sends.send_template", lambda to, tmpl, **kw: True)
     return pushes
 
 

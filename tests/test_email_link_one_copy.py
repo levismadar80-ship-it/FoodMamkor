@@ -12,7 +12,7 @@ from joserfc import jwt as jose_jwt
 from joserfc.jwk import OctKey
 
 from app.config import settings
-from app.routers import marketing
+from app.services import unsubscribe_links
 from app.services import email_link_token, weekly_owner_summary
 
 APP = Path(__file__).resolve().parents[1] / "backend" / "app"
@@ -26,8 +26,8 @@ def _signed(payload):
 
 def test_links_already_sent_still_open():
     old = _signed({"sub": "a@example.com", "scope": "newsletter_unsubscribe"})
-    assert marketing.create_unsubscribe_token("a@example.com") == old
-    assert marketing.decode_unsubscribe_token(old) == "a@example.com"
+    assert unsubscribe_links.create_unsubscribe_token("a@example.com") == old
+    assert unsubscribe_links.decode_unsubscribe_token(old) == "a@example.com"
     old = _signed({"sub": SHOP, "scope": "weekly_summary_unsubscribe"})
     assert weekly_owner_summary.create_unsubscribe_token(SHOP) == old
     assert str(weekly_owner_summary.decode_unsubscribe_token(old)) == SHOP
@@ -45,7 +45,7 @@ def test_links_already_sent_still_open():
 )
 def test_any_other_token_stops_nothing(payload):
     token = _signed(payload)
-    assert marketing.decode_unsubscribe_token(token) is None
+    assert unsubscribe_links.decode_unsubscribe_token(token) is None
     assert weekly_owner_summary.decode_unsubscribe_token(token) is None
 
 

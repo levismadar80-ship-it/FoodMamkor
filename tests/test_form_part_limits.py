@@ -45,6 +45,6 @@ def test_too_many_fields_stop_at_the_parser(client, path):
 
 
 def test_a_few_files_too_many_still_get_the_menu_readers_own_words():
-    from app.routers.menu_import import MAX_FILES
+    from app.services.menu_upload import MAX_FILES
 
     assert MAX_FILES < FORM_LIMITS["max_files"]

@@ -2260,9 +2260,17 @@ jobs:
   # that executed 0 tests is a failure, not a green.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit-core:
-    name: Playwright E2E (WebKit core — blocking)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }}
+    name: Playwright E2E (WebKit core — blocking)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }} ${{ matrix.shard }}/${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '1' || '2' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
+    # MEH-4467: two halves of the same list. On 31/12 one job took 28-29 of its
+    # 30 minutes (738 tests); each half keeps every check below. Both always run
+    # to the end, so one run shows every red.
+    strategy:
+      fail-fast: false
+      matrix:
+        # A push with green staging runs the main paths only: one part is enough.
+        shard: ${{ fromJSON(github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '[1]' || '[1, 2]') }}
     needs: filter
     # MEH-4716: on GitHub-hosted runners the job runs inside the official
     # Playwright image, which already holds WebKit and every system library it
@@ -2287,8 +2295,10 @@ jobs:
     # staging-backend queue the shadow WebKit job uses, so it
     # waits for it instead of loading the one Railway backend in parallel
     # (MEH-2398). queue: max so a waiting run is queued, never cancelled.
+    # The two halves run side by side on a PR or a push, each on its own
+    # backend; a manual run has them in the one queue, one after the other.
     concurrency:
-      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-webkit-core-own-{0}', github.run_id) || 'e2e-staging-backend-webkit' }}
+      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-webkit-core-own-{0}-{1}', github.run_id, matrix.shard) || 'e2e-staging-backend-webkit' }}
       cancel-in-progress: false
       queue: max
     if: |
@@ -2524,7 +2534,7 @@ jobs:
             echo "::error::e2e/webkit-core.txt lists no spec — the gate would test nothing."
             exit 1
           fi
-          npx playwright test --project=webkit-iphone13 ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} "${SPECS[@]}"
+          npx playwright test --project=webkit-iphone13 ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '1' || '2' }} "${SPECS[@]}"
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -2558,7 +2568,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit core — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) core — blocking"
+            echo "### WebKit (iPhone 13) core — blocking, ${{ matrix.shard }}/${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '1' || '2' }}"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -2573,7 +2583,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e-webkit-core-run.outcome == 'failure'
         with:
-          name: playwright-report-webkit-core
+          name: playwright-report-webkit-core-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/**/trace.zip

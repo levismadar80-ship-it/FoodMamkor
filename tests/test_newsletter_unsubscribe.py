@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.models import NewsletterPastConsent, NewsletterSubscriber
-from app.routers.marketing import create_unsubscribe_token
+from app.services.unsubscribe_links import create_unsubscribe_token
 from app.api_errors import detail_text
 from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.retention_purge import run_purge

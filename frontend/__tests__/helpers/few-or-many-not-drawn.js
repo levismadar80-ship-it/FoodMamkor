@@ -11,7 +11,7 @@
 export const NOT_DRAWN_YET = new Set([
   "app/[locale]/contact/ContactClient.jsx",
   "app/[locale]/favorites/FavoritesClient.jsx",
-  "app/[locale]/home/HomeFulfillmentChoice.jsx",
+  "components/HomeFulfillmentChoice.jsx",
   "app/[locale]/home/HomeProducersGrid.jsx",
   "app/[locale]/map/MapClient.jsx",
   "app/[locale]/map/components/FilterChipsBar.jsx",

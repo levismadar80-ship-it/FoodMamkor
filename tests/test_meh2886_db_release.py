@@ -269,7 +269,7 @@ def test_authenticated_route_releases_connection_before_background_tasks(
     probe = _PoolProbe()
     # Imported inside the route (``from app.routers.alerts import fire_alerts``),
     # so patching the module attribute is what the route picks up.
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", probe)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", probe)
     _assert_pool_idle_before_request()
 
     resp = client.post(
@@ -311,9 +311,9 @@ def test_task_handed_request_db_still_works_and_pool_is_idle_after(
     headers = auth_header(user)
     db.close()
 
-    from app.routers import alerts as alerts_module
+    from app.services import alert_sends
 
-    real_fire_alerts = alerts_module.fire_alerts
+    real_fire_alerts = alert_sends.fire_alerts
     ran = []
 
     def spying_fire_alerts(task_db, *args, **kwargs):
@@ -321,7 +321,7 @@ def test_task_handed_request_db_still_works_and_pool_is_idle_after(
         real_fire_alerts(task_db, *args, **kwargs)
         ran.append(True)
 
-    monkeypatch.setattr(alerts_module, "fire_alerts", spying_fire_alerts)
+    monkeypatch.setattr(alert_sends, "fire_alerts", spying_fire_alerts)
     _assert_pool_idle_before_request()
 
     resp = client.post(

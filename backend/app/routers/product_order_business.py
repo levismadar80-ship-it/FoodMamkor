@@ -83,6 +83,7 @@ from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
 from app.services.producer_queries import get_producer_or_404
+from app.services.order_business_reads import _done, _own_order_id
 
 router = APIRouter(
     prefix="/producers/me/product-orders",
@@ -111,30 +112,6 @@ _ACTION_LIMIT = "240/hour"
 BOARD_OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
 BOARD_DONE_STATUSES = ("handed", "declined", "cancelled", "expired", "no_show")
 BOARD_OPEN_CAP = 10 * MAX_PAGE
-
-
-def _own_order_id(db: Session, order_id: UUID, access: OrderAccess) -> Any:
-    """The id, once it is known to be an order the caller may handle.
-
-    MEH-3526: for a staff member that is an order of their business that is
-    open or closed in the last 7 days; anything else is the same 404.
-    """
-    found = visible_orders(
-        db.query(ProductOrder.id).filter(ProductOrder.id == order_id), access
-    ).first()
-    if found is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
-        )
-    return found[0]
-
-
-def _done(
-    db: Session, response: Response, order: ProductOrder, access: OrderAccess
-) -> dict[str, Any]:
-    db.commit()
-    response.headers["Cache-Control"] = "no-store"
-    return business_view(db, order, owner=access.is_owner)
 
 
 @router.get("", response_model=BusinessOrdersOut)

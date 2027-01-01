@@ -10,7 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 import Page from "@/app/[locale]/admin/emails/page";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 import { israelWallClockToIso } from "@/lib/dates";
 import { isoToIsraelWallClock } from "@/lib/israel-wall-clock";
 

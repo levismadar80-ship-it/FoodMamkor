@@ -204,7 +204,7 @@ class TestOneClickUnsubscribe:
     PATH = "/newsletter/unsubscribe/one-click"
 
     def test_post_removes_the_address(self, client, db):
-        from app.routers.marketing import create_unsubscribe_token
+        from app.services.unsubscribe_links import create_unsubscribe_token
 
         _subscriber(db, "yes@example.com")
         token = create_unsubscribe_token("yes@example.com")
@@ -219,7 +219,7 @@ class TestOneClickUnsubscribe:
         assert db.query(NewsletterSubscriber).count() == 1
 
     def test_get_changes_nothing_and_lands_on_the_page(self, client, db):
-        from app.routers.marketing import create_unsubscribe_token
+        from app.services.unsubscribe_links import create_unsubscribe_token
 
         _subscriber(db, "yes@example.com")
         token = create_unsubscribe_token("yes@example.com")
