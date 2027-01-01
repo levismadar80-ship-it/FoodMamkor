@@ -1938,6 +1938,8 @@ outbound_messages              (id PK, to_phone, kind, meta_message_id nullable,
 outreach_leads                 (id PK, name, phone nullable, instagram nullable, website nullable, city nullable, category nullable, notes nullable, source nullable, status nullable, prefill_token nullable, prefill_token_expires_at nullable, suggested_by_name nullable, suggested_by_email nullable, suggester_wants_update, suggestion_reason nullable, suggester_thanked_at nullable, status_changed_at nullable, created_at nullable, updated_at nullable)  -- models/admin_ops.py
 producer_name_change_requests  (id PK, producer_id FK→producers CASCADE, current_name, requested_name, reason nullable, status, admin_notes nullable, created_at, reviewed_at nullable)  -- models/admin_ops.py
 producer_review_checks         (id PK, producer_id FK→producers CASCADE, item_id FK→admin_checklist_items RESTRICT, label_snapshot, checked_by FK→users SET NULL nullable, checked_at)  -- models/admin_ops.py
+marketing_whatsapp_days        (phone_hash char(64) + day PK, kind, created_at, updated_at nullable)  -- models/alert_waiting.py
+waiting_alerts                 (id PK, user_id FK→users CASCADE, producer_id FK→producers CASCADE, post_id FK→producer_posts CASCADE nullable, alert_type, content jsonb, created_at, updated_at nullable; UNIQUE (user_id, producer_id))  -- models/alert_waiting.py
 ```
 
 ## API Endpoints

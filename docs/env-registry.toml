@@ -886,6 +886,14 @@ status = "active"
 set_in = ["github:secret"]
 purpose = "Railway project tokens for deploy workflows, one per environment."
 
+[vars.RATELIMIT_STORAGE_URI]
+owner = "api"
+integration = "runtime"
+secret = true
+status = "active"
+set_in = []
+purpose = "Where the request counters live. Not set anywhere: each process counts in its own memory. A shared store (redis://) holds a password in its address and needs Sapir's yes, a service and a package."
+
 [vars.REFRESH_TOKEN_EXPIRE_DAYS]
 owner = "api"
 integration = "auth"

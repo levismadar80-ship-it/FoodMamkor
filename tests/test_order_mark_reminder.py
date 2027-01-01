@@ -9,6 +9,7 @@ import pytest
 from app import pricing
 from app.models.billing import BusinessBilling
 from app.models.email_outbox import EmailOutbox
+from app.services import email_still_true
 from app.services import order_mark_reminder as reminder
 from app.services import owner_email_prefs as prefs
 from app.services.email_layout import text_to_html
@@ -49,6 +50,16 @@ def test_it_is_off_until_the_switch_moves(db, monkeypatch):
     monkeypatch.setattr(reminder, "OPEN", False)
     _order(db, Shop(db))
     assert _run(db) == 0
+
+
+def test_one_that_waited_is_dropped_once_the_order_is_marked(db):
+    order = _order(db, Shop(db))
+    _run(db)
+    (mail,) = _mails(db)
+    assert email_still_true.still_true(db, mail, NOW) is True
+    order.status = "handed"
+    db.commit()
+    assert email_still_true.still_true(db, mail, NOW) is False
 
 
 def test_the_owner_gets_the_approved_words_and_a_stop_link(db):

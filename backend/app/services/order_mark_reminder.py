@@ -38,6 +38,7 @@ from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.services import owner_email_prefs as prefs
 from app.services.billing_month import BILLED_STATES
+from app.services.booking_still_true import cause_ref
 from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_actions import ACCEPTED_ORDER_STATUSES
@@ -137,6 +138,7 @@ def _remind(db: Session, producer: Any, now: datetime) -> bool:
         # Always False here: a test owner and a test business are refused above.
         test_cause=bool(owner.is_test or producer.is_test),
         row_id=row_id(order.id),
+        about=cause_ref("product_order", order.id),
     )
     return True
 
