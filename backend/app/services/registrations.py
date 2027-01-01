@@ -188,17 +188,19 @@ def method_problem(
     return None
 
 
+def same_phone(row: Registration, data: RegistrationCreate) -> bool:
+    """The form needs no sign-in, so an address alone proves nothing: a change
+    to a stored sign-up also needs the phone it was made with."""
+    return phone_key(str(row.phone)) == phone_key(data.phone)
+
+
 def add_missing_note(row: Registration, data: RegistrationCreate) -> bool:
     """MEH-4467: she signed up, then sends the form again to add an allergy.
 
     A row with no note takes it. A written one never changes, and the phone has
     to match: the form needs no sign-in, so an address alone proves nothing.
     True when the note was taken."""
-    if not (
-        data.note
-        and not row.note
-        and phone_key(str(row.phone)) == phone_key(data.phone)
-    ):
+    if not (data.note and not row.note and same_phone(row, data)):
         return False
     row.note = data.note  # type: ignore[assignment]  # note is a nullable Column() string; the second form's note replaces it
     return True
