@@ -57,6 +57,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test (test_cause)",
     ),
+    ("services/order_mark_reminder.py", "_remind", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (both refused before the queue)",
+    ),
     ("routers/admin_kashrut.py", "kashrut_expiry_reminders", "send_template"): (
         1,
         OWN,

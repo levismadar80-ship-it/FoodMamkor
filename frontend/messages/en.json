@@ -4478,6 +4478,7 @@
         "order_new_order": "New order for a business",
         "order_copy": "Copy of an order, to the business's extra address",
         "order_business_reminder": "Order reminder for a business",
+        "order_mark_reminder": "Reminder to mark an order whose time passed, for a business",
         "order_buyer_cancelled": "Customer cancelled an order",
         "order_buyer_cant_come": "Customer can't make the pickup",
         "order_change_accepted": "Customer accepted the change or price",
@@ -6564,6 +6565,7 @@
     "title_tips": "Tips and reminders are stopped",
     "title_info_reminders": "Reminders to update your details are stopped",
     "title_customer_activity": "New review alerts are stopped",
+    "title_order_reminders": "Reminders to mark orders are stopped",
     "success_body": "We won't send this kind of email to this business again. Messages about orders, registrations and approvals will keep arriving as usual."
   },
   "delivery_waitlist_host_confirm": {

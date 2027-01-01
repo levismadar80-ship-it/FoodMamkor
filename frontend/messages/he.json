@@ -4474,6 +4474,7 @@
         "order_new_order": "הזמנה חדשה, לעסק",
         "order_copy": "עותק של הזמנה, לכתובת נוספת של העסק",
         "order_business_reminder": "תזכורת על הזמנה, לעסק",
+        "order_mark_reminder": "תזכורת לסמן הזמנה שהמועד שלה עבר, לעסק",
         "order_buyer_cancelled": "הלקוח ביטל הזמנה, לעסק",
         "order_buyer_cant_come": "הלקוח לא יכול להגיע לאיסוף, לעסק",
         "order_change_accepted": "הלקוח אישר את השינוי או המחיר, לעסק",
@@ -6562,6 +6563,7 @@
     "title_tips": "הטיפים והתזכורות הופסקו",
     "title_info_reminders": "התזכורות לעדכון פרטי העסק הופסקו",
     "title_customer_activity": "ההתראות על ביקורות חדשות הופסקו",
+    "title_order_reminders": "התזכורות לסמן הזמנות הופסקו",
     "success_body": "לא נשלח עוד מיילים מהסוג הזה לבית העסק. הודעות על הזמנות, הרשמות ואישורים ימשיכו להגיע כרגיל."
   },
   "delivery_waitlist_host_confirm": {

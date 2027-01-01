@@ -319,6 +319,20 @@ def _run_holiday_hours(db: Any) -> None:
         log.error("[HOLIDAY-HOURS] daily run crashed", exc_info=True)
 
 
+def _run_order_mark_reminder(db: Any) -> None:
+    """One email about an order the business never marked, inside the daily
+    tick, after the other reminders (one a day). Off while its OPEN is False."""
+    from app.services.order_mark_reminder import send_mark_reminders
+
+    try:
+        queued = send_mark_reminders(db)
+        log.info("[MARK-REMINDER] daily run complete queued=%s", queued)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="order_mark_reminder")
+        log.error("[MARK-REMINDER] daily run crashed", exc_info=True)
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("onboarding-followups-daily", cron_monitor_config(FOLLOWUP_CRON))
 def _run_followup_job() -> None:
@@ -399,6 +413,7 @@ def _run_followup_job() -> None:
         # MEH-4568: about 10 days before a holiday season, one email per
         # business whose festival days are not set yet.
         _run_holiday_hours(db)
+        _run_order_mark_reminder(db)
         # Sunday only: the admin gets the pages unconfirmed for 60+ days.
         try:
             listed = send_stale_digest(db)
