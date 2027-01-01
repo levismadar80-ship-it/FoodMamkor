@@ -78,7 +78,9 @@ export default function MapPickupSummary({ location, producer, placeName = null 
   const note = pickupNoteText(location.pickup_note, location.pickup_group_url);
   const group = <PickupGroupLink href={location.pickup_group_url} producerId={producer?.id} />;
   return (
-    <div className="flex flex-col gap-0.5 px-3 pb-1" data-testid="map-pickup-summary">
+    // The card's one line: who the business is above, when to collect below
+    // (Sapir 2/1/2027, the first of three pictures).
+    <div className="empty:hidden mx-3 mt-0.5 flex flex-col gap-0.5 border-t border-border pt-2.5 pb-1" data-testid="map-pickup-summary">
       {days.length > 0 && (
         <NextDeliveryLine
           days={days}
