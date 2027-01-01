@@ -18,11 +18,12 @@ Counted: every backend request a visitor causes. Not counted: `/mcp` (long
 streams for AI assistants), health checks and admin screens. Time in the
 visitor's own browser and network has its own target, below.
 
-**Measured 25/11 to 22/12/2026:** about 508,000 requests. Failed: 960 (0.19%,
-38% of the budget). Over 2 seconds: 4,500 (0.89%, 89% of the budget), more than
-half of them on 07–09/12, 16/12 and 20/12. The targets sit just above what the
-site already does, so they can be kept; tighten them when four weeks in a row
-use less than half.
+**What the site does now is not written here**, because it changes every day.
+`python scripts/release/reliability.py queries` prints the Sentry searches, and
+`reliability.py budget --last28 …` turns their counts into the share of the
+budget spent (the release thread runs both, RELEASE_CHECKLIST.md §א׳). The
+targets sit just above what the site did when they were set («History» below);
+tighten them when four weeks in a row use less than half.
 
 Sentry records 1 production request in 10 and multiplies. Counts are estimates,
 and 10 can be one request.
@@ -32,27 +33,20 @@ and 10 can be one request.
 Sapir approved this on 23/12/2026. Google's «good» limits (web.dev/articles/vitals,
 read through search results), for three quarters of real visits over 28 days:
 
-| What a visitor meets | Limit | Everyone, 28 days to 23/12 | Safari on iPhone |
-|---|---|---|---|
-| The main content is on the screen (LCP) | 2.5 s | 1.8 s | 1.3 s |
-| The page jumps while it loads (CLS) | 0.1 | 0.013 | too few readings (about 5) |
-| A tap or a key press shows something (INP) | 200 ms | 120 ms | **476 ms** |
+| What a visitor meets | Limit |
+|---|---|
+| The main content is on the screen (LCP) | 2.5 s |
+| The page jumps while it loads (CLS) | 0.1 |
+| A tap or a key press shows something (INP) | 200 ms |
 
-So the site meets all three, and Safari on iPhone misses the third. That row is
-only about 40 recorded taps from 26 visits. Among them, three taps on /producers
-that read 11 to 15 seconds, all on 09/12 and on one release, unexplained and not
-seen since. The others mostly read 430 to 530 ms, in several releases, all on
-Safari 26. Safari 27 has few readings so far: 16 to 48 ms, and one of 224.
+Today's values are not written here: `reliability.py vitals --last28 …` prints
+them, once for everyone and once for Safari on iPhone (below). What was measured
+when the limits were set, and the slow taps on Safari, are under «History».
 
-**Where those taps are (read tap by tap on 23/12):** on the business page itself,
-on blank space, on text and on gallery photos, not on the card that opens it.
-Sentry files a tap under the page the visit began on, so they look like taps on
-the home page. Our code answers in 1 to 15 ms; the other 440 to 500 ms are before
-the browser's next picture. Of five we followed in full, two came in the same
-quarter of a second as a move to another page. The cause is not proven: part of
-it can be Safari itself, which has had bugs in this measure (WebKit 305251, read
-through search results only). Next time, read Safari 26 and 27 apart
-(`browser.version`) before looking for a cause in our code.
+**Reading a slow tap:** Sentry files a tap under the page the visit began on, so
+a slow tap on a business page looks like one on the home page. Read Safari 26
+and 27 apart (`browser.version`) before looking for a cause in our code: Safari
+has had bugs in this measure (WebKit 305251, read through search results only).
 
 **A rule we learned on the way (Chromium slowed down, not an iPhone):** a value
 written on `<html>` makes the browser work out every element again.
@@ -157,3 +151,34 @@ production for 23 hours. The one of 22/12 gets KEEP.
 **What this does not see:** a page that is wrong but fast, an error only in the
 browser (Sentry's frontend project), and a broken action few people use. The
 smoke, render and E2E checks cover some of that.
+
+## History: what was measured when the targets were set
+
+Kept for the reasons above; not the state today. Today's numbers come from
+`reliability.py` (budget, vitals, after). `scripts/checks/slo-figures-guard.sh`
+holds the targets and limits in this file equal to the constants in
+`scripts/release/reliability.py`, the one place they live.
+
+**Requests, 25/11 to 22/12/2026:** about 508,000. Failed: 960 (0.19%, 38% of the
+budget). Over 2 seconds: 4,500 (0.89%, 89% of the budget), more than half of
+them on 07–09/12, 16/12 and 20/12.
+
+**In the browser, 28 days to 23/12/2026:**
+
+| What | Everyone | Safari on iPhone |
+|---|---|---|
+| LCP | 1.8 s | 1.3 s |
+| CLS | 0.013 | too few readings (about 5) |
+| INP | 120 ms | **476 ms** |
+
+So the site met all three, and Safari on iPhone missed the third. That row was
+only about 40 recorded taps from 26 visits. Among them, three taps on /producers
+that read 11 to 15 seconds, all on 09/12 and on one release, unexplained. The
+others mostly read 430 to 530 ms, in several releases, all on Safari 26. Safari
+27 had few readings: 16 to 48 ms, and one of 224.
+
+**Where those taps were (read tap by tap on 23/12):** on the business page
+itself, on blank space, on text and on gallery photos, not on the card that
+opens it. Our code answered in 1 to 15 ms; the other 440 to 500 ms were before
+the browser's next picture. Of five followed in full, two came in the same
+quarter of a second as a move to another page. The cause was not proven.
