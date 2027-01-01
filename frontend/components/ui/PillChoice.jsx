@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { CheckCircle } from "@phosphor-icons/react";
 
 // REUSES: components/public/ProductGroupChips.jsx:18 — the pill look.
 export const PILL =
@@ -80,7 +81,7 @@ function arrowStep(key, el) {
 }
 
 /** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, muted?: boolean, sub?: string, icon?: import("react").ReactNode, wide?: boolean }} PillOption
- * `top` is read only by `layout="strip"`, `sub` (a second, smaller line) only by `layout="grid"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`; `icon` alone by `layout="pictures"`. */
+ * `top` is read only by `layout="strip"`, `sub` (a second, smaller line) by `layout="grid"` and `layout="tiles"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`; `icon` alone by `layout="pictures"`. */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -163,7 +164,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? (look.on ?? PILL_ON) : option.muted ? MUTED : (look.off ?? PILL_OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
+                    className={`${look.button} ${tiles && option.sub ? "relative" : ""} ${on ? (look.on ?? PILL_ON) : option.muted ? MUTED : (look.off ?? PILL_OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
                   >
                     {pictures ? option.icon : strip ? (
                       <>
@@ -173,6 +174,8 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     ) : (
                       <>
                         {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
+                        {/* A tile with a second line carries numbers to compare: the picked one is also ticked. */}
+                        {tiles && option.sub && on && <CheckCircle size={20} weight="fill" className="absolute -top-2 -end-1.5 rounded-full bg-surface text-primary" aria-hidden="true" />}
                         {option.label}
                         {option.sub && <span className="text-xs font-medium leading-tight">{option.sub}</span>}
                       </>

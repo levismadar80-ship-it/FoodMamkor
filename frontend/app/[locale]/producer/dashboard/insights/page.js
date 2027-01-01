@@ -320,7 +320,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
 
       {/* MEH-4614: next steps worked out from the numbers above; hidden when none applies. */}
-      <SuggestionsCard analytics={analytics} onShare={shareUrl ? shareFollowersPage : null} />
+      <SuggestionsCard analytics={analytics} producer={profile} onShare={shareUrl ? shareFollowersPage : null} />
 
       {/* MEH-4609: where the visits came from, for the same period (30 days
           under «הכל»: raw views are kept 90 days). Under the numbers, above

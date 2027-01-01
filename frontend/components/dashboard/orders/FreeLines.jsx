@@ -24,12 +24,16 @@ import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import IconButton from "@/components/ui/IconButton";
 import Input from "@/components/ui/Input";
+import { isolate } from "@/lib/bidi";
 import { formatAgorot } from "@/lib/money";
+import { shekelsText } from "@/lib/product-orders";
 import { unreadNumberIn } from "@/lib/number-comma";
 import { FREE_NAME_MAX, FREE_QTY_MAX, addFreeLine, readFreeLine, removeFreeLine } from "@/lib/manual-free-lines";
+import { menuMatches, menuRows } from "@/lib/menu-match";
 import { MARKET } from "@/lib/site-region";
 
 /** @typedef {import("@/lib/manual-free-lines").FreeLine} FreeLine */
+/** @typedef {import("@/lib/menu-match").MenuRow} MenuRow */
 
 const BLANK = { name: "", qty: "1", price: "" };
 
@@ -60,9 +64,11 @@ function FreeLineRow({ line }) {
  * The three fields and «הוספה להזמנה». Inside the order sheet it sits in the
  * sheet's own <form>, so Enter adds the line instead of sending the order.
  * `onAdd` takes the line instead of the store (OrderEditDialog.jsx keeps its own).
- * @param {{ onDone: () => void, onAdd?: (line: Omit<FreeLine, "id">) => void }} props
+ * `menu`: a typed name that is on it is offered from there (lib/menu-match.js);
+ * `onMenu` adds that row, with the quantity typed.
+ * @param {{ onDone: () => void, onAdd?: (line: Omit<FreeLine, "id">) => void, menu?: MenuRow[], onMenu?: (row: MenuRow, qty: number) => void }} props
  */
-export function FreeLineForm({ onDone, onAdd = addFreeLine }) {
+export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu }) {
   const t = useTranslations("producer.detail.order_sheet.free_line");
   const tUnits = useTranslations("producer.offer.units");
   const tCommon = useTranslations("reviews"); // «ביטול», a public namespace (messages-hygiene: reuse, not a copy)
@@ -82,6 +88,13 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine }) {
     setError(null);
     onDone();
   };
+  const found = onMenu ? menuMatches(typed.name, menu) : [];
+  const addFromMenu = (/** @type {MenuRow} */ row) => {
+    const qty = Number(typed.qty);
+    onMenu?.(row, Number.isInteger(qty) && qty >= 1 && qty <= FREE_QTY_MAX ? qty : 1);
+    setTyped(BLANK);
+    onDone();
+  };
   /** @param {import("react").KeyboardEvent} e */
   const enterAdds = (e) => {
     if (e.key !== "Enter") return;
@@ -93,10 +106,23 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine }) {
   return (
     <div ref={box} className="space-y-3 rounded-lg border border-border-subtle p-3" data-testid="free-line-form">
       <Input label={t("name")} placeholder={t("name_example")} maxLength={FREE_NAME_MAX} value={typed.name} onChange={(e) => type("name", e.target.value)} error={error === "name" ? t("error_name") : undefined} onKeyDown={enterAdds} data-testid="free-line-name" />
+      <div aria-live="polite" className="empty:hidden">
+        {found.length > 0 && (
+          <div className="space-y-1 rounded-md bg-green-50 p-3 text-sm text-text" data-testid="free-line-on-menu">
+            <p>{found.length === 1 ? t("on_menu", { name: isolate(found[0].name), price: shekelsText(found[0].priceAgorot) }) : t("on_menu_many", { name: isolate(found[0].base) })}</p>
+            {found.map((row) => (
+              <Button key={row.key} type="button" variant="text" size="sm" className="-mx-2 !px-2" onClick={() => addFromMenu(row)} data-testid="free-line-from-menu">
+                {found.length === 1 ? t("from_menu") : t("menu_option", { name: row.name, price: shekelsText(row.priceAgorot) })}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Input label={tUnits("units")} type="number" inputMode="numeric" min={1} max={FREE_QTY_MAX} value={typed.qty} onChange={(e) => type("qty", e.target.value)} error={error === "qty" ? t("error_qty", { max: FREE_QTY_MAX }) : undefined} onKeyDown={enterAdds} data-testid="free-line-qty" />
         <Input label={t("price")} startAdornment={MARKET.currencySymbol} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0" value={typed.price} onChange={(e) => type("price", e.target.value)} error={error === "price" ? t("error_price") : undefined} onKeyDown={enterAdds} data-testid="free-line-price" />
       </div>
+      <p className="text-sm text-fg-muted">{t("only_here")}</p>
       <ActionRow>
         <Button type="button" size="sm" onClick={add} data-testid="free-line-add">{t("add")}</Button>
         <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{tCommon("cancel")}</Button>
@@ -108,9 +134,10 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine }) {
 /**
  * The owner's free lines and the way to add one. `hint` (on the page, before
  * any product is picked) says what the button is for.
- * @param {{ lines: FreeLine[], hint?: boolean }} props
+ * @param {{ lines: FreeLine[], hint?: boolean, products?: any[], picks?: Record<string, number>, onChange?: (key: string, qty: number) => void }} props
+ *   products, picks, onChange: the order menu and the cart, for a typed name that is on the menu.
  */
-export default function FreeLines({ lines, hint = false }) {
+export default function FreeLines({ lines, hint = false, products = [], picks = {}, onChange }) {
   const t = useTranslations("producer.detail.order_sheet.free_line");
   const [open, setOpen] = useState(false);
   return (
@@ -122,7 +149,7 @@ export default function FreeLines({ lines, hint = false }) {
       )}
       {hint && !open && lines.length === 0 && <p className="text-sm text-fg-muted">{t("hint")}</p>}
       {open ? (
-        <FreeLineForm onDone={() => setOpen(false)} />
+        <FreeLineForm onDone={() => setOpen(false)} menu={menuRows(products)} onMenu={onChange && ((row, qty) => onChange(row.key, (picks[row.key] ?? 0) + qty))} />
       ) : (
         <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 text-link" data-testid="free-line-open">
           <Plus size={16} aria-hidden="true" />

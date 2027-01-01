@@ -66,55 +66,17 @@ describe("MEH-2460 dashboard tabs by producer_kind", () => {
   });
 });
 
-// MEH-2490: below md the header avatar menu is hidden and the consumer pill is
-// gated off the dashboard, so the layout carries its own «התנתקות».
-describe("MEH-2490 logout on the mobile dashboard", () => {
-  it("renders a md:hidden logout button with the shared key, and it logs out", () => {
-    logout.mockClear();
-    authState.user = { role: "producer", producer_id: "p-1" };
-    render(<DashboardLayout><div /></DashboardLayout>);
-    const btn = screen.getByTestId("dashboard-mobile-logout");
-    expect(btn).toHaveTextContent("account.menu.logout");
-    expect(btn.parentElement.className).toContain("md:hidden");
-    fireEvent.click(btn);
-    expect(logout).toHaveBeenCalledTimes(1);
-  });
-
-  it("an organizer gets it too", () => {
-    authState.user = { role: "producer", producer_id: "p-2", producer_kind: "organizer" };
-    render(<DashboardLayout><div /></DashboardLayout>);
-    expect(screen.getByTestId("dashboard-mobile-logout")).toBeInTheDocument();
-  });
-
-  it("the access-denied state has no logout button", () => {
-    authState.user = { role: "consumer" };
-    render(<DashboardLayout><div /></DashboardLayout>);
-    expect(screen.queryByTestId("dashboard-mobile-logout")).toBeNull();
-  });
-});
-
-// MEH-2728: logout lives once, at the bottom of «סקירה», in a quiet colour —
-// not under every working screen in red.
-describe("MEH-2728 logout only on the overview", () => {
-  it("is absent from a working screen (edit)", () => {
-    authState.user = { role: "producer", producer_id: "p-1" };
-    nav.pathname = "/producer/dashboard/edit";
-    render(<DashboardLayout><div /></DashboardLayout>);
-    expect(screen.queryByTestId("dashboard-mobile-logout")).toBeNull();
-  });
-
-  it("is absent from a tools spoke (rescue)", () => {
-    authState.user = { role: "producer", producer_id: "p-1" };
-    nav.pathname = "/producer/dashboard/rescue";
-    render(<DashboardLayout><div /></DashboardLayout>);
-    expect(screen.queryByTestId("dashboard-mobile-logout")).toBeNull();
-  });
-
-  it("is not red on the overview", () => {
-    authState.user = { role: "producer", producer_id: "p-1" };
-    render(<DashboardLayout><div /></DashboardLayout>);
-    expect(screen.getByTestId("dashboard-mobile-logout").className).not.toContain("text-error");
-  });
+// MEH-4821 (Sapir 01/01/2027): on a phone the way out is the last row of the
+// header's account menu (HeaderAccountButton), which every work-area screen
+// has; a second «התנתקות» under the overview said the same thing twice.
+describe("one sign-out on the mobile dashboard", () => {
+  for (const user of [{ role: "producer", producer_id: "p-1" }, { role: "producer", producer_id: "p-2", producer_kind: "organizer" }]) {
+    it(`the page itself has none (${user.producer_kind ?? "business"})`, () => {
+      authState.user = user;
+      render(<DashboardLayout><div /></DashboardLayout>);
+      expect(screen.queryByText("account.menu.logout")).toBeNull();
+    });
+  }
 });
 
 // MEH-2728: a screen opened from «כלים» keeps «כלים» lit, so the owner can see

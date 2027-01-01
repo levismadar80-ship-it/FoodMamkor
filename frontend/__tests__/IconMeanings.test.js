@@ -82,7 +82,7 @@ const KNOWN = new Set(`
   Quotes Receipt Robot Rows Seal SealCheck ShareNetwork ShieldCheck ShoppingBagOpen
   ShoppingCartSimple SignIn SignOut Sparkle SquaresFour Stamp Star StarHalf StarOfDavid
   Storefront Table Tag Target TextAa Ticket TiktokLogo Timer Trash Tree Truck User UserCircle
-  UserPlus Users UsersThree VideoCamera Wallet Warning WarningCircle WhatsappLogo Wheelchair
+  UserPlus Users UsersFour UsersThree VideoCamera Wallet Warning WarningCircle WhatsappLogo Wheelchair
   WifiSlash Wine Wrench X XCircle YoutubeLogo
 `.trim().split(/\s+/));
 

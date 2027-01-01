@@ -485,7 +485,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {!below && <OrderMinimum picks={picks} menu={menu} manual={manual} />}
       <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: timesLeft({ cityFirst, place, open: openSlots, reach: remaining }), slot, shipping, manual, now })} />
       {!manual && <OrderSheetAllergy producer={producer} />}
-      {manual && <FreeLines lines={free} />}
+      {manual && <FreeLines lines={free} products={menu.products} picks={picks} onChange={onChange} />}
       <div className="space-y-4 mt-4">
         {!manual && productCount(picks) > 1 && <OrderSheetRunsOut value={form.runsOut} onChange={(runsOut) => set({ runsOut })} />}
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
