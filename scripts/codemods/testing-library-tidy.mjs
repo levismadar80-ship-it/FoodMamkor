@@ -25,6 +25,7 @@ if (!report) {
   console.error("usage: testing-library-tidy.mjs <eslint.json> [--write]");
   process.exit(2);
 }
+const escapePattern = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const QUERY = /^(?:get|query|find)(?:All)?By\w+$/;
 const ARGS = String.raw`screen\.getBy(\w+)\(((?:[^()]|\([^()]*\))*)\)`;
 const FIND = new RegExp(String.raw`await waitFor\(\s*\(\) =>\s*${ARGS},?\s*\)`, "g");
@@ -38,7 +39,7 @@ const FIND_EXPECT = new RegExp(String.raw`await waitFor\(\s*\(\) =>\s*expect\(${
  */
 function plainRender(source, call) {
   if (call === "render") return true;
-  const escaped = call.replace(/\$/g, "\\$&");
+  const escaped = escapePattern(call);
   return new RegExp(String.raw`(?:const ${escaped} = [^;{}]*=>|function ${escaped}\([^;]*?\) \{\s*return)\s*render\(`).test(source);
 }
 
@@ -97,7 +98,7 @@ export function edit(source, messages) {
       if (!QUERY.test(name)) continue;
       const owner = source.slice(0, start).match(/([\w$]+)\.$/);
       if (owner) {
-        if (!callOf(source, owner[1].replace(/\$/g, "\\$&"))) continue;
+        if (!callOf(source, escapePattern(owner[1]))) continue;
         edits.push([start - owner[0].length, start, "screen."]);
       } else {
         const from = [...source.matchAll(/const \{([^}=]*)\} = ([\w$]+)\(/g)].filter((d) => d[1].split(",").some((n) => n.trim() === name));

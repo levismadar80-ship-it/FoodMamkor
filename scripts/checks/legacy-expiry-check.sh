@@ -117,7 +117,7 @@ suppressed() {
   [ -f "$file" ] || return 1
   start=$(( lineno > 1 ? lineno - 1 : 1 ))
   end=$(( lineno + 1 ))
-  sed -n "${start},${end}p" "$file" 2>/dev/null | grep -qE 'guard-ok:[[:space:]]*[^[:space:]]'
+  grep -qE 'guard-ok:[[:space:]]*[^[:space:]]' < <(sed -n "${start},${end}p" "$file" 2>/dev/null)
 }
 
 # ---------------------------------------------------------------------------
@@ -143,7 +143,7 @@ check_lines() {
     loc="$file:$lineno"
     content="$(printf '%s' "$line" | cut -d: -f3-)"
 
-    if ! printf '%s' "$content" | grep -qE "$VALID_RE"; then
+    if ! grep -qE "$VALID_RE" <<<"$content"; then
       # Malformed IS suppressible — see ESCAPE HATCH in the header.
       if suppressed "$file" "$lineno"; then
         skipped=$(( skipped + 1 ))
@@ -256,7 +256,7 @@ self_test() {
 
   # The discriminating half: a guard that flagged everything would satisfy the
   # exit-code check while being useless, and would red every PR in the repo.
-  if printf '%s' "$out" | grep -q "2099-01-01"; then
+  if grep -q "2099-01-01" <<<"$out"; then
     echo "  [XX] the future marker (2099-01-01) was reported — guard over-fires"
     status=1
   else
@@ -265,7 +265,7 @@ self_test() {
 
   # GRANDFATHER: the fixture's plain "legacy" line carries a canary string. If
   # the scan ever widens to bare "legacy", it surfaces here instead of silently.
-  if printf '%s' "$out" | grep -q "GRANDFATHERED-CANARY"; then
+  if grep -q "GRANDFATHERED-CANARY" <<<"$out"; then
     echo "  [XX] a plain 'legacy' comment was picked up — grandfather clause broken"
     status=1
   else
@@ -274,13 +274,13 @@ self_test() {
 
   # ESCAPE HATCH: malformed + guard-ok must be suppressed and COUNTED as such,
   # so a hatch that silently stopped working shows up as a missing line.
-  if printf '%s' "$out" | grep -q "1 malformed finding(s) suppressed by guard-ok"; then
+  if grep -q "1 malformed finding(s) suppressed by guard-ok" <<<"$out"; then
     echo "  [ok] guard-ok suppressed exactly 1 malformed finding"
   else
     echo "  [XX] the guard-ok fixture case was not suppressed"
     status=1
   fi
-  if printf '%s' "$out" | grep -q "SUPPRESSED-CANARY"; then
+  if grep -q "SUPPRESSED-CANARY" <<<"$out"; then
     echo "  [XX] the guard-ok case was still reported — hatch not applied"
     status=1
   fi
@@ -296,7 +296,7 @@ self_test() {
     echo "  [--] no marker-bearing file to shape-check (skipped)"
   else
     shape="$(printf '%s\0' "$one_file" | xargs -0 -r grep -HInE "$ANY_RE" 2>/dev/null | head -n 1)"
-    if printf '%s' "$shape" | grep -qE '^[^:]+/[^:]*:[0-9]+:'; then
+    if grep -qE '^[^:]+/[^:]*:[0-9]+:' < <(printf '%s' "$shape"); then
       echo "  [ok] single-file scan keeps the file:line: prefix"
     else
       echo "  [XX] single-file scan lost the filename prefix — got: $shape"
