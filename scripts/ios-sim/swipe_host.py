@@ -173,9 +173,11 @@ def session(udid, out, name, url, rounds, selector, env=None, mode="plain", retr
     video = os.path.join(out, f"host-{name}.mp4")
     wk_path = os.path.join(out, f"host-{name}-webkit.log")
     wk_log = open(wk_path, "w")  # noqa: SIM115 — lives as long as the stream
-    pred = ('eventMessage CONTAINS "Swipe Snapshot" OR eventMessage CONTAINS "hideContentUntilPendingUpdate"'
-            ' OR eventMessage CONTAINS "SnapshotRemoval" OR eventMessage CONTAINS "ViewGestureController"'
-            ' OR eventMessage CONTAINS "SWIPEHOST"')
+    # Our app's lines only: `log stream` drops lines when it has too much to read
+    # (1/1/2027), and the whole simulator at debug level is a lot.
+    pred = ('process == "SwipeHost" AND (eventMessage CONTAINS "Swipe Snapshot"'
+            ' OR eventMessage CONTAINS "hideContentUntilPendingUpdate" OR eventMessage CONTAINS "SnapshotRemoval"'
+            ' OR eventMessage CONTAINS "ViewGestureController" OR eventMessage CONTAINS "SWIPEHOST")')
     wk = subprocess.Popen(["xcrun", "simctl", "spawn", udid, "log", "stream", "--level", "debug",
                            "--style", "compact", "--predicate", pred], stdout=wk_log, stderr=subprocess.STDOUT, env=env)
     rec_log = open(os.path.join(out, f"host-{name}-rec.log"), "w")
@@ -242,10 +244,14 @@ def wk_swipes(wk_lines):
             cur["watchdog"] = True
     res = []
     for c in out:
-        if not {"hidden", "shown", "removed"} <= c.keys():
+        # «shown» is WebKit's "hideContentUntilPendingUpdate completed", so a hide
+        # happened even when `log stream` dropped its line (1/1/2027, run
+        # 53164862567: a third of one swipe's lines). The gap needs only these two.
+        if not {"shown", "removed"} <= c.keys():
             res.append({"incomplete": sorted(c)})
             continue
-        res.append({"commit_ms": round((c["shown"] - c["hidden"]) * 1000),
+        commit_ms = round((c["shown"] - c["hidden"]) * 1000) if "hidden" in c else None
+        res.append({"commit_ms": commit_ms,
                     "gap_ms": round(max(0.0, c["shown"] - c["removed"]) * 1000),
                     "snapshot_ms": round((c["removed"] - c["start"]) * 1000),
                     "last_event": c.get("last_event"), "watchdog": c.get("watchdog", False)})
