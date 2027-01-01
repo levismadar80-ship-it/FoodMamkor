@@ -746,6 +746,8 @@ test.describe("headingSpaceChecks self-test", () => {
   const BAND = '<div style="background:#2e6853;height:120px"></div>';
   const CARDS = '<div style="background:#ffffff;height:120px;border:1px solid #999999">כרטיס</div>';
   const head = (above: number, below: number, text = "עכשיו בעונה") => `<h2 style="margin:${above}px 0 ${below}px;line-height:1.2">${text}</h2>`;
+  /** Tailwind's `sr-only`. */
+  const unseen = (body: string) => `<div style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">${body}</div>`;
   for (const [what, body, found] of [
     ["a heading 4px under a colour band, 32px over its cards", `${BAND}${head(4, 32)}${CARDS}`, 1],
     ["the same heading with 48px over it", `${BAND}${head(48, 32)}${CARDS}`, 0],
@@ -755,6 +757,9 @@ test.describe("headingSpaceChecks self-test", () => {
     ["a section of the page's own colour is not a block", `<div style="height:120px"></div>${head(4, 32)}${CARDS}`, 0],
     ["a card's heading is not measured from the card before it", `${CARDS}<div style="background:#eeeeee;padding:4px">${head(0, 32)}<p>תוכן</p></div>`, 0],
     ["the name on a card in a list", `<ul><li><div style="background:#dddddd;height:80px"></div>${head(4, 32, "דבש")}<p>תוכן</p></li></ul>`, 0],
+    ["a heading for a screen reader only", `${BAND}${unseen(head(4, 32))}<div style="height:120px"></div>${CARDS}`, 0],
+    ["a heading named for a screen reader, but drawn", `${BAND}${head(4, 32).replace("<h2", '<h2 class="sr-only"')}${CARDS}`, 1],
+    ["a heading under words for a screen reader", `${BAND}${unseen("<p>רשימה</p>")}${head(4, 32)}${CARDS}`, 1],
     ["a heading for screen readers only", `${BAND}<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:-1px">רשימת בתי העסק</h2><div style="height:32px"></div>${CARDS}`, 0],
     ["a heading in a closed details", `${BAND}<details><summary>פתיחה</summary>${head(4, 32)}${CARDS}</details>`, 0],
   ] as const) {

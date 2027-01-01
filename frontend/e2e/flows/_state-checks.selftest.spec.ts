@@ -204,6 +204,19 @@ test.describe("installStateChecks (the shipped hook, end to end)", () => {
 });
 
 test.describe("windowAtBigText", () => {
+  test("two buttons over each other give their sizes beside the problem, not as one", async ({ page }) => {
+    const sizes: string[] = [];
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.exposeBinding("__stateDetail", (_s, line: string) => sizes.push(line));
+    await page.addInitScript({ content: stateChecksInitScript() });
+    await page.route("http://state-checks.test/", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: `<meta name="viewport" content="width=device-width"><main id="m">x</main>` }));
+    await page.goto("http://state-checks.test/");
+    await page.evaluate((html) => (document.getElementById("m")!.innerHTML = html), dialog(`<button>20</button><button style="margin-inline-start:-2em">27</button>`, 'data-testid="w"'));
+    await expect.poll(() => sizes.length, { timeout: 3000 }).toBe(1);
+    expect(sizes[0]).toMatch(/«w».* over .*fonts \w+.*20:[-\d,.]+px 27:/);
+    expect(await page.evaluate(() => (window as unknown as { __stateProblems: string[] }).__stateProblems.filter((p) => p.includes("fonts")))).toEqual([]);
+  });
+
   // Three buttons that cannot wrap: 270px in a phone's window, 540px with the text at 200%.
   const row = (wrap: string) => `<div style="display:flex;flex-wrap:${wrap}">${["one", "two", "three"].map((w) => `<button style="flex-shrink:0;width:5.6rem;font-size:1rem">${w}</button>`).join("")}</div>`;
   for (const [wrap, found] of [["nowrap", 1], ["wrap", 0]] as const) {

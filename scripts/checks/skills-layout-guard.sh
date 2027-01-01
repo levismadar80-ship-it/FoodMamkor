@@ -59,7 +59,7 @@ expect() {
   out=$(bash "$AUDIT" --pass2b-only "$TMP/$name" "$NOW" 2>&1)
   if [ "$want" = "-" ]; then
     if [ -n "$out" ]; then echo "FAIL self-test $name: expected clean, got: $out"; fails=$((fails+1)); else echo "PASS self-test $name: clean"; fi
-  elif printf '%s\n' "$out" | grep -q "^\[$want\]" && [ "$(printf '%s\n' "$out" | grep -c '^\[')" -eq 1 ]; then
+  elif grep -q "^\[$want\]" <<<"$out" && [ "$(printf '%s\n' "$out" | grep -c '^\[')" -eq 1 ]; then
     echo "PASS self-test $name: [$want]"
   else
     echo "FAIL self-test $name: expected exactly one [$want], got: ${out:-<nothing>}"; fails=$((fails+1))
