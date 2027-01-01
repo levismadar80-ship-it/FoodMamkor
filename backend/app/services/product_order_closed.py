@@ -39,3 +39,13 @@ def closed_variant(db: Session, order: ProductOrder) -> str:
     if status == "cancelled" and event.actor not in ("business", "admin"):
         return "neutral"  # e.g. the business was taken off the site
     return status
+
+
+def can_order_again(order: ProductOrder) -> bool:
+    """Whether the order page shows «להזמין שוב» on a closed order: one of its
+    products still exists (`canOrderAgain`, frontend/lib/order-again.js)."""
+    return any(
+        line.product_id is not None
+        and (not line.variant_name or line.variant_id is not None)
+        for line in order.items
+    )
