@@ -14,7 +14,7 @@
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { Receipt, CalendarCheck, UsersThree, Basket } from "@phosphor-icons/react/ssr";
+import { Receipt, CalendarCheck, UsersThree, Basket, WhatsappLogo } from "@phosphor-icons/react/ssr";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
@@ -36,32 +36,30 @@ export default async function CancelPage({ params }) {
   setRequestLocale(locale);
   // Each kind names the button of the screen that owns it. One namespace per
   // call: a server read, so none of them is shipped to the browser.
-  const [t, order, registration, groupBuys, rescue, kinds, orders] = await Promise.all([
+  const [t, order, registration, groupBuys, rescue, kinds] = await Promise.all([
     getTranslations({ locale, namespace: "help.cancel" }),
     getTranslations({ locale, namespace: "order_status" }),
     getTranslations({ locale, namespace: "registration.cancel" }),
     getTranslations({ locale, namespace: "group_buys.detail" }),
     getTranslations({ locale, namespace: "rescue.confirm" }),
     getTranslations({ locale, namespace: "home.whats_on.type" }),
-    getTranslations({ locale, namespace: "my_orders.kind" }),
   ]);
   // Screen review 1/1/2027: one row per kind, in the order people look for it,
-  // all in one card, then what the law says after receiving and what to do
+  // each with the same three lines (what, where, which button), all in one card, then what the law says after receiving and what to do
   // when nothing works, in cards of the same look.
   const kindsList = [
     {
       id: "order",
       Icon: Receipt,
-      title: orders("order"),
-      body: t.rich("order_body", {
-        button: order("cancel"),
-        link: (chunks) => <Link href="/my-orders" className={LINK}>{chunks}</Link>,
-      }),
+      title: t("order_account_title"),
+      where: t.rich("order_account_where", { link: (chunks) => <Link href="/my-orders" className={LINK}>{chunks}</Link> }),
+      button: order("cancel"),
     },
-    { id: "registration", Icon: CalendarCheck, title: t("registration_title"), body: t("registration_body", { button: registration("confirm") }) },
-    { id: "group-buy", Icon: UsersThree, title: kinds("group_buy"), body: t("group_buy_body", { button: groupBuys("cancel_cta") }) },
+    { id: "order-guest", Icon: WhatsappLogo, title: t("order_guest_title"), where: t("order_guest_where"), button: order("cancel") },
+    { id: "registration", Icon: CalendarCheck, title: t("registration_title"), where: t("registration_where"), button: registration("confirm") },
+    { id: "group-buy", Icon: UsersThree, title: kinds("group_buy"), where: t("group_buy_where"), button: groupBuys("cancel_cta") },
     ...(rescueBagsEnabled()
-      ? [{ id: "rescue", Icon: Basket, title: kinds("rescue"), body: t("rescue_body", { button: rescue("cancel") }) }]
+      ? [{ id: "rescue", Icon: Basket, title: kinds("rescue"), where: t("rescue_where"), button: rescue("cancel") }]
       : []),
   ];
   return (
@@ -71,12 +69,16 @@ export default async function CancelPage({ params }) {
         <p className="mb-8 text-fg-muted">{t("intro")}</p>
         <div className="space-y-4">
           <ul className={`${CARD} divide-y divide-border`}>
-            {kindsList.map(({ id, Icon, title, body }) => (
+            {kindsList.map(({ id, Icon, title, where, button }) => (
               <li key={id} id={id} className="flex scroll-mt-24 items-start gap-3 py-5">
                 <Icon size={24} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
                 <div className="min-w-0">
                   <SectionHeading size="content" className={TITLE}>{title}</SectionHeading>
-                  <p className={BODY}>{body}</p>
+                  <p className={BODY}>
+                    {where}
+                    <br />
+                    {t("press", { button })}
+                  </p>
                 </div>
               </li>
             ))}
