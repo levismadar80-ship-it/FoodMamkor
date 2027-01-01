@@ -25,7 +25,6 @@ import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { JOIN_CTA } from "@/components/join/join-cta";
 import SampleScreen from "@/components/join/SampleScreen";
 import RememberGuide from "@/components/RememberGuide";
-import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StepNumber from "@/components/ui/StepNumber";
@@ -283,7 +282,6 @@ function GuideFooter({ ctx, tOrders }) {
     <div className="flex flex-col items-start gap-x-8 gap-y-4 md:flex-row md:items-center">
       <Link href={ctaHref} className={JOIN_CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
       <p className="text-text/85">{tOrders.rich("contact_line", { link: linkTo("/contact", `${testId}-contact`) })}</p>
-      <p className="md:ms-auto"><BackLink href="/join" label={tOrders("back_link")} data-testid={`${testId}-back`} /></p>
     </div>
   );
 }
@@ -330,6 +328,12 @@ export default async function ToolGuide({ locale, ns, path, testId, ctaHref, ans
         <OwnerSection ctx={ctx} ownerItems={ownerItems} />
         <SideSection id="setup" title={t("setup_title")} lead={t("setup_lead")} testId={`${testId}-setup`}>
           <GuideRows ctx={ctx} rows={range(setupSteps).map((n) => ({ key: `setup_${n}`, title: t(`setup_${n}`) }))} numbered />
+          {t.has("setup_option") && (
+            <div className="mt-6 rounded-lg bg-background-alt p-4" data-testid={`${testId}-setup-option`}>
+              <Heading level={3}>{t("setup_option")}</Heading>
+              {ctx.body("setup_option_body")}
+            </div>
+          )}
         </SideSection>
         <Handover ctx={ctx} handover={handover} />
         <Faq ctx={ctx} faq={faq} />

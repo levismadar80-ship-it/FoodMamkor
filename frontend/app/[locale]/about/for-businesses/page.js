@@ -106,37 +106,6 @@ function renderAnswer(text, tip = null, tipAfter = "") {
 const PHONE_CUT = "flex h-72 items-end md:block md:h-auto";
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-// MEH-1285 legal-gated: «verified» returns after the lawyer's decision on the
-// two-tier model (brief Q2.2); its he/en keys stay.
-const SHOWCASE_ITEMS = ["photos", "story", "products", "delivery", "reviews"];
-
-/**
- * MEH-1074 Wave 3: what a complete shop holds, beside a part of the demo shop
- * itself. No link to a live shop on purpose: a hardcoded slug would rot.
- */
-function Showcase({ t, tJoin }) {
-  return (
-    <section aria-labelledby="showcase-heading" data-testid="about-business-showcase" className="bg-background-alt">
-      <div className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:py-24`}>
-        <div>
-          <SectionHeading id="showcase-heading">{t("showcase.heading")}</SectionHeading>
-          <p className="mt-4 max-w-[31em] text-base leading-relaxed text-text/90">{t("showcase.intro")}</p>
-          <ul className="mt-6 divide-y divide-text/15 border-y border-text/15">
-            {SHOWCASE_ITEMS.map((key) => (
-              <li key={key} className="py-4">
-                <p className="font-semibold text-text">{t(`showcase.items.${key}.title`)}</p>
-                <p className="mt-0.5 leading-relaxed text-text/85">{t(`showcase.items.${key}.desc`)}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 max-w-[31em] text-sm leading-relaxed text-fg-muted">{t("showcase.nudge")}</p>
-        </div>
-        <SampleScreen screen={SHOP_SCREENS.spicesProducts} alt={t("showcase.products_alt")} label={tJoin("features.sample_label")} />
-      </div>
-    </section>
-  );
-}
-
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function FaqForBusinessesPage({ params }) {
   const { locale } = await params;
@@ -231,11 +200,19 @@ export default async function FaqForBusinessesPage({ params }) {
 
       </div>
 
-      <Showcase t={t} tJoin={tJoin} />
-
       <div className={`${WRAP} py-12`}>
         {/* MEH-1284: surface the /about/for-businesses/guides index (MEH-539,
             3 guides) — previously reachable only from onboarding emails. */}
+        {/* What a shop holds is told once, on /join; here only the way to real ones (Sapir 1/1/2027). */}
+        <p className="mb-3 text-base">
+          <Link
+            href="/producers"
+            className="tap-area inline-block text-primary font-semibold hover:underline focus-ring rounded-sm"
+            data-testid="for-businesses-real-shops"
+          >
+            <MarkedText mark="next">{tJoin("video.real_pages_link")}</MarkedText>
+          </Link>
+        </p>
         <p className="text-base">
           <Link
             href="/about/for-businesses/guides"

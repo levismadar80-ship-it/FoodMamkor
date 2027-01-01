@@ -140,13 +140,11 @@ describe("ImportOpener — an address inside an ordering app (Sapir 31/12)", () 
     expect(screen.getByTestId("import-wolt")).toBeInTheDocument();
   });
 
-  it("other companies are named on the screenshots screen, never on the opener", () => {
-    const names = /mypips|Wolt|10bis|וולט|תן ביס/i;
-    for (const m of [he, en]) {
-      const { wolt_apps: apps, ...opener } = m.auth.register.producer.import;
-      expect(apps).toMatch(names);
-      expect(Object.entries(opener).filter(([k, v]) => /_(title|body)$/.test(k) && names.test(v))).toEqual([]);
-    }
+  it("no ordering company is named in any text of the site, this screen included (Sapir 01/01/2027)", () => {
+    const names = /mypips|Wolt|10bis|Mishloha|וולט|תן ?ביס|סיבוס|משלוחה\.?קום/i;
+    const named = (/** @type {object} */ node, path = "") => Object.entries(node).flatMap(([k, v]) =>
+      typeof v === "object" ? named(v, `${path}.${k}`) : names.test(v) ? [`${path}.${k}`] : []);
+    for (const { admin: _staffOnly, ...site } of [he, en]) expect(named(site)).toEqual([]);
     render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
     expect(screen.queryByTestId("import-wolt-apps")).toBeNull();
     fireEvent.click(screen.getByTestId("import-way-wolt"));

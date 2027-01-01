@@ -146,6 +146,29 @@ describe("FilterSheet (MEH-1075)", () => {
       expect(screen.getByTestId("chip-no_sesame").getAttribute("aria-describedby").split(" ")).toContain("filter-allergens-note");
     });
 
+    it("the less common allergens wait behind «עוד אלרגיות»; alone, they are simply there", () => {
+      const { unmount } = renderSheet({ optionCounts: { ...counts, "allergen_free:lupin": 2 } });
+      fireEvent.click(screen.getByTestId("filter-fold-allergens"));
+      expect(screen.getByTestId("chip-no_sesame")).toBeVisible();
+      expect(screen.getByTestId("chip-no_lupin")).not.toBeVisible();
+      fireEvent.click(screen.getByTestId("filter-more-allergens"));
+      expect(screen.getByTestId("chip-no_lupin")).toBeVisible();
+      unmount();
+      const second = renderSheet({ optionCounts: counts });
+      fireEvent.click(screen.getByTestId("filter-fold-allergens"));
+      expect(screen.queryByTestId("filter-more-allergens")).toBeNull();
+      second.unmount();
+      renderSheet({ optionCounts: { "allergen_free:lupin": 2 } });
+      fireEvent.click(screen.getByTestId("filter-fold-allergens"));
+      expect(screen.getByTestId("chip-no_lupin")).toBeVisible();
+      expect(screen.queryByTestId("filter-more-allergens")).toBeNull();
+    });
+
+    it("one of them that came on with a link is in sight and can be switched off", () => {
+      renderSheet({ optionCounts: counts, chipState: { ...ALL_OFF, no_lupin: true } });
+      expect(screen.getByTestId("chip-no_lupin")).toBeVisible();
+    });
+
     it("once offered, they stay when the numbers go, and so does one just switched off", () => {
       const { props, rerender } = renderSheet({ optionCounts: counts });
       rerender(<FilterSheet {...props} optionCounts={null} />);

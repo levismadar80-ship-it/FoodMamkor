@@ -35,6 +35,7 @@ duplicate	2	אגוזים
 duplicate	2	אוטומטי
 duplicate	2	אוכל טוב לא שומרים לעצמנו
 duplicate	2	אושרה
+duplicate	2	אזורי משלוח
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
@@ -51,6 +52,7 @@ duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור
 duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
+duplicate	2	אמון
 duplicate	2	אמצעי תשלום
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
@@ -76,11 +78,13 @@ duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
 duplicate	2	ברוכים הבאים למהמקור
 duplicate	2	בתי עסק עם משלוח בשישי
+duplicate	2	בתקופת ההשקה בחינם
 duplicate	2	בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע {noticeDays} יום מראש, בכתב. <link>המחירון המלא</link>.
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
 duplicate	2	דיווח על בית עסק
+duplicate	2	דמי מנוי
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
@@ -158,6 +162,7 @@ duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
 duplicate	2	חנות אונליין למחלבה ולמשק ביצים
 duplicate	2	חנות אונליין לעוגות ולקינוחים
 duplicate	2	חפשי בגוגל
+duplicate	2	חרדל
 duplicate	2	חשבון
 duplicate	2	חשבון שנמחק
 duplicate	2	טיקטוק (שם משתמש או קישור)
@@ -303,16 +308,19 @@ duplicate	2	סה״כ
 duplicate	2	סה״כ: {total} ₪
 duplicate	2	סויה
 duplicate	2	סוכות
+duplicate	2	סולפיטים
 duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
 duplicate	2	סיום
 duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סכום ההזמנות: {total} ₪
+duplicate	2	סלרי
 duplicate	2	ספיר שנפ
 duplicate	2	ספיר שנפ.
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שאישרנו אותו.
 duplicate	2	סרטון
+duplicate	2	סרטנים
 duplicate	2	עגלה
 duplicate	2	עד {date}
 duplicate	2	עדכון
@@ -321,6 +329,7 @@ duplicate	2	עדכונים בוואטסאפ
 duplicate	2	עזרה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
+duplicate	2	על מהמקור
 duplicate	2	עמוד הבא
 duplicate	2	עמוד קודם
 duplicate	2	עסק של מילואימניקים
@@ -359,6 +368,7 @@ duplicate	2	קפיצה לסעיף
 duplicate	2	ראש השנה
 duplicate	2	ראשית
 duplicate	2	רישיון
+duplicate	2	רכיכות
 duplicate	2	רק בית עסק מאושר יכול לפרסם סל הפתעה
 duplicate	2	רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF
 duplicate	2	רשימה
@@ -399,10 +409,12 @@ duplicate	2	שעות
 duplicate	2	שעות פעילות
 duplicate	2	שריינתם הרבה סלים בזמן קצר. אפשר לנסות שוב מחר.
 duplicate	2	תבלינים וצמחי תיבול
+duplicate	2	תג מאומת
 duplicate	2	תגובת בית העסק
 duplicate	2	תגים
 duplicate	2	תדעו מה עובד
 duplicate	2	תהליך הקבלה של בתי עסק
+duplicate	2	תורמוס
 duplicate	2	תיאור העסק
 duplicate	2	תיאור מלא
 duplicate	2	תיעוד ההסכמה
@@ -420,7 +432,6 @@ duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
-duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
 duplicate	3	איפוס סיסמה
 duplicate	3	בחירת עיר
@@ -449,6 +460,7 @@ duplicate	3	הקישור
 duplicate	3	הרשמה
 duplicate	3	הרשמה למהמקור
 duplicate	3	חובה
+duplicate	3	חינם
 duplicate	3	חפשו עיר…
 duplicate	3	חקלאות
 duplicate	3	טוענת…
@@ -508,7 +520,6 @@ duplicate	3	שאלות נפוצות
 duplicate	3	שומרת…
 duplicate	3	שיתוף
 duplicate	3	שמרו אתכם במועדפים
-duplicate	3	תג מאומת
 duplicate	3	תוכן
 duplicate	3	תיאור
 duplicate	3	תיאור קצר
@@ -532,7 +543,6 @@ duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
-duplicate	4	חינם
 duplicate	4	טבעוני
 duplicate	4	טופס הזמנות
 duplicate	4	טעימות

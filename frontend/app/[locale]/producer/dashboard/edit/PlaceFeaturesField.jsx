@@ -17,6 +17,7 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import ToggleChips from "@/components/ui/ToggleChips";
+import { PLACE_ICONS, iconOptions } from "@/lib/choice-icons";
 import SHARED from "@/lib/server-constants.json";
 
 /** The closed list, in display order (the server's). */
@@ -38,9 +39,10 @@ export default function PlaceFeaturesField({ value, onChange }) {
       {/* MEH-1539: where it appears, as helper text. */}
       <p id={`${id}-helper`} className="text-xs text-fg-muted">{t("field_helper")}</p>
       <ToggleChips
+        tiles
         labelledBy={`${id}-label`}
         describedBy={`${id}-helper`}
-        options={PLACE_FEATURES.map((key) => ({ value: key, label: t(`items.${key}`) }))}
+        options={iconOptions(PLACE_FEATURES, PLACE_ICONS, (key) => t(`items.${key}`))}
         value={value}
         onToggle={toggle}
         testIdPrefix="place-feature"

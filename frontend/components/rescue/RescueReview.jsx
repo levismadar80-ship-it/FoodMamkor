@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { formErrorMessage } from "@/lib/errors";
+import { BAG_ICONS, iconOptions } from "@/lib/choice-icons";
 import { submitReview } from "@/lib/rescue";
 import SHARED from "@/lib/server-constants.json";
 import FORM_LIMITS from "@/lib/server-form-constants.json";
@@ -117,9 +118,10 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
         <span className="block text-xs" data-testid="rescue-review-contents-note">{t("review.contents_note")}</span>
       </p>
       <ToggleChips
+        tiles
         labelledBy="rescue-review-contents"
         testIdPrefix="rescue-review-tag"
-        options={CONTENT_TAGS.map((tag) => ({ value: tag, label: t(`review.tag.${tag}`) }))}
+        options={iconOptions(CONTENT_TAGS, BAG_ICONS, (tag) => t(`review.tag.${tag}`))}
         value={tags}
         onToggle={toggle}
       />

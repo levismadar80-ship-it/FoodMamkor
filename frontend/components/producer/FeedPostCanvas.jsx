@@ -41,7 +41,7 @@ import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
 import CaptionPreview from "./CaptionPreview";
 import CopyLabel from "@/components/ui/CopyLabel";
-import Pressable from "@/components/ui/Pressable";
+import PillChoice from "@/components/ui/PillChoice";
 
 /** How far ahead a holiday offers its own moment (days). */
 const HOLIDAY_AHEAD_DAYS = 21;
@@ -185,28 +185,6 @@ function EmptyOrError({ t, failed, retry }) {
   );
 }
 
-/** @param {{ moments: {id: string, label: string}[], value: string, onChange: (id: string) => void, label: string }} props */
-function MomentChips({ moments, value, onChange, label }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2 mt-3" data-testid="feed-post-moments">
-      {moments.map((m) => (
-        <Pressable
-          key={m.id}
-          type="button"
-          aria-pressed={value === m.id}
-          data-testid={`feed-post-moment-${m.id}`}
-          onClick={() => onChange(m.id)}
-          className={`min-h-touch px-4 rounded-full text-sm border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            value === m.id ? "bg-primary border-primary text-white" : "border-border text-text hover:border-primary"
-          }`}
-        >
-          {m.label}
-        </Pressable>
-      ))}
-    </div>
-  );
-}
-
 /**
  * @param {{ producer: { slug?: string, id?: string, name?: string, city?: string|null,
  *   images?: string[], categories?: { name: string }[] } }} props
@@ -266,7 +244,16 @@ export default function FeedPostCanvas({ producer }) {
         <EmptyOrError t={t} failed={failed} retry={retry} />
       ) : (
         <>
-          <MomentChips moments={moments} value={moment} onChange={setMoment} label={t("moments_label")} />
+          <div className="mt-3">
+            <PillChoice
+              hideLabel
+              label={t("moments_label")}
+              value={moment}
+              options={moments.map((m) => ({ value: m.id, label: m.label }))}
+              onChange={setMoment}
+              testId="feed-post-moments"
+            />
+          </div>
           {moment === "new" && products.length > 1 && (
             <div className="mt-3 max-w-xs">
               <Select

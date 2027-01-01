@@ -20,10 +20,10 @@ import { localePrefix } from "@/i18n/languages";
  * @param {{ children: import("react").ReactNode }} props The label, from the
  *   server page: its namespace (events) is not shipped to the browser on /join.
  */
-export default function OwnerLoginLink({ children }) {
+export default function OwnerLoginLink({ children, onDark = false }) {
   const { user, loading } = useAuth();
   const locale = useLocale();
-  const box = "-ms-2 mt-1 flex w-fit min-h-touch items-center justify-center rounded-md px-2 text-sm font-medium text-primary text-link sm:mx-auto";
+  const box = `mt-1 flex w-fit min-h-touch items-center justify-center rounded-md px-2 text-sm font-medium text-link ${onDark ? "mx-auto text-background" : "-ms-2 text-primary sm:mx-auto"}`;
 
   // Signed in: nothing to sign in to. The box stays, so the photo under it
   // does not move when the session is read.

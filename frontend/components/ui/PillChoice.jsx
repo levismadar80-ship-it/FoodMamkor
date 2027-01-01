@@ -45,12 +45,13 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
 const TIME =
   "w-full inline-flex flex-col items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
 // Tiles: equal columns of one row, the glyph above the words (Sapir 15/12).
-const EQUAL_TILE =
+export const EQUAL_TILE =
   "flex w-full min-h-touch flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-center text-sm leading-tight transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 // Pictures: the options are what they look like, in one row that scrolls
 // sideways on a phone; a ring marks the picked one (MEH-4467, the story designs).
 const PICTURE = "shrink-0 snap-start rounded-md border-2 p-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
-const EQUAL_TILE_OFF = "text-text border-border hover:border-primary/40";
+export const EQUAL_TILE_OFF = "text-text border-border hover:border-primary/40";
+export const EQUAL_ROW = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5";
 /** The row and the button of each layout. */
 const LAYOUT = {
   pills: { row: "flex flex-wrap gap-2", button: PILL },
@@ -60,7 +61,7 @@ const LAYOUT = {
   grid: { row: GRID, button: TIME },
   // MEH-3080: equal tiles, the glyph above the words (home «איך מקבלים?»).
   // Three beside each other; one under the other when enlarged text no longer fits a third.
-  tiles: { row: "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
+  tiles: { row: EQUAL_ROW, button: EQUAL_TILE, off: EQUAL_TILE_OFF },
   pictures: { row: PICTURES, button: PICTURE, on: "border-primary", off: "border-transparent hover:border-primary/40" },
 };
 
@@ -172,7 +173,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                       </>
                     ) : (
                       <>
-                        {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
+                        {tiles && option.icon && <span className="inline-flex gap-1 [&>svg]:size-6" aria-hidden="true">{option.icon}</span>}
                         {option.label}
                         {option.sub && <span className="text-xs font-medium leading-tight">{option.sub}</span>}
                       </>

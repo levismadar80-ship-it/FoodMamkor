@@ -69,6 +69,7 @@ import { applyExperienceDraft, experienceDraftKeys, foodPayload } from "@/lib/ex
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import ToggleChips from "@/components/ui/ToggleChips";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -878,29 +879,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 that attribute is radiogroup-only). */}
             <span className="sr-only">{t("required_sr")}</span>
           </span>
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-labelledby="experience-location-type-label"
-            aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
-          >
-            {LOCATION_TYPE_KEYS.map((lt, i) => (
-              <Pressable
-                key={lt.value}
-                id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
-                type="button"
-                aria-pressed={form.location_type === lt.value}
-                onClick={() => setLocationType(lt.value)}
-                className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
-                  form.location_type === lt.value
-                    ? "bg-primary text-white"
-                    : "bg-surface text-text border border-border hover:bg-green-50"
-                }`}
-              >
-                {t(lt.labelKey)}
-              </Pressable>
-            ))}
-          </div>
+          <ToggleChips
+            filled
+            firstId={EXPERIENCE_FIELD_ID.location_type}
+            labelledBy="experience-location-type-label"
+            describedBy={fieldErrors.location_type ? "experience-location-type-error" : undefined}
+            testIdPrefix="experience-location-type"
+            value={[form.location_type]}
+            onToggle={setLocationType}
+            options={LOCATION_TYPE_KEYS.map((lt) => ({ value: lt.value, label: t(lt.labelKey) }))}
+          />
           {fieldErrors.location_type && (
             <span id="experience-location-type-error" className="text-xs text-error mt-1 block">
               {fieldErrors.location_type}

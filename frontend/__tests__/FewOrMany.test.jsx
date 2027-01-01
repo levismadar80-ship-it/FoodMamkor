@@ -47,6 +47,10 @@ const { default: RescueList } = await import("@/components/rescue/RescueList");
 const { default: ReportButton } = await import("@/components/ReportButton");
 const { default: OrdersBoard } = await import("@/components/dashboard/orders/OrdersBoard");
 const { default: ProducerSections } = await import("@/app/[locale]/producer/[id]/components/ProducerSections");
+const { default: OrderPrepList } = await import("@/components/dashboard/orders/OrderPrepList");
+const { DayChips } = await import("@/app/[locale]/producer/dashboard/orders/day/DaySheetClient");
+const { default: TagsCard } = await import("@/app/[locale]/producer/dashboard/edit/TagsCard");
+const { default: ExperienceWhenField } = await import("@/components/ExperienceWhenField");
 const { default: EventsClient } = await import("@/app/[locale]/events/EventsClient");
 const { default: GroupBuysClient } = await import("@/app/[locale]/group-buys/GroupBuysClient");
 
@@ -143,6 +147,38 @@ const LISTS = {
     items: () => named("נקודה"),
     empty: "body", alone: "body", // the sheet names the one place elsewhere
     controls: { [id("order-sheet-place")]: 2 },
+  },
+  "days to prepare for": {
+    files: ["components/dashboard/orders/OrderPrepList.jsx"],
+    draw: (n) => {
+      const orders = [];
+      const line = { product_id: "p1", variant_id: null, name: "חלה", variant_name: null, confirmed: 2, waiting: 0, limit: null };
+      show(<OrderPrepList orders={orders} initial={{ orders, days: some(n, (i) => ({ day: inDays(i).slice(0, 10), lines: [line] })) }} />);
+    },
+    items: () => all(`${id("orders-prep-days")} [role=radio]`),
+    empty: "body", alone: id("orders-prep"),
+    controls: { [id("orders-prep-days")]: 2 },
+  },
+  "days of the day sheet": {
+    files: ["app/[locale]/producer/dashboard/orders/day/DaySheetClient.jsx"],
+    draw: (n) => show(<DayChips days={some(n, (i) => inDays(i).slice(0, 10))} day={TODAY} />),
+    items: () => all(`${id("order-day-chips")} [role=radio]`),
+    empty: "body", alone: "body",
+    controls: { [id("order-day-chips")]: 2 },
+  },
+  "when a workshop takes place": {
+    files: ["components/ExperienceWhenField.jsx"],
+    counts: [3], // a fixed question: always these three answers
+    draw: () => show(<ExperienceWhenField mode="single" onMode={noop} usualDays="" onUsualDays={noop} />),
+    items: () => all(`${id("experience-when-mode")} [role=radio]`),
+    controls: {},
+  },
+  "diet questions about a business": {
+    files: ["app/[locale]/producer/dashboard/edit/TagsCard.jsx"],
+    counts: [3], // fixed questions: always three answers each
+    draw: () => show(<TagsCard profile={{}} onSave={noop} reportDirty={noop} />),
+    items: () => all(`${id("gluten_free_facility")} [role=radio]`),
+    controls: {},
   },
   "surprise bags": {
     files: ["components/rescue/RescueList.jsx", "components/rescue/RescueFilterSheet.jsx"],

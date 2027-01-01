@@ -16,30 +16,22 @@
  * @param {{ value: string[], onChange: (next: string[]) => void, labelledBy: string, testId: string, groupTestId: string }} props
  */
 import { useTranslations } from "next-intl";
+import { allergenOptions } from "@/lib/allergen-icons";
 import { ALLERGEN_CODES, toggleAllergen } from "@/lib/allergens";
-import Pressable from "@/components/ui/Pressable";
+import ToggleChips from "@/components/ui/ToggleChips";
 
 export default function AllergenPicker({ value, onChange, labelledBy, testId, groupTestId }) {
   const tProducts = useTranslations("settings.products.form");
   return (
-    <div role="group" aria-labelledby={labelledBy} data-testid={groupTestId} className="flex flex-wrap gap-2">
-      {ALLERGEN_CODES.map((code) => {
-        const pressed = value.includes(code);
-        return (
-          <Pressable
-            key={code}
-            type="button"
-            aria-pressed={pressed}
-            onClick={() => onChange(toggleAllergen(value, code))}
-            data-testid={`${testId}-${code}`}
-            className={`inline-flex items-center min-h-touch rounded-full border px-4 py-2 font-body-sm text-sm transition focus-ring ${
-              pressed ? "border-primary bg-green-50 text-primary" : "border-border text-fg-muted hover:border-primary"
-            }`}
-          >
-            {tProducts(`allergen_${code}`)}
-          </Pressable>
-        );
-      })}
+    <div data-testid={groupTestId}>
+      <ToggleChips
+        tiles
+        labelledBy={labelledBy}
+        testIdPrefix={testId}
+        value={value}
+        onToggle={(code) => onChange(toggleAllergen(value, code))}
+        options={allergenOptions(ALLERGEN_CODES, (code) => tProducts(`allergen_${code}`))}
+      />
     </div>
   );
 }

@@ -363,7 +363,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     return (
       <section ref={screenRef} data-testid="import-wolt" className="space-y-4">
         <PageTitle kind="page" className="text-center">{ts("ways.wolt_title")}</PageTitle>
-        {/* Other companies are named here only, never on the opener (Sapir 31/12/2026, MEH-4590). */}
+        {/* No company is named, here or anywhere on the site (Sapir 01/01/2027; SignupImportOpener.test.jsx). */}
         <p className="text-fg-muted text-center" data-testid="import-wolt-apps">{t("wolt_apps")}</p>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}

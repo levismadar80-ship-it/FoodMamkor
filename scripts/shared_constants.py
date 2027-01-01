@@ -209,6 +209,7 @@ def build() -> dict[str, object]:
         "kashrut_supervisors": list(kashrut_supervisors.SUPERVISOR_CODES),
         # MEH-4467: the allergens and the prices the «סינון» panel offers.
         "filter_allergens": list(allergens.FILTER_ALLERGENS),
+        "common_allergens": list(allergens.COMMON_ALLERGENS),
         "price_limits": list(listing_extra_filters.PRICE_LIMITS),
         "other_supervisor": kashrut_supervisors.OTHER_SUPERVISOR,
         "max_supervisor_name": kashrut_supervisors.MAX_SUPERVISOR_NAME,
