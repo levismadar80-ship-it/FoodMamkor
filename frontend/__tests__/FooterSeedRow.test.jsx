@@ -38,7 +38,8 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   InstagramLogo: () => <span data-testid="ig" />,
   FacebookLogo: () => <span />, // MEH-2311
   TiktokLogo: () => <span />,
@@ -47,7 +48,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ArrowRight: () => <span data-testid="arrow" />,
 }));
 
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span /> }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => <span /> }));
 // MEH-1918: the footer now asks GET /experiences/count to decide whether the
 // data-gated "חוויות" link appears. A promise that never settles keeps the gate
 // in its fail-closed state for this spec. The gate's own behaviour is asserted

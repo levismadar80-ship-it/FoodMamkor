@@ -19,6 +19,7 @@ from app.models.catalog import ProductVariant
 from app.schemas.catalog import ProductOut
 from app.schemas.product_order_buy import OrderQuoteIn
 from app.services import product_multi_buy as mb
+from app.models import product_prices
 from app.services import product_order_create, product_order_menu_view, product_sale
 from app.services import product_search
 from app.services.mcp_business_out import product_extra
@@ -148,10 +149,10 @@ def test_the_deal_pauses_while_a_sale_runs(client, db):
     shop.bread.sale_started_at = utc_now() - DAY
     shop.bread.sale_ends_at = utc_now() + DAY
     db.commit()
-    assert mb.deal_of(shop.bread) is None
+    assert product_prices.deal_of(shop.bread) is None
     shop.bread.sale_ends_at = utc_now() - 1 * timedelta(minutes=1)
     db.commit()
-    assert mb.deal_of(shop.bread) == (3, 7500)
+    assert product_prices.deal_of(shop.bread) == (3, 7500)
 
 
 def test_a_lower_regular_price_ends_the_saving_not_the_order(client, db):
@@ -161,7 +162,7 @@ def test_a_lower_regular_price_ends_the_saving_not_the_order(client, db):
     shop.bread.price_min = 20  # 3 × 20 = 60 < 75: no saving left
     shop.bread.price_max = 20
     db.commit()
-    assert mb.deal_of(shop.bread) is None
+    assert product_prices.deal_of(shop.bread) is None
 
 
 def test_removing_the_deal(client, db):
@@ -264,7 +265,7 @@ def test_steps_pause_during_a_sale_and_come_off(client, db):
     shop.bread.sale_price_agorot = 2000
     shop.bread.sale_started_at = utc_now() - DAY
     shop.bread.sale_ends_at = utc_now() + DAY
-    assert mb.public_steps(shop.bread) is None
+    assert product_prices.public_steps(shop.bread) is None
     line = SimpleNamespace(product_id=shop.bread.id, variant_id=None, qty=10)
     mb.apply([line], {shop.bread.id: shop.bread})
     assert line.discount_agorot == 0
@@ -349,6 +350,7 @@ def test_a_cart_is_priced_at_one_moment(
     clock = lambda: next(ticks)  # noqa: E731
     monkeypatch.setattr(product_order_create, "utc_now", clock)
     monkeypatch.setattr(product_sale, "utc_now", clock)
+    monkeypatch.setattr(product_prices, "utc_now", clock)
     body = OrderQuoteIn(
         producer_id=shop.id,
         fulfilment="pickup",
@@ -363,6 +365,7 @@ def test_a_cart_is_priced_at_one_moment(
     clock = lambda: next(menu_ticks)  # noqa: E731
     monkeypatch.setattr(product_order_menu_view, "utc_now", clock)
     monkeypatch.setattr(product_sale, "utc_now", clock)
+    monkeypatch.setattr(product_prices, "utc_now", clock)
     shown = product_order_menu_view.menu_product(shop.bread)
     assert shown["price_min_agorot"] == unit
     assert (shown["sale"] is None) == (shown[shown_as] is not None) == saves

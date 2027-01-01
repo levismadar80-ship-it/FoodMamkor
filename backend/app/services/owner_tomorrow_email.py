@@ -39,7 +39,11 @@ from sqlalchemy.orm import Session, joinedload
 from app.config import settings
 from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    PRODUCT_ORDER_WAITING_STATUSES,
+    ProductOrder,
+)
 from app.services.product_order_gift import for_recipient  # MEH-4876
 from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
@@ -49,12 +53,10 @@ from app.services.product_order_facts import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
 )
+from app.services.product_order_handover import agreed_start
 from app.services.product_order_paid import is_owed
-from app.services.product_order_payments import (
-    left_agorot,
-    paid_by_order,
-    to_pay_agorot,
-)
+from app.services.product_order_payments import left_agorot, paid_by_order
+from app.services.product_order_paid import to_pay_agorot
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
 )
@@ -66,8 +68,8 @@ from app.models.utc_datetime import as_utc
 logger = logging.getLogger(__name__)
 
 KIND = "owner_orders_tomorrow"
-LISTED = ("confirmed", "ready")
-WAITING = ("pending", "change_proposed")
+LISTED = PRODUCT_ORDER_ACCEPTED_STATUSES
+WAITING = PRODUCT_ORDER_WAITING_STATUSES
 
 SUBJECT_ONE = "מחר אצלכם: הזמנה אחת"
 SUBJECT_MANY = "מחר אצלכם: {count} הזמנות"
@@ -123,7 +125,7 @@ def build_tomorrow_email(
         )
     lines = [GREETING.format(business=_no_links(business))]
     if listed:
-        ordered = sorted(listed, key=lambda o: o.handover_start or o.slot_start)
+        ordered = sorted(listed, key=agreed_start)
         lines += ["", INTRO.format(day=_day(ordered[0].slot_start))]
         for order in ordered:
             lines.append(

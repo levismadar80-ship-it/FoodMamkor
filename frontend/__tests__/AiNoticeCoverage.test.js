@@ -32,7 +32,7 @@ const CALLERS = {
   },
   "services/bio_generator.py": { screens: [`${CARDS}/DescriptionCard.jsx`] },
   "services/kashrut_cert_reader.py": { screens: [`${CARDS}/BadgeRequestForm.jsx`, "components/dashboard/PackagingStampField.jsx"] },
-  "routers/reviews.py": { screens: ["components/ReviewsSection.jsx"] },
+  "services/review_public_writes.py": { screens: ["components/ReviewsSection.jsx"] },
   "services/review_photos.py": { screens: ["components/ReviewsSection.jsx"] },
   "services/ai_text.py": {
     // Reply, product-description and wording suggestions: the hint under the button names it.

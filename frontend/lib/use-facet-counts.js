@@ -22,6 +22,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import api from "@/lib/api";
+import { shared } from "@/lib/facet-counts-share";
 import { axisApiParam } from "@/lib/filter-taxonomy";
 
 const DEBOUNCE_MS = 150;
@@ -155,8 +156,6 @@ const FRESH_MS = 60_000;
 // /map draws two bars (phone and desktop shells), each with this hook: one
 // request per list serves both, as long as it is this recent.
 const SHARE_MS = 5000;
-/** @type {Map<string, { at: number, answer: Promise<Record<string, number> | null> }>} */
-const shared = new Map();
 
 /**
  * One GET for a list's numbers, shared by every caller that asks for the same
@@ -177,11 +176,6 @@ function askShared(wanted, round) {
   // A failure is not shared: the next caller asks again.
   answer.catch(() => shared.delete(key));
   return answer;
-}
-
-/** Tests only: forget the shared answers. */
-export function resetFacetCountsShare() {
-  shared.clear();
 }
 
 // How long an open panel waits for its numbers before it shows every choice.

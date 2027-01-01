@@ -36,6 +36,8 @@ CATEGORY_LABELS = {
     "order": "בעיה בהזמנה או בתשלום",
     "other": "בעיה אחרת",
 }
+# The same choice reads otherwise in an item's window (report.category_item_wrong).
+ITEM_MISLEADING = "המידע לא נכון או מטעה"
 
 
 def _flat(text: str | None) -> str:
@@ -67,6 +69,8 @@ def notify_admin_new_report(  # noqa: PLR0913 — plain values for a background 
         else f"דיווח חדש על בית העסק {name}.\n"
     )
     chosen = CATEGORY_LABELS.get(category or "")
+    if item and category == "misleading":
+        chosen = ITEM_MISLEADING
     body = (
         first
         + (f"סוג: {chosen}\n" if chosen else "")

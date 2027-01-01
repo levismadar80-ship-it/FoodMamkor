@@ -2,13 +2,15 @@
 """
 Module:   unanswered_topics (model)
 Purpose:  How many times the site chat could not answer a question about one
-          business, one row per business × Israel month × topic (MEH-3506).
-Touches:  DB table producer_unanswered_topics_monthly.
+          business, one row per business × Israel month × topic (MEH-3506), and
+          about the site itself, one row per month × topic (MEH-4821).
+Touches:  DB tables producer_unanswered_topics_monthly and
+          site_unanswered_topics_monthly.
 Does NOT: hold a question, a visitor or a time of day. A question can carry a
           name or a phone number, so only its topic, from a closed list, is kept.
 Related:  app/services/unanswered_topics.py (the list, the only writer) ·
           app/models/analytics.py ProducerSearchTermMonthly (the same shape).
-History:  MEH-3506 (creation).
+History:  MEH-3506 (creation); MEH-4821 (the site's own table).
 """
 
 from sqlalchemy import Column, Date, ForeignKey, Integer, String
@@ -32,6 +34,18 @@ class ProducerUnansweredTopicMonthly(Base):
     month = Column(Date, primary_key=True)  # the first day of the Israel month
     # A key of services/unanswered_topics.TOPICS; a key that leaves the list
     # is ignored on read, so changing the list needs no migration.
+    topic = Column(String(30), primary_key=True)
+    asked = Column(Integer, nullable=False, server_default="0")
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+# DO NOT add the question's text or a per-visitor column here either.
+class SiteUnansweredTopicMonthly(Base):
+    __tablename__ = "site_unanswered_topics_monthly"
+
+    month = Column(Date, primary_key=True)  # the first day of the Israel month
+    # A key of services/unanswered_topics.SITE_TOPICS, read like the one above.
     topic = Column(String(30), primary_key=True)
     asked = Column(Integer, nullable=False, server_default="0")
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)

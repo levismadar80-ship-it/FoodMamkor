@@ -441,13 +441,13 @@ def test_the_window_edge_is_seven_days(client, db, flag_on, mails, monkeypatch):
 
 
 def test_staff_does_not_make_the_business_owned(client, db, flag_on, mails):
-    from app.routers.producer_owner_invite import _has_owner
+    from app.services.business_owner import has_owner
 
     shop = Shop(db)
     _staff(client, db, shop, mails)
     shop.owner.producer_id = None
     db.commit()
-    assert _has_owner(db, shop.producer.id) is False
+    assert has_owner(db, shop.producer.id) is False
 
 
 def test_the_owner_list_shows_pending_and_active(client, db, flag_on, mails):

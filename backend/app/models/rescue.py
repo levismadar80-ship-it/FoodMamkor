@@ -40,6 +40,8 @@ from app.utils.clock import utc_now
 # never be in it. Re-adding it is an expand-phase CHECK widening, not a rewrite.
 RESCUE_OFFER_STATUSES = ("active", "cancelled")
 RESCUE_ORDER_STATUSES = ("reserved", "handed", "no_show", "cancelled")
+# The bag is the buyer's: kept for them, or already collected (MEH-4821).
+RESCUE_ORDER_HELD_STATUSES = ("reserved", "handed")
 
 # Pilot caps, held at the database by the CHECKs below as well as in the
 # chunk-2 validators: at most 20 bags in one offer, at most 2 per buyer.

@@ -40,6 +40,10 @@ vi.mock("@/lib/israel-date", async (importOriginal) => ({
   israelToday: () => "2026-12-04",
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => {} }));
+vi.mock("@/components/BusinessListBar", () => ({ default: ({ children }) => children }));
+vi.mock("@/components/landing/LandingSort", () => ({ default: () => null }));
+vi.mock("@/lib/rating-sort-source", () => ({ fetchRatingSortEnabled: async () => false }));
+vi.mock("@/components/landing/LandingCityButton", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, className }) => <a href={href} className={className}>{children}</a>,
 }));
@@ -241,11 +245,13 @@ describe("count gate — generateMetadata + page", () => {
     expect(html).toContain('data-testid="holiday-page"');
   });
 
-  it("the date line carries the next festival day, formatted", async () => {
+  // The food has to be home by the eve (Sapir 31/12); no year when it is near.
+  it("the date line names the eve, and a holiday with no eve its own day", async () => {
     backend(HOLIDAY_PAGE_MIN);
-    const html = await render("purim");
-    expect(html).toContain('data-testid="holiday-date-line"');
-    expect(html).toContain(`&quot;date&quot;:&quot;${formatDate("2027-03-23", "he", "longYear")}&quot;`);
+    expect(await render("shavuot")).toMatch(
+      new RegExp(`holiday-date-line">holiday_pages\\.eve_line[^<]*${formatDate("2027-06-10", "he", "long")}`),
+    );
+    expect(await render("purim")).toContain(`holiday-date-line">${formatDate("2027-03-23", "he", "long")}<`);
   });
 
   it("unknown slug: 404 without a request, and the page reads no clock before it", async () => {

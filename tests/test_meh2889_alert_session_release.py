@@ -18,7 +18,8 @@ from uuid import uuid4
 from sqlalchemy import text
 
 from app.database import SessionLocal, engine
-from app.routers.alerts import AlertContent, fire_alerts
+from app.services.alert_sends import fire_alerts
+from app.schemas.schemas import AlertContent
 from app.services.delivery_waitlist import notify_cities
 
 

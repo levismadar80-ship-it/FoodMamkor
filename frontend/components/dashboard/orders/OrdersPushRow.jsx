@@ -33,7 +33,7 @@ import api from "@/lib/api";
 import { setPushOffHere } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
 import { forgetOrderPushReturn, orderPushEndSettled, orderPushReturned } from "@/lib/order-push-sign-out";
-import { currentSubscription, requestPushPermission, subscribeToPush } from "@/lib/push";
+import { currentPushSubscription, requestPushPermission, subscribeToPush } from "@/lib/push";
 
 /** Whether this browser can take a Web Push at all (iPhone: only from the
  * home-screen app), and has not blocked notifications for the site. */
@@ -45,7 +45,7 @@ function pushSupported() {
 /** On when this browser is subscribed and the server has it for this business. */
 async function readState() {
   if (!pushSupported() || globalThis.Notification.permission !== "granted") return false;
-  const sub = await currentSubscription();
+  const sub = await currentPushSubscription();
   if (!sub) return false;
   // Signed in again just now: the notification may be on its way back.
   await orderPushReturned();
@@ -74,7 +74,7 @@ async function turnOn() {
 
 async function turnOff() {
   forgetOrderPushReturn();
-  const sub = await currentSubscription();
+  const sub = await currentPushSubscription();
   if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
   // No push will update the number on the app icon from here on.
   setPushOffHere(true);
@@ -98,7 +98,7 @@ function useTestPush(readAgain) {
     setResult(null);
     let sub = null;
     try {
-      sub = await currentSubscription();
+      sub = await currentPushSubscription();
       if (!sub) throw new Error("No push subscription in this browser");
       await api.post("/producers/me/push-subscription/test", { endpoint: sub.endpoint });
       setResult("sent");
@@ -190,7 +190,8 @@ function usePushSwitch() {
   return { on, busy, unavailable: unsupported || refused, failed, readFailed, retryRead, readAgain, toggle };
 }
 
-export default function OrdersPushRow() {
+/** @param {{ onState?: (on: boolean | null) => void }} props  onState: hears on / off, and null while unknown */
+export default function OrdersPushRow({ onState }) {
   const t = useTranslations("dashboard.producer.orders");
   const tRoot = useTranslations();
   const { on, busy, unavailable, failed, readFailed, retryRead, readAgain, toggle } = usePushSwitch();
@@ -199,6 +200,10 @@ export default function OrdersPushRow() {
     test.reset();
     toggle();
   };
+
+  useEffect(() => {
+    onState?.(unavailable ? false : on);
+  }, [on, unavailable, onState]);
 
   const reading = on === null && !unavailable && !readFailed;
   const iosTab = useIosBrowserTab();

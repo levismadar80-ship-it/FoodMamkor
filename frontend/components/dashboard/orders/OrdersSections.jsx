@@ -110,13 +110,14 @@ export function OrdersSectionTabs({ current, onChange }) {
     orders: t("title"),
     products: t("products.title"),
     settings: tMenu("settings"),
-    messages: t("sections.messages"),
+    messages: t("card.foot_messages"),
     customers: t("sections.customers"),
   });
   return (
     <PillTabs
       label={t("sections.aria")}
       idPrefix={PREFIX}
+      fit
       value={current}
       onChange={onChange}
       tabs={SECTIONS.map((value) => ({ value, label: labels[value] }))}

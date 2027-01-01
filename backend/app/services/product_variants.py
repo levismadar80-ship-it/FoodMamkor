@@ -21,6 +21,7 @@ from sqlalchemy import ColumnElement, and_, or_, select
 from app.api_errors import api_error_detail, detail_text
 from app.models.catalog import Product, ProductVariant
 from app.utils.money import agorot_from_shekels
+from app.models.product_prices import variants_of
 
 # Approved copy class (Sapir 20/11, checked in the PR body).
 VARIANT_REQUIRED_DETAIL = api_error_detail(
@@ -45,15 +46,6 @@ class VariantRefused(Exception):
         self.status_code = status_code
 
 
-def variants_of(product: Product) -> list[ProductVariant]:
-    return list(product.variants or [])
-
-
-def priced_by_size(product: Product) -> bool:
-    """At least one size has a price of its own."""
-    return any(v.price_agorot is not None for v in variants_of(product))
-
-
 def has_stock(product: Product) -> bool:
     """A product is in stock when its own flag says so AND, if it has
     variants, at least one of them is. All variants out = the product is out."""
@@ -61,6 +53,14 @@ def has_stock(product: Product) -> bool:
         return False
     variants = variants_of(product)
     return not variants or any(v.in_stock for v in variants)
+
+
+def has_stock_clause() -> ColumnElement[bool]:
+    """has_stock as SQL."""
+    return and_(
+        Product.in_stock.is_(True),
+        or_(~Product.variants.any(), Product.variants.any(ProductVariant.in_stock)),
+    )
 
 
 def choose(product: Product, variant_id: UUID | None) -> VariantChoice:

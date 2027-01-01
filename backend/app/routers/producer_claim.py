@@ -46,13 +46,11 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
 from app.auth import (
     PRODUCER_CLAIM_RENEW_GRACE_DAYS,
     PRODUCER_CLAIM_TTL_DAYS,
+    account_under_lock,
     decode_lapsed_producer_claim_token,
     decode_producer_claim_token,
     get_current_user_optional,
@@ -62,13 +60,8 @@ from app.auth import (
 from app.config import settings
 from app.constants import DECLARATION_VERSION, TERMS_VERSION
 from app.database import get_db
-from app.limits import enforce_cap
 from app.models import Producer, Product, User
 from app.rate_limit import limiter
-
-# REUSES: the admin's product lookup scoped to the business in the path (IDOR:
-# another business's product is a 404). MEH-4286.
-from app.routers.admin_product_organize import _scoped_product
 from app.schemas.schemas import (
     AdminProductRenameIn,
     ProducerClaimLinkOut,
@@ -80,9 +73,22 @@ from app.schemas.schemas import (
     ProductCreate,
     ProductOut,
 )
+from app.services import (
+    billing_track,  # MEH-3180
+    request_inbox,
+)
 from app.services.admin_producer_emails import (
     _producer_approved_body,
     _producer_approved_html,
+)
+
+# REUSES: the admin's product lookup scoped to the business in the path (IDOR:
+# another business's product is a 404). MEH-4286.
+from app.services.admin_products import (
+    _admin_products_editable,
+    _scoped_product,
+    add_admin_product,
+    remove_admin_product,
 )
 from app.services.auth_emails import send_welcome_email
 from app.services.auth_notifications import (
@@ -90,6 +96,8 @@ from app.services.auth_notifications import (
     notify_admin_draft_claimed,  # MEH-3410
     notify_producer_registered,
 )
+from app.services.booking_still_true import cause_ref
+from app.services.business_owner import has_owner
 from app.services.claim_phone_code import (  # MEH-4370
     CODES_PER_DAY,
     PHONE_CODE_DAILY_CAP,
@@ -99,12 +107,8 @@ from app.services.claim_phone_code import (  # MEH-4370
     phone_hint,
     spend_claim_code,
 )
-from app.services.booking_still_true import cause_ref
 from app.services.email import send_email
-from app.services import billing_track  # MEH-3180
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
-from app.services.owner_products import clear_featured, product_count
-from app.services import request_inbox
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_risk import score_producer
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -121,6 +125,8 @@ from app.services.user_phone_verify import (
     keep_proved_phone,
 )
 from app.utils.phone import canonical_il_msisdn
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger(__name__)
 
@@ -170,10 +176,6 @@ _ALREADY_CLAIMED = "החנות הזאת כבר שויכה לחשבון."
 #   this line used to describe that as an open, accepted residual risk.
 
 
-def _has_owner(db: Session, producer_id: UUID) -> bool:
-    return db.query(User.id).filter(User.producer_id == producer_id).first() is not None
-
-
 def _claimable(db: Session, producer: Producer) -> bool:
     # DO NOT widen to approved / imported listings without a decision — a
     # claim there would hand a stranger holding a leaked link control of a
@@ -181,7 +183,7 @@ def _claimable(db: Session, producer: Producer) -> bool:
     # page published with the owner's consent, is `_claim_link_usable`
     # (MEH-3945). The admin's product editing has its own, wider rule:
     # `_admin_products_editable` (MEH-4286).
-    return producer.status == "draft" and not _has_owner(db, producer.id)  # type: ignore[arg-type,return-value]
+    return producer.status == "draft" and not has_owner(db, producer.id)  # type: ignore[return-value]
 
 
 def _claim_link_usable(db: Session, producer: Producer) -> bool:
@@ -207,7 +209,7 @@ def _claim_link_usable(db: Session, producer: Producer) -> bool:
         producer.status == "approved"
         and producer.owner_invite_consent_note
         and producer.claim_link_sent_at is not None
-        and not _has_owner(db, producer.id)  # type: ignore[arg-type]
+        and not has_owner(db, producer.id)
     )
 
 
@@ -267,7 +269,7 @@ def create_claim_link(
             status_code=409,
             detail="אפשר ליצור קישור הזמנה רק לטיוטה שעוד לא נשלחה לבדיקה",
         )
-    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+    if has_owner(db, producer.id):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     # MEH-4106: the new link replaces every earlier one. Before, an earlier
     # link stayed valid until its own expiry, so a link sent to the wrong
@@ -572,27 +574,17 @@ def claim_producer(
     # email go to this address, and the owner-invite path (accept-existing)
     # already required it. An email sign-up from the claim page is verified
     # before she is signed in (MEH-3087), and comes back here (MEH-3975).
-    user: User = Depends(require_verified_email),
+    current_user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> ProducerClaimOut:
     # MEH-2322: lock the claimant's row FIRST, and re-read it under the lock.
-    # `user` was loaded by get_current_user before any lock, so a second claim
+    # `current_user` was loaded before any lock, so a second claim
     # by the same account, started before the first one committed, would check
     # a stale producer_id, pass, and overwrite it — leaving the first page
     # stamped with her declaration and owned by nobody. Lock order is always
     # user → producer, so two claims cannot deadlock.
-    # DO NOT drop populate_existing() — without it SQLAlchemy hands back the
-    # identity-mapped `user` with its stale attributes, and the lock fixes
-    # nothing. test_same_account_two_links_in_flight_second_is_409 covers it.
-    user = (
-        db.query(User)  # type: ignore[assignment]
-        .filter(User.id == user.id)
-        .with_for_update()
-        .populate_existing()
-        .first()
-    )
-    if user is None:  # deleted between authentication and the lock
-        raise HTTPException(status_code=401, detail="משתמש לא נמצא")
+    # test_same_account_two_links_in_flight_second_is_409 covers it.
+    user = account_under_lock(db, current_user)
 
     # Who may claim. Same two refusals, same wording family, as the register
     # upgrade path (routers/auth.py register_producer).
@@ -718,85 +710,6 @@ def claim_producer(
 # owns the page the products are hers, edited from her dashboard, never from
 # the admin.
 
-_OWNER_DECLARED_FLAGS = {
-    "is_gluten_free",
-    "is_vegan",
-    "is_vegetarian",
-    "is_lactose_free",
-    "is_no_added_sugar",
-    "is_low_carb",
-    # MEH-2662: ingredients + allergens are the owner's declaration about her
-    # food — same rule as the diet flags.
-    "ingredients",
-    "allergens",
-    "may_contain",  # MEH-3439
-    "storage_info",  # MEH-3444
-    # MEH-3962: what a unit costs her is hers alone; an admin draft never sets it.
-    "cost_materials_agorot",
-    "cost_labour_agorot",
-    "gluten_detail",  # MEH-3442
-    "nuts_detail",  # MEH-3442
-    # MEH-4254: the package stamp is the business's own submission, reviewed later.
-    "packaging_supervisor",
-    "packaging_stamp_url",
-    "no_allergens",  # MEH-3445
-}
-
-_NOT_EDITABLE = "אפשר לערוך מוצרים מהאדמין רק בעמוד שעוד לא שויך לבעלת העסק"
-
-# MEH-4286: where the admin may add, rename and delete products. A draft (the
-# catalogue she receives with the claim link, MEH-2326), a live page
-# (approved) and a hidden one (inactive: where the owner invite starts,
-# OWNER_INVITABLE_STATUSES) — all only while NO account owns the page. Once a
-# page has an owner, its products are hers (her dashboard). Not pending (she
-# submitted it; the admin reviews, does not rewrite), not rejected.
-_ADMIN_PRODUCT_STATUSES = frozenset({"draft", "approved", "inactive"})
-
-
-def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
-    # FOR UPDATE: a claim committing between the check and the write would
-    # otherwise let the admin add a product to a page that is already hers.
-    # claim_producer and the owner-invite accept (its conditional UPDATE on
-    # this row) both wait on the same row lock, so they serialise with this.
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
-    )
-    if not producer:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    if producer.status not in _ADMIN_PRODUCT_STATUSES or _has_owner(
-        db,
-        producer.id,  # type: ignore[arg-type]
-    ):
-        raise HTTPException(status_code=409, detail=_NOT_EDITABLE)
-    return producer
-
-
-def add_admin_product(
-    db: Session, producer_id: UUID, data: ProductCreate, *, dry_run: bool = False
-) -> Product:
-    """Add one product to a page no account owns yet, and commit. The one
-    insert for the admin's product: this route and the admin MCP tool
-    (services/mcp_admin_draft_sections.py) both call it. `dry_run`: flushed and
-    not committed; the caller rolls back (services/mcp_confirm_token.py)."""
-    producer = _admin_products_editable(db, producer_id)
-    enforce_cap(  # MEH-3022: the same cap the owner's create has
-        product_count(db, producer.id),
-        "products",
-    )
-    # The diet flags are a self-declared claim (.claude/rules/labels.md): the
-    # owner asserts them, nobody at Mehamakor does. Dropped here, so a draft
-    # product starts with none and she sets them herself once the page is hers.
-    product = Product(
-        producer_id=producer.id, **data.model_dump(exclude=_OWNER_DECLARED_FLAGS)
-    )
-    db.add(product)
-    if dry_run:
-        db.flush()
-        return product
-    db.commit()
-    db.refresh(product)
-    return product
-
 
 @router.post(
     "/admin/producers/{producer_id}/products",
@@ -822,28 +735,6 @@ def admin_create_draft_product(
         admin_id=str(user.id),
     )
     return product
-
-
-def remove_admin_product(db: Session, producer_id: UUID, product_id: UUID) -> None:
-    """Delete one product of a page no account owns yet, and commit. The one
-    delete for the admin's product: this route and the admin MCP tool
-    (services/mcp_admin_draft_sections.py) both call it."""
-    _admin_products_editable(db, producer_id)
-    product = _scoped_product(db, producer_id, product_id)
-    # Same external-cleanup order as producer_me.delete_my_product (MEH-375):
-    # capture the image before the delete, destroy it after the commit.
-    old_image_url = product.image_url
-    clear_featured(product.producer, product)
-    db.delete(product)
-    db.commit()
-    if old_image_url:
-        from app.cloudinary_utils import destroy_image
-
-        destroy_image(
-            old_image_url,  # type: ignore[arg-type]
-            context="producer_claim.admin_delete_draft_product image",
-            db=db,  # MEH-3247
-        )
 
 
 @router.delete("/admin/producers/{producer_id}/products/{product_id}", status_code=204)

@@ -92,6 +92,7 @@ Re-check: 03/2027
 | [026](./ADR-026-error-color-token.md) | Error color token — AA-passing cream + on-dark pair (narrows ADR-019) | Accepted | 2026-07-09 | MEH-1073 |
 | [027](./ADR-027-revenue-model.md) | Revenue model — base free forever, no transaction fees, trigger-gated premium | Accepted | 2026-07-12 | MEH-1147 |
 | [028](./ADR-028-qa-gates-per-tier.md) | QA gates per-tier — CI replaces manual mobile QA for GREEN/YELLOW (amends ADR-016 DoD) | Accepted | 2026-07-13 | MEH-1185 |
+| [029](./ADR-029-demo-data-staging-only.md) | Demo data lives on staging only; production holds real, approved businesses | Accepted | 2026-07-13 | MEH-1199 |
 | [031](./ADR-031-outbound-contact-unobservable.md) | Outbound contact is unobservable — copy constraint + CI lexicon gate | Accepted | 2026-07-28 | MEH-1652 |
 | [032](./ADR-032-autonomous-remediation-mode.md) | Autonomous remediation mode — CC finds → fixes → proves → merges; Sapir sees exceptions only | Accepted | 2026-07-28 | MEH-1741 |
 | [033](./ADR-033-analytics-single-writer.md) | One choke point for every analytics write, enforced by an AST test | Accepted | 2026-08-23 | MEH-2160 |

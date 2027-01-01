@@ -6,7 +6,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) => {
     const flat = {
       default_message: "כדי לשמור עסקים אוהבים — היכנסו",
-      close_aria: "סגרו חלונית",
+      close_aria: "סגירת החלונית",
       title: "רוצה לשמור? 🌿",
       login_cta: "היכנסו",
       dismiss_cta: "אולי אחר כך",
@@ -76,7 +76,7 @@ describe("LoginPromptModal", () => {
   it("calls onClose when X button is clicked", () => {
     const onClose = vi.fn();
     render(<LoginPromptModal open={true} onClose={onClose} />);
-    fireEvent.click(screen.getByLabelText("סגרו חלונית"));
+    fireEvent.click(screen.getByLabelText("סגירת החלונית"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

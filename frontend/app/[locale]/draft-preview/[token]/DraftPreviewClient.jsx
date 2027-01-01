@@ -20,6 +20,7 @@ import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import MoreDetails from "@/components/join/MoreDetails";
+import { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * Module:   DraftPreviewClient
@@ -47,6 +48,7 @@ const NO_ACTIVITIES = { events: [], experiences: [], groupBuys: [] };
 export default function DraftPreviewClient({ token }) {
   const t = useTranslations("draft_preview");
   const tA11y = useTranslations("a11y");
+  const contact = useContactUs("business");
   // undefined = loading, null = dead link, object = the draft.
   const [producer, setProducer] = useState(undefined);
   const [activities, setActivities] = useState(NO_ACTIVITIES);
@@ -103,7 +105,7 @@ export default function DraftPreviewClient({ token }) {
         icon={LinkBreak}
         title={t("invalid.title")}
         body={t("invalid.body")}
-        primary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
+        primary={contact}
       />
     );
   }

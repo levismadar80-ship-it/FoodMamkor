@@ -34,14 +34,13 @@ from hypothesis.stateful import (
     invariant,
     precondition,
     rule,
-    run_state_machine_as_test,
 )
 
 import app.services.experience_writes as experience_writes
 from app.models.models import Event, Experience, Registration
 from app.services import registration_reminders
 from app.utils.clock import israel_day_start, israel_today
-from _sequences_common import RUNS, example, mail_breaks, mails, reached  # noqa: F401 — a fixture
+from _sequences_common import RUNS, example, mail_breaks, mails, play, reached  # noqa: F401 — a fixture
 from conftest import auth_header, make_user
 from test_meh2763_registrations import _owner
 
@@ -375,6 +374,6 @@ def left_to_the_admin(monkeypatch):
 def test_any_sequence_keeps_every_promise(kind, start, client, db, mails):
     reached.clear()
     machine = machine_for(kind, start, client, db, mails)
-    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=12))
+    play(machine, settings(RUNS, max_examples=12))
     missing = STARTS[start] - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"

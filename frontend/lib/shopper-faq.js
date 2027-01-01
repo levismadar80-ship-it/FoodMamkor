@@ -6,6 +6,6 @@
  */
 export const SHOPPER_FAQ = Object.freeze({
   namespace: "shopper_faq",
-  keys: Object.freeze(["how", "pay", "payment_request", "pickup", "who", "order", "sold_out", "my_area"]),
+  keys: Object.freeze(["how", "pay", "payment_request", "refund", "pickup", "who", "order", "sold_out", "my_area"]),
   path: "/about",
 });

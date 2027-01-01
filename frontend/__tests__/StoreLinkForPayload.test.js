@@ -1,6 +1,6 @@
 // MEH-2938: the register POST's store link. Pure helper, real implementation.
 import { describe, it, expect } from "vitest";
-import { storeLinkForPayload } from "@/app/[locale]/register/producer/registerProducerShared";
+import { storeLinkForPayload } from "@/lib/register-producer-shared";
 
 describe("storeLinkForPayload (MEH-2938)", () => {
   it.each([

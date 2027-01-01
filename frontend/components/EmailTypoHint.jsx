@@ -71,7 +71,7 @@ export default function EmailTypoHint({ fieldId, value, onAccept, className = ""
             <Pressable
               type="button"
               dir="ltr"
-              className="font-semibold text-primary underline underline-offset-2 focus-ring rounded-sm"
+              className="font-semibold text-primary text-link focus-ring rounded-sm"
               onClick={() => onAccept(suggestion)}
               data-testid="email-typo-fix"
             >

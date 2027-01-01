@@ -93,7 +93,7 @@ describe("MEH-2439 — /about", () => {
     const band = screen.getByTestId("about-close");
     expect(classes(band)).toContain("bg-primary");
     expect(classes(band)).not.toContain("bg-green-50");
-    const cta = band.querySelector('a[href="/map"]');
+    const cta = band.querySelector('a[href="/join"]');
     expect(classes(cta)).toEqual(expect.arrayContaining(["bg-background", "text-primary"]));
     expect(classes(cta)).toEqual(
       expect.arrayContaining(["focus-visible:ring-gold-on-dark", "focus-visible:ring-offset-primary"]),

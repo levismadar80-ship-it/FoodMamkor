@@ -11,7 +11,8 @@ Related:  backend/app/routers/admin_extra.py (the two handlers that call this)
 History:  MEH-3538 (moved here unchanged from routers/admin_extra.py);
           MEH-4098 (search_misses); refs MEH-2109, 20/12/2026 (site_orders:
           were there real orders through the site); refs MEH-4896, 27/12/2026
-          (product_discounts: how many businesses use a discount)
+          (product_discounts: how many businesses use a discount); MEH-4821
+          (assistant_misses)
 """
 
 from datetime import datetime, timedelta, timezone
@@ -41,8 +42,9 @@ from app.models.models import (
     ProducerRecipe,
 )
 
-from app.models.product_orders import NOT_A_SALE
-from app.services import agent_usage, product_multi_buy, product_sale
+from app.models.product_orders import NOT_A_SALE, PRODUCT_ORDER_OPEN_STATUSES
+from app.services import agent_usage, unanswered_topics
+from app.models import product_prices
 from app.services.admin_waiting import queue_counts
 from app.services.analytics import (
     count_by_town,
@@ -219,6 +221,8 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "top_producers": top_producers,
         "map_points": map_points,
         "search_misses": search_misses(db, now),
+        # MEH-4821: topics the site chat could not answer, counts only.
+        "assistant_misses": unanswered_topics.site_topics(db),
         # Refs MEH-2109 (07/12): AI assistants calling the MCP servers.
         "agent_usage": agent_usage.summary(db),
         # Refs MEH-2109 (20/12): real orders customers sent through the site.
@@ -231,7 +235,7 @@ def build_analytics(db: Session) -> dict[str, Any]:
 # אמיתיות דרך האתר?» and no card answered it.
 SITE_ORDERS_DAYS = 30
 _HANDED = ("handed",)
-_OPEN = ("pending", "confirmed", "change_proposed", "ready")
+_OPEN = PRODUCT_ORDER_OPEN_STATUSES
 
 
 def site_orders(db: Session, now: datetime) -> dict[str, Any]:
@@ -266,6 +270,10 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
     }
 
 
+# The kinds of a product discount, in the order the admin screen lists them.
+PRODUCT_DISCOUNT_KINDS = ("sale", "set", "percent")
+
+
 def product_discounts(db: Session, now: datetime) -> dict[str, int]:
     """How many live businesses give a discount on a product right now.
 
@@ -291,16 +299,18 @@ def product_discounts(db: Session, now: datetime) -> dict[str, int]:
         .all()
     )
     kinds: dict[str, set[Any]] = {
-        "sale": {p.producer_id for p in products if product_sale.sale_running(p, now)},
-        "set": {p.producer_id for p in products if product_multi_buy.deal_of(p, now)},
+        "sale": {
+            p.producer_id for p in products if product_prices.sale_running(p, now)
+        },
+        "set": {p.producer_id for p in products if product_prices.deal_of(p, now)},
         "percent": {
-            p.producer_id for p in products if product_multi_buy.public_steps(p, now)
+            p.producer_id for p in products if product_prices.public_steps(p, now)
         },
     }
     return {
         "live_businesses": _count_rows(db, Producer.id, is_business()),
         "businesses": len(set().union(*kinds.values())),
-        **{kind: len(ids) for kind, ids in kinds.items()},
+        **{kind: len(kinds[kind]) for kind in PRODUCT_DISCOUNT_KINDS},
     }
 
 

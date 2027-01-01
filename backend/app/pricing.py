@@ -252,7 +252,8 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # billing has to say it, or the business accepts the current terms first.
     "terms-bag-closing-not-accepted",
     # Business terms §4 «nochoice», the price page (step3_body, sub_example,
-    # early_body) and the joiner_end email offer a choice of a subscription,
+    # early_body), the chat's price_section (services/chat_site_knowledge.py)
+    # and the joiner_end email offer a choice of a subscription,
     # and none is sold while SUBSCRIPTION_BLOCKERS is not empty. Either the
     # sale opens or Sapir words them without it (29/12/2026).
     "texts-offer-a-subscription-that-is-not-sold",
@@ -309,11 +310,11 @@ NOTICE_BLOCKERS: Final[tuple[str, ...]] = (
 # year it is in force. One row per year, never edited afterwards (MEH-3739):
 # the 2027 row must not change what December 2026 is measured against.
 # Source: the Tax Authority's VAT amounts table
-# (gov.il/he/pages/vat-rate-amount-new; 2026 read 21/11 and 23/12/2026, when
-# 2027 was not there yet). Every January add the new year's row, on or after
-# 1 January, with the amount from that table.
-# MEH-4406: nobody has to remember it. LEGACY(2027-01-31, MEH-4406): the
-# 2027 row is added here; from 1/2/2027 scripts/checks/legacy-expiry-check.sh
+# (gov.il/he/pages/vat-rate-amount-new; 2026 read 21/11 and 23/12/2026; 2027
+# read 1/1/2027, page updated 31/12/2026). Every January add the new year's
+# row, on or after 1 January, with the amount from that table.
+# MEH-4406: nobody has to remember it. LEGACY(2028-01-31, MEH-4406): the
+# 2028 row is added here; from 1/2/2028 scripts/checks/legacy-expiry-check.sh
 # fails CI until it does, and the new date moves the marker a year on.
 # The admin screen shows the year next to it, so a stale amount is visible.
 # frontend/lib/pricing-calculator.js holds the newest row for the pricing
@@ -322,6 +323,7 @@ NOTICE_BLOCKERS: Final[tuple[str, ...]] = (
 # A constant on purpose, not an env var (same reason as BILLING_PHASE).
 EXEMPT_DEALER_CEILINGS_AGOROT: Final[dict[int, int]] = {
     2026: 12_283_300,
+    2027: 12_449_300,
 }
 # The admin is warned at these shares of the ceiling, lowest first.
 EXEMPT_DEALER_ALERT_PERCENTS: Final[tuple[int, ...]] = (70, 90)

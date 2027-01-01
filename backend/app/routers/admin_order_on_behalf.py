@@ -34,7 +34,7 @@ from app.auth import require_admin
 from app.database import get_db
 from app.models.models import Producer, Product, User
 from app.rate_limit import limiter
-from app.routers.product_order_offer import replace_week
+from app.services.order_offer_week import replace_week
 from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     order_settings,

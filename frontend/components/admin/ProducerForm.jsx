@@ -28,13 +28,15 @@ import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 // MEH-3333: the owner's locations editor, reused with an admin base path.
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
-import LocationHoursField from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
 // MEH-4423: the stand rows of registration step 2, reused on admin create.
-import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStandsField";
-import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
+import MarketStandsField from "@/components/producer/MarketStandsField";
+import { marketStandsForPayload, marketStandsProblem } from "@/lib/register-producer-shared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
+import PhoneField from "@/components/ui/PhoneField";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import DateField from "@/components/ui/DateField";
@@ -56,6 +58,8 @@ import Select from "@/components/ui/Select";
 import ProducerLicenseField from "@/components/admin/ProducerLicenseField";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
+import DisclosureRow from "@/components/ui/DisclosureRow";
+import { PhotoPickButton } from "@/components/PhotoField";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -199,7 +203,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [form, setForm] = useState(() => (initial ? formFromInitial(initial) : EMPTY_PRODUCER_FORM));
   // MEH-2325: create-only. Kept out of `form` so the edit payload can never
   // carry it — a draft is born as a draft, never turned into one later.
-  const [asDraft, setAsDraft] = useState(false);
+  // MEH-4821 (Sapir 1/1/2027): a draft unless she ticks «publish now», because
+  // a page goes live only after the business agreed; the tick used to be «draft».
+  const [publishNow, setPublishNow] = useState(false);
   // MEH-3883: create-only. The 409 list of businesses we already have, with
   // the compared values it was checked against; a second, explicit click
   // resends the form with allow_duplicate. Edit a compared field and the list
@@ -271,7 +277,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   }, [reportDirty, unsaved]);
 
   // MEH-4049: the extension's values, on the create form only, once.
-  useExtensionPrefill(prefill, producerId, setForm, setAsDraft, onPrefillApplied);
+  useExtensionPrefill(prefill, setForm, onPrefillApplied);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -481,7 +487,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           }, initial));
           setStored(form);
           showToast.success(tRoot("settings.profile.saved_msg"));
-        } else if (asDraft) {
+        } else if (!publishNow) {
           // MEH-2325: land on the draft's edit page, where the claim-link
           // panel lives — the next thing the admin does is mint the link.
           const r = await api.post("/admin/producers", { ...payload, as_draft: true, allow_duplicate: allowDuplicate });
@@ -534,16 +540,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             {...serverTextLimit(SHARED.person_name_max)}
             onChange={(e) => update("contact_name", e.target.value)}
           />
-          <Input
-            type="tel"
+          <PhoneField
             label={t("producers.form.fields.phone")}
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
-            placeholder={t("producers.form.fields.phone_placeholder")}
           />
-          <Input
-            type="tel"
-            dir="ltr"
+          <PhoneField
             label={t("producers.form.fields.secondary_phone")}
             value={form.secondary_phone}
             onChange={(e) => update("secondary_phone", e.target.value)}
@@ -596,14 +598,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="reservation">{t("producers.form.fields.primary_contact_reservation")}</option>
             </Select>
           </Field>
-          <Input
-            type="email"
+          <EmailField
             label={t("producers.form.fields.contact_email")}
             value={form.contact_email}
             {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.contact_email)}
             onChange={(e) => update("contact_email", e.target.value)}
-            placeholder={t("producers.form.fields.contact_email_placeholder")}
-            dir="ltr"
           />
           {/* MEH-296 3d — new contact channels */}
           <Input
@@ -759,10 +758,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 </span>
               </p>
             )}
-            <details className="mt-3">
-              <summary className="-my-3.5 md:-my-2 py-3.5 md:py-2 min-w-touch md:min-w-0 text-xs text-primary underline cursor-pointer w-fit">
-                {t("common.edit")}
-              </summary>
+            <DisclosureRow look="fields" className="mt-3" label={t("common.edit")}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
                 <Input
                   type="number"
@@ -779,7 +775,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   onChange={(e) => update("lng", e.target.value)}
                 />
               </div>
-            </details>
+            </DisclosureRow>
           </div>
         </div>
       </Section>
@@ -1182,7 +1178,6 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             onChange={(e) => update("established_year", e.target.value)}
             min={MIN_ESTABLISHED_YEAR}
             max={currentIsraelYear()}
-            dir="ltr"
             inputMode="numeric"
             placeholder={t("producers.form.fields.established_year_placeholder")}
           />
@@ -1206,19 +1201,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       <Section title={t("producers.form.sections.images")}>
         <AdminLogoField url={form.logo_url} onChange={(v) => update("logo_url", v)} candidate={logoCandidate} />
         {/* MEH-4467: the native control read «Choose Files» in a Hebrew page. */}
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleImageUpload}
-            disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
-            className="peer sr-only"
-          />
-          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm peer-disabled:cursor-default peer-disabled:opacity-50">
-            {t("producers.form.fields.add_images")}
-          </span>
-        </label>
+        <PhotoPickButton multiple onPick={handleImageUpload} disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}>
+          {t("producers.form.fields.add_images")}
+        </PhotoPickButton>
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
         {gallery.failure && (
           <InlineMessage className="mt-2" data-testid="gallery-upload-error">
@@ -1306,17 +1291,17 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
 
       {!producerId && (
-        <Section title={t("producers.claim.title")} testId="as-draft-section">
+        <Section title={t("producers.form.submit_publish")} testId="publish-now-section">
           <Checkbox
             className="flex items-start gap-2"
             boxClassName="mt-1"
-            data-testid="as-draft-checkbox"
-            checked={asDraft}
-            onChange={(e) => setAsDraft(e.target.checked)}
+            data-testid="publish-now-checkbox"
+            checked={publishNow}
+            onChange={(e) => setPublishNow(e.target.checked)}
           >
             <span>
-              <span className="block text-sm font-medium">{t("producers.form.fields.as_draft")}</span>
-              <span className="block text-xs text-muted mt-1">{t("producers.form.fields.as_draft_hint")}</span>
+              <span className="block text-sm font-medium">{t("producers.form.fields.publish_now")}</span>
+              <span className="block text-xs text-muted mt-1">{t("producers.form.fields.publish_now_hint")}</span>
             </span>
           </Checkbox>
         </Section>
@@ -1351,7 +1336,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         </InlineMessage>
       )}
       <SubmitCancelRow
-        submitLabel={isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
+        submitLabel={isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t(publishNow ? "producers.form.submit_publish" : "producers.form.submit_create")}
         disabled={
           isBusy("producer-save") ||
           // MEH-3915: a save mid-upload wrote the gallery without the photos

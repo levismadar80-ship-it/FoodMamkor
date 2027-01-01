@@ -55,7 +55,7 @@ export async function sendPractice(body) {
 }
 
 /** The actions the practice route takes; the other buttons are not offered. */
-export const PRACTICE_ACTIONS = ["confirm", "decline", "ready", "handed"];
+export { PRACTICE_ACTIONS } from "@/lib/server-lists";
 
 /** @typedef {typeof act} OrderAct */
 const PracticeActContext = createContext(/** @type {OrderAct | null} */ (null));

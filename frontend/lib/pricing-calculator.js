@@ -40,8 +40,8 @@ export const VAT_RATE = 0.18;
  * reminds by itself: the LEGACY date next to the backend constant fails the
  * build from 1 February when the year was not moved on (MEH-4406).
  */
-export const EXEMPT_DEALER_CEILING_ILS = 122_833;
-export const EXEMPT_DEALER_CEILING_YEAR = 2026;
+export const EXEMPT_DEALER_CEILING_ILS = 124_493;
+export const EXEMPT_DEALER_CEILING_YEAR = 2027;
 /** Waste and the payment fee are shares of something, so they stay below 100%. */
 const MAX_SHARE_PCT = 90;
 

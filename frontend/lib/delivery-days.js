@@ -7,19 +7,18 @@
  *           and tells a week day from an old free text (areWeekDays).
  * Does NOT: validate — the backend DeliveryDayField is the authority; this is
  *           its frontend mirror so selects offer only storable values.
- * Related:  backend/app/schemas/schemas.py (DELIVERY_DAYS + DeliveryDayField —
- *           keep byte-identical), app/[locale]/producer/dashboard/edit/cards.jsx
+ * Related:  backend/app/schemas/schemas.py (DELIVERY_DAYS + DeliveryDayField), app/[locale]/producer/dashboard/edit/cards.jsx
  *           (DeliveryCard day select).
  * History:  MEH-1644 — structured delivery-day capture.
  */
 
-// backend/app/schemas/schemas.py DELIVERY_DAYS via lib/server-constants.json — same order (sun→sat),
+// backend/app/schemas/schemas.py DELIVERY_DAYS via lib/server-lists.js — same order (sun→sat),
 // same bare form (no "יום" prefix; composes with "יוצאים בימי {day}").
-import SHARED from "@/lib/server-constants.json";
+import { DELIVERY_DAYS } from "@/lib/server-lists";
 import { dateTimeFormat, listFormat } from "@/lib/intl-cache";
 import { isDefaultLocale } from "../i18n/languages.js";
 
-export const DELIVERY_DAYS = SHARED.delivery_days;
+export { DELIVERY_DAYS };
 
 /** 1 January 2023, a Sunday: the first of DELIVERY_DAYS. */
 const A_SUNDAY = Date.parse("2023-01-01T00:00:00Z");

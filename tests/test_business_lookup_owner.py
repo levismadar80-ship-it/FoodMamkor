@@ -62,11 +62,12 @@ _COPY = re.compile(
 _OWN_ANSWER = {
     "routers/admin_kashrut.py": 1,  # the certificate form's own message
     "routers/group_buys.py": 1,  # the group's owner, not the business
-    "routers/producer_claim.py": 3,
+    "routers/producer_claim.py": 2,
     "routers/producer_draft_preview.py": 2,
     "routers/producer_owner_detach.py": 1,
     "routers/producer_owner_invite.py": 1,
     "routers/testimonials.py": 1,  # a gone business hides the screenshot
+    "services/admin_products.py": 1,  # the third of producer_claim.py, moved
     "services/kashrut_cert_proxy.py": 1,  # a picture URL: no reason given
     "services/producer_queries.py": 1,  # the owner itself
 }

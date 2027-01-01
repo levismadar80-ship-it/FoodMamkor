@@ -124,7 +124,6 @@ function BusinessNumberField({ value, onChange }) {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       inputMode="numeric"
-      dir="ltr"
       maxLength={SHARED.field_max.AdminOrdersOnBehalfIn.business_id_number}
       data-testid="orders-on-behalf-business-id"
     />

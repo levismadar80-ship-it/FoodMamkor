@@ -9,11 +9,10 @@ from test_owner_mcp_orders import _error, _ok
 
 
 def _verdict(monkeypatch, status):
-    import app.routers.producer_recipes as router_mod
 
     result = {"status": status, "reason": None, "suggestion": None}
-    monkeypatch.setattr(router_mod, "validate_producer_recipe", lambda _: result)
-    monkeypatch.setattr(router_mod, "auto_publishable", lambda v: status == "APPROVED")
+    monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", lambda _: result)
+    monkeypatch.setattr("app.services.recipe_writes.auto_publishable", lambda v: status == "APPROVED")
 
 
 def _setup(client, db):

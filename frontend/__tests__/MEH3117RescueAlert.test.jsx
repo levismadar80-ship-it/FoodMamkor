@@ -45,7 +45,7 @@ describe("approved copy (MEH-3117 table)", () => {
   it("rows 1, 4, 5, 6 are word for word", () => {
     expect(he.sweep_tail.alert_prefs.row_new_rescue).toBe("סלי הפתעה");
     expect(H.rescue).toBe("רוצים לדעת כשיש? שמרו בית עסק ובחרו התראה על סלי הפתעה.");
-    expect(H.cta).toBe("לבתי העסק");
+    expect(H.cta).toBe("לכל בתי העסק");
     expect(H.group_buys).toBe("רוצים לדעת כשנפתחת קבוצה? שמרו בית עסק ובחרו התראה על קבוצות רכישה.");
   });
 });

@@ -140,6 +140,8 @@ describe("the unit helpers", () => {
     expect(reserveErrorKey({ response: { status: 404 } })).toBe("errors.gone");
     expect(reserveErrorKey({ response: { status: 409, data: { detail: "לא נשארו מספיק סלים" } } })).toBe("errors.sold_out");
     expect(reserveErrorKey({ response: { status: 409, data: { detail: "אפשר לשריין עד שני סלים" } } })).toBe("errors.max_two");
-    expect(reserveErrorKey({})).toBe("errors.generic");
+    expect(reserveErrorKey({ response: { status: 400 } })).toBe("errors.generic");
+    // No answer, or a server error: the bag may have been saved.
+    expect(reserveErrorKey({})).toBe("errors.no_answer");
   });
 });

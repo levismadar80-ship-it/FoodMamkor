@@ -53,6 +53,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderItem,
 )
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import product_order_actions as actions
@@ -261,7 +262,7 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
             # The same words as the surprise-bag form's missing product.
             detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
         )
-    name = str(product.name)
+    name = public_product_name(product)  # MEH-2572: goes to the buyer
     out = SoldOutResult()
     for order_id in _orders_with(db, producer_id, product_id, day, scope, only):
         try:

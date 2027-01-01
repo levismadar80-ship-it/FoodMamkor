@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { discHtml, pinIcon, placePin } from "@/lib/map-pin";
+import { describe, expect, it, vi } from "vitest";
+import { discHtml, openOnKeys, pinIcon, placePin } from "@/lib/map-pin";
 
 /** The pin as the browser reads it, not as text. */
 function disc(options) {
@@ -34,5 +34,31 @@ describe("map-pin", () => {
 
   it("placePin puts it where it was told", () => {
     expect(placePin([32, 34], { title: "עסק" }).getLatLng()).toMatchObject({ lat: 32, lng: 34 });
+  });
+
+  describe("a pin opens from the keyboard", () => {
+    const press = (pin, key) => {
+      const originalEvent = { key, preventDefault: vi.fn() };
+      pin.fire("keydown", { originalEvent });
+      return originalEvent;
+    };
+
+    it("Enter and Space open it, and Space does not scroll the page", () => {
+      const pin = placePin([32, 34], { title: "עסק" });
+      const open = vi.fn();
+      openOnKeys(pin, open);
+      press(pin, "Enter");
+      const space = press(pin, " ");
+      expect(open).toHaveBeenCalledTimes(2);
+      expect(space.preventDefault).toHaveBeenCalled();
+    });
+
+    it("any other key leaves it closed", () => {
+      const pin = placePin([32, 34], { title: "עסק" });
+      const open = vi.fn();
+      openOnKeys(pin, open);
+      expect(press(pin, "Tab").preventDefault).not.toHaveBeenCalled();
+      expect(open).not.toHaveBeenCalled();
+    });
   });
 });

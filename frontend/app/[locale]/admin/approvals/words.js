@@ -14,7 +14,7 @@ import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 
 /** @type {Record<string, string>} */
-const SHARED = {
+export const SHARED = {
   undo: "common.undo",
   back: "common.back",
   categories: "admin.producers.table.columns.categories",

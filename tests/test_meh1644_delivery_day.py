@@ -152,6 +152,7 @@ def test_owner_put_rows_nationwide_xor_422(client, db):
 def test_legacy_free_text_day_still_serializes(client, db):
     _, producer = _producer_user(db)
     producer.status = "approved"
+    producer.offers_delivery = True
     db.add(
         DeliveryArea(producer_id=producer.id, city="חיפה", delivery_day="ימי שישי")
     )

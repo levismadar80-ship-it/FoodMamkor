@@ -79,5 +79,13 @@ describe("MEH-3172 /auth/me unreachable ≠ signed out", () => {
       expect(push.mock.calls[0][0]).toMatch(/^\/login\?redirect=/);
       expect(screen.queryByTestId("auth-unreachable")).toBeNull();
     });
+
+    it(`${name}: signing in brings her back to the tab and the place she opened`, () => {
+      window.history.replaceState(null, "", "/x?tab=events&q=a#row-7");
+      render(<Layout><div /></Layout>);
+      window.history.replaceState(null, "", "/");
+      const target = new URL(push.mock.calls[0][0], "https://x.test").searchParams.get("redirect");
+      expect(target).toBe("/admin?tab=events&q=a#row-7");
+    });
   }
 });

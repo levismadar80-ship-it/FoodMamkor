@@ -175,13 +175,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
-    page: /^\/(map|producers)$/,
-    side: "desktop",
-    key: /^select מיון בתי עסק$/,
-    reason: "On the phone the same control (DiscoverySort) is the first line of the «סינון» sheet. 76-discovery-bar-parity opens the sheet and compares /producers with /map.",
-    card: "MEH-3080",
-  },
-  {
     page: /^\/events$/,
     side: "desktop",
     key: /^button (היום|מחר|סוף השבוע)$/,
@@ -365,7 +358,11 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
           // Leaflet draws its own zoom buttons and attribution links, and a
           // map mounts when scrolled to: its DOM is the library's, not ours.
           if (el.closest("[data-parity-trim], [aria-hidden='true'], .leaflet-container")) continue;
-          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          // The phone's «מיון» is a clear native select over its painted face
+          // (ui/SortSelect.jsx), so what must be painted there is that face.
+          const face = innerWidth < 768 && el.tagName === "SELECT" && el.parentElement!.querySelector(":scope > [aria-hidden] svg");
+          const painted = face ? face : el;
+          if (!painted.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
           // A floating button (back to top, a chat launcher) follows the
           // scroll position, not the page's content.
           if (getComputedStyle(el).position === "fixed") continue;

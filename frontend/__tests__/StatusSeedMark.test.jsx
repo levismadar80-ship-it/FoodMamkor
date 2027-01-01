@@ -8,7 +8,7 @@ import he from "../messages/he.json";
  * MEH-2833 PR 9 (seed layer, board 9 v2 option א) — every status/«not found»
  * page that used the Leaf as the brand mark shows the whole logo, small
  * (SeedMark ~76px); the Leaf is retired there and in the experience-submit
- * toasts. Copy rows 1–2: «גלו בתי עסק במפה».
+ * toasts. Copy rows 1–2: one label for the way to the map.
  */
 
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));
@@ -73,7 +73,10 @@ describe("the Leaf is retired as the brand mark", () => {
 });
 
 describe("copy rows 1–2", () => {
-  it("«גלו בתי עסק במפה» on both not-found pages", () => {
-    expect(he.errors.not_found.discover).toBe("גלו בתי עסק במפה");
+  it("one label for the way to the map, on every not-found page and /about", () => {
+    expect(he.common.discover_nearby).toBe("גלו בתי עסק באזור שלכם");
+    for (const f of ["app/[locale]/not-found.js", "app/[locale]/producer/[id]/not-found.js", "app/[locale]/[slug]/ProducerGone.jsx"]) {
+      expect(read(f)).toContain('tAll("common.discover_nearby")');
+    }
   });
 });

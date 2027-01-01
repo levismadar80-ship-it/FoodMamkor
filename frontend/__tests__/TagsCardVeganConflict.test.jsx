@@ -31,7 +31,7 @@ function renderCard(profile) {
   );
 }
 const radio = (name, label) =>
-  screen.getAllByRole("radio", { name: label }).find((el) => el.getAttribute("name") === name);
+  screen.getAllByRole("radio", { name: label }).find((el) => el.closest(`[data-testid="${name}"]`));
 
 beforeEach(() => {
   api.put.mockReset();

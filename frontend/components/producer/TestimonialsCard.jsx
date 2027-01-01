@@ -22,14 +22,15 @@ import api from "@/lib/api";
 import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
-import Button, { buttonLook } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { PhotoPickButton } from "@/components/PhotoField";
 
 // backend/app/limits.py MAX_TESTIMONIAL_IMAGES, read from the generated constants.
 const MAX = SHARED.max_testimonial_images;
@@ -142,12 +143,9 @@ export default function TestimonialsCard() {
         </ul>
       )}
       {items && count < MAX && (
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-surface">
-          <input type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={handleFile} disabled={busy} data-testid="testimonials-input" />
-          <span className={`${buttonLook("primary", "sm")} cursor-pointer whitespace-nowrap`}>
-            {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
-          </span>
-        </label>
+        <PhotoPickButton variant="primary" accept={PERSON_PHOTO_ACCEPT} onPick={handleFile} busy={busy} data-testid="testimonials-input">
+          {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
+        </PhotoPickButton>
       )}
       {nudge && <p className="text-sm text-text mt-3" data-testid="testimonials-nudge">{t("nudge")}</p>}
       {error && <InlineMessage tone="error" className="mt-2">{error}</InlineMessage>}

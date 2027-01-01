@@ -30,7 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
-import { Eye, MagnifyingGlass, ChatCircle, Phone, HeartStraight, Star } from "@phosphor-icons/react";
+import { Eye, MagnifyingGlass, Phone, HeartStraight, Star, WhatsappLogo } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
@@ -56,12 +56,15 @@ import DashboardPage from "@/components/ui/DashboardPage";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import ExternalLink from "@/components/ui/ExternalLink";
+import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
 import { formatDate } from "@/lib/format-date";
+import { INSIGHTS_PERIODS } from "@/lib/server-lists";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -178,8 +181,6 @@ export default function ProducerDashboardInsightsPage() {
 // three numbers («7 ימים / ב-30 הימים האחרונים / סה״כ») in compact notation
 // (1.8K), which the owner had to decode card by card. 30 days is the default:
 // it is the window the views chart and the Overview's conversion/rank use.
-const PERIODS = ["last_7d", "last_30d", "total"];
-
 function DeepAnalyticsSection({ analytics, profile }) {
   const t = useTranslations("dashboard.producer.analytics");
   const tShare = useTranslations("share");
@@ -246,27 +247,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
     <div className="space-y-8 mb-8">
       {/* Row 1: the period switcher, then one number per windowed card. */}
       <div className="space-y-4">
-      <div
-        role="group"
-        aria-label={tp("label")}
-        data-testid="insights-period"
-        className="inline-flex flex-wrap gap-1 rounded-full bg-background-alt p-1"
-      >
-        {PERIODS.map((p) => (
-          <Pressable
-            key={p}
-            type="button"
-            aria-pressed={period === p}
-            data-testid={`insights-period-${p}`}
-            onClick={() => setPeriod(p)}
-            className={`min-h-touch px-4 rounded-full text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              period === p ? "bg-primary text-white" : "text-text hover:bg-green-50"
-            }`}
-          >
-            {tp(p)}
-          </Pressable>
-        ))}
-      </div>
+      <PillChoice label={tp("label")} hideLabel value={period} options={INSIGHTS_PERIODS.map((p) => ({ value: p, label: tp(p) }))} onChange={setPeriod} testId="insights-period" />
       {counted_since && (
         <p className="text-sm text-fg-muted" data-testid="insights-counted-since">
           {tp("counted_since", { date: formatDate(counted_since, locale, "numeric") })}
@@ -300,7 +281,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <WindowedMetricCard
           label={t("windowed.whatsapp_clicks")}
           corner={METRIC_CORNERS[2]}
-          icon={ChatCircle}
+          icon={WhatsappLogo}
           windows={whatsapp_clicks}
           previous={previous["whatsapp_clicks"]}
           period={period}
@@ -320,7 +301,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
 
       {/* MEH-4614: next steps worked out from the numbers above; hidden when none applies. */}
-      <SuggestionsCard analytics={analytics} onShare={shareUrl ? shareFollowersPage : null} />
+      <SuggestionsCard analytics={analytics} producer={profile} onShare={shareUrl ? shareFollowersPage : null} />
 
       {/* MEH-4609: where the visits came from, for the same period (30 days
           under «הכל»: raw views are kept 90 days). Under the numbers, above
@@ -361,7 +342,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
-                    className="tap-area text-primary underline underline-offset-2"
+                    className="tap-area text-primary text-link"
                   >
                     {t("simple_cards.followers_zero_share")}
                   </Pressable>
@@ -379,7 +360,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
-                className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
+                className="mt-3 tap-area text-sm text-primary text-link"
               >
                 {tShare("trigger")}
               </Pressable>
@@ -470,7 +451,7 @@ function PickupHostsCard({ data }) {
             <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current [overflow-wrap:anywhere]"
+              className="text-primary text-link [overflow-wrap:anywhere]"
             >
               {row.email}
             </ExternalLink>
@@ -752,19 +733,13 @@ function TopCitiesBarChart({ data }) {
   return (
     <ul className="space-y-2">
       {data.map((row) => {
-        const pct = (row.count / maxV) * 100;
         return (
           <li key={row.city} className="text-sm">
             <div className="flex items-center justify-between mb-1">
               <span className="text-text"><CityName city={row.city} /></span>
               <span className="text-fg-muted">{row.count}</span>
             </div>
-            <div data-testid="city-bar" className="h-2 bg-green-50 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <ProgressBar testId="city-bar" share={row.count / maxV} />
           </li>
         );
       })}

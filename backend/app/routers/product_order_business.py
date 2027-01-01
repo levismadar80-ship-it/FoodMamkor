@@ -33,7 +33,12 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import require_producer
 from app.database import get_db
 from app.models.models import User
-from app.models.product_orders import ProductOrder, ProductOrderItem
+from app.models.product_orders import (
+    PRODUCT_ORDER_CLOSED_STATUSES,
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProductOrder,
+    ProductOrderItem,
+)
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -73,6 +78,7 @@ from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_punch import owner_cards
+from app.services.product_order_reach import buyers_not_reached
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_search import (
     SEARCH_MAX,
@@ -83,6 +89,7 @@ from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
 from app.services.producer_queries import get_producer_or_404
+from app.services.order_business_reads import _done, _own_order_id
 
 router = APIRouter(
     prefix="/producers/me/product-orders",
@@ -108,33 +115,7 @@ _ACTION_LIMIT = "240/hour"
 # MEH-4518: what the board shows, as frontend/lib/product-orders.js read it
 # with one request per status: every open order (up to 10 pages of 50 each),
 # the latest page of each closed status, and every order still owed.
-BOARD_OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
-BOARD_DONE_STATUSES = ("handed", "declined", "cancelled", "expired", "no_show")
 BOARD_OPEN_CAP = 10 * MAX_PAGE
-
-
-def _own_order_id(db: Session, order_id: UUID, access: OrderAccess) -> Any:
-    """The id, once it is known to be an order the caller may handle.
-
-    MEH-3526: for a staff member that is an order of their business that is
-    open or closed in the last 7 days; anything else is the same 404.
-    """
-    found = visible_orders(
-        db.query(ProductOrder.id).filter(ProductOrder.id == order_id), access
-    ).first()
-    if found is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
-        )
-    return found[0]
-
-
-def _done(
-    db: Session, response: Response, order: ProductOrder, access: OrderAccess
-) -> dict[str, Any]:
-    db.commit()
-    response.headers["Cache-Control"] = "no-store"
-    return business_view(db, order, owner=access.is_owner)
 
 
 @router.get("", response_model=BusinessOrdersOut)
@@ -213,6 +194,7 @@ def _views(
     # MEH-3962: the page's payment logs in one query, not one per order.
     paid = payments_by_order(db, (o.id for o in orders))
     punch = owner_cards(db, access.producer_id, phones)
+    not_reached = buyers_not_reached(db, orders, utc_now())
     views = []
     for order in orders:
         if order.producer_id not in only:
@@ -226,6 +208,7 @@ def _views(
                 no_shows=no_shows,
                 payments=paid,
                 punch=punch,
+                not_reached=not_reached,
                 owner=access.is_owner,
             )
         )
@@ -259,14 +242,14 @@ def order_board(
     latest = (ProductOrder.slot_start.desc(), ProductOrder.created_at.desc())
     base = visible_orders(db.query(ProductOrder), access)
     picked: list[ProductOrder] = []
-    for open_status in BOARD_OPEN_STATUSES:
+    for open_status in PRODUCT_ORDER_OPEN_STATUSES:
         picked += (
             _with_lines(base.filter(ProductOrder.status == open_status))
             .order_by(*soonest)
             .limit(BOARD_OPEN_CAP)
             .all()
         )
-    for done_status in BOARD_DONE_STATUSES:
+    for done_status in PRODUCT_ORDER_CLOSED_STATUSES:
         tail = (
             _with_lines(base.filter(ProductOrder.status == done_status))
             .order_by(*latest)

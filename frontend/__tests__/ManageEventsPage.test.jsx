@@ -83,7 +83,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
     await renderPage();
     await screen.findByText("עוד אירוע");
     expect(screen.getAllByTestId("item-preview-link").map((a) => a.getAttribute("href")).sort()).toEqual(["/events/e1?preview=1", "/events/e3?preview=1"]);
-    expect(screen.getByRole("link", { name: `${he.dashboard.producer.orders.preview_link}: אירוע פעיל` })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: `${he.dashboard.producer.item_preview.link}: אירוע פעיל` })).toBeInTheDocument();
   });
 
   it("no events: no customer view link, and the guide link is there", async () => {

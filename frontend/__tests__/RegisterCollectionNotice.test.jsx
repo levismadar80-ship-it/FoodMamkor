@@ -107,7 +107,9 @@ vi.mock("@/components/AddressSearch", () => ({
 
 vi.mock("@/components/MiniMap", () => ({ default: () => <div /> }));
 
-const ph = (key) => screen.getByPlaceholderText(lookup(`auth.register.producer.fields.${key}`));
+// The email and the phone have no example inside them (MEH-4821).
+const BY_ID = { email: "register-account-email", phone: "register-details-phone" };
+const ph = (key) => (BY_ID[key] ? screen.getByTestId(BY_ID[key]) : screen.getByPlaceholderText(lookup(`auth.register.producer.fields.${key}`)));
 
 async function reachStoryFrame() {
   render(<RegisterProducerClient />, { wrapper: FreshSwr });

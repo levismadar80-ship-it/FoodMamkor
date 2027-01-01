@@ -28,7 +28,7 @@ from sqlalchemy import event
 from app.models import Experience, Favorite, FavoriteAlert, ProducerRecipe
 from app.config import settings
 from app.models.models import Event, GroupBuy, Product, ProducerLocation, RescueOffer
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.data.cities import canonical_city
 from app.schemas.schemas import AlertContent
 from app.services import indexnow
@@ -605,7 +605,7 @@ class TestFavoritesAndAlerts:
             lambda sub, **kw: calls.append(kw["url"]),
         )
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
+            "app.services.alert_sends.send_template", lambda to, tmpl, **kw: True
         )
         user = make_user(db, email="meh2952-alert@example.com")
         sub = {

@@ -41,7 +41,7 @@ from app.schemas.product_bulk_price import (
     PriceStep,
 )
 from app.schemas.product_sale import MultiBuyOut, QtyDiscountStep
-from app.services import product_multi_buy, product_sale
+from app.models import product_prices
 from app.services.owner_products import apply_product_update
 from app.services.product_organize import PRODUCT_NOT_FOUND_DETAIL
 from app.utils.money import AGOROT_PER_SHEKEL, agorot_from_shekels
@@ -100,7 +100,7 @@ def _price_row(product: Product, change: BulkPriceIn) -> BulkPriceRow:
     elif all(s.after_agorot == s.before_agorot for s in steps):
         row.problem = "same"
     else:
-        row.ends_sale = product_sale.sale_running(product)
+        row.ends_sale = product_prices.sale_running(product)
         _quantity_deal(row, product, change)
     return row
 
@@ -135,13 +135,11 @@ def _quantity_deal(row: BulkPriceRow, product: Product, change: BulkPriceIn) -> 
     """What a buyer gets for a quantity after the save, by the rules of the page.
     A set hidden today comes back when the new price makes it cheaper again, and
     any quantity deal comes back with the end of a sale. It is part of `seen`."""
-    today = product_multi_buy.public_deal(product) or product_multi_buy.public_steps(
-        product
-    )
+    today = product_prices.public_deal(product) or product_prices.public_steps(product)
     after = _after_save(product, change)
-    if deal := product_multi_buy.public_deal(after):
+    if deal := product_prices.public_deal(after):
         row.multi_buy = MultiBuyOut(**deal)
-    if steps := product_multi_buy.public_steps(after):
+    if steps := product_prices.public_steps(after):
         row.qty_discounts = [QtyDiscountStep(**step) for step in steps]
     applies = bool(row.multi_buy or row.qty_discounts)
     row.shows_deal = applies and not today

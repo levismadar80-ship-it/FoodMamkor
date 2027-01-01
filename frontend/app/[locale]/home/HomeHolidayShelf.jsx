@@ -247,7 +247,7 @@ function HolidayShelfRows({ holiday, rows, result, intent }) {
   const href = pageHref ?? result.href;
   return (
     <div data-testid="home-holiday-shelf">
-      <CardRail className="mt-4" colClassName="auto-cols-[78%] sm:max-md:auto-cols-[20rem]">
+      <CardRail className="mt-4" size="small">
         {rows.map((p) => (
           <ProducerCard key={p.id} producer={p} referrer="home-holiday" />
         ))}

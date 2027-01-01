@@ -15,7 +15,7 @@
  */
 import { Fragment } from "react";
 import CopyButton from "@/components/ui/CopyButton";
-import { urlParts } from "@/components/mcp/ServerUrl";
+import { urlParts } from "@/lib/url-parts";
 
 /**
  * A link's text, in pieces: a new line starts before a "/", never inside a

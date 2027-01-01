@@ -4,8 +4,7 @@
  * Purpose:  The one place that builds "navigate there" links (Waze + Google
  *           Maps) — from a map point, or from a text address when there is no
  *           point. Every surface that offers navigation calls these.
- * Does NOT: render the buttons (components/NavAppGlyphs.jsx AddressNavLinks,
- *           MiniMap, DeliveryBlock PickupRow do) or decide when to show them.
+ * Does NOT: render the buttons (components/NavigateButton.jsx does) or decide when to show them.
  * History:  MEH-2592 C (Google beside Waze) · MEH-2548 (address links for
  *           events) · MEH-2994 (three copies → this module; URLs unchanged) ·
  *           MEH-4784 (one link through several stops) · MEH-4467 (a buyer's

@@ -1,7 +1,7 @@
 // Refs MEH-4069 — the home page's row about a cart she started and did not
 // send: 0 / 1 / many carts, a cart with nothing left to order, a business that
 // can't be read or stopped taking orders, English, and the room before React.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -52,6 +52,12 @@ const nothing = () => {
 };
 
 afterEach(() => { vi.useRealTimers(); });
+// The row is loaded when a cart is found. Loaded here once, so the first test
+// waits for the business and not for a cold file.
+beforeAll(async () => {
+  await import("@/app/[locale]/home/HomeOpenCartRow");
+});
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-05T10:00:00Z") });
   localStorage.clear();

@@ -40,7 +40,9 @@ def replies(monkeypatch):
         return True
 
     monkeypatch.setattr(whatsapp, "send_text", send)
-    monkeypatch.setattr("app.routers.whatsapp_webhook.send_text", send)
+    # Every module the webhook answers through holds its own copy.
+    for module in ("routers.whatsapp_webhook", "services.alert_reply", "services.alert_sends"):
+        monkeypatch.setattr(f"app.{module}.send_text", send)
     return sent
 
 

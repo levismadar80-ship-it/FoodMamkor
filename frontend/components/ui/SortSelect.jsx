@@ -29,9 +29,8 @@
  */
 
 import { forwardRef } from "react";
-import { CaretDown } from "@phosphor-icons/react";
+import { ArrowsDownUp, CaretDown } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { DiscoveryActionPill } from "@/components/DiscoveryActionPill";
 /**
  * @type {import("react").ForwardRefExoticComponent<{
  *   label: import("react").ReactNode,
@@ -51,10 +50,10 @@ const SortSelect = forwardRef(function SortSelect(
     <div className={`relative inline-flex items-center shrink-0 max-md:min-h-touch max-md:rounded-full max-md:focus-within:ring-2 max-md:focus-within:ring-primary ${className}`.trim()}>
       {/* Static label so the control reads as «מיון: <mode>»: the value alone
           looked like a caption, not a control. */}
-      <span className="group text-primary md:hidden" aria-hidden="true">
-        <DiscoveryActionPill>
-          {compactLabel}<CaretDown size={12} weight="bold" />
-        </DiscoveryActionPill>
+      <span className="flex items-center text-primary md:hidden" aria-hidden="true">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold">
+          <ArrowsDownUp size={18} weight="bold" />{compactLabel}
+        </span>
       </span>
       <span className={`${text}text-fg-muted max-md:hidden`.trim()} aria-hidden="true">{label}</span>
       <select

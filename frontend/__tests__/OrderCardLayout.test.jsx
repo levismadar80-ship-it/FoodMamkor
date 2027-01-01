@@ -14,7 +14,7 @@ import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn(), put: vi.fn() } }));
 
-import OrderCard, { firstLinePhoto } from "@/components/dashboard/orders/OrderCard";
+import OrderCard from "@/components/dashboard/orders/OrderCard";
 
 const O = he.dashboard.producer.orders;
 const PHOTO_A = "https://res.cloudinary.com/demo/image/upload/v1/a.jpg";
@@ -41,25 +41,30 @@ const renderCard = (over) =>
     </NextIntlClientProvider>,
   );
 
-describe("the photo beside the lines", () => {
-  it("0 lines with a photo: no image and no empty box", () => {
+describe("the photo beside each line", () => {
+  const thumbs = () => screen.queryAllByTestId("product-thumb");
+  // next/image wraps the Cloudinary URL (with its width transform) in ?url=.
+  const fileOf = (thumb) => {
+    const src = new URL(within(thumb).getByRole("presentation", { hidden: true }).getAttribute("src"), "https://x.test");
+    return (src.searchParams.get("url") ?? src.href).split("/").pop();
+  };
+
+  it("0 lines with a photo: text only, no empty boxes", () => {
     renderCard({ items: [line("חלה"), line("עוגה מיוחדת")] });
-    expect(screen.queryByTestId("order-line-photo")).toBeNull();
+    expect(thumbs()).toHaveLength(0);
   });
 
-  it("1 line with a photo, after a free line: that product's photo", () => {
+  it("1 of 2 with a photo: the other gets its letter, so the names stay in one line", () => {
     renderCard({ items: [line("עוגה מיוחדת"), line("חלה", PHOTO_A)] });
-    // next/image wraps the Cloudinary URL (with its width transform) in ?url=.
-    const src = new URL(screen.getByTestId("order-line-photo").getAttribute("src"));
-    const url = src.searchParams.get("url") ?? src.href;
-    expect(url.startsWith("https://res.cloudinary.com/demo/image/upload/")).toBe(true);
-    expect(url.endsWith("/v1/a.jpg")).toBe(true);
+    expect(thumbs()).toHaveLength(2);
+    expect(within(thumbs()[0]).queryByRole("presentation", { hidden: true })).toBeNull();
+    expect(fileOf(thumbs()[1])).toBe("a.jpg");
   });
 
-  it("many with a photo: the first one, and an http URL is skipped", () => {
-    expect(firstLinePhoto([line("א", "http://x/a.jpg"), line("ב", PHOTO_B), line("ג", PHOTO_A)])).toBe(PHOTO_B);
-    expect(firstLinePhoto([])).toBeNull();
-    expect(firstLinePhoto(undefined)).toBeNull();
+  it("many with a photo: each its own, and an http URL is not loaded", () => {
+    renderCard({ items: [line("א", "http://x/a.jpg"), line("ב", PHOTO_B), line("ג", PHOTO_A)] });
+    expect(within(thumbs()[0]).queryByRole("presentation", { hidden: true })).toBeNull();
+    expect(thumbs().slice(1).map(fileOf)).toEqual(["b.jpg", "a.jpg"]);
   });
 });
 

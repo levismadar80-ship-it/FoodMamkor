@@ -13,6 +13,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+HolidayHoursChoice = Literal["as_usual", "closed", "stop"]
+
 
 class HolidayHoursDay(BaseModel):
     date: str
@@ -32,7 +35,7 @@ class HolidayHoursChoiceIn(BaseModel):
 
 class HolidayHoursConfirmIn(BaseModel):
     token: str = Field(..., min_length=1, max_length=2048)
-    choice: Literal["as_usual", "closed", "stop"]
+    choice: HolidayHoursChoice
 
 
 class HolidayHoursResultOut(BaseModel):

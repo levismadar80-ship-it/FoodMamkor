@@ -3,7 +3,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { splitNamedLinks, splitSiteLinks } from "@/lib/site-pages";
+import { sitePageLabel, splitNamedLinks, splitSiteLinks } from "@/lib/site-pages";
 
 /**
  * ChatMessageText — an assistant answer with its site paths as links.
@@ -17,7 +17,7 @@ import { splitNamedLinks, splitSiteLinks } from "@/lib/site-pages";
  * @param {{ text: string, links?: Array<{ text: string, href: string }> }} props
  */
 export default function ChatMessageText({ text, links = [] }) {
-  const t = useTranslations("chat.pages");
+  const t = useTranslations();
   const parts = splitSiteLinks(text)
     .map((part) => (part.type === "text" ? splitNamedLinks(part.value, links) : [part]))
     .flat();
@@ -28,10 +28,10 @@ export default function ChatMessageText({ text, links = [] }) {
           <Link
             key={i}
             href={part.href}
-            className="underline underline-offset-2 text-primary font-medium"
+            className="text-link text-primary font-medium"
             data-testid="chat-site-link"
           >
-            {"key" in part ? t(part.key) : part.label}
+            {"key" in part ? t(sitePageLabel(part.key)) : part.label}
           </Link>
         ) : (
           <span key={i}>{part.value}</span>

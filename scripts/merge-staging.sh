@@ -110,7 +110,9 @@ python3 scripts/ci/ci_catalog.py >/tmp/merge-staging-catalog.log 2>&1 \
   || regen_failed+=("checks catalog: python scripts/ci/ci_catalog.py (log /tmp/merge-staging-catalog.log)")
 regen_files=(docs/CI_CATALOG.md backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
   docs/NOTIFICATIONS.md docs/ROUTE_ACCESS.md docs/mcp-tool-fingerprints.json
-  frontend/lib/server-constants.json frontend/lib/server-form-constants.json)
+  frontend/lib/server-constants.json frontend/lib/server-form-constants.json
+  frontend/lib/server-lists.js frontend/lib/towns-holding-a-town.json frontend/data/cities-from-server.js
+  frontend/data/regions-from-server.js frontend/data/place-names-en.json)
 if ! git diff --quiet -- "${regen_files[@]}"; then
   git add -- "${regen_files[@]}"
   # Folded into the merge commit this run just made (local, not yet pushed),

@@ -21,7 +21,7 @@ import { MARKET } from "@/lib/site-region";
 const DAY_MS = 86_400_000;
 const ISO_DATE_LEN = 10;
 
-export const WHEN_KEYS = /** @type {const} */ (["today", "tomorrow", "weekend"]);
+export { WHEN_KEYS } from "@/lib/server-lists";
 /** Chip keys carry a prefix so they can never collide with a category key. */
 export const WHEN_CHIP_PREFIX = "when:";
 

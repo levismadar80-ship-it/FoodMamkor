@@ -15,8 +15,10 @@
  * not a `fixed inset-0` overlay (ADR-023) and is not seen here; blur is guarded
  * by the sibling ModalOverlayNoBlur.test.js.
  *
- * Four `fixed inset-0` surfaces are NOT scrims and are exempt by value:
+ * Five `fixed inset-0` surfaces are NOT scrims and are exempt by value:
  *   - components/Lightbox.jsx  bg-black/95 — the immersive photo viewer
+ *   - components/VideoChip.jsx bg-black  — the video, on the same dark screen as
+ *     a photo (Sapir 1/1/2027, MEH-4821)
  *   - components/MiniMap.jsx   bg-surface    — the full-screen map surface
  *   - components/RegistrationOverlays.jsx bg-surface — the full-screen phone
  *     sign-up sheet (MEH-3043); it covers the page, nothing shows through
@@ -33,6 +35,7 @@ const ROOT = path.resolve(__dirname, "..");
 const SCRIM = "bg-black/40";
 const EXEMPT = {
   "components/Lightbox.jsx": "bg-black/95",
+  "components/VideoChip.jsx": "bg-black",
   "components/MiniMap.jsx": "bg-surface",
   "components/RegistrationOverlays.jsx": "bg-surface",
   "components/auth/SignInAgain.jsx": "bg-background",
