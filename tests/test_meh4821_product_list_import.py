@@ -179,9 +179,11 @@ _DTD = '<!DOCTYPE x [<!ENTITY a "b">]><workbook/>'
         # Past the first bytes, and across two reads of 64 KB.
         f"<!--{'x' * 200_000}-->{_DTD}",
         "<!--" + "x" * (64 * 1024 - 12) + "-->" + _DTD,
-        # An encoding in which the search finds nothing.
+        # UTF-16, also behind a blank line, where the first bytes say nothing.
         _DTD.encode("utf-16"),
         _DTD.encode("utf-16-be"),
+        f"\n{_DTD}".encode("utf-16-le"),
+        f"\n{_DTD}".encode("utf-16-be"),
     ],
 )
 def test_xml_that_declares_entities_is_refused(workbook):

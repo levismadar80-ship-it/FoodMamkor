@@ -27,7 +27,12 @@ CSV = "text/csv"
 # An .xlsx is a zip: what it may unpack to, whatever its 4 MB upload says.
 MAX_UNPACKED_BYTES = 30 * 1024 * 1024
 MAX_ENTRIES = 500
-_UTF16_STARTS = (b"\xff\xfe", b"\xfe\xff", b"<\x00", b"\x00<")
+# An XML parser reads all three encodings, whatever the part starts with.
+_DTD_MARKS = tuple(
+    mark.encode(enc)
+    for mark in ("<!DOCTYPE", "<!ENTITY")
+    for enc in ("ascii", "utf-16-le", "utf-16-be")
+)
 # A header row, then one row per product; a few more so «there was more» shows.
 MAX_TABLE_ROWS = 2001
 MAX_COLUMNS = 40
@@ -62,14 +67,10 @@ def _check_unpacked(data: bytes) -> None:
                     left -= len(chunk)
                     if left < 0:
                         break
-                    # Excel writes UTF-8. Another encoding would hide a DTD
-                    # from the search below.
-                    if not tail and chunk.startswith(_UTF16_STARTS):
-                        raise SourceError("bad_file", "a part is not UTF-8")
                     seen = tail + chunk
-                    if b"<!DOCTYPE" in seen or b"<!ENTITY" in seen:
+                    if any(mark in seen for mark in _DTD_MARKS):
                         raise SourceError("bad_file", "a part declares a DTD")
-                    tail = chunk[-16:]
+                    tail = seen[-32:]
             if left < 0:
                 raise SourceError("too_big", "unpacks past the limit")
 
