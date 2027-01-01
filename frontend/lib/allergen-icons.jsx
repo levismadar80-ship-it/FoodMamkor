@@ -9,7 +9,7 @@
  *           icon is a help to find the word, never the declaration.
  * Related:  components/AllergenPicker.jsx · components/PersonalMatchSheet.jsx ·
  *           components/dashboard/ProductMoreFields.jsx ·
- *           lib/choice-icons.js (the other tile questions' icons)
+ *           lib/choice-lists.js (every tile question, the allergens' included)
  * History:  MEH-4821 (Sapir 1/1/2027: icons for all allergens, one style).
  */
 import { Egg, Fish, Flask, Grains, Prohibit, Shrimp } from "@phosphor-icons/react";
@@ -27,7 +27,7 @@ const SEED = "M0-60c16 22 27 42 27 66a27 40 0 0 1-54 0c0-24 11-44 27-66Z";
 const PETALS = "M128 92c-28 0-38-14-38-34 24 0 38 12 38 34 0-22 14-34 38-34 0 20-10 34-38 34Z";
 
 /** @type {Record<string, import("react").ReactNode>} */
-const ICONS = {
+export const ALLERGEN_ICONS = {
   none: <Prohibit size={24} aria-hidden="true" />,
   gluten: <Grains size={24} aria-hidden="true" />,
   eggs: <Egg size={24} aria-hidden="true" />,
@@ -72,4 +72,4 @@ const ICONS = {
  * The options of an allergen question, each with its icon and its word.
  * @param {string[]} codes @param {(code: string) => string} labelOf
  */
-export const allergenOptions = (codes, labelOf) => codes.map((code) => ({ value: code, label: labelOf(code), icon: ICONS[code] }));
+export const allergenOptions = (codes, labelOf) => codes.map((code) => ({ value: code, label: labelOf(code), icon: ALLERGEN_ICONS[code] }));

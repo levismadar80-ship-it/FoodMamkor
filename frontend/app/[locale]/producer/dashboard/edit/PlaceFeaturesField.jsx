@@ -17,11 +17,10 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { PLACE_ICONS, iconOptions } from "@/lib/choice-icons";
-import SHARED from "@/lib/server-constants.json";
+import { PLACE, useChoices } from "@/lib/choice-lists";
 
 /** The closed list, in display order (the server's). */
-export const PLACE_FEATURES = /** @type {string[]} */ (SHARED.place_features);
+export const PLACE_FEATURES = PLACE.values;
 
 /** @param {{ value: string[], onChange: (next: string[]) => void }} props */
 export default function PlaceFeaturesField({ value, onChange }) {
@@ -42,7 +41,7 @@ export default function PlaceFeaturesField({ value, onChange }) {
         tiles
         labelledBy={`${id}-label`}
         describedBy={`${id}-helper`}
-        options={iconOptions(PLACE_FEATURES, PLACE_ICONS, (key) => t(`items.${key}`))}
+        options={useChoices(PLACE)}
         value={value}
         onToggle={toggle}
         testIdPrefix="place-feature"

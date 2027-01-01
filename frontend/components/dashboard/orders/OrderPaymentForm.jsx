@@ -19,7 +19,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import PillChoice from "@/components/ui/PillChoice";
-import { PAYMENT_ICONS, iconOptions } from "@/lib/choice-icons";
+import { PAYMENT, useChoices } from "@/lib/choice-lists";
 import { PAYMENT_METHODS } from "@/lib/order-payments";
 import { agorotFromInput } from "@/lib/product-orders";
 import { agorotToShekels } from "@/lib/money";
@@ -38,7 +38,6 @@ import { MARKET } from "@/lib/site-region";
  */
 export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel }) {
   const t = useTranslations("dashboard.producer.orders.payments");
-  const tMethods = useTranslations("dashboard.producer.payment_info.methods");
   const tOrders = useTranslations("dashboard.producer.orders");
   const today = useIsraelToday();
   const [amount, setAmount] = useState(left > 0 ? String(agorotToShekels(left)) : "");
@@ -55,7 +54,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
     onSave({ amount_agorot: agorot, method, ...(day && day !== today ? { paid_on: day } : {}) });
   };
 
-  const options = iconOptions(PAYMENT_METHODS, PAYMENT_ICONS, (value) => tMethods(value));
+  const options = useChoices(PAYMENT);
   return (
     <div className="space-y-3 rounded-lg border border-border p-3" data-testid="order-payment-form">
       <Input

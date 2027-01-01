@@ -185,7 +185,7 @@ describe("MEH-4544 — a pickup point shows its name field", () => {
     await openAddForm();
     expect(isOpen()).toBe(false);
 
-    fireEvent.change(screen.getByTestId("location-kind"), { target: { value: "pickup" } });
+    fireEvent.click(screen.getByTestId("location-kind").querySelector('[data-value="pickup"]'));
 
     await waitFor(() => expect(isOpen()).toBe(true));
     expect(details().contains(screen.getByTestId("location-label"))).toBe(true);
@@ -198,7 +198,7 @@ describe("MEH-4544 — a pickup point shows its name field", () => {
 
   it("picking a market stand leaves them shut", async () => {
     await openAddForm();
-    fireEvent.change(screen.getByTestId("location-kind"), { target: { value: "market_stand" } });
+    fireEvent.click(screen.getByTestId("location-kind").querySelector('[data-value="market_stand"]'));
     expect(isOpen()).toBe(false);
   });
 });

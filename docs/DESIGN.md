@@ -958,11 +958,20 @@ windows that still place their own X, and `e2e/_window-place-check.mjs` measures
 windows at night. A video and a photo at full size share one dark screen; nothing stands
 over the video (YouTube's terms).
 
-**Which control for a choice (Sapir, 1/1/2027).** Pills: a word or two each, up to eight
-choices (`ui/PillChoice.jsx` for one, `ui/ToggleChips.jsx` `filled` with a ✓ for several).
-Rows with a box: a filter panel, a long list, long names, or a choice with an ⓘ
-(`FilterOption.jsx`). A plain checkbox (`ui/Checkbox.jsx`): consent, a form, an add-on with
-a price. One question uses one kind.
+**Which control for a choice (Sapir, 1/1/2027).** The kind of question decides, and one
+question uses one kind:
+- **Tiles**, up to eight answers that have an icon on the site: `ui/PillChoice.jsx`
+  `layout="tiles"` for one, `ui/ToggleChips.jsx` `tiles` for several.
+- **Pills**, up to eight answers of a word or two with no icon: the same two parts
+  (`filled` with a ✓ for several).
+- **Dropdown** (`ui/Select.jsx`), only a long list, or a row that repeats many times.
+- **Rows with a box** (`FilterOption.jsx`), a filter panel, long names, or a choice with an
+  ⓘ. A plain checkbox (`ui/Checkbox.jsx`): consent, a form, an add-on with a price.
+
+The answers of a list with icons, their names and their icons are in one place,
+`lib/choice-lists.js`; a screen takes them with `useChoices(LIST)`. `ChoiceLists.test.js`
+fails on a value with no name or no icon, and `ChoiceTileOwner.test.js` on a question or a
+dropdown, outside admin, that is not listed there with its reason.
 
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small

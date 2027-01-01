@@ -22,9 +22,9 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
-import { chipIcon } from "@/lib/chip-icons";
 import { allergenOptions } from "@/lib/allergen-icons";
-import { ALLERGEN_CODES, toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
+import { ALLERGENS, DIET, useChoices } from "@/lib/choice-lists";
+import { toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
 import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
 import ProductSeasonField, { seasonBackwards } from "@/components/dashboard/ProductSeasonField";
@@ -152,7 +152,7 @@ function DietGroup({ idPrefix, form, set, tForm }) {
         testIdPrefix="product-diet"
         value={DIET_FLAGS.filter((flag) => form[flag])}
         onToggle={(flag) => set({ [flag]: !form[flag] })}
-        options={DIET_FLAGS.map((flag) => ({ value: flag, label: tForm(`diet_${flag.slice(3)}`), icon: chipIcon(flag.slice(3)) }))}
+        options={useChoices(DIET).map((o) => ({ ...o, value: `is_${o.value}` }))}
       />
       {/* MEH-1439: what marking a diet flag does — surfaces the business in the matching public filter. */}
       <p className="text-xs text-fg-muted mt-2">{tForm("diet_helper")}</p>
@@ -274,7 +274,6 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
         helper={tForm("allergens_helper")}
         selected={allergens}
         onToggle={(code) => onToggle("allergens", code)}
-        tForm={tForm}
       />
       <AllergenChipGroup
         headingId={`${idPrefix}-may-contain-heading`}
@@ -283,7 +282,6 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
         helper={tForm("may_contain_helper")}
         selected={mayContain}
         onToggle={(code) => onToggle("may_contain", code)}
-        tForm={tForm}
       />
       <div data-testid="product-no-allergens">
         <ToggleChips
@@ -366,8 +364,8 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
   );
 }
 
-/** @param {{ headingId: string, testId: string, heading: string, helper: string, selected: string[], onToggle: (code: string) => void, tForm: (k: string) => string }} props */
-function AllergenChipGroup({ headingId, testId, heading, helper, selected, onToggle, tForm }) {
+/** @param {{ headingId: string, testId: string, heading: string, helper: string, selected: string[], onToggle: (code: string) => void }} props */
+function AllergenChipGroup({ headingId, testId, heading, helper, selected, onToggle }) {
   return (
     <div>
       <p id={headingId} className="text-xs text-fg-muted mb-2">{heading}</p>
@@ -378,7 +376,7 @@ function AllergenChipGroup({ headingId, testId, heading, helper, selected, onTog
           testIdPrefix={testId}
           value={selected}
           onToggle={onToggle}
-          options={allergenOptions(ALLERGEN_CODES, (code) => tForm(`allergen_${code}`))}
+          options={useChoices(ALLERGENS)}
         />
       </div>
       <p className="text-xs text-fg-muted mt-2">{helper}</p>

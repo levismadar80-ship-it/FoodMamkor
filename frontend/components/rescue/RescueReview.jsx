@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { formErrorMessage } from "@/lib/errors";
-import { BAG_ICONS, iconOptions } from "@/lib/choice-icons";
+import { BAG_CONTENTS, useChoices } from "@/lib/choice-lists";
 import { submitReview } from "@/lib/rescue";
 import SHARED from "@/lib/server-constants.json";
 import FORM_LIMITS from "@/lib/server-form-constants.json";
@@ -33,7 +33,6 @@ import ToggleChips from "@/components/ui/ToggleChips";
  * History:  MEH-2648 (creation) · MEH-4467 (text and photo)
  */
 const STARS = [1, 2, 3, 4, 5];
-const CONTENT_TAGS = SHARED.rescue_content_tags;
 const NOTE = "font-body-sm text-sm text-fg-muted";
 // The same floor as the review form of the business page.
 const MIN_WORDS = 10;
@@ -43,6 +42,7 @@ const EMPTY = { rating: 0, tags: [], contentsText: "", comment: "", photos: [] }
 /** @param {{ orderId: string, goesPublic: boolean, onDone?: () => void }} props */
 export default function RescueReview({ orderId, goesPublic, onDone }) {
   const t = useTranslations("rescue");
+  const contents = useChoices(BAG_CONTENTS);
   const tReviews = useTranslations("reviews");
   const tError = useTranslations("error");
   const [draft, setDraft, forgetDraft] = useKeptDraft(`rescue-review:${orderId}`, EMPTY);
@@ -121,7 +121,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
         tiles
         labelledBy="rescue-review-contents"
         testIdPrefix="rescue-review-tag"
-        options={iconOptions(CONTENT_TAGS, BAG_ICONS, (tag) => t(`review.tag.${tag}`))}
+        options={contents}
         value={tags}
         onToggle={toggle}
       />

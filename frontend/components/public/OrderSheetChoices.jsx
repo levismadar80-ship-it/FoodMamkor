@@ -31,7 +31,7 @@ import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import Pressable from "@/components/ui/Pressable";
-import { wayIcon } from "@/lib/fulfillment-icons";
+import { RECEIVE, useChoices } from "@/lib/choice-lists";
 import { SERVED_CITIES_SHOWN } from "@/lib/order-sheet";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -41,6 +41,7 @@ export const NOTE_MAX = SHARED.order_note_max;
 /** @param {{ ways: string[], value: string, onChange: (v: string) => void }} props */
 export function WayChoice({ ways, value, onChange }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const receive = useChoices(RECEIVE, ways);
   if (ways.length < 2) return null;
   return (
     <PillChoice
@@ -48,7 +49,7 @@ export function WayChoice({ ways, value, onChange }) {
       label={t("how")}
       hideLabel
       value={value}
-      options={ways.map((way) => ({ value: way, label: t(way), icon: wayIcon(way) }))}
+      options={receive}
       onChange={onChange}
       testId="order-sheet-fulfilment"
     />

@@ -24,8 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import ShareMessageActions from "@/components/ShareMessageActions";
-import { CHANNEL_ICONS } from "@/lib/channel-icons";
-import { iconOptions } from "@/lib/choice-icons";
+import { MESSAGE_CHANNEL, useChoices } from "@/lib/choice-lists";
 import { SITE_URL } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { addDestination, BACKUP_STEP } from "@/lib/order-destinations";
@@ -79,7 +78,6 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
   const tOrders = useTranslations("dashboard.producer.orders");
-  const tChannel = useTranslations("dashboard.producer.orders.customer_messages.channels");
   const [channel, setChannel] = useState(/** @type {"whatsapp" | "email"} */ ("whatsapp"));
   const [address, setAddress] = useState("");
   const [label, setLabel] = useState("");
@@ -109,7 +107,7 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
         value={channel}
         onChange={(v) => { setChannel(v === "email" ? "email" : "whatsapp"); setAddress(""); }}
         testId="destinations-channel"
-        options={iconOptions(["whatsapp", "email"], CHANNEL_ICONS, (c) => tChannel(c))}
+        options={useChoices(MESSAGE_CHANNEL)}
       />
       <Input
         type={wa ? "tel" : "email"}

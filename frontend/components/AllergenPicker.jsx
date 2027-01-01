@@ -16,12 +16,11 @@
  * @param {{ value: string[], onChange: (next: string[]) => void, labelledBy: string, testId: string, groupTestId: string }} props
  */
 import { useTranslations } from "next-intl";
-import { allergenOptions } from "@/lib/allergen-icons";
-import { ALLERGEN_CODES, toggleAllergen } from "@/lib/allergens";
+import { ALLERGENS, useChoices } from "@/lib/choice-lists";
+import { toggleAllergen } from "@/lib/allergens";
 import ToggleChips from "@/components/ui/ToggleChips";
 
 export default function AllergenPicker({ value, onChange, labelledBy, testId, groupTestId }) {
-  const tProducts = useTranslations("settings.products.form");
   return (
     <div data-testid={groupTestId}>
       <ToggleChips
@@ -30,7 +29,7 @@ export default function AllergenPicker({ value, onChange, labelledBy, testId, gr
         testIdPrefix={testId}
         value={value}
         onToggle={(code) => onChange(toggleAllergen(value, code))}
-        options={allergenOptions(ALLERGEN_CODES, (code) => tProducts(`allergen_${code}`))}
+        options={useChoices(ALLERGENS)}
       />
     </div>
   );

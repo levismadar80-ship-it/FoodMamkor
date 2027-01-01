@@ -61,7 +61,7 @@ const OTHER_JOB = {
 };
 
 // A question whose answers have no picture anywhere on the site. If one of them
-// has an icon (lib/choice-icons.js, lib/channel-icons.js, the diet and allergen
+// has an icon (lib/choice-lists.js, lib/channel-icons.js, the diet and allergen
 // icons), ask it with `tiles` instead of adding the file here.
 /** @type {Record<string, [number, string]>} */
 const WORDS_ONLY = {
@@ -75,7 +75,6 @@ const WORDS_ONLY = {
   "app/[locale]/producer/dashboard/offer/PostsCard.jsx": [1, "a number of days"],
   "app/[locale]/producer/dashboard/qr-card/page.js": [1, "the size of a printed card, by name"],
   "components/DiscoverySort.jsx": [1, "the order of a list"],
-  "components/ExperienceForm.jsx": [1, "a private home or a public place, no icon on the site"],
   "components/ExperienceWhenField.jsx": [1, "on a date or by arrangement, a time"],
   "components/MenuRowMatch.jsx": [1, "what to do with a product that exists already"],
   "components/PlaceWhenField.jsx": [1, "fixed hours or by arrangement, a time"],
@@ -96,6 +95,66 @@ const WORDS_ONLY = {
   "components/public/ProductPriceFilter.jsx": [2, "the order of the products, and a top price"],
   "components/rescue/RescueFilterSheet.jsx": [2, "days and hours"],
   "components/rescue/RescueList.jsx": [1, "the order of a list"],
+};
+
+// A dropdown, outside the admin screens (there they filter tables). Sapir
+// 1/1/2027: two questions with icons, the kind of a place and what is
+// published, sat in a dropdown, and the lists above read only buttons. So every
+// one is here, with why it is not tiles. A few short answers: PillChoice.
+/** @type {Record<string, [number, string]>} */
+const DROPDOWNS = {
+  "app/[locale]/contact/ContactClient.jsx": [1, "what the message is about, a long list"],
+  "app/[locale]/dev/components/page.jsx": [3, "the page that shows the parts themselves"],
+  "app/[locale]/producer/dashboard/edit/ExtraHoursEditor.jsx": [1, "the kind of extra hours, repeated on each row"],
+  "app/[locale]/producer/dashboard/edit/LocationsEditor.jsx": [1, "an exact pin or only the area, short: waits for Sapir's picture"],
+  "app/[locale]/producer/dashboard/edit/OrderCutoffPicker.jsx": [1, "a day of the week, beside its hour"],
+  "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx": [1, "the certificates left to ask for, by their long names"],
+  "app/[locale]/producer/dashboard/edit/cards/CityDayField.jsx": [1, "a day of the week, repeated for each town"],
+  "app/[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx": [1, "a day of the week, for all the towns"],
+  "app/[locale]/producer/dashboard/edit/cards/KashrutKitchenField.jsx": [1, "dairy, meat or parve, short: waits for Sapir's picture"],
+  "app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx": [2, "the kind of an offer, a few words each, and the unit beside a number"],
+  "app/[locale]/producer/dashboard/edit/cards/OrderLeadField.jsx": [1, "a number of days"],
+  "app/[locale]/register/producer/steps/ReferralSourceField.jsx": [1, "nine answers, a few words each"],
+  "components/EventForm.jsx": [1, "the event's category, a long list"],
+  "components/ExperienceForm.jsx": [1, "the workshop's category, a long list"],
+  "components/GroupBuyProductPicker.jsx": [1, "the business's own products, by name"],
+  "components/MenuReviewRow.jsx": [1, "twelve price units, beside the price on each row"],
+  "components/Pagination.jsx": [1, "how many a page, a number"],
+  "components/ProductGroupSuggest.jsx": [1, "the business's own groups, by name"],
+  "components/ProductOrganizer.jsx": [2, "the business's own groups, by name"],
+  "components/ProductPriceUnitField.jsx": [1, "twelve price units, beside the price"],
+  "components/RegistrationCta.jsx": [1, "a number of people"],
+  "components/RegistrationSessionSelect.jsx": [1, "the dates of a workshop, any number of them"],
+  "components/ReviewCardCanvas.jsx": [1, "the business's own reviews"],
+  "components/dashboard/RescueDayHoursRows.jsx": [1, "a day of the week to add"],
+  "components/dashboard/RescueItemFields.jsx": [2, "the business's own products; why it is left, short: waits for Sapir's picture"],
+  "components/dashboard/RescueLeftoverCard.jsx": [1, "a number of bags"],
+  "components/dashboard/RescuePublishForm.jsx": [2, "the business's own places, by name, and a number of hours"],
+  "components/dashboard/RescueRoutineEditor.jsx": [1, "a number of hours"],
+  "components/dashboard/orders/HoursChoice.jsx": [1, "a number of hours"],
+  "components/dashboard/orders/LeadDaysField.jsx": [1, "a number of days"],
+  "components/dashboard/orders/OrderDialogs.jsx": [2, "why an order is declined, a sentence each, and the free hours"],
+  "components/dashboard/orders/OrderEditDialog.jsx": [1, "the business's own products, by name"],
+  "components/dashboard/orders/OrderFiles.jsx": [1, "a month or a year"],
+  "components/dashboard/orders/OrderScopeSelect.jsx": [1, "the business's own places, by name"],
+  "components/dashboard/orders/OrderSendWhenSelect.jsx": [1, "the hour a summary is sent"],
+  "components/dashboard/orders/OrderSettingsAdvanced.jsx": [2, "a number of minutes and a number of days"],
+  "components/dashboard/orders/OrderSettingsCard.jsx": [1, "a number of days"],
+  "components/dashboard/orders/ProductPairsField.jsx": [1, "the business's own products, by name"],
+  "components/dashboard/orders/ProductsBulkBar.jsx": [1, "a number of days"],
+  "components/dashboard/orders/ShippingSettings.jsx": [1, "a number of days"],
+  "components/dashboard/orders/WindowRow.jsx": [2, "a day, and pickup or delivery, on every row of the hours: tiles there would make the screen very long"],
+  "components/group-buy/GroupBuySafetyFields.jsx": [1, "the business's own places, by name"],
+  "components/producer/FeedPostCanvas.jsx": [1, "the business's own products, by name"],
+};
+
+// A question with tiles that does not take its options from lib/choice-lists.js.
+/** @type {Record<string, string>} */
+const OWN_OPTIONS = {
+  "app/[locale]/home/HomeFulfillmentChoice.jsx": "a filter: «delivery only» are its own words; the icons are wayIcon's",
+  "components/PersonalMatchSheet.jsx": "a customer's own needs, with «none» and «does not matter»; the icons are the shared ones",
+  "components/join/PresenceOpening.jsx": "where a business is found today, asked once",
+  "components/mcp/McpGuide.jsx": "the AI assistants, by name only",
 };
 
 const PICKED = /aria-pressed=|aria-checked=|type="(?:radio|checkbox)"/g;
@@ -171,5 +230,28 @@ describe("a question with a few answers uses a shared part", () => {
     const found = Object.fromEntries(all.map((f) => [f, wordsOnly(fs.readFileSync(path.join(ROOT, f), "utf8"))]).filter(([, n]) => n));
     expect(found).toEqual(Object.fromEntries(Object.entries(WORDS_ONLY).map(([f, [n]]) => [f, n])));
     for (const [f, [, why]] of Object.entries(WORDS_ONLY)) expect(why.length, f).toBeGreaterThan(10);
+  });
+
+  const dropdowns = (/** @type {string} */ code) => (code.match(/<Select(?=[\s>])/g) ?? []).length;
+
+  it("self-test: sees a dropdown, and not the time picker", () => {
+    expect(dropdowns('<Select inline size="sm"\n value={kind}><option value="bag">a</option></Select>')).toBe(1);
+    expect(dropdowns('<TimeOfDaySelect value={from} /><SortSelect options={options} />')).toBe(0);
+  });
+
+  it("a dropdown is on the list, with why it is not tiles or pills", () => {
+    const shown = all.filter((f) => !f.includes("/admin/"));
+    const found = Object.fromEntries(shown.map((f) => [f, dropdowns(fs.readFileSync(path.join(ROOT, f), "utf8"))]).filter(([, n]) => n));
+    expect(found).toEqual(Object.fromEntries(Object.entries(DROPDOWNS).map(([f, [n]]) => [f, n])));
+    for (const [f, [, why]] of Object.entries(DROPDOWNS)) expect(why.length, f).toBeGreaterThan(10);
+  });
+
+  it("a question with tiles takes its options from lib/choice-lists.js", () => {
+    const TILES = /\btiles\b|layout="tiles"|\{\.\.\.choice\}/;
+    const own = all.filter((f) => {
+      const code = fs.readFileSync(path.join(ROOT, f), "utf8");
+      return questions(code).some((c) => TILES.test(c)) && !code.includes("@/lib/choice-lists");
+    });
+    expect(own.sort()).toEqual(Object.keys(OWN_OPTIONS).sort());
   });
 });

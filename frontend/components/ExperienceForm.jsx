@@ -69,6 +69,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import ToggleChips from "@/components/ui/ToggleChips";
+import { WORKSHOP_PLACE, useChoices } from "@/lib/choice-lists";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -83,11 +84,6 @@ import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
-
-const LOCATION_TYPE_KEYS = [
-  { value: "home", labelKey: "location_home" },
-  { value: "public", labelKey: "location_public" },
-];
 
 const EMPTY = {
   title: "",
@@ -344,6 +340,7 @@ function validateExperienceForm(f, t, tReg, isEdit) {
 // up front; a 403 still shows it (and re-mounts it focused) when the prop is stale.
 export default function ExperienceForm({ mode = "create", initial = null, onSuccess, cancelHref = "/experiences", emailUnverified = false, adminProducerId = null, onCancel = undefined }) {
   const t = useTranslations("experiences.new");
+  const workshopPlaces = useChoices(WORKSHOP_PLACE);
   const tReg = useTranslations("registration.form");
   const tApi = useTranslations("error.api");
   const tCat = useTranslations("experiences.categories");
@@ -879,14 +876,14 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             <span className="sr-only">{t("required_sr")}</span>
           </span>
           <ToggleChips
-            filled
+            tiles
             firstId={EXPERIENCE_FIELD_ID.location_type}
             labelledBy="experience-location-type-label"
             describedBy={fieldErrors.location_type ? "experience-location-type-error" : undefined}
             testIdPrefix="experience-location-type"
             value={[form.location_type]}
             onToggle={setLocationType}
-            options={LOCATION_TYPE_KEYS.map((lt) => ({ value: lt.value, label: t(lt.labelKey) }))}
+            options={workshopPlaces}
           />
           {fieldErrors.location_type && (
             <span id="experience-location-type-error" className="text-xs text-error mt-1 block">
