@@ -39,6 +39,7 @@ duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
+duplicate	2	איך נרשמים?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין תוצאות עבור
@@ -319,6 +320,7 @@ duplicate	2	ספיר שנפ.
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שאישרנו אותו.
 duplicate	2	סרטון
 duplicate	2	עגלה
+duplicate	2	עד מתי אפשר לבטל?
 duplicate	2	עדכון
 duplicate	2	עדכון אחרון: {date}
 duplicate	2	עדכונים בוואטסאפ

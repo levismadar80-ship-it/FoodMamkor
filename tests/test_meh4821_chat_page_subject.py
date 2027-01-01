@@ -26,6 +26,8 @@ from app.utils.clock import israel_today, utc_now
 
 STREET = "רחוב הרצל 1"
 PHONE = "0501234567"
+# As the site says it with the surprise bags off, which is how tests run.
+TOPIC_RULE = chat.unanswered_topics.site_prompt(bags=False)
 
 
 def _event(db, owner, **over):
@@ -194,6 +196,21 @@ def test_a_full_one_offers_only_the_waitlist_of_the_form(db):
     assert here["can_ask_directly"] is True
 
 
+@pytest.mark.parametrize("method", ["whatsapp", "phone", "external_url"])
+def test_a_full_one_that_signs_up_elsewhere_is_not_open(db, method):
+    """As its page: an event says «full», a workshop offers a WhatsApp to the
+    host's mobile for the waitlist."""
+    full = {"how": method, "open": False, "full": True}
+
+    def state(make, **owner):
+        item = make(db, _owner(db, **owner), registration_method=method)
+        return chat_page_subject._sign_up_state(db, item, method, "upcoming", full=True)
+
+    assert state(_event) == {**full, "waitlist": False}
+    assert state(_workshop) == {**full, "waitlist": True}
+    assert state(_workshop, phone="04-8123456") == {**full, "waitlist": False}
+
+
 def test_no_sign_up_needed_is_neither_open_nor_asked(db):
     facts = _facts(db, "event", _event(db, _owner(db), registration_method="none"))
     assert facts["sign_up"]["how"] == "none"
@@ -265,6 +282,7 @@ def test_a_failed_read_answers_without_a_subject(db, monkeypatch):
     monkeypatch.setattr(chat_page_subject, "read_subject", broken)
     system = _ask(db, "היי", monkeypatch, subject={"kind": "event", "id": event.id})
     assert _block(system, "page_subject") is None
+    assert TOPIC_RULE not in system  # not a question about the site either
 
 
 def test_allergens_are_given_only_when_declared(db):
@@ -399,16 +417,17 @@ def test_a_guide_is_read_whole_and_its_open_questions_are_the_sites(db, monkeypa
         subject={"kind": "guide", "key": "product_pricing"},
     )
     assert len(_block(system, "page_subject")["text"]) > 500
-    assert chat.unanswered_topics.SITE_PROMPT in system
+    assert TOPIC_RULE in system
     assert counted == [True]
 
 
-def test_an_unknown_guide_answers_as_on_any_page(db, monkeypatch):
+def test_an_unknown_guide_is_answered_and_counted_for_nobody(db, monkeypatch):
     system = _ask(
         db, "היי", monkeypatch, subject={"kind": "guide", "key": "no_such_guide"}
     )
     assert _block(system, "page_subject") is None
-    assert chat.unanswered_topics.SITE_PROMPT in system
+    # Nobody knows what it was about, so it is not a question about the site.
+    assert TOPIC_RULE not in system
 
 
 def test_every_kind_has_a_preamble():

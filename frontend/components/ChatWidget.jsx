@@ -260,6 +260,13 @@ export default function ChatWidget() {
       return;
     }
     setSending(true);
+    // Right after its question: the subject may have changed while it was
+    // written, and a business page may have started afresh.
+    const reply = (/** @type {string} */ content, /** @type {any} */ links) =>
+      setMessages((all) => {
+        const at = all.indexOf(question) + 1;
+        return at === 0 ? all : [...all.slice(0, at), { role: "assistant", content, links }, ...all.slice(at)];
+      });
     try {
       // The subject travels with the question (MEH-3489, MEH-4821).
       const payload = {
@@ -271,19 +278,12 @@ export default function ChatWidget() {
         timeout: CHAT_TIMEOUT_MS,
         ...(await humanCheck("chat", scrollRef.current))[0],
       });
-      const reply = res.data?.reply || t("fallback_reply");
-      // Right after its question: the subject may have changed while it was
-      // written, and a business page may have started afresh.
-      setMessages((all) => {
-        const at = all.indexOf(question) + 1;
-        return at === 0 ? all : [...all.slice(0, at), { role: "assistant", content: reply, links: res.data?.links }, ...all.slice(at)];
-      });
+      reply(res.data?.reply || t("fallback_reply"), res.data?.links);
     } catch (e) {
-      if (e.response?.status === 429) {
-        setError(t("error_rate_limit"));
-      } else {
-        setError(robotRefusal(e) || t("error_generic"));
-      }
+      const words = e.response?.status === 429 ? t("error_rate_limit") : robotRefusal(e) || t("error_generic");
+      // The line at the bottom belongs to the subject now open.
+      if (chatTargetKey(targetRef.current) === chatTargetKey(target)) setError(words);
+      else reply(words, undefined);
     } finally { setSending(false); }
   };
 

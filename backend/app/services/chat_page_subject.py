@@ -46,6 +46,7 @@ from app.services.offer_supply import (
 from app.services.producer_listing import is_business_row, is_live_owner_row
 from app.services.registration_waitlist import paid_stopped
 from app.utils.clock import israel_today
+from app.utils.phone import canonical_il_msisdn
 
 TAG = "page_subject"
 TEXT_MAX = 5000  # the longest description the forms accept: nothing is cut
@@ -106,8 +107,9 @@ def _sign_up_state(
     db: Session, item: Any, method: str, status: str, *, full: bool
 ) -> dict[str, Any]:
     """How one signs up, and whether the site takes it now (the checks of
-    routers/registrations.py). A full item on the site's own form takes only
-    the waitlist; a full one that signs up elsewhere is still said to be full."""
+    routers/registrations.py). A full one takes only the waitlist, where its
+    page offers one (RegistrationCta.jsx resolveAction): the site's own form, or
+    for a workshop that signs up elsewhere a WhatsApp to the host."""
     repeats = bool(getattr(item, "is_recurring", False))
     started = has_started(item.event_date, item.event_time) and not repeats
     takes = (
@@ -116,12 +118,14 @@ def _sign_up_state(
         and not started
         and not paid_stopped(db, item)
     )
-    on_site = method == "site_form"
+    host = getattr(item, "host", None)  # a workshop's; an event has none
+    mobile = canonical_il_msisdn(host.producer.phone) if host else None
+    waitlist = method == "site_form" or mobile is not None
     return {
         "how": method,
-        "open": takes and not (full and on_site),
+        "open": takes and not full,
         "full": full,
-        "waitlist": takes and full and on_site,
+        "waitlist": takes and full and waitlist,
     }
 
 
@@ -273,7 +277,7 @@ def _group_buy_subject(db: Session, group_buy_id: UUID) -> Subject | None:
     )
 
 
-def _bag_subject(db: Session, offer_id: UUID) -> Subject | None:
+def _rescue_bag_subject(db: Session, offer_id: UUID) -> Subject | None:
     if not rescue_reads.rescue_bags_enabled():
         return None
     offer = rescue_reads.offer_detail(
@@ -326,7 +330,7 @@ _READERS = {
     "event": _event_subject,
     "experience": _workshop_subject,
     "group_buy": _group_buy_subject,
-    "rescue_bag": _bag_subject,
+    "rescue_bag": _rescue_bag_subject,
     "organizer": _organizer_subject,
 }
 
@@ -341,7 +345,7 @@ def _intro(page: str) -> str:
     )
 
 
-def _allergens(field: str) -> str:
+def _allergen_rule(field: str) -> str:
     return (
         f"על אלרגנים: רק מה שב-{field}. אם הוא לא מופיע, אמרי שלא כתוב "
         "בעמוד אילו אלרגנים יש, ולעולם אל תגידי שאין. בכל מקרה כדאי לוודא ישירות. "
@@ -360,11 +364,11 @@ PREAMBLE = (
     "בטלפון, external_url = באתר אחר שהכפתור בעמוד פותח, none = לא צריך "
     "להירשם, פשוט מגיעים. sign_up.open=false: אי אפשר להירשם עכשיו. "
     "sign_up.full=true: מלא. sign_up.waitlist=true: אפשר להצטרף לרשימת ההמתנה "
-    "בטופס שבעמוד. by_arrangement: אין עדיין מועד, הוא נקבע בתיאום מראש, "
+    "בכפתור שבעמוד. by_arrangement: אין עדיין מועד, הוא נקבע בתיאום מראש, "
     "ובטופס משאירים פרטים. first_date: המפגש הראשון של סדנה שחוזרת. "
     "הכתובת המדויקת של סדנה לא מופיעה בעמוד: אם שואלים, אמרי את העיר, "
     "ושאת הכתובת צריך לברר מול המארגנים. "
-    + _allergens("allergens_on_page")
+    + _allergen_rule("allergens_on_page")
     + "can_ask_directly=true: אפשר לשאול ישירות בכפתור «שאלה» שבעמוד. false: אל "
     "תזכירי כפתור כזה."
 )
@@ -382,7 +386,7 @@ PREAMBLES = {
         "למי שמזמין לבד min_units יחידות ומעלה. אם units_left לא מופיע, אמרי "
         "שלא כתוב כמה נשארו. "
     )
-    + _allergens("allergens"),
+    + _allergen_rule("allergens"),
     "rescue_bag": (
         _intro("סל הפתעה אחד") + "status: available = אפשר להזמין, sold_out = נגמר, "
         "cancelled = בוטל, ended = ההזמנות נסגרו. בכל מצב חוץ מ-available אמרי את "
@@ -390,7 +394,7 @@ PREAMBLES = {
         "pickup. typical_items הוא מה שיש בדרך כלל בסל, ולא הבטחה למה שיהיה "
         "הפעם. worth הוא השווי המשוער של הסל. cancel_until: עד מתי מבטלים. "
     )
-    + _allergens("allergens"),
+    + _allergen_rule("allergens"),
     "organizer": (
         _intro("מי שמארגנים שווקים ואירועים") + "coming: האירועים והסדנאות הקרובים "
         "שלהם. אם הוא לא מופיע, אין כרגע אירועים קרובים באתר. לשאלה שאין לה "
