@@ -969,7 +969,7 @@ question uses one kind:
   ⓘ. A plain checkbox (`ui/Checkbox.jsx`): consent, a form, an add-on with a price.
 
 The answers of a list with icons, their names and their icons are in one place,
-`lib/choice-lists.js`; a screen takes them with `useChoices(LIST)`. `ChoiceLists.test.js`
+`lib/choice-lists.js`, or `lib/owner-choice-lists.js` when only a business answers; a screen takes them with `useChoices(LIST)`. `ChoiceLists.test.js`
 fails on a value with no name or no icon, and `ChoiceTileOwner.test.js` on a question or a
 dropdown, outside admin, that is not listed there with its reason.
 
@@ -1901,6 +1901,10 @@ icons doing the same job look the same anywhere on the site.
   | A favourite | `HeartStraight` |
   | Email | `EnvelopeSimple` |
   | Editing | `PencilSimple` |
+  | What a place has | takeaway `BagSimple`, sitting outside `Sun`, children `Baby`, dogs `Dog`, accessible entrance, parking and toilet `Wheelchair`, `Car`, `Toilet` |
+  | Where it is | a public place `Buildings`, a market stand `Umbrella`, not online yet `GlobeX` |
+  | Allergens, always with the word | fish `Fish`, crustaceans `Shrimp`, gluten `Grains`, sulphites `Flask` |
+  | Pastry in a surprise bag | `Cookie` |
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
   is known without a word, and the bottom bar shows none under it.

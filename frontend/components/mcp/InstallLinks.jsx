@@ -82,6 +82,7 @@ export function OpenAssistant({ name, href, url, label, newWindow }) {
     <ExternalLink
       href={href}
       newTab
+      hint={false} // Label says it
       className={`${buttonLook("primary", "sm")} gap-2 mb-2`}
       data-testid={`mcp-open-${name.toLowerCase()}`}
       // copyText never throws and starts the write in this tick, so the click
@@ -110,7 +111,7 @@ export default function InstallLinks({ url, labels, className = "" }) {
         <ExternalLink href={cursorInstallHref(SERVER_NAME, url)} className={look} data-testid="mcp-install-cursor">
           <Label>{labels.cursor}</Label>
         </ExternalLink>
-        <ExternalLink href={vscodeInstallHref(SERVER_NAME, url)} newTab className={look} data-testid="mcp-install-vscode">
+        <ExternalLink href={vscodeInstallHref(SERVER_NAME, url)} newTab hint={false} className={look} data-testid="mcp-install-vscode">
           <Label newWindow={labels.newWindow}>{labels.vscode}</Label>
         </ExternalLink>
       </div>

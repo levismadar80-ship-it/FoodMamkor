@@ -29,6 +29,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 const CALCULATOR_HREF = "/about/for-businesses/guides/product-pricing";
 const HUNDRED_GRAMS_IN_KILO = 10;
@@ -187,7 +188,7 @@ export default function CostCalculator({ priceUnit, max, set, tForm }) {
               {tCommon("aria.close")}
             </Button>
           </ActionRow>
-          <LocaleLink href={CALCULATOR_HREF} target="_blank" className="inline-flex min-h-11 items-center font-body-sm text-sm text-primary text-link hover:text-primary-dark" data-testid="product-cost-calculator-link">
+          <LocaleLink href={CALCULATOR_HREF} target="_blank" aria-describedby={NEW_WINDOW_ID} className="inline-flex min-h-11 items-center font-body-sm text-sm text-primary text-link hover:text-primary-dark" data-testid="product-cost-calculator-link">
             {tForm("cost_calc_full")}
           </LocaleLink>
         </div>

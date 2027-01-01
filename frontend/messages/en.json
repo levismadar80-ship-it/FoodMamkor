@@ -6,7 +6,8 @@
     "back_to_top": "Back to top",
     "button_loading": "Loading…",
     "business_list": "List of businesses",
-    "new_window": "opens in a new window"
+    "new_window": "opens in a new window",
+    "text_count": "{count} of {max} characters"
   },
   "nav": {
     "discover": "Discover",
@@ -6235,7 +6236,12 @@
       "person_name": "Write the name, letters only",
       "reason": "Choose a reason",
       "details": "Tell us in a few words what the problem is",
-      "text": "Write a little more, at least {min} characters"
+      "text": "Write a little more, at least {min} characters",
+      "faq_question": "Write the question",
+      "faq_answer": "Write the answer",
+      "delivery_cities": "Tick at least one city",
+      "delivery_day": "Pick a day",
+      "hours_fix": "Fix the marked hours"
     },
     "email_typo": "Did you mean <fix>{email}</fix>?",
     "password": {

@@ -125,6 +125,7 @@ import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
 import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useCityLabel } from "@/lib/place-names-context";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -725,7 +726,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
         <p>
           <span data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</span>{" "}
           <span data-testid="order-sheet-site-terms">
-            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary text-link">{chunks}</Link> })}
+            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">{chunks}</Link> })}
           </span>
         </p>
       )}

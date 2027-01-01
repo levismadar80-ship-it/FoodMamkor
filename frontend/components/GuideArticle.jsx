@@ -117,7 +117,7 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
     <span className="ms-1 text-sm font-normal text-fg-muted" data-testid="guide-term">
       {alone ? null : "("}
       {term.href ? (
-        <Link href={term.href} target="_blank" rel="noopener noreferrer" className={alone ? "tap-area" : undefined}>
+        <Link href={term.href} target="_blank" hint={false} rel="noopener noreferrer" className={alone ? "tap-area" : undefined}>
           <bdi>{term.label}</bdi>
           <span className="sr-only"> ({newWindow})</span>
         </Link>

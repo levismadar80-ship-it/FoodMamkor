@@ -12,12 +12,14 @@
  * History:  MEH-3475 (creation) · MEH-4467 (no day is picked at first: it began
  *           on «בתיאום מראש», so one tap on apply cleared the ticked cities' days)
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import { dayChoices } from "@/lib/order-delivery-terms";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import { DayOptions } from "./CityDayField";
 
@@ -34,15 +36,24 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
   const tPick = useTranslations("dashboard.producer.orders.products");
   const [picked, setPicked] = useState(/** @type {string[]} */ ([]));
   const [day, setDay] = useState(NOT_PICKED);
-  if (cities.length < MIN_CITIES_FOR_BULK || hourDays.length === 1) return null;
+  const tMissing = useTranslations("forms.missing");
+  const firstCityId = useId();
+  const dayId = useId();
   // A city removed from the list above must not stay ticked.
   const live = picked.filter((c) => cities.includes(c));
+  const missing = useMissingFields([
+    { id: firstCityId, problem: live.length === 0 && tMissing("delivery_cities") },
+    { id: dayId, problem: day === NOT_PICKED && tMissing("delivery_day") },
+  ]);
+  if (cities.length < MIN_CITIES_FOR_BULK || hourDays.length === 1) return null;
+  const noCity = missing.of(firstCityId);
 
   /** @param {string} city */
   const toggle = (city) =>
     setPicked((p) => (p.includes(city) ? p.filter((c) => c !== city) : [...p, city]));
 
   const apply = () => {
+    if (missing.stop()) return;
     onApply(live, day);
     setPicked([]);
     setDay(NOT_PICKED);
@@ -52,9 +63,12 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
     <fieldset className="mb-3 min-w-0 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-bulk-day">
       <legend className="px-1 text-sm text-muted">{t("bulk_label")}</legend>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
-        {cities.map((c) => (
+        {cities.map((c, i) => (
           <li key={c}>
             <Checkbox
+              id={i === 0 ? firstCityId : undefined}
+              invalid={!!noCity}
+              aria-describedby={noCity ? `${firstCityId}-error` : undefined}
               className="inline-flex items-center gap-1.5 text-sm"
               checked={live.includes(c)}
               onChange={() => toggle(c)}
@@ -66,8 +80,13 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
           </li>
         ))}
       </ul>
+      {noCity && (
+        <InlineMessage id={`${firstCityId}-error`} size="xs" className="mb-2" data-testid="delivery-bulk-no-city">{noCity}</InlineMessage>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Select inline size="md"
+          id={dayId}
+          error={missing.of(dayId)}
           className="max-w-full text-sm"
           value={day}
           disabled={disabled}
@@ -82,7 +101,7 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
           size="sm"
           variant="outlined"
           onClick={apply}
-          disabled={disabled || live.length === 0 || day === NOT_PICKED}
+          disabled={disabled}
           data-testid="delivery-bulk-apply"
         >
           {t("bulk_apply")}

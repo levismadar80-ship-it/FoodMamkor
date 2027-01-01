@@ -10,13 +10,14 @@
  */
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /** @param {{ newTab?: boolean }} props `newTab`: on a page that must not be left («sign in again») */
 export default function BlockedAccountMessage({ newTab = false }) {
   const t = useTranslations("auth.login");
   return t.rich("blocked", {
     contact: (chunks) => (
-      <Link href="/contact" target={newTab ? "_blank" : undefined} className="text-link" data-testid="blocked-account-contact">
+      <Link href="/contact" target={newTab ? "_blank" : undefined} aria-describedby={newTab ? NEW_WINDOW_ID : undefined} className="text-link" data-testid="blocked-account-contact">
         {chunks}
       </Link>
     ),

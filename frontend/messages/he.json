@@ -6,7 +6,8 @@
     "back_to_top": "חזרה לראש העמוד",
     "button_loading": "בטעינה…",
     "business_list": "רשימת בתי העסק",
-    "new_window": "נפתח בחלון חדש"
+    "new_window": "נפתח בחלון חדש",
+    "text_count": "{count} מתוך {max} תווים"
   },
   "nav": {
     "discover": "גלו",
@@ -6233,7 +6234,12 @@
       "person_name": "כתבו את השם, באותיות בלבד",
       "reason": "בחרו סיבה",
       "details": "כתבו בכמה מילים מה הבעיה",
-      "text": "כתבו קצת יותר, לפחות {min} תווים"
+      "text": "כתבו קצת יותר, לפחות {min} תווים",
+      "faq_question": "כתבו את השאלה",
+      "faq_answer": "כתבו את התשובה",
+      "delivery_cities": "סמנו לפחות עיר אחת",
+      "delivery_day": "בחרו יום",
+      "hours_fix": "תקנו את השעות המסומנות"
     },
     "email_typo": "אולי התכוונו ל־<fix>{email}</fix>?",
     "password": {

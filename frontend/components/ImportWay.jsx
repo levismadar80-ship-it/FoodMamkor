@@ -16,7 +16,7 @@
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 
-const LOOK = "block w-full rounded-md border border-primary/30 bg-surface px-4 py-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60";
+const LOOK = "block w-full rounded-md border border-primary/30 bg-surface px-4 py-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50";
 
 /**
  * @param {{ icon: import("react").ReactNode, title: string, body?: string, testId: string,

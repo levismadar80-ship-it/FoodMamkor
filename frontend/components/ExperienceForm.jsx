@@ -69,7 +69,8 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { WORKSHOP_PLACE, useChoices } from "@/lib/choice-lists";
+import { useChoices } from "@/lib/choice-lists";
+import { WORKSHOP_PLACE } from "@/lib/owner-choice-lists";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -626,7 +627,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </Field>
         </div>
         <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-          <Textarea
+          <Textarea counter={false}
             id="experience-description"
             aria-required={true}
             {...serverTextLimit(SHARED.experience_description_max)}

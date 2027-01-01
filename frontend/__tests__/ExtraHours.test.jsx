@@ -113,7 +113,11 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
     fireEvent.click(screen.getByTestId("extra-hours-add"));
     fireEvent.click(screen.getByTestId("extra-hours-always-open"));
     expect(screen.getByTestId("extra-hours-no-days")).toBeTruthy();
-    expect(screen.getByTestId("extra-hours-save").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByTestId("extra-hours-save"));
+    expect(screen.getByTestId("extra-hours-missing")).toBeTruthy();
+    expect(screen.queryByTestId("extra-hours-no-days")).toBeNull();
+    expect(document.activeElement?.getAttribute("role")).toBe("group");
+    expect(api.put).not.toHaveBeenCalled();
   });
 
   it("1, closed: the row reads «מקרר בשירות עצמי» and «פתוח 24 שעות, כל השבוע»; the add link stays for the other kinds", () => {

@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   OwnerInviteConsents
@@ -54,14 +55,14 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
           <span className="isolate leading-relaxed text-fg-muted">
             {tReg.rich("terms.combined", {
               tos: (chunks) => (
-                <Link href="/terms" target="_blank" className={LINK_CLASS}>{chunks}</Link>
+                <Link href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className={LINK_CLASS}>{chunks}</Link>
               ),
               // MEH-4815: the business terms, part of /terms.
               btos: (chunks) => (
-                <Link href={BUSINESS_TERMS_PATH} target="_blank" className={LINK_CLASS}>{chunks}</Link>
+                <Link href={BUSINESS_TERMS_PATH} target="_blank" aria-describedby={NEW_WINDOW_ID} className={LINK_CLASS}>{chunks}</Link>
               ),
               privacy: (chunks) => (
-                <Link href="/privacy" target="_blank" className={LINK_CLASS}>{chunks}</Link>
+                <Link href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className={LINK_CLASS}>{chunks}</Link>
               ),
               // MEH-4467: a line may break before any <button>, so the one-letter
               // «ו» stayed alone at the end of the line above. Kept as one piece.

@@ -16,7 +16,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useInstantProfileSave } from "@/lib/use-instant-profile-save";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
-import Select from "@/components/ui/Select";
+import PillChoice from "@/components/ui/PillChoice";
 
 // Same three values the API accepts (schemas/producer.py ProducerUpdate) and
 // the filter sends (filter-taxonomy.js kashrut_* apiParam).
@@ -29,9 +29,9 @@ export default function KashrutKitchenField({ profile, onSave = () => {} }) {
   const [value, setValue] = useState(profile?.kashrut_dairy ?? "");
   const { saving, saved, errorMsg, save } = useInstantProfileSave(onSave, tChrome("save_error"));
 
-  // A select, not free text (MEH-1539 field standard): three values and «none».
+  // Buttons, not free text (MEH-1539 field standard): three values and «none».
   const change = (next) => {
-    if (saving) return; // re-entry while a save runs; the select keeps focus
+    if (saving) return; // re-entry while a save runs; the buttons keep focus
     const prev = value;
     setValue(next);
     save({ kashrut_dairy: next || null }, () => setValue(prev));
@@ -40,22 +40,14 @@ export default function KashrutKitchenField({ profile, onSave = () => {} }) {
   return (
     <div data-testid="kashrut-kitchen" className="space-y-1.5">
       {/* MEH-1539: the label, and the "where it appears" line as helper text. */}
-      <Select
-        id="kashrut-kitchen-select"
-        data-testid="kashrut-kitchen-select"
+      <PillChoice
+        testId="kashrut-kitchen-choice"
         label={t("kitchen_label")}
-        helperText={t("kitchen_helper")}
         value={value}
-        aria-busy={saving}
-        onChange={(e) => change(e.target.value)}
-      >
-        <option value="">{t("kitchen_placeholder")}</option>
-        {KITCHEN_VALUES.map((v) => (
-          <option key={v} value={v}>
-            {tKitchen(v)}
-          </option>
-        ))}
-      </Select>
+        options={[{ value: "", label: t("kitchen_placeholder") }, ...KITCHEN_VALUES.map((v) => ({ value: v, label: tKitchen(v) }))]}
+        onChange={change}
+      />
+      <p className="text-xs text-fg-muted">{t("kitchen_helper")}</p>
       <InstantSaveStatus saved={saved} savedText={tChrome("saved")} errorMsg={errorMsg} />
     </div>
   );

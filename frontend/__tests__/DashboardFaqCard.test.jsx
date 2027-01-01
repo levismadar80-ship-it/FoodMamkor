@@ -56,9 +56,13 @@ beforeEach(() => {
 });
 
 describe("FaqCard (MEH-3506)", () => {
-  it("no questions: the form is open, with nothing to cancel and save off", () => {
+  it("no questions: the form is open, with nothing to cancel; save says what is missing", () => {
     openCard([]);
-    expect(screen.getByTestId("faq-save")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("faq-save"));
+    expect(screen.getByText(he.forms.missing.faq_question)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.faq_answer)).toBeInTheDocument();
+    expect(screen.getByLabelText(T.question_label)).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
     expect(screen.queryByTestId("faq-cancel")).toBeNull();
     expect(screen.queryByTestId("faq-list")).toBeNull();
     expect(screen.queryByTestId("faq-add")).toBeNull();
@@ -78,7 +82,11 @@ describe("FaqCard (MEH-3506)", () => {
   it("a question with no answer cannot be saved", () => {
     openCard([]);
     write("יש חניה?", "   ");
-    expect(screen.getByTestId("faq-save")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("faq-save"));
+    expect(screen.queryByText(he.forms.missing.faq_question)).toBeNull();
+    expect(screen.getByLabelText(T.answer_label)).toHaveAccessibleDescription(he.forms.missing.faq_answer);
+    expect(screen.getByLabelText(T.answer_label)).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it("one question: the form waits behind the button, and cancel closes it", () => {
@@ -238,7 +246,9 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
     expect(screen.getAllByTestId("faq-form")).toHaveLength(1);
     expect(screen.getByLabelText(T.question_label)).toHaveValue(T.topic_questions.parking);
     expect(screen.getByLabelText(T.answer_label)).toHaveFocus();
-    expect(screen.getByTestId("faq-save")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("faq-save"));
+    expect(screen.getByText(he.forms.missing.faq_answer)).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(T.answer_label), { target: { value: "כן" } });
     fireEvent.click(screen.getByTestId("faq-save"));
     await screen.findByTestId("faq-saved");

@@ -22,6 +22,7 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import MissingCount from "./MissingCount";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * One required consent row, with its message under it.
@@ -118,10 +119,10 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       >
         <span className="leading-relaxed text-fg-muted">
           {t("auth.register.producer.terms.intro")}{" "}
-          <Link href="/terms" target="_blank" className="text-primary text-link">{t("auth.register.producer.terms.tos_link")}</Link>,{" "}
+          <Link href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">{t("auth.register.producer.terms.tos_link")}</Link>,{" "}
           {/* MEH-4815: the business terms are part of /terms; a business accepts both when it joins. */}
-          <Link href={BUSINESS_TERMS_PATH} target="_blank" className="text-primary text-link">{t("auth.register.producer.terms.btos_link")}</Link>{" "}
-          {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" className="text-primary text-link">{t("auth.register.producer.terms.privacy_link")}</Link>
+          <Link href={BUSINESS_TERMS_PATH} target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">{t("auth.register.producer.terms.btos_link")}</Link>{" "}
+          {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">{t("auth.register.producer.terms.privacy_link")}</Link>
         </span>
       </RequiredConsent>
 
@@ -179,6 +180,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
             <Link
               href="/privacy"
               target="_blank"
+              aria-describedby={NEW_WINDOW_ID}
               className="text-primary text-link"
             >
               {chunks}

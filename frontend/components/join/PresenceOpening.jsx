@@ -136,7 +136,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
         <ToggleChips
           labelledBy="presence-where" describedBy="presence-where-hint" value={places} testIdPrefix="presence-place" busy={busy}
           tiles
-          options={PLACES.map((p) => ({ value: p, label: t(`where.a.${p}`), icon: PLACE_ICONS[p].map((Icon, i) => <Icon key={i} size={22} />) }))} onToggle={(p) => { if (!busy) toggle(p); }}
+          options={PLACES.map((p) => ({ value: p, label: t(`where.a.${p}`), icon: PLACE_ICONS[p].map((Icon, i) => <Icon key={i} size={20} />) }))} onToggle={(p) => { if (!busy) toggle(p); }}
         />
       </div>
       {asksSite && (
