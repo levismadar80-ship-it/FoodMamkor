@@ -129,9 +129,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Inside of a copy button: copy icon, then a check that pops in with «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers or to one number (`phone`) | `ShareMessageActions.jsx` | — |
 | Page about one thing: photo | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
-| · its card: title, kind, business; facts, dashed line, price + button | `business/EntityHead.jsx`; `business/EntityTicket.jsx` | `EntityCard` |
-| «ניווט» (Waze, Google Maps) · a button that opens a short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
-| End of a hub list: «add yours» | `HostAddFooter` in `HostAddCta.jsx` | — |
+| · its card: title, business, price | `business/EntityHead.jsx`; `business/EntityTicket.jsx` | `EntityCard` |
+| «ניווט» (Waze, Google Maps) · button with short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
+| End of a hub list: «add yours» | `HostAddCta.jsx` | — |
 | A page's contact channels (primary button + named circles; a business that takes site orders leads with «להזמנה» and its contact as a round icon) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
@@ -158,7 +158,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | City / address field; another field with suggestions gets its arrows and screen-reader wiring from `lib/use-combobox.js` | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax`, `one-owner-per-job` (`combobox`) |
 | The four popular-city buttons in a city picker | `PopularCityChips.jsx` | `PopularCityChips` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי אתר» request | `ReviewPhotoPicker.jsx` | — |
-| A business's contact channel fields (`fields` picks a subset; `after` puts a caller's row under one) | `ContactChannelFields.jsx` | — |
+| A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, TikTok, order form) (`fields` picks a subset; `after` puts a caller's row under one) | `ContactChannelFields.jsx` | — |
 | Consent to a post about the business on Mehamakor's Instagram and Facebook: box, owner's switch, admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
 | Several cities as chips (paste a whole list too) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
 | The site logo in the page's language (seeds + «מהמקור» in Rubik on /he, seeds + «Mehamakor» on /en; live text) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
