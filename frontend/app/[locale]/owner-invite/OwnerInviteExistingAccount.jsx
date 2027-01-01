@@ -70,7 +70,7 @@ export default function OwnerInviteExistingAccount({
 
   // A reload (back from the mail app) keeps the code she was sent, as the
   // new-account form does (MEH-3025).
-  const [codeSent, setCodeSent] = useState(() => readOwnerInviteCodeSent(token) === accountEmail);
+  const [codeSent, setCodeSent] = useState(() => readOwnerInviteCodeSent(token, "signed-in") === accountEmail);
   const [sendingCode, setSendingCode] = useState(false);
   const [code, setCode] = useState("");
   // MEH-3662: one box carries both the terms and the declaration.
@@ -114,7 +114,7 @@ export default function OwnerInviteExistingAccount({
       await api.post("/auth/owner-invite/email-code-existing", { token });
       setCodeSent(true);
       setUnverifiedHits(0);
-      stashOwnerInviteCodeSent(token, accountEmail);
+      stashOwnerInviteCodeSent(token, accountEmail, "signed-in");
       setCode("");
     } catch (error) {
       fail(error, tErr("generic"));
