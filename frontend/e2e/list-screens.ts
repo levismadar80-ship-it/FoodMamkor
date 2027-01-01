@@ -56,7 +56,7 @@ export type ListScreen = {
   given?: { feed: string; change: Record<string, unknown> };
   /** Only the read with these parameters is answered. */
   query?: Record<string, string>;
-  /** For a list the seed leaves empty: what to change in the row contract-row.ts makes. */
+  /** What to change in the row that is copied: one made for an empty list, or a real one that the page may fold away. */
   sample?: Record<string, unknown>;
   /** Other fields that keep two copies of one row from being the same row. */
   own?: Record<string, (n: number) => unknown>;
@@ -100,7 +100,7 @@ export const LIST_SCREENS: ListScreen[] = [
   { role: "guest", example: true, route: "/rescue", feed: "/rescue/offers", name: "producer.name" },
   { role: "producer", route: "/producer/dashboard/events", feed: "/events/mine", name: "title" },
   { role: "producer", route: "/producer/dashboard/experiences", feed: "/experiences/mine", name: "title" },
-  { role: "producer", route: "/producer/dashboard/group-buys", feed: "/producers/me/group-buys", name: "title" },
+  { role: "producer", route: "/producer/dashboard/group-buys", feed: "/producers/me/group-buys", name: "title", sample: { status: "open", deadline: inHours(72) } },
   { role: "producer", route: "/producer/dashboard/recipes", feed: "/producers/me/recipes", name: "title" },
   { role: "producer", route: "/producer/dashboard/reviews", feed: "/reviews", name: "user_name" },
   { role: "producer", route: "/producer/dashboard/edit?group=products#products", feed: "/producers/me/products", name: "name" },
