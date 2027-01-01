@@ -33,6 +33,7 @@ REQUESTS = {
     "POST /producers/{producer_id}/delivery-waitlist": {
         "json": {"email": "dana@example.com", "city": "חיפה"}
     },
+    "POST /producers/{producer_id}/ownership-request": {"json": VISITOR},
     "POST /producers/{producer_id}/report": {
         "json": {"reason": "המוצר הגיע מקולקל", "category": "food_safety"}
     },

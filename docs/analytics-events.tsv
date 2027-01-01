@@ -5,17 +5,21 @@
 # breaks every PostHog insight that uses the old name: update them too.
 app_installed	the browser reported that the site was installed on the device (Chrome and Edge; an iPhone reports nothing) (MEH-4793)
 app_opened_from_icon	the site was opened from its home-screen icon, once per session (MEH-4793)
-assistant_opened	the AI assistant was opened: from (corner = the desktop floating button, header = the round button beside the search, search, no_results, account_menu, page = the box on a business page) and about (site or business). Never the business, the question or the user (MEH-4821)
+assistant_opened	the AI assistant was opened: from (header = the button beside the search; corner = the desktop floating button, until 29/12/2026; search, no_results, account_menu, page = the box on a business page) and about (site or business). Never the business, the question or the user (MEH-4821)
 back_first_frame	diagnostic: ms from a Back or Forward (popstate) to the first frame after it, i.e. how long the page froze; async work after that frame is not in it; at most 20 per page load (MEH-4167)
 business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business; not sent for the owner of the page or an admin)
 cart_opened	the cart was opened from the phone's bottom bar (item count): is it used there, compared with sessions
+cart_reminder_ticked	a signed-in customer agreed to the email about an order not sent: place (order_sheet, cart or settings), counted once the server saved it (MEH-4069)
 consumer_signup_submitted	a customer submitted the sign-up form
 contact_clicked	a visitor tapped a contact channel of a business (the channel only, never the business or the user; not sent for the owner of the page or an admin)
 customer_question_not_relevant	an owner hid a customer question on the dashboard and picked why it does not fit (the question id and the reason only)
 delivery_days_filter	the delivery-days filter was used, on the home page or the business list
+home_cart_clicked	«להמשך ההזמנה» was clicked in the home page row about a cart that was not sent (MEH-4069)
+home_cart_shown	the home page showed the row about a cart that was not sent, once each time the home page opens; no business in it (MEH-4069)
 home_category_filter	a category was picked on the home page
 home_chip_navigate	a home-page chip that leads to the business list was tapped
 home_chip_toggle	a home-page filter chip was switched on or off
+human_check_wait	diagnostic: ms a person waited after pressing send for the hidden robot check (0 when the typing already finished it), with the form's name and the result: token, none (the server then refuses) or left (the form closed first); read it as p75 per form (MEH-4467)
 install_prompt_answered	a visitor answered the browser's install window (accepted or dismissed) (MEH-4793)
 install_row_clicked	a visitor tapped the install row in the account menu (browser_prompt, or ios_steps when the iPhone steps opened) (MEH-4793)
 ios_viewport_drift	diagnostic: the iPhone viewport shifted after load (once per page load, with the readings)
@@ -31,11 +35,13 @@ map_pin_opened	a business pin was opened on the map (phone or desktop)
 order_again_clicked	«order again» was clicked on an order's status page
 order_change_confirmed	a customer confirmed changing her own order (the order is cancelled and its lines reopen the business menu; line count only)
 order_form_opened	a buyer opened the order form on a business page (no business, no products, never the owner's preview)
+order_sent	a buyer sent an order from the order form: from (the ?from= tag of the page; cart-reminder = the reminder email). No order, business or sum in it (the page's own address goes with every event); not the owner's own or practice orders (MEH-4069)
 order_shabbat_reminder_added	a weekly calendar entry to order for Shabbat was downloaded from an order's status page (the weekday only, Sunday = 0; never the business) (MEH-4871)
 order_weekly_shown	the order form showed «order this again every week», once per open form; only a signed-in buyer gets it
 order_weekly_ticked	a buyer ticked «order this again every week» (each tick; a tick is not yet a sent order)
 order_date_filter	the order-date filter was used on the business list
 own_page_requested	a business owner asked for a sample page of their own business (the /join funnel)
+ownership_request_opened	«לניהול החנות» was pressed at the end of «אודות» on a business page that no account owns; opening the window, not a sent request (never the business) (MEH-4590)
 owner_assistant_ask	a business owner asked the dashboard assistant a question
 owner_assistant_card	the dashboard assistant answered with something to apply (fields, products, photos or an action)
 owner_assistant_change	the dashboard assistant prepared a change to the business that waits for the owner to confirm (with the tool)
@@ -54,8 +60,11 @@ presence_check_cta	the call to action after the presence check was clicked (scor
 presence_check_help	the draft-page request link («שלחו קישור», to /recommend?mine=1) under the presence check result was clicked (score and band)
 producer_register_error	business sign-up failed on submit (with the step the error surfaced on)
 producer_register_import	a new business continued the sign-up with details read from its website (`link`) or its menu photo (`menu`), with the number of products read
+producer_register_opener_viewed	the first screen of business sign-up, the list of ways to sign up, was viewed
+producer_register_read_failed	nothing could be read on business sign-up (which way: website, menu or Wolt screenshots, and the reason as a code; never the address, a file or a name)
 producer_register_step_viewed	a step of the business sign-up form was viewed
 producer_register_submitted	the business sign-up form was submitted
+producer_register_way_chosen	a way to sign up a business was picked (`link`, `menu`, `wolt`, `draft` for «נפתח לכם חנות», `self` for the form)
 producers_category_filter	a category was picked on the business list
 producers_chip_toggle	a filter chip on the business list was switched on or off
 producers_chips_clear	the filter chips on the business list were cleared
@@ -64,7 +73,9 @@ producers_clear_all	«clear all» was used on the business list
 producers_empty_category_pick	from an empty result, a suggested category was picked
 producers_filter_results	how many businesses a filter change returned
 producers_sort_change	the business list sort order was changed
+product_price_filter	a visitor used the price filter or the price order: from (shop = one business page, search = the products in the search), and what was chosen (MEH-4467)
 search_as_typed	on the business list, «לחפש בכל זאת» was tapped after a spelling correction (MEH-4562; the surface only, never the query)
+update_share_tapped	an owner tapped «send on WhatsApp» for an update: place (published = the button right after publishing, list = the link on a live one); never the text or the group (MEH-4467)
 video_click	a business video was opened (with the provider)
 visit_route_add	a visitor added a business to their route of visits on the map (only how many stops the route has now)
 visit_route_open	a visitor opened their route of visits in Google Maps (only how many stops)

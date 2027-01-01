@@ -17,19 +17,20 @@ Exported helper:
 
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 import logging
 import re
 from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import and_, null, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.rate_limit import limiter
 from app.auth import get_current_user
 from app.data.cities import town_key
-from app.database import end_transaction, get_db
+from app.database import end_transaction, get_db, rollback_or_log
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
 from app.services import user_phone_verify  # MEH-3302
@@ -207,67 +208,75 @@ def _pref_on(value: bool | None) -> bool:
     return value is not False
 
 
-# MEH-1338: frequency cap — at most one message per (user, producer, channel)
-# in a rolling 24h window (a producer adding 5 products in a row sends ONE
-# message per channel, not 5). alert_type is not part of this 24h key (but see
-# _TYPE_CAP_WINDOWS below for new_rescue's own week). Blocked
-# alerts are dropped in v1 — a digest is a follow-up.
+# MEH-1338: frequency cap — at most one message per (user, producer) in a
+# rolling 24h window (a producer adding 5 products in a row sends ONE message,
+# not 5). Until MEH-4467 it was one per channel, so a person with both a
+# browser and WhatsApp heard the same news twice. alert_type is not part of
+# this 24h key (but see _TYPE_CAP_WINDOWS below for the types with their own
+# week). Blocked alerts are dropped in v1 — a digest is a follow-up.
 _CAP_WINDOW = timedelta(hours=24)
 # «טוב שנשאר» (Sapir 13/12): a follower hears about a business's rescue bags
 # and leftover items at most once a week, on top of the 24h cap above. Keyed
 # on the alert type, so a new product the same week still gets through.
-_TYPE_CAP_WINDOWS = {"new_rescue": timedelta(days=7)}
+# MEH-4467: the same week for the business's own updates (Sapir 30/12).
+# A week less an hour for updates: a business that posts every Monday night has
+# its alerts out at 08:00 and a few seconds, and the next check runs at 08:00.
+_TYPE_CAP_WINDOWS = {
+    "new_rescue": timedelta(days=7),
+    "new_post": timedelta(days=7) - timedelta(hours=1),
+}
 _CHANNEL_PUSH = "push"
 _CHANNEL_WHATSAPP = "whatsapp"
 
 
-def _recently_sent(
-    db: Session,
-    user_id: UUID,
-    producer_id: UUID,
-    channel: str,
-    alert_type: str | None = None,
+def _recently_told(
+    db: Session, user_id: UUID, producer_id: UUID, alert_type: str
 ) -> bool:
-    """True if `channel` already delivered to (user, producer) within 24h, or,
-    for an alert type with its own longer window (`_TYPE_CAP_WINDOWS`), an
-    alert of that type within that window."""
-    if _sent_since(db, user_id, producer_id, channel, utc_now() - _CAP_WINDOW):
-        return True
-    window = _TYPE_CAP_WINDOWS.get(alert_type or "")
-    return window is not None and _sent_since(
-        db, user_id, producer_id, channel, utc_now() - window, alert_type
-    )
-
-
-def _sent_since(  # noqa: PLR0913 — the cap key, one argument per column
-    db: Session,
-    user_id: UUID,
-    producer_id: UUID,
-    channel: str,
-    cutoff: datetime,
-    alert_type: str | None = None,
-) -> bool:
+    """True if this person already heard from this business, on any channel,
+    within 24h, or, for an alert type with its own longer window
+    (`_TYPE_CAP_WINDOWS`), got an alert of that type within that window."""
+    now = utc_now()
     query = db.query(AlertLog).filter(
         AlertLog.user_id == user_id,
         AlertLog.producer_id == producer_id,
-        AlertLog.channel == channel,
-        AlertLog.sent_at >= cutoff,
+        _in_cap_window(alert_type, now),
     )
-    if alert_type is not None:
-        query = query.filter(AlertLog.alert_type == alert_type)
     return cast(bool, db.query(query.exists()).scalar())
 
 
-def _record_alert_send(
-    db: Session, user_id: UUID, producer_id: UUID, channel: str, alert_type: str
+def _in_cap_window(alert_type: str, now: datetime) -> Any:
+    """The ledger rows that stop an `alert_type` alert now. One rule for the
+    send and for the number the owner is shown. Only a follower's alert counts:
+    the owner's codes digest has a channel of its own (services/rescue_digest.py)."""
+    return and_(
+        AlertLog.channel.in_((_CHANNEL_PUSH, _CHANNEL_WHATSAPP)),
+        or_(
+            AlertLog.sent_at >= now - _CAP_WINDOW,
+            and_(
+                AlertLog.alert_type == alert_type,
+                AlertLog.sent_at
+                >= now - _TYPE_CAP_WINDOWS.get(alert_type, _CAP_WINDOW),
+            ),
+        ),
+    )
+
+
+def _record_alert_send(  # noqa: PLR0913 — one argument per ledger column
+    db: Session,
+    user_id: UUID,
+    producer_id: UUID,
+    channel: str,
+    alert_type: str,
+    post_id: UUID | None = None,
 ) -> None:
-    """Append an AlertLog row so the next same-channel event within 24h is capped."""
+    """Append an AlertLog row so the next event within 24h is capped."""
     db.add(
         AlertLog(
             user_id=user_id,
             producer_id=producer_id,
             channel=channel,
             alert_type=alert_type,
+            post_id=post_id,
         )
     )
     db.commit()
@@ -359,11 +368,12 @@ def _fan_out_alerts(
     """Fan-out notifications to all users who opted in for alert_type on producer_id.
 
     Sends:
-      - Web Push (if push_subscription set and VAPID configured)
-      - WhatsApp (if whatsapp_opt_in and user.phone set)
+      - WhatsApp (if whatsapp_opt_in and a verified user.phone)
+      - else Web Push (if push_subscription set and VAPID configured)
+    One message per person, never both (`_send_once`, MEH-4467).
 
-    MEH-1338: each channel is frequency-capped to at most one message per
-    (user, producer, channel) in a rolling 24h window (AlertLog ledger).
+    MEH-1338: at most one message per (user, producer) in a rolling 24h window
+    (AlertLog ledger).
 
     MEH-1360: when target_cities is provided, only users whose User.city
     normalizes to one of them are considered at all — a geo-filtered user is
@@ -441,7 +451,32 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     return sum(
         1
         for alert in _opted_in_alerts(db, producer_id, col_name)
-        if alert.push_subscription or _alert_whatsapp_reachable(alert)
+        if _alert_has_channel(alert)
+    )
+
+
+def _alert_has_channel(alert: FavoriteAlert) -> bool:
+    """A message to this row has a way to go out, caps aside."""
+    return bool(alert.push_subscription) or _alert_whatsapp_reachable(alert)
+
+
+def alert_reach_now(
+    db: Session, producer_id: UUID, alert_type: str, at: datetime | None = None
+) -> int:
+    """MEH-4467: of `alert_reach`, the people a message sent this minute, or
+    at the morning `at` it is held for, would really go to: not capped. One query for the whole ledger window and not
+    one per person; `_in_cap_window` is the rule of the send itself."""
+    told = {
+        user_id
+        for (user_id,) in db.query(AlertLog.user_id).filter(
+            AlertLog.producer_id == producer_id,
+            _in_cap_window(alert_type, at or utc_now()),
+        )
+    }
+    return sum(
+        1
+        for alert in _opted_in_alerts(db, producer_id, _ALERT_COL[alert_type])
+        if alert.user_id not in told and _alert_has_channel(alert)
     )
 
 
@@ -453,85 +488,104 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
     alerts: list[FavoriteAlert],
     target_cities: list[str] | None,
 ) -> None:
-    from app.services.push import send_push_notification
-
     producer_name = alerts[0].producer.name if alerts and alerts[0].producer else ""
 
     targets = _normalize_targets(target_cities)
 
-    for alert in alerts:
-        # MEH-1360: None → geo-filtered, skip this recipient entirely (before
-        # the cap check — rationale in _recipient_body).
-        body = _recipient_body(alert, content, targets)
-        if body is None:
-            continue
-
-        # MEH-1338: each channel is capped independently — skip a channel that
-        # already delivered to this (user, producer) within the last 24h. The
-        # AlertLog row is written only after a non-raising send, so a failed
-        # send doesn't suppress the next attempt.
-        # MEH-1373: the cap check and the AlertLog write are NOT atomic — safe
-        # only while the backend runs a single replica (true on Railway today).
-        # Scale-out lets two workers pass _recently_sent concurrently and
-        # double-send; closing it needs a unique constraint on
-        # (user_id, producer_id, channel, window-bucket) or an advisory lock.
-        if alert.push_subscription and not _recently_sent(
-            db,
-            alert.user_id,  # type: ignore[arg-type]
-            producer_id,
-            _CHANNEL_PUSH,
-            alert_type,
-        ):
-            try:
-                send_push_notification(
-                    alert.push_subscription,  # type: ignore[arg-type]
-                    title=content.title,
-                    body=body,
-                    url=content.url,
-                )
+    # Read before the first send: each one ends a transaction, and a person who
+    # leaves the business in the middle has no row left to read.
+    people = [(cast(UUID, alert.user_id), alert) for alert in alerts]
+    for user_id, alert in people:
+        try:
+            # MEH-1360: None → geo-filtered, skip this recipient entirely
+            # (before the cap check — rationale in _recipient_body).
+            body = _recipient_body(alert, content, targets)
+            # MEH-1373: the cap check and the AlertLog write are NOT atomic —
+            # safe only while the backend runs a single replica (true on
+            # Railway today). Scale-out lets two workers pass _recently_told
+            # concurrently and double-send; closing it needs a unique
+            # constraint on (user_id, producer_id, window-bucket) or an
+            # advisory lock.
+            if body is None or _recently_told(db, user_id, producer_id, alert_type):
+                continue
+            channel = _send_once(db, alert, alert_type, content, body, producer_name)
+            # Only a message that really went out is recorded (MEH-4467): a
+            # failed one must not use up the cap or be counted to the owner.
+            if channel:
                 _record_alert_send(
-                    db,
-                    alert.user_id,  # type: ignore[arg-type]
-                    producer_id,
-                    _CHANNEL_PUSH,
-                    alert_type,
+                    db, user_id, producer_id, channel, alert_type, content.post_id
                 )
-            except Exception as exc:
-                log.warning("push failed for user %s: %s", alert.user_id, exc)
+        except Exception as exc:
+            # Without the rollback one failed write refuses every query after
+            # it, and nobody further down the list is told.
+            rollback_or_log(db, "alert fan-out")
+            log.warning("alert failed for user %s: %s", user_id, exc)
 
-        if _alert_whatsapp_reachable(alert) and not _recently_sent(
-            db,
-            alert.user_id,  # type: ignore[arg-type]
-            producer_id,
-            _CHANNEL_WHATSAPP,
-            alert_type,
-        ):
-            try:
-                # MEH-1329: business-initiated favorite alerts must go out as the
-                # approved utility template favorite_alert_he_v1 — a free-form
-                # text message only delivers inside the 24h service window, which
-                # a favoriting customer almost never has open → Meta 131047
-                # window_expired and the alert vanishes silently.
-                _send_whatsapp_alert(
-                    alert.user.phone,
-                    producer_name,
-                    content,
-                    # MEH-2952: is_business() already drops a test business;
-                    # a test recipient account is dropped at the send layer.
-                    test_cause=bool(
-                        alert.user.is_test
-                        or (alert.producer is not None and alert.producer.is_test)
-                    ),
-                )
-                _record_alert_send(
-                    db,
-                    alert.user_id,  # type: ignore[arg-type]
-                    producer_id,
-                    _CHANNEL_WHATSAPP,
-                    alert_type,
-                )
-            except Exception as exc:
-                log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
+
+def _send_once(  # noqa: PLR0913 — one recipient's row and message
+    db: Session,
+    alert: FavoriteAlert,
+    alert_type: str,
+    content: AlertContent,
+    body: str,
+    producer_name: str,
+) -> str | None:
+    """One message to one person; the channel it went out on, or None.
+
+    MEH-4467: WhatsApp first for a person who switched it on for this business
+    (she verified a phone for it, and a push that "went out" may never be
+    seen); the browser for everyone else, and when WhatsApp did not take it.
+    """
+    if _alert_whatsapp_reachable(alert):
+        try:
+            if _send_whatsapp_alert(
+                alert.user.phone,
+                producer_name,
+                content,
+                # MEH-2952: is_business() already drops a test business;
+                # a test recipient account is dropped at the send layer.
+                test_cause=bool(
+                    alert.user.is_test
+                    or (alert.producer is not None and alert.producer.is_test)
+                ),
+            ):
+                return _CHANNEL_WHATSAPP
+        except Exception as exc:
+            log.warning("whatsapp alert failed for user %s: %s", alert.user_id, exc)
+    if alert.push_subscription and _push_alert(db, alert, alert_type, content, body):
+        return _CHANNEL_PUSH
+    return None
+
+
+# MEH-4467: how long the push service keeps an alert for a phone that is off or
+# asleep. With 0 (the default) such a phone never got it. A rescue bag is
+# picked up today, so its alert is never delivered late.
+_PUSH_TTL_S = int(timedelta(hours=12).total_seconds())
+_PUSH_NOW_OR_NEVER = frozenset({"new_rescue"})
+
+
+def _push_alert(
+    db: Session,
+    alert: FavoriteAlert,
+    alert_type: str,
+    content: AlertContent,
+    body: str,
+) -> bool:
+    """One browser alert; True only when the push service took it. A browser
+    it says no longer exists is forgotten, as the order push does (MEH-4650)."""
+    from app.services.push import PUSH_GONE, PUSH_SENT, send_push_notification
+
+    outcome = send_push_notification(
+        cast(dict[str, Any], alert.push_subscription),
+        title=content.title,
+        body=body,
+        url=content.url,
+        ttl=0 if alert_type in _PUSH_NOW_OR_NEVER else _PUSH_TTL_S,
+    )
+    if outcome == PUSH_GONE:
+        alert.push_subscription = null()  # type: ignore[assignment]
+        db.commit()
+    return outcome == PUSH_SENT
 
 
 # MEH-1329: Meta template parameters reject newline / tab / 4+ consecutive
@@ -559,7 +613,8 @@ def _sanitize_wa_param(text: str) -> str:
 
 def _send_whatsapp_alert(
     to: str, producer_name: str, content: AlertContent, test_cause: bool = False
-) -> None:
+) -> bool:
+    """True only when Meta took the message (MEH-4467)."""
     # MEH-1329: business-initiated, so send the approved utility template
     # favorite_alert_he_v1 (not a free-form text message). {{1}} = business name,
     # {{2}} = the sanitized headline; content.body carries a newline and is
@@ -583,8 +638,8 @@ def _send_whatsapp_alert(
             producer_name,
             content.title,
         )
-        return
-    send_template(
+        return False
+    return send_template(
         to,
         FavoriteAlertHeV1(
             producer_name=name,

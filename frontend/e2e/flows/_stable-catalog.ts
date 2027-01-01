@@ -9,9 +9,9 @@
  *           flows/40-rejected-resubmit-loop.spec.ts:29 (E2E-MEH2210-<ts>),
  *           flows/46-owner-invite.spec.ts:100 (e2e-<base36 ts>-<rand>, approved
  *           through POST /admin/producers).
- * History:  MEH-3845. The WebKit core job always runs against the one Railway
- *           staging backend, even on a PR (e2e.yml «WebKit core»), next to
- *           other runs whose register-and-approve specs create a public
+ * History:  MEH-3845. The WebKit core job then ran against the one Railway
+ *           staging backend, even on a PR (today only the nightly and manual
+ *           runs do, e2e.yml E2E_API_URL), next to other runs whose register-and-approve specs create a public
  *           business and delete it in `finally`. producer-detail took such a
  *           business from the catalog, and by the time the page asked for it
  *           the API answered 404 («לא מצאנו את בית העסק הזה. נסו לחפש אותו שוב.»), so the

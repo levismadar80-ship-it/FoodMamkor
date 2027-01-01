@@ -11,7 +11,7 @@ import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 const show = (locale = "he") =>
   render(
     <NextIntlClientProvider locale={locale} messages={{}}>
-      <OwnerLoginLink>כבר רשומים? התחברו</OwnerLoginLink>
+      <OwnerLoginLink>כבר רשומים? היכנסו</OwnerLoginLink>
     </NextIntlClientProvider>,
   );
 
@@ -20,7 +20,7 @@ describe("OwnerLoginLink", () => {
 
   it("signed out: a link to sign in that returns to the dashboard", () => {
     show();
-    expect(screen.getByRole("link", { name: "כבר רשומים? התחברו" }))
+    expect(screen.getByRole("link", { name: "כבר רשומים? היכנסו" }))
       .toHaveAttribute("href", "/login?redirect=%2Fproducer%2Fdashboard");
   });
 
@@ -39,6 +39,6 @@ describe("OwnerLoginLink", () => {
     auth.value = { user: { role }, loading: false };
     show();
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText("כבר רשומים? התחברו")).toHaveClass("invisible", "min-h-touch");
+    expect(screen.getByText("כבר רשומים? היכנסו")).toHaveClass("invisible", "min-h-touch");
   });
 });

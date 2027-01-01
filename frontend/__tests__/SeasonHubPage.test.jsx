@@ -6,19 +6,24 @@
  *      drawn as cards; zero → the empty line with a link to all businesses.
  *   2. MEH-1754: a backend fault on the listing THROWS (never "none in season").
  *   3. The recipes block is optional: a failed read hides it, not the page.
- *   4. Every holiday page is listed, nearest first, by its next date.
- *   5. The middleware never sends /producers/season to the category check.
+ *   4. Every holiday is listed, nearest first, by its next date; one with no
+ *      page (Pesach) is a name and a date with no link.
+ *   5. The nearest holiday is a row of three or more businesses that fit it,
+ *      none of them already above; otherwise (fewer, a failed read, Pesach) it
+ *      is its name and date, large.
+ *   6. The middleware never sends /producers/season to the category check.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("@/lib/env", () => ({ SITE_URL: "https://mehamakor.co.il", API_URL: "https://api.example.test" }));
+const clock = vi.hoisted(() => ({ today: "2026-12-04" }));
 const serverFetch = vi.fn();
 vi.mock("@/lib/server-fetch", () => ({ serverFetch: (...args) => serverFetch(...args) }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/israel-date", async (importOriginal) => ({
   ...(await importOriginal()),
-  israelToday: () => "2026-12-04",
+  israelToday: () => clock.today,
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }) => <a href={href}>{children}</a>,
@@ -41,22 +46,33 @@ vi.mock("next-intl/server", () => ({
 
 import SeasonHubPage, { generateMetadata } from "@/app/[locale]/producers/season/page";
 import { SEASON_BADGES } from "@/lib/badges";
+import { ProducerDetailSchema } from "@/lib/schemas";
+import { contractRow, uuidFor } from "./helpers/contract-row";
 import { holidayPages, holidaysByNextDate } from "@/lib/holiday-pages";
 
+const fruit = (name, extra = {}) =>
+  contractRow(ProducerDetailSchema, { id: uuidFor(name), name, slug: name, categories: [{ id: 7, name: "פירות", slug: "fruit" }], ...extra });
 const producer = (i) => ({ id: `p${i}`, name: `עסק ${i}`, slug: `biz-${i}`, in_season: true });
 
-function backend({ total = 0, listingOk = true, recipes = [], recipesOk = true } = {}) {
+function backend({ total = 0, listingOk = true, recipes = [], recipesOk = true, category = [], text = [], shelfOk = true, season = null } = {}) {
   serverFetch.mockImplementation(async (url) => {
     if (url.includes("/recipes/in-season")) {
       if (!recipesOk) throw new Error("down");
       return { ok: true, status: 200, json: async () => recipes };
     }
-    expect(url).toContain("/producers?in_season=true");
+    if (url.endsWith("/categories") || !url.includes("in_season=true")) {
+      if (!shelfOk) throw new Error("down");
+      const rows = url.endsWith("/categories")
+        ? [{ id: 7, slug: "fruit" }, { id: 8, slug: "oil" }]
+        : url.includes("category=7") ? category : url.includes("q=") ? text : [];
+      return { ok: true, status: 200, json: async () => rows };
+    }
     return {
       ok: listingOk,
       status: listingOk ? 200 : 503,
       headers: { get: (h) => (h.toLowerCase() === "x-total-count" ? String(total) : null) },
       json: async () => {
+        if (season) return season;
         const offset = Number(new URL(url).searchParams.get("offset"));
         return Array.from({ length: Math.max(0, Math.min(total - offset, 24)) }, (_, i) => producer(offset + i + 1));
       },
@@ -70,6 +86,7 @@ const render = async (query = {}) =>
 const count = (html, id) => (html.match(new RegExp(`data-testid="${id}"`, "g")) || []).length;
 
 beforeEach(() => {
+  clock.today = "2026-12-04";
   serverFetch.mockReset();
 });
 
@@ -137,16 +154,106 @@ describe("season hub", () => {
     expect(count(html, "card")).toBe(2);
   });
 
-  it("lists every holiday page, nearest first, and links the owners' guide", async () => {
+  it("lists every holiday, nearest first, and links the owners' guide", async () => {
     backend({ total: 0 });
     const html = await render();
-    const order = holidaysByNextDate("2026-12-04").map((h) => h.slug);
-    expect(order).toHaveLength(holidayPages().length);
-    expect(order[0]).toBe("hanukkah");
-    const positions = order.map((slug) => html.indexOf(`/producers/holiday/${slug}"`));
+    const order = holidaysByNextDate("2026-12-04");
+    expect(order.map((h) => h.key)).toEqual(["chanuka", "tu_bishvat", "purim", "pesach", "shavuot", "rosh_hashana", "sukkot"]);
+    const positions = order.map((h) => html.indexOf(`holidays.${h.key}.name`));
     expect(positions.every((p) => p > 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    for (const { slug } of holidayPages()) expect(html).toContain(`href="/producers/holiday/${slug}"`);
     expect(html).toContain('href="/about/for-businesses/guides/seasonal-calendar"');
+  });
+
+  it("Pesach has no page: its name and date, and no link", async () => {
+    backend({ total: 0 });
+    const view = await render();
+    const row = view.slice(view.lastIndexOf("<li", view.indexOf("holidays.pesach.name"))).split("</li>")[0];
+    expect(row).toContain("22 ");
+    expect(row).toContain("2027");
+    expect(row).not.toContain("<a");
+    expect(row).not.toContain("<svg");
+    expect(view).not.toContain("/producers/holiday/pesach");
+  });
+
+  it("when Pesach is the nearest holiday it is drawn large, still with no link", async () => {
+    clock.today = "2027-04-01";
+    backend({ total: 0 });
+    const view = await render();
+    const next = view.slice(view.indexOf('data-testid="season-next-holiday"')).split("<ul")[0];
+    expect(next).toContain("holidays.pesach.name");
+    expect(next).not.toContain("<svg");
+    expect(view).not.toContain("/producers/holiday/pesach");
+  });
+
+  describe("the nearest holiday's businesses", () => {
+    const shelfOf = (view) => view.split('data-testid="season-holiday-shelf"')[1]?.split("</section>")[0];
+    const names = (n) => Array.from({ length: n }, (_, i) => fruit(`f${i}`));
+    /** The nearest holiday drawn large at the head of the list. */
+    const large = (view) => view.split('data-testid="season-holidays"')[1].split("<ul")[0];
+    beforeEach(() => { clock.today = "2026-12-29"; });
+
+    it.each([[3, 3], [9, 5]])("%i that fit → a row of %i, its date and the link to the holiday's page", async (n, drawn) => {
+      backend({ total: 2, category: names(n) });
+      const view = await render();
+      const shelf = shelfOf(view);
+      expect(count(shelf, "card")).toBe(drawn);
+      expect(shelf).toContain("holidays.tu_bishvat.shelf_heading");
+      expect(shelf).toContain("holiday_pages.date_line");
+      expect(shelf).toContain('href="/producers/holiday/tu-bishvat"');
+      // The holiday is said once; the list goes on from the next one.
+      expect(view.split('data-testid="season-holidays"')[1]).not.toContain("holidays.tu_bishvat.name");
+      expect(view).toContain("holidays.purim.name");
+    });
+
+    it.each([0, 1, 2])("%i that fit → no row, the holiday is large with its date", async (n) => {
+      backend({ total: 2, category: names(n) });
+      const view = await render();
+      expect(shelfOf(view)).toBeUndefined();
+      expect(large(view)).toContain("holidays.tu_bishvat.name");
+    });
+
+    it("a business already above is not repeated, and the next one takes its place", async () => {
+      const all = names(7);
+      backend({ total: 2, season: all.slice(0, 2), category: all });
+      const shelf = shelfOf(await render());
+      expect(count(shelf, "card")).toBe(5);
+      expect(shelf).not.toContain(">f0<");
+      expect(shelf).not.toContain(">f1<");
+      expect(shelf).toContain(">f6<");
+    });
+
+    it("filled from the free text: the link is the category's list, not a thin page", async () => {
+      backend({ total: 0, category: names(1), text: ["a", "b"].map((x) => fruit(x, { description: "פירות יבשים" })) });
+      const shelf = shelfOf(await render());
+      expect(count(shelf, "card")).toBe(3);
+      expect(shelf).toContain('href="/producers?category=7"');
+    });
+
+    it("a failed read leaves the page, with the holiday large", async () => {
+      backend({ total: 2, shelfOk: false });
+      const view = await render();
+      expect(count(view, "season-grid")).toBe(1);
+      expect(shelfOf(view)).toBeUndefined();
+      expect(large(view)).toContain("holidays.tu_bishvat.name");
+    });
+
+    it("Pesach has no row even when the search finds businesses", async () => {
+      clock.today = "2027-04-01";
+      backend({ total: 2, category: names(5), text: names(5) });
+      const view = await render();
+      expect(shelfOf(view)).toBeUndefined();
+      expect(large(view)).toContain("holidays.pesach.name");
+    });
+  });
+
+  it("how the businesses were chosen is said under them, and not under an empty list", async () => {
+    backend({ total: 1 });
+    const view = await render();
+    expect(view.indexOf("season_page.businesses_note")).toBeGreaterThan(view.indexOf('data-testid="card"'));
+    backend({ total: 0 });
+    expect(await render()).not.toContain("season_page.businesses_note");
   });
 
   it("a holiday in next year says the year; one this year does not (MEH-4406)", async () => {

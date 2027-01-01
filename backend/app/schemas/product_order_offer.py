@@ -408,6 +408,8 @@ class OrderMenuOut(BaseModel):
     # change does not load without the field and prints it after «מס׳ עוסק»; ""
     # would tell her that the business never typed one.
     business_id_number: str = SELLER_NUMBER_AFTER_RELOAD
+    # MEH-4467: in her preview only, as the number.
+    seller_address: str | None = None
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
     # MEH-3216 follow-up: slots the business's cap per slot has filled; the

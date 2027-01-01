@@ -158,7 +158,7 @@ describe("AdminOutreachPage", () => {
 
   it("renders the aggregate counters", async () => {
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByText(/סה״כ/));
+    await screen.findByText(/סה״כ/);
     // "פניתי" + "ענו" appear in both the metric cards AND the status
     // dropdown options — getAllByText asserts presence without caring
     // which surface each match is on.
@@ -181,7 +181,7 @@ describe("AdminOutreachPage", () => {
 
   it("renders a lead row with name + status dropdown", async () => {
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByText("מאפיית אביב"));
+    await screen.findByText("מאפיית אביב");
     expect(screen.getByText("תל אביב")).toBeInTheDocument();
     expect(screen.getByTestId("status-select-lead-1")).toBeInTheDocument();
   });
@@ -189,7 +189,7 @@ describe("AdminOutreachPage", () => {
   it("status dropdown PATCH-es the backend", async () => {
     const api = (await import("@/lib/api")).default;
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByTestId("status-select-lead-1"));
+    await screen.findByTestId("status-select-lead-1");
     fireEvent.change(screen.getByTestId("status-select-lead-1"), {
       target: { value: "contacted" },
     });
@@ -208,7 +208,7 @@ describe("AdminOutreachPage", () => {
 
   it('"+ ליד חדש" opens the add-lead modal', async () => {
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByText("+ ליד חדש"));
+    await screen.findByText("+ ליד חדש");
     fireEvent.click(screen.getByText("+ ליד חדש"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/שם העסק/)).toBeInTheDocument();
@@ -218,7 +218,7 @@ describe("AdminOutreachPage", () => {
   // only a placeholder (which a screen reader may skip and which vanishes on typing).
   it("every field in the add-lead modal has an accessible name", async () => {
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByText("+ ליד חדש"));
+    await screen.findByText("+ ליד חדש");
     fireEvent.click(screen.getByText("+ ליד חדש"));
     const fields = screen.getByRole("dialog").querySelectorAll("input:not([type=hidden]), textarea");
     expect(fields.length).toBe(7);
@@ -232,7 +232,7 @@ describe("AdminOutreachPage", () => {
     // Phone icon replaces the 📞 emoji — probe on the text label only.
     // "תסריט שיחה" appears twice (trigger button + modal heading) once
     // open, so target the trigger explicitly.
-    await waitFor(() => screen.getAllByText("תסריט שיחה"));
+    await screen.findAllByText("תסריט שיחה");
     fireEvent.click(screen.getAllByText("תסריט שיחה")[0]);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     // Script contains "תסריט שיחה" in the heading — use a different probe.
@@ -245,7 +245,7 @@ describe("AdminOutreachPage", () => {
       data: { ...sampleLead, prefill_token: "tok-abc", prefill_token_expires_at: "2026-05-15" },
     });
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByText("וואטסאפ"));
+    await screen.findByText("וואטסאפ");
     fireEvent.click(screen.getByText("וואטסאפ"));
     expect(await screen.findByText("הרשמה")).toBeInTheDocument();
     expect(screen.getAllByText("העתקה")).toHaveLength(1);
@@ -336,7 +336,7 @@ describe("AdminOutreachPage", () => {
       const api = (await import("@/lib/api")).default;
       api.post.mockResolvedValueOnce({ data: { ...sampleLead, prefill_token: "tok-1" } });
       render(<AdminOutreachPage />, { wrapper: FreshSwr });
-      await waitFor(() => screen.getByText("קישור הרשמה"));
+      await screen.findByText("קישור הרשמה");
       fireEvent.click(screen.getByText("קישור הרשמה"));
     };
     beforeEach(() => {
@@ -365,7 +365,7 @@ describe("AdminOutreachPage", () => {
     const api = (await import("@/lib/api")).default;
     api.delete.mockClear();
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByText("מחקי"));
+    await screen.findByText("מחקי");
     fireEvent.click(screen.getByText("מחקי"));
     confirmAsked(api.delete);
     await waitFor(() =>
@@ -377,7 +377,7 @@ describe("AdminOutreachPage", () => {
     const api = (await import("@/lib/api")).default;
     api.delete.mockClear();
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() => screen.getByText("מחקי"));
+    await screen.findByText("מחקי");
     fireEvent.click(screen.getByText("מחקי"));
     fireEvent.click(screen.getByTestId("ask-first-cancel"));
     expect(api.delete).not.toHaveBeenCalled();

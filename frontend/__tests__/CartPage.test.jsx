@@ -19,6 +19,7 @@ vi.mock("@/i18n/navigation", async () => {
   return {
     Link: ({ prefetch: _p, ...rest }) => <NextLink prefetch={false} {...rest} />,
     useRouter: () => ({ push: vi.fn() }),
+    usePathname: () => "/",
   };
 });
 
@@ -339,12 +340,15 @@ describe("/cart", () => {
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/producers"]);
     expect(screen.getByRole("link", { name: he.empty_pages.all })).toBeTruthy();
     expect(screen.queryByTestId("cart-list")).toBeNull();
+    // One explanation: the empty state's own (Sapir 29/12).
+    expect(screen.queryByText(he.cart.intro)).toBeNull();
   });
 
   it("1 cart: its lines, total and «להמשך ההזמנה» to the business page", async () => {
     saveCart(BAKERY, { [BREAD]: 2 });
     show(<CartClient />);
     const card = await screen.findByTestId("cart-business");
+    expect(screen.getByText(he.cart.intro)).toBeTruthy();
     await within(card).findByText("חלה");
     expect(within(card).getByTestId("order-qty").textContent).toBe("2");
     // MEH-4467: nothing in this cart has a photo, so the line is text only.

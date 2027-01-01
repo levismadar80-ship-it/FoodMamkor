@@ -9,7 +9,6 @@ every name is still importable from app.schemas.schemas.
 
 from datetime import datetime
 from typing import Annotated, Any, Literal, Self
-from urllib.parse import urlparse
 from uuid import UUID
 from pydantic import (
     BaseModel,
@@ -277,11 +276,10 @@ class ProducerRegister(_StorableText):
     # column) — when True the register-time ensure_license_for_categories 422 is
     # skipped, so a producer in a license-required category can submit with no
     # license number and land in the pending queue.
-    # NOT a security control: the licensed-only rule is still enforced
-    # downstream — chunk-4 approval guard (admin.py) refuses to approve a
-    # license-required producer with NULL license, and publication requires
-    # status=="approved" (producer_listing.py). Default False = unchanged for
-    # every existing caller.
+    # NOT a security control: publication requires a manual approval
+    # (status=="approved", producer_listing.py). A missing license does not
+    # block it; it only withholds the «מאומת» badge (MEH-3026).
+    # Default False = unchanged for every existing caller.
     license_pending: bool = False
     # MEH-3326: the optional «אפשר לפרסם…» box. Default False = no consent.
     social_consent: bool = False
@@ -304,12 +302,7 @@ class ProducerRegister(_StorableText):
     @field_validator("import_source_url")
     @classmethod
     def _import_source_url_is_a_web_link(cls, v: str | None) -> str | None:
-        v = (v or "").strip()
-        if not v:
-            return None
-        if urlparse(v).scheme not in ("http", "https"):
-            raise ValueError("קישור לא תקין")
-        return v
+        return _url_scheme_validator(v)
 
     # MEH-293/MEH-479: dietary flags moved to per-product tagging via /settings.
     # Delivery areas

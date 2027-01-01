@@ -23,7 +23,7 @@ Hierarchy» (ADR-035), with her standing rules in this file.
   lives.
 - **The project instructions are a paste of
   [PROJECT_INSTRUCTIONS.md](./PROJECT_INSTRUCTIONS.md).** Change that file in a
-  PR, then paste it into the project.
+  PR; the main chat then updates it.
 - **Memories hold tool access, account quirks and a pointer here, not rules
   or preferences** (Mehamekor, Duet, any account; ADR-035 amended 11/12).
   A session that finds a memory line that disagrees with the repo deletes
@@ -42,7 +42,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 | Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
 | «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
 | Brand rules | Drive «03-Brand-Hub», Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` (Drive keeps drafts and the inspiration file, CONTEXT.md §17) |
-| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone and desktop itself; CHANGELOG/HANDOFF in a separate docs PR (workflow rules 23, 31, 38) |
+| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone, tablet and computer itself; CHANGELOG/HANDOFF in a separate docs PR (workflow rules 23, 31, 38) |
 | The site | mehamakor.online | mehamakor.co.il |
 | The name on messages sent for her | the account name | ספיר (30/11, «Messages» below) |
 
@@ -248,9 +248,8 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 ## Messages to businesses
 
 The approved wordings, banned phrases, fact sheet and channels are in
-`.agents/skills/mehamakor-daily-outreach/references/messages.md` (the skill's
-`SKILL.md` holds the workflow); they win over this list.
-These are the cross-cutting rules:
+`.agents/skills/mehamakor-daily-outreach/references/messages.md`; they win over this list.
+Cross-cutting rules:
 
 - **No «פרסומת» anywhere, no «פרסומת · מהמקור» header (02/12, 03/12).** The
   removal line goes only at the end of the first message, never after the
@@ -258,10 +257,11 @@ These are the cross-cutting rules:
 - **No emoji, ever (01/12)**, even where a skill allows one.
 - **No «!» either (29/11).**
 - **Sign as ספיר (30/11).** Messages sent in her name are signed ספיר.
-- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
-- **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
-  personal number; use the business channels (WhatsApp Business, Instagram
-  mehamakor (meha_makor until 18/12), Facebook page «מהמקור») (02/12).
+- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11),
+  except the 30-day review link in wording 12 (29/12).
+- **WhatsApp outreach only from 09:00 Israel time (30/11).** Use the business
+  channels (WhatsApp Business, Instagram mehamakor, Facebook page «מהמקור»);
+  from her personal number only Sapir herself sends (04/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.

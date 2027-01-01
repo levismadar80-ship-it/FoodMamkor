@@ -75,14 +75,13 @@ def test_state_endpoint_still_pauses_and_resumes(client, db):
 
 @pytest.mark.parametrize("state", REMOVED)
 def test_owner_put_cannot_set_the_removed_states(client, db, state):
-    """The owner PUT never wrote availability_state (it is not in
-    _PRODUCER_WRITABLE_FIELDS); pinned so a later re-open of that path has to
-    face the pause-only rule."""
+    """The schema refuses a removed state by name, before anything is written."""
     user, producer = _owner(db)
     resp = client.put(
         "/producers/me", json={"availability_state": state}, headers=auth_header(user)
     )
-    assert resp.status_code in (200, 422), resp.text
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["detail"][0]["loc"] == ["body", "availability_state"]
     db.refresh(producer)
     assert producer.availability_state == "accepting_orders"
 

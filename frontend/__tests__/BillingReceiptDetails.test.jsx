@@ -65,6 +65,8 @@ const show = async (account) => {
     </NextIntlClientProvider>,
   );
   await screen.findByTestId("billing-content");
+  // The saved details stand under the two lists, hidden until both have come.
+  await waitFor(() => expect(screen.queryByTestId("billing-history-loading")).toBeNull());
 };
 const nameField = () => screen.getByLabelText(words.name, { exact: false });
 const emailField = () => screen.getByLabelText(words.email, { exact: false });

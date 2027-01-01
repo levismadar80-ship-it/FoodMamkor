@@ -33,6 +33,7 @@ export function getGuestFavoriteIds() {
     const valid = parsed.filter((id) => typeof id === "string" && ID.test(id));
     return [...new Set(valid)].slice(0, GUEST_FAVORITES_MAX);
   } catch {
+    // unreadable or garbled list: no guest hearts, as for a new visitor
     return [];
   }
 }
@@ -43,6 +44,7 @@ function writeIds(ids) {
     if (ids.length) window.localStorage.setItem(GUEST_FAVORITES_KEY, JSON.stringify(ids));
     else window.localStorage.removeItem(GUEST_FAVORITES_KEY);
   } catch {
+    // full quota: the caller is told the heart was not kept
     return false;
   }
   notifyClientStore();
@@ -114,6 +116,7 @@ export function takeSignInHint() {
     window.localStorage.setItem(HINT_KEY, "1");
     return true;
   } catch {
+    // cannot keep the hint: do not show it, or it would show on every heart
     return false;
   }
 }

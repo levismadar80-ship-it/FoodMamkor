@@ -4,7 +4,8 @@ Purpose:  A buyer with an account hears about her order by email at every step
           the big sites tell her about: when she sends it (`received`), when
           it is confirmed (with what she ordered), and when it closes without
           being handed over (`closed_email`). A guest has no address on file
-          and is owed none of them; the WhatsApps are unchanged.
+          and is owed none of them: she hears by WhatsApp (MEH-4467 for
+          `received`).
 Related:  backend/app/services/product_order_outbox.py (on_status, _compose),
           backend/app/services/product_order_customer_messages.py
 History:  MEH-4066 (creation)
@@ -69,9 +70,10 @@ def test_sending_an_order_owes_an_account_buyer_a_received_email(db):
     assert ("received", "email") in owed(db, order.id)
 
 
-def test_a_guest_is_owed_no_received_email(db):
+def test_a_guest_hears_her_order_went_out_by_whatsapp_not_by_email(db):
     order = _born(db, Shop(db), None)
     assert ("received", "email") not in owed(db, order.id)
+    assert ("received", "whatsapp") in owed(db, order.id)
     assert ("new_order", "whatsapp") in owed(db, order.id)  # the business still hears
 
 
@@ -102,7 +104,7 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     # On its own line, so the email frame turns it into a button.
     assert "\nלפרטי ההזמנה: http" in body and "/he/order/" in body
     # The seller's number comes once, with «אושרה» (Sapir 28/12/2026).
-    assert "512345678" not in body and "המוכר:" not in body
+    assert "512345679" not in body and "המוכר:" not in body
     assert body.endswith("מהמקור לא המוכרת ולא צד לעסקה.")
 
 
@@ -126,6 +128,52 @@ def test_an_unverified_address_gets_no_received_email(db, monkeypatch):
     outbox.dispatch_due(db)
     assert outcome_of(db, row) == ("skipped", "no_address", 0)
     assert wire.mail == []
+
+
+# --- received, by WhatsApp: a buyer with no proven address (MEH-4467) --------
+
+
+def test_an_account_with_an_unproven_address_hears_by_whatsapp_instead(db):
+    buyer = _buyer(db, "unproven-4467@example.com")
+    buyer.email_verified = False
+    db.commit()
+    order = _born(db, Shop(db), buyer)
+    assert ("received", "whatsapp") in owed(db, order.id)
+    assert ("received", "email") not in owed(db, order.id)
+
+
+@pytest.mark.parametrize(
+    ("custom", "template"),
+    [
+        (False, "product_order_received_v1"),
+        (True, "product_order_custom_received_v1"),
+    ],
+)
+def test_the_received_whatsapp_carries_the_business_and_the_link(
+    db, monkeypatch, custom, template
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    order = due_order(
+        db, shop, "pending", is_custom=custom, guests=10 if custom else None
+    )
+    row = owe_now(db, order, "received", "whatsapp")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    to, sent, _ = wire.wa[0]
+    assert (to, sent.name) == (f"+{order.customer_phone}", template)
+    assert sent.business_name == shop.producer.name
+    assert f"/he/order/{order.id}#t=" in sent.link
+    assert wire.mail == []
+
+
+def test_an_order_confirmed_at_once_sends_only_the_confirmation(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    order = due_order(db, Shop(db), "confirmed")
+    row = owe_now(db, order, "received", "whatsapp")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("skipped", "not_relevant", 0)
+    assert wire.wa == []
 
 
 # --- confirmed: the items -----------------------------------------------------
@@ -191,6 +239,7 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     start=None,
     actor=None,
     payment_info=None,
+    **over,
 ):
     # MEH-4345: the email goes out only when the WhatsApp cannot reach her.
     wire = Wire(monkeypatch, wa_outcome=outbox.whatsapp.OUTCOME_OPTED_OUT)
@@ -201,7 +250,7 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     shop.producer.payment_info = payment_info
     # stored_order writes the status alone; the real move stamps the time.
     agreed = {"confirmed_at": outbox.utc_now()} if start == "confirmed" else {}
-    order = due_order(db, shop, start, user_id=buyer.id, **agreed)
+    order = due_order(db, shop, start, user_id=buyer.id, **agreed, **over)
     actor = actor or (SYSTEM if status == "expired" else BUSINESS)
     apply_transition(db, order, status, actor, note)
     db.commit()
@@ -281,15 +330,32 @@ def test_the_expired_email_says_the_business_did_not_answer(db, monkeypatch):
     assert body.startswith("בית העסק לא ענה על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.")
 
 
-def test_an_order_expired_on_the_buyers_own_answer_is_not_blamed_on_the_business(
-    db, monkeypatch
+@pytest.mark.parametrize(
+    ("custom", "subject", "opening"),
+    [
+        (
+            False,
+            "ההזמנה מ{name} בוטלה",
+            "לא התקבלה תשובה לשינוי שבית העסק הציע, ולכן ההזמנה ליום ",
+        ),
+        (
+            True,
+            "הבקשה מ{name} בוטלה",
+            "לא התקבלה תשובה על המחיר שבית העסק הציע, ולכן הבקשה ליום ",
+        ),
+    ],
+)
+def test_an_order_expired_on_the_buyers_own_answer_says_so(
+    db, monkeypatch, custom, subject, opening
 ):
     # The business proposed a change and the BUYER did not answer it in time.
-    name, (_, subject, body, _) = _closed_mail(
-        db, monkeypatch, "expired", start="change_proposed"
+    asked = {"is_custom": True, "guests": 12} if custom else {}
+    name, (_, sent_subject, body, _) = _closed_mail(
+        db, monkeypatch, "expired", start="change_proposed", **asked
     )
-    assert subject == f"ההזמנה מ{name} בוטלה"
-    assert body.startswith(f"ההזמנה שלכם מ{name} ליום ")
+    assert sent_subject == subject.format(name=name)
+    assert body.startswith(opening)
+    assert "בוטלה. לא חויבתם.\n" in body
     assert "לא ענה" not in body
 
 

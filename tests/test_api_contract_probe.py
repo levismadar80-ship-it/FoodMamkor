@@ -292,3 +292,9 @@ def test_many_unanswered_routes_are_the_servers_trouble(monkeypatch):
     code, sent = _probe_exit(monkeypatch, calls, _answers("/quiet-", ReadTimeout()))
     assert code == 1
     assert _times(sent, "/quiet-") == len(calls)
+
+
+def test_an_optional_chain_in_a_placeholder_is_not_a_query():
+    """`item.business?.id` cut the path at its «?» (1/1/2027, PR 8720)."""
+    path = "/admin/producers/${item.business?.id}/toggle-status?x=1"
+    assert cac.normalise(path) == "/admin/producers/{_}/toggle-status"

@@ -29,6 +29,7 @@ import DialogFooter from "@/components/ui/DialogFooter";
 import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import PillChoice from "@/components/ui/PillChoice";
 import { numberFormat } from "@/lib/intl-cache";
 import { detailToMessage } from "@/lib/errors";
@@ -87,12 +88,13 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
     [rows[i], rows[i + by]] = [rows[i + by], rows[i]];
     patch({ rows });
   };
+  const removed = useRemovedRow(draft.rows, (rows) => patch({ rows }));
   const sizes = sizesOf(products, draft.productIds);
 
   /** @param {any} e */
   const submit = async (e) => {
     e.preventDefault();
-    const problem = problemOf(draft);
+    const problem = problemOf(draft, sizes);
     if (problem) {
       setError(problem === "price_invalid" ? t(problem, { max: numberFormat(MARKET.locale).format(PRICE_MAX) }) : t(problem));
       return;
@@ -185,8 +187,9 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           <legend className="text-sm font-medium text-text mb-2">{t("options_legend")}</legend>
           {draft.rows.map((row, i) => (
             <OptionRowFields key={row.key} row={row} index={i} last={i === draft.rows.length - 1} sizes={sizes}
-              edit={editRow} move={moveRow} remove={() => patch({ rows: draft.rows.filter((_, n) => n !== i) })} />
+              edit={editRow} move={moveRow} remove={() => removed.remove(i)} />
           ))}
+          <RemovedRow name={draft.rows.length < MAX_OPTIONS ? removed.gone?.name.trim() : null} row={removed.gone} onUndo={removed.putBack} />
           {draft.rows.length < MAX_OPTIONS ? (
             <Button type="button" variant="outlined" size="sm" data-testid="option-add"
               onClick={() => patch({ rows: [...draft.rows, blankRow(draft.rows.length)] })}>
@@ -215,8 +218,6 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           )}
         </fieldset>
 
-        {error && <InlineMessage tone="error">{error}</InlineMessage>}
-
         {storedId && (
           confirming ? (
             <div className="space-y-2" data-testid="option-group-delete-confirm">
@@ -231,7 +232,9 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           )
         )}
       </div>
-      <DialogFooter>
+      <DialogFooter testId="option-group-footer">
+        {/* Beside the button: above it, the message sat under this bar on a phone (MEH-4467). */}
+        {error && <InlineMessage tone="error" className="mb-2">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" busy={busy} data-testid="option-group-save">{t("save")}</Button>
           <Button type="button" variant="outlined" onClick={cancel}>{tp("delete_confirm.cancel")}</Button>
@@ -254,15 +257,16 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
   const label = row.name || String(index + 1);
   return (
     <div className="space-y-2 rounded-md border border-border-subtle bg-surface p-3" data-testid="option-row">
-      {/* Order and remove sit above the fields, so name and price keep one row at 390px. */}
-      <div className="flex justify-end -mt-2 -me-2">
+      {/* Order and remove sit above the fields, so name and price keep one row at 390px.
+          The bin is at the far end: the arrows are pressed again and again (29/12). */}
+      <div className="flex -mt-2 -mx-2">
         <IconButton className={ICON_BTN} disabled={index === 0} onClick={() => move(index, -1)} label={tv("move_up", { name: label })}>
           <ArrowUp size={18} aria-hidden="true" />
         </IconButton>
         <IconButton className={ICON_BTN} disabled={last} onClick={() => move(index, 1)} label={tv("move_down", { name: label })}>
           <ArrowDown size={18} aria-hidden="true" />
         </IconButton>
-        <IconButton className={ICON_BTN} onClick={remove} label={tv("remove", { name: label })}>
+        <IconButton className={`${ICON_BTN} ms-auto`} onClick={remove} label={tv("remove", { name: label })}>
           <Trash size={18} aria-hidden="true" />
         </IconButton>
       </div>

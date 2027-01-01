@@ -85,7 +85,7 @@ export async function slotTexts(sheet: ReturnType<Page["getByTestId"]>): Promise
 }
 
 /** The running project's device settings, for a context built by hand. */
-function deviceOf(info: ReturnType<typeof test.info>) {
+export function deviceOf(info: ReturnType<typeof test.info>) {
   const { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, reducedMotion, ignoreHTTPSErrors } =
     info.project.use;
   return { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, reducedMotion, ignoreHTTPSErrors };
@@ -108,7 +108,7 @@ export async function signedInContext(
   origin: string,
   { email, password }: { email: string; password: string },
 ): Promise<BrowserContext> {
-  const ctx = await request.newContext({ baseURL: origin });
+  const ctx = await request.newContext({ baseURL: origin, ignoreHTTPSErrors: true });
   try {
     const { response, attempts } = await withRateLimitRetry(() =>
       ctx.post("/api/auth/login", { data: { email, password } }),

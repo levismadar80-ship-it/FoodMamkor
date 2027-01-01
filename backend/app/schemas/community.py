@@ -64,6 +64,8 @@ class UserOut(BaseModel):
     producer_resubmission_count: int = 0
     # MEH-192: email verification status.
     email_verified: bool = False
+    # Refs MEH-4467: the address that waits for its link (auth.me_out).
+    pending_email: str | None = None
     # MEH-3526: the business this account handles orders for, as staff
     # (set by GET /auth/me only; the dashboard opens its orders tab on it).
     staff_of: StaffOfOut | None = None

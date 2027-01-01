@@ -231,9 +231,10 @@ KEEPS_THE_SESSION_BEFORE = {
     "refresh_token": "the same session goes on",
     "logout_all_devices": "token_version ends every session",
     "change_password": "token_version ends every session",
-    "update_profile": "an email change: token_version ends every session",
     "accept_owner_invite_existing": "token_version ends every session",
-    "_use_verify_token": "signs in only a browser that holds no session",
+    "_use_verify_token": "signs in only a browser that holds no session; a new "
+    "address (address_move.finish_move) ends every session with token_version and "
+    "goes on with the presented one, only when it is this account's",
 }
 
 

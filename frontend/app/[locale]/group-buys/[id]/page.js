@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import GroupBuyDetailClient from "./GroupBuyDetailClient";
 import { GroupBuyMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
-import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
+import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses-business";
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, OG_LOCALE } from "@/lib/i18n-seo";
 import { shareCardMetadata } from "@/lib/share-card-metadata";
@@ -40,6 +40,7 @@ async function getGroupBuyProducer(producerId) {
   try {
     return await fetchSsrEntity({ path: "/producers", id: producerId, route: ROUTE, noun: "producer", schema: GroupBuyProducerDeliverySchema });
   } catch {
+    // the business box is left out; fetchSsrEntity's read reported its own failure through serverFetch
     return null;
   }
 }
@@ -95,7 +96,7 @@ export async function generateMetadata(props) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: entityName,
     description,
-    ...shareCardMetadata({ name: entityName, description, image, locale }),
+    ...shareCardMetadata({ name: entityName, description, image, url: alternates.canonical, locale }),
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
   };

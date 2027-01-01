@@ -5,6 +5,8 @@ import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 import Opener, { NOTHING_TYPED } from "@/app/[locale]/register/producer/steps/ImportOpener";
 import api from "@/lib/api";
+import en from "@/messages/en.json";
+import he from "@/messages/he.json";
 import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
 import {
   PENDING_KEY, savePendingImport, readPendingImport, clearPendingImport, formFromScan, scanFoundSomething,
@@ -31,7 +33,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <span data-href={href} {...props}>{children}</span>,
 }));
 const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 // The shrink needs a canvas; the file goes through as it is.
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
@@ -100,12 +102,55 @@ describe("ImportOpener", () => {
     expect((await screen.findByTestId("import-error")).textContent).toContain("scan_empty");
   });
 
-  it("«הרשמה רגילה» skips, and the draft way goes to the one draft request", () => {
+  it("«אמלא בעצמי» opens the form, and the draft way goes to the one draft request", () => {
     const onSkip = vi.fn();
     render(<ImportOpener onApply={vi.fn()} onSkip={onSkip} />);
     expect(screen.getByTestId("import-way-draft").getAttribute("data-href")).toBe("/recommend?mine=1");
-    fireEvent.click(screen.getByTestId("import-skip"));
+    fireEvent.click(screen.getByTestId("import-way-self"));
     expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ImportOpener — an Instagram or Facebook address (Sapir 31/12)", () => {
+  beforeEach(() => { api.post.mockReset(); });
+
+  it.each(["https://www.instagram.com/bakery", "facebook.com/bakery"])("%s is not sent to the reader; the draft request is offered", (address) => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-link"));
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: address } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("import-social").textContent).toContain("social_link");
+    // The hint says the same thing, so it gives way to the message.
+    expect(screen.queryByText(/url_hint/)).toBeNull();
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
+    expect(screen.queryByTestId("import-social")).toBeNull();
+  });
+});
+
+describe("ImportOpener — an address inside an ordering app (Sapir 31/12)", () => {
+  beforeEach(() => { api.post.mockReset(); });
+
+  it.each(["https://wolt.com/he/isr/haifa/restaurant/x", "www.10bis.co.il/next/x", "mypips.app/some-business"])("%s is not sent to the reader; the screenshots screen opens", (address) => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-link"));
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: address } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("import-wolt")).toBeInTheDocument();
+  });
+
+  it("other companies are named on the screenshots screen, never on the opener", () => {
+    const names = /mypips|Wolt|10bis|וולט|תן ביס/i;
+    for (const m of [he, en]) {
+      const { wolt_apps: apps, ...opener } = m.auth.register.producer.import;
+      expect(apps).toMatch(names);
+      expect(Object.entries(opener).filter(([k, v]) => /_(title|body)$/.test(k) && names.test(v))).toEqual([]);
+    }
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    expect(screen.queryByTestId("import-wolt-apps")).toBeNull();
+    fireEvent.click(screen.getByTestId("import-way-wolt"));
+    expect(screen.getByTestId("import-wolt-apps")).toBeInTheDocument();
   });
 });
 
@@ -114,10 +159,10 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
   const shots = (n) => Array.from({ length: n }, (_, i) => new File(["x"], `s${i}.png`, { type: "image/png" }));
   const pick = (files) => fireEvent.change(screen.getByTestId("import-wolt-file"), { target: { files } });
 
-  it("is the fourth way, after the menu and before the draft request", () => {
+  it("sits after the menu and before the draft request, and the form is the last way", () => {
     render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
     const ways = screen.getAllByTestId(/^import-way-/).map((el) => el.dataset.testid);
-    expect(ways).toEqual(["import-way-link", "import-way-menu", "import-way-wolt", "import-way-draft"]);
+    expect(ways).toEqual(["import-way-link", "import-way-menu", "import-way-wolt", "import-way-draft", "import-way-self"]);
     expect(screen.getByTestId("import-way-wolt").textContent).toContain("auth.register.producer.import.wolt_title");
   });
 

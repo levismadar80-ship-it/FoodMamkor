@@ -37,7 +37,7 @@ def _shop(db):
     row = ProducerOrderSettings(
         producer_id=producer.id,
         enabled=True,
-        business_id_number="512345678",
+        business_id_number="512345679",
         slot_minutes=60,
         lead_time_hours=0,
     )

@@ -98,3 +98,17 @@ instructions, two project memories and the Claude Duet memory) and some
 contradicted each other. She approved one home. Her working preferences now
 live in `docs/STANDING_RULES.md`, which every Claude account reads; a memory
 keeps tool access, account quirks and a pointer to that file.
+
+## Amendment 30/12/2026 — the remaining copies are removed (MEH-4467)
+
+Thirteen contradictions, and most sat between a fact and an old copy of it.
+Sapir approved removing the copies instead of comparing them:
+
+- `docs/PROJECT_INSTRUCTIONS.md` holds pointers, plus the few lines that must
+  hold before anything is read. Its LOCK list is gone: each line already had its
+  home in CONTEXT, BRAND or an ADR (`project-instructions-pointers-guard.sh`).
+- A Drive document or a memory note that needs a repo fact links to it.
+- Where a copy has to stay, code writes it from the one source (the background
+  colour, `scripts/design/brand_colors.py`).
+- A PR that replaces a sentence says in `Outside:` what it searched in Drive and
+  project memory (`retired-wording-guard.sh`).

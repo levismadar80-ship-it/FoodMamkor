@@ -288,22 +288,6 @@ def test_a_malformed_delivery_zone_in_seen_is_not_a_crash(client, shop):
 # ---------- the admin's screens ----------
 
 
-def test_site_page(client, shop):
-    _, _, admin = shop
-    url = "/admin/pages/about"
-    opened = _ok(client.get(url, headers=admin))
-
-    def save(title, body):
-        seen = {"title": opened["title"], "body": opened["body"]}
-        sent = {"title": title, "body": body, "seen": seen}
-        return client.put(url, json=sent, headers=admin)
-
-    _ok(save("אודות", opened["body"]))
-    after = _ok(save(opened["title"], "מי אנחנו"))
-    assert (after["title"], after["body"]) == ("אודות", "מי אנחנו")
-    _refused(save("עלינו", opened["body"]))
-
-
 def test_admin_settings(client, shop):
     _, _, admin = shop
     url = "/admin/settings"

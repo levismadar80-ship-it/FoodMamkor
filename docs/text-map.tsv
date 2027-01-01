@@ -34,7 +34,7 @@ backend/app/services/menu_reader.py	privacy	Privacy	frontend/messages/he.json �
 backend/app/services/product_photo_reader.py	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.items.anthropic + collection_notice)
 backend/app/services/ai_text.py	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.items.anthropic + collection_notice)
 backend/app/services/owner_assistant*	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.items.anthropic + collection_notice)
-docs/compliance/database-definitions.md	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.transfer names the vendors with a processing agreement in force)
+docs/legal/README.md	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.transfer names the vendors with a processing agreement in force)
 backend/app/services/semantic_search.py	privacy	Privacy	frontend/messages/he.json → privacy
 backend/app/services/kashrut_cert_*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/app/services/google_*	privacy	Privacy	frontend/messages/he.json → privacy

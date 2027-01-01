@@ -724,7 +724,7 @@ def capture_background_exception(exc: BaseException, *, task: str) -> None:
     """
     try:
         import sentry_sdk
-    except Exception:  # pragma: no cover — SDK absent (sandbox / minimal install)
+    except ImportError:  # pragma: no cover — SDK absent (sandbox / minimal install)
         return
 
     try:

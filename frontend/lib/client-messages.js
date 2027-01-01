@@ -99,7 +99,7 @@ export const CORE_NAMESPACES = [
   "share_page",
   "sweep_tail",
   "terms", // MEH-4815: nothing of it (CORE_SUBTREES); listed so `auth…terms.*` reads stay core
-  "terms_business", // MEH-4815: only sections.pricing (CORE_SUBTREES)
+  "terms_business", // nothing of it: the page renders on the server (CORE_SUBTREES)
   "whatsapp", // MEH-4467: one question of the site assistant (CORE_SUBTREES)
 ];
 
@@ -159,11 +159,13 @@ export const ROUTE_NAMESPACES = {
   "[slug]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
     "directory",
     "events",
     "experiences",
     "favorites",
+    "filters",
     "forms",
     "gallery",
     "group_buys",
@@ -178,6 +180,7 @@ export const ROUTE_NAMESPACES = {
     "price_unit",
     "process",
     "product_price",
+    "product_price_filter",
     "product_variants",
     "dish_choice", // MEH-4572
     "product_weekdays",
@@ -214,8 +217,8 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
   "cart": ["badges", "cart", "common", "empty_pages", "group_buys", "handover_choice", "home", "map", "opening_hours", "price_unit", "producer", "product_variants", "product_weekdays"],
-  "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
-  "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
+  "c/[token]": ["auth", "choice_disclosure", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
+  "claim": ["auth", "choice_disclosure", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
@@ -254,7 +257,10 @@ export const ROUTE_NAMESPACES = {
   "draft-preview/[token]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
+    "filters",
+    "product_price_filter",
     "directory",
     "draft_preview",
     "events",
@@ -273,6 +279,7 @@ export const ROUTE_NAMESPACES = {
     "phone_verify",
     "place_features", // MEH-4478
     "price_unit",
+    "pricing",
     "process",
     "product_price",
     "product_variants",
@@ -291,36 +298,38 @@ export const ROUTE_NAMESPACES = {
     "sweep_tail",
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
-  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
-  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
+  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report", "rescue", "settings"],
+  "favorites": ["badges", "choice_disclosure", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
+  "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "order_status", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "long_wait", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
   "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
+  "map": ["badges", "choice_disclosure", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
-  "my-orders": ["common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
+  "my-orders": ["choice_disclosure", "common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
-  "order/[id]": ["common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "rescue", "producer", "sweep_tail"],
+  "order/[id]": ["choice_disclosure", "common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "rescue", "producer", "sweep_tail"],
   "organizers/[slug]": ["badges", "common", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
     "directory",
     "events",
     "experiences",
     "favorites",
+    "filters",
     "forms",
     "gallery",
     "group_buys",
@@ -335,6 +344,7 @@ export const ROUTE_NAMESPACES = {
     "price_unit",
     "process",
     "product_price",
+    "product_price_filter",
     "product_variants",
     "dish_choice", // MEH-4572
     "product_weekdays",
@@ -350,7 +360,7 @@ export const ROUTE_NAMESPACES = {
     "producer",
     "sweep_tail",
   ],
-  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "price_unit", "product_variants", "trust"],
+  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "price_unit", "product_price_filter", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
@@ -364,7 +374,7 @@ export const ROUTE_NAMESPACES = {
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
   "reset-password": ["auth", "forms"],
-  "settings": ["auth", "common", "forms", "settings"],
+  "settings": ["auth", "choice_disclosure", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],
   "stories/[slug]": [
     "badges",
@@ -388,7 +398,10 @@ export const ROUTE_NAMESPACES = {
   "v/[token]": [
     "badges",
     "cart",
+    "choice_disclosure",
     "common",
+    "filters",
+    "product_price_filter",
     "directory",
     "draft_preview",
     "events",
@@ -407,6 +420,7 @@ export const ROUTE_NAMESPACES = {
     "phone_verify",
     "place_features", // MEH-4478
     "price_unit",
+    "pricing",
     "process",
     "product_price",
     "product_variants",
@@ -452,8 +466,7 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
-  // required_note: the line at the top of any form with a red star (RequiredNote).
-  common: ["aria.close", "breadcrumb", "optional_suffix", "required_note", "skeleton"],
+  common: ["aria.close", "breadcrumb", "optional_suffix", "signup_note", "skeleton"],
   // MEH-4785: what a guest's heart says (lib/use-guest-heart.js); it sits on
   // every business card, so on almost every page. ~1 KB of raw JSON.
   favorites: ["button", "guest"],
@@ -498,10 +511,12 @@ export const CORE_SUBTREES = {
   // The site layout, and the account menu (lib/nav-registry.js).
   // «ביטול» closes the phone's search screen, which opens on every page.
   sweep_tail: ["layout", "event_new.crumb_dashboard", "event_new.cancel"],
-  // MEH-4815: the pricing clauses (PRICING_COPY_KEYS) moved from terms to the
-  // business terms; the chrome reads nothing else of either.
+  // The terms pages render on the server; no client file reads either.
   terms: [],
-  terms_business: ["sections.pricing"],
+  terms_business: [],
+  // The footer link and the help topics (lib/help-topics.js). The price page
+  // itself renders on the server; the dashboard gets the whole namespace.
+  pricing: ["link_footer", "link_full"],
   // MEH-4467: «איך מזמינים?», offered by the site assistant (lib/site-chat-prompts.js).
   whatsapp: ["question_chips.ordering_q"],
 };
@@ -557,13 +572,17 @@ export function routeScopedMessages(messages) {
 /**
  * The business page and its previews show a customer nothing of the owner's
  * screens: the rescue and group-buys dashboard strings and all of the settings
- * namespace but the product form (the allergen names, ProductFacts.jsx).
+ * namespace but the product form (the allergen names, ProductFacts.jsx). Of
+ * the price page only the draft preview's own lines (DraftPreviewClient.jsx).
  * __tests__/RouteMessagesScope.test.jsx fails when a file those routes reach
  * reads one of these.
  */
 export const CUSTOMER_PAGE_ROUTES = ["[slug]", "producer/[id]", "v/[token]", "draft-preview/[token]"];
 export const CUSTOMER_PAGE_OMITS = { group_buys: ["dashboard"], rescue: ["dashboard"] };
-export const CUSTOMER_PAGE_KEEPS = { settings: ["products.form"] };
+export const CUSTOMER_PAGE_KEEPS = {
+  pricing: ["link_footer", "link_full", "preview"],
+  settings: ["products.form"],
+};
 
 /**
  * MEH-4467: the parts of a big namespace the home page and the listing pages
@@ -587,6 +606,10 @@ export const ROUTE_KEEPS = {
     group_buys: ["delivery"],
     map: ["applied", "chip_scroll", "client", "errors", "filter", "producer_card"],
   },
+  // MEH-4467: the note a member wrote, in the order page's words (GroupBuyMemberPanel).
+  "group-buys/[id]": { order_status: ["my_note"] },
+  // MEH-4467: the allergens block (AllergenSection) and the allergen names.
+  "experiences/[id]": { rescue: ["section"], settings: ["products"] },
 };
 
 /** @param {string} route @param {Record<string, any>} picked */

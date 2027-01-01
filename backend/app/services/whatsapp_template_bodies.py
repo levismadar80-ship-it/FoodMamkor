@@ -16,10 +16,12 @@ History:  MEH-3296 — order templates, copy approved by Sapir 18/11/2026
 from __future__ import annotations
 
 from app.market import MARKET
+from app.services import whatsapp_button_bodies as with_buttons
 
 SIGNATURE = "צוות מהמקור"
 
 _HE: dict[str, str] = {
+    **with_buttons.BODIES,  # MEH-4467: the link is on a button
     # 09/12/2026 (Refs MEH-4259): email to the business owner bounces and
     # Resend stops sending to the address. Copy pending Sapir's word-for-word OK.
     "owner_email_failing_v1": (
@@ -110,6 +112,20 @@ _HE: dict[str, str] = {
         "לכל פרטי ההזמנה: {{7}}\n"
         "תודה, צוות מהמקור"
     ),
+    # MEH-4467 (Sapir 28/12/2026): a buyer with no email on file hears at once
+    # that her order went out, with the link to its page.
+    "product_order_received_v1": (
+        "שלום, ההזמנה שלכם נשלחה אל בית העסק {{1}} ומחכה לאישור.\n"
+        "נעדכן אתכם כאן כשתהיה תשובה.\n"
+        "לכל פרטי ההזמנה: {{2}}\n"
+        "תודה, צוות מהמקור"
+    ),
+    "product_order_custom_received_v1": (
+        "שלום, הבקשה שלכם נשלחה אל בית העסק {{1}}. "
+        "בית העסק יחזור אליכם עם מחיר, ואז תוכלו לאשר אותו או לוותר.\n"
+        "לפרטי הבקשה: {{2}}\n"
+        "תודה, צוות מהמקור"
+    ),
     "product_order_change_v1": (
         "בית העסק {{1}} מציע שינוי בהזמנה שלכם. לצפייה ולאישור: {{2}}\n" + SIGNATURE
     ),
@@ -123,6 +139,8 @@ _HE: dict[str, str] = {
         "לפרטי השינוי ולתשובה: {{2}}\n"
         "תודה, צוות מהמקור"
     ),
+    # MEH-4467: an order nobody approved was not «cancelled» (Sapir 30/12/2026).
+    "product_order_declined_v1": "ההזמנה מ{{1}} לא אושרה. פרטים: {{2}}\n" + SIGNATURE,
     "product_order_closed_v1": "ההזמנה מ{{1}} בוטלה. פרטים: {{2}}\n" + SIGNATURE,
     # MEH-4113: submitted and approved 01/12/2026 (Sapir, UTILITY).
     "product_order_ready_v1": (
@@ -263,6 +281,9 @@ _EN: dict[str, str] = {
         "The order will be confirmed after you accept the change. If the change doesn't suit you, you can cancel the order.\n"
         "See the change and answer: {{2}}\n"
         "Thank you, the Mehamakor team"
+    ),
+    "product_order_declined_v1": (
+        "Your order from {{1}} was not approved. Details: {{2}}\nThe Mehamakor team"
     ),
     "product_order_closed_v1": (
         "Your order from {{1}} was cancelled. Details: {{2}}\nThe Mehamakor team"

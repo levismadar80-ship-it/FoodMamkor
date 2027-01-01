@@ -162,8 +162,8 @@ export const CARD_EMPTY = he.map.card_list.empty;
 export const SHEET = he.filters.sheet;
 export const FILTERS_BTN = he.filters.button;
 export const LOC = he.modals.location;
-export const CHAT_OPEN_HE = he.chat.launcher_open_label;
-export const CHAT_OPEN_EN = en.chat.launcher_open_label;
+export const CHAT_OPEN_HE = he.chat.launcher_word;
+export const CHAT_OPEN_EN = en.chat.launcher_word;
 export const MC_EN = en.map.client;
 
 export type Axis = { key: string; label: string };
@@ -541,7 +541,9 @@ async function revealMarkerAboveSheet(page: Page, shell: Locator, marker: Locato
     const sheetTop = (await box(bottomSheet(shell))).y;
     const c = await box(mapCanvas(shell));
     const x = c.x + c.width / 2;
-    const y0 = sheetTop - 12; // on the canvas, just above the sheet's edge
+    // On the canvas, above the map credits too: they ride on the sheet's edge, and
+    // with a long one the finger landed on it and the map did not move (30/12).
+    const y0 = Math.min(sheetTop, (await box(attribution(shell))).y) - 12;
     // Lift the pin's bottom 48px clear of the sheet, never past the canvas top.
     // Always upward: a pin covered by something ABOVE the sheet (a top pill) is
     // not this helper's case, and the named expect below reports it.

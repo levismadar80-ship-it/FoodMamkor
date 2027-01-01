@@ -19,7 +19,6 @@ const OWNER = "components/ui/InlineMessage.jsx";
 const ALLOWED = {
   "app/[locale]/admin/producers/AdminDraftClaimActions.jsx": 1,
   "app/[locale]/events/EventsClient.jsx": 1,
-  "app/[locale]/favorites/FavoritesClient.jsx": 2,
   "app/[locale]/producer/dashboard/RejectedBanner.jsx": 1,
   "app/[locale]/producer/dashboard/edit/LocationsEditor.jsx": 1,
   "app/[locale]/producer/dashboard/group-buys/page.js": 1,
@@ -39,10 +38,8 @@ const ALLOWED = {
   // the availability card from producer/dashboard/page.js (4 → 3): same node.
   "components/dashboard/AvailabilityStatusCard.jsx": 1,
   "components/ExperienceForm.jsx": 1,
-  "components/ReviewCardCanvas.jsx": 1,
   "components/UnverifiedEmailNotice.jsx": 1,
   "components/admin/AdminLoadError.jsx": 1,
-  "components/producer/RequestReviewCard.jsx": 1,
 };
 
 function walk(dir, out = []) {

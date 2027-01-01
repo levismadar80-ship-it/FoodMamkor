@@ -15,7 +15,6 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi
 vi.mock("@/lib/clipboard", () => ({ copyText: vi.fn() }));
 import api from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
-import { showToast } from "@/lib/toast";
 import HandoverLinkCard from "@/components/dashboard/orders/HandoverLinkCard";
 import { dayPlace } from "@/lib/order-day";
 import { handoverListOf } from "@/lib/order-handover";
@@ -39,6 +38,17 @@ beforeEach(() => {
 });
 
 describe("HandoverLinkCard", () => {
+  it("stands from the start, with a place for the button until the answer", async () => {
+    const { promise, resolve } = Promise.withResolvers();
+    vi.mocked(api.get).mockReturnValue(promise);
+    show();
+    expect(screen.getByTestId("handover-link")).toContainElement(screen.getByTestId("handover-link-wait"));
+    expect(screen.queryByTestId("handover-link-make")).toBeNull();
+    resolve({ data: { active: false, expires_at: null } });
+    expect(await screen.findByTestId("handover-link-make")).toBeInTheDocument();
+    expect(screen.queryByTestId("handover-link-wait")).toBeNull();
+  });
+
   it("no link: one button; once made, the link with WhatsApp and copy", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { active: false, expires_at: null } });
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
@@ -71,17 +81,15 @@ describe("HandoverLinkCard", () => {
   it("after make and after stop the focus stays on the card; a failed copy says what to do", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { active: false, expires_at: null } });
     vi.mocked(copyText).mockResolvedValue(false);
-    const failed = vi.spyOn(showToast, "error").mockImplementation(() => "");
     show();
     fireEvent.click(await screen.findByTestId("handover-link-make"));
     await waitFor(() => expect(screen.getByTestId("handover-link")).toHaveFocus());
     fireEvent.click(screen.getByTestId("handover-link-copy"));
-    await waitFor(() => expect(failed).toHaveBeenCalledWith(he.dashboard.producer.share_message.copy_failed));
+    expect(await screen.findByTestId("handover-link-copy-failed")).toHaveTextContent(he.dashboard.producer.share_message.copy_failed);
     screen.getByTestId("handover-link-stop").focus();
     fireEvent.click(screen.getByTestId("handover-link-stop"));
     confirmAsked();
     await waitFor(() => expect(screen.getByTestId("handover-link")).toHaveFocus());
-    failed.mockRestore();
   });
 
   it("a failed read still lets her make a link", async () => {

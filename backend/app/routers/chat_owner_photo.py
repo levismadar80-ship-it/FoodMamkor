@@ -5,7 +5,7 @@ Purpose:  POST /chat/owner/product-photo — the owner attaches a photo of a
           product in her dashboard assistant; the photo is stored in her own
           upload folder and the model suggests a name and a short description
           for the card she then checks, prices and adds. MEH-4013.
-Touches:  Cloudinary (through upload.py's own-folder upload) · the Anthropic
+Touches:  R2, or Cloudinary (through upload.py's own-folder upload) · the Anthropic
           API (services/product_photo_reader.py, fast tier).
 Does NOT: create the product (POST /producers/me/products does, after she
           taps «הוספה», with the same ownership check on the photo, MEH-3247);
@@ -23,6 +23,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from limits import parse as parse_limit
 
+from app.body_limit import FORM_LIMITS
 from app.api_errors import api_error_detail
 from app.models import User
 from app.rate_limit import limiter
@@ -38,7 +39,7 @@ from app.services import menu_reader, product_photo_reader
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/chat", tags=["chat"])
+router = APIRouter(prefix="/chat", tags=["chat"], form_limits=FORM_LIMITS)
 
 # What the model can look at; a HEIC is stored (Cloudinary converts it) but
 # not read, so its card opens with an empty name.

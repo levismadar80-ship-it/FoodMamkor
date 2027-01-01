@@ -1,0 +1,29 @@
+# One row for each thing the site talks about: the name we chose, and every other
+# way the same thing is said (Sapir 31/12/2026, MEH-3080). Read by
+# replaced_wording.py: when a text of the site stops saying one of these, or a
+# row here changes, every text that still says the thing in any of its names is
+# listed. A row `fact-*` is a fact the site repeats, not a name.
+# This list decides nothing alone. «held by» is the check that keeps the other
+# names out ("-": none, so both may stand on the site today).
+# New name for a thing: change its row here first, then the texts it lists.
+# TAB-separated: id, chosen, pattern of the chosen, pattern of the others, held by.
+ai-assistants	עוזרי AI	עוזרי? ה?-?AI	(כלי|סוכני|בוטים של|מודלי) ה?-?AI|צ['׳]אטים|ChatGPT[^.]{0,20}(Claude|Gemini)|Claude[^.]{0,20}(ChatGPT|Gemini)	frontend/__tests__/AssistantNamesInHeadings.test.js
+owner-shop	החנות שלכם	חנות שלכם	(עמוד|דף|אתר|פרופיל) (ה?עסק )?(שלכם|במהמקור)	scripts/checks/owner-word.json
+cart	עגלה	עגל(ה|ת)( ה?קניות)?(?![א-ת])	סל (ה?קניות|ה?קנייה|ההזמנה)	frontend/__tests__/CartWord.test.js
+surprise-bag	סל הפתעה	סלי? ה?הפתעה	סלי? ה?הצלה|שקי(ת|ות) ה?הפתעה|מארזי? ה?הפתעה|הצלת מזון	-
+group-buy	קבוצת רכישה	קבוצ(ת|ות) ה?רכישה	(רכישה|רכישות|קנייה|קניה|קניות) ה?קבוצתי(ת|ות)|קבוצ(ת|ות) ה?(רכש|קנייה)	scripts/checks/brand-lexicon-guard.sh
+sold-out	אזל	(?<![א-ת])אזל(ה|ו)?(?![א-ת])	לא במלאי|אין במלאי|חסר במלאי|נגמר המלאי|המלאי נגמר	frontend/__tests__/SoldOutWordSync.test.js
+delivery-fee	דמי משלוח	דמי ה?משלוח	(מחיר|עלות|עלויות|תעריף) ה?משלוח	tests/test_meh3080_replaced_wording.py
+minimum-order	מינימום הזמנה	מינימום (ל)?הזמנה	הזמנה מינימלית|סכום מינימלי	-
+sign-in	כניסה לחשבון	^כניסה$|כניסה (למהמקור|לחשבון|להמשך|עם (Google|Apple))|(להיכנס|היכנסו|נכנסים)( שוב)? (לחשבון|עם)	פג תוקף ההתחברות|(ה|ל|ב|מ)?התחברות|להתחבר (לחשבון|כדי|עם|שוב|מחדש)|התחברו|ש?מתחברים (לחשבון|לאתר)|להתחבר לאתר	tests/test_meh3080_replaced_wording.py
+dashboard	לוח הבקרה	לוח ה?בקרה	אזור (הניהול|אישי)|דשבורד	-
+favorites	מועדפים	מועדפים	עסקים שמורים|רשימת השמורים	-
+verified	מאומת	מאומת(ת|ים|ות)?(?![א-ת])	מורש(ה|ים|ית|ות)(?![א-ת])	scripts/checks/brand-lexicon-guard.sh
+business	בית עסק	(בית|בתי) ה?עסק	יצר(ן|ני|נים|נית|ניות)(?![א-ת])	scripts/checks/brand-lexicon-guard.sh
+email	מייל	(?<![א-ת])(ה|ב|ל|מ|ש)*מייל	אימייל|דואר אלקטרוני|דוא["״]ל	scripts/checks/brand-lexicon-guard.sh
+whatsapp	וואטסאפ	וואטסאפ	ווטסאפ|ווצאפ|וואצאפ	frontend/__tests__/WhatsAppSpellingGuard.test.js
+fact-review-time	בדרך כלל תוך 3 ימי עסקים	(בדרך כלל|לרוב)[^.]{0,30}תוך 3 ימי עסקים	(עד|תוך) (3|שלושה) ימי עסקים|זמן מענה	scripts/checks/retired-wording.tsv
+fact-shop-free	החנות בחינם	(ה?חנות|ה?הרשמה|ה?הצטרפות)[^.]{0,25}בחינם	(ה?חנות|ה?הרשמה|ה?הצטרפות|ה?עמוד)[^.]{0,25}(חינם|ללא עלות|לא עולה|בלי תשלום)|העמוד[^.]{0,12}בחינם	scripts/checks/fee-promise-guard.sh
+fact-pay-business	משלמים ישירות לבית העסק	(משלמים|ה?תשלום|הכסף)[^.]{0,30}(ישירות|ישיר)	(לא גובה|לא גובים|לא מעבירה) [^.]{0,12}(כסף|מכם|מלקוחות|תשלום)|לא עובר (דרך|אצל)|לא (באתר|דרך האתר)|משלמים לבית העסק	-
+fact-licence-optional	בלי רישיון אין תג «מאומת»	(בלי|אין לכם|לא חייבים|לא צריך|צריך) רישיון	בלי מספר רישיון|להצטרף גם בלעדיו|רישיון[^.]{0,20}אם יש לכם	-
+fact-launch-free	בתקופת ההשקה כל הכלים חינם	ב?(תקופת|זמן) ההשקה([^.]{0,30}חינם)?	כרגע הכול בחינם|כל הכלים (ב?חינם)	-

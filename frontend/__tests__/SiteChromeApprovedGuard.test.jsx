@@ -25,7 +25,7 @@ vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ prefetch: () => {} }),
   Link: (await import("next/link")).default,
 }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) } }));
 
 import Footer from "@/components/Footer";

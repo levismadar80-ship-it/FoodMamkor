@@ -32,6 +32,7 @@ import RunsOutLine from "./RunsOutLine";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { getWhatsAppChatHref, getWhatsAppHref } from "@/lib/utils";
 import { replyName } from "@/lib/order-reminder";
+import { hyphenBeforeLatin } from "@/lib/latin-prefix";
 import { shekelsText, soldOutForDay, toPayAgorot } from "@/lib/product-orders";
 
 const CHAT_LINK = "inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline";
@@ -51,7 +52,7 @@ function TellCustomer({ order, product, dayName }) {
         data-testid="sold-out-tell"
       >
         <WhatsappLogo size={16} aria-hidden="true" />
-        {t("tell_link", { name: order.customer_name })}
+        {hyphenBeforeLatin(t("tell_link", { name: order.customer_name }))}
       </Link>
     </li>
   );
@@ -84,7 +85,7 @@ function AskedOrder({ order, product, onTakeOff }) {
         {order.customer_phone && (
           <Link href={getWhatsAppChatHref(order.customer_phone)} target="_blank" rel="noopener noreferrer" className={CHAT_LINK}>
             <WhatsappLogo size={16} aria-hidden="true" />
-            {t("tell_link", { name: order.customer_name })}
+            {hyphenBeforeLatin(t("tell_link", { name: order.customer_name }))}
           </Link>
         )}
         <Button type="button" variant="outlined" size="sm" onClick={run} busy={stage === "busy"} aria-labelledby={labelId} data-testid="sold-out-asked-yes">{t("asked_yes")}</Button>

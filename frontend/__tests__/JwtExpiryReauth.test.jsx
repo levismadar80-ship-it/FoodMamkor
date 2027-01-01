@@ -12,7 +12,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) =>
     ({
       favoriteSaved: "נשמר למועדפים ❤️",
-      sessionExpired: "פג תוקף ההתחברות. נא להתחבר מחדש",
+      sessionExpired: "פג תוקף הכניסה לחשבון. צריך להיכנס מחדש",
       loginAgainCta: "התחברי",
     }[key] ?? key),
 }));

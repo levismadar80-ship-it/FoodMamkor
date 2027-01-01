@@ -245,7 +245,8 @@ export function buildDescription(producer, locale = "he") {
  * The og:image of a stored photo: our 1200x630 JPEG copy in R2 (MEH-4190), or,
  * for a Cloudinary URL with no copy (another cloud, a transformed or
  * unversioned URL), the Cloudinary 1200x630 crop as before.
- * Passes through non-Cloudinary URLs untouched.
+ * A new photo of a business has the same copy beside it (MEH-4225).
+ * Passes through other URLs untouched.
  */
 export function ogImage(url) {
   if (!url || typeof url !== "string") return null;
@@ -256,7 +257,7 @@ export function ogImage(url) {
     return url;
   }
   // MEH-3419: the host itself, not a substring anywhere in the URL.
-  if (host !== "res.cloudinary.com") return url;
+  if (host !== "res.cloudinary.com") return r2OgUrl(url) ?? url;
   return r2OgUrl(url) ?? url.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/");
 }
 
@@ -523,14 +524,15 @@ function deliveryAreaServed(producer) {
  * MEH-3348: capacity facts for an Event from the two numbers the API already
  * returns. `spots_left` null = no cap, so nothing is claimed. A cancelled
  * event claims no availability either.
- * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean }} item
+ * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean, signup_closed?: boolean }} item
  */
 function eventCapacity(item) {
   const out = { availability: undefined, max: undefined, remaining: undefined };
   const max = Number(item.max_participants);
   if (Number.isInteger(max) && max > 0) out.max = max;
   const left = item.spots_left;
-  if (typeof left === "number" && left >= 0 && item.is_active !== false) {
+  // MEH-3180: signup_closed = no sign-up now, so the places left are not on offer.
+  if (typeof left === "number" && left >= 0 && item.is_active !== false && !item.signup_closed) {
     out.remaining = left;
     out.availability = left === 0 ? "https://schema.org/SoldOut" : "https://schema.org/InStock";
   }
@@ -992,6 +994,7 @@ export function israelOffset(date, time = "12:00") {
     const second = read(new Date(wall.getTime() - first.mins * 60000));
     return (second || first).text;
   } catch {
+    // a runtime without this time zone name: the event goes out with no offset
     return "";
   }
 }

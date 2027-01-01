@@ -47,7 +47,10 @@ _STOPPED = "test_meh3180_orders_stopped.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
-        ("blocker", "terms11-notice-reaches-every-business"),
+        (
+            "test",
+            "test_meh3180_notice_reach.py::test_every_live_business_is_listed_with_or_without_a_booking",
+        ),
         ("test", "test_meh3180_billing_state.py::test_the_shipped_switch_is_off"),
         (
             "test",
@@ -134,11 +137,20 @@ TERMS11 = {
     "small": [
         (
             "test",
-            f"{_STATEMENT}::test_a_small_charge_joins_the_next_until_together_they_reach_the_minimum",
+            "test_meh3180_running_account.py::test_a_small_month_waits_and_joins_the_next",
         ),
-        ("blocker", "terms11-small-charge-joins-the-next"),
+        (
+            "test",
+            "test_meh3180_closing.py::test_a_business_that_leaves_under_the_smallest_charge_is_sent_nothing",
+        ),
     ],
-    "refunded": [("blocker", "terms11-refund-lowers-the-commission")],
+    "refunded": [
+        (
+            "test",
+            "test_meh3180_refund_report.py::test_an_accepted_refund_lowers_the_commission_by_its_own_part",
+        ),
+        ("blocker", "terms11-refund-lowers-the-commission"),
+    ],
     "threshold": [
         (
             "test",
@@ -196,7 +208,12 @@ TERMS11 = {
             "test_meh3180_billing_state.py::test_a_running_paid_event_can_still_be_cancelled",
         ),
     ],
-    "trial": [("blocker", "terms11-trial-days")],
+    "trial": [
+        (
+            "test",
+            "test_meh3180_joined_day.py::test_a_later_joiner_pays_nothing_for_its_trial_days",
+        )
+    ],
     "cancel": [("blocker", "terms11-cancel-and-refund")],
     # MEH-4467: the reminder, constants.UNPAID_SETTLE_DAYS and the good-faith
     # dispute are all unbuilt; the one blocker covers them.
@@ -249,9 +266,9 @@ PRICE_LIST_1 = {
 
 
 def _terms11_keys():
-    pricing_section = json.loads(HE.read_text(encoding="utf-8"))["terms_business"]["sections"][
-        "pricing"
-    ]
+    pricing_section = json.loads(HE.read_text(encoding="utf-8"))["terms_business"][
+        "sections"
+    ]["pricing"]
     return set(pricing_section) - {"title"}
 
 
@@ -263,12 +280,15 @@ def test_every_terms11_paragraph_is_classified():
 
 
 def test_every_unbuilt_promise_is_a_switch_blocker():
-    missing = [i for i in _keepers("blocker") if i not in pricing.SWITCH_ON_BLOCKERS]
+    # A promise about subscriptions waits in the list that refuses their sale.
+    waiting = {*pricing.SWITCH_ON_BLOCKERS, *pricing.SUBSCRIPTION_BLOCKERS}
+    missing = [i for i in _keepers("blocker") if i not in waiting]
     assert missing == []
 
 
 def test_every_terms11_blocker_belongs_to_a_paragraph():
-    listed = {b for b in pricing.SWITCH_ON_BLOCKERS if b.startswith("terms11-")}
+    waiting = (*pricing.SWITCH_ON_BLOCKERS, *pricing.SUBSCRIPTION_BLOCKERS)
+    listed = {b for b in waiting if b.startswith("terms11-")}
     assert listed == set(_keepers("blocker"))
 
 
@@ -282,7 +302,9 @@ def test_every_named_keeper_test_exists():
 
 
 def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
-    text = json.loads(HE.read_text(encoding="utf-8"))["terms_business"]["sections"]["pricing"]
+    text = json.loads(HE.read_text(encoding="utf-8"))["terms_business"]["sections"][
+        "pricing"
+    ]
     assert f"בתוך {HOURS_TO_MARK} שעות" in text["unmarked"]
 
 
@@ -291,8 +313,8 @@ def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
 # the last version WITHOUT the paragraph. A version bumped while the switch is
 # closed moves the row too; once the switch opens, the row stays where it is.
 LAST_VERSION_WITHOUT = {
-    "BILLING_NOTICES_OPEN": "2026-12v14",
-    "UNMARKED_ORDERS_COUNT": "2026-12v14",
+    "BILLING_NOTICES_OPEN": "2026-12v17",
+    "UNMARKED_ORDERS_COUNT": "2026-12v17",
 }
 
 
@@ -312,7 +334,8 @@ def test_a_new_terms_paragraph_goes_live_with_a_new_version():
 def test_the_version_check_sees_each_switch_on_its_own():
     one_open = {"BILLING_NOTICES_OPEN": True, "UNMARKED_ORDERS_COUNT": False}
     check = _versions_that_hide_a_paragraph
-    assert check(one_open, "2026-12v14") == ["BILLING_NOTICES_OPEN"]
+    last_without = LAST_VERSION_WITHOUT["BILLING_NOTICES_OPEN"]
+    assert check(one_open, last_without) == ["BILLING_NOTICES_OPEN"]
     # An unrelated bump while the other switch is closed must move its row.
     assert check(one_open, "2027-01-v1") == ["UNMARKED_ORDERS_COUNT"]
 
@@ -380,8 +403,9 @@ def _over_in(db, producer, month):
             kind="event_registration",
             occurred_at=datetime(month.year, month.month, 10, 10, tzinfo=timezone.utc),
             quantity=1,
-            base_amount_agorot=OVER,
-            fee_agorot=OVER * 5 // 100,
+            # Above the free amount, so the month also brings in a commission.
+            base_amount_agorot=3 * OVER,
+            fee_agorot=3 * OVER * 5 // 100,
             status="counted",
         )
     )

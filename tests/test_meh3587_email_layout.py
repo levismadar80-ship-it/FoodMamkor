@@ -104,7 +104,7 @@ def test_text_to_html_shapes():
     )
     assert "פסקה ראשונה<br>שורה שנייה" in html
     assert "http" not in _visible_text(html)
-    assert ">כותרת</td>" in html
+    assert ">כותרת</h1>" in html
 
 
 def test_text_is_escaped():

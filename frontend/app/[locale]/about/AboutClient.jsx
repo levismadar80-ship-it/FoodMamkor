@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines-per-function */
+/* eslint-disable max-lines-per-function -- one static page whose sections run in the order the copy reads; splitting it is a refactor of its own */
 "use client";
 
 /**
@@ -91,7 +91,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
       <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
@@ -163,7 +163,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           <Link
             href="/map"
             data-testid="about-hero-cta"
-            className="mt-6 inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-white rounded-full font-body-md font-semibold text-base hover:bg-primary-dark transition-colors focus-ring"
+            className="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-white rounded-full font-body-md font-semibold text-base hover:bg-primary-dark transition-colors focus-ring"
           >
             {t("hero.cta_map")}
             <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
@@ -458,21 +458,15 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
       {/* The hub lists are wider; here the rows keep this page's column. */}
       {faq && <div className="bg-background [&>section]:max-w-3xl md:[&>section]:px-12">{faq}</div>}
 
-      {/* ======== The close: one button, then every way on ========
+      {/* ======== The close: every way on, then one button ========
           One band on the full brand green (MEH-2439). It took in the contact
-          section that stood under it (MEH-2832), so the page ends once.
+          section that stood under it (MEH-2832), so the page ends once. The button is last: over
+          the first heading it read as part of «a business that deserves a home».
           id="contact" stays for old /about#contact links (MEH-1113); the
           form itself is on /contact. */}
       <FadeInSection as="section" data-testid="about-close" data-meets-footer="" {...REVEAL_PRESET} className="bg-primary text-background py-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <Link
-            href="/map"
-            className={`${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
-          >
-            {t("cta.explore")}
-            <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
-          </Link>
-          <SectionHeading size="content" className="mt-7 text-background leading-snug">{t("cta.heading")}</SectionHeading>
+          <SectionHeading size="content" className="text-background leading-snug">{t("cta.heading")}</SectionHeading>
           <div className="mt-1 flex flex-wrap gap-x-5">
             <CloseLink href="/join" testId="about-close-join-link">{t("cta.register")}</CloseLink>
             <CloseLink href="/about/for-businesses" testId="about-biz-strip">{tAbout("biz_strip")}</CloseLink>
@@ -485,6 +479,13 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
               <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
             </div>
           </div>
+          <Link
+            href="/map"
+            className={`${buttonLook("onDark", "lg")} mt-7 w-full md:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
+          >
+            {t("cta.explore")}
+            <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
+          </Link>
         </div>
       </FadeInSection>
 

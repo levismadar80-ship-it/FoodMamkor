@@ -21,6 +21,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
+from app.services.admin_digest import forget_shop_answers
 from app.services.staff_membership import end_staff_membership
 from app.models.models import (
     ContactMessage,
@@ -47,6 +48,7 @@ from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 from app.services import (
     billing_ledger,
+    billing_closing,
     billing_receipt_details,
     billing_report,
     email_log,  # MEH-3404
@@ -63,7 +65,10 @@ from app.services.group_buy_delist import (  # MEH-2503
 )
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
 from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
-from app.services.rescue_business_emails import queue_business_refund_email
+from app.services.rescue_business_emails import (
+    queue_business_refund_email,
+    queue_business_release_email,
+)
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
 from app.services.signup_race import canonical_email
 from app.services.user_phone_verify import is_opted_out, is_verified
@@ -130,7 +135,10 @@ def release_reserved_bags(
         # MEH-4467: written now. The session does not autoflush, and her second
         # order of the same bag reads the offer again: the first one was lost.
         db.flush()
-        told = _tell_bag_business(db, offer, order, background_tasks)
+        # A block lists the bags nobody paid for in its own email (`not told`).
+        told = _tell_bag_business(
+            db, offer, order, background_tasks, release=not upcoming_only
+        )
         released.append((offer, order, told))
     return released
 
@@ -140,6 +148,7 @@ def _tell_bag_business(
     offer: RescueOffer,
     order: RescueOrder,
     background_tasks: BackgroundTasks,
+    release: bool,
 ) -> bool:
     """Whether a note was queued. Fail-open, in a savepoint: a note never stops an account's deletion.
 
@@ -153,6 +162,10 @@ def _tell_bag_business(
             queued = queue_business_refund_email(
                 background_tasks, db, offer, order, late=bool(offer.cancel_until <= now)
             )
+            if not queued and release:  # MEH-4467
+                queued = queue_business_release_email(
+                    background_tasks, db, offer, order
+                )
         return queued > 0
     except Exception as exc:  # noqa: BLE001 — fail-open, as every other email
         capture_background_exception(exc, task="prepay_refund_email")
@@ -370,7 +383,7 @@ def _capture_image_urls(
         old_story_card_url = producer.story_card_url  # type: ignore[assignment]
         captured_urls += _business_image_urls(db, producer)
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
-        captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
+        captured_urls += [str(url) for url in [hp.photo, *(hp.images or [])] if url]
     captured_urls += _review_photo_urls(db, user, producer_id)
     captured_urls += _bag_photo_urls(db, user, producer_id)
     return captured_urls, old_story_card_url
@@ -384,14 +397,17 @@ def _delete_own_producer(
         return
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is not None:
+        billing_closing.hold_for_delete(db, producer_id)  # MEH-3180
         # MEH-2503: her own live group buys are cancelled and their
         # participants told, as on a suspension (MEH-2498) — before the
         # unlink, since the helper skips users linked to this producer.
         delist_business(db, producer, background_tasks)  # MEH-3227: + bags, sign-ups
+        billing_closing.close_account(db, producer)  # MEH-3180
         # MEH-2528: her business's URL stays reserved after she leaves, so
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")
         billing_report.forget_words(db, producer_id)
+        forget_shop_answers(db, str(producer.name))  # MEH-4467
         billing_receipt_details.forget_unused(db, producer_id)
     user.producer_id = None  # type: ignore[assignment]
     db.flush()

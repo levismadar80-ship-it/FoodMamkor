@@ -6,7 +6,7 @@
  * a Header NavLink, the logo or the footer «/producers» link goes red.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 const { prefetch, pathnameRef, anchor } = vi.hoisted(() => ({
   prefetch: vi.fn(),
@@ -28,14 +28,15 @@ vi.mock("next/link", () => ({ default: anchor }));
 // eslint-disable-next-line @next/next/no-img-element
 vi.mock("next/image", () => ({ default: ({ alt }) => <img alt={alt ?? ""} /> }));
 vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (key) => key }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, logout: vi.fn() }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, logout: vi.fn() }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) } }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
 vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => {
   const icon = () => null;
   return {
-    MagnifyingGlass: icon, SealCheck: icon, Globe: icon,
+    ArrowLeft: icon, Check: icon, HeartStraight: icon,
+    MagnifyingGlass: icon, MapPin: icon, Faders: icon, SealCheck: icon, Globe: icon,
     InstagramLogo: icon, FacebookLogo: icon, TiktokLogo: icon, YoutubeLogo: icon, ArrowRight: icon, CaretDown: icon,
     // MEH-4315: the account-menu icons Header imports now.
     Basket: icon, ShoppingBagOpen: icon, ShoppingBag: icon, ShoppingCartSimple: icon, Gauge: icon, Gear: icon, Heart: icon, Lock: icon, MapTrifold: icon, Receipt: icon, SignIn: icon, SignOut: icon, Sparkle: icon, Storefront: icon,
@@ -64,13 +65,32 @@ describe("header — prefetch on intent (MEH-3628)", () => {
     expect(prefetch.mock.calls).toEqual([["/"]]);
   });
 
-  // MEH-3080: the pill's page links (and so their own-href prefetch) left the
-  // desktop header; the logo above is the header's one page link now.
-  it("the pill has no page link but the logo (MEH-3080)", () => {
-    const { container } = render(<Header />);
-    const links = [...container.querySelectorAll("header nav a")].map((a) => a.getAttribute("href"));
-    expect(links).not.toContain("/map");
-    expect(links).not.toContain("/about");
+  it.each([
+    ["the cart", "header-cart-link", "/cart"],
+    ["«כניסה»", "header-login-link", "/login?redirect=%2Fabout"],
+  ])("a touch on %s starts loading its page", (_name, id, href) => {
+    render(<Header />);
+    fireEvent.touchStart(screen.getByTestId(id));
+    expect(prefetch.mock.calls).toEqual([[href]]);
+  });
+
+  it("on the cart page the cart is the current page, and is not loaded again", () => {
+    pathnameRef.current = "/cart";
+    render(<Header />);
+    const cart = screen.getByTestId("header-cart-link");
+    fireEvent.touchStart(cart);
+    expect(cart).toHaveAttribute("aria-current", "page");
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
+  it("a page link beside the logo loads its page on a touch, and not the page already open", () => {
+    pathnameRef.current = "/map";
+    render(<Header />);
+    const [home, map] = screen.getByTestId("header-page-links").querySelectorAll("a");
+    fireEvent.touchStart(map);
+    expect(prefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(home);
+    expect(prefetch.mock.calls).toEqual([["/"]]);
   });
 });
 

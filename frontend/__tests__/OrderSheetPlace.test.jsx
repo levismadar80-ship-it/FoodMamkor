@@ -32,7 +32,7 @@ const menu = (over = {}) => ({
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   products: [product],
   pickup_points: POINTS,
   slots: [slot(AT_08, { location_id: A }), slot(AT_10, { location_id: A }), slot(AT_08, { location_id: B }), slot(AT_12, { location_id: B })],
@@ -120,7 +120,7 @@ describe("OrderSheet with pickup points", () => {
     // Same hour at the other point: still not picked for her.
     expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(2);
     expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]")).toBeNull();
-    expect(screen.getByTestId("order-sheet-send-hint").textContent).toBe("בחרו מועד כדי לשלוח את הבקשה.");
+    expect(screen.getByTestId("order-sheet-send-hint").textContent).toBe("בחרו שעה כדי לשלוח את הבקשה.");
   });
 
   it("sends the picked point with the order", async () => {

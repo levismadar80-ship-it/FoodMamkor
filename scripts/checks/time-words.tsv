@@ -1,0 +1,48 @@
+# Texts in he.json with a time word and no date that cannot go stale, and why
+# (MEH-4467). TAB-separated: key, reason. Read by time-words-guard.sh, which also
+# fails a line whose text is gone or has no such word any more.
+about_business.faq.analytics.a	describes a counter that always shows the current week
+auth.register.producer.default_description	a placeholder; submission_gate.py does not count it as a description
+auth.register.producer.description_placeholder.spring	an example inside a form field
+auth.register.producer.description_placeholder.winter	an example inside a form field
+badges.cert_olive_oil_lab.tooltip	the tag needs a valid lab test on file
+badges.in_season_honey.tooltip	the server sets the tag by month (produce_season.py)
+badges.in_season_oil.tooltip	the server sets the tag by month (produce_season.py)
+business_features.items.vacation_mode.label	quotes the name of a status the owner turns on
+error.api.ai_visibility_over_limit_mixed	the start of any month
+error.api.ai_visibility_over_limit_month	the start of any month
+error.api.campaign_season_changed	said at the moment the next holiday's email takes the place of the one that passed
+events.detail.when_this_week	shown by the event's date
+guides.business_story.body.s2.i2	the reader's own last month
+guides.delivery_days.body.s21.i2	describes a message built from the current week
+guides.getting_found.body.s0.i3	compares any week with the one before it
+guides.pricing_calculator.vat.source	names an outside page that is updated every year
+guides.product_pricing.body.s0.i5	any season, every year
+guides.seasonal_calendar.body.s2.i2	a yearly calendar; the harvest comes before the holiday every year
+holidays.chanuka.shelf_heading	the harvest comes before the holiday every year
+home.recent.heading	the visitor's own list
+home.seasonal_recipes.heading	the list is picked by the current season
+join.recent.heading	the list is sorted by joining date
+join_types.dairy_eggs.q2_q	a question about any week
+kashrut.expiry.near_expiry	shown by the certificate's end date
+map.producer_card.deal_event	shown by the event's date
+oauth_authorize.customer_details	a kind of data, not a claim
+order_destination_verify.success_body	shown right after the change
+orders_guide.share_body	quotes the name of a message built from the current week
+pricing.page.cancel_body	the month that was paid for
+privacy.sections.cookies.storage_4	a kind of data, not a claim
+producer.detail.order_window.hide_week	a button over the current week
+producer.posts.body_placeholder	an example inside a form field
+producers.sort.newest	a way to sort by joining date
+season_page.businesses_empty	the list is picked by the current season
+season_page.intro	the lists under it are picked by the current month
+stories.items.gindi_farm.body.b2	every harvest season, not one year
+stories.items.gindi_farm.body.b3	any season, every year
+stories.items.gindi_farm.eyebrow	the name of a season, not a claim that it is now
+story.canvas.owner.post.caption_week	built from the current week
+story.canvas.owner.post.kicker_week	built from the current week
+story.canvas.owner.post.moment_week	built from the current week
+terms.sections.orders.p2	the last week that was approved, in any order
+terms_business.sections.pricing.cancel	the month that was paid for
+terms_business.sections.pricing.early	the percentage is filled in from the price list
+terms_business.sections.pricing.small	any month and the one after it

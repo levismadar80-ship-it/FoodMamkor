@@ -59,7 +59,8 @@ vi.mock("next/link", () => ({
 // MEH-990-class whole-page mock: every icon the page graph mounts.
 vi.mock("@phosphor-icons/react", () => ({
   Check: (p) => <span {...p} />,
-  Circle: (p) => <span {...p} />,
+  CheckCircle: (p) => <span {...p} />,
+  WarningCircle: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />,
   DownloadSimple: (p) => <span {...p} />,
@@ -115,7 +116,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
   const openDialog = async () => {
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("שוק הירקות");
-    fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
+    fireEvent.click(screen.getByRole("button", { name: /^פעולות נוספות: / }));
     fireEvent.click(screen.getByRole("menuitem", { name: "מחקו" }));
     return screen.getByRole("dialog");
   };

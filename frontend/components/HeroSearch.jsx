@@ -37,6 +37,8 @@ import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
 import { useDismiss } from "@/lib/use-dismiss";
+import MarkedText from "@/components/ui/MarkedText";
+import { useSearchMiss } from "@/lib/use-search-miss";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -139,6 +141,11 @@ const LOOK_CARD = {
   guide: "",
 };
 
+// The list ends on the screen and scrolls inside, also with 200% text: the rem
+// is the field and the space above it, which grow with the reader's text. Both
+// lists take it; without it the assistant's row lay below the screen.
+const FITS_SCREEN = "md:max-h-[min(70vh,calc(100dvh-12rem))] md:overflow-auto";
+
 // One row of the list. On a phone the list is the screen: body-size text, a
 // taller row and a hairline between rows instead of the card around them.
 const ROW_CLASS =
@@ -153,6 +160,7 @@ function readRecent() {
   try {
     return parseRecent(readRecentRaw());
   } catch {
+    // garbled list: no recent searches
     return [];
   }
 }
@@ -162,6 +170,7 @@ function recentStored(list) {
   try {
     return readRecentRaw() === JSON.stringify(list);
   } catch {
+    // cannot read: not stored
     return false;
   }
 }
@@ -173,6 +182,7 @@ function parseRecent(raw) {
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? arr.slice(0, MAX_RECENT) : [];
   } catch {
+    // garbled list: no recent searches
     return [];
   }
 }
@@ -327,6 +337,7 @@ export default function HeroSearch({
   const { isAutocomplete, searchFailed, foundNothing, corrected, queryRows } = listState({
     isOpen, typed: trimmed, asTyped, results, settled: !loading && resultsAreCurrent, hasRows: hasAutoResults,
   });
+  const notMissed = useSearchMiss(isOpen, foundNothing ? trimmed : null);
   const { data: catalogData } = useApi(foundNothing ? `/producers?limit=${NO_RESULTS_BUSINESSES}` : null);
   const suggestRows = useMemo(
     () => [
@@ -379,6 +390,7 @@ export default function HeroSearch({
 
   const submitRaw = (q = value.trim(), unscoped = false) => {
     if (!q) { onSearch?.(""); return; }
+    notMissed(q); // the list it opens counts this search itself
     const next = pushRecent(q);
     setRecentSearches(next);
     setValue(q);
@@ -500,7 +512,7 @@ export default function HeroSearch({
         // INPUT, not on the wrapper — the dropdown is inset-x-0 against the
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
-        className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-muted text-base rounded-full"
+        className="flex-1 min-w-0 -my-2.5 py-2.5 ps-3.5 bg-transparent outline-none text-text placeholder:text-muted text-base rounded-full"
         name="q"
         enterKeyHint="search"
         spellCheck={false}
@@ -530,7 +542,7 @@ export default function HeroSearch({
       {showAutocomplete && (
         <div
           data-testid="hero-search-dropdown"
-          className={`${look.panel} md:max-h-[70vh] md:overflow-auto ${look.scroll}`}
+          className={`${look.panel} ${FITS_SCREEN} ${look.scroll}`}
         >
           {corrected && (
             <SearchCorrectionNote
@@ -567,10 +579,13 @@ export default function HeroSearch({
               <p className="mt-1 text-xs text-fg-muted max-md:text-sm">{t("no_results_hint")}</p>
               <Link
                 href={resultsHref(trimmed)}
-                {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
+                onNavigate={(event) => {
+                  notMissed(trimmed);
+                  if (onSearch) { event.preventDefault(); submitRaw(trimmed); }
+                }}
                 className="mt-2 inline-block text-xs font-medium text-primary hover:underline max-md:mt-0 max-md:inline-flex max-md:items-center max-md:min-h-touch max-md:text-sm"
               >
-                {t("no_results_cta")}
+                <MarkedText mark="next">{t("no_results_cta")}</MarkedText>
               </Link>
             </div>
           )}
@@ -735,7 +750,7 @@ export default function HeroSearch({
 
       {/* ---- Empty-input dropdown (recent searches) ---- */}
       {showEmpty && (
-        <div className={look.panel}>
+        <div className={`${look.panel} ${FITS_SCREEN} ${look.scroll}`}>
         <div id={listboxId} role="listbox" data-testid="hero-search-discovery">
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {shownRecent.length > 0 && (

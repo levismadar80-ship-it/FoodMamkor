@@ -30,13 +30,12 @@ generic SaaS checklist shipped with the workflow.
 | `background` | `#FBF8F2` | Page background — warm cream, **never pure white** |
 | `surface` | `#FFFFFF` | Cards, modals (only on top of cream bg) |
 | `text` | `#1C1A17` | Body copy, headings |
-| `muted` | `#6B6860` | Secondary text, helper copy |
+| `muted` | `#545048` | Secondary text, helper copy |
 | `border` | `#E5DFD3` | Card borders, dividers on cream |
-| `accent` | `#8B6914` | Sparingly — highlights, pull-quotes, "premium" tags |
-| `success` | `#2e6853` | Reuses primary; available-today badges |
-| `warning` | `#B4770A` | Low stock, soft warnings |
-| `error` | `#B3261E` | Destructive confirmations, form errors |
-| `vacation-slate` | `#64748B` | Vacation/unavailable banner (neutral, NOT amber) |
+| `accent` | `#785A12` | Sparingly — highlights, pull-quotes, "premium" tags |
+| `warning-*` | scale, ADR-038 | Low stock, soft warnings. Success has no token of its own: it is `primary` |
+| `danger-*` | scale, ADR-038 | Status surfaces, borders and delete buttons |
+| `error` | `#B3261E` | Error text on cream (ADR-026) |
 
 - [ ] Pure white (`#FFF`) appears **only** on top of cream page bg (cards). Never as page bg.
 - [ ] No arbitrary hex values in JSX — use Tailwind tokens mapped in `tailwind.config.js`.
@@ -65,7 +64,7 @@ One face since MEH-3080 (Sapir 15/12/2026); before it, Frank Ruhl Libre headings
 - [ ] **Buttons/actions: `rounded-full`** — `frontend/components/ui/Button.jsx` is the canonical action radius (ruling «⚖️ 03/11», MEH-1687 E). Inputs: 8px. Cards: 12–16px. Modals: 16–20px. No `rounded-full` on non-action rectangles (cards, inputs, containers).
 
 ### Shadows
-- [ ] At most 2 shadow levels: `card` (subtle) and `elevated` (dropdowns, modals).
+- [ ] Cards stay flat. A shadow only on what floats: `shadow-sm`, `shadow-lg`, `shadow-xl` (DESIGN.md «Three shadows»).
 - [ ] No neon glows, no hard drop-shadows.
 
 ## III. RTL correctness (blocker territory)
@@ -92,7 +91,7 @@ One face since MEH-3080 (Sapir 15/12/2026); before it, Frank Ruhl Libre headings
 - [ ] Visible focus state on every interactive element (not default browser outline — branded ring).
 - [ ] Hover states on desktop feel instant (≤ 150ms, ease-out).
 - [ ] Transitions 150–300ms with `ease-in-out`. No bouncy/spring animations except for Ken Burns hero.
-- [ ] Exception (ADR-023): the BottomNav active-indicator may use ONE restrained spring (≤~10% overshoot, ~200–260ms), and may include a subtle directional liquid-stretch during travel (ADR-023; no gooey/metaball filter); prefers-reduced-motion → instant. No other element may spring.
+- [ ] The BottomNav fill glides between tabs in 300ms, ease-out, from the moment the finger lands and not from the page's load; it follows the finger, from the start edge in both directions; no spring (ADR-023, amended twice on 29/12/2026). prefers-reduced-motion → instant.
 - [ ] Destructive actions (delete account, reject report) require confirmation.
 - [ ] Loading states — skeleton for lists, spinner for single-component async actions.
 - [ ] Empty states — illustration or line-art glyph (no emoji) + single-sentence copy + primary CTA.
@@ -180,7 +179,7 @@ prior "WhatsApp button green / Share button gray" rule.
 - [ ] Sidebar WhatsApp CTA is canonical on desktop. Sticky bottom bar is mobile-only. **Never render both at the same breakpoint.**
 - [ ] Gallery: horizontal scroll RTL-correct, swipe-able, images `f_auto,q_auto` via Cloudinary.
 - [ ] Sidebar: no `צרי קשר` header — primary CTA speaks for itself.
-- [ ] Vacation banner: slate (`#64748B`), **not amber**.
+- [ ] Vacation: `fg-muted` on cream, **not amber and not slate**.
 
 ## VII. Hebrew copy quality
 
@@ -188,7 +187,7 @@ prior "WhatsApp button green / Share button gray" rule.
 - [ ] Never `יצרן/ית`. Always `בית עסק` / `בעלת עסק`.
 - [ ] No translated-English phrasing. Natural Hebrew only.
 - [ ] Micro-copy table in `docs/DESIGN.md` is locked — do not invent new phrasings for existing actions.
-- [ ] Numbers: use Hebrew conventions (`₪25`, not `$25`, commas `1,000`).
+- [ ] Numbers: the number, then the sign (`25 ₪`, never `₪25`), commas `1,000` (DESIGN.md «Price form»).
 
 ## VIII. Accessibility
 
@@ -197,7 +196,7 @@ prior "WhatsApp button green / Share button gray" rule.
 - [ ] Form inputs have `<label>` (or `aria-label` + visible title).
 - [ ] Color is never the only signal (icons accompany status colors).
 - [ ] Focus rings visible on cream background — may need `focus:ring-2 focus:ring-primary`.
-- [ ] Contrast ≥ 4.5:1 body; measure `muted #6B6860` on `background #FBF8F2` → pass.
+- [ ] Contrast ≥ 4.5:1 body; measure `muted #545048` on `background #FBF8F2` → pass.
 
 ## IX. Robustness
 

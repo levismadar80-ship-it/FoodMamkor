@@ -31,6 +31,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -49,6 +50,8 @@ from app.rate_limit import limiter
 from app.services.whatsapp import send_text
 from app.services import order_destination_verify
 from app.services import product_order_arrival
+from app.services import product_order_auto_answer
+from app.services import whatsapp_template_alerts
 from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
@@ -345,6 +348,7 @@ def _process_one_change(db: Session, change: Any, counters: dict[str, int]) -> N
                 type(value).__name__,
             )
         return
+    whatsapp_template_alerts.on_change(change.get("field"), value)
     messages = value.get("messages")
     if messages is not None and not isinstance(messages, list):
         logger.warning(
@@ -385,8 +389,10 @@ def _process_messages(
             # MEH-1339: opt-out only on the FIRST persist — Meta redelivers
             # at-least-once, and "duplicate" means we already handled this id.
             _maybe_process_optout(db, message)
-            _maybe_verify_order_destination(db, message)
+            confirmed = _maybe_verify_order_destination(db, message)
             _maybe_confirm_arrival(db, message)
+            if not confirmed:  # it has an answer of its own
+                _maybe_answer_buyer(db, message)
         elif result == "duplicate":
             counters["duplicates"] += 1
         else:
@@ -399,11 +405,23 @@ def _process_messages(
 _OPTOUT_KEYWORDS = frozenset({"הסר", "הסרה", "עצור", "stop", "unsubscribe"})
 # MEH-3640: «הסר» now stops every template except a requested code (the send
 # layer checks it), so the reply says exactly that. Sapir approved, 21/11.
+# MEH-4467: it names the orders, because a person who wanted to stop one
+# business's updates did not expect to lose those. Any later message lifts the
+# block for orders only (is_opted_out reads the LATEST one, updates stay off);
+# «הזמנות» is just the word we offer.
 _OPTOUT_CONFIRMATION = (
-    "הפסקנו לשלוח לכם הודעות בוואטסאפ, חוץ מקודי אימות שתבקשו. "
-    "כדי לקבל שוב הודעות, שלחו לנו כאן כל הודעה. "
-    "את העדכונים מבתי עסק ששמרתם מפעילים מחדש בעמוד המועדפים."
+    "הפסקנו לשלוח לכם הודעות בוואטסאפ, גם על הזמנות. "
+    "מעכשיו נשלח רק קודי אימות שתבקשו. "
+    "כדי לקבל שוב הודעות על הזמנות, השיבו «הזמנות». "
+    "עדכונים מבתי עסק אפשר להפעיל שוב באתר, בעמוד «המועדפים שלי»."
 )
+
+
+def _asks_to_stop(message: dict[str, Any]) -> bool:
+    if (message.get("type") or "") != "text":
+        return False
+    body = ((message.get("text") or {}).get("body") or "").strip()
+    return body.lower() in _OPTOUT_KEYWORDS
 
 
 def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
@@ -419,10 +437,7 @@ def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
     already saved by the caller.
     """
     try:
-        if (message.get("type") or "") != "text":
-            return
-        body = ((message.get("text") or {}).get("body") or "").strip()
-        if body.lower() not in _OPTOUT_KEYWORDS:
+        if not _asks_to_stop(message):
             return
 
         from_phone = message.get("from")
@@ -470,22 +485,32 @@ def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
         logger.warning("[WEBHOOK] opt-out processing failed: %s", exc)
 
 
-def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> None:
+def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> bool:
     """MEH-4432: a staff member sends back the code that confirms their
-    number as an order destination (ADR-045). Fail-open like the opt-out:
-    the inbound row is already saved, and the webhook never 5xx's Meta."""
+    number as an order destination (ADR-045). True when it did (it is then
+    answered there). Fail-open like the opt-out: the inbound row is already
+    saved, and the webhook never 5xx's Meta."""
     try:
         if (message.get("type") or "") != "text":
-            return
+            return False
         body = (message.get("text") or {}).get("body") or ""
         # Same canonical form the destination address was stored in.
         canonical = canonical_il_msisdn(message.get("from"))
         if canonical is None:
-            return
-        order_destination_verify.match_inbound(db, canonical, str(body))
+            return False
+        matched = order_destination_verify.match_inbound(db, canonical, str(body))
+        if matched and re.match(order_destination_verify.CODE_ALONE, str(body)):
+            # The site answered it, so it does not wait on the screen «פניות».
+            # With a question beside the code, a person still has to answer.
+            db.query(InboundMessage).filter(
+                InboundMessage.meta_message_id == message.get("id")
+            ).update({InboundMessage.human_replied: True})
+            db.commit()
+        return matched
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] order destination verify failed: %s", exc)
+        return False
 
 
 def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
@@ -499,6 +524,19 @@ def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] arrival tap failed: %s", exc)
+
+
+def _maybe_answer_buyer(db: Session, message: dict[str, Any]) -> None:
+    """MEH-4467: a buyer with an open order wrote to us and not to the
+    business. Fail-open like the opt-out."""
+    try:
+        if _asks_to_stop(message):  # answered above
+            return
+        outcome = product_order_auto_answer.answer(db, message)
+        logger.info("[WEBHOOK] answer to a buyer: %s", outcome)
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] answer to a buyer failed: %s", exc)
 
 
 def _persist_message(db: Session, message: dict[str, Any]) -> str:

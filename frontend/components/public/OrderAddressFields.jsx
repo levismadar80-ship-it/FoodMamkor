@@ -47,7 +47,7 @@ export default function OrderAddressFields({ address, details, testId, onAddress
     <>
       <Input label={t("address")} required value={address} maxLength={ADDRESS_ROOM - details.length}
         onChange={(event) => onAddress(event.target.value)} onFocus={() => setLeft(false)} onBlur={(event) => setLeft(movesOn(event.relatedTarget))}
-        autoComplete={autoComplete} data-testid={testId}
+        autoComplete={autoComplete} autoCorrect="off" spellCheck={false} data-testid={testId}
         aria-describedby={[noNumber && noNumberId, describedBy].filter(Boolean).join(" ") || undefined} />
       {noNumber && <p id={noNumberId} role="status" className="text-sm text-text" data-testid={`${testId}-no-number`}>{t("address_no_number")}</p>}
       {children}

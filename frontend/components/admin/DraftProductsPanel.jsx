@@ -8,7 +8,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import revealOnMount from "@/lib/reveal-on-mount";
-import { DraftProductSchema } from "@/lib/api-responses";
+import { DraftProductSchema } from "@/lib/api-responses-admin";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
@@ -22,6 +22,8 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { MARKET } from "@/lib/site-region";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 /**
  * Module:   DraftProductsPanel
@@ -239,6 +241,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
         <h3 className="font-medium">{tProducts("add_heading")}</h3>
         <Input
           id="draft-product-name"
+          {...serverTextLimit(SHARED.product_name_max)}
           label={tForm("name_label")}
           placeholder={tForm("name_placeholder")}
           value={form.name}
@@ -248,6 +251,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
         />
         <Input
           id="draft-product-description"
+          {...serverTextLimit(SHARED.description_max)}
           label={tForm("description_label")}
           placeholder={tForm("description_placeholder")}
           value={form.description}

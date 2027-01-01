@@ -9,6 +9,7 @@
  */
 import type { Locator } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
+import { EXAMPLE } from "../axe-routes";
 import { buildHasFlagOn } from "./_owner-sweep";
 
 const HOUR = 3_600_000;
@@ -47,8 +48,10 @@ const box = (el: Locator) =>
     return { x, width };
   });
 
-test("the pickup time of a bag stays between the green rule and the name", async ({ page, request }) => {
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which the row cannot move; staging has it on
+// @example: the nightly «Every form» job builds with the bags on and runs this
+// tag. Every other E2E build has them off, so there the test skips itself.
+test("the pickup time of a bag stays between the green rule and the name", EXAMPLE, async ({ page, request }) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which the row cannot move; the nightly @example run has it on
   test.skip(!(await buildHasFlagOn(request, "/rescue")), "surprise bags are off in this build");
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (route) =>
     route.fulfill({ json: [bag(1, "מאפיית הכרמל"), bag(2, "מאפיית הבוקר הטוב של חיפה והקריות")] }));

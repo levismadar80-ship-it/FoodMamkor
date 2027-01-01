@@ -18,6 +18,7 @@
 import { useTranslations } from "next-intl";
 
 import RowOrderControl from "@/components/public/RowOrderControl";
+import LeadMark from "@/components/public/LeadMark";
 import MostOrderedMark from "@/components/public/MostOrderedMark";
 import { isMostOrdered } from "@/lib/product-menu-filter";
 import ProductStampLine from "@/components/public/ProductStampLine";
@@ -32,6 +33,7 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 import { shekelsText } from "@/lib/product-orders";
 import { hasNumericPrice } from "@/lib/product-price";
 import { priceLabelText } from "@/lib/utils";
+import DotFacts from "@/components/ui/DotFacts";
 
 // Three in a row from md, so nine fill a long list's preview.
 export const PHOTOS_PREVIEW_DESKTOP = 9;
@@ -55,11 +57,56 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
   return Boolean(producer.top_product_name) || (Boolean(priceLabel) && !priced);
 }
 
+/** @param {{ product: any, fallbackPrice?: string | null }} props */
+function PriceText({ product, fallbackPrice }) {
+  const t = useTranslations();
+  if (hasNumericPrice(product)) return <ProductPrice product={product} />;
+  return priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies");
+}
+
+/** @param {{ product: any, lead: boolean }} props */
+function CardPhoto({ product, lead }) {
+  return (
+    <ProductThumb
+      src={product.image_url}
+      name={product.name}
+      px={lead ? 420 : 260}
+      ratio={lead ? IMAGE_RATIOS.card : IMAGE_RATIOS.square}
+      initialClassName="text-5xl"
+      className={`w-full rounded-lg ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
+    />
+  );
+}
+
+/** @param {{ product: any }} props */
+function DietLine({ product }) {
+  const t = useTranslations();
+  return (
+    <DotFacts
+      className="mt-0.5 text-xs text-fg-muted"
+      data-testid="product-row-diet"
+      facts={productDietKeys(product).map((key) => t(`producer.detail.sections.products.diet.${key}`))}
+    />
+  );
+}
+
+/** What one of a product sold by weight comes to, about; not when the list says it once for all. @param {{ orderable: any, sharedEstimates: string[] }} props */
+function EstimateLine({ orderable, sharedEstimates }) {
+  const t = useTranslations();
+  const estimate = orderable ? rowEstimateAgorot(orderable) : null;
+  if (typeof estimate !== "number" || sharedEstimates.includes(rowEstimateKey(orderable))) return null;
+  return (
+    <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-estimate">
+      {t(rowEstimateKey(orderable), { price: shekelsText(estimate) })}
+    </p>
+  );
+}
+
 /**
  * @param {{
  *   product: any,
  *   lead?: boolean,
- *   eyebrow?: string | null,
+ *   marked?: boolean,
  *   fallbackPrice?: string | null,
  *   desktopOnly?: boolean,
  *   orderCart: any,
@@ -70,11 +117,9 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
  *   sharedEstimates?: string[],
  * }} props
  */
-function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
+function PhotoCard({ product, lead = false, marked = false, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
-  const estimate = orderable ? rowEstimateAgorot(orderable) : null;
-  const diet = productDietKeys(product);
   return (
     <li
       className={`relative min-w-0 ${lead ? "col-span-full" : ""} ${desktopOnly ? "max-md:!hidden" : ""}`}
@@ -89,49 +134,27 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
         data-row-card={lead ? undefined : ""}
         className={`block w-full rounded-lg text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
       >
-        <ProductThumb
-          src={product.image_url}
-          name={product.name}
-          px={lead ? 420 : 260}
-          ratio={lead ? IMAGE_RATIOS.card : IMAGE_RATIOS.square}
-          initialClassName="text-5xl"
-          className={`w-full rounded-lg ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
-        />
+        <CardPhoto product={product} lead={lead} />
         <div className={`min-w-0 ${lead ? "pt-3 md:flex-1 md:pt-0" : "pt-2"}`} data-row-card-body={lead ? undefined : ""}>
           {/* Two shared rows (globals.css «Align within each row only»): the
               name, then the price and the rest, level across a row. */}
           <div>
-          {eyebrow && (
-            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-gold-deep">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-              {eyebrow}
-            </p>
-          )}
           <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
-          {/* The leading product has its own label above the name. */}
-          <MostOrderedMark show={!eyebrow && isMostOrdered(mostOrdered, product.id, orderable)} />
+          {/* One mark a card: the leading product has its own. */}
+          <LeadMark show={marked} />
+          <MostOrderedMark show={!marked && isMostOrdered(mostOrdered, product.id, orderable)} />
           {lead && product.description && (
             <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
           )}
           </div>
           <div>
           <p className={lead ? "mt-1 font-bold text-text" : "mt-0.5 font-medium text-text"}>
-            {hasNumericPrice(product)
-              ? <ProductPrice product={product} />
-              : priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies")}
+            <PriceText product={product} fallbackPrice={fallbackPrice} />
           </p>
-          {typeof estimate === "number" && !sharedEstimates.includes(rowEstimateKey(orderable)) && (
-            <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-estimate">
-              {t(rowEstimateKey(orderable), { price: shekelsText(estimate) })}
-            </p>
-          )}
+          <EstimateLine orderable={orderable} sharedEstimates={sharedEstimates} />
           <ProductWeekdaysLine product={product} />
           <ProductStampLine product={product} variant="row" />
-          {diet.length > 0 && (
-            <p className="mt-0.5 text-xs text-fg-muted" data-testid="product-row-diet">
-              {diet.map((key) => t(`producer.detail.sections.products.diet.${key}`)).join(" · ")}
-            </p>
-          )}
+          <DietLine product={product} />
           {orderable?.contains_alcohol && (
             <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-alcohol">
               {t("producer.detail.order_cart.alcohol")}
@@ -165,7 +188,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
 /**
  * @param {{
  *   lead?: any,
- *   eyebrow?: string | null,
+ *   marked?: boolean,
  *   className?: string,
  *   leadFallbackPrice?: string | null,
  *   products?: any[],
@@ -181,11 +204,11 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
  * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
  * `alone`: the business has this one product, so it is drawn full width.
  */
-export default function ProductPhotoGrid({ lead, eyebrow, leadFallbackPrice, products = [], alone = false, collapsed = false, phoneCount = Infinity, className = "", ...card }) {
+export default function ProductPhotoGrid({ lead, marked, leadFallbackPrice, products = [], alone = false, collapsed = false, phoneCount = Infinity, className = "", ...card }) {
   const shown = collapsed ? products.slice(0, PHOTOS_PREVIEW_DESKTOP) : products;
   return (
     <ul className={`grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-5 md:gap-y-7 ${className}`} data-testid="product-photo-grid">
-      {lead && <PhotoCard product={lead} lead eyebrow={eyebrow} fallbackPrice={leadFallbackPrice} {...card} />}
+      {lead && <PhotoCard product={lead} lead marked={marked} fallbackPrice={leadFallbackPrice} {...card} />}
       {shown.map((product, i) => (
         <PhotoCard key={product.id} product={product} lead={alone} desktopOnly={collapsed && i >= phoneCount} {...card} />
       ))}

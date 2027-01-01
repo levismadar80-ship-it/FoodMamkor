@@ -42,6 +42,11 @@ pytestmark = pytest.mark.skipif(
     not os.environ.get("RUN_FUZZ"),
     reason="MEH-780: opt-in property-based fuzz; run with RUN_FUZZ=1",
 )
+# The mark alone skips the tests and still reads the rest of this file, where
+# `from_asgi` starts the app: its scheduler and database set-up ran in every
+# ordinary run, beside the test files still being read (30/12/2026).
+if not os.environ.get("RUN_FUZZ"):
+    pytest.skip("MEH-780: RUN_FUZZ is not set", allow_module_level=True)
 
 import httpx  # noqa: E402
 from hypothesis import HealthCheck, settings  # noqa: E402

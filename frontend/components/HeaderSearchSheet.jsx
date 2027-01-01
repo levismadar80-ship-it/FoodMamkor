@@ -19,6 +19,7 @@ import EnSearchNotice from "@/components/EnSearchNotice";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
+import { useRouter } from "@/i18n/navigation";
 
 // `close`: level with the field. A page's own search has one line of label above it.
 const SHELL_BUSINESS = { panel: "max-h-dvh rounded-b-xl pb-3 shadow-xl", row: "", field: "relative", role: undefined, close: "mt-[1.625rem]" };
@@ -47,6 +48,15 @@ function resultsHrefFor({ search, fromProducers, mapScope, homeScope }) {
   if (mapScope) return (query) => discoveryListHref({ ...mapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)));
   if (narrowsHome(homeScope)) return (query) => scopedHomeSearchHref(query, homeScope);
   return undefined;
+}
+
+/**
+ * On the list itself, until the list has loaded its own search, a search leads
+ * to the same path, which closes nothing: the window stayed over the results.
+ * @param {false | ((query: string) => string) | undefined} hrefFor @param {{ push: (href: string) => void }} router @param {() => void} close
+ */
+function earlyListSearch(hrefFor, router, close) {
+  return hrefFor ? (/** @type {string} */ query) => { router.push(hrefFor(query)); close(); } : undefined;
 }
 
 /**
@@ -86,6 +96,7 @@ function scopeLabelFor({ mapScope, homeScope }, t, cityLabel) {
 export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, ownerTools = false, onDraftChange, onSearch, scopedSearch, onAskAssistant }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
+  const router = useRouter();
   const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
   const businessMode = Boolean(scopedSearch && siteQuery === null);
   const ref = useRef(null);
@@ -142,7 +153,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
                 fillScreen
                 initialValue={siteQuery ?? initialQuery ?? urlQuery}
                 onDraftChange={onDraftChange}
-                onSearch={onSearch}
+                onSearch={onSearch ?? earlyListSearch(fromProducers && resultsHref, router, onClose)}
                 resultsHref={resultsHref}
                 // The sheet closes first, so its focus trap has let go when
                 // the chat takes the focus.

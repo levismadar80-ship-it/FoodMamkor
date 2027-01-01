@@ -258,7 +258,10 @@ def _matches_anything(db: Session, token: str) -> bool:
 
 
 def _targets(query: str) -> list[str]:
-    product_words = set(parse_query(query).text_words)
+    parsed = parse_query(query)
+    product_words = set(parsed.text_words)
+    # «בלי בותנים»: the word after «בלי» may be the misspelt one (MEH-4467).
+    product_words |= {g.words[-1] for g in parsed.groups if g.kind == "without"}
     targets: list[str] = []
     for word in normalise(query).split():
         if (

@@ -33,17 +33,28 @@ def _link(path: str) -> str:
     return f"{settings.frontend_url}{path}"
 
 
+def _where_to_look(path: str | None) -> str:
+    """The last line of an approval. `path` is None while customers cannot open
+    the page (a business still waiting, or paused): then the email must not say
+    that the thing is showing, and links to the dashboard (MEH-4467)."""
+    if path:
+        return f"לצפייה: {_link(path)}"
+    return f"ללוח הבקרה: {_link('/producer/dashboard')}"
+
+
 # --- Recipes (admin_recipes.py) ---
 
 
 def notify_recipe_approved(
-    to_email: str, title: str, path: str, test_cause: bool = False
+    to_email: str, title: str, path: str | None, test_cause: bool = False
 ) -> None:
-    subject = f'מהמקור: המתכון "{_one_line(title)}" אושר ופורסם'
+    published = " ופורסם" if path else ""
+    showing = " ומופיע עכשיו בחנות שלכם במהמקור" if path else ""
+    subject = f'מהמקור: המתכון "{_one_line(title)}" אושר{published}'
     body = (
         f"שלום,\n\n"
-        f'המתכון "{title}" אושר ומופיע עכשיו בחנות שלכם במהמקור.\n\n'
-        f"לצפייה: {_link(path)}\n\n"
+        f'המתכון "{title}" אושר{showing}.\n\n'
+        f"{_where_to_look(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="recipe_approved")
@@ -86,17 +97,17 @@ def notify_kashrut_approved(
     to_email: str,
     producer_name: str,
     expires_on: str,
-    path: str,
+    path: str | None,
     test_cause: bool = False,
 ) -> None:
+    showing = ", ותג הכשרות מופיע עכשיו בחנות שלכם" if path else ""
     subject = "מהמקור: תעודת הכשרות אושרה"
     body = (
         f"שלום,\n\n"
-        f'תעודת הכשרות של "{producer_name}" אושרה, ותג הכשרות מופיע עכשיו '
-        f"בחנות שלכם.\n"
+        f'תעודת הכשרות של "{producer_name}" אושרה{showing}.\n'
         f"התעודה רשומה אצלנו בתוקף עד {expires_on}. לפני שהיא פגה אפשר "
         f"להעלות תעודה מחודשת מלוח הבקרה.\n\n"
-        f"לצפייה: {_link(path)}\n\n"
+        f"{_where_to_look(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="kashrut_approved")
@@ -124,14 +135,14 @@ def notify_kashrut_rejected(
 
 
 def notify_video_approved(
-    to_email: str, producer_name: str, path: str, test_cause: bool = False
+    to_email: str, producer_name: str, path: str | None, test_cause: bool = False
 ) -> None:
+    showing = ", והוא מופיע עכשיו בחנות שלכם" if path else ""
     subject = "מהמקור: הסרטון אושר"
     body = (
         f"שלום,\n\n"
-        f'הסרטון של "{_one_line(producer_name)}" אושר, והוא מופיע עכשיו '
-        f"בחנות שלכם.\n\n"
-        f"לצפייה: {_link(path)}\n\n"
+        f'הסרטון של "{_one_line(producer_name)}" אושר{showing}.\n\n'
+        f"{_where_to_look(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="video_approved")
@@ -262,10 +273,12 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
     page_path: str,
     test_cause: bool = False,
     on_facebook: bool = True,
+    tagged_in_story: bool = False,
 ) -> None:
     """The post about the business is live (Sapir 10/12): the link, the Collab
     invite to accept when there is one, and the page link. on_facebook=False
-    when only Instagram took it (MEH-3327, 16/12)."""
+    when only Instagram took it (MEH-3327, 16/12). tagged_in_story only when
+    Instagram confirmed the story (MEH-4467; the sentence is Sapir's, 29/12)."""
     name = _one_line(producer_name)
     subject = f"מהמקור: הפוסט על {name} עלה"
     parts = [
@@ -281,6 +294,11 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
             "לשתף את הפוסט (Collab). ההזמנה מחכה בהתראות של אינסטגרם. אחרי "
             "שתאשרו אותה, הפוסט יופיע גם בפרופיל שלכם."
         )
+    if tagged_in_story:
+        parts.append(
+            "תייגנו אתכם גם בסטורי, ואפשר להעלות את הסטורי גם אצלכם. "
+            "הסטורי נעלם אחרי 24 שעות."
+        )
     parts.append(f"החנות שלכם: {_link(page_path)}")
     parts.append("בברכה,\nצוות מהמקור")
     send_email(
@@ -293,15 +311,34 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
 
 
 def notify_admin_brand_post_failed(
-    producer_name: str, error: str, live_on_instagram: bool = False
+    producer_name: str,
+    error: str,
+    live_on_instagram: bool = False,
+    on_facebook: bool = False,
+    story_failed: bool = False,
 ) -> None:
     """MEH-3327 (16/12): an approved brand post did not fully go out. Sapir
     hears at once; the row on /admin/social-posts carries the reason. Nothing
-    retries by itself. live_on_instagram: only the Facebook half failed."""
+    retries by itself. live_on_instagram: the post is up, and only Facebook,
+    the story (MEH-4467) or both are missing."""
     if not settings.admin_email:
         return
     name = _one_line(producer_name)
-    if live_on_instagram:
+    if live_on_instagram and story_failed and "לא ידוע אם הסטורי עלה" in error:
+        subject = f"מהמקור: לא ידוע אם הסטורי על {name} עלה"
+        first = (
+            f"הפוסט על {name} עלה באינסטגרם ובפייסבוק."
+            if on_facebook
+            else f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק."
+        )
+    elif live_on_instagram and story_failed:
+        subject = f"מהמקור: הסטורי על {name} לא עלה"
+        first = (
+            f"הפוסט על {name} עלה באינסטגרם ובפייסבוק, אבל הסטורי לא."
+            if on_facebook
+            else f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק, וגם הסטורי לא עלה."
+        )
+    elif live_on_instagram:
         subject = f"מהמקור: הפוסט על {name} עלה רק באינסטגרם"
         first = f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק."
     else:

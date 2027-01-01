@@ -249,6 +249,22 @@ describe("MEH-2155 — resolveProducerQuestions mirrors WhatsAppQuestionChips", 
   });
 });
 
+describe("a business that sells workshops and no product", () => {
+  const host = { phone: "0501234567", city: "חיפה", has_physical_location: true, offers_delivery: false, products: [], owner_experiences_count: 2 };
+
+  it("is not asked about delivery, on the page and in the dashboard", () => {
+    const { container } = render(<WhatsAppQuestionChips producer={host} workshopsOnly />);
+    expect(renderedLabels(container)).toEqual([]);
+    expect(resolveProducerQuestions(host, labelsFor(host)).items).toEqual([]);
+  });
+
+  it("is asked once it has a product, or before it has a workshop", () => {
+    for (const p of [{ ...host, products: [{ id: "1" }] }, { ...host, owner_experiences_count: 0 }]) {
+      expect(resolveProducerQuestions(p, labelsFor(p)).items.map((i) => i.id)).toEqual(["delivery"]);
+    }
+  });
+});
+
 describe("the owner-question derivation is shared (MEH-2385 reviewer)", () => {
   it("drops the Q1/Q2 duplicates and fills [עיר] identically on both sides", () => {
     const { producer } = FIXTURES.find((f) => f.name.startsWith("(c2)"));

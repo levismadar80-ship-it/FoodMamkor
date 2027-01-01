@@ -50,7 +50,7 @@ const GB = {
   user_committed: false,
   user_commit: null,
 };
-const ALL = { open: 3, funded: 0, fulfilled: 0 };
+const ALL = { open: 3, funded: 1, fulfilled: 0 };
 const listCalls = () => api.get.mock.calls.filter(([url, cfg]) => url === "/group-buys" && cfg?.params?.status);
 const cityAsked = () => api.get.mock.calls.some(([, cfg]) => cfg?.params?.city);
 // MEH-3080 (Sapir 15/12): one city control. The typed field lives only in the
@@ -67,7 +67,7 @@ function mockApi() {
   api.get.mockImplementation((url, cfg) => {
     if (url === "/cities") return Promise.resolve({ data: [] });
     if (url === "/group-buys/counts") {
-      return Promise.resolve({ data: cfg?.params?.city ? { open: 1, funded: 0, fulfilled: 0 } : ALL });
+      return Promise.resolve({ data: cfg?.params?.city ? { open: 1, funded: 1, fulfilled: 0 } : ALL });
     }
     return Promise.resolve({ data: [GB] });
   });
@@ -184,6 +184,16 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("only open groups: one status is no choice, so there is no row (MEH-4821)", async () => {
+    const onlyOpen = { open: 3, funded: 0, fulfilled: 0 };
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url, cfg) => (url === "/group-buys/counts" ? Promise.resolve({ data: onlyOpen }) : base(url, cfg)));
+    show(<GroupBuysClient initialItems={[GB]} initialCounts={onlyOpen} />);
+    await settle();
+    expect(screen.getAllByText(GB.title).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("group-buys-desktop-status")).toBeNull();
+  });
+
   it("no open group: from another status there is a way back to «open»", async () => {
     show(<GroupBuysClient initialItems={[]} initialCounts={{ open: 0, funded: 2, fulfilled: 1 }} />);
     const row = within(screen.getByTestId("group-buys-desktop-status"));
@@ -197,7 +207,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     api.get.mockImplementation((url, cfg) => {
       if (url === "/cities") return Promise.resolve({ data: [] });
       if (url === "/group-buys/counts") {
-        return Promise.resolve({ data: cfg?.params?.city ? { open: 1, funded: 0, fulfilled: 0 } : ALL });
+        return Promise.resolve({ data: cfg?.params?.city ? { open: 1, funded: 1, fulfilled: 0 } : ALL });
       }
       if (cfg?.params?.city) return Promise.resolve({ data: [{ ...GB, id: "gb-city" }] });
       return new Promise((r) => {

@@ -51,6 +51,7 @@ async function rejectionDetail(res) {
   try {
     return (await res.text()).slice(0, 300);
   } catch {
+    // the body is only for the log line, which goes out without it
     return "";
   }
 }

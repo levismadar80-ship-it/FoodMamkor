@@ -8,6 +8,8 @@
 #           went, or none). Or `Screen order: n/a — <reason>`.
 #           And when the `Screenshots:` link is not the CI artifact: a line
 #           `Own pictures: <what the CI pictures do not show>`.
+#           And when a page with a skeleton (docs/page-skeletons/) got another
+#           order: the skeleton changed too, or `Skeleton: unchanged — <reason>`.
 # Touches:  nothing — reads the PR body and the changed-file list. In CI it may
 #           deepen the base branch with `git fetch` (writes .git only).
 # Does NOT: judge the answers: the CI `Visual review` reads the `Screen order:`
@@ -70,10 +72,40 @@ is_screen_file() {
   return 1
 }
 
-# problems BODY — one line per thing that is missing; nothing when all is there.
+# skeletons_missed FILES — the skeletons of the pages these files draw, that the PR did not touch.
+# A change in components/ is not seen here: the visual review compares its pictures with the skeleton.
+skeletons_missed() {
+  python3 -c '
+import re, sys
+from pathlib import Path
+files = sys.stdin.read().split("\n")
+app = Path("frontend/app/[locale]")
+owner = {}
+for doc in Path("docs/page-skeletons").glob("*.md"):
+    line = re.search(r"^Routes:(.*)$", doc.read_text(encoding="utf-8", errors="replace"), re.M) if doc.is_file() else None
+    if line and doc.name != "README.md":
+        owner.update(dict.fromkeys(re.findall(r"`(/[^`]*)`", line[1]), str(doc)))
+missed = set()
+for f in files:
+    if not f.startswith(str(app) + "/") or re.match(r"(layout|template|loading|error|not-found)\.", Path(f).name):
+        continue
+    # The page a file belongs to is the nearest folder that has one.
+    page = next((d for d in Path(f).parents if any(d.glob("page.[jt]s*"))), None)
+    if page and app in (page, *page.parents):
+        # A folder in round brackets is not part of the address.
+        parts = [p for p in page.relative_to(app).parts if not p.startswith("(")]
+        missed.add(owner.get("/" + "/".join(parts)))
+print(" ".join(sorted(missed - {None} - set(files))))
+' <<<"$(while IFS= read -r f; do
+    case "$f" in docs/page-skeletons/*) echo "$f" ;; *) is_screen_file "$f" && echo "$f" ;; esac
+  done <<<"$1")"
+}
+
+# problems BODY MISSED — one line per thing that is missing; nothing when all is there.
 problems() {
   python3 -c '
 import os, re, sys
+missed = sys.argv[1]
 body = re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S)
 body = re.sub(r"^(```|~~~).*?^\1", "", body, flags=re.S | re.M)
 NA = re.compile(r"n/?a\s*[—–:,-]+\s*\S.{2,}", re.I | re.S)
@@ -116,6 +148,10 @@ def order_ok(v):
 if not any(order_ok(v) for v in values("Screen order")):
     print("no full `Screen order: <the parts in order>; said twice: <what, or none>; removed: <what, or none>` line, or `Screen order: n/a — <reason>` (docs/DESIGN.md «Screen order»)")
 
+moved = any(order_ok(v) and not NA.match(v) for v in values("Screen order"))
+if missed and moved and not any(re.match(r"unchanged\s*[—–:,-]+\s*\S.{2,}", v, re.I) for v in values("Skeleton")):
+    print(f"a page order that is not in its skeleton: change {missed} first (docs/page-skeletons/README.md), or write `Skeleton: unchanged — <reason>`")
+
 links = [u for v in values("Screenshots") for u in re.findall(r"https://[^\s)\]>]+", v)]
 # A run, a PR or its comment on GitHub, or an address of the site itself, or the PR footer, is not a picture taken by hand.
 repo = re.escape(os.environ.get("GITHUB_REPOSITORY", "")) or r"[^/]+/[^/]+"
@@ -123,10 +159,10 @@ other = re.compile(r"(?i)https://(github\.com/" + repo + r"/(actions/runs|pull|i
 own = [v for v in values("Own pictures") if len(v) > 3 and not re.fullmatch(r"(n/?a|none|no|yes)\W*", v, re.I)]
 if any(not other.match(u) for u in links) and not own:
     print("`Screenshots:` links pictures that CI did not take, with no `Own pictures: <what the CI pictures do not show>` line; the `PR screenshots` job already takes the changed pages at 390 and 1280 (docs/STANDING_RULES.md «A page is not photographed twice»)")
-' <<<"$1"
+' "${2:-}" <<<"$1"
 }
 
-BLOCK_FROM="2027-01-04"
+BLOCK_FROM="2026-12-31"
 blocking_now() {
   local today="${GUARD_TODAY:-$(TZ=Asia/Jerusalem date +%F)}"
   [[ ! "$today" < "$BLOCK_FROM" ]]
@@ -160,7 +196,7 @@ run() {
     echo "whole-screen-guard: skipped — release or dependabot PR"
     return 0
   fi
-  if ! found="$(problems "$body")"; then
+  if ! found="$(problems "$body" "$(skeletons_missed "$files")")"; then
     echo "whole-screen-guard: FAIL — could not read the PR body"
     return 1
   fi
@@ -220,6 +256,14 @@ self_test() {
   check "a helper file → ok"                 "no screen file" "" "frontend/components/ui/link-look.js"
   check "test-only → ok"                     "no screen file" "" "frontend/components/__tests__/HubShell.test.jsx"
   check "backend-only → ok"                  "no screen file" "" "backend/app/routers/rescue.py"
+  local order_page="frontend/app/[locale]/order/[id]/OrderStatusClient.jsx" skel="docs/page-skeletons/order.md"
+  check "an order page, skeleton not touched → warns" "change $skel first" "$good" "$order_page"
+  check "the skeleton changed too → ok"      "OK — the PR body" "$good" "$order_page"$'\n'"$skel"
+  check "a reason not to change it → ok"     "OK — the PR body" "$good"$'\n'"Skeleton: unchanged — it already has this order" "$order_page"
+  check "«unchanged» with no reason → warns" "change $skel first" "$good"$'\n'"Skeleton: unchanged" "$order_page"
+  check "nothing moved → ok"                 "OK — the PR body" "Screen order: n/a — only a colour changed" "$order_page"
+  check "a helper beside the page → ok"      "OK — the PR body" "$good" "$ui"$'\n'"${order_page%/*}/helper.js"
+  check "a page with no skeleton → ok"       "OK — the PR body" "$good" "frontend/app/[locale]/order/layout.js"
   # anchored to a real repo file, as testing.md asks
   if [ -f "$ui" ]; then echo "  ok   the file used above exists"; else echo "  FAIL real-file anchor missing"; fails=$((fails+1)); fi
   out="$(GUARD_TODAY=$BLOCK_FROM WHOLE_SCREEN_PR_BODY="x" WHOLE_SCREEN_CHANGED="$ui" run; echo "exit=$?")"

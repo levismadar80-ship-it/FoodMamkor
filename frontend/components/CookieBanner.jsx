@@ -22,6 +22,7 @@ import {
 } from "@/lib/cookie-consent";
 import { COOKIE_BANNER_HEIGHT_SCRIPT } from "@/lib/cookie-banner-height-inline";
 import { useHydrated, useStoredValue } from "@/lib/use-client-store";
+import { currentOpener } from "@/lib/opener";
 
 /**
  * Cookie consent — compact bottom bar.
@@ -42,8 +43,12 @@ import { useHydrated, useStoredValue } from "@/lib/use-client-store";
  *   The chat FAB reads that var instead of the old fixed-px guess. NOTE the
  *   "cookie-consent" CustomEvent still fires on accept — ClarityScript.jsx
  *   depends on it to activate analytics on consent.
+ * MEH-4821: `onRequestOnly` (the 404 page) keeps the bar away until the footer's
+ *   «הגדרות עוגיות» asks for it; without the bar that button did nothing there.
+ *
+ * @param {{ onRequestOnly?: boolean }} props
  */
-export default function CookieBanner() {
+export default function CookieBanner({ onRequestOnly = false }) {
   const t = useTranslations("modals.cookie_banner");
   // MEH-2233: rendered in the server HTML (visible until the effect below
   // reads localStorage), so its text paints with the page instead of after
@@ -56,7 +61,7 @@ export default function CookieBanner() {
   const answered = useStoredValue(hasCookieConsent, false);
   const mounted = useHydrated();
   const [shown, setVisible] = useState(/** @type {boolean | null} */ (null));
-  const visible = shown ?? !answered;
+  const visible = shown ?? (!onRequestOnly && !answered);
   const bannerRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const openerRef = useRef(/** @type {Element | null} */ (null));
 
@@ -65,7 +70,7 @@ export default function CookieBanner() {
     const reopen = () => {
       // The bar opens far from the footer link that asked for it, so focus
       // goes to it, and back to that link once she has answered.
-      openerRef.current = document.activeElement;
+      openerRef.current = currentOpener();
       setVisible(true);
       requestAnimationFrame(() => bannerRef.current?.focus({ preventScroll: true }));
     };
@@ -139,8 +144,9 @@ export default function CookieBanner() {
           })}
         </p>
         <div data-testid="cookie-answers" className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+          {/* One look for both: a filled «accept» pushes to it (Sapir 30/12/2026, MEH-4467). */}
           <Button
-            variant="primary"
+            variant="outlined"
             size="sm"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"

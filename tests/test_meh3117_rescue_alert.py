@@ -116,7 +116,7 @@ def _mock_channels(monkeypatch):
     pushes = []
     monkeypatch.setattr(
         "app.services.push.send_push_notification",
-        lambda sub, **kw: pushes.append({"sub": sub, **kw}),
+        lambda sub, **kw: pushes.append({"sub": sub, **kw}) or "sent",
     )
     monkeypatch.setattr("app.routers.alerts.send_template", lambda to, tmpl, **kw: True)
     return pushes
@@ -208,9 +208,8 @@ class TestTrigger:
         resp = client.post(
             "/rescue/offers", json=body, headers=auth_header(shop["owner"])
         )
-        # Whether the API accepts a past window is not this test's subject;
-        # either way nobody is told about bags that can no longer be collected.
-        assert resp.status_code in (201, 422), resp.text
+        # A past window is refused, and nobody is told about its bags.
+        assert resp.status_code == 422, resp.text
         assert calls == []
 
     def test_a_business_cancel_fires_nothing(

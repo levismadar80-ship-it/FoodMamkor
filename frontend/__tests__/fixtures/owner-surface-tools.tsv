@@ -67,6 +67,7 @@ PUT /producers/me	none: the page record itself; each field belongs to its own ed
 POST /producers/me/ai-fill-image	page_fill
 POST /producers/me/ai-fill/{form}	page_fill
 GET /producers/me/alert-reach	follower_updates
+POST /producers/me/answer	none: one optional question from Mehamakor about opening the shop; not a tool
 GET /producers/me/analytics	views
 POST /producers/me/availability-confirm	hours
 POST /producers/me/availability-state	hours
@@ -177,6 +178,8 @@ POST /producers/me/product-orders/{order_id}/ready	product_orders
 POST /producers/me/product-orders/{order_id}/repeat/stop	standing_orders
 POST /producers/me/product-orders/{order_id}/undo-no-show	product_orders
 GET /producers/me/products	product_details
+PUT /producers/me/product-prices	product_details
+POST /producers/me/product-prices/preview	product_details
 POST /producers/me/products	product_details
 GET /producers/me/products/ordering	product_orders
 PATCH /producers/me/products/ordering	product_orders
@@ -204,6 +207,7 @@ GET /producers/me/recipes/{recipe_id}	recipes
 PATCH /producers/me/recipes/{recipe_id}	recipes
 POST /producers/me/request-review	none: account or page state, not a tool: sends the page for approval
 GET /producers/me/rescue/history	rescue_bags
+GET /producers/me/rescue/ratings	rescue_bags
 DELETE /producers/me/rescue/locations/{location_id}/schedule	rescue_schedule
 PUT /producers/me/rescue/locations/{location_id}/schedule	rescue_schedule
 DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	rescue_schedule
@@ -229,6 +233,7 @@ POST /producers/me/testimonials	testimonial_screenshots
 DELETE /producers/me/testimonials/{testimonial_id}	testimonial_screenshots
 POST /producers/me/verify-phone	none: account or page state, not a tool: proves the phone number
 POST /producers/me/verify-phone/confirm	none: account or page state, not a tool: proves the phone number
+POST /producers/me/writing-help	ai_writer
 DELETE /producers/me/video	video
 GET /producers/me/video	video
 PUT /producers/me/video	video
@@ -240,6 +245,8 @@ POST /producers/{producer_id}/contact-click	none: customer or visitor action, no
 POST /producers/{producer_id}/delivery-waitlist	none: customer or visitor action, not a business tool
 POST /producers/{producer_id}/item-click	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/order-menu	none: a public read; signing in only adds detail
+POST /producers/{producer_id}/ownership-request	draft_claim
+POST /producers/{producer_id}/ownership-request/code	draft_claim
 POST /producers/{producer_id}/report	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/restock-requests/mine	none: customer or visitor action, not a business tool
 GET /producers/{producer_id}/reviews	none: a public read; signing in only adds detail
@@ -295,6 +302,7 @@ POST /upload/kashrut-cert	kashrut_verified
 POST /upload/owner-photo	gallery_story
 POST /upload/owner-photo/{producer_id}	gallery_story
 POST /upload/product-image/{product_id}	product_details
+POST /search/miss	none: customer or visitor action, not a business tool
 POST /upload/request-photo	none: customer or visitor action, not a business tool
 POST /upload/review-photo	none: customer or visitor action, not a business tool
 POST /weekly-summary/unsubscribe	none: one-click link from an email or a message, no login

@@ -158,7 +158,7 @@ class TestFireAlerts:
         push_calls = []
         monkeypatch.setattr(
             "app.services.push.send_push_notification",
-            lambda sub, **kw: push_calls.append(sub),
+            lambda sub, **kw: push_calls.append(sub) or "sent",
         )
         monkeypatch.setattr(
             "app.routers.alerts.send_template", lambda to, tmpl, test_cause=False: True
@@ -280,7 +280,7 @@ class TestFireAlerts:
         )
         monkeypatch.setattr(
             "app.services.push.send_push_notification",
-            lambda *a, **k: push_calls.append(1),
+            lambda *a, **k: push_calls.append(1) or "sent",
         )
 
         producer = make_producer(db, name="🎉🥕")  # all-emoji → sanitizes to ""
@@ -306,8 +306,9 @@ class TestFireAlerts:
         """push_subscription set → send_push_notification called with content kwargs."""
         calls = []
 
-        def fake_push(sub, *, title, body, url):
+        def fake_push(sub, *, title, body, url, ttl):
             calls.append({"sub": sub, "title": title, "body": body, "url": url})
+            return "sent"
 
         monkeypatch.setattr("app.services.push.send_push_notification", fake_push)
         monkeypatch.setattr(
@@ -358,7 +359,7 @@ class TestFireAlerts:
         wa_calls = []
         monkeypatch.setattr(
             "app.services.push.send_push_notification",
-            lambda *a, **k: push_calls.append(1),
+            lambda *a, **k: push_calls.append(1) or "sent",
         )
         monkeypatch.setattr(
             "app.routers.alerts.send_template", lambda *a, **k: wa_calls.append(1)
@@ -402,8 +403,9 @@ class TestDeliveryAreaTargeting:
     def _capture_push(self, monkeypatch):
         calls = []
 
-        def fake_push(sub, *, title, body, url):
+        def fake_push(sub, *, title, body, url, ttl):
             calls.append({"sub": sub, "title": title, "body": body, "url": url})
+            return "sent"
 
         monkeypatch.setattr("app.services.push.send_push_notification", fake_push)
         monkeypatch.setattr(
@@ -510,7 +512,7 @@ class TestDeliveryAreaTargeting:
     def test_other_alert_types_unaffected(self, db, monkeypatch):
         """new_event / new_product call sites don't pass target_cities — a user
         with no city keeps receiving them exactly as before. Two producers so
-        the MEH-1338 per-(user, producer, channel) cap can't mask the result."""
+        the MEH-1338 per-(user, producer) cap can't mask the result."""
         calls = self._capture_push(monkeypatch)
         p_event = make_producer(db, name="Farm OtherEvent")
         p_product = make_producer(db, name="Farm OtherProduct")

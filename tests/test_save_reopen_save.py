@@ -161,7 +161,7 @@ def _business(w: "World") -> dict[str, Any]:
         "delivery_days_max": 3,
         "delivery_min_order": 80,
         "order_lead_days": 2,
-        "coverage_cta_enabled": False,
+        "coverage_cta_enabled": True,
         "google_place_id": "ChIJabc123",
         "opening_hours": "א-ה 08:00-16:00",
         "vegan_scope": "all",
@@ -227,6 +227,8 @@ def _product(w: "World") -> dict[str, Any]:
         "available_until": _day(60),
         "min_order_qty": 2,
         "order_qty_step": 2,
+        "contains_alcohol": True,
+        "alcohol_strong": True,
     }
 
 
@@ -273,6 +275,8 @@ def _workshop(w: "World") -> dict[str, Any]:
         "price_per_person": 120,
         "price_on_request": False,
         "requirements": "נעליים סגורות",
+        "included": "כל חומרי הגלם",
+        "allergens": ["gluten", "eggs"],
         "is_recurring": True,
         "by_arrangement": False,
         "recurring_schedule": "כל יום שלישי",
@@ -329,7 +333,8 @@ def _orders(w: "World") -> dict[str, Any]:
         "custom_requests": True,
         "custom_lead_days": 6,
         "auto_confirm_repeats": True,
-        "business_id_number": "512345678",
+        "business_id_number": "512345679",
+        "seller_address": "הרצל 5",
         "shipping_enabled": True,
         "shipping_fee_agorot": 3000,
         "shipping_free_above_agorot": 40000,

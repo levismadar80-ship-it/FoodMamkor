@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	טפסים שדורשים בחירות (אירוע, סדנה, הזמנה ידנית): לחיצה כפולה על השליחה	walk	2	passed	2026-12-31	fe34a29448	project-files:hidden-issues-3112/windows/z4.jpg		מקומי. אירוע ב-390 וסדנה ב-390 ו-1280: בקשה אחת. הזמנה ידנית נקראה בקוד בלבד (OrderSheet.jsx), לא נלחצה

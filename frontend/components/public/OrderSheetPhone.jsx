@@ -26,6 +26,7 @@ import Input from "@/components/ui/Input";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
+import { startHumanCheck } from "@/lib/human-check";
 import { askPhoneCode } from "@/lib/order-sheet";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
@@ -89,7 +90,9 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
               // MEH-4015: a pasted number's hidden direction marks never reach the server.
               onChange({ phone: stripDirectionMarks(e.target.value), code: "" });
               setSentTo(null);
+              if (!preview && !verified) startHumanCheck("order_phone_code"); // ready by «send code»
             }}
+            onFocus={() => preview || verified || startHumanCheck("order_phone_code")}
             onBlur={() => setLeft(true)}
             error={badNumber ? apiError("order_destination_bad_phone") : undefined}
             className="flex-1"

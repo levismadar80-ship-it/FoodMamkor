@@ -15,6 +15,7 @@ from app.schemas.schemas import (
     CategoryRequestOut,
     CategoryRequestUpdate,
 )
+from app.services import change_notices
 from app.services.human_check import require_human  # MEH-4467
 from app.services.auth_notifications import notify_admin_new_category_request
 from app.utils.clock import utc_now
@@ -134,14 +135,17 @@ def review_category_request(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ) -> CategoryRequestOut | CategoryRequest:
-    row = db.get(CategoryRequest, request_id)
+    # Locked: two presses at once are one answer, and one email.
+    row = db.get(CategoryRequest, request_id, with_for_update=True)
     if not row:
         raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
+    before = str(row.status)
     row.status = body.status  # type: ignore[assignment]
     # Only overwrite notes when the caller explicitly provides them.
     if body.admin_notes is not None:
         row.admin_notes = body.admin_notes  # type: ignore[assignment]
     row.reviewed_at = utc_now()  # type: ignore[assignment]
+    change_notices.category_answered(db, row, before)
     db.commit()
     db.refresh(row)
     return row

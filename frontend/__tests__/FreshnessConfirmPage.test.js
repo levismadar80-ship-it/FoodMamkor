@@ -21,12 +21,12 @@ beforeEach(() => read.mockReset());
 
 describe("freshness confirm page", () => {
   it("lists the shop the token names, read fresh", async () => {
-    read.mockResolvedValue({ id: ID, slug: "farm", phone: "0546670415" });
+    read.mockResolvedValue({ id: ID, slug: "farm", phone: "0501234564" });
     const { children, token } = await open(tokenOf({ producer_id: ID }));
     expect(read).toHaveBeenCalledWith(expect.objectContaining({ path: "/producers", id: ID, fresh: true }));
     expect(token).toContain("h.");
     expect(children.props.href).toBe("/farm");
-    expect(children.props.facts.map((g) => g.lines)).toEqual([["0546670415"]]);
+    expect(children.props.facts.map((g) => g.lines)).toEqual([["0501234564"]]);
   });
 
   it.each([["no token", ""], ["not a token", "abc"], ["an id that is not one", tokenOf({ producer_id: "../me" })]])(

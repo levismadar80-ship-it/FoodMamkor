@@ -212,6 +212,13 @@ def _no_db_on_event_loop():
         )
 
 
+# MEH-4467: no test reaches a server outside this machine.
+import _net_guard  # noqa: E402
+from _net_guard import _no_outside_network  # noqa: E402, F401  # used by name: autouse
+
+_net_guard.install()
+
+
 def pytest_configure(config):
     # MEH-214: register the `fuzz` marker so `pytest -m fuzz` / `-m "not fuzz"`
     # work and unregistered-marker warnings stay clean. The schemathesis
@@ -233,6 +240,14 @@ def pytest_configure(config):
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config, items):
+    # Reading the test files must not start the app. Its jobs then run on their
+    # own thread, and coverage, which empties sys.modules of what was imported
+    # since it last looked, took away a test file another thread was importing:
+    # «KeyError» while collecting (30/12/2026).
+    if getattr(app.state, "followup_scheduler", None) and not os.environ.get("RUN_FUZZ"):
+        raise pytest.UsageError(
+            "a test file starts the app when it is only read: move its client into a fixture"
+        )
     # MEH-2779: CI splits the suite across parallel jobs (PYTEST_SHARD=i/n).
     # Unset locally, so this is a no-op outside CI. See tests/ci_shard.py.
     # trylast: split what `-m`/`-k` left, so each shard's count is what it RUNS.
@@ -286,6 +301,29 @@ def _reset_rate_limiter():
 
     limiter._storage.reset()
     yield
+
+
+@pytest.fixture(autouse=True)
+def _no_send_before_this_test():
+    """MEH-4467: what email.py keeps about the thread's last send (the quota
+    was used up) belongs to one test. Left over, the next test with a stand-in
+    provider saw its email held for the quota instead of retried."""
+    from app.services import email
+
+    vars(email._last_send).clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _count_from_long_ago(monkeypatch):
+    """MEH-4467: views and clicks are counted from one real day on, and the
+    tests seed rows at dates of their own. test_meh4467_count_start.py sets
+    the day itself."""
+    from datetime import date
+
+    from app.services import count_start
+
+    monkeypatch.setattr(count_start, "COUNT_SINCE", date(2020, 1, 1))
 
 
 @pytest.fixture(autouse=True)
@@ -368,6 +406,22 @@ def _reminders_run_on_a_weekday(monkeypatch):
 
     monkeypatch.setattr(owner_email_prefs, "israel_today", lambda: date(2026, 12, 15))
     yield
+
+
+@pytest.fixture
+def noon_in_israel(monkeypatch):
+    """Today's real date at 12:00, everywhere the app reads the Israel clock.
+
+    MEH-4467: a test that says «today at 23:59 is still ahead» fails in the
+    last minute of the day (a queue run that passed midnight, 31/12/2026).
+    `israel_today` reads `clock.israel_now`, so the two always agree."""
+    from app.utils import clock
+
+    real = clock.israel_now
+    noon = real().replace(hour=12, minute=0, second=0, microsecond=0)
+    for name, module in list(sys.modules.items()):
+        if name.startswith("app.") and getattr(module, "israel_now", None) is real:
+            monkeypatch.setattr(module, "israel_now", lambda: noon)
 
 
 @pytest.fixture(autouse=True)

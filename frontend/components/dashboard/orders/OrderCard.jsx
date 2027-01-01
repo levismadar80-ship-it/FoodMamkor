@@ -32,6 +32,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { CaretDown, Clock, PencilSimple, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import OpenCaret from "@/components/ui/OpenCaret";
 import Card from "@/components/ui/Card";
 
 import Link from "@/components/ui/Link";
@@ -435,7 +436,7 @@ function MorePanel({ order, onChanged, onNote, noteId, noteOpen }) {
       {!order.owner_note && (
         <Button variant="text" size="sm" aria-expanded={noteOpen} aria-controls={noteId} onClick={onNote} data-testid="owner-note-add">{tNote("order_title")}</Button>
       )}
-      <Button variant="text" size="sm" aria-expanded={history} aria-controls={historyId} onClick={() => setHistory(!history)} data-testid="order-history">
+      <Button variant="text" size="sm" aria-expanded={history} aria-controls={historyId} trailingIcon={<OpenCaret open={history} />} onClick={() => setHistory(!history)} data-testid="order-history">
         {tHistory("title")}
       </Button>
       <div className="w-full px-3"><OrderHistory key={historyKey(order)} orderId={order.id} open={history} panelId={historyId} /></div>

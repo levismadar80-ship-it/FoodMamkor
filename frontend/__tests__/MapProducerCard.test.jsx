@@ -325,7 +325,7 @@ describe("MapProducerCard — no-photo placeholder (🔒 §6)", () => {
   });
 
   it("falls back from a broken image to the placeholder glyph (MEH-1211)", () => {
-    const { container } = render(
+    render(
       <MapProducerCard producer={{ ...producer, images: ["/dead.jpg"] }} />,
     );
     const thumb = screen.getByTestId("map-thumb");

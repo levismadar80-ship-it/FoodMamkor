@@ -46,6 +46,7 @@ function readDone(id) {
     const list = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list.filter((p) => LINK_PLACES.includes(p)) : [];
   } catch {
+    // unreadable or garbled list: no place ticked
     return [];
   }
 }

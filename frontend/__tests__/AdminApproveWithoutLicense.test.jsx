@@ -33,7 +33,7 @@ const BASE_ROW = {
 const LICENSE_PENDING_ROW = { ...BASE_ROW, license_pending: true };
 
 const LABEL = "אשרי בלי רישיון";
-const MENU = "פעולות נוספות";
+const MENU = /^פעולות נוספות: /;
 
 const apiMock = vi.hoisted(() => ({
   get: vi.fn(),
@@ -56,7 +56,8 @@ vi.mock("@phosphor-icons/react", () => ({
   CaretDown: (p) => <span {...p} />,
   CaretRight: (p) => <span {...p} />,
   Check: (p) => <span {...p} />,
-  Circle: (p) => <span {...p} />,
+  CheckCircle: (p) => <span {...p} />,
+  WarningCircle: (p) => <span {...p} />,
   ClipboardText: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />,

@@ -2,6 +2,7 @@
 import {
   Bread,
   ChatCircleSlash,
+  EnvelopeSimple,
   Quotes,
   Seal,
   Tag,
@@ -28,7 +29,10 @@ export const QUEUES = [
   // Reports are the one secondary queue that stays visible at 0 — a user
   // report is a safety signal and the MEH-217 e2e card enumerates the tab.
   { href: "/admin/reports", key: "reports", Icon: Warning, stat: "open_reports", always: true },
-  { href: "/admin/kashrut", key: "kashrut", Icon: Seal, stat: "pending_kashrut_requests" },
+  // What a person answers by hand: forms, and WhatsApp to the site's number.
+  { href: "/admin/requests", key: "requests", Icon: EnvelopeSimple, stat: "requests_awaiting_answer", alsoStat: "whatsapp_awaiting_answer" },
+  // The kashrut stamps printed on packages are answered on the same screen.
+  { href: "/admin/kashrut", key: "kashrut", Icon: Seal, stat: "pending_kashrut_requests", alsoStat: "pending_packaging_stamps" },
   { href: "/admin/category-requests", key: "category_requests", Icon: Tag, stat: "pending_category_requests" },
   { href: "/admin/name-change-requests", key: "name_change_requests", Icon: TextAa, stat: "pending_name_change_requests" },
   // MEH-4271: businesses with a customer-praise screenshot waiting.
@@ -50,8 +54,11 @@ export const QUEUES = [
  */
 export function queueCount(stats, queue) {
   if (!stats) return null;
-  const v = stats[queue.stat];
-  return typeof v === "number" ? v : null;
+  const counts = [queue.stat, queue.alsoStat].filter(Boolean).map((key) => stats[key]);
+  const known = counts.filter((v) => typeof v === "number");
+  const total = known.reduce((sum, v) => sum + v, 0);
+  // Something known waits: show it. Nothing known waits and a count is missing: unknown.
+  return total > 0 || known.length === counts.length ? total : null;
 }
 
 /**

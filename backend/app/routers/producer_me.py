@@ -39,6 +39,7 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
+from app.services.count_start import counted  # MEH-4467
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import (  # MEH-3999
     attach_home_pickup,
@@ -278,6 +279,7 @@ def dashboard(
         .filter(
             ProducerWhatsAppClick.producer_id == producer.id,
             ProducerWhatsAppClick.clicked_at >= week_ago,
+            counted(ProducerWhatsAppClick.clicked_at),
         )
         .scalar()
         or 0
@@ -382,18 +384,28 @@ def my_alert_reach(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> AlertReachOut:
-    """MEH-4281: how many customers a new product would reach right now.
+    """MEH-4281: how many customers a new product would reach right now, and
+    (MEH-4467) an update of the business.
 
-    Shown in the add-product form, so the owner knows a new product is a
-    message to the people who asked for updates from her. Same predicate as
-    the send itself (`alert_reach` in routers/alerts.py).
+    Shown in the add-product form and above the publish button of an update,
+    so the owner knows each is a message to the people who asked for updates
+    from her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).
     """
-    from app.routers.alerts import alert_reach
+    from app.routers.alerts import alert_reach, alert_reach_now
+    from app.services.producer_posts import alert_hold_until, held_alert
 
     if user.producer_id is None:
-        return AlertReachOut(new_product=0)
+        return AlertReachOut(new_product=0, new_post=0, new_post_now=0)
+    # Counted for the moment the alert would really go out.
+    at = alert_hold_until(utc_now())
+    now = alert_reach_now(db, user.producer_id, "new_post", at)  # type: ignore[arg-type]
+    waiting = now > 0 and held_alert(db, user.producer_id) is not None
     return AlertReachOut(
         new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
+        new_post=alert_reach(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
+        new_post_now=0 if waiting else now,
+        new_post_at=at,
+        new_post_waiting=waiting,
     )
 
 
@@ -416,15 +428,16 @@ def list_my_products(
 
 @router.post("/products", response_model=OwnerProductOut, status_code=201)  # MEH-4254
 @limiter.limit("60/hour")
-def create_my_product(
+def create_my_product(  # noqa: PLR0913 — all args are FastAPI-injected
     request: Request,
     data: ProductCreate,
     background_tasks: BackgroundTasks,
+    copy_of: UUID | None = None,  # «שכפול»: her product this one starts from
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
-    return create_owner_product(db, user, data, background_tasks)
+    return create_owner_product(db, user, data, background_tasks, copy_of)
 
 
 @router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254

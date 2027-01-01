@@ -121,6 +121,7 @@ export function stashClaimToken(token) {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     return window.sessionStorage.getItem(STORAGE_KEY) === token;
   } catch {
+    // a write that did not stick (full quota): the caller keeps the token in the URL instead
     return false;
   }
 }
@@ -130,6 +131,7 @@ export function readClaimToken() {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     return window.sessionStorage.getItem(STORAGE_KEY);
   } catch {
+    // cannot read: no claim waiting, the claim page reads the link again
     return null;
   }
 }
@@ -152,6 +154,7 @@ export function stashOwnerInviteToken(token) {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     return window.sessionStorage.getItem(OWNER_INVITE_STORAGE_KEY) === token;
   } catch {
+    // a write that did not stick (full quota): the caller keeps the invite in the URL instead
     return false;
   }
 }
@@ -161,6 +164,7 @@ export function readOwnerInviteToken() {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     return window.sessionStorage.getItem(OWNER_INVITE_STORAGE_KEY);
   } catch {
+    // cannot read: no invite waiting, the invite page reads the link again
     return null;
   }
 }
@@ -185,6 +189,7 @@ export function stashStaffInviteToken(token) {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     return window.sessionStorage.getItem(STAFF_INVITE_STORAGE_KEY) === token;
   } catch {
+    // a write that did not stick (full quota): the caller keeps the invite in the URL instead
     return false;
   }
 }
@@ -194,6 +199,7 @@ export function readStaffInviteToken() {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     return window.sessionStorage.getItem(STAFF_INVITE_STORAGE_KEY);
   } catch {
+    // cannot read: no invite waiting, the invite page reads the link again
     return null;
   }
 }
@@ -240,6 +246,7 @@ export function readOwnerInviteCodeSent(token) {
     if (!(age >= 0 && age < CODE_NOTE_MAX_AGE_MS)) return null;
     return stored.link === String(token).slice(-LINK_TAIL) ? stored.email : null;
   } catch {
+    // a missing or garbled note reads as expired, as the age check above does
     return null;
   }
 }

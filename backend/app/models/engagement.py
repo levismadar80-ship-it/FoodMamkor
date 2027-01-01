@@ -241,14 +241,15 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
     """MEH-1338: append-only ledger of delivered favorite-alerts, per channel —
     the frequency-cap backing store for `fire_alerts`.
 
-    The cap is "at most one message per (user, producer, channel) in a rolling
-    24h window", so the cap check is an EXISTS on
-    (user_id, producer_id, channel, sent_at >= now-24h) — the composite index
-    below serves exactly that lookup. `alert_type` is recorded but is NOT part
-    of the cap key (a new_product and a new_event from the same producer on the
-    same channel within 24h still collapse to one send). It IS read for one
-    longer, per-type window: new_rescue, at most once a week per (user,
-    producer, channel) («טוב שנשאר», `_TYPE_CAP_WINDOWS` in routers/alerts.py).
+    The cap is "at most one message per (user, producer) in a rolling 24h
+    window", whatever the channel (MEH-4467; it was one per channel), so the
+    cap check is an EXISTS on (user_id, producer_id, sent_at >= now-24h) — the
+    composite index below serves it by its first two columns. `alert_type` is recorded but is NOT part
+    of the cap key (a new_product and a new_event from the same producer
+    within 24h still collapse to one send). It IS read for one
+    longer, per-type window: new_rescue and new_post, at most once a week per
+    (user, producer) (`_TYPE_CAP_WINDOWS` in routers/alerts.py). It is
+    also read for the owner's «how many got it» (services/producer_posts.py).
 
     Append-only from the request path; rows older than 30 days are deleted by
     the daily retention purge (services/retention_purge.py, MEH-2303). Rows
@@ -281,6 +282,11 @@ class AlertLog(CreatedAt, UpdatedAt, Base):
         String(32), nullable=False
     )  # new_event|new_product|delivery_area
     sent_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    # MEH-4467: the update (producer_posts.id) this alert told about; NULL for
+    # every other type and for rows from before the column. No foreign key on
+    # purpose: a post deleted while its alerts are going out must not fail the
+    # insert, or a message that went out would be missing from the cap.
+    post_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 # MEH-4182: the kinds of item a report can name (kind, column, table). Must
@@ -468,12 +474,24 @@ class NewsletterPastConsent(Base):
     )
 
 
+# The forms whose text reaches us by mail and is answered by hand (MEH-4467).
+CONTACT_SOURCES = ("contact", "wrong_info", "review_report", "new_link")
+
+
 class ContactMessage(UpdatedAt, Base):
+    """What a person wrote to the site's team through a form. The mail about it
+    is the notice; this row is what the admin marks as answered on
+    /admin/requests (services/request_inbox.py)."""
+
     __tablename__ = "contact_messages"
     # MEH-4443: 5000 typed + the stored «נושא: …» prefix (revision 87f92b7a76b5).
     __table_args__ = (
         CheckConstraint(
             "char_length(message) <= 5100", name="ck_contact_messages_message_len"
+        ),
+        CheckConstraint(
+            "source IN ({})".format(", ".join(f"'{s}'" for s in CONTACT_SOURCES)),
+            name="ck_contact_messages_source",
         ),
     )
 
@@ -482,6 +500,15 @@ class ContactMessage(UpdatedAt, Base):
     email = Column(String(200), nullable=False)
     message = Column(Text, nullable=False)
     created_at = Column(UtcDateTime, default=utc_now)
+    # NULL = from before the screen, so it is not listed there.
+    source = Column(String(20), nullable=True)
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    answered_at = Column(UtcDateTime, nullable=True)
 
 
 class ProducerReview(UpdatedAt, Base):
@@ -497,9 +524,9 @@ class ProducerReview(UpdatedAt, Base):
         ),
         # MEH-1428: DB-level twin of the Pydantic Literal on `source` — added
         # by revision 3f9a7c2e5d18 alongside the column. MEH-4242 added
-        # 'order' (revision e4b7d2a9c1f3).
+        # 'order' (revision e4b7d2a9c1f3), MEH-4467 'signup' (d6e1a4c8b3f7).
         CheckConstraint(
-            "source IN ('click', 'invite_link', 'order')",
+            "source IN ('click', 'invite_link', 'order', 'signup')",
             name="ck_producer_reviews_source",
         ),
         # MEH-2349: REJECTED is never stored (it is a 422), so only these two.
@@ -553,7 +580,8 @@ class ProducerReview(UpdatedAt, Base):
     # "click" (a WhatsApp/contact click row, the pre-MEH-1428 path) or
     # "invite_link" (a signed "request a review" token, reviews.py guard 3)
     # or, MEH-4242, "order" (an order this business handed over: a product
-    # order or a rescue bag).
+    # order or a rescue bag), or "signup" (a sign-up to its event or workshop
+    # that took place).
     # NOT NULL with a server_default so every pre-existing row reads "click"
     # without a backfill — Expand-only (ADR-007). Alembic revision
     # 3f9a7c2e5d18 (down_revision f5b8d2c7a3e9 — re-pointed 05/09 when the

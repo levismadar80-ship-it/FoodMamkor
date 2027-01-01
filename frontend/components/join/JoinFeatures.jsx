@@ -243,7 +243,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
         >
           <Icon size={20} aria-hidden="true" />
         </span>
-        <span className="font-semibold leading-tight">{copy.title}</span>
+        <span className="text-balance font-semibold leading-tight">{copy.title}</span>
       </Pressable>
       {/* Phone only: media + caption + "more" line. Desktop keeps the list compact. */}
       <div className="flex flex-1 flex-col min-[700px]:hidden">
@@ -498,7 +498,7 @@ export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
     <section data-testid="join-features" className="bg-background-alt py-14 sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         {headingAs === "h1" ? (
-          <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">{tj("heading")}</PageTitle>
+          <PageTitle kind="hero" className="mb-5 text-balance">{tj("heading")}</PageTitle>
         ) : (
           <SectionHeading as={headingAs} className="mb-5 max-w-[18em] text-balance">{tj("heading")}</SectionHeading>
         )}

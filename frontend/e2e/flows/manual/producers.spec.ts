@@ -1091,8 +1091,9 @@ test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () 
     for (const p of [P_CLOSED_BETWEEN, P_NO_WINDOW, P_VACATION]) {
       const card = cardOf(page, p);
       await expect(card.getByTestId("card-order-window"), `${p.name} must render no open line`).toHaveCount(0);
-      // The rest of the card is intact — the location line still renders.
-      await expect(card.getByTestId("location-line")).toHaveCount(1);
+      // The rest of the card is intact. The town, not the category: the page is
+      // filtered to one, and its title says it (MEH-4467).
+      await expect(card.getByTestId("card-place")).toHaveCount(1);
     }
     await expect(cardOf(page, P_VACATION).getByTestId("card-vacation")).toHaveCount(1);
   });

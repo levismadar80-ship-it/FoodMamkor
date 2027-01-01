@@ -204,12 +204,17 @@ def test_scheduler_job_failures_are_captured(
         "app.services.pending_nudge.send_pending_nudges",
         lambda _db: {"sent": 0, "stamped_nothing_missing": 0},
     )
+    monkeypatch.setattr(
+        "app.services.changes_reminder.send_changes_reminders", lambda _db: 0
+    )
     # MEH-3699: the Sunday signup fill-rate check queries the DB on Sundays
     # only; stubbed for the same reason as the nudge pass above, or this test
     # picks up a second capture from the _FakeSession one day a week.
     monkeypatch.setattr("app.services.signup_fill_digest.check_signup_fill", lambda _db: None)
-    # Keep the test off the database: the handler opens its own session.
+    # Keep the test off the database: the handler opens its own session, and the
+    # one-server-at-a-time lock is Postgres's (tests/test_jobs_on_two_servers.py).
     monkeypatch.setattr("app.database.SessionLocal", lambda: _FakeSession())
+    monkeypatch.setattr("app.services.nightly_reported.scan_lock", lambda *_a: contextlib.nullcontext(True))
 
     getattr(startup_mod, job_attr)()  # must swallow, not raise
 

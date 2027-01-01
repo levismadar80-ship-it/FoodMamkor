@@ -41,6 +41,8 @@ from app.services.next_handover import (
     window_cutoff,
 )
 from app.services.order_delivery_days import CityDays, area_days, fits
+from app.services.product_lead_days import site_lead_hours
+from app.services.product_order_clock import last_open_moment
 from app.services.product_order_slots import (
     ClosedDays,
     Slot,
@@ -381,7 +383,7 @@ def holiday_order_by(
         mine = windows.get(producer.id, [])
         row = settings.get(producer.id)
         slots = slots_of.get(producer.id, [])
-        lead_hours = int(row.lead_time_hours) if row is not None else 0
+        lead_hours = site_lead_hours(producer, row) if row is not None else 0
         deadlines = site_deadlines(
             with_room.get(producer.id, []),
             cutoffs.get(producer.id, {}),
@@ -389,6 +391,8 @@ def holiday_order_by(
             _priced_cities(producer),
             now,
         )
+        observant = bool(row is not None and row.shabbat_observant)
+        deadlines = [last_open_moment(observant, at) for at in deadlines]
         # A way to receive that the site does not sell is still ordered from
         # the business itself, by the hours on her page.
         points = {slot.location_id for slot in slots if slot.fulfilment == "pickup"}

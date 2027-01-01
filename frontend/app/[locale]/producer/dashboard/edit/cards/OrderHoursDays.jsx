@@ -27,6 +27,16 @@ function HoursLink({ href }) {
   );
 }
 
+/** Where the days come from, above the cities. @param {{ href?: string }} props */
+export function DaysFromOrders({ href }) {
+  const t = useTranslations("dashboard.producer.delivery");
+  return (
+    <p className="mb-2 text-sm text-fg-muted" data-testid="delivery-days-from-orders">
+      {t("days_from_orders")} <HoursLink href={href} />
+    </p>
+  );
+}
+
 /** @param {{ days: string[], testid: string, href?: string }} props */
 export function ZoneHourDays({ days, testid, href }) {
   const t = useTranslations("dashboard.producer.delivery");

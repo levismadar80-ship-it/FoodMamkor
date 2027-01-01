@@ -9,6 +9,7 @@ import { useState } from "react";
 import PasswordStrength from "@/components/PasswordStrength";
 import ProducerOAuthButtons from "@/components/ProducerOAuthButtons";
 import Input from "@/components/ui/Input";
+import PasswordField from "@/components/ui/PasswordField";
 import Heading from "@/components/ui/Heading";
 import { passwordValid, validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
@@ -16,8 +17,9 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { STEP } from "../registerProducerShared";
 import { typedDir } from "@/lib/typed-dir";
-import RequiredNote from "@/components/ui/RequiredNote";
 import MissingCount from "./MissingCount";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const V = "auth.register.producer.validation";
 
@@ -59,7 +61,8 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           no Google/Apple client_id is configured. */}
       <ProducerOAuthButtons
         onSuccess={async () => {
-          await refreshUser();
+          // She has an account from here on: a failed read must not go on as a guest.
+          await refreshUser({ roleChanged: true });
           setStep(STEP.DETAILS);
         }}
         onError={(msg, meta) => {
@@ -79,9 +82,9 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           key is repurposed as an example placeholder. required attr added.
           (F3): min-h-touch enforces the WCAG 2.5.5 touch-target floor,
           matching CitySearch.jsx:118. */}
-      <RequiredNote />
       <Input
         id="producer-account-name"
+        {...serverTextLimit(SHARED.person_name_max)}
         label={t("auth.register.producer.fields.name_label")}
         data-testid="register-account-name"
         placeholder={t("auth.register.producer.fields.name")}
@@ -133,20 +136,16 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
             *
           </span>
         </label>
-        <Input
+        <PasswordField
           id="producer-account-password"
-          type="password"
+          showLabel={t("forms.password.toggle_show")}
+          hideLabel={t("forms.password.toggle_hide")}
           data-testid="register-account-password"
           placeholder={t("forms.password.placeholder_default")}
           value={form.password}
           onChange={set("password")}
           error={passwordError}
           required
-          dir="ltr"
-          // MEH-3663: on a Hebrew page the placeholder text sits on the right
-          // like the other fields; the caret and the typed password stay ltr.
-          // (text-end of an ltr input is its right edge.)
-          className="rtl:placeholder:text-end"
           minLength={12}
           autoComplete="new-password"
         />

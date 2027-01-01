@@ -22,6 +22,10 @@ import type { Page } from "@playwright/test";
  * input window names #main-content or anything in the bottom bar as a source
  * (its tab highlight slid by inset-inline-start, one small shift per frame).
  *
+ * The bar's mark stands on the tapped tab during the hold, and the bar keeps its size when the page opens.
+ * A finger that lands on the bar takes the mark with it, in Hebrew and in
+ * English, and the tab it is lifted from opens.
+ *
  * NOT COVERED: WebKit (layout-shift entries are Chromium-only); desktop (the
  * header has the same height on every route there);
  * shifts inside the new page's own content (the load guard in _load-guard.ts
@@ -83,10 +87,11 @@ for (const [prefix, from, to, link] of [
       if (route.request().headers()["rsc"] === "1") await new Promise((r) => setTimeout(r, 900));
       await route.fallback();
     });
-    type Probe = { __tops: number[]; __commitMs: number; __after: number; __shifts: { recent: boolean; main: boolean; nav: boolean }[] };
+    type Probe = { __bar: { ms: number; opened: boolean; mark: string | undefined; width: number }[]; __tops: number[]; __commitMs: number; __after: number; __shifts: { recent: boolean; main: boolean; nav: boolean }[] };
     await page.evaluate((to) => {
       const w = window as unknown as Probe;
       w.__tops = [];
+      w.__bar = [];
       w.__shifts = [];
       w.__commitMs = -1;
       w.__after = 0;
@@ -105,6 +110,12 @@ for (const [prefix, from, to, link] of [
         const tick = () => {
           w.__tops.push(Math.round(document.getElementById("main-content")!.getBoundingClientRect().top + scrollY));
           if (w.__commitMs < 0 && document.querySelector(`[data-discovery-chrome-route="${to}"]`)) w.__commitMs = performance.now() - t0;
+          w.__bar.push({
+            ms: performance.now() - t0,
+            opened: w.__commitMs >= 0,
+            mark: document.querySelector<HTMLElement>("[data-bottom-nav-indicator]")?.dataset.selectedIndex,
+            width: document.querySelector("[data-bottom-nav-pill]")!.getBoundingClientRect().width,
+          });
           if (w.__commitMs >= 0) w.__after += 1;
           if (w.__after < 30) requestAnimationFrame(tick);
         };
@@ -116,9 +127,9 @@ for (const [prefix, from, to, link] of [
     await expect(page.locator(`[data-discovery-chrome-route="${to}"]`)).toBeAttached({ timeout: 10_000 });
     expect(await mainTop(page), "#main-content top once the new route shows").toBe(before);
     await expect.poll(() => page.evaluate(() => (window as unknown as Probe).__after), { timeout: 5_000 }).toBeGreaterThanOrEqual(30);
-    const { tops, shifts, commitMs } = await page.evaluate(() => {
+    const { tops, bar, shifts, commitMs } = await page.evaluate(() => {
       const w = window as unknown as Probe;
-      return { tops: w.__tops, shifts: w.__shifts, commitMs: w.__commitMs };
+      return { tops: w.__tops, bar: w.__bar, shifts: w.__shifts, commitMs: w.__commitMs };
     });
     // The hold must have pushed the commit past Chrome's 500 ms input window,
     // or every shift below would be "recent" and the shift checks pass on anything.
@@ -131,11 +142,69 @@ for (const [prefix, from, to, link] of [
     // a layout shift (by inset it was 11-13 small ones), and it lands under
     // the tab of the page now shown.
     expect(shifts.filter((s) => !s.recent && s.nav), "layout shifts inside the bottom bar").toEqual([]);
+    // The mark answers the tap (Sapir 29/12): on the tapped tab while the page is
+    // still held, never back on the old one, and the bar does not swell again
+    // when the page opens. The first link is not in the bar: nothing to answer.
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own link
+    if (link.includes("bottom-nav")) {
+      const held = bar.filter((f) => f.ms > 200 && !f.opened);
+      // eslint-disable-next-line playwright/no-conditional-expect -- as above
+      expect(held.length, "frames while the page is held").toBeGreaterThan(5);
+      // eslint-disable-next-line playwright/no-conditional-expect -- as above
+      expect([...new Set(bar.filter((f) => f.ms > 200).map((f) => f.mark))], "marked tab from the tap on").toEqual(["1"]);
+    }
+    const widths = bar.filter((f) => f.opened).map((f) => f.width);
+    expect(Math.max(...widths) - Math.min(...widths), "px the bar grows once the page opened").toBeLessThan(1);
     const centre = (box: { x: number; width: number } | null) => box!.x + box!.width / 2;
     const tab = page.getByTestId("bottom-nav").locator('a[aria-current="page"]');
     const mark = page.getByTestId("bottom-nav").locator("[data-bottom-nav-indicator]");
     await expect.poll(async () => Math.abs(centre(await mark.boundingBox()) - centre(await tab.boundingBox())), {
       message: "bottom bar highlight centre vs the current tab's centre",
     }).toBeLessThan(2);
+  });
+}
+
+// Sapir 29/12: as Framework7's bar, whose mark runs out of the bar in Hebrew.
+for (const prefix of ["", "/en"]) {
+  test(`the mark follows a finger along the bar on ${prefix || "/"}`, async ({ page, context }) => {
+    await page.goto(prefix || "/", { waitUntil: "load" });
+    const nav = page.getByTestId("bottom-nav");
+    const mark = nav.locator("[data-bottom-nav-indicator]");
+    const middle = async (at: ReturnType<Page["locator"]>) => {
+      const box = (await at.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    // Laid out before React runs; the finger needs React, so wait for its answer.
+    const from = await middle(nav.getByTestId("bottom-nav-tab-home"));
+    const target = await middle(nav.getByTestId("bottom-nav-tab-map"));
+    const cdp = await context.newCDPSession(page);
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, up = 0) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: from.y - up }] });
+    await expect(async () => {
+      await finger("touchStart", from.x);
+      try {
+        await expect(nav.locator("[data-held]")).toBeAttached({ timeout: 500 });
+      } catch (error) {
+        await finger("touchEnd");
+        throw error;
+      }
+    }).toPass({ timeout: 10_000 });
+    for (const x of [(from.x + target.x) / 2, target.x]) {
+      await finger("touchMove", x);
+      // The bar itself grows by 3% under the finger, so a few px of play.
+      await expect.poll(async () => Math.abs((await middle(mark)).x - x), { message: "px between the mark and the finger" }).toBeLessThan(5);
+    }
+    // Pulled off the bar, as a thumb that means to scroll: nothing opens.
+    await finger("touchMove", target.x, 200);
+    await expect(nav.locator("[data-held]")).toHaveCount(0);
+    await finger("touchEnd");
+    await expect.poll(async () => Math.abs((await middle(mark)).x - from.x), { message: "px between the mark and the open tab" }).toBeLessThan(2);
+    await expect(page).toHaveURL(new RegExp(`${prefix}/?$`));
+    // The same tab again, lifted on the bar.
+    await finger("touchStart", from.x);
+    await finger("touchMove", target.x);
+    await finger("touchEnd");
+    await expect(page).toHaveURL(new RegExp(`${prefix}/map$`));
+    await expect(nav.locator("[data-held]")).toHaveCount(0);
   });
 }

@@ -27,7 +27,9 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import GuestFavorites from "./GuestFavorites";
 import FavoritesShare from "./FavoritesShare";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -95,11 +97,17 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // at 200% text (bell ≈145px on a 166px card) it stops 8px before the
         // heart: card − start inset − heart − end inset − 8px gap = 100% − 58px
         // on a phone (8+34+8+8), 100% − 76px from sm (12+44+12+8). Below that
-        // width the label truncates; the accessible name keeps the full text.
-        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 gap-1 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
+        // width the bell gives way, then the label truncates; the accessible name
+        // keeps the full text.
+        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
       >
-        <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
-        <span className="text-xs font-medium min-w-0 truncate">{t("bell_label")}</span>
+        {/* With no room for both, the bell gives way and the word stays whole:
+            the word drops to a second line and the box shows its last one
+            (as the pin does in CardWords.jsx). «עדכונים» was cut at 200% text. */}
+        <span className="flex h-[max(1lh,18px)] min-w-0 flex-wrap content-end items-center justify-center gap-x-1 overflow-hidden text-xs font-medium">
+          <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
+          <span className="max-w-full truncate">{t("bell_label")}</span>
+        </span>
       </Pressable>
       {open && (
         // MEH-1359: out of flow. Mobile → fixed bottom-sheet above BottomNav
@@ -291,7 +299,7 @@ export default function FavoritesClient() {
     );
     // cacheTick is the subscription's signal: isFavorited reads module state,
     // so nothing else here changes when a heart is tapped.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cacheTick stands for isFavorited, which reads module state
   }, [favorites, cacheKnownIds, cacheTick]);
 
   // MEH-2560: the same contract for saved items, through saved-cache — a heart
@@ -317,7 +325,7 @@ export default function FavoritesClient() {
       experiences: saved.experiences.filter(keep("experience")),
     };
     // savedTick: isSaved reads module state (see cacheTick above).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- savedTick stands for isSaved, which reads module state
   }, [saved, savedTick]);
 
   const { upcomingEvents, upcomingExperiences, past } = useMemo(
@@ -448,16 +456,11 @@ export default function FavoritesClient() {
   // its place (the MEH-1479 pattern), never a false «nothing saved».
   function renderSavedError() {
     return (
-      <div className="text-center py-12" role="alert" data-testid="favorites-saved-error">
-        <p className="text-fg-muted">{tError("generic")}</p>
-        <Pressable
-          type="button"
-          onClick={handleSavedRetry}
-          data-testid="favorites-saved-retry"
-          className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
+      <div className="space-y-3" data-testid="favorites-saved-error">
+        <InlineMessage>{tError("generic")}</InlineMessage>
+        <Button variant="outlined" size="sm" onClick={handleSavedRetry} data-testid="favorites-saved-retry">
           {tError("retry")}
-        </Pressable>
+        </Button>
       </div>
     );
   }
@@ -475,27 +478,22 @@ export default function FavoritesClient() {
         items={[{ label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears. */}
-      <div className="mb-6 flex min-h-touch items-center justify-between gap-3">
+      {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears;
+          -mt-1.5 puts the title at the height of the sibling pages. */}
+      <div className="-mt-1.5 mb-6 flex min-h-touch items-center justify-between gap-3">
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {!loading && <FavoritesShare count={visibleFavorites.length} />}
+        {!loading && !loadError && <FavoritesShare count={visibleFavorites.length} />}
       </div>
 
       {authLoading || loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />
       ) : loadError ? (
-        // MEH-1479: quiet error state (no red wash) + retry button under the
-        // text, mirroring SectionFetchError (dashboard/page.js:88).
-        <div className="text-center py-20" role="alert">
-          <p className="text-fg-muted">{tError("generic")}</p>
-          <Pressable
-            type="button"
-            onClick={handleRetry}
-            data-testid="favorites-retry"
-            className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
+        // The same message and button as /my-orders and the owner dashboard.
+        <div className="space-y-3">
+          <InlineMessage>{tError("generic")}</InlineMessage>
+          <Button variant="outlined" size="sm" onClick={handleRetry} data-testid="favorites-retry">
             {tError("retry")}
-          </Pressable>
+          </Button>
         </div>
       ) : counts.all === 0 && !savedError ? (
         // MEH-2560: nothing saved of any type. Same block as the businesses

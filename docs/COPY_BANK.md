@@ -21,8 +21,8 @@
 ### Subtitle — Homepage hero
 | Field | Value |
 |---|---|
-| **Current** | `עוגות, פירות, ירקות, שמנים ועוד, ישר מבתי העסק` (en: `Cakes, fruit, vegetables, oils and more, straight from the businesses`, MEH-4780, chosen by the owner 22/12) |
-| **Previous** | `ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים` (MEH-3080) · `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` (MEH-2842; «בדקנו» read as an overclaim, MEH-1692) · `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
+| **Current** | `עוגות, פירות, ירקות, שמנים ועוד, ישר מהמקור` (Sapir 31/12: nobody stands between the customer and the business, and it is the site's name; en unchanged: `Cakes, fruit, vegetables, oils and more, straight from the businesses`) |
+| **Previous** | «from the businesses» at the end of the same sentence (MEH-4780, 22/12) · `ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים` (MEH-3080) · `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` (MEH-2842; «בדקנו» read as an overclaim, MEH-1692) · `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
 | **i18n key** | `home.hero.subtitle` |
 | **Status** | ✅ (MEH-620, PR #690; value corrected per MEH-1308, PR #1904; `אלייך` → `הביתה` in MEH-2661; `הביתה` → `אליכם` in MEH-2842) |
 | **Why** | MEH-522 ideation winner (variant κ). H1 asks "לא ידעת איפה" → Sub answers "אנחנו כבר בדקנו". Closes the arc; uses "כבר" work-already-done signal. **08/11 (MEH-2842):** MEH-2661's `הביתה` reads oddly — Sapir rejected it and approved `אליכם` / `בשבילכם` verbatim. Neutral plural per ADR-014, and it keeps the κ arc intact. |
@@ -687,7 +687,7 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 > All five strings: **v1 — pending lawyer (Brief Q1/Q3)**; a lawyer revision is a
 > follow-up edit, launch is not blocked on it. en ⏳ pending Sapir review. Section
 > heading `terms.sections.verified.title` = `5. אימות ושכבות הצגה` (was `5. עסקים מאומתים`).
-> Operator block (`terms.sections.operator`, טופז שנפ / MEH-736) is byte-identical — untouched.
+> Operator block (`terms.sections.operator`, today ספיר שנפ, MEH-4467; טופז שנפ until 30/12/2026 / MEH-736) is byte-identical — untouched.
 
 | Key | he | Status |
 |---|---|---|

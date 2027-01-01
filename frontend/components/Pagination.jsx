@@ -6,6 +6,7 @@ import { buildPageRange, clampPage } from "@/lib/pagination";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * Pagination — numbered page buttons with prev/next arrows + a
@@ -83,7 +84,7 @@ export default function Pagination({
           disabled={safePage <= 1}
           className="min-h-touch md:min-h-8 px-1.5 md:px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {t("prev")}
+          <MarkedText mark="back">{t("prev")}</MarkedText>
         </Pressable>
 
         {range.map((entry, i) => {
@@ -123,7 +124,7 @@ export default function Pagination({
           disabled={safePage >= totalPages}
           className="min-h-touch md:min-h-8 px-1.5 md:px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {t("next")}
+          <MarkedText mark="next">{t("next")}</MarkedText>
         </Pressable>
       </div>
     </nav>

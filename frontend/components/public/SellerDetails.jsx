@@ -3,7 +3,8 @@
 /**
  * Module:   SellerDetails
  * Purpose:  «מהמקור לא המוכרת ולא צד לעסקה» in view, and «פרטי המוכר» that
- *           opens the seller's name, business number and city, with one line
+ *           opens the seller's name, business number, city and the address the
+ *           owner typed for this (if any), with one line
  *           on why the law asks for them (Consumer Protection Law §14ג).
  *           The number is not in the visible text until she opens it.
  * Does NOT: know where the details come from: the owner's own order screens
@@ -24,10 +25,11 @@ import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
 import SourceLink from "@/components/ui/SourceLink";
+import { addressLine, endsInCity } from "@/lib/address-line";
 import { REMOTE_SALE_LAW_URL } from "@/lib/outside-sources";
 import { useCityLabel } from "@/lib/place-names-context";
 
-/** @typedef {{ name: string, number?: string | null, city?: string | null }} Seller */
+/** @typedef {{ name: string, number?: string | null, city?: string | null, address?: string | null }} Seller */
 
 /**
  * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, children?: import("react").ReactNode }} props
@@ -36,7 +38,7 @@ import { useCityLabel } from "@/lib/place-names-context";
  *   simply left out: the shopper is told only what we know.
  *   intro: the sentence before the link; `null` when it already stands nearby.
  */
-export default function SellerDetails({ name = "", number, city, load = null, intro, className, testId = "order-sheet-seller", children = null }) {
+export default function SellerDetails({ name = "", number, city, address, load = null, intro, className, testId = "order-sheet-seller", children = null }) {
   const t = useTranslations("directory.seller");
   const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
@@ -61,7 +63,7 @@ export default function SellerDetails({ name = "", number, city, load = null, in
   };
 
   let panel;
-  if (!load) panel = <SellerLines seller={{ name, number, city }} preview testId={testId} />;
+  if (!load) panel = <SellerLines seller={{ name, number, city, address }} preview testId={testId} />;
   else if (loaded) panel = <SellerLines seller={loaded} testId={testId} />;
   else if (failed) panel = <ListLoadError inline message={t("failed")} onRetry={loadSeller} testId={`${testId}-error`} />;
   else panel = <SkeletonRows lines={2} label={tA11y("loading")} testId={`${testId}-loading`} />;
@@ -88,10 +90,11 @@ export default function SellerDetails({ name = "", number, city, load = null, in
 }
 
 /** @param {{ seller: Seller, preview?: boolean, testId: string }} props */
-function SellerLines({ seller: { name, number, city }, preview = false, testId }) {
+function SellerLines({ seller: { name, number, city, address }, preview = false, testId }) {
   const t = useTranslations("directory.seller");
   const cityLabel = useCityLabel();
-  const where = cityLabel(city?.trim());
+  const town = cityLabel(city?.trim());
+  const where = address && endsInCity(address, city) ? address : addressLine(address, town);
   const facts = [t("name", { name })];
   if (number) facts.push(t("number", { number }));
   else if (preview) facts.push(t("no_number_yet"));

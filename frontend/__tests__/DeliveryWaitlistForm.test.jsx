@@ -45,6 +45,7 @@ vi.mock("next-intl", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
   return {
+    ArrowLeft: Stub, ArrowRight: Stub, Check: Stub, WhatsappLogo: Stub,
     CheckCircle: Stub,
     XCircle: Stub,
     ChatCircle: Stub,
@@ -54,7 +55,7 @@ vi.mock("@phosphor-icons/react", () => {
 });
 
 const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({
@@ -76,6 +77,7 @@ import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 const PRODUCER = {
   id: "11111111-1111-1111-1111-111111111111",
   phone: "050-1234567",
+  coverage_cta_enabled: true,
 };
 const AREAS = [{ id: 1, city: "חיפה" }];
 
@@ -235,10 +237,10 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
       <DeliveryWaitlistForm producer={null} city="נתניה" />,
     );
     expect(container.innerHTML).toBe("");
-    const second = render(
+    const { container: noCity } = render(
       <DeliveryWaitlistForm producer={PRODUCER} city="  " />,
     );
-    expect(second.container.innerHTML).toBe("");
+    expect(noCity.innerHTML).toBe("");
   });
 
   it("a new negative verdict for another city resets the form", async () => {
@@ -336,13 +338,13 @@ describe("DeliveryWaitlistForm host checkbox (MEH-2674)", () => {
     expect(hostLine()).toBeNull();
     // Unknown value from a future backend → calm line alone, no crash.
     post.mockResolvedValue({ status: 200, data: { status: "exists", host_confirm: "something_new" } });
-    const second = render(<DeliveryWaitlistForm producer={{ id: "22222222-2222-2222-2222-222222222222" }} city="חדרה" />);
-    fireEvent.click(second.getByTestId("delivery-waitlist-cta"));
-    fireEvent.change(second.getByTestId("delivery-waitlist-email"), { target: { value: "c@d.co" } });
-    fireEvent.click(second.getByTestId("delivery-waitlist-host"));
-    fireEvent.click(second.getByTestId("delivery-waitlist-submit"));
-    expect(await second.findByTestId("delivery-waitlist-done")).toBeTruthy();
-    expect(second.queryByTestId("delivery-waitlist-host-status")).toBeNull();
+    render(<DeliveryWaitlistForm producer={{ id: "22222222-2222-2222-2222-222222222222" }} city="חדרה" />);
+    fireEvent.click(screen.getByTestId("delivery-waitlist-cta"));
+    fireEvent.change(screen.getByTestId("delivery-waitlist-email"), { target: { value: "c@d.co" } });
+    fireEvent.click(screen.getByTestId("delivery-waitlist-host"));
+    fireEvent.click(screen.getByTestId("delivery-waitlist-submit"));
+    expect(await screen.findByTestId("delivery-waitlist-done")).toBeTruthy();
+    expect(screen.queryByTestId("delivery-waitlist-host-status")).toBeNull();
   });
 });
 

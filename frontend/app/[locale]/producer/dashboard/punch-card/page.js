@@ -26,7 +26,6 @@ import SHARED from "@/lib/server-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import Button from "@/components/ui/Button";
-import RequiredNote from "@/components/ui/RequiredNote";
 import Card from "@/components/ui/Card";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Heading from "@/components/ui/Heading";
@@ -128,7 +127,6 @@ function PunchCardEditor({ saved, name, onSaved }) {
       <Card padding="lg">
         <form onSubmit={save} className="space-y-4" data-testid="punch-card-form">
           {/* Before the first save there is no card to switch: the button switches it on. */}
-          <RequiredNote />
           {!isNew && <div className="flex items-center justify-between gap-3">
             <span id={switchId} className="font-semibold text-text">{t("active")}</span>
             <Switch checked={form.active} onClick={() => change({ active: !form.active })} aria-labelledby={switchId} data-testid="punch-card-active" />
@@ -163,11 +161,11 @@ function PunchCardEditor({ saved, name, onSaved }) {
             <p className="text-sm font-medium text-text" data-testid="punch-card-owed">{t("gifts_owed", { count: saved.gifts_owed })}</p>
           )}
           {error && <InlineMessage tone="error" data-testid="punch-card-error">{error}</InlineMessage>}
-          <div className="flex items-center gap-3">
-            <Button type="submit" loading={busy} disabled={!canSave || (!dirty && !isNew)} data-testid="punch-card-save">
+          <div className="flex flex-col gap-x-3 sm:flex-row sm:items-center">
+            <Button type="submit" loading={busy} disabled={!canSave || (!dirty && !isNew)} className="w-full sm:w-auto" data-testid="punch-card-save">
               {isNew ? t("turn_on") : tSettings("save")}
             </Button>
-            <span aria-live="polite" className="text-sm text-primary">{done ? tSettings("saved") : ""}</span>
+            <span aria-live="polite" className="mt-2 text-sm text-primary empty:mt-0 sm:mt-0">{done ? tSettings("saved") : ""}</span>
           </div>
         </form>
       </Card>

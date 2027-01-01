@@ -2,8 +2,9 @@
 #
 # Read by the `e2e-webkit-core` job in .github/workflows/e2e.yml
 # (docs/ci/meh-3153-webkit-core.patch.md): it runs exactly these files in the
-# `webkit-iphone13` project on every push to staging (public CI mode) and on
-# every PR that carries `run-e2e` (both modes). A red here is a red gate.
+# `webkit-iphone13` project every night (public CI mode) and on every PR that
+# carries `run-e2e` (both modes). A push to staging runs the lines that
+# after-landing.txt has too (MEH-4467). A red here is a red gate.
 #
 # Chosen 20/11/2026 from the two latest nightly WebKit runs (44437769648,
 # 44654487659): core pages (home, business page, map, producers list, owner
@@ -78,6 +79,7 @@ e2e/flows/57-first-frame-controls.spec.ts
 e2e/flows/58-visitor-contact-review-journey.spec.ts
 e2e/flows/60-first-load-js-budget.spec.ts
 e2e/flows/61-reveal-fails-visible.spec.ts
+e2e/flows/88-focus-not-covered.spec.ts
 e2e/flows/62-producer-video.spec.ts
 e2e/flows/67-presence-check.spec.ts
 e2e/flows/68-minimap-reserves-its-box.spec.ts
@@ -94,3 +96,22 @@ e2e/flows/manual/producers.spec.ts
 e2e/flows/manual/register-producer.spec.ts
 e2e/flows/manual/share.spec.ts
 e2e/flows/meh-2923-farmer-declaration-repro.spec.ts
+
+# 29/12/2026 (MEH-4467): what a visitor does on the main paths, not only how a
+# page looks: sending once and losing the network, Back, a tap before the page
+# is ready, a page cut half way, blocked storage, a field that must not zoom.
+# Green in WebKit on 26, 27 and 28/12; together about 145 s of tests a run. No
+# order is sent on Safari in any run: those specs need a local backend, and the
+# WebKit jobs use staging's.
+e2e/flows/69-send-once-and-offline.spec.ts
+e2e/flows/71-footer-holds-late-answers.spec.ts
+e2e/flows/73-back-to-business-page-place.spec.ts
+e2e/flows/75-producers-rail-scroll.spec.ts
+e2e/flows/84-card-opens-ready-page.spec.ts
+e2e/flows/84-focus-after-move.spec.ts
+e2e/flows/85-tap-before-ready.spec.ts
+e2e/flows/86-press-while-loading.spec.ts
+e2e/flows/87-section-tabs-height.spec.ts
+e2e/flows/93-blocked-storage.spec.ts
+e2e/flows/94-field-text-no-zoom.spec.ts
+e2e/flows/97-page-cut-mid-way.spec.ts

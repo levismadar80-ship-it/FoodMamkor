@@ -4,20 +4,20 @@
 /**
  * Module:   OrderSheetCartReminder
  * Purpose:  The opt-in to one reminder email about an order she started and
- *           did not send (Refs MEH-4069), in the order sheet of a signed-in
- *           buyer whose email is verified.
+ *           did not send (Refs MEH-4069), in the order sheet and on /cart,
+ *           for a signed-in buyer whose email is verified.
  * Touches:  GET / PUT / DELETE /users/me/cart-reminder (saved at the tick, not
  *           with the order: the box is for the order she may not send), then
- *           the cart she has now (lib/saved-cart-server.js): the server keeps
- *           carts only with her consent, so the one in hand was not sent yet.
+ *           the carts she has now (lib/saved-cart-server.js): the server keeps
+ *           carts only with her consent, so those in hand were not sent yet.
  * Does NOT: send or schedule anything (backend services/cart_reminder.py).
  *           Hidden from a guest, an unverified address, and once the reminder
  *           is already on (switched off in /settings or from the email).
  * States:   loading → nothing · on already → nothing · off → the box ·
  *           ticked → stays shown, ticked · a failed save → the box goes back
  *           and an error line shows.
- * Related:  components/public/OrderSheet.jsx, components/CartReminderSetting.jsx
- * History:  Refs MEH-4069 (creation, 14/12/2026)
+ * Related:  components/public/OrderSheet.jsx, app/[locale]/cart/CartClient.jsx, components/CartReminderSetting.jsx
+ * History:  Refs MEH-4069 (creation, 14/12/2026; /cart 30/12/2026)
  */
 
 import { useRef, useState } from "react";
@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { trackEvent } from "@/lib/analytics";
 import api from "@/lib/api";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { errorMessage } from "@/lib/errors";
@@ -32,12 +33,17 @@ import { mirrorCart } from "@/lib/saved-cart-server";
 import SHARED from "@/lib/server-constants.json";
 import { useApi } from "@/lib/use-api";
 
+// An older cart on /cart gets no reminder, so it is not sent.
+const MAX_AGE_MS = SHARED.cart_reminder_max_age_hours * 60 * 60 * 1000;
 const CART_REMINDER_PATH = "/users/me/cart-reminder";
 // The key of the wording below: the server records only what this page showed.
 const WORDING = SHARED.cart_reminder_consent_versions.order_sheet;
 
-/** @param {{ producerId: string, picks: Record<string, number> }} props */
-export default function OrderSheetCartReminder({ producerId, picks }) {
+/**
+ * The same box and wording in both places, so one consent version.
+ * @param {{ carts: { producerId: string, picks: Record<string, number>, at?: number }[], place: "order_sheet" | "cart" }} props
+ */
+export default function OrderSheetCartReminder({ carts, place }) {
   const t = useTranslations("producer.detail.order_sheet");
   const tError = useTranslations("error");
   const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
@@ -58,7 +64,11 @@ export default function OrderSheetCartReminder({ producerId, picks }) {
     setChecked(on);
     setFailed("");
     const call = on
-      ? api.put(`${CART_REMINDER_PATH}?wording=${WORDING}`).then(() => mirrorCart(producerId, picks))
+      ? api.put(`${CART_REMINDER_PATH}?wording=${WORDING}`).then(() => {
+        const since = Date.now() - MAX_AGE_MS;
+        carts.filter(({ at }) => at === undefined || at > since).forEach(({ producerId, picks }) => mirrorCart(producerId, picks));
+        trackEvent("cart_reminder_ticked", { place });
+      })
       : api.delete(CART_REMINDER_PATH);
     call.catch((err) => {
       setChecked(!on);

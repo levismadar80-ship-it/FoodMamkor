@@ -62,6 +62,10 @@ EMAIL_KINDS: dict[str, bool] = {
     "account_deleted": False,
     "admin_app_connected": False,
     "staff_invite": False,
+    # A later change makes each of these untrue.
+    "staff_invite_expired": False,
+    "staff_news": False,
+    "staff_access": False,
     "owner_invite": False,
     "owner_invite_code": False,
     "access_request": True,
@@ -74,11 +78,15 @@ EMAIL_KINDS: dict[str, bool] = {
     "page_merged": True,
     "owner_detach": True,
     "page_hidden": False,
+    "page_back": False,
+    "testimonial_decided": False,
+    "category_request_answered": True,
     "owner_document_expiry": False,
     "holiday_hours": False,
     "page_freshness": False,
     "pending_nudge": False,
     "submit_nudge": False,
+    "changes_reminder": False,
     # A later rename makes either one untrue.
     "name_change_approved": False,
     "name_change_rejected": False,
@@ -97,10 +105,40 @@ EMAIL_KINDS: dict[str, bool] = {
     "kashrut_rejected": True,
     "video_approved": True,
     "video_rejected": True,
+    # A later upload or a new badge makes each of these untrue.
+    "video_removed": False,
+    "kashrut_removed": False,
+    "certificate_approved": True,
+    "certificate_rejected": True,
+    "certificate_removed": False,
+    "supervisor_approved": True,
+    "supervisor_rejected": True,
+    "supervisor_removed": False,
+    "experience_taken_down": False,
+    "stamp_approved": True,
+    "stamp_rejected": True,
+    "post_removed": True,
+    "verified_given": False,
+    "verified_removed": False,
+    "order_copies_stopped": False,
     "review_new": False,
     "review_reply": True,
+    "review_visibility": False,
+    "reply_removed": True,
     "brand_post_live": True,
     "brand_post_failed": True,
+    # charging: each names a sum or a last day that may have moved since
+    "billing_notice": False,
+    "billing_notice_reminder": False,
+    "billing_track": False,
+    "billing_stopped": False,
+    "billing_unmarked_orders": False,
+    "billing_month": False,
+    "billing_last_month": False,
+    "billing_report_answer": False,
+    "billing_bill": False,
+    "billing_bill_reminder": False,
+    "whatsapp_template_alert": True,
     # orders
     "order_new_order": True,
     "order_copy": False,
@@ -136,6 +174,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "rescue_reserved": False,
     "rescue_cancelled": False,
     "rescue_no_show": True,
+    "rescue_released": True,
     "rescue_reminder": False,
     "rescue_reminder_eve": False,
     # group buys
@@ -156,6 +195,10 @@ EMAIL_KINDS: dict[str, bool] = {
     "group_buy_allergens_changed": True,
     "group_buy_pickup_reminder": False,
     "group_buy_no_show": True,
+    "group_buy_waitlist_closed": True,
+    "group_buy_left": True,
+    "group_buy_units_changed": False,  # as the two counts above
+    "group_buy_final_price_business": True,
     # events and workshops
     "visitor_confirmation": True,
     "waitlist_confirmation": True,
@@ -164,9 +207,14 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_cancelled": True,
     "registration_moved": False,
     "registration_dropped": True,
+    # The sign-ups may be back by the time it is sent again.
+    "waitlist_closed": False,
+    "signup_cancel_confirmed": True,
     "registration_updated": False,
     "pickup_updated": False,
     "registration_reminder": False,
+    "registration_review_request": False,
+    "workshop_below_minimum": False,
     "owner_new_interest": True,
     "interest_date_opened": False,
     # delivery waitlist, suggestions, newsletter
@@ -184,6 +232,8 @@ EMAIL_KINDS: dict[str, bool] = {
     "admin_business_resubmitted": True,
     "admin_sensitive_edit": True,
     "admin_claim_link_request": True,
+    "admin_shop_request": True,
+    "admin_shop_connected": True,
     "admin_ops_alert": False,
     "admin_stale_pages": False,
     "admin_digest": False,
@@ -314,16 +364,14 @@ def record_send(
             if outcome != "failed":
                 warn_if_near_limit(db)
     except Exception as exc:  # noqa: BLE001 — a lost log row never costs an email
-        try:
-            capture_background_exception(exc, task="email_log")
-            # The class only: a database error can quote the row's values.
-            logger.warning(
-                "[EMAIL-LOG] row or day count failed (kind=%s): %s",
-                kind,
-                type(exc).__name__,
-            )
-        except Exception:  # noqa: BLE001 — reporting must not raise either
-            pass
+        # Neither call raises (capture_background_exception guards itself).
+        capture_background_exception(exc, task="email_log")
+        # The class only: a database error can quote the row's values.
+        logger.warning(
+            "[EMAIL-LOG] row or day count failed (kind=%s): %s",
+            kind,
+            type(exc).__name__,
+        )
 
 
 def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:

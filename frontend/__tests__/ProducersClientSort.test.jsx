@@ -137,14 +137,14 @@ vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 const apiGet = vi.fn(() => Promise.resolve({ data: [], headers: { "x-total-count": "1" } }));
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a) } }));
 
-// One SSR item + total 1 so the results counter (and thus the sort select) render.
+// Two SSR items: over 0 or 1 business there is no sort (MEH-4821), so the results counter (and thus the sort select) render.
 // MEH-1864: the sort control is gated on the catalog having enough reviewed
 // businesses; every case in THIS file describes the above-threshold behaviour,
 // so the flag is on. The gated (below-threshold) behaviour lives in
 // RatingDataGate.test.jsx.
 const PROPS = {
-  initialItems: [{ id: "1", categories: [] }],
-  initialTotal: 1,
+  initialItems: [{ id: "1", categories: [] }, { id: "2", categories: [] }],
+  initialTotal: 2,
   initialPage: 1,
   totalPages: 1,
   perPage: 24,
@@ -199,6 +199,15 @@ describe("ProducersClient sort select (MEH-1483)", () => {
     expect(screen.getByTestId("producers-sort-distance")).not.toBeDisabled();
   });
 
+  it.each([
+    [1, 0],
+    [2, 1],
+  ])("%i businesses: %i sort beside the count", (n, sorts) => {
+    render(<ProducersClient {...PROPS} initialItems={PROPS.initialItems.slice(0, n)} initialTotal={n} />);
+    expect(screen.getAllByTestId("card")).toHaveLength(n);
+    expect(screen.queryAllByTestId("producers-sort")).toHaveLength(sorts);
+  });
+
   it("default (daily) mount never sends a sort param to /producers", () => {
     render(<ProducersClient {...PROPS} />);
     expect(sortCalls()).toHaveLength(0);
@@ -251,12 +260,12 @@ describe("ProducersClient sort select (MEH-1483)", () => {
       ),
     );
     render(<ProducersClient {...PROPS} />);
-    expect(screen.getAllByTestId("card")).toHaveLength(1);
+    expect(screen.getAllByTestId("card")).toHaveLength(2);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
     await waitFor(() => expect(screen.getAllByTestId("card")).toHaveLength(3));
     const callsBefore = apiGet.mock.calls.length;
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "daily" } });
-    expect(screen.getAllByTestId("card")).toHaveLength(1);
+    expect(screen.getAllByTestId("card")).toHaveLength(2);
     expect(apiGet.mock.calls.slice(callsBefore).filter(([url]) => url === "/producers")).toHaveLength(0);
   });
 
@@ -322,10 +331,10 @@ describe("ProducersClient distance sort (MEH-2294)", () => {
 
   it("a ?sort=distance deep-link with no fix sends no sort until a fix arrives", async () => {
     params = { sort: "distance" };
-    // The sorted page 1 must carry a row: an empty page with a non-zero total
+    // The sorted page 1 must carry two rows (one has no order, MEH-4821): an empty page with a non-zero total
     // renders the page-overflow state, which has no sort control to read.
     apiGet.mockImplementation(() =>
-      Promise.resolve({ data: [{ id: "d1", categories: [] }], headers: { "x-total-count": "1" } }),
+      Promise.resolve({ data: [{ id: "d1", categories: [] }, { id: "d2", categories: [] }], headers: { "x-total-count": "2" } }),
     );
     render(<ProducersClient {...PROPS} />);
     // No origin → effective order is the default, and the backend is never
@@ -375,10 +384,10 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     getCurrentPosition.mockImplementation((ok) =>
       ok({ coords: { latitude: LAT, longitude: LNG } }),
     );
-    // A row on the sorted page 1 — an empty page with a non-zero total renders
+    // Two rows on the sorted page 1 (one has no order, MEH-4821): an empty page with a non-zero total renders
     // the page-overflow state, which has no sort control to read.
     apiGet.mockImplementation(() =>
-      Promise.resolve({ data: [{ id: "d1", categories: [] }], headers: { "x-total-count": "1" } }),
+      Promise.resolve({ data: [{ id: "d1", categories: [] }, { id: "d2", categories: [] }], headers: { "x-total-count": "2" } }),
     );
     render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
@@ -433,7 +442,7 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     let answer;
     getCurrentPosition.mockImplementation((ok) => { answer = ok; });
     apiGet.mockImplementation(() =>
-      Promise.resolve({ data: [{ id: "d1", categories: [] }], headers: { "x-total-count": "1" } }),
+      Promise.resolve({ data: [{ id: "d1", categories: [] }, { id: "d2", categories: [] }], headers: { "x-total-count": "2" } }),
     );
     render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });

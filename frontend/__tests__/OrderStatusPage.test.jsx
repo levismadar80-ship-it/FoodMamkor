@@ -5,6 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -14,7 +15,7 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => `order_status.${key}` }));
 // MEH-4005: the account offer reads sign-in; null = no provider, as before.
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value, useAuth: () => ({ user: null }) }));
 
 import { notFound } from "next/navigation";
 import api from "@/lib/api";
@@ -114,7 +115,7 @@ describe("a cancel by the business, a pickup she can't come to", () => {
 
   it.each(["confirmed", "ready"])("%s, can't come: the business will call, no calendar entry", (status) => {
     show(order({ status, fulfilment: "pickup", cant_come: true }));
-    expect(screen.getByTestId("order-confirmed-pickup").textContent).toBe("כתבתם שלא תוכלו להגיע, והודענו לבית העסק. לתיאום מועד אחר אפשר לפנות אליו.");
+    expect(screen.getByTestId("order-cant-come").textContent).toBe("כתבתם שלא תוכלו להגיע, והודענו לבית העסק. לתיאום מועד אחר אפשר לפנות אליו.");
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
   });
 });
@@ -179,19 +180,24 @@ describe("what each status shows", () => {
     expect(screen.queryByTestId("order-code")).toBeNull();
   });
 
-  // 23/12: the two buttons touched each other. They share one row with a gap;
-  // with neither button there is no empty row.
-  it("change and cancel sit in one spaced row, and no row is left when neither shows", () => {
+  // 23/12: the two buttons touched each other. 29/12 (Sapir): cancel is a quiet
+  // line of its own under a rule, after the change and not beside it; with
+  // neither there is no empty row.
+  it("cancel sits apart from change, last, and no row is left when neither shows", () => {
     const { unmount } = show(
       order({ items: [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }] }),
     );
-    const row = screen.getByTestId("order-actions");
-    expect(row.contains(screen.getByTestId("order-cancel"))).toBe(true);
-    expect(row.contains(screen.getByTestId("order-change"))).toBe(true);
-    expect(row.className).toMatch(/\bgap-\d/);
+    const actions = screen.getByTestId("order-actions");
+    const last = screen.getByTestId("order-cancel-row");
+    expect(actions.contains(screen.getByTestId("order-change"))).toBe(true);
+    expect(actions.contains(screen.getByTestId("order-cancel"))).toBe(false);
+    expect(last.contains(screen.getByTestId("order-cancel"))).toBe(true);
+    expect(last.className).toMatch(/\bborder-t\b/);
+    expect(actions.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     show(order({ status: "handed", can_cancel: false }));
     expect(screen.queryByTestId("order-actions")).toBeNull();
+    expect(screen.queryByTestId("order-cancel-row")).toBeNull();
   });
 
   // Same bug, same page: after the order is handed over, the review button and
@@ -275,9 +281,11 @@ describe("what each status shows", () => {
     show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", final_total_agorot: 5600 }));
     const when = screen.getByTestId("order-when").textContent;
     expect(when.startsWith("איסוף ב")).toBe(true);
-    expect(screen.getByTestId("order-confirmed-pickup").textContent).toMatch(/גם בלי הודעה נוספת/);
+    // Sapir 29/12/2026: the hour says it all, no «אפשר להגיע במועד הזה» under it.
+    expect(screen.queryByTestId("order-cant-come")).toBeNull();
     expect(when).toContain("09:00");
-    expect(when.endsWith(" · \u2068הרצל 12, רחובות\u2069")).toBe(true);
+    // The address is a line of its own, so it never breaks in the middle.
+    expect(when.endsWith(" \u2068הרצל 12, רחובות\u2069")).toBe(true);
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
     expect(screen.getByText("את הקוד אומרים לבית העסק באיסוף")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
@@ -397,6 +405,19 @@ describe("what each status shows", () => {
       expect(statusView(order({ status })).cancel).toBeNull();
     }
   });
+
+  it("says how to cancel after receiving, only once the business took the order (MEH-4467)", () => {
+    for (const status of ["confirmed", "ready", "handed"]) {
+      const { unmount } = show(order({ status }));
+      expect(screen.getByTestId("order-return-terms")).toHaveTextContent(he.order_status.return_terms);
+      unmount();
+    }
+    for (const status of ["pending", "declined", "cancelled", "expired"]) {
+      const { unmount } = show(order({ status }));
+      expect(screen.queryByTestId("order-return-terms")).toBeNull();
+      unmount();
+    }
+  });
 });
 
 describe("the account offer (MEH-4005)", () => {
@@ -456,7 +477,9 @@ describe("acting on the order", () => {
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
     expect(screen.getByText("בית העסק כתב: \u2068נשארה חלה אחת\u2069")).toBeTruthy();
     expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50\u00A0₪"]);
-    expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
+    // One way to cancel: the quiet line in this card, not beside «מתאים לי».
+    expect(screen.getByTestId("order-proposal").contains(screen.getByTestId("order-cancel"))).toBe(true);
+    expect(screen.getByTestId("order-accept").parentElement.children).toHaveLength(1);
     // MEH-4467: what the new sum and hour replace.
     expect(screen.getByTestId("order-proposal-was-total").textContent).toBe("במקום 56\u00A0₪");
     expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום .*09:00–10:00/);
@@ -489,6 +512,47 @@ describe("acting on the order", () => {
     fireEvent.click(screen.getByTestId("order-cancel"));
     await act(async () => fireEvent.click(screen.getByTestId("order-cancel-confirm")));
     expect(screen.getByText(detail)).toBeTruthy();
+  });
+
+  // MEH-4467: the button she pressed is gone, and the page stayed where it was.
+  describe("after her own action, the focus goes to the headline", () => {
+    function Live({ start }) {
+      const [now, setNow] = useState(start);
+      return (
+        <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+          <OrderStatusView order={now} onChange={setNow} refOf={() => ({ token: TOKEN })} />
+        </NextIntlClientProvider>
+      );
+    }
+    const headline = () => screen.getByTestId("order-headline-focus");
+    const press = async (testId) => {
+      fireEvent.click(screen.getByTestId(testId));
+      await act(async () => { await Promise.resolve(); });
+    };
+
+    // Pressed without focus, as an iPhone does.
+    it("a cancel", async () => {
+      api.post.mockResolvedValue({ data: order({ status: "cancelled", can_cancel: false }) });
+      render(<Live start={order()} />);
+      expect(headline()).not.toHaveFocus();
+      fireEvent.click(screen.getByTestId("order-cancel"));
+      await press("order-cancel-confirm");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(headline()).toHaveFocus();
+    });
+
+    it("«מתאים לי» on a proposed change", async () => {
+      api.post.mockResolvedValue({ data: order({ status: "confirmed" }) });
+      render(<Live start={order({ status: "change_proposed", proposal: { slot_start: null, slot_end: null, total_agorot: 5000, note: "" } })} />);
+      await press("order-accept");
+      expect(headline()).toHaveFocus();
+    });
+
+    it("not when the order changed by itself", async () => {
+      const { rerender } = render(<Live key="a" start={order()} />);
+      rerender(<Live key="a" start={order({ status: "confirmed" })} />);
+      expect(headline()).not.toHaveFocus();
+    });
   });
 });
 
@@ -609,14 +673,14 @@ describe("the business photo", () => {
   const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/first.jpg";
 
   it("shows the business's first photo beside the headline", () => {
-    const { container } = show(order({ status: "confirmed", producer_image_url: PHOTO }));
+    show(order({ status: "confirmed", producer_image_url: PHOTO }));
     const cell = screen.getByTestId("order-business-photo");
     const img = cell.querySelector("img");
     expect(img).not.toBeNull();
     expect(decodeURIComponent(img.getAttribute("src"))).toContain("first.jpg");
     // The business is named beside it, so the photo is decorative.
     expect(img.getAttribute("alt")).toBe("");
-    expect(container.querySelector("[data-testid='order-headline']").textContent).toBe("ההזמנה אושרה");
+    expect(screen.getByTestId("order-headline").textContent).toBe("ההזמנה אושרה");
     expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
@@ -671,7 +735,7 @@ describe("how to keep each dish, once handed (MEH-4866)", () => {
 describe("a photo beside each dish (MEH-4518)", () => {
   const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/challah.jpg";
   const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
-  const cells = () => [...screen.getByTestId("order-lines").querySelectorAll('[data-testid="product-thumb"]')];
+  const cells = () => within(screen.getByTestId("order-lines")).queryAllByTestId("product-thumb");
 
   it("no photo on any line: text rows, no letter squares (MEH-4467)", () => {
     show(order({ items: [dish("חלה", null)] }));
@@ -699,6 +763,31 @@ describe("a photo beside each dish (MEH-4518)", () => {
     expect(first.querySelector("img")).not.toBeNull();
     expect(second.querySelector("img")).toBeNull();
     expect(third.querySelector("img")?.getAttribute("src")).toContain(encodeURIComponent("-2.jpg"));
+  });
+});
+
+describe("each dish opens its product in the shop", () => {
+  const SHOP = "1c000000-0000-4000-8000-00000000000c";
+  const CAKE = "2d000000-0000-4000-8000-00000000000d";
+  const dish = (name, product_id) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, product_id });
+  const links = () => screen.queryAllByTestId("order-line-link").map((a) => [a.textContent, a.getAttribute("href")]);
+  const lines = [dish("חלה", CAKE), dish("עוגה", null)];
+
+  it("a line whose product still exists is a link, a deleted product is plain text", async () => {
+    api.get.mockResolvedValue({ data: { id: SHOP, name: "המאפייה של רותי", slug: "ruti" } });
+    show(order({ producer_id: SHOP, items: lines }));
+    await screen.findByTestId("order-line-link");
+    expect(links()).toEqual([["1 × \u2068חלה\u2069", `/ruti?product=${CAKE}`]]);
+    expect(screen.getByTestId("order-lines").textContent).toContain("עוגה");
+  });
+
+  it("a business whose page cannot be opened: no links, the lines stay", async () => {
+    const hidden = SHOP.replace("1c", "3e");
+    api.get.mockRejectedValue({ response: { status: 404 } });
+    show(order({ producer_id: hidden, items: lines }));
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(links()).toEqual([]);
+    expect(screen.getByTestId("order-lines").textContent).toContain("חלה");
   });
 });
 
@@ -739,12 +828,12 @@ describe("until when to cancel", () => {
     expect(screen.getByTestId("order-cancel-until").textContent).not.toMatch(/\d\u00a0\d/);
   });
 
-  it("a proposed change: the line sits in the proposal card, above its buttons, once", () => {
+  it("a proposed change: the line sits in the proposal card, above its cancel, once", () => {
     const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null };
     show(order({ status: "change_proposed", proposal, cancel_until: "2026-11-20T07:00:00Z" }));
     const line = screen.getByTestId("order-cancel-until");
     expect(screen.getByTestId("order-proposal").contains(line)).toBe(true);
-    expect(line.nextElementSibling.querySelector("[data-testid='order-accept']")).not.toBeNull();
+    expect(line.nextElementSibling).toBe(screen.getByTestId("order-cancel"));
     expect(line.textContent).toMatch(/^גם אחרי שתאשרו, אפשר לבטל עד /);
   });
 

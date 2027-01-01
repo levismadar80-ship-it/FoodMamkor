@@ -13,10 +13,10 @@ name: E2E Tests
 # trigger returns to pull_request (+ push to staging for post-merge coverage);
 # the original reason for deployment_status is gone with it.
 #
-# Backend strategy unchanged (MEH-1044 constraint): tests exercise the same
-# Railway staging backend the Vercel previews proxied to, via next.config.js
-# rewrites (/api/* → NEXT_PUBLIC_API_URL; inlined at build, read again at
-# server boot).
+# Backend: reached via next.config.js rewrites (/api/* → NEXT_PUBLIC_API_URL;
+# inlined at build, read again at server boot). A pull request, a merge-queue
+# batch and a push to staging bring their own, on localhost:8080 (MEH-2973,
+# MEH-4467); the nightly and a manual run use Railway staging.
 #
 # Preserved cost/flake fixes: paths-filter skip (MEH-424/499/675), dependabot
 # skip (May 2026 cost sweep — was ref-based on deployment.ref, now actor-based
@@ -92,6 +92,11 @@ concurrency:
   group: e2e-${{ github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, (github.event.action == 'labeled' && github.event.label.name == 'merge-queue') && 'mq-label' || (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The site draws its WhatsApp links only when the support number is set (lib/support-chat.js).
+# Not a real number: the tests never open it.
+env:
+  NEXT_PUBLIC_SUPPORT_PHONE: "972500000000"
+
 jobs:
   filter:
       name: Paths filter
@@ -109,7 +114,7 @@ jobs:
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
       # set for this job only (this job comments on nothing). pull-requests:
-      # read stays: dorny/paths-filter lists a PR's files through the API.
+      # read was for dorny/paths-filter, which compares in git since MEH-4467.
       permissions:
         contents: read
         actions: read
@@ -117,17 +122,20 @@ jobs:
       outputs:
         # MEH-3694: on a PR, a frontend diff made only of unit tests is not a
         # frontend change for this suite (it neither runs nor ships them).
-        # MEH-4467: a push with no known green before it runs the whole suite.
-        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true') || steps.filter.outputs.frontend }}
+        # MEH-4467: a push with no known green before it runs the whole suite, and
+        # so does a push on a staging that is not green, whatever files it changed.
+        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && (steps.last_green.outputs.sha == '' || steps.landing.outputs.mode == 'full') && 'true') || steps.filter.outputs.frontend }}
         backend: ${{ steps.filter.outputs.backend }}
         nightly_unchanged: ${{ steps.nightly.outputs.unchanged }}
         # MEH-4467 (Sapir 15/12 «smart tests only»): on a PR, which specs run.
         # selected = only e2e_specs; full = the whole suite; none = nothing the
-        # suite covers was reached. Empty on every other event (= full).
-        e2e_mode: ${{ steps.select.outputs.mode }}
-        e2e_specs: ${{ steps.select.outputs.specs }}
-        e2e_shards: ${{ steps.select.outputs.shards }}
-        e2e_shard_total: ${{ steps.select.outputs.shard_total }}
+        # suite covers was reached. On a push to staging: selected = only the main
+        # paths (frontend/e2e/after-landing.txt), full = the whole suite. Empty on
+        # every other event (= full).
+        e2e_mode: ${{ steps.select.outputs.mode || steps.landing.outputs.mode }}
+        e2e_specs: ${{ steps.select.outputs.specs || steps.landing.outputs.specs }}
+        e2e_shards: ${{ steps.select.outputs.shards || steps.landing.outputs.shards }}
+        e2e_shard_total: ${{ steps.select.outputs.shard_total || steps.landing.outputs.shard_total }}
       steps:
         # MEH-3507 (Sapir 20/11): skip the nightly suite when staging has not
         # moved since a nightly or manual run that executed the Chromium suite
@@ -175,7 +183,9 @@ jobs:
                     continue
                 # MEH-4467: the forms and the whole orders run in a job of
                 # their own; a red one there runs again the next night.
-                own = [j for j in jobs if j["name"] == "Every form (nightly)"
+                # WebKit core votes at night too: its red also runs again.
+                own = [j for j in jobs
+                       if j["name"].startswith(("Every form (nightly)", "Playwright E2E (WebKit core"))
                        and j["conclusion"] != "skipped"]
                 ok = all(j["conclusion"] == "success" for j in pw + own)
                 verdict = "true" if ok else "false"
@@ -201,10 +211,20 @@ jobs:
           env:
             GITHUB_TOKEN: ${{ github.token }}
           run: echo "sha=$(python3 scripts/ci/staging_health.py last-green)" >> "$GITHUB_OUTPUT"
+        # MEH-4467: on a PR, list its files from the checkout, not from GitHub's
+        # API. The API read broke off mid-page («other side closed», 30/12) and
+        # turned a whole batch red. HEAD is the merge commit, so its first parent
+        # is the base this PR is measured against; same list as the API gives.
+        - name: Base commit of this PR
+          id: base
+          if: github.event_name == 'pull_request'
+          run: echo "sha=$(git rev-parse --verify 'HEAD^1')" >> "$GITHUB_OUTPUT"
         - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
           id: filter
           with:
-            base: ${{ steps.last_green.outputs.sha }}
+            # empty on a PR = compare in git, no network
+            token: ${{ github.event_name != 'pull_request' && github.token || '' }}
+            base: ${{ steps.base.outputs.sha || steps.last_green.outputs.sha }}
             filters: |
               frontend:
                 - 'frontend/**'
@@ -212,8 +232,9 @@ jobs:
                 - 'package.json'
                 - 'package-lock.json'
               # MEH-2973: a PR run now tests its OWN backend (below), so a
-              # backend change is something the suite can catch. Push runs
-              # still test Railway staging and ignore this output.
+              # backend change is something the suite can catch. A push
+              # ignores this output: its batch ran the suite already, and
+              # the nightly run covers a backend-only day.
               backend:
                 - 'backend/app/**'
                 - 'backend/alembic/**'
@@ -223,6 +244,19 @@ jobs:
                 - 'backend/pyproject.toml'
                 - 'backend/alembic.ini'
                 - 'scripts/e2e/**'
+        # MEH-4467 (Sapir 30/12/2026): after a landing only search, order, login
+        # and the dashboard run here; the batch has just run everything on the
+        # same code. The whole suite runs at night, in the queue, on a release PR
+        # and by hand, and also on a push while the last whole run is not known to
+        # be green: a short green must not hide a red night. Any error = full.
+        - name: "After a landing: which specs (MEH-4467)"
+          id: landing
+          if: github.event_name == 'push'
+          env:
+            GITHUB_TOKEN: ${{ github.token }}
+          run: |
+            out="$(python3 scripts/ci/staging_health.py after-landing)" || out="mode=full"
+            printf '%s\n' "$out" | tee -a "$GITHUB_OUTPUT"
         # MEH-3694 (Sapir 22/11): a PR whose frontend files are all vitest unit
         # tests (frontend/__tests__/**, *.test.* outside frontend/e2e/) does not
         # start the suite in public mode. PR only — push, nightly and manual runs
@@ -248,7 +282,7 @@ jobs:
             echo "frontend files that are not unit tests: ${rest:-none} -> only=$only"
         # MEH-4467: the full staging and nightly runs record which pages each
         # spec opens (artifacts e2e-route-map-<shard>, frontend/e2e/flows/_route-map.ts).
-        # Take them from the newest staging run where ALL 3 shards uploaded one
+        # Take them from the newest staging run where ALL 4 shards uploaded one
         # (a shard uploads only when it passed, so the map is whole). Any error
         # leaves no map, and no map makes the selector choose the full suite.
         - name: Fetch the route map (MEH-4467)
@@ -268,10 +302,12 @@ jobs:
             }
             shard2=" $(runs_of e2e-route-map-2 | tr '\n' ' ') "
             shard3=" $(runs_of e2e-route-map-3 | tr '\n' ' ') "
+            shard4=" $(runs_of e2e-route-map-4 | tr '\n' ' ') "
             run_id=""
             for id in $(runs_of e2e-route-map-1); do
               case "$shard2" in *" $id "*) ;; *) continue ;; esac
-              case "$shard3" in *" $id "*) run_id="$id"; break ;; esac
+              case "$shard3" in *" $id "*) ;; *) continue ;; esac
+              case "$shard4" in *" $id "*) run_id="$id"; break ;; esac
             done
             [ -n "$run_id" ] || { echo "no whole route map on staging in the last 14 days"; exit 0; }
             mkdir -p "$RUNNER_TEMP/routemap"
@@ -327,7 +363,8 @@ jobs:
     # the two blob reports into ONE verdict. `e2e-gate` still reads
     # `needs.e2e.result`, which GitHub aggregates over the matrix: any red
     # shard is red.
-    name: Playwright E2E (Vercel preview) ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+    # « main paths» marks the short run after a landing: staging_health.py reads it.
+    name: Playwright E2E (Vercel preview)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }} ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || ((vars.CI_MODE == 'private' || github.event.repository.private) && 3 || 4) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # Was 30: on 25/12 a staging shard whose 1,010 tests had all passed was cut
     # at 30 minutes (run 51782950411), after 18 to 25 minutes earlier that day.
@@ -338,23 +375,28 @@ jobs:
       matrix:
         # E2E speed (19/11): PR runs use 4 shards — each PR shard has its own
         # local backend and its own runner IP, so nothing is shared and the
-        # per-IP limits stay per shard. Staging/nightly run fewer: they share the
-        # real staging backend (pool 10+5, MEH-2398), so they do not double load.
+        # per-IP limits stay per shard. The nightly runs fewer: its shards share
+        # the real staging backend (pool 10+5, MEH-2398). A push keeps the
+        # nightly's count, though its backend is its own since MEH-4467.
         # 3 since 24/12 (MEH-3200): with 1,789 tests a half, both halves were
         # cut at the 30-minute cap on staging 31d2de97 after 24 to 30 minutes
         # on the runs before it, and a cut run says nothing about staging.
+        # 4 everywhere since 1/1/2027 (MEH-4467): with 2,512 tests a third,
+        # shard 3 was cut at its 45 minutes on staging 271d6bb61 with about
+        # 490 tests unrun, and the other two took 36 and 40.
         # MEH-4467: a PR that runs only its related specs gets 1, 2 or 4
         # shards by how many there are (e2e-select-specs.mjs shardsFor).
-        shard: ${{ fromJSON(needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shards || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && '[1, 2, 3, 4]' || '[1, 2, 3]')) }}
+        shard: ${{ fromJSON(needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shards || ((vars.CI_MODE == 'private' || github.event.repository.private) && '[1, 2, 3]' || '[1, 2, 3, 4]')) }}
     # MEH-2895: one queue PER SHARD, so the parts of one run go in
     # parallel. The shared-backend protection stays: at most one run's shard N
     # at a time, so at most three suites hit Railway staging together.
     # MEH-2973: a PR run brings its own backend + database (steps below), so
-    # it shares nothing and needs no queue — its group is unique per run. Only
-    # push / schedule / dispatch runs still hit Railway staging and keep the
-    # one-at-a-time queue per shard.
+    # it shares nothing and needs no queue — its group is unique per run. So
+    # does a push since MEH-4467. Only schedule / dispatch runs still hit
+    # Railway staging and keep the one-at-a-time queue per shard; the fourth
+    # shares the first one's queue, so the limit of three stays.
     concurrency:
-      group: ${{ github.event_name == 'pull_request' && format('e2e-pr-{0}-{1}', github.run_id, matrix.shard) || format('e2e-staging-backend-{0}', matrix.shard) }}
+      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-own-backend-{0}-{1}', github.run_id, matrix.shard) || format('e2e-staging-backend-{0}', matrix.shard == 4 && 1 || matrix.shard) }}
       cancel-in-progress: false
       queue: max
 
@@ -408,12 +450,16 @@ jobs:
       needs.filter.outputs.e2e_mode != 'none'
 
     # MEH-2973: PR runs test against a throwaway backend on localhost:8080,
-    # seeded from the same scripts as staging; every other event keeps Railway
-    # staging. One expression, used by every step that names the backend.
+    # seeded from the same scripts as staging. MEH-4467 (30/12/2026): a push to
+    # staging too. On 29/12 Playwright browsers sent about 3/4 of Railway
+    # staging's ~950k requests, with 41 push runs that day, and the server's
+    # memory stays high after such load. The nightly and a manual run stay on Railway
+    # staging: that is where a fault of the real server shows. This expression
+    # decides; the steps below read it.
     env:
-      E2E_API_URL: ${{ github.event_name == 'pull_request' && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
+      E2E_API_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
 
-    # Started on every event (a few seconds), used only by PR runs.
+    # Started on every event (a few seconds), used only with the local backend.
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18
@@ -434,24 +480,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up uv (PR runs — local backend)
-        if: github.event_name == 'pull_request'
+      - name: Set up uv (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
           cache-dependency-glob: "backend/uv.lock"
 
-      - name: Install backend dependencies (PR runs)
-        if: github.event_name == 'pull_request'
+      - name: Install backend dependencies (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
         run: uv sync --frozen
         working-directory: backend
 
       # Runs in the BACKGROUND, in parallel with npm ci + the Next build
       # (~2–3 min); migrate + seed take ~40 s, so the backend is normally
       # ready before the build is. "Wait for local backend" below joins it.
-      - name: Start local backend (PR runs, background)
-        if: github.event_name == 'pull_request'
+      - name: Start local backend (local-backend runs, background)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
         run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
@@ -499,8 +545,8 @@ jobs:
       # bake empty data into them (reviewer finding, PR #4346). Setup (~40 s)
       # normally finishes during npm ci, so this costs ~0 s. Fails at once if
       # the setup script already exited non-zero (its status file).
-      - name: Wait for local backend (PR runs)
-        if: github.event_name == 'pull_request'
+      - name: Wait for local backend (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
         run: |
           for i in $(seq 1 120); do
             if curl -sf -o /dev/null http://127.0.0.1:8080/health; then
@@ -553,8 +599,8 @@ jobs:
           # Silence telemetry noise in CI logs (mirrors PR-Checks).
           NEXT_TELEMETRY_DISABLED: "1"
           # Same backend the Vercel previews proxied to (Railway staging,
-          # docs/DEPLOYMENT.md → env table) — on PR runs the local backend
-          # instead (MEH-2973, E2E_API_URL). NEXT_PUBLIC_* is inlined at
+          # docs/DEPLOYMENT.md → env table) — on PR and push runs the local
+          # backend instead (MEH-2973, E2E_API_URL). NEXT_PUBLIC_* is inlined at
           # build time; rewrites() reads it again at server boot.
           NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
           # MEH-1778: without this the GSI script is never appended
@@ -659,16 +705,16 @@ jobs:
         # the route map the next PRs select from.
         run: |
           read -r -a SPEC_ARGS <<< "${E2E_SPECS:-}"
-          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || ((vars.CI_MODE == 'private' || github.event.repository.private) && 3 || 4) }}
         working-directory: frontend
         env:
           E2E_SPECS: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_specs || '' }}
-          E2E_ROUTE_MAP: ${{ github.event_name != 'pull_request' && format('{0}/route-map-{1}.ndjson', runner.temp, matrix.shard) || '' }}
+          E2E_ROUTE_MAP: ${{ github.event_name != 'pull_request' && needs.filter.outputs.e2e_mode != 'selected' && format('{0}/route-map-{1}.ndjson', runner.temp, matrix.shard) || '' }}
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           CI: "true"
           # MEH-999: unlock the authenticated specs. global-setup.ts provisions
           # e2e/.auth/{producer,consumer,admin}.json by logging in through the
-          # /api proxy to the Railway staging backend, where these accounts are
+          # /api proxy to the run's backend (E2E_API_URL), where these accounts are
           # seeded (backend/scripts/seed_demo_business.py). Without them the
           # authed specs skip — see docs/ci/e2e-auth-fixtures.patch.md.
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
@@ -784,9 +830,10 @@ jobs:
 
       # MEH-4467: the pages each spec opened on this full run, for the PR
       # selector. Only a passing shard uploads: a failed one may have stopped
-      # early and recorded a part of its pages. Kept 14 days.
+      # early and recorded a part of its pages. Nor does the short run after a
+      # landing, which opens a part of them. Kept 14 days.
       - name: Upload route map (MEH-4467)
-        if: success() && github.event_name != 'pull_request'
+        if: success() && github.event_name != 'pull_request' && needs.filter.outputs.e2e_mode != 'selected'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-route-map-${{ matrix.shard }}
@@ -837,10 +884,10 @@ jobs:
           fi
           echo "=== end /tmp/next-start.log ==="
 
-      # MEH-2973 — same rule for the local backend (PR runs): its logs must be
+      # MEH-2973 — same rule for the local backend: its logs must be
       # readable from the job log, not only from the artifact.
-      - name: Print local backend logs (PR runs, capture-only)
-        if: always() && github.event_name == 'pull_request'
+      - name: Print local backend logs (local-backend runs, capture-only)
+        if: always() && startsWith(env.E2E_API_URL, 'http://localhost')
         continue-on-error: true
         run: |
           for f in /tmp/backend-setup.log /tmp/backend.log; do
@@ -1160,7 +1207,7 @@ jobs:
   every-form:
     name: Every form (nightly)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 75 # 60 before the whole orders joined, which may take 15
+    timeout-minutes: 90 # the whole orders and the windows may take 15 each
     needs: filter
     if: |
       (github.event.schedule == '30 1 * * *' || github.event_name == 'workflow_dispatch') &&
@@ -1265,14 +1312,15 @@ jobs:
           exit 1
 
       # The pages that open only from a personal link (a claim, an invitation, an
-      # order) and the requests that wait for the team. The spec reads the
-      # addresses from this file.
+      # order), the requests that wait for the team, and the rows that a window
+      # needs before it opens. The specs read the addresses from this file.
       - name: Make the personal links and the waiting requests
         working-directory: backend
         run: |
           mkdir -p ../frontend/e2e/.auth
           .venv/bin/python scripts/example_links.py > "$RUNNER_TEMP/links.tsv"
           .venv/bin/python scripts/example_admin_queue.py >> "$RUNNER_TEMP/links.tsv"
+          .venv/bin/python scripts/example_windows.py >> "$RUNNER_TEMP/links.tsv"
           grep "^/" "$RUNNER_TEMP/links.tsv" > ../frontend/e2e/.auth/example-links.tsv
         env:
           ENV: development
@@ -1281,6 +1329,7 @@ jobs:
           JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
           # The owner whose business still waits signs in with it too.
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           RESCUE_BAGS_ENABLED: "true"
           PRODUCT_ORDERS_ENABLED: "true"
 
@@ -1348,7 +1397,24 @@ jobs:
         id: pictures
         timeout-minutes: 20 # 5.3 on a laptop-sized machine; the forms below need the rest
         working-directory: frontend
-        run: npx playwright test -c playwright.gallery.config.ts --workers=4
+        run: npx playwright test -c playwright.gallery.config.ts every-page --workers=4
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4467 (Sapir 30/12/2026): a page's picture shows none of its windows.
+      # Each one of e2e/window-list.ts is opened, measured, pictured and closed;
+      # one that does not open fails here. Nothing is saved, so the steps below
+      # find the data as it was.
+      - name: Open every window and take its picture
+        id: windows
+        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}
+        timeout-minutes: 15
+        working-directory: frontend
+        run: npx playwright test -c playwright.gallery.config.ts every-window --workers=4
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           CI: "true"
@@ -1429,7 +1495,8 @@ jobs:
         timeout-minutes: 15
         working-directory: frontend
         run: |
-          mapfile -t specs < <(grep -lE '\bLOCAL_BACKEND\b' e2e/flows/*.spec.ts)
+          # 103 walks no order: it opens each list, on every PR's own database.
+          mapfile -t specs < <(grep -lE '\bLOCAL_BACKEND\b' e2e/flows/*.spec.ts | grep -v 103-lists-none-one-many)
           printf '%s\n' "${specs[@]}"
           npx playwright test "${specs[@]}" --project=mobile --workers=2 --retries=1
         env:
@@ -1510,6 +1577,67 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # MEH-4467: no order was sent on Safari in any run: the WebKit jobs use
+      # staging's backend, where no business takes orders. The three journeys
+      # only: the rest of the order specs look at screens Chromium covers.
+      # Last, after the forms' report is kept, on a database, a server and a
+      # site of its own: the forms leave the shop closed for a while and codes
+      # used up, and a walk before them left the example customer's phone proven.
+      - name: Start a fresh site for Safari
+        id: fresh
+        if: ${{ !cancelled() && steps.forms.outcome != 'skipped' }}
+        run: |
+          (cd frontend && npx playwright install --with-deps webkit)
+          fuser -k 8080/tcp 3000/tcp || true
+          createdb -h localhost -U postgres mehamakor_safari
+          scripts/e2e/start-local-backend.sh > /tmp/backend-safari-setup.log 2>&1 || { tail -50 /tmp/backend-safari-setup.log; exit 1; }
+          cd frontend
+          rm -rf .next/cache/fetch-cache # the first site's answers
+          nohup npm run start > /tmp/next-safari.log 2>&1 &
+          curl -s -o /dev/null --retry 30 --retry-delay 3 --retry-all-errors --fail http://localhost:3000/
+        env:
+          PGPASSWORD: postgres
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_safari
+          TRUSTED_PROXY: "1"
+          BACKEND_LOG: /tmp/backend-safari.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Walk three orders on Safari
+        id: safari_orders
+        if: ${{ !cancelled() && steps.fresh.outcome == 'success' }}
+        timeout-minutes: 10
+        working-directory: frontend
+        run: |
+          npx playwright test 57-order-journey 98-delivery-order-journey 99-custom-and-weekly-orders --project=webkit-iphone13 --workers=1 --retries=1
+          node -e '
+            const s = require("./playwright-report/results.json").stats;
+            console.log("ran", s.expected + s.flaky, "tests,", s.skipped, "skipped,", s.flaky, "passed only on the second try");
+            if (s.skipped || !(s.expected + s.flaky)) { console.log("::error::an order did not run on Safari"); process.exit(1); }'
+        env:
+          PW_WEBKIT: "1"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      - name: Upload the Safari report
+        if: always() && steps.safari_orders.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safari-orders-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
   # ─────────────────────────────────────────────────────────────────
   # MEH-4467 — THE GALLERY: every page of the site in one place, for Sapir's
   # phone and for a session (reg.json beside it is the list). Public, so only
@@ -1537,9 +1665,8 @@ jobs:
   # MEH-2895 — E2E REPORT: one verdict for the two shards.
   # Merges the shards' blob reports, re-derives the counts the old single job
   # computed (executed / unexpected / flaky / skipped), fails if either shard
-  # left no report, and posts the QA comment once. Not in e2e-gate's needs:
-  # each shard already enforces its own coverage floor, and this job only
-  # reports.
+  # left no report, and posts the QA comment once. In e2e-gate's
+  # needs since MEH-4467: only the joined shards can tell that a test ran in none.
   # ─────────────────────────────────────────────────────────────────
   e2e-report:
     name: E2E report (merged shards)
@@ -1588,7 +1715,7 @@ jobs:
         id: coverage-floor
         working-directory: frontend
         env:
-          SHARD_TOTAL: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
+          SHARD_TOTAL: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || ((vars.CI_MODE == 'private' || github.event.repository.private) && 3 || 4) }}
         run: |
           mkdir -p playwright-report merged-blobs
           PARTIAL=""
@@ -1644,6 +1771,17 @@ jobs:
           if [ "$STATS_FLAKY" -gt 0 ]; then
             echo "::warning::$STATS_FLAKY flaky test(s) passed only on retry — each needs a Linear card today (testing.md, MEH-2972). Names: the 'N flaky' block in each shard's log."
           fi
+
+      # A test skipped in every project reads as a pass. Pull requests only: they
+      # run on their own backend, where a spec that writes is allowed to run.
+      - name: No test that nobody ran
+        if: >-
+          !cancelled() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.coverage-floor.outcome == 'success'
+        run: |
+          node --test scripts/ci/__tests__/e2e-never-ran.test.mjs
+          node scripts/ci/e2e-never-ran.mjs frontend/playwright-report/results.json
 
       # MEH-4374 — off pull requests a flaky test opens a Linear card (or adds
       # a comment to its open one), due in 14 days, so the warning above never
@@ -1845,7 +1983,7 @@ jobs:
   # anything engine-specific, not that Safari is fine.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit:
-    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/2
+    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/3
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-2972: was 20 and every run 10–12/11 hit it and was cancelled with no
     # report — 20 runner-minutes for zero information each time. The full
@@ -1856,16 +1994,18 @@ jobs:
     # MEH-4467: two halves since the night of 25/12, when the suite (1,807
     # tests, 313 more than the night before) met a runner 1.5 times slower and
     # was cancelled at 60 minutes, with no error text and no report. The time
-    # limit on the test step below ends a half that is still too slow with its
-    # results written.
+    # limit on the test step below ends a part that is still too slow with its
+    # results written. Three parts since 30/12: 1,390 tests in part 2 met that
+    # limit and 82 of them never ran.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     concurrency:
-      # Per half: one group would run them one after the other. Half 1 keeps
-      # the group it shares with the WebKit core job below.
-      group: e2e-staging-backend-webkit${{ matrix.shard == 2 && '-2' || '' }}
+      # Two at a time, as before: a third at once would slow the shared staging
+      # server for all of them. Part 1 keeps the group it shares with the WebKit
+      # core job below; part 3 waits for part 2.
+      group: e2e-staging-backend-webkit${{ matrix.shard != 1 && '-2' || '' }}
       cancel-in-progress: false
       queue: max
     # Never fails the workflow. See property 1 above.
@@ -1994,7 +2134,7 @@ jobs:
       # the strict flag (MEH-484) — that is the one that gates.
       - name: Run E2E tests (WebKit iPhone 13)
         id: e2e-webkit-run
-        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/2 --global-timeout=2700000
+        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/3 --global-timeout=2700000
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -2023,7 +2163,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit iPhone 13 — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/2"
+            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/3"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -2037,7 +2177,7 @@ jobs:
 
       # MEH-3153: a red night must reach someone. The job stays non-voting;
       # this step only keeps ONE open issue (label webkit-nightly) in step with
-      # the nightly result: opened or commented when failed > 0 or executed = 0,
+      # the nightly result: opened or commented when the test step did not pass or nothing was executed,
       # closed when a night is clean. Schedule only, so a manual dispatch on a
       # branch never opens or closes it. Same shape as uptime.yml.
       - name: Alert on a red WebKit night
@@ -2045,29 +2185,32 @@ jobs:
         working-directory: frontend
         env:
           GH_TOKEN: ${{ github.token }}
-          # One issue per half, or a green half would close the red one's issue.
-          HALF: ${{ matrix.shard }}/2
+          # One issue per part, or a green part would close the red one's issue.
+          PART: ${{ matrix.shard }}/3
+          # The step's own word: a run cut short by the time limit or a crash can
+          # leave a report with no failed test in it, or half a report.
+          OUTCOME: ${{ steps.e2e-webkit-run.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           REPORT=playwright-report/results.json
-          if [ -f "$REPORT" ]; then
+          if jq -e .stats "$REPORT" >/dev/null 2>&1; then
             FAILED=$(jq '.stats.unexpected // 0' "$REPORT")
             EXECUTED=$(jq '(.stats.expected // 0) + (.stats.unexpected // 0) + (.stats.flaky // 0)' "$REPORT")
           else
             FAILED=0; EXECUTED=0
           fi
           gh label create webkit-nightly --color d73a4a --description "MEH-3153 nightly WebKit/iPhone run" 2>/dev/null || true
-          title="webkit-nightly: iPhone (WebKit) run, half $HALF, is red"
+          title="webkit-nightly: iPhone (WebKit) run, part $PART, is red"
           if ! open=$(gh issue list --state open --label webkit-nightly --search "\"$title\" in:title" --json number --jq '.[0].number // empty'); then
             echo "::error::gh issue list failed; issue state left untouched."
             exit 1
           fi
-          summary="executed=$EXECUTED failed=$FAILED — $RUN_URL"
-          if [ "$FAILED" -gt 0 ] || [ "$EXECUTED" -eq 0 ]; then
+          summary="executed=$EXECUTED failed=$FAILED step=$OUTCOME — $RUN_URL"
+          if [ "$OUTCOME" != "success" ] || [ "$EXECUTED" -eq 0 ]; then
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "still red: $summary"
             else
-              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${HALF%/2} artifact of that run."
+              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${PART%/3} artifact of that run."
             fi
           elif [ -n "$open" ]; then
             gh issue close "$open" --comment "green again: $summary"
@@ -2103,18 +2246,21 @@ jobs:
   #   - every PR that carries `run-e2e`, in BOTH modes. Rule 40 puts that label
   #     on every PR that touches frontend/ or backend/app before it merges, so
   #     in private mode this is where the iPhone check still blocks;
+  #   - the nightly run, PUBLIC mode only, since 30/12/2026: a push runs only the
+  #     specs that are also in after-landing.txt, so the night runs the whole list;
   #   - a manual run.
-  # Never on the nightly or weekly cron: the shadow job covers those.
+  # Never on the weekly cron: the shadow job covers it.
   #
-  # Backend: Railway staging, like the shadow job — also on a PR. This job
-  # checks the browser engine, not the PR's backend; the Chromium `e2e` job
-  # keeps its local backend for that (MEH-2973).
+  # Backend: a local one on a PR and a push, like the Chromium job (MEH-2973,
+  # MEH-4467); Railway staging on a manual run. Until 30/12/2026 a PR read staging too,
+  # and several PRs at once emptied it: calls waited out the page's 8 s limit
+  # and two business-page tests failed on a PR that changed neither (MEH-4467).
   #
   # Strict like the Chromium gate: --fail-on-flaky-tests (MEH-484), and a run
   # that executed 0 tests is a failure, not a green.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit-core:
-    name: Playwright E2E (WebKit core — blocking)
+    name: Playwright E2E (WebKit core — blocking)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
     needs: filter
@@ -2136,22 +2282,42 @@ jobs:
     defaults:
       run:
         shell: bash
-    # Same shape as the Chromium shards: a PR run gets its own group (the
-    # workflow-level group already cancels a PR's older run); a push or manual
-    # run joins the staging-backend queue the shadow WebKit job uses, so it
+    # Same shape as the Chromium shards: a PR or push run gets its own group
+    # (the workflow-level group already limits those); a manual run joins the
+    # staging-backend queue the shadow WebKit job uses, so it
     # waits for it instead of loading the one Railway backend in parallel
     # (MEH-2398). queue: max so a waiting run is queued, never cancelled.
     concurrency:
-      group: ${{ github.event_name == 'pull_request' && format('e2e-webkit-core-pr-{0}', github.run_id) || 'e2e-staging-backend-webkit' }}
+      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-webkit-core-own-{0}', github.run_id) || 'e2e-staging-backend-webkit' }}
       cancel-in-progress: false
       queue: max
     if: |
       ((github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) ||
        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') &&
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) ||
+       (github.event.schedule == '30 1 * * *' && !(vars.CI_MODE == 'private' || github.event.repository.private) && needs.filter.outputs.nightly_unchanged != 'true') ||
        github.event_name == 'workflow_dispatch') &&
       github.actor != 'dependabot[bot]' &&
       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/'))
+
+    env:
+      E2E_API_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
+
+    # Only for a run with its own backend; an empty image starts no container.
+    services:
+      postgres:
+        image: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'mirror.gcr.io/library/postgres:18' || '' }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mehamakor_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2164,6 +2330,69 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
+
+      # MEH-3607: the reporter that cleans secrets out of the uploaded report
+      # runs a Python script, and the Playwright image has no python3. Without
+      # it the reporter deletes the whole report (nothing raw may be uploaded),
+      # and the count step below fails a run that passed (job 157668782376).
+      # From the runner's tool cache, not the apt mirror (MEH-4716).
+      # The local backend's start script needs python3 too.
+      - name: Set up Python (cleans the report)
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        # uv's own Python, which carries its OpenSSL. The one setup-python
+        # fetches is built for the runner's system and asks for OpenSSL 3.3; the
+        # image has 3.0, so the server ended at `import ssl` (job 162957606322).
+        run: uv sync --frozen --python 3.12 --managed-python
+        working-directory: backend
+
+      # The image has no /usr/share/zoneinfo, and the app reads Asia/Jerusalem as
+      # it is imported (job 162945514689). Python's own copy, in the version of
+      # uv.lock, where it is listed for Windows only; not from the apt mirror.
+      - name: Give Python the time zones the image lacks (local-backend runs in the image)
+        if: ${{ startsWith(env.E2E_API_URL, 'http://localhost') && job.container.id }}
+        run: |
+          version="$(sed -n '/^name = "tzdata"$/{n;s/^version = "\(.*\)"$/\1/p;}' uv.lock)"
+          uv pip install --python .venv/bin/python "tzdata==${version:?not in uv.lock}"
+          .venv/bin/python -c 'import ssl, zoneinfo; print(ssl.OPENSSL_VERSION, zoneinfo.ZoneInfo("Asia/Jerusalem"))'
+        working-directory: backend
+
+      # In a container job the service answers at `postgres`, not localhost, and
+      # start-local-backend.sh and every seed script refuse any other host. So
+      # localhost:5432 is carried to the service of this same job.
+      - name: Carry localhost:5432 to the job's Postgres (local-backend runs in the image)
+        if: ${{ startsWith(env.E2E_API_URL, 'http://localhost') && job.container.id }}
+        run: |
+          cat > /tmp/pg-forward.js <<'JS'
+          const net = require("node:net");
+          net.createServer((from) => {
+            const to = net.connect(5432, "postgres");
+            from.on("error", () => to.destroy()).pipe(to).on("error", () => from.destroy()).pipe(from);
+          }).listen(5432, "127.0.0.1");
+          JS
+          nohup node /tmp/pg-forward.js > /tmp/pg-forward.log 2>&1 &
+
+      - name: Start local backend (local-backend runs, background)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          BACKEND_LOG: /tmp/backend.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
       # Same key as the shadow job: both install webkit only. Host runs only:
       # in the image the browser is in /ms-playwright (PLAYWRIGHT_BROWSERS_PATH,
@@ -2198,15 +2427,30 @@ jobs:
           fi
         working-directory: frontend
 
-      # MEH-3607: the reporter that cleans secrets out of the uploaded report
-      # runs a Python script, and the Playwright image has no python3. Without
-      # it the reporter deletes the whole report (nothing raw may be uploaded),
-      # and the count step below fails a run that passed (job 157668782376).
-      # From the runner's tool cache, not the apt mirror (MEH-4716).
-      - name: Set up Python (cleans the report)
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.12"
+      # Joined BEFORE the build: `next build` prerenders the home page and the
+      # sitemap against NEXT_PUBLIC_API_URL, so a backend still seeding would
+      # bake empty data into them (reviewer finding, PR #4346). Setup (~40 s)
+      # normally finishes during npm ci, so this costs ~0 s. Fails at once if
+      # the setup script already exited non-zero (its status file).
+      - name: Wait for local backend (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        run: |
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/health; then
+              echo "local backend ready (waited ${i}s before the build)"
+              tail -5 /tmp/backend-setup.log
+              exit 0
+            fi
+            if [ -s /tmp/backend-setup.status ] && [ "$(cat /tmp/backend-setup.status)" != "0" ]; then
+              echo "::error::local backend setup failed (exit $(cat /tmp/backend-setup.status))"
+              break
+            fi
+            sleep 1
+          done
+          echo "::error::local backend not ready — setup log:"
+          cat /tmp/backend-setup.log
+          tail -50 /tmp/backend.log || true
+          exit 1
 
       # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
       # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
@@ -2240,7 +2484,7 @@ jobs:
         working-directory: frontend
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-          NEXT_PUBLIC_API_URL: https://foodmamkor-staging.up.railway.app
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: 591935721343-jjrco2vpmok72to1fm8rq1ss0i2s0cj7.apps.googleusercontent.com
 
       - name: Start Next.js server (background)
@@ -2248,7 +2492,7 @@ jobs:
           nohup npm run start > /tmp/next-start-webkit-core.log 2>&1 &
         working-directory: frontend
         env:
-          NEXT_PUBLIC_API_URL: https://foodmamkor-staging.up.railway.app
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
 
       - name: Wait for localhost readiness
         run: |
@@ -2271,6 +2515,10 @@ jobs:
         id: e2e-webkit-core-run
         run: |
           mapfile -t SPECS < <(grep -vE '^[[:space:]]*(#|$)' e2e/webkit-core.txt)
+          # The short run after a landing: the lines both lists have.
+          if [ -n "${AFTER_LANDING:-}" ]; then
+            mapfile -t SPECS < <(printf '%s\n' "${SPECS[@]}" | grep -Fxf <(tr ' ' '\n' <<< "$AFTER_LANDING"))
+          fi
           echo "WebKit core: ${#SPECS[@]} spec file(s)"
           if [ "${#SPECS[@]}" -eq 0 ]; then
             echo "::error::e2e/webkit-core.txt lists no spec — the gate would test nothing."
@@ -2280,11 +2528,16 @@ jobs:
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
+          AFTER_LANDING: ${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_specs || '' }}
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           CI: "true"
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      - name: Print local backend logs (local-backend runs, capture-only)
+        if: always() && startsWith(env.E2E_API_URL, 'http://localhost')
+        run: for f in /tmp/backend-setup.log /tmp/backend.log; do [ ! -s "$f" ] || tail -n 200 "$f"; done
 
       # A blocking job that ran nothing must not read as a pass (MEH-1604).
       - name: Report WebKit core executed count
@@ -2356,7 +2609,8 @@ jobs:
     # the staging tip. PRs are untouched. If the paths filter itself failed the
     # gate still runs, so its R_FILTER guard can go red.
     # MEH-3153: e2e-webkit-core is a leg — see its header.
-    needs: [filter, e2e, e2e-webkit-core]
+    # MEH-4467: e2e-report, for its step «No test that nobody ran».
+    needs: [filter, e2e, e2e-webkit-core, e2e-report]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -2365,12 +2619,13 @@ jobs:
           R_FILTER: ${{ needs.filter.result }}
           R_E2E: ${{ needs.e2e.result }}
           # MEH-3153: the blocking WebKit core job, and whether this event had to
-          # run it (the same three triggers as its own `if:`).
+          # run it (the same triggers as its own `if:`).
           R_WEBKIT_CORE: ${{ needs.e2e-webkit-core.result }}
-          WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
+          WEBKIT_CORE_MUST_RUN: ${{ ((github.event_name == 'push' || github.event.schedule == '30 1 * * *') && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
+          R_E2E_REPORT: ${{ needs.e2e-report.result }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
-          # MEH-2956: the backend output only starts the suite on a PR (push
-          # runs test Railway staging and ignore it, MEH-2973), so it only
+          # MEH-2956: the backend output only starts the suite on a PR (a
+          # push ignores it, see the paths filter), so it only
           # makes `skipped` a failure on a PR.
           BACKEND_TOUCHED: ${{ github.event_name == 'pull_request' && needs.filter.outputs.backend || 'false' }}
           # MEH-3453: in private mode the paths do not start the suite, so they
@@ -2435,6 +2690,10 @@ jobs:
           else
             check "Playwright E2E (WebKit core — blocking)" "$R_WEBKIT_CORE"
           fi
+
+          # MEH-4467: a test that every project of every shard skipped fails the
+          # report. The job is skipped by design where the suite did not run.
+          check "E2E report (a test nobody ran, a shard with no report)" "$R_E2E_REPORT"
 
           if [ "$fail" -ne 0 ]; then
             echo "::error::E2E gate failed — Playwright E2E (mobile Pixel 5 + VRT) did not pass."

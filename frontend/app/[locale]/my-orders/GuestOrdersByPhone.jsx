@@ -34,6 +34,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {{ onVerified: () => void }} props */
@@ -41,7 +42,9 @@ export default function GuestOrdersByPhone({ onVerified }) {
   const t = useTranslations("my_orders.guest_link");
   const tRoot = useTranslations();
   const tMissing = useTranslations("forms.missing");
-  const { user, updateProfile, refreshUser } = useAuth();
+  const auth = useAuth();
+  const { user, updateProfile, refreshUser } = auth;
+  useLatestPhoneProof(auth, true);
   const bodyId = useId();
   // Reading the code in WhatsApp can make a phone reload this tab: with a code
   // on its way the row comes back open, on the code box. Safe in the first

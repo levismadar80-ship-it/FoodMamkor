@@ -22,6 +22,7 @@ History:  MEH-3865 (creation; industry: Google merges an unclaimed listing
           person approves every merge).
 """
 
+from typing import Any
 from uuid import UUID
 
 import structlog
@@ -35,7 +36,7 @@ from app.models import Producer, Product, User
 from app.rate_limit import limiter
 from app.routers.admin import admin_delete_producer
 from app.schemas.schemas import DraftMergeOut, DraftMergeRequest
-from app.services import admin_audit, product_lead_days
+from app.services import admin_audit, billing_track, product_lead_days
 from app.services import draft_merge_policy as policy
 from app.services.draft_merge_emails import send_owner_draft_merged
 from app.services.product_order_guards import refuse_delete_with_open_orders
@@ -171,6 +172,9 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     policy.copy_fields(
         draft, target, her_delivery=delivery, her_pickup=pickup, stands=stands
     )
+    # MEH-3180: she joined when her own page did, not when the draft was written.
+    joined: Any = billing_track.joined_on(target)
+    draft.owner_joined_on = joined
     owner.producer_id = draft.id
     db.flush()
     moved = policy.move_rows(db, draft, target, delivery=delivery, pickup=pickup)
@@ -191,7 +195,9 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     # MEH-4224 made the delete keep a business's images; the ones that lost
     # the merge (parked on her row by policy) are copies the page no longer
     # shows, so the merge frees them itself, after the commit.
-    losing_images = [target.logo_url, *(target.images or [])]
+    losing_images = [
+        str(url) for url in [target.logo_url, *(target.images or [])] if url
+    ]
     # Commits the merge together with the delete (one transaction).
     admin_delete_producer(body.target_producer_id, background_tasks, user, db)
     from app.cloudinary_utils import destroy_image

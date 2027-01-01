@@ -31,12 +31,12 @@ import ContactChannelFields from "@/components/ContactChannelFields";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
-import { tooLongRefusal } from "@/lib/errors";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check"; // MEH-4467
+import { fieldRefusal, isInstagramRefusal, refusalText } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
+import formServerConstants from "@/lib/server-form-constants.json";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
 // The server's cap (backend services/request_photos.py), read, never copied.
@@ -62,6 +62,7 @@ export default function OwnBusinessRequestClient() {
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
+  const [badInstagram, setBadInstagram] = useState(false);
   // «הכינו לי אתר» waits while a photo is still uploading.
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
@@ -78,6 +79,8 @@ export default function OwnBusinessRequestClient() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setStatus("submitting");
+    setBadInstagram(false);
+    const sentForm = e.currentTarget;
     try {
       await api.post("/business-suggestions", { ...form, photo_urls: photos, own_business: true }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       // MEH-4406 item 4: the /join funnel's second exit (a sample page on
@@ -86,7 +89,13 @@ export default function OwnBusinessRequestClient() {
       sentRef.current = true;
       setStatus("success");
     } catch (err) {
-      setRefusal(robotRefusal(err) || tooLongRefusal(err));
+      setRefusal(refusalText(err) || robotRefusal(err) || fieldRefusal(err));
+      if (isInstagramRefusal(err)) {
+        setBadInstagram(true);
+        const field = sentForm.querySelector('[data-channel="instagram"]');
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView?.({ block: "center" });
+      }
       setStatus("error");
     }
   };
@@ -114,14 +123,13 @@ export default function OwnBusinessRequestClient() {
           <RecommendTitle>{t("own.title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 
-          <form onSubmit={handleSubmit} data-testid="own-request-form" data-chat-hide="">
-            <RequiredNote className="mb-3" />
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("business_suggestion")} onChange={() => startHumanCheck("business_suggestion")} data-testid="own-request-form" data-chat-hide="">
             <Input
               id="own-name"
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.name)}
+              {...serverTextLimit(formServerConstants.field_max.BusinessSuggestionCreate.name)}
               required
             />
             <div className="mt-4">
@@ -161,6 +169,7 @@ export default function OwnBusinessRequestClient() {
                 onChange={setField}
                 fields={CHANNELS}
                 helpers={false}
+                errorFor={(field) => (field === "instagram" && badInstagram && status === "error" ? (refusal ?? undefined) : undefined)}
                 labels={{
                   instagram: t("own.field_instagram_label"),
                   website: t("own.field_website_label"),
@@ -178,7 +187,7 @@ export default function OwnBusinessRequestClient() {
                 label={t("own.field_more_links_label")}
                 value={form.extra_links}
                 onChange={set("extra_links")}
-                {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.extra_links)}
+                {...serverTextLimit(formServerConstants.field_max.BusinessSuggestionCreate.extra_links)}
                 rows={3}
                 dir="ltr"
               />
@@ -203,7 +212,7 @@ export default function OwnBusinessRequestClient() {
 
             <HoneypotField id="own-company" value={form.company} onChange={set("company")} />
 
-            {status === "error" && (
+            {status === "error" && !(badInstagram && refusal) && (
               <InlineMessage className="mt-4" data-testid="own-request-error">
                 {refusal || t("error_generic")}
               </InlineMessage>

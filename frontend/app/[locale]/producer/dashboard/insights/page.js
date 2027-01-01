@@ -30,7 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
-import { Eye, MagnifyingGlass, ChatCircle, Phone, Leaf, Star } from "@phosphor-icons/react";
+import { Eye, MagnifyingGlass, ChatCircle, Phone, HeartStraight, Star } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
@@ -59,6 +59,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
+import { formatDate } from "@/lib/format-date";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
 
@@ -88,7 +89,7 @@ export default function ProducerDashboardInsightsPage() {
   // never blocks the page, so it does not get the same error+retry treatment.
   // Read once per signed-in producer (an analytics retry does not re-read it).
   const profileRead = useKeyedRead(isProducer ? String(user.id) : null, () =>
-    api.get("/producers/me").then((r) => r.data).catch(() => null),
+    api.get("/producers/me").then((r) => r.data).catch(() => /* it only hides the pre-publish banner, never blocks the page (MEH-1777); lib/api.js reported a 5xx */ null),
   );
   const profile = profileRead.data;
   const profileSettled = !profileRead.loading;
@@ -104,7 +105,7 @@ export default function ProducerDashboardInsightsPage() {
   // loading branch so a failure never falls through and reads as "loading".
   if (analyticsError) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16">
+      <DashboardPage template="overview" title={t("nav.insights")}>
         <Card padding="xl"
           data-testid="insights-load-error"
           className="text-center"
@@ -118,7 +119,7 @@ export default function ProducerDashboardInsightsPage() {
             {t("section_errors.retry_cta")}
           </Button>
         </Card>
-      </div>
+      </DashboardPage>
     );
   }
 
@@ -200,6 +201,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       copy: copyShareUrl,
     });
   const tp = useTranslations("dashboard.producer.insights_period");
+  const locale = useLocale();
   const [period, setPeriod] = useState("last_30d");
   const {
     profile_views,
@@ -230,12 +232,15 @@ function DeepAnalyticsSection({ analytics, profile }) {
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
+    // MEH-4467: null for a business with nothing before the clean start, and 30 days after it → no line.
+    counted_since,
   } = analytics;
   /** @type {("agent_appearances" | "search_terms" | "coverage_requests")[]} */
   const notYet = [];
   if (noAiAppearances(agent_appearances)) notYet.push("agent_appearances");
   if (noSearchTerms(search_terms)) notYet.push("search_terms");
-  if (!coverage_requests?.length) notYet.push("coverage_requests");
+  // MEH-1676: only while the button is on; with it off nothing can arrive there.
+  if (!coverage_requests?.length && profile?.coverage_cta_enabled === true) notYet.push("coverage_requests");
 
   return (
     <div className="space-y-8 mb-8">
@@ -262,6 +267,11 @@ function DeepAnalyticsSection({ analytics, profile }) {
           </Pressable>
         ))}
       </div>
+      {counted_since && (
+        <p className="text-sm text-fg-muted" data-testid="insights-counted-since">
+          {tp("counted_since", { date: formatDate(counted_since, locale, "numeric") })}
+        </p>
+      )}
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
           (gap-px over the border colour), not four separate boxes. */}
       <div className={METRIC_GROUP + " grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr))] lg:grid-cols-4"} data-testid="insights-metrics">
@@ -333,7 +343,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <SimpleCard
           label={t("simple_cards.followers_label")}
           corner="rounded-s-lg"
-          icon={Leaf}
+          icon={HeartStraight}
           value={follower_count}
           // «+0 השבוע» says nothing (MEH-4467): the line shows only when someone joined.
           sub={new_followers_this_week > 0 ? signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week })) : null}

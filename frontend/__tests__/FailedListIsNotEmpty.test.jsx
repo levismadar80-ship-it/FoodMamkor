@@ -17,6 +17,7 @@ import AdminContentPage from "@/app/[locale]/admin/content/page";
 import AdminReportsPage from "@/app/[locale]/admin/reports/page";
 import { FreshSwr } from "./helpers/fresh-swr";
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields";
+import AdminRequestsPage from "@/app/[locale]/admin/requests/page";
 import AdminTestimonialsPage from "@/app/[locale]/admin/testimonials/page";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
 import RescueTab from "@/components/dashboard/RescueTab";
@@ -58,6 +59,7 @@ const CASES = [
   ["my recipes", "/producers/me/recipes", () => <ManageRecipesPage />, "manage-recipes-error", he.recipes.dashboard.empty_title],
   ["my group buys", "/producers/me/group-buys", () => <ManageGroupBuysPage />, "manage-group-buys-error", he.group_buys.dashboard.empty_title],
   ["the recipe form's products", "/producers/me/products", () => <RecipeForm />, "recipe-products-error", he.recipes.form.no_products],
+  ["the admin's messages", "/admin/requests", () => <AdminRequestsPage />, "requests-error", he.admin.requests.empty],
   ["the admin's screenshots queue", "/admin/testimonials", () => <AdminTestimonialsPage />, "testimonial-queue-error", he.admin.testimonials.empty],
 ];
 

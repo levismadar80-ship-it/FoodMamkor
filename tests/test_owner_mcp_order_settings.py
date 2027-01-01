@@ -14,6 +14,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
 )
+from app.services import approved_edit_moderation
 from app.services.product_order_guards import default_order_settings
 from app.services.mcp_owner_order_settings import _COLUMNS
 from _test_meh3263_order_route__common import Shop
@@ -50,10 +51,10 @@ def _confirm(client, token, args):
 
 def test_ordering_switches_on_only_after_the_confirm(client, db, flag_on):  # noqa: F811
     shop, token = _token(client, db, enabled=False, business_id_number=None)
-    args = {"enabled": True, "business_id_number": "512345678"}
+    args = {"enabled": True, "business_id_number": "512345679"}
     preview = _ok(_call(client, token, "update_order_settings", args))
     assert preview["before"] == {"enabled": False, "business_id_number": None}
-    assert preview["after"] == {"enabled": True, "business_id_number": "512345678"}
+    assert preview["after"] == {"enabled": True, "business_id_number": "512345679"}
     assert preview["action"].startswith("Switch ordering on")
     assert _row(db, shop).enabled is False
 
@@ -67,7 +68,7 @@ def test_ordering_switches_on_only_after_the_confirm(client, db, flag_on):  # no
     )
     assert done["applied"] is True
     row = _row(db, shop)
-    assert row.enabled is True and row.business_id_number == "512345678"
+    assert row.enabled is True and row.business_id_number == "512345679"
 
 
 def test_switching_on_without_a_business_number_is_refused_at_the_preview(
@@ -81,13 +82,25 @@ def test_switching_on_without_a_business_number_is_refused_at_the_preview(
     assert _row(db, shop).enabled is False
 
 
+def test_a_number_with_a_typing_mistake_is_refused_at_the_preview(
+    client,
+    db,
+    flag_on,  # noqa: F811
+):
+    shop, token = _token(client, db)
+    args = {"business_id_number": "512345678"}
+    message = _error(_call(client, token, "update_order_settings", args))
+    assert "טעות בהקלדה" in message
+    assert _row(db, shop).business_id_number == "512345679"
+
+
 def test_a_field_not_sent_keeps_its_saved_value(client, db, flag_on):  # noqa: F811
     shop, token = _token(client, db, cancel_cutoff_hours=6, shabbat_observant=True)
     _ok(_confirm(client, token, {"min_order_ils": 80}))
     row = _row(db, shop)
     assert row.min_order_agorot == 8000
     assert row.cancel_cutoff_hours == 6 and row.shabbat_observant is True
-    assert row.enabled is True and row.business_id_number == "512345678"
+    assert row.enabled is True and row.business_id_number == "512345679"
 
 
 def test_a_token_dies_when_the_settings_changed_after_the_preview(
@@ -229,6 +242,14 @@ def test_a_new_notice_shows_and_moves_the_days_on_the_page(client, db, flag_on):
     assert "page_change" not in same
 
 
+def test_a_page_that_states_no_days_shows_the_new_notice(client, db, flag_on):  # noqa: F811
+    """MEH-4821: the page reads the notice of site orders, so she is told."""
+    _, token = _token(client, db, lead_time_hours=24)
+    args = {"lead_time_hours": 48}
+    preview = _ok(_call(client, token, "update_order_settings", args))
+    assert preview["page_change"] == {"order_days_ahead": {"before": 1, "after": 2}}
+
+
 def test_the_first_save_of_a_new_business_works(client, db, flag_on):  # noqa: F811
     """Refs MEH-4467 (23/12/2026, on production): a business that never saved
     order settings has no row, and the defaults left out the two
@@ -236,9 +257,9 @@ def test_the_first_save_of_a_new_business_works(client, db, flag_on):  # noqa: F
     shop, token = _token(client, db)
     db.query(ProducerOrderSettings).filter_by(producer_id=shop.producer.id).delete()
     db.commit()
-    _ok(_confirm(client, token, {"business_id_number": "512345678"}))
+    _ok(_confirm(client, token, {"business_id_number": "512345679"}))
     row = _row(db, shop)
-    assert row.enabled is False and row.business_id_number == "512345678"
+    assert row.enabled is False and row.business_id_number == "512345679"
     assert row.custom_requests is False
     assert row.custom_lead_days == CUSTOM_REQUEST_DEFAULT_LEAD_DAYS
 
@@ -252,7 +273,7 @@ def test_the_defaults_cover_every_setting_the_tool_can_change(db, flag_on):  # n
 def test_switching_on_brings_the_hours_days_to_the_page(client, db, flag_on):  # noqa: F811
     """The dashboard's switch does this (test_delivery_one_place.py); the app's
     save had its own copy of the steps and missed it (refs MEH-4467)."""
-    shop, token = _token(client, db, enabled=False, business_id_number="512345678")
+    shop, token = _token(client, db, enabled=False, business_id_number="512345679")
     shop.producer.offers_delivery = True
     shop.producer.delivery_zones = [{"name": "השרון", "delivery_days": ["שלישי"]}]
     db.add(
@@ -269,3 +290,26 @@ def test_switching_on_brings_the_hours_days_to_the_page(client, db, flag_on):  #
     _ok(_confirm(client, token, {"enabled": True}))
     db.expire_all()
     assert shop.producer.delivery_zones[0]["delivery_days"] == ["חמישי"]
+
+
+def test_the_sellers_address_is_checked_saved_and_cleared(
+    client,
+    db,
+    flag_on,  # noqa: F811
+    monkeypatch,
+):
+    """MEH-4467: the same text check as the dashboard's save."""
+    seen = []
+
+    def check(texts, surface):
+        if texts:
+            seen.append((texts, surface))
+        return "APPROVED"
+
+    monkeypatch.setattr(approved_edit_moderation, "check_or_reject", check)
+    shop, token = _token(client, db)
+    _ok(_confirm(client, token, {"seller_address": "הרצל 5"}))
+    assert _row(db, shop).seller_address == "הרצל 5"
+    assert seen == [({"seller_address": "הרצל 5"}, "seller_address_content")]
+    _ok(_confirm(client, token, {"clear": ["seller_address"]}))
+    assert _row(db, shop).seller_address is None

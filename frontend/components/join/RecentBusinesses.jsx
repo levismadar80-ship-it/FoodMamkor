@@ -68,6 +68,7 @@ export async function fetchStripOrNull(query, { signal } = {}) {
     if (!res.ok) return null;
     return pickRecent(await res.json());
   } catch {
+    // serverFetch reported a failed read; null leaves the strip out
     return null;
   }
 }
@@ -103,7 +104,7 @@ export function BusinessStrip({ businesses, heading, testId }) {
                 loading="lazy"
                 className="h-14 w-14 rounded-full border border-border bg-surface object-cover"
               />
-              <span className="line-clamp-3 break-words text-xs text-text">{biz.name}</span>
+              <span className="line-clamp-3 w-full break-words text-xs text-text">{biz.name}</span>
             </BusinessLink>
           </li>
         ))}

@@ -46,6 +46,7 @@ backend/app/routers/upload.py -> backend/app/routers/reviews
 backend/app/routers/users_me.py -> backend/app/routers/auth
 backend/app/routers/users_me.py -> backend/app/routers/producer_me
 backend/app/routers/users_me.py -> backend/app/routers/producer_me_review
+backend/app/routers/writing_help.py -> backend/app/routers/product_describe
 backend/app/services/claim_phone_code.py -> backend/app/routers/producer_me_review
 backend/app/services/content_publish.py -> backend/app/routers/alerts
 backend/app/services/event_writes.py -> backend/app/routers/alerts
@@ -94,5 +95,4 @@ frontend/lib/use-ask-first.jsx -> frontend/components/ui/ActionRow
 frontend/lib/use-ask-first.jsx -> frontend/components/ui/Button
 frontend/lib/use-ask-first.jsx -> frontend/components/ui/Dialog
 frontend/lib/use-ask-first.jsx -> frontend/components/ui/Heading
-frontend/lib/use-badge-code-label.js -> frontend/components/KashrutBadgeStrip
 frontend/lib/use-scoped-search.jsx -> frontend/components/OfferScopedSearch

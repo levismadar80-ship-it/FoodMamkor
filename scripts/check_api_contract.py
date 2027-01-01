@@ -69,6 +69,23 @@ KNOWN_DYNAMIC_EXPANSIONS: dict[tuple[str, str], list[tuple[str, str]]] = {
         ("POST", "/producers/me/product-orders/{_}/undo-no-show"),
         ("POST", "/producers/me/product-orders/{_}/cancel"),
     ],
+    # frontend/app/[locale]/admin/approvals/decisions.js `content` (MEH-4467) —
+    # `item.kind` is "recipe" or "experience" there (SEND in the same file).
+    ("POST", "/admin/{_}s/{_}/approve"): [
+        ("POST", "/admin/recipes/{_}/approve"),
+        ("POST", "/admin/experiences/{_}/approve"),
+    ],
+    # The same file, `reportDecision` — `take_down` is a Literal in
+    # backend/app/schemas/admin_approvals.py; "business" has its own branch above.
+    ("POST", "/admin/{_}s/{_}/reject"): [
+        ("POST", "/admin/recipes/{_}/reject"),
+        ("POST", "/admin/experiences/{_}/reject"),
+    ],
+    # The same file, SEND.video — a video is approved or rejected (`Decision`).
+    ("POST", "/admin/producers/{_}/video/{_}"): [
+        ("POST", "/admin/producers/{_}/video/approve"),
+        ("POST", "/admin/producers/{_}/video/reject"),
+    ],
 }
 
 FRONTEND_EXTS = {".js", ".jsx", ".ts", ".tsx"}
@@ -127,8 +144,9 @@ METHODS_KWARG_RE = re.compile(r"""methods\s*=\s*\[([^\]]+)\]""")
 
 
 def normalise(path: str) -> str:
-    path = path.split("?", 1)[0].split("#", 1)[0]
+    # The placeholders first: a «?.» inside one is not the start of a query.
     path = re.sub(r"\$\{[^}]+\}", "{_}", path)
+    path = path.split("?", 1)[0].split("#", 1)[0]
     path = re.sub(r"\{[^}]+\}", "{_}", path)
     return path[:-1] if len(path) > 1 and path.endswith("/") else path
 

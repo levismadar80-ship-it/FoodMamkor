@@ -460,7 +460,7 @@ def mark_seen(
 
 @router.post("/{order_id}/confirm", response_model=BusinessOrderOut)
 @limiter.limit(_ACTION_LIMIT)
-def confirm_order(  # noqa: PLR0913
+def confirm_order(  # noqa: PLR0913 — slowapi needs request; FastAPI injects access and db
     request: Request,
     response: Response,
     order_id: UUID,
@@ -481,7 +481,7 @@ def confirm_order(  # noqa: PLR0913
 
 @router.post("/{order_id}/propose-change", response_model=BusinessOrderOut)
 @limiter.limit(_ACTION_LIMIT)
-def propose_order_change(  # noqa: PLR0913
+def propose_order_change(  # noqa: PLR0913 — slowapi needs request; FastAPI injects access and db
     request: Request,
     response: Response,
     order_id: UUID,
@@ -504,7 +504,7 @@ def propose_order_change(  # noqa: PLR0913
 
 @router.post("/{order_id}/handed", response_model=BusinessOrderOut)
 @limiter.limit(_ACTION_LIMIT)
-def hand_order_over(  # noqa: PLR0913
+def hand_order_over(  # noqa: PLR0913 — slowapi needs request; FastAPI injects access and db
     request: Request,
     response: Response,
     order_id: UUID,
@@ -548,7 +548,7 @@ def undo_no_show(
     )
 
 
-def _simple_move(  # noqa: PLR0913
+def _simple_move(  # noqa: PLR0913 — the arguments of the routes above, passed on whole
     response: Response,
     order_id: UUID,
     body: NoteIn,
@@ -566,7 +566,7 @@ def _simple_move(  # noqa: PLR0913
 # them (it reads decorators; MEH-3316 call site frontend/lib/product-orders.js).
 @router.post("/{order_id}/decline", response_model=BusinessOrderOut)
 @limiter.limit(_ACTION_LIMIT)
-def decline_order(  # noqa: PLR0913
+def decline_order(  # noqa: PLR0913 — slowapi needs request; FastAPI injects access and db
     request: Request,
     response: Response,
     order_id: UUID,
@@ -588,7 +588,7 @@ def decline_order(  # noqa: PLR0913
 
 @router.post("/{order_id}/ready", response_model=BusinessOrderOut)
 @limiter.limit(_ACTION_LIMIT)
-def ready_order(  # noqa: PLR0913
+def ready_order(  # noqa: PLR0913 — slowapi needs request; FastAPI injects access and db
     request: Request,
     response: Response,
     order_id: UUID,
@@ -601,7 +601,7 @@ def ready_order(  # noqa: PLR0913
 
 @router.post("/{order_id}/cancel", response_model=BusinessOrderOut)
 @limiter.limit(_ACTION_LIMIT)
-def cancel_order(  # noqa: PLR0913
+def cancel_order(  # noqa: PLR0913 — slowapi needs request; FastAPI injects access and db
     request: Request,
     response: Response,
     order_id: UUID,
@@ -632,7 +632,7 @@ def stop_order_repeat(
 
 @router.post("/{order_id}/paid", response_model=BusinessOrderOut)
 @limiter.limit(_ACTION_LIMIT)
-def mark_order_paid(  # noqa: PLR0913
+def mark_order_paid(  # noqa: PLR0913 — slowapi needs request; FastAPI injects access and db
     request: Request,
     response: Response,
     order_id: UUID,
@@ -650,7 +650,7 @@ def mark_order_paid(  # noqa: PLR0913
 # loses the product; one that held only it is closed with the usual message.
 @router.post("/sold-out", response_model=SoldOutOut)
 @limiter.limit(_ACTION_LIMIT)
-def sold_out_day(  # noqa: PLR0913
+def sold_out_day(
     request: Request,
     response: Response,
     body: SoldOutIn,

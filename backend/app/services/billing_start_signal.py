@@ -10,7 +10,7 @@ Touches:  reads billable_events + producers (via billing_summary.overview);
           fail-open). Writes nothing.
 Does NOT: start billing — that is pricing.BILLING_PHASE, a reviewed code
           change behind SWITCH_ON_BLOCKERS; decide the rule (that is
-          billing_summary.START_BILLING_BUSINESSES / _MONTHS); hold the
+          billing_summary.start_ready); hold the
           scheduler (app.startup).
 Related:  app/services/billing_summary.py:39-41 (the rule) ·
           app/services/admin_pending_reminder.py (the same admin-email shape).
@@ -30,6 +30,7 @@ from app.config import settings
 from app.services import billing_summary
 from app.services.billing_summary import Month
 from app.services.email import send_email
+from app.utils.money import shekels_text
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ _sent_months: set[str] = set()
 
 def signal_reached(view: dict[str, Any]) -> bool:
     """The «הגיע הזמן» rule, read off one billing_summary.overview()."""
-    return bool(view["businesses_over_two_months"] >= view["start_billing_businesses"])
+    return bool(view["start_ready"])
 
 
 def build_email(view: dict[str, Any]) -> tuple[str, str]:
@@ -49,12 +50,15 @@ def build_email(view: dict[str, Any]) -> tuple[str, str]:
     (her standing ask, 14/11/2026), the rest states the numbers."""
     count = view["businesses_over_two_months"]
     threshold = view["threshold_agorot"] // pricing.AGOROT_PER_SHEKEL
+    expected = shekels_text(view["expected_commission_agorot"])
     notice_days = pricing.current_price_list().notice_days
     subject = "מהמקור - הגיע הזמן להתחיל לגבות"
     body = (
         f"בחודש {view['month']} היו {count} בתי עסק עם הזמנות בתשלום "
         f"של {threshold:,} {MARKET.currency_symbol} ומעלה, {view['start_billing_months']} חודשים ברצף "
-        f"או יותר (הסף להתחלה: {view['start_billing_businesses']} בתי עסק).\n\n"
+        f"או יותר (הסף להתחלה: {view['start_billing_businesses']} בתי עסק).\n"
+        f"העמלה הצפויה מכל בתי העסק בחודש הזה: {expected} {MARKET.currency_symbol}, "
+        "לפי העמלה המופחתת למי שהצטרפו בתקופת ההשקה.\n\n"
         f"לפי סעיף 4 בתנאים לבתי עסק, החיוב מתחיל רק {notice_days} יום אחרי הודעה "
         "בכתב לבתי העסק.\n"
         f"הפירוט: {settings.frontend_url}/admin/billing"

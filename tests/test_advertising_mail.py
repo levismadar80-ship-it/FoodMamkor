@@ -7,13 +7,11 @@ from types import SimpleNamespace
 
 from app.routers.marketing import NEWSLETTER_CONSENT_VERSION
 from app.services import advertising_mail as ads
-from app.services import cart_reminder, holiday_campaigns
+from app.services import cart_reminder, holiday_campaigns, notice_copy_en
 
-HE = json.loads(
-    (Path(__file__).resolve().parent.parent / "frontend/messages/he.json").read_text(
-        encoding="utf-8"
-    )
-)
+MESSAGES = Path(__file__).resolve().parent.parent / "frontend/messages"
+HE = json.loads((MESSAGES / "he.json").read_text(encoding="utf-8"))
+EN = json.loads((MESSAGES / "en.json").read_text(encoding="utf-8"))
 
 
 def test_the_sender_is_the_operator_named_in_the_terms_and_privacy_page():
@@ -21,6 +19,12 @@ def test_the_sender_is_the_operator_named_in_the_terms_and_privacy_page():
         operator = HE[page]["sections"]["operator"]["operator_value"].rstrip(".")
         assert operator in ads.SENDER_LINE
     assert ads.ADVERTISING_REPLY_TO in ads.SENDER_LINE
+
+
+def test_the_english_sender_is_the_operator_named_on_the_english_pages():
+    for page in ("privacy", "terms"):
+        operator = EN[page]["sections"]["operator"]["operator_value"].rstrip(".")
+        assert f"({operator})" in notice_copy_en.SENDER_LINE
 
 
 def test_todays_newsletter_form_says_advertising_and_counts():
@@ -38,7 +42,9 @@ def test_both_emails_carry_the_sender_line():
     mails = [
         holiday_campaigns.render(campaign, "https://x.test/u"),
         cart_reminder.render_reminder(
-            "מאפייה", [("k", "לחם", 1)], "https://x.test/p", "https://x.test/u"
+            cart_reminder.Reminder(
+                "מאפייה", [("k", "לחם", 1)], "https://x.test/p", "https://x.test/u"
+            )
         ),
     ]
     for plain, html in mails:

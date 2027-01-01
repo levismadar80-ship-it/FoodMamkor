@@ -566,7 +566,7 @@ function WhatsOnCard({ entry, labels, wide = false }) {
               </span>
             )}
             <span className="mt-0.5 font-headline-md text-lg font-bold leading-snug text-text line-clamp-2 group-hover:text-primary" lang={hebrewLang(entry.title)}>
-              {entry.title}
+              <bdi>{entry.title}</bdi>
             </span>
             {/* At the bottom of the words, so it is level across the row
                 whether a title takes one line or two. */}
@@ -672,6 +672,11 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     const sources = SOURCES.filter((source) => source.enabled());
     Promise.all(sources.map(loadSource)).then((buckets) => {
       if (!alive) return;
+      // The reader is already below the strip: rows added now would push what
+      // they are reading down by a whole row (Safari does not hold the place;
+      // flows/88, the focused footer link left the screen by 464px).
+      const strip = sentinelRef.current;
+      if (strip?.childElementCount && strip.getBoundingClientRect().bottom < 0) return;
       // A list that failed teaches nothing: what is already shown for that
       // type (the server's rows) stays, instead of the strip losing a row.
       setByType((shown) => {
@@ -691,7 +696,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     return () => {
       alive = false;
     };
-  }, [near]);
+  }, [near, sentinelRef]);
 
   // One row per kind of thing, in this order; a row with no entries is dropped
   // here, so its heading and its explanation go with it.

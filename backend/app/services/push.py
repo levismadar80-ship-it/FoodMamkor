@@ -88,12 +88,18 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
         log.warning("[push] NOT SENT: endpoint is not a push service")
         return PUSH_FAILED
 
-    message: dict[str, Any] = {"title": title, "body": body, "url": url}
+    from app.services.latin_prefix import hyphen_before_latin
+
+    message: dict[str, Any] = {
+        "title": hyphen_before_latin(title),
+        "body": hyphen_before_latin(body),
+        "url": url,
+    }
     if app_badge is not None:
         message["app_badge"] = app_badge
 
     try:
-        from pywebpush import webpush, WebPushException  # noqa: F401
+        from pywebpush import webpush
 
         webpush(
             subscription_info=subscription,

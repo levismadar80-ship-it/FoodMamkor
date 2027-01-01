@@ -11,18 +11,34 @@ from __future__ import annotations
 import pytest
 
 from app.market import MARKETS
-from app.services import whatsapp_templates
-from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
-from app.services.whatsapp_template_lint import VAR, lint
+from app.services import (
+    whatsapp_button_bodies,
+    whatsapp_button_templates,
+    whatsapp_templates,
+)
+from app.services.whatsapp_template_bodies import (
+    META_BODIES_BY_LANGUAGE,
+    META_BUTTONS_BY_LANGUAGE,
+)
+from app.services.whatsapp_template_lint import (
+    VAR,
+    lint,
+    message_problems,
+    repeats,
+    template_problems,
+)
 
 _CLASSES = {
     cls.name: cls
-    for cls in vars(whatsapp_templates).values()
+    for cls in (
+        *vars(whatsapp_templates).values(),
+        *vars(whatsapp_button_templates).values(),
+    )
     if isinstance(cls, type)
     and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
     and getattr(cls, "name", None)
 }
-# Fields that fill a URL button, not the body (see each class's to_components).
+# Fields that fill a button or the map in the header, not the body (see each class's to_components).
 _BUTTON_ONLY_FIELDS = {
     "favorite_alert_he_v1": {"url_path"},
     # MEH-4467: the quick-reply button's payload (the order id), not a body var.
@@ -30,6 +46,13 @@ _BUTTON_ONLY_FIELDS = {
     # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).
     "product_order_tomorrow_v4": {"payload", "cant_payload"},
     "product_order_today_v1": {"payload", "cant_payload"},  # MEH-4772
+    # Every order text whose link is a button names its own, and the one with
+    # a map in the header names those too (MEH-4467).
+    **{
+        name: {*cls.button_fields, *cls.map_fields}
+        for name, cls in _CLASSES.items()
+        if issubclass(cls, whatsapp_button_templates.OrderButtonTemplate)
+    },
 }
 
 ROUND_1 = {
@@ -77,7 +100,10 @@ def test_the_blocked_ones_fail_on_the_ratio_metas_message_named():
     [
         ("{{1}} מציעים שינוי בהזמנה שלכם, לצפייה ולאישור היכנסו לקישור באתר", "starts"),
         ("ההזמנה שלכם אושרה, לכל הפרטים והשינויים היכנסו לקישור הזה: {{1}}.", "ends"),
-        ("שלום, ההזמנה שלכם {{1}}, {{2}} אושרה והיא מחכה לכם בבית העסק עכשיו", "no word"),
+        (
+            "שלום, ההזמנה שלכם {{1}}, {{2}} אושרה והיא מחכה לכם בבית העסק עכשיו",
+            "no word",
+        ),
         ("שלום, ההזמנה {{2}} מבית העסק {{1}} אושרה ומחכה לכם לאיסוף היום", "in order"),
         ("שלום {{1}}, הזמנה {{2}} מוכנה {{3}}", "length"),
     ],
@@ -121,7 +147,9 @@ def test_every_market_language_has_every_template():
 
 @pytest.mark.parametrize(
     ("language", "name"),
-    sorted((lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies),
+    sorted(
+        (lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies
+    ),
 )
 def test_every_body_matches_its_template_class(language, name):
     assert name in _CLASSES, f"no template class named {name}"
@@ -158,3 +186,105 @@ def test_only_the_otp_template_skips_the_copy_rules():
     # The skip above is keyed on meta_category; this pins who it covers.
     skipped = {n for n, c in _CLASSES.items() if c.meta_category == "AUTHENTICATION"}
     assert skipped == {"producer_otp_v1"}
+
+
+# Approved before 30/12/2026, with the button's words in the text above it.
+# The list only gets shorter: a new template says a thing once.
+_SAID_TWICE = {
+    "product_order_tomorrow_v4",
+    "product_order_today_v1",
+}
+
+
+@pytest.mark.parametrize(
+    ("language", "name"),
+    sorted((lang, n) for lang, b in META_BUTTONS_BY_LANGUAGE.items() for n in b),
+)
+def test_a_button_does_not_repeat_the_text_above_it(language, name):
+    buttons = META_BUTTONS_BY_LANGUAGE[language][name]
+    text = META_BODIES_BY_LANGUAGE[language][name]
+    again = repeats([("text", text), *(("button", b) for b in buttons)])
+    assert bool(again) is (name in _SAID_TWICE), again
+
+
+@pytest.mark.parametrize("name", sorted(whatsapp_button_bodies.BODIES))
+def test_every_message_with_a_header_and_buttons_reads_clean(name):
+    """The same check as before a submission, on what the server holds."""
+    found = message_problems(
+        whatsapp_button_bodies.BODIES[name],
+        whatsapp_button_bodies.HEADERS[name],
+        whatsapp_button_bodies.FOOTER,
+        whatsapp_button_bodies.BUTTONS[name],
+    )
+    assert found == []
+
+
+GOOD = {
+    "text": "האם תגיעו? ענו בכפתור למטה. אם המועד לא מתאים, בית העסק יחזור אליכם.",
+    "header": "תזכורת: האיסוף מחר",
+    "footer": "צוות מהמקור",
+    "buttons": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
+}
+
+
+def test_a_message_that_says_each_thing_once_passes():
+    assert message_problems(**GOOD) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        (
+            {"text": "מגיעים? אשרו בכפתור «אני מגיע/ה לאסוף»."},
+            "text and again in the button",
+        ),
+        ({"text": "האיסוף מחר, ואנחנו מחכים לכם."}, "header and again in the text"),
+        ({"header": "לא מסתדר לי"}, "header and again in the button"),
+        ({"text": "לכל הפרטים: mehamakor.co.il/producer"}, "an address in the text"),
+        ({"buttons": ("לתשלום ולכל שאר פרטי ההזמנה",)}, "button is"),
+        ({"header": "א" * 61}, "header is"),
+        ({"footer": "א" * 61}, "footer is"),
+        ({"text": "א" * 1025}, "text is"),
+    ],
+)
+def test_each_message_rule_names_what_it_caught(change, problem):
+    found = message_problems(**{**GOOD, **change})
+    assert any(problem in p for p in found), found
+
+
+def test_the_shape_meta_takes_is_read_whole():
+    template = {
+        "name": "x_v1",
+        "components": [
+            {"type": "HEADER", "format": "TEXT", "text": GOOD["header"]},
+            {"type": "BODY", "text": "אני מגיע/ה לאסוף? ענו למטה."},
+            {"type": "FOOTER", "text": GOOD["footer"]},
+            {"type": "BUTTONS", "buttons": [{"text": b} for b in GOOD["buttons"]]},
+        ],
+    }
+    assert any("again in the button" in p for p in template_problems(template))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "בית העסק {{1}} מציע שינוי בהזמנה שלכם. לצפייה ולאישור לוחצים למטה.",
+        "בית העסק {{1}} יחזור אליכם עם מחיר, ואז תוכלו לאשר אותו או לוותר.",
+    ],
+)
+def test_words_meta_filed_as_marketing_are_refused(text):
+    assert any("offer" in p for p in message_problems(text))
+
+
+def test_the_same_news_about_her_own_request_passes():
+    text = (
+        "הבקשה שלכם מחכה לתשובה של בית העסק {{1}}.\nמספר מוזמנים: {{2}}\n"
+        "אופן קבלה: {{3}}\nמועד: {{4}}\nנעדכן אתכם כאן כשתהיה תשובה."
+    )
+    assert message_problems(text, "הבקשה נשלחה", "צוות מהמקור", ("לפרטי הבקשה",)) == []
+
+
+def test_a_message_that_only_says_there_is_news_is_refused():
+    text = "פרסומת · אצל {{1}} יש עדכון חדש:\n\n{{2}}\n\nלכל הפרטים באתר:"
+    assert any("says nothing" in p for p in message_problems(text))
+    assert message_problems(text.replace("יש עדכון חדש", "השבוע")) == []

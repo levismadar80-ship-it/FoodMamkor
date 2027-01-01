@@ -102,15 +102,37 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
           setActiveId(first);
           return;
         }
-        if (inUntabbedGap(targets)) setActiveId(NO_ACTIVE);
+        const place = outsideSections(targets);
+        if (place === "gap") setActiveId(NO_ACTIVE);
+        // Above every section, as after a jump back to the top: the first tab,
+        // as when the page opened. The last answer left the row at its end.
+        else if (place === "before") setActiveId(null);
       },
       { rootMargin: `-${BAND_TOP * 100}% 0px -65% 0px`, threshold: 0 },
     );
     targets.forEach((el) => io.observe(el));
     return () => io.disconnect();
     // idsKey stands for `ids` (a fresh array each render).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idsKey stands for ids, a new array each render
   }, [idsKey]);
+
+  // From a part with no tab, a jump to the top crosses no section, so the
+  // observer above says nothing. This one hears the first section leave the
+  // part of the page from the band upward.
+  useEffect(() => {
+    if (activeId !== NO_ACTIVE || typeof IntersectionObserver === "undefined") return undefined;
+    const first = ids.map((id) => document.getElementById(id)).find(Boolean);
+    if (!first) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.at(-1)?.isIntersecting) setActiveId(null);
+      },
+      { rootMargin: `${ALL_ABOVE_PX}px 0px -${(1 - BAND_TOP) * 100}% 0px`, threshold: 0 },
+    );
+    io.observe(first);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idsKey stands for ids, a new array each render
+  }, [activeId, idsKey]);
 
   const effectiveActive =
     activeId === NO_ACTIVE ? null : ids.includes(activeId) ? activeId : ids[0];
@@ -154,6 +176,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       // so the bar reads as part of the page rather than a separate strip.
       // Opaque: at /95 the text scrolling underneath showed through.
       data-top-bar="always"
+      data-solid-under-header=""
       className={`sticky z-30 bg-background border-b border-primary/15 ${className}`}
     >
       {/* A mouse cannot swipe the row: the same arrows as the chip rows. */}
@@ -184,7 +207,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
               // target; pt-[3px] balances the 3px bottom border so the label
               // stays optically centred. MEH-4467: a 360px phone gets 10px
               // sides, so the business page's four tabs fit without a swipe.
-              className={`inline-flex items-center whitespace-nowrap px-3 max-[374px]:px-2.5 pt-[3px] min-h-[48px] text-base font-semibold border-b-[3px] transition shrink-0 snap-start focus-ring ${
+              className={`inline-flex items-center whitespace-nowrap px-3 max-[374px]:px-2.5 pt-[3px] min-h-[48px] text-base font-semibold border-b-[3px] transition shrink-0 snap-start focus-ring-inset ${
                 active
                   ? "text-primary border-primary"
                   : "text-fg-muted border-transparent hover:text-text"
@@ -207,22 +230,27 @@ const BAR_HEIGHT = 49;
 const BAND_TOP = 0.25;
 // activeId value for "the reader is in a part of the page that has no tab".
 const NO_ACTIVE = "__none__";
+// Higher than any page, so a section scrolled past still counts as reached.
+const ALL_ABOVE_PX = 1000000;
 
 /**
- * True when the last tabbed section that starts above the active band also
- * ENDS above it, i.e. the reader has scrolled past it into content no tab
- * names. False at the top of the page (no section above the band yet).
+ * Where the active band is when no tabbed section crosses it.
+ * "gap": the last section that starts above the band also ENDS above it, i.e.
+ * the reader is in content no tab names. "before": every section is below the
+ * band. null: neither (a section runs through it, or nothing is laid out).
  * @param {HTMLElement[]} targets  the tabbed sections, in page order
+ * @returns {"gap" | "before" | null}
  */
-function inUntabbedGap(targets) {
-  if (typeof window === "undefined") return false;
+function outsideSections(targets) {
+  if (typeof window === "undefined") return null;
   const bandTop = window.innerHeight * BAND_TOP;
   // A section that is not laid out (display:none, an empty wrapper) measures
   // 0/0 and would read as "ended above the band" — skip it.
   const rects = targets
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.bottom - r.top > 0);
-  const above = rects.filter((r) => r.top < bandTop);
-  if (above.length === 0) return false;
-  return above[above.length - 1].bottom < bandTop;
+  if (rects.length === 0) return null;
+  const last = rects.filter((r) => r.top < bandTop).at(-1);
+  if (!last) return "before";
+  return last.bottom < bandTop ? "gap" : null;
 }

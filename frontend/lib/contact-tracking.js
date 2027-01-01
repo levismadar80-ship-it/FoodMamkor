@@ -52,6 +52,7 @@
 
 import { recordContact } from "@/lib/contact-history";
 import { trackEvent } from "@/lib/analytics";
+import { isCountedVisit } from "@/lib/counted-visit"; // MEH-4467
 import { externalSourceTag } from "@/lib/traffic-source";
 import { ifVisitor } from "@/lib/viewer"; // MEH-4467
 
@@ -68,6 +69,7 @@ export function searchTermTag() {
     const term = raw ? raw.replace(/\s+/g, " ").trim().slice(0, 60) : "";
     return term.length >= 2 ? term : null;
   } catch {
+    // no readable query string: the click goes out without a search term
     return null;
   }
 }
@@ -96,6 +98,7 @@ function withSearchTerm() {
 }
 
 function postContactClick(producerId, method) {
+  if (!isCountedVisit()) return;
   // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
   const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
   const headers = { "Content-Type": "application/json" };
@@ -106,14 +109,14 @@ function postContactClick(producerId, method) {
       headers,
       body: JSON.stringify({ method, ...withSearchTerm() }),
       keepalive: true,
-    }).catch(() => {});
+    }).catch(() => { /* a lost click count is not worth a message or a retry; keepalive already tries past unload */ });
   } catch {
     // tracking is best-effort
   }
 }
 
 export function pingWhatsAppBeacon(producerId, city = null) {
-  if (!producerId) return;
+  if (!producerId || !isCountedVisit()) return;
   // MEH-1677: `city` is sent ONLY by CoverageRequestCta. When present the call
   // must carry a JSON body, and navigator.sendBeacon cannot set
   // Content-Type: application/json (it sends text/plain, which FastAPI rejects
@@ -157,7 +160,7 @@ export function pingWhatsAppBeacon(producerId, city = null) {
         headers,
         ...(hasBody ? { body: JSON.stringify(body) } : {}),
         keepalive: true,
-      }).catch(() => {});
+      }).catch(() => { /* a lost count is not worth a message or a retry; keepalive already tries past unload */ });
     } catch {
       // tracking is best-effort
     }
@@ -239,6 +242,7 @@ export function contactedMethodLocal(producerId) {
     // eslint-disable-next-line no-restricted-syntax -- measured with a returning visitor in e2e/flows/50-returning-visitor-no-shift.spec.ts (MEH-3858)
     return localStorage.getItem(`contacted_${producerId}`) || null;
   } catch {
+    // cannot read: no earlier contact shown on the card
     return null;
   }
 }
@@ -260,7 +264,7 @@ export function trackPrimaryCtaClick(producerId, method) {
 }
 
 export function trackProducerView(producerId, referrer) {
-  if (!producerId) return;
+  if (!producerId || !isCountedVisit()) return;
   // MEH-4094: the same one-per-load view, to PostHog (consent-gated). Only the
   // `?from=` tag and where the visit came from, never a URL or the business.
   // MEH-4467: an owner on her own page, or an admin, is not counted; with a
@@ -283,7 +287,7 @@ export function trackProducerView(producerId, referrer) {
       // the site (google, ai, whatsapp…), one word of a fixed set.
       body: JSON.stringify({ referrer: referrer || externalSourceTag(), ...withSearchTerm() }),
       keepalive: true,
-    }).catch(() => {});
+    }).catch(() => { /* a lost visit count is not worth a message or a retry; keepalive already tries past unload */ });
   } catch {
     // tracking is best-effort — a failed view beacon is invisible to the
     // visitor and must not reach Sentry as an error.
@@ -299,6 +303,12 @@ export function fromTag(referrer) {
   return FROM_TAG.test(referrer) ? referrer : "other";
 }
 
+/** Refs MEH-4069: an order left the order form. Only the page's `?from=` tag:
+ * no order, business or sum of its own (PostHog adds the page's address). */
+export function trackOrderSent() {
+  trackEvent("order_sent", { from: fromTag(new URLSearchParams(globalThis.location.search).get("from")) });
+}
+
 /**
  * "internal" (came from another page of this site), "external" (another
  * site) or "none" (typed, bookmarked, an app). A client-side route change
@@ -312,6 +322,7 @@ export function entrySource() {
     if (!document.referrer) return "none";
     return new URL(document.referrer).origin === globalThis.location.origin ? "internal" : "external";
   } catch {
+    // no navigation entry or a referrer that is not a URL: the source counts as none
     return "none";
   }
 }

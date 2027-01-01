@@ -40,6 +40,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CookingPot: () => null,
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
+  Sparkle: () => null,
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
@@ -199,7 +200,7 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     render(<ProducersClient {...PROPS} />);
     await flush();
 
-    const chips = screen.getAllByTestId("producers-empty-category");
+    const chips = await screen.findAllByTestId("producers-empty-category");
     expect(chips.map((c) => c.textContent)).toEqual(["חלב וגבינות", "דבש"]);
 
     fireEvent.click(chips[0]);
@@ -221,7 +222,7 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     render(<ProducersClient {...PROPS} />);
     await flush();
 
-    const chips = screen.getAllByTestId("producers-empty-category");
+    const chips = await screen.findAllByTestId("producers-empty-category");
     expect(chips).toHaveLength(1);
     fireEvent.click(chips[0]);
     await flush();
@@ -235,7 +236,7 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     stubApi(CATS);
     render(<ProducersClient {...PROPS} />);
     await flush();
-    const empty = within(screen.getByTestId("producers-empty-filters"));
+    const empty = within(await screen.findByTestId("producers-empty-filters"));
     const named = empty.getAllByRole("button").map((b) => b.textContent);
     expect(named).toHaveLength(3);
     expect(named[0]).toBe("תל אביב-יפו");
@@ -254,7 +255,7 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     await flush();
     expect(producerCalls().at(-1).delivery_days).toBeUndefined();
     // One filter left: still named, still removable.
-    expect(within(screen.getByTestId("producers-empty-filters")).getAllByRole("button")).toHaveLength(1);
+    expect(within(await screen.findByTestId("producers-empty-filters")).getAllByRole("button")).toHaveLength(1);
   });
 
   it("a search with another filter: the words are one of the named filters, said once", async () => {
@@ -263,9 +264,14 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     stubApi(CATS);
     render(<ProducersClient {...PROPS} />);
     await flush();
-    const named = within(screen.getByTestId("producers-empty-filters")).getAllByRole("button").map((b) => b.textContent);
+    const named = within(await screen.findByTestId("producers-empty-filters")).getAllByRole("button").map((b) => b.textContent);
     expect(named).toEqual(["משק הכרמל", "תל אביב-יפו"]);
     expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
+    // Its place stays, out of sight and out of reach: a row that left with the
+    // answer moved «מפה» from under the finger (issue 8593; e2e flows/103).
+    const wordTags = (hidden) => screen.getAllByRole("button", { hidden }).filter((button) => button.textContent === "משק הכרמל");
+    expect(wordTags(false)).toHaveLength(1);
+    expect(wordTags(true)).toHaveLength(2);
 
     fireEvent.click(screen.getByTestId("producers-empty-filter-search"));
     await flush();
@@ -297,11 +303,13 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     stubApi([]);
     render(<ProducersClient {...PROPS} />);
     await flush();
-    expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
+    expect(await screen.findByTestId("producers-filter-empty")).toBeInTheDocument();
     expect(screen.queryAllByTestId("producers-empty-category")).toHaveLength(0);
     const empty = within(screen.getByTestId("producers-filter-empty"));
     expect(within(empty.getByRole("status")).getByRole("heading")).toBeInTheDocument();
-    const clear = empty.getByRole("button", { name: "producers.filters.clear_all" });
+    // Another category would filter an empty list, and there are no cards to view.
+    for (const id of ["producers-filter-bar", "producers-control-line"]) expect(screen.getByTestId(id)).toHaveClass("hidden");
+    const clear = empty.getByRole("button", { name: "producers.title.all" });
     expect(clear).toBeEnabled();
     fireEvent.click(clear);
     await flush();
@@ -352,7 +360,7 @@ describe("MEH-2987 — Back re-reads the filters from the URL", () => {
     stubApi(CATS);
     render(<ProducersClient {...PROPS} />);
     await flush();
-    fireEvent.click(screen.getAllByTestId("producers-empty-category")[0]);
+    fireEvent.click((await screen.findAllByTestId("producers-empty-category"))[0]);
     await flush();
     expect(screen.getByRole("searchbox")).toHaveValue("");
 
@@ -367,7 +375,7 @@ describe("MEH-2987 — Back re-reads the filters from the URL", () => {
     const last = producerCalls().at(-1);
     expect(last.q).toBe("משק הכרמל");
     expect(last.category).toBeUndefined();
-    expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
+    expect(await screen.findByTestId("producers-filter-empty")).toBeInTheDocument();
   });
 
   it("popstate to the bare URL clears every filter (no refetch with a stale category)", async () => {
@@ -401,7 +409,7 @@ describe("MEH-2987 — review follow-ups: other filters, races", () => {
     expect(first.delivery_city).toBe("חיפה");
     expect(first.delivery_days).toEqual(["ראשון", "שני"]);
 
-    fireEvent.click(screen.getAllByTestId("producers-empty-category")[0]);
+    fireEvent.click((await screen.findAllByTestId("producers-empty-category"))[0]);
     await flush();
     const last = producerCalls().at(-1);
     expect(last.delivery_city).toBeUndefined();

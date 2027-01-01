@@ -4,7 +4,9 @@
    stolen session behind rotating IPs could keep guessing. Now 5 wrong
    passwords per ACCOUNT per hour lock the change for that account.
 2. After a change, every other device stayed signed in. Now token_version
-   moves, so other sessions die; this device gets fresh cookies.
+   moves, so other sessions die. Refs MEH-4467: the change happens when the
+   link in the mail is used, so that is tested in
+   test_meh4467_email_change_confirm.py; asking for it signs nobody out.
 3. An account with no password and no Google/Apple id was told «הסיסמה
    הנוכחית שגויה», which it cannot fix. It now gets its own message.
 
@@ -15,15 +17,14 @@ from unittest.mock import patch
 
 import pytest
 
-from app.auth import create_access_token, create_refresh_token, hash_password
+from app.auth import hash_password
 from app.database import SessionLocal
 from app.models.models import User
 from app.routers import users_me
-from app.services import email_change_guard
+from app.services import email_change, email_change_guard
 from conftest import auth_header, make_user
 
 SEND = "app.routers.users_me.send_verify_email"
-NOTICE = "app.routers.users_me.send_email_changed_notice"
 PASSWORD = "Zx7Yp9Mq2Lr4"  # guard-ok: test fixture, make_user default password, not a credential
 
 
@@ -33,17 +34,8 @@ def trusted_proxy(monkeypatch):
     monkeypatch.setenv("TRUSTED_PROXY", "1")
 
 
-def _set_cookie(response, name):
-    # REUSES: tests/test_auth.py `_extract_set_cookie` — httpx joins several
-    # Set-Cookie headers into one, so read them as a list (MEH-327).
-    for hdr in response.headers.get_list("set-cookie"):
-        if hdr.startswith(f"{name}="):
-            return hdr.split("=", 1)[1].split(";")[0].strip()
-    return None
-
-
 def _patch_from(client, user, body, ip, headers=None):
-    with patch(SEND), patch(NOTICE):
+    with patch(SEND):
         return client.patch(
             "/users/me",
             json=body,
@@ -74,12 +66,7 @@ class TestWrongPasswordCapPerAccount:
         user = make_user(db, email="cap2@example.com")
         for n in range(6):
             body = {"email": f"cap2-{n}@example.com", "current_password": PASSWORD}
-            # Each change signs the old session out; carry on with a fresh one.
-            db.refresh(user)
-            fresh = {
-                "Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"
-            }
-            res = _patch_from(client, user, body, f"198.51.100.{n + 1}", headers=fresh)
+            res = _patch_from(client, user, body, f"198.51.100.{n + 1}")
             assert res.status_code == 200, res.text
 
     def test_another_account_is_not_locked(self, client, db, trusted_proxy):
@@ -125,46 +112,19 @@ class TestWrongPasswordCapPerAccount:
         assert _patch_from(client, user, right, "192.0.2.120").status_code == 200
 
 
-class TestOtherDevicesSignedOut:
-    def test_old_token_dies_and_this_device_gets_fresh_cookies(self, client, db):
-        user = make_user(db, email="so1@example.com")
-        old_headers = auth_header(user)
-        old_refresh = create_refresh_token(user.id, user.token_version)
-        before = user.token_version
-        res = _patch_from(
-            client,
-            user,
-            {"email": "so1-new@example.com", "current_password": PASSWORD},
-            "192.0.2.90",
-            headers=old_headers,
-        )
-        assert res.status_code == 200, res.text
-        db.refresh(user)
-        assert user.token_version == before + 1
-        assert client.get("/auth/me", headers=old_headers).status_code == 401
-
-        # This device recovers: the NEW cookies refresh, the old one does not.
-        new_refresh = _set_cookie(res, "__Secure-Refresh")
-        new_fp = _set_cookie(res, "__Secure-Fgp")
-        assert new_refresh and new_fp
-        ok = client.post(
-            "/auth/refresh",
-            cookies={"__Secure-Refresh": new_refresh, "__Secure-Fgp": new_fp},
-        )
-        assert ok.status_code == 200, ok.text
-        stale = client.post(
-            "/auth/refresh",
-            cookies={"__Secure-Refresh": old_refresh, "__Secure-Fgp": new_fp},
-        )
-        assert stale.status_code == 401, stale.text
-
-    def test_name_only_change_keeps_the_session(self, client, db):
+class TestAskingSignsNobodyOut:
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"name": "שם אחר"},
+            {"email": "so2-new@example.com", "current_password": PASSWORD},
+        ],
+    )
+    def test_the_session_goes_on(self, client, db, body):
         user = make_user(db, email="so2@example.com")
         headers = auth_header(user)
         before = user.token_version
-        res = _patch_from(
-            client, user, {"name": "שם אחר"}, "192.0.2.91", headers=headers
-        )
+        res = _patch_from(client, user, body, "192.0.2.91", headers=headers)
         assert res.status_code == 200, res.text
         db.refresh(user)
         assert user.token_version == before
@@ -187,7 +147,7 @@ class TestOtherFieldsInTheSameSave:
         )
         assert res.status_code == 200, res.text
         db.refresh(user)
-        assert (user.name, user.email) == ("שם חדש", "both1-new@example.com")
+        assert (user.name, user.pending_email) == ("שם חדש", "both1-new@example.com")
 
 
 class TestAccountWithoutPassword:
@@ -262,9 +222,9 @@ class TestAPasswordResetDuringTheChange:
         res = _patch_from(client, user, body, "203.0.113.80")
         assert res.status_code == 403, res.text
         db.refresh(user)
-        assert user.email == "reset1@example.com"
+        assert (user.email, user.pending_email) == ("reset1@example.com", None)
 
-    def test_the_new_password_works_and_both_sign_outs_count(
+    def test_the_new_password_works_and_the_sign_out_stays(
         self, client, db, monkeypatch
     ):
         user = make_user(db, email="reset2@example.com")
@@ -279,5 +239,7 @@ class TestAPasswordResetDuringTheChange:
         assert res.status_code == 200, res.text
         db.refresh(user)
         # The name sent in the same request is kept: only the two columns are re-read.
-        assert (user.name, user.email) == ("דנה לוי", "reset2-new@example.com")
-        assert user.token_version == before + 2
+        assert (user.name, user.email) == ("דנה לוי", "reset2@example.com")
+        assert user.token_version == before + 1
+        # Written against the version after the reset, so the wish is alive.
+        assert email_change.waiting_address(user) == "reset2-new@example.com"

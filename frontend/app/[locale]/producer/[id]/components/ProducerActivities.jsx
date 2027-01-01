@@ -104,7 +104,7 @@ function GroupBuyRow({ gb }) {
             return (
               <p key={kind} className="mt-0.5 flex items-start gap-1.5 text-sm text-fg-muted min-w-0" data-testid={`group-buy-row-${kind}`}>
                 <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
-                <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
+                <span className="line-clamp-2" lang={hebrewLang(note)}><bdi>{keepNumbersWhole(note)}</bdi></span>
               </p>
             );
           })}
@@ -160,13 +160,13 @@ export default function ProducerActivities({ producerId, events = [], experience
       .then((res) => {
         if (!cancelled) setGroupBuys(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no group buys shown; lib/api.js reported a 5xx */ });
     api
       .get(`/experiences?producer_id=${id}`)
       .then((res) => {
         if (!cancelled) setExperiences(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no experiences shown; lib/api.js reported a 5xx */ });
     return () => {
       cancelled = true;
     };
