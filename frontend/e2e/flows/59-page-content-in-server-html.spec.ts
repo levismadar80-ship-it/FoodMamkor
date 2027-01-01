@@ -4,7 +4,7 @@ import { producerPath } from "../../lib/producer-path.js";
 import { isSlugShaped } from "../../lib/slug.js";
 import staticRoutes from "../../lib/static-routes.json";
 import { readList } from "./_list-read";
-import { LOCAL_BACKEND } from "./_delivery-days-shared";
+import { SEEDED_RUN } from "./_delivery-days-shared";
 
 /**
  * MEH-3987 — the page's own content is in the HTML the server sends.
@@ -123,7 +123,7 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
       // there is a fault in the feed and must not pass as a skip (MEH-4467). On
       // staging the demo event may have passed: that is said in the report.
       // eslint-disable-next-line playwright/no-skipped-test -- only on a backend this run did not seed (env); the count is in the report
-      test.skip(!LOCAL_BACKEND && rows.length === 0, `no row in ${live.feed} on this backend`);
+      test.skip(!SEEDED_RUN && rows.length === 0, `no row in ${live.feed} on this backend`);
       expect(rows.length, `the seed has a row in ${live.feed}`).toBeGreaterThan(0);
       const path = live.path
         ? live.path(rows[0] as never)

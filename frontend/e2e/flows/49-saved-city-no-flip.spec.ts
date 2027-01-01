@@ -4,6 +4,7 @@ import { hydrated } from "./_hydrated";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
 import { readAllBusinesses } from "./_list-read";
+import { withRateLimitRetry } from "../login-retry";
 import { CHECKER_FROM_TOWNS } from "@/lib/delivery-coverage";
 
 /**
