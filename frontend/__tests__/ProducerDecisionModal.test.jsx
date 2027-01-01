@@ -115,7 +115,7 @@ vi.mock("next-intl", () => {
     "admin.producers.request_changes.approve_blocked_info": "לא ניתן לאשר עדיין.",
     "admin.producers.request_changes.chips.photo": "חסרה תמונה. יש להעלות לפחות תמונה אחת",
     "admin.common.cancel": "ביטול",
-    "admin.common.sending": "שולחים…",
+    "admin.common.sending": "בשליחה…",
   };
   const resolve = (fullKey, values) => {
     const raw = flat[fullKey] ?? fullKey;

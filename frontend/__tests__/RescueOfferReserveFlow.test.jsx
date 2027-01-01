@@ -469,11 +469,11 @@ describe("the bag page — cancelling a reservation (MEH-2737)", () => {
     expect(ask.textContent).toContain("לבטל את השריון?");
     expect(ask.textContent).toContain("הסל יחזור לרשימה ומישהו אחר יוכל לשריין אותו.");
     expect(screen.getByTestId("rescue-cancel-yes").textContent).toBe("כן, לבטל");
-    expect(screen.getByTestId("rescue-cancel-no").textContent).toBe("לא, להשאיר");
+    expect(screen.getByTestId("rescue-cancel-no").textContent).toBe("חזרה");
     expect(cancelOrder).not.toHaveBeenCalled();
   });
 
-  it("«לא, להשאיר» closes the question and keeps the code", async () => {
+  it("«חזרה» closes the question and keeps the code", async () => {
     await reserved();
     fireEvent.click(screen.getByTestId("rescue-confirmation-cancel"));
     fireEvent.click(screen.getByTestId("rescue-cancel-no"));

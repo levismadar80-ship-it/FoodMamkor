@@ -84,7 +84,7 @@ describe("the window", () => {
     expect(done).toHaveTextContent("קיבלנו את הבקשה.");
     expect(done).toHaveTextContent("נחזור אליכם לפי הטלפון או המייל של העסק ששמורים אצלנו.");
     expect(screen.queryByRole("button", { name: "שליחת הבקשה" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "סגרו" }));
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalled();
   });
 

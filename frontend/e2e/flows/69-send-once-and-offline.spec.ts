@@ -151,7 +151,7 @@ async function openBreakForm(page: Page) {
   await hydrated(pause, "the break button");
   await pause.click();
   await pickDate(page, page.getByLabel("חזרה ב:"), israelDayPlus(10));
-  return { send: card.getByRole("button", { name: "שמרו" }), date: page.getByLabel("חזרה ב:") };
+  return { send: card.getByRole("button", { name: "שמירה" }), date: page.getByLabel("חזרה ב:") };
 }
 
 /** The status line changes before the answer (optimistic); only this toast says the save went through. */

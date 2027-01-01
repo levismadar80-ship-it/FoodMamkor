@@ -17,7 +17,7 @@ vi.mock("next-intl", () => ({
         email_label: "המייל שלך",
         email_placeholder: "name@example.com",
         submit: "עדכנו אותי",
-        sending: "שולחים…",
+        sending: "בשליחה…",
         done: `נודיע לך כשיגיעו ל${city}`,
         error: "משהו השתבש, אפשר לנסות שוב",
         whatsapp_hint: "רוצים גם בוואטסאפ?",

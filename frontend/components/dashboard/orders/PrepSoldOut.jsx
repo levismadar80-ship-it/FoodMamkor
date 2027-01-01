@@ -150,6 +150,7 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
 export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   const tOrders = useTranslations("dashboard.producer.orders");
+  const tBack = useTranslations("common");
   const owner = useOptionalAuth()?.user?.role === "producer";
   const [stage, setStage] = useState(/** @type {"idle" | "ask" | "busy"} */ ("idle"));
   const [failed, setFailed] = useState(false);
@@ -190,7 +191,7 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
       {failed && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
       <ActionRow>
         <Button type="button" variant="danger" size="sm" onClick={run} busy={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>
-        <Button type="button" variant="outlined" size="sm" onClick={() => setStage("idle")} disabled={stage === "busy"} data-testid="sold-out-no">{tOrders("staff_leave_cancel")}</Button>
+        <Button type="button" variant="outlined" size="sm" onClick={() => setStage("idle")} disabled={stage === "busy"} data-testid="sold-out-no">{tBack("back")}</Button>
       </ActionRow>
     </div>
   );

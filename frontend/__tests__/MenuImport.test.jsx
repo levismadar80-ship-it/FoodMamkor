@@ -89,7 +89,7 @@ describe("MenuImport — review", () => {
     mount(0);
     await upload([row("א"), row("ב"), row("ג")]);
     expect(screen.getAllByTestId("menu-row")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "מחקו ב" }));
+    fireEvent.click(screen.getByRole("button", { name: "מחיקת ב" }));
     expect(screen.getAllByTestId("menu-row")).toHaveLength(2);
     expect(screen.getByRole("button", { name: icu("publish", 2) })).toBeInTheDocument();
   });
@@ -116,7 +116,7 @@ describe("MenuImport — review", () => {
     await upload([row("א"), row("ב")]);
     expect(screen.getByTestId("menu-cap")).toHaveTextContent(M.cap);
     expect(screen.getByRole("button", { name: icu("publish", 2) })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "מחקו ב" }));
+    fireEvent.click(screen.getByRole("button", { name: "מחיקת ב" }));
     expect(screen.queryByTestId("menu-cap")).toBeNull();
   });
 

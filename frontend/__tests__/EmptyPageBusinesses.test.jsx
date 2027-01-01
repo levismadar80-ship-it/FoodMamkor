@@ -252,7 +252,7 @@ describe("«צפית לאחרונה» above the row (`recent`)", () => {
 describe("HubAlertHint", () => {
   it("keeps its button by default and gives it up where the page has its own", () => {
     const { rerender } = show(<HubAlertHint kind="group_buys" />);
-    expect(screen.getByRole("link", { name: "לבתי העסק" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "לכל בתי העסק" })).toBeInTheDocument();
     rerender(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
         <HubAlertHint kind="group_buys" cta={false} />

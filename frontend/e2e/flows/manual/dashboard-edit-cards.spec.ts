@@ -229,7 +229,7 @@ test.describe("edit tab — unsaved-changes guard", () => {
     await heroField(page).fill("תיאור מעודכן");
     await expect(banner(page)).toBeVisible();
 
-    await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמרו" }));
+    await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמירה" }));
     await expect(banner(page)).toHaveCount(0);
     expect(puts, "exactly one PUT must have left the client").toHaveLength(1);
 
@@ -338,7 +338,7 @@ test.describe("edit tab — description card", () => {
     await openAt(page, "bio");
     await heroField(page).fill("תיאור חדש");
     await cardBody(page, "bio").getByPlaceholder(/משפט אחד שמסכם/).fill("משפט תדמית חדש");
-    await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמרו" }));
+    await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמירה" }));
     await expect(banner(page)).toHaveCount(0);
 
     expect(puts).toHaveLength(1);

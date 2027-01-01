@@ -1,0 +1,7 @@
+# A second label for a page that already has one, and why it differs (MEH-4821).
+# TAB-separated: page, label, reason. Read by button-destinations-guard.sh,
+# which also fails a line whose button is gone.
+/login	חזרה לכניסה	the way back from «forgot password», beside the form she came from
+/producer/dashboard	חזרה ללוח הבקרה	on a page inside the dashboard, where the button goes back and not on
+/map	גלו בתי עסק קרובים	the page about the site offers what is near her; the other three follow a page that is gone
+/join	הוסיפו את העסק שלכם	a customer reads it on an empty list, so it says whose business; «פותחים חנות» is for an owner

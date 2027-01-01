@@ -262,7 +262,7 @@ describe("CatalogSync — connected", () => {
     fireEvent.click(await screen.findByTestId("catalog-disconnect"));
     const confirm = screen.getByTestId("catalog-disconnect-confirm");
     expect(confirm).toHaveTextContent(C.disconnect_question);
-    fireEvent.click(within(confirm).getByRole("button", { name: P.cancel_edit_cta }));
+    fireEvent.click(within(confirm).getByRole("button", { name: "חזרה" }));
     expect(api.delete).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("catalog-disconnect"));
     api.delete.mockResolvedValueOnce({});
