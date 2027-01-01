@@ -58,6 +58,7 @@ from app.services.cart_order_by import cart_order_by
 from app.services.email import idempotent_send, send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.email_one_a_day import got_one_today, review_request_due_today
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.mcp_orders import cart_link
 from app.services.product_order_buyer_scope import verified_order_phone
 from app.services.product_order_clock import rest_end_if_inside
@@ -397,7 +398,7 @@ def _line_text(
     names = {str(v.id): v.name for v in product.variants}
     return order_item_text(
         ProductOrderItem(
-            name=product.name,
+            name=public_product_name(product),  # MEH-2572
             qty=qty,
             price_unit=product.price_unit,
             variant_name=names.get(size),

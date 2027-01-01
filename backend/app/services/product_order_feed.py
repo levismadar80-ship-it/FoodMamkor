@@ -20,6 +20,7 @@ History:  MEH-3962 (creation, 09/12/2026)
 """
 
 from datetime import datetime, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -122,8 +123,10 @@ def first_name(order: ProductOrder) -> str:
     return name.split()[0] if name else ""
 
 
-def items_text(order: ProductOrder) -> str:
-    return ", ".join(order_item_text(i) for i in order.items) or CUSTOM_ITEMS
+def items_text(order: ProductOrder, seller: Any = None) -> str:
+    """`seller` as in order_item_text: given when a customer reads it."""
+    lines = [order_item_text(i, seller=seller) for i in order.items]
+    return ", ".join(lines) or CUSTOM_ITEMS
 
 
 def order_window(order: ProductOrder) -> tuple[datetime, datetime]:

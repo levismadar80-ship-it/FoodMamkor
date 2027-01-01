@@ -39,6 +39,7 @@ from app.models.product_orders import (
     ProductOrderItem,
 )
 from app.services.order_scope import ALL_ORDERS, OrderScope
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services import prep_other_tools  # MEH-4462
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
@@ -157,8 +158,8 @@ def left_of(limit: int | None, used: int) -> int | None:
     return None if limit is None else max(int(limit) - used, 0)
 
 
-def _variant_label(product: Product, variant: ProductVariant) -> str:
-    return f"{product.name} – {variant.name}"
+def _variant_label(name: str, variant: ProductVariant) -> str:
+    return f"{name} – {variant.name}"
 
 
 def refuse_over_limit(
@@ -193,7 +194,7 @@ def refuse_over_limit(
     for line in lines:
         product = products[line.product_id]
         _refuse_one(
-            str(product.name),
+            public_product_name(product),  # MEH-2572
             _limit_of(product),
             taken.product[(day, product.id)],
             asked_product[product.id],
@@ -201,7 +202,7 @@ def refuse_over_limit(
         variant = next((v for v in product.variants if v.id == line.variant_id), None)
         if variant is not None:
             _refuse_one(
-                _variant_label(product, variant),
+                _variant_label(public_product_name(product), variant),
                 variant.daily_limit,
                 taken.variant[(day, variant.id)],
                 asked_variant[variant.id],
@@ -321,7 +322,7 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                 detail=api_error_detail(
                     "order_below_product_min",
                     "את «{name}» מזמינים לפחות {least}, ובהזמנה יש {qty}",
-                    name=str(product.name),
+                    name=public_product_name(product),  # MEH-2572
                     least=_quantity_words(least, product.price_unit),
                     qty=_quantity_words(qty, product.price_unit),
                 ),
@@ -332,7 +333,7 @@ def refuse_wrong_quantity(db: Session, lines: list[ProductOrderItem]) -> None:
                 detail=api_error_detail(
                     "order_off_product_step",
                     "את «{name}» מזמינים בכפולות של {step}, ובהזמנה יש {qty}",
-                    name=str(product.name),
+                    name=public_product_name(product),  # MEH-2572
                     step=_quantity_words(step, product.price_unit),
                     qty=_quantity_words(qty, product.price_unit),
                 ),
@@ -362,7 +363,7 @@ def filled_by(db: Session, order: ProductOrder) -> list[str]:
         ):
             seen.add(variant.id)
             if left_of(variant.daily_limit, taken.variant[(day, variant.id)]) == 0:
-                names.append(_variant_label(product, variant))
+                names.append(_variant_label(str(product.name), variant))
     return names
 
 
