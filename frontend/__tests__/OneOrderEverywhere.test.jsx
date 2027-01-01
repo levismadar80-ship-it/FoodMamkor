@@ -6,7 +6,7 @@
  * Here the site gets what the server sends and is asked the same question.
  */
 import { describe, it, expect, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { shekelsText } from "@/lib/product-orders";
@@ -52,15 +52,16 @@ const paidPart = {
 };
 
 /** Every sum the screen shows, in the site's own writing. */
+let shown = null;
 function sumsOn(ui, then = noop) {
-  cleanup();
-  const { container } = render(
+  shown?.unmount();
+  shown = render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       {ui}
     </NextIntlClientProvider>,
   );
   then();
-  return [...container.textContent.matchAll(/([\d,.]*\d)\s*₪/g)].map(([, sum]) => sum);
+  return shown.container.textContent.split("₪").slice(0, -1).map((before) => before.trimEnd().split(/[^\d,.]/).pop()).filter(Boolean);
 }
 
 // The waiting orders: the one list that lets a delivery be picked with others.

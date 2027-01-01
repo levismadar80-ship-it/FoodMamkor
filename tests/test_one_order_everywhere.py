@@ -23,6 +23,7 @@ from app.services import mcp_orders, whatsapp
 from app.services import product_order_copy as words
 from app.services.mcp_directory import ToolInputError
 from app.services.owner_tomorrow_email import OWED, TOTAL, build_tomorrow_email
+from app.services.product_order_business_text import buyer_cancelled
 from app.services.product_order_payments import paid_by_order
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from app.utils.money import shekels_text
@@ -200,7 +201,7 @@ class Everywhere:
         return out
 
     def messages(self):
-        """Every message that is due now: (kind of reader, its text)."""
+        """Every total the emails due now name."""
         self.wire.mail.clear()
         self.wire.wa.clear()
         self.db.query(ProductOrderNotification).filter_by(outcome="pending").update(
@@ -209,8 +210,34 @@ class Everywhere:
         self.db.commit()
         while outbox.dispatch_due(self.db):
             pass
-        mails = [(to, body) for to, _subject, body, _test in self.wire.mail]
-        return mails + [(to, str(template)) for to, template, _ in self.wire.wa]
+        return [
+            said
+            for _to, _subject, body, _test in self.wire.mail
+            if (said := _said(words.TOTAL_LINE, "total", body)) is not None
+        ]
+
+    def chats(self, order_id):
+        """Every WhatsApp of an order that names its total, by kind."""
+        order = self.db.get(ProductOrder, order_id)
+        out = {}
+        for name, kind in outbox.KINDS.items():
+            if kind.to_business is not None:
+                template = outbox._business_text(name, order, utc_now())[0]
+            elif kind.buyer_whatsapp is not None:
+                template = outbox._buyer_template(name, order, "המאפייה", "link")
+            else:
+                continue
+            if total := getattr(template, "total", None):
+                out[name] = round(float(total.replace(",", "")) * 100)
+        return out
+
+    def after_her_account_is_gone(self, order_id):
+        """The one sum left to refund by, once her details are erased."""
+        order = self.db.get(ProductOrder, order_id)
+        kept, order.customer_phone = order.customer_phone, None
+        _, _, body = buyer_cancelled(order, None, 0)
+        order.customer_phone = kept
+        return _said("סה״כ: {total} ₪", "total", body)
 
 
 def _said(line, key, text):
@@ -261,12 +288,12 @@ def test_the_sum_in_every_place_from_the_cart_to_the_month(everywhere, case):
             at.owner_does(order_id, "confirm")
         totals = at.totals(order_id)
         assert totals == _all(totals, total), step
-        with_a_sum = [
-            said
-            for _to, text in at.messages()
-            if (said := _said(words.TOTAL_LINE, "total", text)) is not None
-        ]
-        assert with_a_sum and set(with_a_sum) == {total}, step
+        sums = at.messages()
+        assert sums and set(sums) == {total}, step
+    chats = at.chats(order_id)
+    assert {"new_order", "confirmed"} <= set(chats)
+    assert chats == _all(chats, total)
+    assert at.after_her_account_is_gone(order_id) == total
 
     sums = at.owner_sums(order_id)
     assert sums == _all(sums, total)
