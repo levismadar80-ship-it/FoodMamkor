@@ -8,7 +8,8 @@
  *
  * Cells: he · en · still noindex. Real messages (next-intl createTranslator).
  */
-import { runInNewContext } from "node:vm";
+import { JSDOM } from "jsdom";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect, vi } from "vitest";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
@@ -58,21 +59,23 @@ describe("MEH-4605 — the global 404's title", () => {
 
 describe("404 locale before hydration", () => {
   it.each([
-    ["/en", "en", "ltr"],
-    ["/en/missing", "en", "ltr"],
-    ["/english", "he", "rtl"],
-    ["/constructor", "he", "rtl"],
-    ["/", "he", "rtl"],
-  ])("%s", async (pathname, lang, dir) => {
+    ["/en", "en"],
+    ["/en/missing", "en"],
+    ["/english", "he"],
+    ["/constructor", "he"],
+    ["/", "he"],
+  ])("%s", async (pathname, lang) => {
     const { default: Page } = await load();
     const html = Page();
     const head = html.props.children[0];
     const script = head.props.children.find((child) => child.props["data-directions"]);
-    const documentElement = { lang: html.props.lang, dir: html.props.dir };
-    const currentScript = { dataset: { directions: script.props["data-directions"] } };
-    runInNewContext(script.props.dangerouslySetInnerHTML.__html, {
-      document: { documentElement, currentScript }, location: { pathname },
-    });
-    expect(documentElement).toEqual({ lang, dir });
+    const dom = new JSDOM(
+      `<html lang="${html.props.lang}" dir="${html.props.dir}"><head>${renderToStaticMarkup(script)}</head></html>`,
+      { url: `https://example.org${pathname}`, runScripts: "dangerously" },
+    );
+    const root = dom.window.document.documentElement;
+    expect(root.lang).toBe(lang);
+    expect(root.dir).toBe(lang === "en" ? "ltr" : "rtl");
+    dom.window.close();
   });
 });
