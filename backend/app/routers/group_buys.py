@@ -367,7 +367,8 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
-                "group_buy_cancel_after_deadline", "לא ניתן לבטל לאחר המועד האחרון"
+                "group_buy_cancel_after_deadline",
+                "המועד האחרון לביטול עבר, ולכן אי אפשר לבטל.",
             ),
         )
 

@@ -240,7 +240,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       {noResults ? (
         <p className="text-xs text-fg-muted mt-1">
           {t("no_results_prefix")}{" "}
-          <Pressable type="button" onClick={onRequestCategory} className="text-primary font-semibold hover:underline">
+          <Pressable type="button" onClick={onRequestCategory} className="tap-area text-primary font-semibold hover:underline">
             <MarkedText mark="next">{t("no_results_cta")}</MarkedText>
           </Pressable>
         </p>

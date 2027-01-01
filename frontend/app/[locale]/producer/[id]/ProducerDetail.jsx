@@ -431,7 +431,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
               content would separate the line from the CTA; under the button
               itself (above the FAQ chips) it is adjacent to exactly what it
               describes. */}
-          <ContactCard producer={producer} isVacation={isVacation} inCard next={nextHandover} />
+          <ContactCard producer={producer} inCard next={nextHandover} />
         </div>
         </div>
         </Card>

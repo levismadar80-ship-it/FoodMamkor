@@ -212,7 +212,7 @@ def test_an_edit_never_lifts_an_admin_decision(
         "/producers/me/recipes", json=_recipe_payload(), headers=auth_header(owner)
     ).json()["id"]
     body = {"feedback": "נא לפרט כמויות"} if admin_action == "request-changes" else {
-        "reason": "התוכן לא מתאים לפלטפורמה"
+        "reason": "התוכן לא מתאים למהמקור"
     }
     resp = client.post(
         f"/admin/recipes/{recipe_id}/{admin_action}", json=body, headers=auth_header(admin)

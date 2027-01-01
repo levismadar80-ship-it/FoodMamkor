@@ -58,7 +58,7 @@ describe("AlertReachLine", () => {
 
   it("says one customer, in the singular", () => {
     view({ new_product: 1 });
-    expect(screen.getByTestId("alert-reach-line").textContent).toContain("לקוחה אחת נרשמה לעדכונים מכם, והיא תקבל הודעה");
+    expect(screen.getByTestId("alert-reach-line").textContent).toContain("לקוח אחד נרשם לעדכונים מכם, והוא יקבל הודעה");
   });
 
   it("says two customers with the Hebrew dual branch", () => {

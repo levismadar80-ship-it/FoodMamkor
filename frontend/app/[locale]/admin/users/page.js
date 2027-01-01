@@ -325,8 +325,10 @@ export default function AdminUsersPage() {
                         </Button>}
                         {/* Privilege-escalation actions in the overflow menu (MEH-1023).
                             Guards reuse isSuperAdmin/isMe — same conditions as before. */}
+                        <PrivateName id={`menu-${u.id}`}>{`${t("users.actions.menu_aria")}: ${u.name || u.email}`}</PrivateName>
                         <AdminRowMenu
-                          ariaLabel={`${t("users.actions.menu_aria")}: ${u.name || u.email}`}
+                          ariaLabel={t("users.actions.menu_aria")}
+                          ariaLabelledBy={`menu-${u.id}`}
                           items={[
                             ...(u.rescue_blocked
                               ? [{

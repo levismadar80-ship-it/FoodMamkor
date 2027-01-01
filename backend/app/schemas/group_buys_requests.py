@@ -90,7 +90,7 @@ TIERS_FIRST_ABOVE_MIN = "הכמות במדרגה הראשונה צריכה לה�
 # (routers/group_buy_capacity._set_max_participants).
 MAX_BELOW_TARGET = "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
 MAX_UNITS_BELOW_TARGET = (
-    "מקסימום היחידות לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
+    "מקסימום היחידות לא יכול להיות קטן ממספר המשתתפים שביעד ({min_participants})"
 )
 
 

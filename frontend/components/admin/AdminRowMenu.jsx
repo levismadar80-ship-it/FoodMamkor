@@ -56,6 +56,8 @@ import { useDismiss } from "@/lib/use-dismiss";
  *   Menu entries. Empty array → the whole menu (kebab included) renders nothing.
  *   `disabled` mirrors an in-flight busy state — the item renders but can't fire.
  * @param {string} props.ariaLabel — accessible name for the kebab trigger.
+ * @param {string} [props.ariaLabelledBy] the id of a <PrivateName>, for a row
+ *   that is a person: her name is then text the recorder masks, not an attribute.
  * @param {boolean} [props.touch] MEH-3260: a 44px target and a 20px icon at
  *   every width, for a public page (the review card's ⋮); admin tables keep
  *   their dense trigger.
@@ -129,7 +131,7 @@ const MENU_NAV = new Map([
   ["End", (at, n) => n - 1],
 ]);
 
-export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
+export default function AdminRowMenu({ items = [], ariaLabel, ariaLabelledBy, touch = false }) {
   const [open, setOpen] = useState(false);
   // Fixed-position coords for the portaled panel, measured from the trigger
   // rect at open time (in the toggle handler, synchronously — so the panel's
@@ -317,6 +319,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
       <IconButton
         ref={triggerRef}
         label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

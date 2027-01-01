@@ -42,7 +42,7 @@ describe("VideoChip", () => {
   it("YouTube: no iframe before the tap; the tap opens a youtube-nocookie player", () => {
     wrap(<VideoChip video={YT} producerName="מאפייה" />);
     expect(document.querySelector("iframe")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: G.video_open_aria.replace("{name}", "מאפייה") }));
+    fireEvent.click(screen.getByRole("button", { name: G.video_dialog_title.replace("{name}", "מאפייה") }));
     const frame = screen.getByTestId("video-iframe");
     expect(frame.getAttribute("src")).toBe(
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1",
