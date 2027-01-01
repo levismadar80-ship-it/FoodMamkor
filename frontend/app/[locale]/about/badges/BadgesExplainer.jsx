@@ -157,13 +157,6 @@ export default function BadgesExplainer() {
           <p className="text-lg sm:text-xl leading-[1.8] text-text/90">{t("intro")}</p>
         </header>
 
-        <nav aria-label={t("jump_label")} className="flex flex-wrap gap-2">
-          {groups.map(({ evidence }) => (
-            <a key={evidence} href={`#${evidence}`} className="inline-flex min-h-touch items-center rounded-full border border-border bg-surface-card px-4 text-sm font-medium text-text hover:border-primary focus-ring">
-              {t(`groups.${evidence}.heading`)}
-            </a>
-          ))}
-        </nav>
 
         {groups.map(({ evidence, badges: all }) => {
           const href = GROUP_LINKS[evidence];
