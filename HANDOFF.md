@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2027-01-01 — כל מה שחיכה נמצא ב-staging, וגרסה 1.5.56 בהכנה (#8696, #8720)
+
+**שורה אחת:** ‏staging ‏`f6e71a1c9` מכיל את שלוש הקבוצות ואת הענפים המוכנים. באתר החי ‏1.5.55 (#8690, ‏31/12).
+
+**מה צריך לדעת לפני עבודה:** ‏ענף חדש יוצא מ-`origin/staging`, לא מ-`feature/meh-4467-next-1` עד `next-4`. דחיפה ל-staging נבדקת מול שרת משלה; ריצת הלילה וריצה ידנית עדיין קוראות את staging ב-Railway, וצריכות שם את עסקי הדמו (`backend/scripts/seed_type_demos.py`). מתגי הוואטסאפ (`ORDER_BUTTONS_LIVE`, `REMINDER_BUTTONS_LIVE`, `READY_MAP_LIVE`) והחיוב כבויים בכוונה.
+
+**הצעד הבא:** ‏1.5.56 עולה רק במילה חדשה של ספיר. אחריה: #8397 ו-#8277, ואחר כך הענפים שהשרשורים סיימו.
+
 ## 2026-12-29 — גרסה 1.5.54 באתר החי, ומעכשיו כל PR נכנס כשהוא מוכן (#8395)
 
 **שורה אחת:** ‏1.5.54 עלתה ב-29/12 ב-22:13 שעון ישראל, ‏main ‏`1f491093e`. ‏#8300 ו-#8337 בתוכה.
