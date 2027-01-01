@@ -22,7 +22,7 @@ export default async function RescueDashboardPage({ params }) {
   // Without it next-intl reads the locale from the request, which blocks the page (MEH-4085).
   setRequestLocale((await params).locale);
   const t = await getTranslations("rescue.dashboard");
-  const tJoin = await getTranslations("join");
+  const tHelp = await getTranslations("hub_faq");
   const tFeature = await getTranslations("business_features.items.rescue_schedule");
 
   return (
@@ -33,7 +33,7 @@ export default async function RescueDashboardPage({ params }) {
       title={t("title")}
     >
       {/* The till card (MEH-2733) and «how bags work» (MEH-4316) are rows of its settings. */}
-      <RescueTab scheduleLabel={tFeature("label")} guideLabel={tJoin("guide_links.rescue_bags")} />
+      <RescueTab scheduleLabel={tFeature("label")} guideLabel={tHelp("list_link")} />
     </DashboardPage>
   );
 }

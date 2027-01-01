@@ -23,10 +23,10 @@ import { Plus } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import WindowHead from "@/components/ui/WindowHead";
 import OrderStepper from "@/components/public/OrderStepper";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
@@ -90,6 +90,18 @@ function AddProduct({ order, products, draft, setDraft }) {
     const line = choices.find((c) => c.key === key);
     if (line) setDraft({ ...draft, added: [...draft.added, line] });
   };
+  // A typed name that is on the menu: one more of a line the order has, or a new menu line.
+  const held = order.items.filter((/** @type {any} */ l) => l.product_id && (l.options ?? []).length === 0);
+  const menu = [
+    ...held.map((/** @type {any} */ l) => ({ key: l.id, name: orderLineName(l), base: l.name, priceAgorot: l.unit_price_agorot })),
+    ...[...draft.added, ...choices].map((c) => ({ key: c.key, name: c.name, base: products.find((p) => p.id === c.productId)?.name ?? c.name, priceAgorot: c.priceAgorot })),
+  ];
+  const fromMenu = (/** @type {{ key: string }} */ { key }, /** @type {number} */ qty) => {
+    if (key in draft.qtys) return setDraft({ ...draft, qtys: { ...draft.qtys, [key]: draft.qtys[key] + qty } });
+    const there = draft.added.some((line) => line.key === key);
+    const line = choices.find((c) => c.key === key);
+    return setDraft({ ...draft, added: there || !line ? draft.added.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l)) : [...draft.added, { ...line, qty }] });
+  };
   return (
     <div className="space-y-2">
       {choices.length > 0 && (
@@ -100,6 +112,8 @@ function AddProduct({ order, products, draft, setDraft }) {
       )}
       {writing ? (
         <FreeLineForm
+          menu={menu}
+          onMenu={fromMenu}
           onAdd={(line) => setDraft({ ...draft, free: [...draft.free, { ...line, id: `free-${draft.free.length}-${line.name}` }] })}
           onDone={() => setWriting(false)}
         />
@@ -165,7 +179,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   return (
     <Dialog mobileSheet labelledBy="order-edit-title" size="sm" as="form" noValidate onSubmit={save} onClose={onClose} testId="order-edit-dialog">
       <div className="space-y-4">
-        <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
+        <WindowHead id="order-edit-title" title={t("title")} onClose={onClose} closeLabel={tCommon("aria.close")} closeTestId="order-edit-close" autofocusClose />
         <DraftLines order={order} draft={draft} setDraft={setDraft} />
         <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
         {asksPrice ? (
@@ -180,7 +194,6 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy} disabled={emptied || !isChanged(order, draft)} data-testid="order-edit-save">{t("save")}</Button>
-          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
     </Dialog>

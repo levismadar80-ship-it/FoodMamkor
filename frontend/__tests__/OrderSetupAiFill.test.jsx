@@ -118,12 +118,12 @@ beforeEach(() => {
 });
 
 describe("the orders tab header (MEH-3981)", () => {
-  it("links to /join/orders beside «איך זה נראה ללקוחות»", async () => {
+  it("links to /join/orders beside «צפייה בטופס ההזמנה»", async () => {
     mockReads();
     await renderPage();
     const link = screen.getByTestId("orders-guide-link");
     expect(link.getAttribute("href")).toBe("/join/orders");
-    expect(link.textContent).toBe(he.join.guide_link);
+    expect(link.textContent).toBe(he.hub_faq.list_link);
     expect(link.parentElement).toBe(screen.getByTestId("orders-preview-link").parentElement);
   });
 });

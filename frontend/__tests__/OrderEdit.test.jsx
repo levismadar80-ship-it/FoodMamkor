@@ -119,6 +119,25 @@ describe("the form", () => {
     expect(api.put.mock.calls[0][1].final_total_agorot).toBe(8500);
   });
 
+  it("a hand-written name that is on the menu is added from it: to a line of the order, or as a new one", async () => {
+    loadMenuForOwner.mockResolvedValue({ products: [product("c", "לחם")] });
+    api.put.mockResolvedValue({ data: order() });
+    show();
+    const form = openForm();
+    await within(form).findByTestId("order-edit-add");
+    for (const name of ["לחם", "חלה"]) {
+      fireEvent.click(screen.getByTestId("order-edit-free"));
+      fireEvent.change(screen.getByTestId("free-line-name"), { target: { value: name } });
+      fireEvent.click(screen.getByTestId("free-line-from-menu"));
+    }
+    fireEvent.click(screen.getByTestId("order-edit-save"));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    const body = api.put.mock.calls[0][1];
+    expect(body.keep).toEqual([{ line_id: "a", qty: 3 }, { line_id: "b", qty: 1 }]);
+    expect(body.items).toHaveLength(1);
+    expect(body.free_items).toEqual([]);
+  });
+
   it("adds a product of the menu, and it leaves the list", async () => {
     loadMenuForOwner.mockResolvedValue({ products: [product("c", "לחם"), product("d", "עוגיות")] });
     api.put.mockResolvedValue({ data: order() });

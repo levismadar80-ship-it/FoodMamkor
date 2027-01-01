@@ -127,23 +127,12 @@ describe("RequestReviewCard", () => {
   });
 });
 
-describe("Dashboard tools tab — where the card appears", () => {
+describe("Dashboard tools tab — rows only (MEH-4821: the card is on the reviews page)", () => {
   const dashboard = (status) => ({
     data: { producer: { id: "p-1", name: "משק", status }, favorites_count: 0, whatsapp_clicks_week: 0 },
   });
 
-  it("approved business → the card is on the tools tab", async () => {
-    api.get.mockImplementation((url) =>
-      url === "/producers/me/dashboard"
-        ? Promise.resolve(dashboard("approved"))
-        : Promise.resolve({ data: { url: LINK } }),
-    );
-    renderWithIntl(<ToolsPage />);
-    expect(await screen.findByTestId("request-review-card")).toBeInTheDocument();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me/review-link"));
-  });
-
-  it.each(["pending", "draft", "rejected"])(
+  it.each(["approved", "pending", "draft", "rejected"])(
     "%s business → no card, and the link endpoint is never called",
     async (status) => {
       api.get.mockImplementation((url) =>

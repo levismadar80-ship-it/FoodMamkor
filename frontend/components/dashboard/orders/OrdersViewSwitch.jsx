@@ -3,10 +3,9 @@
 
 /**
  * Module:   OrdersViewSwitch
- * Purpose:  «לפי מצב» or «לפי תאריך» above the owner's orders: the status
- *           lists she has today (OrdersBoard) or the day / week / month
- *           calendar (OrdersCalendar). Opens on the lists, so nothing moves
- *           for a business that never taps it.
+ * Purpose:  The owner's orders by status (OrdersBoard) or by day / week / month
+ *           (OrdersCalendar), with one quiet button to the other view. Opens
+ *           on the lists; there the button sits on the row above the cards.
  * Does NOT: load the lists' orders (orders/page.js does) or the calendar's
  *           (OrdersCalendar loads its own range).
  * History:  Refs MEH-3962 (creation, 9/12/2026)
@@ -15,7 +14,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import PillChoice from "@/components/ui/PillChoice";
+import { CalendarBlank, ListBullets } from "@phosphor-icons/react";
+import Button from "@/components/ui/Button";
 import OrdersBoard from "./OrdersBoard";
 import OrdersCalendar from "./OrdersCalendar";
 
@@ -27,14 +27,28 @@ import OrdersCalendar from "./OrdersCalendar";
 export default function OrdersViewSwitch({ orders, onChanged, payLink = null, tools, bare = false, canPractice = false }) {
   const t = useTranslations("dashboard.producer.orders.calendar");
   const [mode, setMode] = useState("status");
-  const options = [
-    { value: "status", label: t("mode_status") },
-    { value: "date", label: t("mode_date") },
-  ];
-  return (
-    <div className="space-y-3">
-      {!bare && <PillChoice label={t("mode_label")} hideLabel value={mode} options={options} onChange={setMode} testId="orders-mode" />}
-      {mode === "date" ? <OrdersCalendar board={orders} payLink={payLink} onChanged={onChanged} /> : <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} tools={tools} searchable={!bare} canPractice={canPractice} />}
-    </div>
+  const byDate = mode === "date";
+  const Icon = byDate ? ListBullets : CalendarBlank;
+  // Names the view it opens; the view on screen says itself which one it is.
+  const other = !bare && (
+    <Button
+      variant="text"
+      size="sm"
+      className="-ms-3"
+      leadingIcon={<Icon size={18} aria-hidden="true" />}
+      onClick={() => setMode(byDate ? "status" : "date")}
+      data-testid="orders-mode"
+    >
+      {t(byDate ? "mode_status" : "mode_date")}
+    </Button>
   );
+  if (byDate) {
+    return (
+      <div className="space-y-3">
+        <div>{other}</div>
+        <OrdersCalendar board={orders} payLink={payLink} onChanged={onChanged} />
+      </div>
+    );
+  }
+  return <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} tools={tools} searchable={!bare} canPractice={canPractice} action={other || null} />;
 }

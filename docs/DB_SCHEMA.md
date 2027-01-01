@@ -75,6 +75,7 @@
 | `outbound_messages` | — |
 | `outreach_leads` | — |
 | `phone_otp_tokens` | producers |
+| `prep_done_marks` | producers |
 | `producer_agent_daily` | producers |
 | `producer_analytics_daily` | producers |
 | `producer_categories` | categories, producers |
@@ -1588,6 +1589,22 @@
 **Indexes**
 
 - `ix_phone_otp_tokens_producer_id` (producer_id)
+
+### `prep_done_marks`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `day` | `DATE` | NOT NULL |  |  | not-personal |
+| `line_key` | `CHAR(64)` | NOT NULL |  |  | not-personal |
+| `qty` | `INTEGER` | NOT NULL |  |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+
+**UNIQUE**
+
+- `uq_prep_done_marks_line`: (producer_id, day, line_key)
 
 ### `producer_agent_daily`
 

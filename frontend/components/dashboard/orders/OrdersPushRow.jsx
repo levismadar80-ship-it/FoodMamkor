@@ -190,7 +190,8 @@ function usePushSwitch() {
   return { on, busy, unavailable: unsupported || refused, failed, readFailed, retryRead, readAgain, toggle };
 }
 
-export default function OrdersPushRow() {
+/** @param {{ onState?: (on: boolean | null) => void }} props  onState: hears on / off, and null while unknown */
+export default function OrdersPushRow({ onState }) {
   const t = useTranslations("dashboard.producer.orders");
   const tRoot = useTranslations();
   const { on, busy, unavailable, failed, readFailed, retryRead, readAgain, toggle } = usePushSwitch();
@@ -199,6 +200,10 @@ export default function OrdersPushRow() {
     test.reset();
     toggle();
   };
+
+  useEffect(() => {
+    onState?.(unavailable ? false : on);
+  }, [on, unavailable, onState]);
 
   const reading = on === null && !unavailable && !readFailed;
   const iosTab = useIosBrowserTab();

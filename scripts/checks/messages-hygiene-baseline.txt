@@ -24,7 +24,6 @@ duplicate	16	טלפון
 duplicate	16	נשמר
 duplicate	17	בשליחה…
 duplicate	2	(חובה)
-duplicate	2	7 הימים האחרונים
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
@@ -230,6 +229,7 @@ duplicate	2	לקוחות שכבר קנו עלולים לפספס כשיש אצל
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
 duplicate	2	מאומת: אישור פטור מהרשות המקומית.
+duplicate	2	מאושרות
 duplicate	2	מאושרת
 duplicate	2	מאפיית המחמצת
 duplicate	2	מאפים
@@ -331,7 +331,6 @@ duplicate	2	פניות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות
-duplicate	2	פעילות אחרונה
 duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטי קשר
@@ -342,7 +341,6 @@ duplicate	2	פתיחת חשבון
 duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
-duplicate	2	צפייה בחנות שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה לא נמצאה
 duplicate	2	קבוצת וואטסאפ
@@ -424,7 +422,6 @@ duplicate	3	בביטול…
 duplicate	3	בחירת עיר
 duplicate	3	ביצים
 duplicate	3	בית עסק מאומת
-duplicate	3	דברו איתנו
 duplicate	3	דירוג
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
@@ -463,7 +460,6 @@ duplicate	3	למדיניות הפרטיות
 duplicate	3	למה מקומי?
 duplicate	3	לפרטים
 duplicate	3	מאושר
-duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
 duplicate	3	מה קורה אצל בתי העסק
 duplicate	3	מהמקור

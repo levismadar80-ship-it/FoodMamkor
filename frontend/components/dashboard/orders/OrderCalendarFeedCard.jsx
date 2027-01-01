@@ -18,18 +18,17 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus } from "@phosphor-icons/react";
+import { CalendarBlank, CalendarPlus } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
-import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import CopyLine from "@/components/ui/CopyLine";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showErrorToast } from "@/lib/errors";
 import { googleHref, webcalHref } from "@/lib/calendar-links";
 import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
+import SettingRow from "./SettingRow";
 
 /** @param {{ url: string }} props */
 function FreshLink({ url }) {
@@ -113,8 +112,12 @@ export default function OrderCalendarFeedCard() {
   // The card appears once its state is known; a retry keeps it on screen.
   if (active === null && !failed && attempt === 0) return null;
   return (
-    <Card as="section" className="space-y-3" aria-labelledby="orders-feed-title" data-testid="orders-feed">
-      <Heading level={2} size={4} id="orders-feed-title">{t("title")}</Heading>
+    <SettingRow
+      icon={CalendarBlank}
+      title={t("title")}
+      state={active === null ? null : t(active ? "row_on" : "row_off")}
+      data-testid="orders-feed"
+    >
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       {failed ? (
         <div className="space-y-2" data-testid="orders-feed-error">
@@ -129,6 +132,6 @@ export default function OrderCalendarFeedCard() {
       )}
       <p className="text-xs text-fg-muted">{t("sync_note")}</p>
       {question}
-    </Card>
+    </SettingRow>
   );
 }

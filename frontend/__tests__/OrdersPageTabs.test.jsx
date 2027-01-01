@@ -107,8 +107,16 @@ describe("MEH-4375 — the orders page tabs", () => {
     const month = { month: "2026-12", orders: 0, total_agorot: 0, received_agorot: 0, cost_agorot: null, left_agorot: null, without_cost: 0, payments: [], top_products: [], channels: {}, has_reservations: true };
     apiMock.get.mockImplementation((url) => (url === "/producers/me/product-orders/month" ? Promise.resolve({ data: month }) : others(url)));
     await renderPage();
-    expect(await screen.findByTestId("orders-files-orders")).toBeVisible();
+    fireEvent.click(await screen.findByTestId("orders-month-open"));
+    expect(screen.getByTestId("orders-files-orders")).toBeVisible();
     expect(screen.queryByTestId("orders-files-payments")).toBeNull();
+  });
+
+  it("«צפייה בטופס ההזמנה» and «איך זה עובד?» open the settings tab", async () => {
+    await renderPage();
+    const links = screen.getByTestId("orders-settings-links");
+    expect(panel("settings").firstElementChild).toBe(links);
+    expect([...links.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/producer/dashboard/orders/preview", "/join/orders"]);
   });
 
   it("MEH-4464: not set up and no group buy or bag → the settings open first", async () => {
@@ -133,7 +141,7 @@ describe("MEH-4375 — the orders page tabs", () => {
   it("five tabs in order, named as Sapir chose, the orders open", async () => {
     await renderPage();
     const names = screen.getAllByRole("tab").filter((el) => el.id.startsWith("orders-section"));
-    expect(names.map((el) => el.textContent)).toEqual([O.title, O.sections.customers, O.products.title, he.account.menu.settings, O.sections.messages]);
+    expect(names.map((el) => el.textContent)).toEqual([O.title, O.sections.customers, O.products.title, he.account.menu.settings, O.card.foot_messages]);
     expect(screen.getByRole("tablist", { name: O.sections.aria })).toBeInTheDocument();
     expect(shown()).toEqual(["orders"]);
     expect(tab("orders").getAttribute("aria-selected")).toBe("true");

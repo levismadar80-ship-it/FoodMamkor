@@ -138,7 +138,7 @@ function ManualOrderForm({ producer, attempt }) {
       {/* Only with a menu: without one the order bar never opens, so a typed line could not be sent. */}
       {orderCart.menu && (
         <div className="mt-4">
-          <FreeLines lines={free} hint />
+          <FreeLines lines={free} hint products={orderCart.menu.products} picks={orderCart.picks} onChange={orderCart.change} />
         </div>
       )}
       {/* Room for the order bar, so the last row is never under it. */}

@@ -125,3 +125,4 @@ outreach_leads	purge:730d after updated_at; registered and declined leads are ke
 product_orders	anonymize:730d after closed_at when no account is behind it (name, phone, address, notes, photo, codes, the notes in product_order_events); with an account, when the account is deleted. The recipient, address and greeting of a gift: 30d after closed_at (MEH-4876)	backend/app/services/retention_purge.py
 product_order_items	anonymize:the buyer's note on a dish, together with its order; the line stays with the order	backend/app/services/retention_purge.py
 producer_customer_notes	purge:with the last order at that business that carries the phone (guest orders 730d after closed_at), and with the account	backend/app/services/retention_purge.py
+prep_done_marks	purge:the business's marks of past days go when it marks a line on a later day, and all with the business (ON DELETE CASCADE); counts only, no personal data	backend/app/services/prep_done.py

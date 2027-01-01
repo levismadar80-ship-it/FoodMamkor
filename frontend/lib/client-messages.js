@@ -445,7 +445,7 @@ export const ROUTE_NAMESPACES = {
   // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`; JoinTypeLinks reads `join_types`.
   "join": ["join", "cart", "join_types", "price_unit", "product_variants"],
   login: ["auth", "forms"],
-  "verify-email": ["auth"],
+  "verify-email": ["auth", "common"],
 };
 
 /**

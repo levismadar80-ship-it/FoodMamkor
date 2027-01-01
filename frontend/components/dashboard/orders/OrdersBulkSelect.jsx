@@ -22,6 +22,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { CheckSquare } from "@phosphor-icons/react";
+
 import { PrivateName } from "@/components/PrivateScreen";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -149,7 +151,13 @@ function BulkSwitch({ list, orders, on, setOn }) {
   const tOrganize = useTranslations("settings.products.organize");
   if (!on && movableOrders(list, orders).length < 2) return null;
   return (
-    <Button size="sm" variant={on ? "primary" : "outlined"} onClick={() => setOn(!on)} data-testid="orders-bulk-mode">
+    <Button
+      size="sm"
+      variant={on ? "primary" : "text"}
+      leadingIcon={on ? undefined : <CheckSquare size={18} aria-hidden="true" />}
+      onClick={() => setOn(!on)}
+      data-testid="orders-bulk-mode"
+    >
       {on ? tOrganize("done_cta") : t("bulk.select_many")}
     </Button>
   );

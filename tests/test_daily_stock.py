@@ -18,10 +18,13 @@ import pytest
 
 from app.models.catalog import ProductVariant
 from app.models.product_orders import ProductOrder, ProductOrderItem
+from app.models.prep_done import PrepDoneMark
+from app.services import prep_done
 from app.services import product_daily_stock as ds
 from app.services import product_order_outbox as outbox
 from app.routers import product_order_buyer, product_order_offer
-from app.utils.clock import ISRAEL_TZ, israel_now
+from app.services.order_scope import ALL_ORDERS, OrderScope
+from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     OTHER_PHONE,
     Shop,
@@ -455,7 +458,9 @@ def test_booked_leaves_out_the_order_being_moved(db):
 
 def _two_days(client, shop):
     """Two pickup slots on different Israel days, and one more on the first."""
-    starts = [s["start"] for s in _menu(client, shop)["slots"] if s["fulfilment"] == "pickup"]
+    starts = [
+        s["start"] for s in _menu(client, shop)["slots"] if s["fulfilment"] == "pickup"
+    ]
     # MEH-3948: a slot that starts within minutes can begin between this read
     # and the order's POST (the same reason slot_of takes nth=1).
     soon = datetime.now(timezone.utc) + timedelta(minutes=5)
@@ -465,7 +470,9 @@ def _two_days(client, shop):
     days = [_day_of(s) for s in starts]
     first = next((s for s, d in zip(starts, days) if days.count(d) > 1), starts[0])
     other = next(s for s in starts if _day_of(s) != _day_of(first))
-    same = next((s for s in starts if s != first and _day_of(s) == _day_of(first)), None)
+    same = next(
+        (s for s in starts if s != first and _day_of(s) == _day_of(first)), None
+    )
     return first, other, same
 
 
@@ -602,6 +609,32 @@ def test_prep_list_leaves_out_what_was_already_handed_over(client, db, flag_on):
     assert days[0]["lines"][0]["confirmed"] == 1
 
 
+def test_prep_list_says_when_each_product_is_needed_next(
+    client, db, flag_on, monkeypatch
+):
+    """The screen lists the day by it: the first pickup that is not over, and
+    nothing once all of them are (Sapir 01/01/2027)."""
+    shop = Shop(db)
+    for hour in (8, 14, 11):
+        _booked(
+            db, shop, f"2026-12-03T{hour:02}:00:00+00:00", shop.bread, 1, status="ready"
+        )
+    _booked(db, shop, "2026-12-03T08:00:00+00:00", shop.cheese, 1, status="ready")
+
+    def at(hour):
+        now = datetime(2026, 12, 3, hour, tzinfo=timezone.utc)
+        monkeypatch.setattr(ds, "utc_now", lambda: now)
+        (day,) = ds.prep_list(db, shop.producer.id, date(2026, 12, 3))
+        return {
+            line["name"]: line["next_at"] and line["next_at"].hour
+            for line in day["lines"]
+        }
+
+    assert at(7) == {"חלה": 8, "גבינה": 8}
+    assert at(10) == {"חלה": 11, "גבינה": None}
+    assert at(20) == {"חלה": None, "גבינה": None}
+
+
 # --- the new-order email, through the outbox ------------------------------------------
 
 
@@ -619,3 +652,83 @@ def test_the_sent_new_order_email_carries_the_sold_out_line(db, monkeypatch):
     outbox.dispatch_due(db)
     (mail,) = wire.mail
     assert "כבר אזל: «חלה»" in mail[2]
+
+
+# --- «הוכן» on a line of the prep list (MEH-4821) ---------------------------------
+
+
+def _mark(client, headers, day, key, qty):
+    body = {"day": day, "key": key, "qty": qty}
+    return client.put("/producers/me/orders/prep/done", json=body, headers=headers)
+
+
+def test_a_marked_line_stays_marked_and_opens_when_more_is_ordered(client, db, flag_on):
+    shop = Shop(db)
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    _booked(db, shop, slot, shop.cheese, 1, status="confirmed")
+    (day,) = _prep(client, shop)
+    bread = next(line for line in day["lines"] if line["name"] == "חלה")
+    assert bread["done"] == 0
+    assert _mark(client, shop.headers, day["day"], bread["key"], 3).status_code == 204
+    _booked(db, shop, slot, shop.bread, 2, status="pending")
+    (after,) = _prep(client, shop)
+    got = {
+        line["name"]: (line["done"], line["confirmed"] + line["waiting"])
+        for line in after["lines"]
+    }
+    assert got == {"חלה": (3, 5), "גבינה": (0, 1)}
+
+
+def test_a_second_tap_replaces_the_mark_and_zero_takes_it_off(client, db, flag_on):
+    shop = Shop(db)
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    (day,) = _prep(client, shop)
+    key = day["lines"][0]["key"]
+    for qty in (3, 5, 0):
+        assert _mark(client, shop.headers, day["day"], key, qty).status_code == 204
+        assert _prep(client, shop)[0]["lines"][0]["done"] == qty
+    assert db.query(PrepDoneMark).count() == 0
+
+
+def test_a_mark_stays_in_its_own_business(client, db, flag_on):
+    shop, other = Shop(db), Shop(db)
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    (day,) = _prep(client, shop)
+    key = day["lines"][0]["key"]
+    assert _mark(client, other.headers, day["day"], key, 3).status_code == 204
+    assert _prep(client, shop)[0]["lines"][0]["done"] == 0
+
+
+def test_the_mark_of_one_branch_is_not_the_mark_of_the_whole_business(db):
+    branch = OrderScope("point", uuid.uuid4())
+    assert prep_done.prep_line_key(ALL_ORDERS, "bags", 1) != prep_done.prep_line_key(
+        branch, "bags", 1
+    )
+
+
+def test_a_mark_outside_the_week_is_refused_and_past_days_are_swept(
+    client, db, flag_on
+):
+    shop = Shop(db)
+    today = israel_today()
+    key = "a" * 64
+    for day in (today - timedelta(days=1), today + timedelta(days=ds.PREP_DAYS)):
+        assert _mark(client, shop.headers, str(day), key, 1).status_code == 422
+    assert _mark(client, shop.headers, str(today), "not-a-key", 1).status_code == 422
+    old = today - timedelta(days=3)
+    prep_done.save_mark(db, shop.producer.id, old, key, 1, old)
+    db.commit()
+    assert _mark(client, shop.headers, str(today), key, 1).status_code == 204
+    assert [row.day for row in db.query(PrepDoneMark)] == [today]
+
+
+def test_a_mark_needs_an_account_with_order_access(client, db, flag_on):
+    body = {"day": str(israel_today()), "key": "a" * 64, "qty": 1}
+    assert client.put("/producers/me/orders/prep/done", json=body).status_code == 401
+    customer = make_user(db, email=f"c{uuid.uuid4().hex[:8]}@example.com")
+    db.commit()
+    res = _mark(client, auth_header(customer), body["day"], body["key"], 1)
+    assert res.status_code in (403, 404)

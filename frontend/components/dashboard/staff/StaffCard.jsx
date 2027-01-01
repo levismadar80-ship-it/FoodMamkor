@@ -14,14 +14,16 @@
  *           Never shown to staff: the tools tab is the owner's.
  * Related:  lib/staff.js · app/[locale]/staff-invite/StaffInviteClient.jsx.
  * History:  MEH-3526 (creation); MEH-4031 (its own «צוות» group heading);
+ *           MEH-4821 (one closed row, as the other tools);
  *           MEH-4467 (one branch, or deliveries only, 26/12/2026).
  */
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { UsersFour } from "@phosphor-icons/react";
 import { PrivateName } from "@/components/PrivateScreen";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import Heading from "@/components/ui/Heading";
 import EmailField from "@/components/ui/EmailField";
 import { AutofillScope } from "@/components/ui/autofill-scope";
@@ -186,7 +188,11 @@ export default function StaffCard() {
   // («מה חדש» links here).
   const shown = Boolean(state?.on);
   useEffect(() => {
-    if (shown && window.location.hash === `#${STAFF_ANCHOR}`) document.getElementById(STAFF_ANCHOR)?.scrollIntoView({ block: "start" });
+    if (!shown || window.location.hash !== `#${STAFF_ANCHOR}`) return;
+    const section = document.getElementById(STAFF_ANCHOR);
+    const row = section?.querySelector("details");
+    if (row) row.open = true;
+    section?.scrollIntoView({ block: "start" });
   }, [shown]);
 
   if (!state || !state.on) return null;
@@ -198,11 +204,14 @@ export default function StaffCard() {
     // with the card (organizer, ordering off) and never stands alone.
     <section id={STAFF_ANCHOR} data-testid="tools-group-staff" className="mt-8 scroll-mt-40">
       <Heading level={2} className="text-lg mb-4">{tGroups("staff_heading")}</Heading>
-      <Card padding="lg" data-testid="staff-card" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Heading level={3} className="text-lg">{t("heading")}</Heading>
-          {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
-        </div>
+      <DisclosureRow
+        look="box"
+        testId="staff-card"
+        icon={<UsersFour size={22} aria-hidden="true" className="shrink-0 text-primary" />}
+        label={<Heading level={3} size={4}>{t("heading")}</Heading>}
+        sub={state.failed ? undefined : <span data-testid="staff-count">{t("count", { count: counted, max: state.max })}</span>}
+      >
+        <div className="space-y-4 px-4 pb-4">
         {state.failed ? (
           <div className="space-y-2" data-testid="staff-load-error">
             <InlineMessage tone="error">{t("load_error")}</InlineMessage>
@@ -231,7 +240,8 @@ export default function StaffCard() {
         {message?.verifyFirst && <UnverifiedEmailNotice text={message.text} />}
         {message && !message.verifyFirst && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
         {question}
-      </Card>
+        </div>
+      </DisclosureRow>
     </section>
   );
 }

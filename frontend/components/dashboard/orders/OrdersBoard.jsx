@@ -43,6 +43,7 @@ import { useOrderSearch } from "@/lib/order-search";  // MEH-4518
 import OrderCard from "./OrderCard";
 import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
 import Pressable from "@/components/ui/Pressable";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED } from "@/components/ui/discovery-chip";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
@@ -60,35 +61,51 @@ const NO_TOOLS = { today: [], done: [] };
 /** The tabs on screen: «מחכות לתשובת הלקוח» only while it holds an order. @param {Record<string, any[]>} lists */
 const tabKeys = (lists) => LIST_KEYS.filter((key) => key !== "proposed" || lists.proposed.length > 0);
 
-/** @param {{ lists: Record<string, any[]>, current: string, onPick: (key: string) => void }} props  lists: what each tab counts */
-function ListTabs({ lists, current, onPick }) {
+// Under the site header and the dashboard's own tabs (--dash-nav-h; order staff
+// have none). Not pinned on a phone on its side, nor at very large text, where
+// the tabs above it do not stay either.
+const PINNED =
+  "[@media(min-height:500px)]:sticky top-[calc(var(--chrome-top,82px)+var(--dash-nav-h,0px)-max(0px,(1rem-20px)*999))] z-[9] bg-background -mx-4 px-4 py-1.5";
+
+/**
+ * The one row that says which orders are shown (Sapir 01/01/2027): the lists
+ * (`counted`), then «עבר המועד (N)» (MEH-4774) and «לא שולמו (N)» (MEH-3962)
+ * while they hold an order. One is picked at a time, and the row stays on
+ * screen while the orders scroll, as on the discovery pages.
+ * @param {{ counted: Record<string, any[]>, picks: Record<string, any[]>, current: string, onPick: (key: string) => void }} props
+ */
+function ListChips({ counted, picks, current, onPick }) {
   const t = useTranslations("dashboard.producer.orders");
-  const keys = tabKeys(lists);
+  const extra = Object.keys(picks).filter((key) => picks[key].length > 0);
+  const label = (/** @type {string} */ key) =>
+    key in picks
+      ? t(key === "owed" ? "paid.filter" : "past_due.filter", { count: picks[key].length })
+      : `${t(`tabs.${key}`)} (${counted[key].length})`;
   // The handler sits on each tab, the element that holds focus, not on the
   // tablist (jsx-a11y interactive-supports-focus, MEH-4467).
   const onKeyDown = useTabsKeyboard(onPick);
   return (
-    <div role="tablist" aria-label={t("tabs.aria")} className="flex gap-1 overflow-x-auto border-b border-border">
-      {keys.map((key) => (
-        <Pressable
-          key={key}
-          id={tabId(key)}
-          type="button"
-          role="tab"
-          aria-selected={current === key}
-          aria-controls={PANEL_ID}
-          tabIndex={current === key ? 0 : -1}
-          data-tab-value={key}
-          data-testid={`orders-tab-${key}`}
-          onClick={() => onPick(key)}
-          onKeyDown={onKeyDown}
-          className={`flex-auto min-w-min min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring-inset ${
-            current === key ? "border-primary text-primary" : "border-transparent text-fg-muted"
-          }`}
-        >
-          {`${t(`tabs.${key}`)} (${lists[key].length})`}
-        </Pressable>
-      ))}
+    <div className={PINNED} data-top-bar="always" data-testid="orders-lists">
+      <div role="tablist" aria-label={t("tabs.aria")} className="flex gap-2 overflow-x-auto scrollbar-hide chip-scroll-fade-mask -mx-4 px-4 py-1">
+        {[...tabKeys(counted), ...extra].map((key) => (
+          <Pressable
+            key={key}
+            id={tabId(key)}
+            type="button"
+            role="tab"
+            aria-selected={current === key}
+            aria-controls={PANEL_ID}
+            tabIndex={current === key ? 0 : -1}
+            data-tab-value={key}
+            data-testid={`orders-tab-${key}`}
+            onClick={() => onPick(key)}
+            onKeyDown={onKeyDown}
+            className={`${DISCOVERY_CHIP} shrink-0 focus-ring ${current === key ? DISCOVERY_CHIP_SELECTED : DISCOVERY_CHIP_IDLE}`}
+          >
+            {label(key)}
+          </Pressable>
+        ))}
+      </div>
     </div>
   );
 }
@@ -140,34 +157,6 @@ function MixedList({ orders, tools, kind, onChanged, payLink, listStatus, ended,
 }
 
 /**
- * The toggles above the lists: «עבר המועד (N)» (MEH-4774) and «לא שולמו (N)»
- * (MEH-3962). On (aria-pressed): only those orders. One label in both states,
- * so a screen reader hears one signal. Each is hidden at 0.
- * @param {{ picks: Record<string, any[]>, only: string | null, onOnly: (key: string | null) => void }} props
- */
-function OnlyFilters({ picks, only, onOnly }) {
-  const t = useTranslations("dashboard.producer.orders");
-  const shown = Object.keys(picks).filter((key) => picks[key].length > 0);
-  if (shown.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      {shown.map((key) => (
-        <Button
-          key={key}
-          variant={only === key ? "secondary" : "outlined"}
-          size="sm"
-          aria-pressed={only === key}
-          onClick={() => onOnly(only === key ? null : key)}
-          data-testid={`orders-${key}-filter`}
-        >
-          {t(key === "owed" ? "paid.filter" : "past_due.filter", { count: picks[key].length })}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
-/**
  * MEH-4200: the list the owner's just-added order sits in, once per order.
  * The board may have been drawn before the order loaded (or kept from an
  * earlier visit), so its first pick could hide it.
@@ -198,9 +187,11 @@ const SEARCH_FROM = 5;
  * codes with «נמסר» in place, instead of a link to the owner's screen.
  * MEH-4882: `canPractice` — ordering is set up and she is the owner, so the
  * empty board offers a practice order (she picked this place, 26/12).
- * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean, canPractice?: boolean }} props
+ * MEH-4821: `action` — a quiet button on the row above the list (the owner's
+ * «לפי תאריך»), beside «בחירת כמה הזמנות».
+ * @param {{ action?: any, orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean, canPractice?: boolean }} props
  */
-export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true, canPractice = false }) {
+export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true, canPractice = false, action = null }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
@@ -220,7 +211,8 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const toolsOf = (/** @type {string} */ key) => /** @type {any[]} */ (/** @type {any} */ (tools)[key] ?? []);
   const counted = Object.fromEntries(LIST_KEYS.map((key) => [key, [...lists[key], ...toolsOf(key)]]));
   const pick = (/** @type {string} */ key) => {
-    setCurrent(key);
+    setPicked(key in picks ? key : null);
+    if (!(key in picks)) setCurrent(key);
     setKind("all");
   };
 
@@ -251,8 +243,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
         <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
       ) : (
         <BoardLists
-          {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver }}
-          onOnly={setPicked}
+          {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver, action }}
         />
       )}
     </section>
@@ -260,39 +251,40 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
 }
 
 /**
- * The filters, the tab row and the open list (the board without a search).
+ * The chips and the open list (the board without a search).
  * @param {{
  *   counted: Record<string, any[]>, picks: Record<string, any[]>, only: string | null, current: string,
  *   pick: (key: string) => void, shown: any[], shownTools: any[], kinds: string[],
  *   shownKind: string, setKind: (kind: string) => void, onChanged: (order: any) => void,
- *   payLink: string | null, onOnly: (key: string | null) => void, handOver?: boolean,
+ *   payLink: string | null, handOver?: boolean, action?: any,
  * }} props
  */
-function BoardLists({ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, onOnly, handOver = false }) {
+function BoardLists({ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver = false, action = null }) {
   const t = useTranslations("dashboard.producer.orders");
+  const open = only ?? current;
   return (
     <>
-      <OnlyFilters picks={picks} only={only} onOnly={onOnly} />
-      {only ? (
-        <div className="space-y-3" data-testid={`orders-${only}-list`}>
-          {only === "past" && <p className="text-sm text-fg-muted">{t("past_due.hint", { count: picks.past.length })}</p>}
-          <OrderList orders={picks[only]} onChanged={onChanged} payLink={payLink} />
-        </div>
-      ) : (
-        <>
-          <ListTabs lists={counted} current={current} onPick={pick} />
-          <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(current)} className="space-y-3">
+      <ListChips counted={counted} picks={picks} current={open} onPick={pick} />
+      <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(open)} className="space-y-3">
+        {only ? (
+          <div className="space-y-3" data-testid={`orders-${only}-list`}>
+            {action}
+            {only === "past" && <p className="text-sm text-fg-muted">{t("past_due.hint", { count: picks.past.length })}</p>}
+            <OrderList orders={picks[only]} onChanged={onChanged} payLink={payLink} />
+          </div>
+        ) : (
+          <>
             <KindFilter kinds={kinds} value={shownKind} onChange={setKind} />
-            <OrdersBulkSelect key={current} list={current} orders={shown} others={shownTools.length} onChanged={onChanged}>
+            <OrdersBulkSelect key={current} list={current} orders={shown} others={shownTools.length} onChanged={onChanged} heading={action}>
               {shown.length + shownTools.length === 0 ? (
                 <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
               ) : (
                 <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} listStatus={TAB_STATUS[current]} ended={current === "done"} handOver={handOver} />
               )}
             </OrdersBulkSelect>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </>
   );
 }

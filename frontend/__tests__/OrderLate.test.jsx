@@ -35,7 +35,7 @@ function Held({ first }) {
 const show = (over) =>
   render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem"><Held first={order(over)} /></NextIntlClientProvider>);
 const open = () => fireEvent.click(screen.getByTestId("order-late-open"));
-const choose = (name) => fireEvent.click(screen.getByRole("radio", { name }));
+const choose = (name) => fireEvent.click(screen.getByRole("radio", { name: (label) => label === name || label.startsWith(`${name}, `) }));
 const save = () => screen.getByTestId("order-late-save");
 
 beforeEach(() => {
@@ -76,6 +76,18 @@ describe("the ready choices", () => {
 });
 
 describe("the form", () => {
+  it("each ready choice says its hour, the picked one is ticked, and the X is the one way out", () => {
+    show();
+    open();
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["15 דקות10:15", "30 דקות10:30", "שעה11:00", "שעה אחרת"]);
+    expect(document.querySelectorAll("[role=radio] svg")).toHaveLength(0);
+    choose(L.in_15);
+    expect(screen.getByRole("radio", { checked: true }).querySelector("svg")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: he.common.back })).toBeNull();
+    fireEvent.click(screen.getByTestId("order-late-close"));
+    expect(screen.queryByTestId("order-late-dialog")).toBeNull();
+  });
+
   it("saves nothing until a choice is made, then shows both hours and sends the new one", async () => {
     api.post.mockResolvedValue({ data: order(LATER) });
     show();

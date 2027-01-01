@@ -3,7 +3,8 @@
 
 /**
  * Module:   PrepSoldOut
- * Purpose:  «נגמר» on a product row of «מה להכין» (MEH-4296): after one
+ * Purpose:  «לסמן שאזל» in the ⋮ of a product row of «מה להכין» (a rare
+ *           action, Sapir 01/01/2027; MEH-4296): after one
  *           confirming tap, the product comes off every open order of that
  *           day (the total goes down) and an order that held only it is
  *           closed with the usual message. The result says what changed, and
@@ -23,6 +24,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
+import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import { PrivateName } from "@/components/PrivateScreen";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -151,6 +153,7 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   const tOrders = useTranslations("dashboard.producer.orders");
   const tBack = useTranslations("common");
+  const tMenu = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור», one wording for every ⋮
   const owner = useOptionalAuth()?.user?.role === "producer";
   const [stage, setStage] = useState(/** @type {"idle" | "ask" | "busy"} */ ("idle"));
   const [failed, setFailed] = useState(false);
@@ -178,10 +181,12 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
 
   if (!asked) {
     return (
-      <span ref={here} className="shrink-0">
-      <Button type="button" variant="text" size="sm" onClick={() => setStage("ask")} aria-label={t("button_label", { name })} data-testid="sold-out-open">
-        {t("button")}
-      </Button>
+      <span ref={here} className="shrink-0" data-testid="sold-out-menu">
+        <AdminRowMenu
+          touch
+          ariaLabel={tMenu("menu_aria", { item: name })}
+          items={[{ key: "sold_out", label: tOrders("products.bulk_sold_out"), onSelect: () => setStage("ask"), testId: "sold-out-open" }]}
+        />
       </span>
     );
   }
