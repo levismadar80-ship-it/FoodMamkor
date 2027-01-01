@@ -48,7 +48,7 @@ export function endsInCity(address, city) {
   const key = townKey(town);
   if (townKey(last) === key || street.endsWith(` ${town}`) || street.endsWith(` ב${town}`)) return true;
   const words = last.split(" ");
-  const number = words.findLastIndex((word) => /\d/.test(word));
+  const number = words.map((word) => /\d/.test(word)).lastIndexOf(true);
   return number >= 0 && townKey(words.slice(number + 1).join(" ")) === key;
 }
 
