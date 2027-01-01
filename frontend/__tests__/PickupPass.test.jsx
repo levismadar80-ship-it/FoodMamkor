@@ -72,6 +72,6 @@ describe("one card after every order", () => {
 
   it("with nothing but a title there is no empty line under it", () => {
     show(<PickupPass testId="x" title={<p>כותרת</p>} />);
-    expect(screen.getByTestId("x").querySelector(".border-t")).toBeNull();
+    expect(screen.getByTestId("x").innerHTML).not.toContain("border-t");
   });
 });
