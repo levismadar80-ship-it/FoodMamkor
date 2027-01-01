@@ -90,8 +90,12 @@ function StartCard({ items }) {
   );
 }
 
-/** @param {{ stats: Record<string, unknown> }} props  the dashboard's counts */
-export default function ApprovalsStart({ stats }) {
+/**
+ * @param {{ stats: Record<string, unknown>, children?: import("react").ReactNode }} props
+ * stats: the dashboard's counts. children: what stands under the panels; drawn
+ * once they have their height, so a faster answer below is never pushed down (MEH-4467).
+ */
+export default function ApprovalsStart({ stats, children }) {
   const t = useTranslations("admin");
   const words = useApprovalWords();
   const { items, error, reload } = useApprovals();
@@ -122,6 +126,7 @@ export default function ApprovalsStart({ stats }) {
           )}
         </Card>
       )}
+      {children}
     </>
   );
 }

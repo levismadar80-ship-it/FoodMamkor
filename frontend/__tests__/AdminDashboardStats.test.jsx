@@ -101,6 +101,17 @@ describe("AdminHome — «מה מחכה לטיפול» (MEH-2359)", () => {
     expect(screen.queryByTestId("admin-home-pending")).toBeNull();
   });
 
+  it("what stands under the panels waits for them, so it is never pushed down (MEH-4467)", async () => {
+    let answer = null;
+    state.approvals = () => new Promise((resolve) => { answer = resolve; });
+    open();
+    await vi.waitFor(() => expect(answer).not.toBeNull());
+    expect(screen.queryByText(he.admin.dashboard.analytics_link)).toBeNull();
+    answer({ data: { total: 1, items: [NAME] } });
+    expect(await screen.findByText(he.admin.dashboard.analytics_link)).toBeInTheDocument();
+    expect(screen.getByTestId("admin-home-pending")).toBeInTheDocument();
+  });
+
   it("a missing WhatsApp count is unknown, not zero (MEH-2096)", async () => {
     state.stats = {};
     state.items = [NAME];

@@ -68,16 +68,16 @@ export default function AdminHome() {
       {header}
 
       {/* 1 + 2. What waits for a decision, and what waits of each kind. */}
-      <ApprovalsStart stats={data.stats || {}} />
+      <ApprovalsStart stats={data.stats || {}}>
+        {/* 3. MEH-3524: licences about to lapse. Nothing when there are none. */}
+        <AdminLicenceExpiry />
 
-      {/* 3. MEH-3524: licences about to lapse. Nothing when there are none. */}
-      <AdminLicenceExpiry />
-
-      <p className="text-xs text-muted">
-        <Link href="/admin/analytics" className="tap-area hover:underline">
-          {t("dashboard.analytics_link")}
-        </Link>
-      </p>
+        <p className="text-xs text-muted">
+          <Link href="/admin/analytics" className="tap-area hover:underline">
+            {t("dashboard.analytics_link")}
+          </Link>
+        </p>
+      </ApprovalsStart>
     </div>
   );
 }
