@@ -78,5 +78,5 @@ describe("a way back to another page or step has an arrow", () => {
     const bad = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).flatMap((f) =>
       unmarked(fs.readFileSync(f, "utf8")).map((line) => `${path.relative(ROOT, f)}:${line}`));
     expect(bad).toEqual([]);
-  });
+  }, 60_000); // reads the whole site; 5 s was not enough on a busy CI machine
 });

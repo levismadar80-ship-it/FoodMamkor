@@ -149,7 +149,7 @@ describe("MEH-3067 — disabled, focus and elevation each have one look", () => 
     });
     expect(found.filter(([rel]) => !MOTION_EXEMPT[rel])).toEqual([]);
     expect(found.map(([rel]) => rel).filter((rel) => MOTION_EXEMPT[rel]).sort(), "an exemption nobody needs").toEqual(Object.keys(MOTION_EXEMPT).sort());
-  });
+  }, 60_000); // reads the whole site; 5 s was not enough on a busy CI machine
 
   it("no off-scale disabled / focus / shadow token in app/ or components/", () => {
     const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d)));

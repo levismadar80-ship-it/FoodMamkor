@@ -4,7 +4,7 @@ import path from "node:path";
 
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { CROSS_STEP_REQUIRED } from "@/app/[locale]/register/producer/registerProducerShared";
+import { CROSS_STEP_REQUIRED } from "@/lib/register-producer-shared";
 
 /**
  * MEH-2795 — a raw i18n key reached the screen.

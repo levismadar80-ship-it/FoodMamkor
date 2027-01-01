@@ -45,5 +45,5 @@ describe("screen-twins (MEH-4821)", () => {
     expect(rows.filter((r) => !r.reason).map((r) => r.key), "a row needs its reason").toEqual([]);
     const now = new Map(site.map((t) => [`${t.kind} ${t.key}`, t.count]));
     expect(rows.filter((r) => (now.get(`${r.kind} ${r.key}`) ?? 0) < r.count).map((r) => r.key), "a stale row, fewer twins than it says: run `node scripts/qa/screen-twins.mjs --write`").toEqual([]);
-  });
+  }, 60_000); // reads the whole site; 5 s was not enough on a busy CI machine
 });
