@@ -62,7 +62,8 @@ run_all_tests() { # <folder>: one line per self-test that did not pass
     [ "$(cat "${f%.out}.rc" 2>/dev/null)" = 0 ] && continue
     echo "$1/$(basename "$f" .out):1: its self-test failed, so a green result from it means nothing:"
     # The cases that failed are seldom the last lines; say them by name.
-    { grep -E '\[XX\]|^ *(FAIL|XX|not ok)|FAIL(ED)?[: ]' "$f" | grep -vE '\[ok\]|^ *ok ' | head -8; echo '--- its last lines:'; tail -3 "$f"; } | sed 's/^/    /'
+    # What a failed case printed about itself sits under it, indented by six.
+    { awk '/\[XX\]/{on=1;print;next} on&&/^      /{print;next} {on=0}' "$f" | head -40; grep -E '^ *(FAIL|not ok)|FAIL(ED)?[: ]' "$f" | grep -vE '\[ok\]|^ *ok ' | head -8; echo '--- its last lines:'; tail -3 "$f"; } | sed 's/^/    /'
   done
   RAN="$out/ran"
 }
