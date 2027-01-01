@@ -23,6 +23,7 @@
 import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Storefront, WhatsappLogo } from "@phosphor-icons/react";
+import ImportWay from "@/components/ImportWay";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 // MEH-4590: one owner for the screenshot types, shared with the signup opener.
@@ -40,43 +41,32 @@ const SOURCES = [
  * @param {{ busy: boolean, busyText: string, onFiles: (files: FileList | null, source: ShotSource) => void }} props
  */
 export function ScreenshotEntries({ busy, busyText, onFiles }) {
-  const t = useTranslations("settings.products.menu_import");
   // MEH-4590: the how-to and pick strings are shared with the signup opener.
   const ts = useTranslations("screenshot_import");
   const [open, setOpen] = useState(/** @type {ShotSource | null} */ (null));
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const panelId = useId();
-  // A fragment: the buttons and the panel are items of the caller's grid,
-  // so opening the panel puts it on a row of its own under all the buttons
-  // without moving them.
-  return (
-    <>
-      {SOURCES.map(({ source, Icon }) => (
-        <Button key={source} type="button" variant="outlined" size="sm" aria-expanded={open === source}
-          aria-controls={panelId} data-testid={`${source}-entry`}
-          leadingIcon={<Icon size={16} aria-hidden="true" />}
-          onClick={() => setOpen((o) => (o === source ? null : source))}>
-          {t(`${source}_button`)}
-        </Button>
-      ))}
-      {open && (
-        <div id={panelId} data-testid={`${open}-panel`} className="col-span-full rounded-lg bg-primary/5 p-3">
-          <p className="text-sm font-semibold text-text">{t(`${open}_title`)}</p>
-          <p className="text-sm text-fg-muted mt-1 mb-3">{ts(`${open}_how`)}</p>
+  return SOURCES.map(({ source, Icon }) => (
+    <div key={source}>
+      <ImportWay testId={`${source}-entry`} icon={<Icon size={24} />} title={ts(`ways.${source}_title`)} body={ts(`ways.${source}_body`)}
+        expanded={open === source} controls={panelId} onClick={() => setOpen((o) => (o === source ? null : source))} />
+      {open === source && (
+        <div id={panelId} data-testid={`${source}-panel`} className="mt-2 rounded-lg bg-primary/5 p-3">
+          <p className="text-sm text-fg-muted mb-3">{ts(`${source}_how`)}</p>
           <Button type="button" variant="outlined" size="sm" loading={busy} loadingText={busyText} disabled={busy}
             onClick={() => inputRef.current?.click()}>
             {ts("pick")}
           </Button>
           <input ref={inputRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only"
-            tabIndex={-1} aria-hidden="true" data-testid={`${open}-file-input`}
+            tabIndex={-1} aria-hidden="true" data-testid={`${source}-file-input`}
             onChange={(e) => {
-              onFiles(e.target.files, open);
+              onFiles(e.target.files, source);
               e.target.value = "";
             }} />
         </div>
       )}
-    </>
-  );
+    </div>
+  ));
 }
 
 /**

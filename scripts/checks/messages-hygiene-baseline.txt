@@ -62,7 +62,6 @@ duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
-duplicate	2	בחירת קובץ
 duplicate	2	בחירת תאריך
 duplicate	2	בחרו עיר
 duplicate	2	ביטול שינויים
@@ -121,7 +120,6 @@ duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת התמונה לא הצליחה. נסו שוב.
 duplicate	2	העלאת תמונה
-duplicate	2	העלאת תפריט
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
@@ -435,6 +433,7 @@ duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
 duplicate	3	הוספה
 duplicate	3	הושלמה
+duplicate	3	החנות שלכם
 duplicate	3	היכנסו
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
@@ -528,7 +527,6 @@ duplicate	4	דחייה
 duplicate	4	הגדרות
 duplicate	4	הוסיפו את העסק שלכם
 duplicate	4	החלפת חשבון
-duplicate	4	החנות שלכם
 duplicate	4	הסרה
 duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות

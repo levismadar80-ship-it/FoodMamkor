@@ -604,10 +604,10 @@ function RegisterProducerPageBody({ routeKind }) {
       return;
     }
     appliedRead.current = result;
-    const { scan, rows, consentedAt, source = null, readInfo = null } = result;
+    const { scan, rows, consentedAt, source = null, readInfo = null, sheetUrl = null } = result;
     const import_consent = { consentedAt, sourceUrl: scan?.url ?? null };
     setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
-    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source, readInfo });
+    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source, readInfo, sheetUrl });
     trackEvent("producer_register_import", { kind: scan ? "link" : source ?? "menu", products: rows.length });
     closeOpener();
   };

@@ -3,40 +3,35 @@
 
 /**
  * Module:   CatalogSync
- * Purpose:  «ייבוא מגיליון» on the products card (ADR-044 phase 2, MEH-4425).
- *           The owner connects a Google Sheet link or uploads a CSV from
- *           Excel; the server reads it and applies it to her products: a new
- *           product becomes a draft for our review, price and stock of an
- *           existing one update, a product gone from the list is marked out of
- *           stock. She sees what was read, the rows that were skipped and why,
- *           and can read the sheet again, upload a newer file or disconnect.
- *           Placement (rule 37b): a secondary action on the products list, as
- *           Shopify («Import» on Products), Wix Stores («More Actions → Import»)
- *           and Square (Item library → «Actions → Import») place it.
+ * Purpose:  The product list that stays connected to the shop (ADR-044 phase
+ *           2, MEH-4425). A Google Sheet she has just imported can be connected
+ *           (one press on the offer after an import, MEH-4821); from then on price and stock
+ *           are updated from it on a press. She sees what was read, the rows
+ *           that were skipped and why, and can read the sheet again, upload a
+ *           newer file of a list connected as a CSV, or disconnect.
  * Touches:  GET/DELETE /producers/me/catalog-connections ·
  *           POST …/sheet (JSON) · POST …/csv (multipart) · POST …/{id}/run.
  * Does NOT: read or parse the sheet (backend/app/services/catalog_sources.py),
  *           decide what changes (services/catalog_ingest.py), or fetch the
  *           product list — the parent reloads it through `onSynced`.
- * Related:  components/MenuImport.jsx (the photo import beside it) ·
+ * Related:  components/MenuImport.jsx (the import that leads here) ·
  *           backend/app/routers/catalog_connections.py · docs/features/catalog-sync.md.
- * History:  MEH-4425 (creation, 14/12/2026).
+ * History:  MEH-4425 (creation, 14/12/2026); MEH-4821 (no entry row or CSV door of
+ *           its own: a list comes in through components/ListSources.jsx, and a
+ *           sheet is offered for connecting after it).
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { FileArrowUp, Table } from "@phosphor-icons/react";
+import { FileArrowUp } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import Checkbox from "@/components/ui/Checkbox";
-import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
-import Pressable from "@/components/ui/Pressable";
 import {
   ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse as ConnectionsOut,
   ConnectSheetProducersMeCatalogConnectionsSheetPostResponse as RunOut,
@@ -48,91 +43,68 @@ const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "du
 /** @typedef {{ id: string, kind: string, source_url: string, status: string, is_primary: boolean, last_run_at?: string | null, last_ok_at?: string | null }} Connection */
 /** @typedef {{ outcome: string, items_seen: number, items_created: number, items_updated: number, items_skipped: number, row_errors: {row: number, reason: string}[], row_errors_truncated: boolean, connection: Connection }} Run */
 
-/** A blank-but-headed CSV the owner can open in Excel (BOM so Excel reads the Hebrew). */
-/** @param {string} csv the sample in the owner's language (headers the server reads, catalog_sources._HEADERS) */
-function downloadTemplate(csv) {
-  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "products.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 /** @param {unknown} data @returns {Connection[]} */
 function toConnections(data) {
   const parsed = ConnectionsOut.safeParse(data);
   return parsed.success ? /** @type {Connection[]} */ (parsed.data) : [];
 }
 
-/**
- * Not connected, panel closed: the entry button, or only the last result when
- * the host's import list is folded (no empty gap when there is none).
- * @param {{ folded: boolean, hasResult: boolean, label: string, onOpen: () => void, children: import("react").ReactNode }} props
- */
-function CatalogEntry({ folded, hasResult, label, onOpen, children }) {
-  if (folded) return <div className={hasResult ? "mb-4" : undefined}>{children}</div>;
-  return (
-    <div data-testid="catalog-button" className="mb-4">
-      <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
-        className="w-full sm:w-auto" onClick={onOpen}>
-        {label}
-      </Button>
-      {children}
-    </div>
-  );
-}
+/** @param {HTMLElement | null} el */
+const takeFocus = (el) => { el?.focus(); };
 
 /**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
- * `folded`: the host's «ייבוא מוצרים» is closed (MEH-4821): only the entry
- * button steps aside; a connected sheet, a result and a load error stay.
- * `beforeWrite`: called when the panel opens and when a run starts (a delete that
+ * `connectRef`: gets `connect(url)`, which connects the sheet she has just
+ * imported and answers with the error to show by the button, or "" (MEH-4821);
+ * pressing that button is her consent, and the line beside it says so.
+ * `onConnected`: whether any list is connected.
+ * `beforeWrite`: called when a run starts (a delete that
  * waits for its undo goes first, MEH-4467).
- * @param {{ onSynced: () => void, hidden?: boolean, folded?: boolean, beforeWrite?: () => unknown }} props
+ * @param {{ onSynced: () => void, hidden?: boolean, connectRef?: import("react").Ref<{ connect: (url: string) => Promise<string> }>, onConnected?: (any: boolean) => void, beforeWrite?: () => unknown }} props
  */
-export default function CatalogSync({ onSynced, hidden = false, folded = false, beforeWrite = undefined }) {
+export default function CatalogSync({ onSynced, hidden = false, connectRef = undefined, onConnected = undefined, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
+  const tList = useTranslations("screenshot_import");
   const tErr = useTranslations("error");
   const locale = useLocale();
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
 
   const [connections, setConnections] = useState(/** @type {Connection[] | null} */ (null));
-  const [open, setOpen] = useState(false);
-  const [source, setSource] = useState(/** @type {"sheet" | "csv"} */ ("sheet"));
-  const [url, setUrl] = useState("");
-  const [file, setFile] = useState(/** @type {File | null} */ (null));
-  const [consent, setConsent] = useState(false);
+  const [justConnected, setJustConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [fieldError, setFieldError] = useState("");
   const [result, setResult] = useState(/** @type {Run | null} */ (null));
   // what to repeat when the owner confirms a shorter list
   const [retry, setRetry] = useState(/** @type {{ id: string, csv: File | null } | null} */ (null));
   const [loadFailed, setLoadFailed] = useState(false);
   const [confirmingId, setConfirmingId] = useState(/** @type {string | null} */ (null));
 
+  const show = useCallback((/** @type {unknown} */ data) => {
+    const list = toConnections(data);
+    setConnections(list);
+    onConnected?.(list.length > 0);
+  }, [onConnected]);
+
   const load = useCallback(async () => {
     try {
-      setConnections(toConnections((await api.get("/producers/me/catalog-connections")).data));
+      show((await api.get("/producers/me/catalog-connections")).data);
       setLoadFailed(false);
     } catch {
       // Unknown, not «none»: offering to connect could add a second source.
       setLoadFailed(true);
     }
-  }, []);
+  }, [show]);
 
   // First read: state is set in the request's callback, not in the effect.
   useEffect(() => {
     let alive = true;
     api.get("/producers/me/catalog-connections")
-      .then((res) => { if (alive) setConnections(toConnections(res.data)); })
+      .then((res) => { if (alive) show(res.data); })
       .catch(() => { if (alive) setLoadFailed(true); });
     return () => { alive = false; };
-  }, []);
+  }, [show]);
 
   /**
    * One read: show what changed, or offer to confirm a shorter list. A
@@ -148,11 +120,6 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
       const parsed = RunOut.safeParse(res.data);
       const run = parsed.success ? /** @type {Run} */ (parsed.data) : null;
       setResult(run);
-      // The read reached the server either way: the panel's job is done.
-      setOpen(false);
-      setUrl("");
-      setFile(null);
-      setConsent(false);
       if (!run) {
         setError(t("read_unclear"));
         onSynced();
@@ -163,9 +130,12 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
         onSynced();
       }
       await load();
+      return "";
     } catch (err) {
-      setError(errorMessage(err, tErr));
+      const message = errorMessage(err, tErr);
+      setError(message);
       await load();
+      return message;
     } finally {
       setBusy(false);
     }
@@ -185,20 +155,18 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
     return api.post(`/producers/me/catalog-connections/${id}/run${confirm ? "?confirm_shrink=true" : ""}`);
   };
 
-  const submit = async () => {
-    setFieldError("");
-    if (source === "sheet" && !url.trim()) { setFieldError("url_required"); document.getElementById("catalog-sheet-url")?.focus(); return; }
-    if (source === "csv" && !file) { setFieldError("file_required"); return; }
-    if (source === "csv" && file && file.size > MAX_CSV_BYTES) { setError(tErr("api.catalog_too_big")); return; }
-    if (!consent) { setFieldError("consent_required"); return; }
-    if (source === "sheet") await runAndShow(api.post("/producers/me/catalog-connections/sheet", { url: url.trim(), consent: true }), null);
-    else if (file) await runAndShow(uploadCsv(file, false), file);
-  };
+  useImperativeHandle(connectRef, () => ({
+    connect: (url) => {
+      beforeWrite?.();
+      setJustConnected(true);
+      // `adopt`: the products she imported from this sheet follow it from now on.
+      return runAndShow(api.post("/producers/me/catalog-connections/sheet", { url, consent: true, adopt: true }), null);
+    },
+  }));
 
   const pickNewCsv = (/** @type {File | null} */ f) => {
     if (fileRef.current) fileRef.current.value = "";
     if (!f) return;
-    if (!connections?.length) { setFile(f); setFieldError(""); return; }
     // «העלאת קובץ חדש» on a connected CSV: consent was given when it was connected.
     if (f.size > MAX_CSV_BYTES) { setError(tErr("api.catalog_too_big")); return; }
     runAndShow(uploadCsv(f, false), f);
@@ -276,7 +244,8 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
     if (hidden && !busy && result?.outcome !== "aborted") return null;
     return (
       <section data-testid="catalog-connected" className="border border-border rounded-lg p-4 mb-4 space-y-3">
-        <p className="text-sm font-semibold text-text">{t("connected_title")}</p>
+        {/* Just connected: the button she pressed is gone, so the focus comes here. */}
+        <p ref={justConnected ? takeFocus : undefined} tabIndex={-1} className="scroll-mt-40 text-sm font-semibold text-text outline-none">{t("connected_title")}</p>
         {live.map((c) => (
           <div key={c.id} className="space-y-2" data-testid="catalog-connection">
             <p className="text-sm text-text [overflow-wrap:anywhere]">
@@ -308,12 +277,12 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
             ) : (
               <ActionRow className="[&>:only-child]:justify-self-start">
                 {!c.is_primary ? null : c.kind === "sheet" ? (
-                  <Button type="button" size="sm" variant="outlined" busy={busy} loadingText={t("reading")}
+                  <Button type="button" size="sm" variant="outlined" busy={busy} loadingText={tList("list_reading")}
                     data-testid="catalog-run" onClick={() => runAndShow(runSheet(c.id, false), null)}>
                     {t("run")}
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={t("reading")}
+                  <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={tList("list_reading")}
                     leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
                     data-testid="catalog-upload-new" onClick={() => fileRef.current?.click()}>
                     {t("upload_new")}
@@ -334,80 +303,9 @@ export default function CatalogSync({ onSynced, hidden = false, folded = false, 
     );
   }
 
-  // ── not connected: the button, or the connect panel ─────────────────────
+  // ── not connected: the last result ────────────────
   if (loadFailed && connections === null) {
     return <ListLoadError inline message={t("load_error")} onRetry={load} testId="catalog-load-error" className="mb-4" />;
   }
-  if (!open) {
-    if (hidden || connections === null) return null;
-    return (
-      <CatalogEntry folded={folded} hasResult={result !== null} label={t("button")}
-        onOpen={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
-        {resultBlock}
-      </CatalogEntry>
-    );
-  }
-
-  return (
-    <section data-testid="catalog-panel" className="border border-primary/30 rounded-lg p-4 mb-4 space-y-3">
-      <p className="text-sm font-semibold text-text">{t("title")}</p>
-      <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <p className="text-sm text-fg-muted">{t("how")}</p>
-      <p className="text-sm text-fg-muted">{t("columns")}</p>
-      <Pressable type="button" tapArea onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template"
-        className="text-sm text-primary font-medium text-link">
-        {t("template")}
-      </Pressable>
-
-      <fieldset className="space-y-1">
-        <legend className="text-sm text-text mb-1">{t("source_label")}</legend>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <Checkbox radio name="catalog-source" checked={source === "sheet"} onChange={() => { setSource("sheet"); setFieldError(""); }}>
-          {t("source_sheet")}
-        </Checkbox>
-        <Checkbox radio name="catalog-source" checked={source === "csv"} onChange={() => { setSource("csv"); setFieldError(""); }}>
-          {t("source_csv")}
-        </Checkbox>
-        </div>
-      </fieldset>
-
-      {source === "sheet" ? (
-        <Input id="catalog-sheet-url" type="url" dir="ltr" inputMode="url" label={t("url_label")}
-          helperText={t("url_help")} placeholder="https://docs.google.com/spreadsheets/d/…"
-          value={url} onChange={(e) => setUrl(e.target.value)}
-          error={fieldError === "url_required" ? t("url_required") : undefined} />
-      ) : (
-        <div className="space-y-1">
-          <Button type="button" size="sm" variant="outlined" leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-            data-testid="catalog-pick-file" onClick={() => fileRef.current?.click()}>
-            {t("file_button")}
-          </Button>
-          {file && <p className="text-sm text-text [overflow-wrap:anywhere]" data-testid="catalog-file-name">{t("file_chosen", { name: file.name })}</p>}
-          <p className="text-xs text-fg-muted">{t("file_help")}</p>
-          {fieldError === "file_required" && <InlineMessage size="xs">{t("file_required")}</InlineMessage>}
-        </div>
-      )}
-      {filePicker}
-
-      <Checkbox checked={consent} onChange={(e) => { setConsent(e.target.checked); setFieldError(""); }}
-        aria-invalid={fieldError === "consent_required" || undefined}
-        aria-describedby={fieldError === "consent_required" ? "catalog-consent-error" : undefined}
-        data-testid="catalog-consent">
-        {t("consent")}
-      </Checkbox>
-      {fieldError === "consent_required" && <InlineMessage size="xs" id="catalog-consent-error">{t("consent_required")}</InlineMessage>}
-
-      {resultBlock}
-      {error && <InlineMessage size="sm">{error}</InlineMessage>}
-      <ActionRow>
-        <Button type="button" onClick={submit} busy={busy} loadingText={t("reading")} data-testid="catalog-submit">
-          {source === "sheet" ? t("submit_sheet") : t("submit_csv")}
-        </Button>
-        <Button type="button" variant="outlined" busy={busy}
-          onClick={() => { setOpen(false); setError(""); setFieldError(""); setResult(null); setRetry(null); }}>
-          {tp("cancel_edit_cta")}
-        </Button>
-      </ActionRow>
-    </section>
-  );
+  return hidden ? null : <div className={result ? "mb-4" : undefined}>{resultBlock}</div>;
 }

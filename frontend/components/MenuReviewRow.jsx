@@ -63,6 +63,7 @@ export function rowProblem(row) {
  *   variants?: { name: string, price: number | null }[],
  *   dietOffered?: string[], diet?: string[], allergens?: string[],
  *   image_url?: string, uploading?: boolean, action?: import("./MenuRowMatch").RowAction,
+ *   in_stock?: boolean,
  *   existing?: import("./MenuRowMatch").ExistingProduct | null }} MenuDraftRow
  */
 
@@ -271,6 +272,9 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
           <MenuRowPrice row={row} set={set} />
           <MenuRowPhoto name={row.name} url={row.image_url ?? ""} uploading={!!row.uploading} onChange={set} />
         </>
+      )}
+      {action === "add" && row.in_stock === false && (
+        <p className="text-xs text-fg-muted" data-testid="menu-row-sold-out">{t("menu_import.sold_out_row")}</p>
       )}
       {action === "add" && <MenuRowNewOnly row={row} set={set} />}
       {problem && (

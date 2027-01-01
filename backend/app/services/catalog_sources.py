@@ -214,7 +214,7 @@ def _stock_word(raw: str) -> bool:
         raise _UnknownStock(v)
 
 
-def _decode_csv(raw: bytes) -> str:
+def decode_csv(raw: bytes) -> str:
     # Excel in Hebrew saves CSV as windows-1255 unless told otherwise.
     for enc in ("utf-8-sig", "cp1255"):
         try:
@@ -245,7 +245,7 @@ class ParsedSource:
 
 
 def _reader(raw: bytes):  # type: ignore[no-untyped-def]
-    text = _decode_csv(raw)
+    text = decode_csv(raw)
     if "\x00" in text:
         raise SourceError("bad_file", "binary content")
     # MEH-4891: the one that gives the most titles we know, then the most

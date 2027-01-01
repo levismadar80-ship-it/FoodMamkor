@@ -163,7 +163,7 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
     render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
     const ways = screen.getAllByTestId(/^import-way-/).map((el) => el.dataset.testid);
     expect(ways).toEqual(["import-way-link", "import-way-menu", "import-way-wolt", "import-way-draft", "import-way-self"]);
-    expect(screen.getByTestId("import-way-wolt").textContent).toContain("auth.register.producer.import.wolt_title");
+    expect(screen.getByTestId("import-way-wolt").textContent).toContain("screenshot_import.ways.wolt_title");
   });
 
   it("reads nothing until the ownership box is ticked", () => {
