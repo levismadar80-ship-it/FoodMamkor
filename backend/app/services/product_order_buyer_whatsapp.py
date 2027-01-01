@@ -43,7 +43,7 @@ def buyer_templates(  # noqa: PLR0913 — what a message is made of
     """The template to send, and after it the ones to fall back on.
 
     not_approved: a «closed» order the business declined or left unanswered
-    (product_order_closed.closed_variant); it was never approved, so it was not cancelled."""
+    (product_order_outbox._closed_variant); it was never approved, so it was not cancelled."""
     declined = wt.ProductOrderDeclinedV1(business_name=name, link=link)
     first = (declined,) if not_approved else ()
     hebrew = (
