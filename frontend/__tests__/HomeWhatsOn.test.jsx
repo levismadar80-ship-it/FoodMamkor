@@ -364,7 +364,7 @@ describe("HomeWhatsOn — what one row says", () => {
 
   it("label, title, when, and a link to the item's own page", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
-    const { container } = await renderNear(HomeWhatsOn);
+    await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(3));
     // No category on these fixtures ⇒ the label falls back to the type. A single
     // group buy stands in this row too, so it says what it is.
@@ -736,7 +736,7 @@ describe("HomeWhatsOn — what one row says", () => {
       ],
     };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
-    const { container } = await renderNear(HomeWhatsOn);
+    await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(1));
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     // The card goes to the bag; the «all» link still goes to the list.
