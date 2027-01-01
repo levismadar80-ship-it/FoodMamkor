@@ -47,7 +47,7 @@ export default function PickupPass({ title, when, address, nav, code, codeRef, a
             dir="ltr"
             ref={codeRef}
             data-testid={`${testId}-code`}
-            className="font-headline-md text-[56px] font-bold leading-[1.1] tracking-[0.2em] text-text"
+            className="font-headline-md text-6xl font-bold leading-[1.1] tracking-[0.2em] text-text"
           >
             {code}
           </p>
