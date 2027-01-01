@@ -1,0 +1,56 @@
+"""MEH-4821 — the assistant names the prices of the price list in force.
+
+Sapir 01/01/2027: someone who asks what it costs wants a number, not a link.
+Fails when a number in the chat's text is not the price list's own, when the
+bag fee shows while surprise bags are closed, or when the model is no longer
+told to leave a business's own sum to the price page.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import replace
+
+import pytest
+
+from app.pricing import current_price_list
+from app.routers import chat
+from app.services.chat_site_knowledge import price_section
+
+ODD = replace(
+    current_price_list(),
+    subscription_monthly_agorot=6150,
+    subscription_yearly_agorot=123400,
+    paid_booking_percent=7.5,
+    subscriber_booking_percent=4.5,
+    threshold_paid_bookings_agorot=81000,
+    min_charge_agorot=2300,
+    notice_days=67,
+    launch_joiner_months=13,
+    trial_days=91,
+    rescue_bag_fee_agorot=850,
+    subscriber_bag_fee_agorot=350,
+)
+ODD_NUMBERS = {"61.50", "1,234", "7.5", "4.5", "810", "23", "67", "13", "91"}
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d[\d,.]*\d|\d", text))
+
+
+def test_every_number_comes_from_the_price_list() -> None:
+    # Equality, not «contains»: a typed number would be left over.
+    assert _numbers(price_section(ODD, bags_on=False)) == ODD_NUMBERS
+    assert _numbers(price_section(ODD, bags_on=True)) == ODD_NUMBERS | {"8.50", "3.50"}
+
+
+@pytest.mark.parametrize("bags_on", [False, True])
+def test_bags_are_named_only_while_they_are_open(bags_on: bool) -> None:
+    assert ("סל הפתעה" in price_section(ODD, bags_on=bags_on)) is bags_on
+
+
+def test_the_prompt_carries_todays_prices_and_no_rule_against_them() -> None:
+    prompt = chat._base_system_prompt()
+    assert price_section(current_price_list(), bags_on=False) in prompt
+    assert "אל תנקבי במחירים" not in prompt
+    assert "אל תחשבי סכום לבית עסק מסוים" in prompt

@@ -18,7 +18,7 @@
 import SHARED from "@/lib/server-constants.json";
 
 /** @type {Readonly<Record<string, string>>} path → label key, the server's list
- * (backend/app/site_pages.py SITE_PAGES + RESCUE_PAGE) via server-constants.json */
+ * (backend/app/site_pages.py SITE_PAGES + RESCUE_PAGES) via server-constants.json */
 export const SITE_PAGES = Object.freeze(SHARED.site_pages);
 
 // A site path: "/" then lowercase segments. Not preceded by a letter, digit,

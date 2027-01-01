@@ -189,7 +189,7 @@ def build() -> dict[str, object]:
         # Pages the chat assistants may link to: path → label key.
         "site_pages": {
             path: key
-            for key, path, _ in (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+            for key, path, _ in (*site_pages.SITE_PAGES, *site_pages.RESCUE_PAGES)
         },
         # MEH-3218: the words that mark a product as an alcoholic drink.
         "alcohol_words": {

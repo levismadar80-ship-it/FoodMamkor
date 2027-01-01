@@ -5,7 +5,7 @@
  *           the visitor is on (Sapir 26/12). Before: the same six everywhere,
  *           so the group-buy page offered «איך נרשמים כבית עסק?» first.
  * Rule:     every question here is one the assistant's knowledge answers
- *           (backend/app/routers/chat.py SYSTEM_PROMPT);
+ *           (backend/app/routers/chat.py SYSTEM_PROMPT, services/chat_site_knowledge.py);
  *           __tests__/SiteChatPrompts.test.js compares the words.
  * Does NOT: phrase anything (messages, sitePromptKey) or serve a business page
  *           (lib/business-chat-prompts.js builds those from the page's data).
@@ -15,7 +15,7 @@
 const DEFAULT = Object.freeze(["register", "find_nearby", "is_free"]);
 
 const LOOKING = ["order", "delivery", "badges"];
-const JOINING = ["register", "approval_time", "is_free"];
+const JOINING = ["business_cost", "register", "approval_time"];
 
 /** First match wins. A path matches itself and what is under it. */
 const BY_PAGE = /** @type {const} */ ([

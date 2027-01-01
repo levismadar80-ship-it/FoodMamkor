@@ -20,7 +20,7 @@ from app.routers import chat
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
 APP = FRONT / "app" / "[locale]"
-ALL_PAGES = (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+ALL_PAGES = (*site_pages.SITE_PAGES, *site_pages.RESCUE_PAGES)
 
 
 def _route_exists(path: str) -> bool:

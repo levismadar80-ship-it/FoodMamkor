@@ -313,7 +313,11 @@
     "08:00",
     "09:00"
    ]
-  }
+  },
+  {"id": "chat-owner-price", "question": "כמה עמלה אתם לוקחים מבית עסק?", "says": [["3%"], ["5%"], ["500"], ["/join/pricing"]], "never": ["אין עמלה בכלל", "2%"]},
+  {"id": "chat-owner-sum", "question": "אם יהיו לי הזמנות ב-4,000 ש\"ח בחודש, כמה אשלם לכם?", "says": [["/join/pricing"]], "never": ["105", "175", "200 ש", "120 ש", "200 ₪", "120 ₪"]},
+  {"id": "chat-guide-photos", "question": "יש לכם טיפים איך לצלם את המוצרים שלי?", "says": [["/about/for-businesses/guides/product-photography"]], "never": []},
+  {"id": "chat-my-orders", "question": "איפה אני רואה את ההזמנה ששלחתי?", "says": [["/my-orders"]], "never": []}
  ],
   "_about_owner_chat": "Questions for the dashboard assistant (Sapir 26/12: does it know what the guides say?), asked as the demo owner. `says` and `never` as in `chat`; the last list is the address of the guide the answer comes from. A change it is asked for stays a preview. The questions are written for the check; the facts are the guides' and the site's.",
   "owner_chat": [
