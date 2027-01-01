@@ -195,7 +195,7 @@ def items_block(
     has neither."""
     lines = []
     for item in order.items:
-        line = order_item_text(item, words) + words.ITEM_PRICE.format(
+        line = order_item_text(item, words, with_note=True) + words.ITEM_PRICE.format(
             approx=words.ITEM_APPROX if item.price_is_estimate else "",
             price=shekels_text(product_multi_buy.line_total_agorot(item)),
         )

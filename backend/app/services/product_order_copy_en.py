@@ -32,6 +32,9 @@ __all__ = ["ITEM_LINE", "ITEM_OPTIONS", "ITEM_VARIANT", "town"]
 
 _SUM = MARKET.currency_symbol
 
+# MEH-4073: en.json order_status.line_note.
+ITEM_NOTE = " · Note: {note}"
+
 DAYS = (
     "Monday",
     "Tuesday",

@@ -322,6 +322,9 @@ ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
 ITEM_OPTION_QTY = "{qty} × {name}"
+# MEH-4073: the buyer's note on one dish, last, in the words the order page and
+# the owner's order card show under the line (he.json order_status.line_note).
+ITEM_NOTE = " · הערה: {note}"
 
 # Subject and opening line per way an order closes without a hand-over. The
 # subject names the business; the line says «בית העסק» with a singular verb,
@@ -489,11 +492,14 @@ def _option_label(option: dict[str, Any]) -> str:
     return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
 
 
-def order_item_text(item: Any, words: Any = None) -> str:
+def order_item_text(item: Any, words: Any = None, *, with_note: bool = False) -> str:
     """One ordered item as text, without its price: «2 × פיצה · גדולה · בלי
     בצל». `item` is a ProductOrderItem. Every message, list and calendar that
     writes an order's items as text calls this, so none of them can leave out
-    the size or the add-ons (tests/test_order_item_text.py checks it)."""
+    the size or the add-ons (tests/test_order_item_text.py checks it).
+    `with_note` adds the buyer's note on the dish: only for an email to her or
+    to the business. The calendar link carries no note, and an AI app gets one
+    only through «פרטי לקוחות» (docs/MCP.md «Customer details»)."""
     name = _no_links(str(item.name))
     line = item_line_text(int(item.qty), name, item.price_unit, words)
     if item.variant_name:
@@ -501,4 +507,7 @@ def order_item_text(item: Any, words: Any = None) -> str:
     if item.options:  # MEH-4572
         names = ", ".join(_option_label(o) for o in item.options)
         line += ITEM_OPTIONS.format(options=names)
+    note = _no_links(str(item.note or "")) if with_note else ""
+    if note:  # MEH-4073: «בלי כוסברה»
+        line += (words or _HEBREW).ITEM_NOTE.format(note=note)
     return line
