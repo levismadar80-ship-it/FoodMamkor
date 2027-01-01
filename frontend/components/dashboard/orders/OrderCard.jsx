@@ -26,10 +26,11 @@
  *           MEH-4858 (a pending card on screen tells the buyer it was seen)
  */
 
+import { RowAction } from "@/components/ActionButton";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { CaretDown, Clock, PencilSimple, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { CaretDown, Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import OpenCaret from "@/components/ui/OpenCaret";
@@ -133,7 +134,6 @@ const anyPhoto = (items) => items.some((item) => HTTPS.test(item?.image_url ?? "
  */
 function ItemLines({ order, onEdit }) {
   const tEdit = useTranslations("dashboard.producer.orders.edit");
-  const tCommon = useTranslations("common");
   const lineText = useLineText();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photos = anyPhoto(order.items);
@@ -151,10 +151,7 @@ function ItemLines({ order, onEdit }) {
         ))}
       </ul>
       {onEdit && (
-        <Button variant="text" size="sm" className="-me-2 -mt-2 ms-auto shrink-0 self-start !px-2" onClick={onEdit}
-          aria-label={tEdit("button_label")} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
-          {tCommon("change")}
-        </Button>
+        <RowAction action="edit" className="ms-auto self-start" onClick={onEdit} label={tEdit("button_label")} data-testid="order-edit-open" />
       )}
     </div>
   );

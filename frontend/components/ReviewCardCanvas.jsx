@@ -34,8 +34,9 @@
  * card prints no URL at all. The brand lockup is this card's attribution.)
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DownloadSimple, Copy } from "@phosphor-icons/react";
+import { Copy } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
@@ -482,16 +483,9 @@ export default function ReviewCardCanvas({ producer }) {
           </div>
 
           <ActionRow>
-            <Button
-              type="button"
-              onClick={download}
-              disabled={!rendered}
-              data-testid="review-card-download"
-              variant="outlined" size="sm"
-            >
-              <DownloadSimple size={16} aria-hidden="true" />
+            <ActionButton action="download" onClick={download} disabled={!rendered} data-testid="review-card-download">
               {t("owner.download_review")}
-            </Button>
+            </ActionButton>
             <Button
               type="button"
               onClick={copyCaption}

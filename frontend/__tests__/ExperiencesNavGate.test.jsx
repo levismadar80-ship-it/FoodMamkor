@@ -46,7 +46,8 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   InstagramLogo: () => <span />,
   FacebookLogo: () => <span />, // MEH-2311
   TiktokLogo: () => <span />,

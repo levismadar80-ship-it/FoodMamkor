@@ -16,13 +16,12 @@
  * History:  MEH-4518 (creation, stage B)
  */
 
+import { RowAction, AddButton } from "@/components/ActionButton";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Trash } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import { isolate } from "@/lib/bidi";
@@ -49,14 +48,7 @@ function FreeLineRow({ line }) {
           {t("row", { qty: line.qty, price: formatAgorot(line.priceAgorot) })}
         </span>
       </span>
-      <IconButton
-        label={t("remove", { name: line.name })}
-        onClick={() => removeFreeLine(line.id)}
-        className="w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring"
-        data-testid="free-line-remove"
-      >
-        <Trash size={18} aria-hidden="true" />
-      </IconButton>
+      <RowAction action="delete" label={t("remove", { name: line.name })} onClick={() => removeFreeLine(line.id)} data-testid="free-line-remove" />
     </li>
   );
 }
@@ -150,10 +142,9 @@ export default function FreeLines({ lines, hint = false, products = [], picks = 
       {open ? (
         <FreeLineForm onDone={() => setOpen(false)} menu={menuRows(products)} onMenu={onChange && ((row, qty) => onChange(row.key, (picks[row.key] ?? 0) + qty))} />
       ) : (
-        <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 text-link" data-testid="free-line-open">
-          <Plus size={16} aria-hidden="true" />
+        <AddButton size="small" onClick={() => setOpen(true)} data-testid="free-line-open">
           {t("open")}
-        </Button>
+        </AddButton>
       )}
     </section>
   );

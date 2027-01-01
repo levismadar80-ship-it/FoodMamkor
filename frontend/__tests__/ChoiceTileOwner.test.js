@@ -33,7 +33,7 @@ const OTHER_JOB = {
   "components/PromotedServiceChips.jsx": [1, "the service chips of that row"],
   "components/FilterOption.jsx": [1, "the shared row of the filter sheet, with its count and note"],
   "components/public/ProductGroupChips.jsx": [1, "a scrolling row that filters a shop's products"],
-  "components/dashboard/orders/OrdersBoard.jsx": [1, "filters the orders on the board"],
+  "components/dashboard/orders/PrepDone.jsx": [1, "marks a row of the kitchen list as ready"],
   "app/[locale]/map/components/MapPane.jsx": [1, "the map's legend, which also hides a group"],
   "app/[locale]/admin/producers/AdminProducersToolbar.jsx": [1, "admin: filters the table"],
   "app/[locale]/admin/outreach/page.jsx": [1, "admin: filters the table"],
@@ -84,10 +84,8 @@ const WORDS_ONLY = {
   "components/dashboard/RescueItemFields.jsx": [1, "why the item is left, a few words each"],
   "components/dashboard/options/OptionGroupEditor.jsx": [1, "the rule of an add-on group, a sentence each"],
   "components/dashboard/orders/OrderCustomersCard.jsx": [1, "which customers the list shows"],
-  "components/dashboard/orders/OrderLate.jsx": [1, "a number of minutes"],
   "components/dashboard/orders/OrdersBoard.jsx": [1, "which kind of order the board shows"],
   "components/dashboard/orders/OrdersCalendar.jsx": [1, "week or month, a view"],
-  "components/dashboard/orders/OrdersViewSwitch.jsx": [1, "list or calendar, a view"],
   "components/producer/FeedPostCanvas.jsx": [1, "the occasion of a post, which changes the picture under it"],
   "components/public/OrderSheetChoices.jsx": [1, "the business's own pickup places, by name"],
   "components/public/OrderSheetFullSlot.jsx": [1, "other hours when one is full"],
@@ -152,6 +150,7 @@ const DROPDOWNS = {
 const OWN_OPTIONS = {
   "app/[locale]/home/HomeFulfillmentChoice.jsx": "a filter: «delivery only» are its own words; the icons are wayIcon's",
   "components/PersonalMatchSheet.jsx": "a customer's own needs, with «none» and «does not matter»; the icons are the shared ones",
+  "components/dashboard/orders/OrderLate.jsx": "how late an order is, with the new hour of this order under each",
   "components/join/PresenceOpening.jsx": "where a business is found today, asked once",
   "components/mcp/McpGuide.jsx": "the AI assistants, by name only",
 };

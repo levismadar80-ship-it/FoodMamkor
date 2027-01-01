@@ -24,10 +24,11 @@
  *           per day)
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
-import { Clock, Plus } from "@phosphor-icons/react";
+import { Clock } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
@@ -147,9 +148,9 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
           )}
           {rows.length < MAX_WINDOWS && (
             <li>
-              <Button variant="ghost" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, newRow])}>
+              <AddButton size="small" onClick={() => setRows((old) => [...old, newRow])}>
                 {t("add")}
-              </Button>
+              </AddButton>
             </li>
           )}
         </ul>

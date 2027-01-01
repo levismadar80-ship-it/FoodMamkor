@@ -16,9 +16,10 @@
  *           MEH-4467 (27/12/2026: the list reads itself again while it is open)
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowsClockwise, LinkBreak, Phone } from "@phosphor-icons/react";
+import { LinkBreak, Phone } from "@phosphor-icons/react";
 
 import NavigateButton from "@/components/NavigateButton";
 import { SkeletonList } from "@/components/Skeleton";
@@ -154,9 +155,9 @@ function HandoverList({ list, busy, onRefresh }) {
           </ul>
         </>
       )}
-      <Button variant="outlined" size="sm" onClick={onRefresh} busy={busy} leadingIcon={<ArrowsClockwise size={18} aria-hidden="true" />} data-testid="handover-refresh">
+      <ActionButton action="refresh" onClick={onRefresh} busy={busy} data-testid="handover-refresh">
         {t("refresh")}
-      </Button>
+      </ActionButton>
       <p className="text-xs text-fg-muted">{t("live_note", { day: dayLabel(list.expires_at, locale), time: hhmm(list.expires_at) })}</p>
     </div>
   );
@@ -234,7 +235,7 @@ export default function HandoverListClient() {
       {state.failed && (
         <div className="space-y-2" data-testid="handover-failed">
           <InlineMessage tone="error">{t("failed")}</InlineMessage>
-          {!state.list && <Button variant="outlined" size="sm" onClick={refresh} busy={state.busy} leadingIcon={<ArrowsClockwise size={18} aria-hidden="true" />} data-testid="handover-retry">{t("refresh")}</Button>}
+          {!state.list && <ActionButton action="refresh" onClick={refresh} busy={state.busy} data-testid="handover-retry">{t("refresh")}</ActionButton>}
         </div>
       )}
       {/* Always mounted, so a list that dies on refresh is read out. StatusPage

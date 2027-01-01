@@ -17,6 +17,7 @@
  * History:  MEH-297 + MEH-3457 (creation, 21/12/2026).
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
 import { MapPin } from "@phosphor-icons/react";
 import { formatPrice, formatPriceRange } from "@/lib/utils";
@@ -74,7 +75,7 @@ export default function ImportPreview({ scan, rows, onBack, onContinue }) {
       <p className="text-sm text-fg-muted">{t("preview_note")}</p>
       <ActionRow>
         <Button type="button" onClick={onContinue} data-testid="import-continue">{t("continue")}</Button>
-        <Button type="button" variant="outlined" onClick={onBack}>{t("back")}</Button>
+        <ActionButton action="back" size="md" onClick={onBack}>{t("back")}</ActionButton>
       </ActionRow>
     </section>
   );

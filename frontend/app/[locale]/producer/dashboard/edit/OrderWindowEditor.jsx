@@ -16,11 +16,12 @@
  * History:  MEH-1544 — chunk 2/3 of חלון הזמנות.
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useState, useEffect, useMemo } from "react";
 import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
-import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
+import { Warning, CheckCircle, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { DAY_KEYS } from "@/lib/hours";
@@ -237,15 +238,9 @@ export default function OrderWindowEditor({
                   ))}
 
                   {canAddOrderRange(day) && (
-                    <Pressable
-                      type="button"
-                      onClick={() => addRange(i)}
-                      data-testid={`order-window-add-range-${i}`}
-                      className="inline-flex min-h-touch items-center gap-1 self-start text-xs font-medium text-primary transition hover:text-primary-dark md:min-h-8"
-                    >
-                      <Plus size={12} weight="bold" aria-hidden="true" />
+                    <AddButton size="small" onClick={() => addRange(i)} data-testid={`order-window-add-range-${i}`} className="self-start">
                       {t("add_range")}
-                    </Pressable>
+                    </AddButton>
                   )}
                 </div>
               ) : (

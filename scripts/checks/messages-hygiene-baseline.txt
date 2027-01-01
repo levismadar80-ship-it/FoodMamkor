@@ -77,7 +77,6 @@ duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	בתקופת ההשקה בחינם
 duplicate	2	בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע {noticeDays} יום מראש, בכתב. <link>המחירון המלא</link>.
 duplicate	2	גיל 18 ומעלה, והסכמה
-duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
 duplicate	2	דיווח על בית עסק
 duplicate	2	דמי מנוי
 duplicate	2	דקות
@@ -105,6 +104,8 @@ duplicate	2	החזון שלנו | על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
 duplicate	2	החלפה
+duplicate	2	החלפת תמונה
+duplicate	2	הטבה בהזמנה ראשונה
 duplicate	2	היי, אני רוצה להירשם ל-"{title}"
 duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
@@ -118,7 +119,6 @@ duplicate	2	הסרת התאריך
 duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת התמונה לא הצליחה. נסו שוב.
-duplicate	2	העלאת תמונה
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
@@ -155,6 +155,7 @@ duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
 duplicate	2	חנות אונליין למחלבה ולמשק ביצים
 duplicate	2	חנות אונליין לעוגות ולקינוחים
 duplicate	2	חפשי בגוגל
+duplicate	2	חקלאות
 duplicate	2	חרדל
 duplicate	2	חשבון
 duplicate	2	חשבון שנמחק
@@ -296,6 +297,7 @@ duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	נשלחו
 duplicate	2	סבונים טבעיים
+duplicate	2	סדנה
 duplicate	2	סה״כ
 duplicate	2	סה״כ: {total} ₪
 duplicate	2	סויה
@@ -304,6 +306,7 @@ duplicate	2	סולפיטים
 duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
 duplicate	2	סיום
+duplicate	2	סיור אוכל
 duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סכום ההזמנות: {total} ₪
@@ -439,6 +442,7 @@ duplicate	3	היכנסו
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
 duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
+duplicate	3	הסרה
 duplicate	3	הסתירו סיסמה
 duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
@@ -452,8 +456,8 @@ duplicate	3	הרשמה למהמקור
 duplicate	3	חובה
 duplicate	3	חינם
 duplicate	3	חפשו עיר…
-duplicate	3	חקלאות
 duplicate	3	טיקטוק
+duplicate	3	טעימות
 duplicate	3	ירקות
 duplicate	3	ישראל
 duplicate	3	כל בתי העסק
@@ -483,7 +487,6 @@ duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
 duplicate	3	מספר רישיון ייצור (משרד הבריאות)
-duplicate	3	מעלה תמונה…
 duplicate	3	מקסימום משתתפים
 duplicate	3	משלוח לכל הארץ
 duplicate	3	משלוחים לכל הארץ
@@ -492,8 +495,6 @@ duplicate	3	מתי אפשר להגיע?
 duplicate	3	נדחו
 duplicate	3	ניקוי הכול
 duplicate	3	ניתוק
-duplicate	3	סדנה
-duplicate	3	סיור אוכל
 duplicate	3	סל הפתעה
 duplicate	3	עד {date}
 duplicate	3	עזרה אם נתקעתם
@@ -527,13 +528,9 @@ duplicate	4	דחייה
 duplicate	4	הגדרות
 duplicate	4	הוסיפו את העסק שלכם
 duplicate	4	החלפת חשבון
-duplicate	4	הסרה
-duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	טבעוני
-duplicate	4	טופס הזמנות
-duplicate	4	טעימות
 duplicate	4	כותרת
 duplicate	4	כניסה חופשית
 duplicate	4	כשרות
@@ -557,6 +554,7 @@ duplicate	4	רכיבים
 duplicate	4	שאלות נפוצות לבתי עסק
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
+duplicate	4	תזונה
 duplicate	4	תנאי שימוש
 duplicate	4	תנאים לבתי עסק
 duplicate	5	אין נתונים עדיין
@@ -565,6 +563,7 @@ duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
 duplicate	5	חזרה לכלים
+duplicate	5	טופס הזמנות
 duplicate	5	לא הצלחנו לטעון את הרשימה.
 duplicate	5	לא חובה
 duplicate	5	ללא סוכר מוסף
@@ -572,15 +571,15 @@ duplicate	5	משלוח חינם
 duplicate	5	נדחה
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
-duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אודות
 duplicate	6	אשרי
-duplicate	6	בהעלאה…
 duplicate	6	בוטלה
 duplicate	6	הזמנות
 duplicate	6	הזמנת מקום
 duplicate	6	היום
+duplicate	6	הסרת תמונה
+duplicate	6	העלאת תמונה
 duplicate	6	כניסה
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סיסמה
@@ -590,6 +589,7 @@ duplicate	7	חיפוש
 duplicate	7	מאומת
 duplicate	7	שם מלא
 duplicate	8	אירועים
+duplicate	8	בהעלאה…
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	נסו שוב

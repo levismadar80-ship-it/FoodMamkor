@@ -19,11 +19,10 @@
  *           Refs MEH-3962 («לא הזמינו מזמן», 26/12/2026)
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -107,15 +106,9 @@ export default function OrderCustomersCard() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Heading level={2} size={4} id="orders-customers-title">{t("title")}</Heading>
         {customers.length > 0 && (
-          <Button
-            variant="outlined"
-            size="sm"
-            onClick={download}
-            leadingIcon={<DownloadSimple size={18} aria-hidden="true" />}
-            data-testid="orders-customers-csv"
-          >
+          <ActionButton action="download" onClick={download} data-testid="orders-customers-csv">
             {t("download")}
-          </Button>
+          </ActionButton>
         )}
       </div>
       {customers.length === 0 ? (

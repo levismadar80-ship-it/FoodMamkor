@@ -45,6 +45,7 @@ const QUIET = {
 
 // The same for a spinner drawn outside ui/Button and ui/Pressable.
 const QUIET_SPINNER = {
+  "components/PhotoField.jsx": "says the picture is uploading beside it",
   "app/[locale]/login/LoginClient.jsx": "says «נכנסים» beside it",
   "app/[locale]/register/producer/steps/ConsentSubmit.jsx": "says what it does beside it",
   "app/[locale]/home/HomeLocationControl.jsx": "waits for the location permission",

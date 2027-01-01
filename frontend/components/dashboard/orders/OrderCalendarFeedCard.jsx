@@ -16,9 +16,10 @@
  *           in iCal format»)
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarBlank, CalendarPlus } from "@phosphor-icons/react";
+import { CalendarBlank } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyLine from "@/components/ui/CopyLine";
@@ -47,12 +48,12 @@ function FreshLink({ url }) {
         onCopied={() => showToast.success(t("copied"))}
       />
       <ActionRow>
-        <Button variant="outlined" size="sm" onClick={() => window.open(googleHref(url), "_blank", "noopener")} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-google">
+        <ActionButton action="calendar" onClick={() => window.open(googleHref(url), "_blank", "noopener")} data-testid="orders-feed-google">
           {tCommon("add_to_google_calendar")}
-        </Button>
-        <Button variant="outlined" size="sm" onClick={() => { window.location.href = webcalHref(url); }} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-iphone">
+        </ActionButton>
+        <ActionButton action="calendar" onClick={() => { window.location.href = webcalHref(url); }} data-testid="orders-feed-iphone">
           {tCommon("add_to_iphone_calendar")}
-        </Button>
+        </ActionButton>
       </ActionRow>
       <p className="text-xs text-fg-muted">{t("private_note")}</p>
     </div>

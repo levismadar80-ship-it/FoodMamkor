@@ -53,7 +53,7 @@ export const OUTSIDE_SCOPE = {
     "privacy", "terms", "terms_business",
   ],
   "a customer's working screens: labels, messages and errors; a few help lines make claims and are not covered yet": [
-    "a11y", "nav", "auth", "account", "error", "common", "category",
+    "a11y", "nav", "auth", "account", "error", "common",
     "category_names", "recipes", "group_buys", "map", "events", "experiences",
     "errors", "modals", "cuisine", "opening_hours", "trust", "forms",
     "producers", "reviews", "newsletter_unsubscribe", "newsletter_confirm",

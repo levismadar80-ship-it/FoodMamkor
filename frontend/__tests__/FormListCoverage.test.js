@@ -53,7 +53,7 @@ export function formCoverage(sources, listed, notForms) {
 
 /** A place that takes a file, as formCoverage: in one of the lists, and both lists hold only such places. */
 export function fileCoverage(sources, listed, notListed) {
-  const takes = Object.keys(sources).filter((f) => /type="file"/.test(sources[f]));
+  const takes = Object.keys(sources).filter((f) => /type="file"|<Photo(Field|PickButton)\b/.test(sources[f]));
   const known = [...listed, ...Object.keys(notListed)];
   return {
     missing: takes.filter((f) => !known.includes(f)).sort(),

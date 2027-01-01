@@ -12,7 +12,8 @@ colors:
   primary-dark: "#2E4A2E"
   background: "#FBF8F2"
   background-alt: "#EDE4D2"
-  button-quiet: "#DBCEB4"
+  button-quiet: "#FFFFFF"
+  button-edge: "#D3CBBC"
   surface: "#FFFFFF"
   text: "#1C1A17"
   muted: "#545048"
@@ -66,6 +67,7 @@ colorsDark:
   background: "#1A1815"
   background-alt: "#221F1B"
   button-quiet: "#3D3831"
+  button-edge: "#4F493F"
   surface: "#26231F"
   text: "#3A352E"
   muted: "#BCB6AA"
@@ -278,9 +280,10 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   prohibition on darker/lighter background tokens applies to component *states*
   (selected/loading/vacation), which still use opacity on cream. Both tones keep
   AA: `text`/`fg-muted` pass ≥ 4.5:1 on `background-alt` as well as `background`.
-- **Button-quiet (`#DBCEB4`):** The fill of the quiet button, and only of it
-  (`.quiet-fill`, «The quiet button» below). A step deeper than `background-alt`,
-  so the button shows on cream (1.48:1; `background-alt` gave 1.19:1).
+- **Button-quiet (`#FFFFFF`) and button-edge (`#D3CBBC`):** The fill and the thin
+  line of the quiet button (`.quiet-fill`, «The quiet button» below). The line is
+  what shows the button on cream (1.52:1) and on white (1.61:1). `button-edge` is
+  also the dashed frame that waits for a photo or for one more row.
 - **Surface (`#FFFFFF`):** Pure white, allowed **only** for content that sits
   on top of the cream page — cards, modals, inputs. Never the page itself.
 - **Text (`#1C1A17`):** Warm near-black for body copy and headings. Not
@@ -987,6 +990,12 @@ the static panel: `bg-surface`, a `border` hairline, `rounded-lg`, padding 16, 2
 screen. Its title is `<Heading level={2} size={3}>`, 18px bold. A hand-written copy
 fails `design-system/no-html-card`.
 
+**A screen does not draw a button (MEH-4821, 1/1/2027).** Outside `components/ui/`, a
+thing people press (`Pressable`, `IconButton`, `Link`, `ExternalLink`, `label`) gets no
+ground, frame or shadow of its own. It comes from `Button`, `PillChoice`, `ToggleChips`
+or `buttonLook()` / `cardSurface()`; a look that is missing is added in `components/ui/`,
+once. `design-system/no-hand-look` counts the old ones, and the count only goes down.
+
 **A page's main search field is round too** (Sapir, 27/12/2026): `<Input pill>`, 48px,
 white, with a green magnifier, like the site search in the header (`/help`). It keeps
 the `border-control` edge, because a person types into it. Other fields stay `rounded-sm`.
@@ -1097,13 +1106,11 @@ primary, destructive or outlined action is `components/ui/Button.jsx`
 hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 `className`. `ButtonPrimitiveGuard.test.js` ratchets the hand-styled remainder.
 
-**The quiet button is beige, with no edge (Sapir 29/12/2026).** `variant="outlined"`
-keeps its name and lost its green outline: a beige fill, dark words (11:1), beside
-the one filled green button. The fill is the token `button-quiet`, deeper than the beige
-of a box: at 1.19:1 on cream the first shade looked faded (Sapir 30/12/2026). The class `.quiet-fill` (`globals.css`) takes the fill
-from the ground: beige on white and cream, white on a `background-alt` box, and at
-night one lighter tone on every ground, because beige sinks into the night
-page. A pill that cannot take `buttonLook()` wears `quiet-fill text-text border
+**The quiet button is white with a thin line (Sapir 1/1/2027; beige from 29/12/2026
+looked ugly to her, and the green outline before it crowded the page).**
+`variant="outlined"`: dark words (17:1) beside the one filled green button. The class
+`.quiet-fill` (`globals.css`) gives both the fill (`button-quiet`) and the line
+(`button-edge`), on every ground; at night the fill is one lighter tone. A pill that cannot take `buttonLook()` wears `quiet-fill text-text border
 border-transparent`. The red `dangerOutlined`, the round contact icons, `ShowMore`
 and the sign-in buttons keep their own look. Guard: `ButtonQuietFill.test.js`.
 
@@ -2141,6 +2148,13 @@ row there. It does not see a layout, whether an empty area says enough, or the
 files in `__tests__/helpers/few-or-many-not-drawn.js`, which nobody has drawn yet.
 
 ## Back links (MEH-3085, 13/11/2026)
+
+**One look per action (Sapir 1/1/2027, MEH-4821).** `components/ActionButton.jsx` owns
+the buttons that repeat: print, download, copy, share, calendar, refresh and a step back
+(a pill with the icon in a light circle), `AddButton` (a dashed row under a list, or a plus
+beside a field) and `RowAction` (edit and delete, round). `ActionButtonOwner.test.js` fails
+an action icon drawn on a button by hand. "חזרה" that moves to another page or step has an
+arrow; "חזרה" that only closes a question has none (`BackMark.test.js`).
 
 A link back to a parent page is `components/ui/BackLink` — it draws the arrow
 (pointing back in both directions), the colour, the focus ring. (The

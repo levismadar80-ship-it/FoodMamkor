@@ -31,6 +31,7 @@
  */
 "use client";
 
+import { AddButton, RowAction } from "@/components/ActionButton";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { afterPress } from "@/lib/press-in-progress";
@@ -45,14 +46,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "./PickupScheduleField";
 import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
-import {
-  MapPin,
-  PencilSimple,
-  Plus,
-  Star,
-  WarningCircle,
-  X,
-} from "@phosphor-icons/react";
+import { MapPin, Star, WarningCircle, X } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
@@ -594,19 +588,16 @@ export default function LocationsEditor({
           }}
         />
       ) : locations.length > 0 ? (
-        <Pressable
-          type="button"
+        <AddButton
           onClick={() => {
             clearSaveError();
             setEditingId(null);
             setAdding(true);
           }}
-          className="inline-flex items-center gap-1.5 min-h-touch md:min-h-8 rounded-full border border-transparent quiet-fill px-3 py-1.5 text-sm font-medium text-text"
           data-testid="locations-add"
         >
-          <Plus size={16} weight="bold" />
           {t("add_cta")}
-        </Pressable>
+        </AddButton>
       ) : null}
     </div>
   );
@@ -656,13 +647,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
             {t("set_primary_cta")}
           </Pressable>
         ) : null}
-        <IconButton
-          onClick={onEdit}
-          label={t("edit_aria")}
-          className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-primary"
-        >
-          <PencilSimple size={18} />
-        </IconButton>
+        <RowAction action="edit" onClick={onEdit} label={t("edit_aria")} />
         {/* Rare and final, so behind the ⋮ as in the owner's other lists (29/12). */}
         <AdminRowMenu
           touch

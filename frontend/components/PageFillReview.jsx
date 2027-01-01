@@ -16,6 +16,7 @@
  *           here so the assistant shows the same review, rule of two)
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -160,7 +161,7 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
         {count > 0 && (
           <Button onClick={save} loading={saving} disabled={blocked} data-testid="page-fill-save">{t("save", { count })}</Button>
         )}
-        {onBack && <Button variant="outlined" onClick={onBack}>{backLabel || t("back")}</Button>}
+        {onBack && <ActionButton action="back" size="md" onClick={onBack}>{backLabel || t("back")}</ActionButton>}
       </ActionRow>
     </div>
   );

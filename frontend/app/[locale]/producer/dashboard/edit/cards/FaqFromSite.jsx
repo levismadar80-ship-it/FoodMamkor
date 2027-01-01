@@ -17,13 +17,12 @@
  * all of them are here already · the site could not be read.
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage, errorKind } from "@/lib/errors";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import Pressable from "@/components/ui/Pressable";
@@ -70,10 +69,16 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   if (left.length === 0) {
     return (
       <div className="mb-3" data-testid="faq-from-site">
-        <Button variant="text" size="sm" onClick={read} loading={reading} loadingText={tWait("reading_site")} disabled={locked} data-testid="faq-from-site-read">
-          <DownloadSimple size={16} aria-hidden="true" />
+        <ActionButton
+          action="download"
+          onClick={read}
+          loading={reading}
+          loadingText={tWait("reading_site")}
+          disabled={locked}
+          data-testid="faq-from-site-read"
+        >
           {t("from_site_cta")}
-        </Button>
+        </ActionButton>
         {reading && <LongWaitNote className="mt-2" />}
         {error && <InlineMessage tone="error" size="xs" className="mt-2">{error}</InlineMessage>}
         {note && <InlineMessage tone="info" size="xs" className="mt-2">{t(note)}</InlineMessage>}

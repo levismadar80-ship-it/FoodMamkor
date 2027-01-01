@@ -8,9 +8,8 @@
  * with a pickup window; the place is the line the page shows: the branch the business
  * chose and its own pickup note («בכניסה»).
  */
+import ActionButton from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
-import { CalendarPlus } from "@phosphor-icons/react";
-import Button from "@/components/ui/Button";
 import { downloadIcs } from "@/lib/event-ics";
 import { pickupWindowFields } from "@/lib/group-buy-pickup";
 
@@ -32,14 +31,13 @@ export default function GroupBuyCalendarButton({ gb, place = null }) {
     city: place ? null : gb.city || null,
   };
   return (
-    <Button
-      type="button"
-      variant="outlined"
+    <ActionButton
+      action="calendar"
+      size="md"
       onClick={() => downloadIcs(entry, { url: window.location.href, filename: `group-buy-${gb.id}.ics` })}
       data-testid="group-buy-add-to-calendar"
     >
-      <CalendarPlus size={18} aria-hidden="true" />
       {t("add_to_calendar")}
-    </Button>
+    </ActionButton>
   );
 }

@@ -469,7 +469,7 @@ export default function Footer({ year }) {
               {status === "success" && (
                 <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
                   <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
-                  <ShareSiteActions layout="compact" tone="dark" className="mt-3" />
+                  <ShareSiteActions layout="compact" className="mt-3" />
                 </div>
               )}
             </div>

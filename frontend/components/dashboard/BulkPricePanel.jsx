@@ -16,6 +16,7 @@
  *           place), components/ProductsSection.jsx (the host)
  * History:  MEH-4467 (creation; Sapir chose the place 30/12/2026).
  */
+import ActionButton from "@/components/ActionButton";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -232,9 +233,9 @@ function BulkPriceForm({ products, onProductsChange, onClose }) {
           {changing > 0 && (
             <Button type="button" size="sm" loading={busy} onClick={save} data-testid="bulk-price-save">{t("save")}</Button>
           )}
-          <Button type="button" size="sm" variant="outlined" disabled={busy} onClick={() => { setErrors({}); setPreview(null); }} data-testid="bulk-price-back">
+          <ActionButton action="back" disabled={busy} onClick={() => { setErrors({}); setPreview(null); }} data-testid="bulk-price-back">
             {t("back")}
-          </Button>
+          </ActionButton>
         </ActionRow>
       </Card>
     );

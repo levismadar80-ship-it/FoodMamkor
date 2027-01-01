@@ -16,8 +16,9 @@
  * History:  MEH-4572 (creation)
  */
 
+import { RowAction } from "@/components/ActionButton";
 import { useId, useState } from "react";
-import { ArrowDown, ArrowUp, Trash, Plus } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -266,9 +267,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
         <IconButton className={ICON_BTN} disabled={last} onClick={() => move(index, 1)} label={tv("move_down", { name: label })}>
           <ArrowDown size={18} aria-hidden="true" />
         </IconButton>
-        <IconButton className={`${ICON_BTN} ms-auto`} onClick={remove} label={tv("remove", { name: label })}>
-          <Trash size={18} aria-hidden="true" />
-        </IconButton>
+        <RowAction action="delete" className="ms-auto" onClick={remove} label={tv("remove", { name: label })} />
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 basis-16">

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import MarkedText from "@/components/ui/MarkedText";
 import { useEffect, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
@@ -68,7 +69,7 @@ export default function GlobalError({ error, retry }) {
         </ActionRow>
         <p className="mt-4">
           <Link href="/" className="tap-area text-primary text-link hover:text-primary-dark transition">
-            {tHome("home")}
+            <MarkedText mark="back">{tHome("home")}</MarkedText>
           </Link>
         </p>
         <p className="mt-6 text-sm text-fg-muted">

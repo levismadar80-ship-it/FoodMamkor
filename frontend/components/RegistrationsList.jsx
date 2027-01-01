@@ -29,12 +29,11 @@
  * History:  MEH-2766 (creation); MEH-3447 (grouped by date); MEH-4020; MEH-3576.
  */
 
-import { useId, useState } from "react";
+import ActionButton from "@/components/ActionButton";
+import { useState, useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import api from "@/lib/api";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -159,16 +158,9 @@ function ExportButton({ rows, fileName }) {
     downloadCsv(registrationsCsv(rows, { headers, statusText }), fileName);
   };
   return (
-    <Button
-      variant="outlined"
-      size="sm"
-      onClick={download}
-      leadingIcon={<DownloadSimple size={18} aria-hidden="true" />}
-      className="mb-2"
-      data-testid="registrations-csv"
-    >
+    <ActionButton action="download" onClick={download} className="mb-2" data-testid="registrations-csv">
       {t("csv.button")}
-    </Button>
+    </ActionButton>
   );
 }
 

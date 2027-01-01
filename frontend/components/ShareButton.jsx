@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import ActionButton from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
 import { ShareNetwork, Check } from "@phosphor-icons/react";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/overlay-icon-button";
 import { BRAND_NAME } from "@/lib/constants";
 import { labelInName } from "@/lib/label-in-name";
-import Button from "@/components/ui/Button";
 import { shareOrCopyText } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
 import Pressable from "@/components/ui/Pressable";
@@ -119,15 +119,9 @@ export default function ShareButton({
     // MEH-1334: header quiet-actions row — borderless icon + locked label
     // "שיתוף"; ≥44px hit-area via min-h + transparent padding (revision-2 #5).
     return (
-      <Pressable
-        onClick={handleShare}
-        className="inline-flex items-center gap-1.5 min-h-touch py-2 text-sm font-medium text-text hover:text-primary rounded transition focus-visible:ring-2 focus-visible:ring-primary"
-        title={t("copy_link")}
-        aria-label={labelInName(t("quiet_label"), ariaLabel)}
-      >
-        <ShareNetwork size={18} className="text-primary-dark" aria-hidden="true" />
+      <ActionButton action="share" onClick={handleShare} title={t("copy_link")} aria-label={labelInName(t("quiet_label"), ariaLabel)}>
         {t("quiet_label")}
-      </Pressable>
+      </ActionButton>
     );
   }
 
@@ -135,29 +129,22 @@ export default function ShareButton({
     // MEH-2548: one of a pair of equal buttons beside «הוספה ליומן» on the
     // event / experience page (Luma, Eventbrite). Same label as "quiet".
     return (
-      <Button
-        type="button"
+      <ActionButton
+        action="share"
         onClick={handleShare}
         data-testid="share-outline"
-        variant="outlined" size="sm" className="flex-1"
+        className="flex-1"
         title={t("copy_link")}
         aria-label={labelInName(t("quiet_label"), ariaLabel)}
       >
-        <ShareNetwork size={18} aria-hidden="true" />
         {t("quiet_label")}
-      </Button>
+      </ActionButton>
     );
   }
 
   return (
-    <Pressable
-      onClick={handleShare}
-      className="inline-flex items-center justify-center gap-2 bg-surface border border-border px-3 py-2 min-h-touch min-w-touch rounded-sm hover:bg-green-50 transition text-sm focus-visible:ring-2 focus-visible:ring-primary"
-      title={t("copy_link")}
-      aria-label={labelInName(t("trigger"), ariaLabel)}
-    >
-      <ShareNetwork size={16} aria-hidden="true" />
-      <span className="hidden sm:inline">{t("trigger")}</span>
-    </Pressable>
+    <ActionButton action="share" onClick={handleShare} title={t("copy_link")} aria-label={labelInName(t("trigger"), ariaLabel)}>
+      {t("trigger")}
+    </ActionButton>
   );
 }

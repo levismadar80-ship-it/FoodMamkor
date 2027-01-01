@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import MarkedText from "@/components/ui/MarkedText";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import ActionRow from "@/components/ui/ActionRow";
@@ -45,16 +46,18 @@ const LINK = "min-h-touch inline-flex items-center justify-center px-4 text-prim
 
 function Action({ action, className }) {
   if (!action) return null;
+  // The way home leaves the page, so it has the arrow of every other way back.
+  const label = action.href === "/" ? <MarkedText mark="back">{action.label}</MarkedText> : action.label;
   if (action.href) {
     return (
       <Link href={action.href} data-testid={action.testid} className={className}>
-        {action.label}
+        {label}
       </Link>
     );
   }
   return (
     <Pressable type="button" onClick={action.onClick} disabled={action.disabled} busy={action.busy} data-testid={action.testid} className={`${className} disabled:opacity-50`}>
-      {action.label}
+      {label}
     </Pressable>
   );
 }

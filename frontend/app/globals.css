@@ -292,35 +292,16 @@ input[type="number"] {
   box-shadow: inset 0 0 0 2px theme("ringColor.primary");
 }
 
-/* The quiet button (buttonLook("outlined"), Sapir 29/12/2026): beige, no edge.
-   It takes its fill from the ground it stands on: beige on white and cream,
-   white on a beige box. The ground classes set it, so a caller has nothing to
-   remember. At night beige is almost the colour of the page (1.05:1), so there
-   it is one lighter tone on every ground. Guard: ButtonQuietFill.test.js */
+/* The quiet button (buttonLook("outlined"), Sapir 1/1/2027): white with a thin
+   line, the same on every ground. The line comes from here, so a caller's
+   `border border-transparent` only keeps its width.
+   Guard: ButtonQuietFill.test.js */
 :root {
-  --quiet-on-light: rgb(var(--color-button-quiet));
-  --quiet-on-beige: rgb(var(--color-surface-card));
-  --quiet-fill: var(--quiet-on-light);
-}
-:root[data-theme="dark"] {
-  --quiet-on-beige: rgb(var(--color-button-quiet));
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] {
-    --quiet-on-beige: rgb(var(--color-button-quiet));
-  }
-}
-.bg-background-alt {
-  --quiet-fill: var(--quiet-on-beige);
-}
-.bg-background,
-.bg-surface,
-.bg-surface-card,
-.bg-surface-floating {
-  --quiet-fill: var(--quiet-on-light);
+  --quiet-fill: rgb(var(--color-button-quiet));
 }
 .quiet-fill {
   background-color: var(--quiet-fill);
+  border-color: rgb(var(--color-button-edge));
 }
 @media (hover: hover) {
   .quiet-fill:hover {

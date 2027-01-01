@@ -18,6 +18,7 @@ import { isLatinSlug, normaliseLatinSlug } from "@/lib/slug";
 import ExternalLink from "@/components/ui/ExternalLink";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
+import { PhotoPickButton } from "@/components/PhotoField";
 
 /**
  * Module:   PublishWithConsentPanel
@@ -39,6 +40,7 @@ import FORM_SHARED from "@/lib/server-form-constants.json";
  */
 export default function PublishWithConsentPanel({ producerId, onPublished }) {
   const t = useTranslations("admin.producers.consent_publish");
+  const tUpload = useTranslations("dashboard.producer.testimonials");
   const [note, setNote] = useState("");
   const [consent, setConsent] = useState(false);
   // Optional proof: a screenshot of the written consent. Uploaded on pick, so
@@ -136,17 +138,13 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
               </Button>
             </div>
           ) : (
-            <input
-              id="consent-publish-screenshot"
-              data-testid="consent-publish-screenshot"
-              type="file"
-              accept={PERSON_PHOTO_ACCEPT}
-              disabled={shotBusy || busy}
-              onChange={pickShot}
-              className="block w-full text-sm min-h-touch"
-            />
+            <PhotoPickButton
+              id="consent-publish-screenshot" data-testid="consent-publish-screenshot" accept={PERSON_PHOTO_ACCEPT}
+              onPick={pickShot} busy={shotBusy} disabled={busy}
+            >
+              {shotBusy ? t("screenshot_uploading") : tUpload("upload_cta")}
+            </PhotoPickButton>
           )}
-          {shotBusy && <p className="text-sm text-muted mt-1">{t("screenshot_uploading")}</p>}
           {shotError && (
             <InlineMessage data-testid="consent-publish-screenshot-error">{shotError}</InlineMessage>
           )}

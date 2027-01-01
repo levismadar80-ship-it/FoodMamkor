@@ -28,9 +28,10 @@
  * before a delete.
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Warning } from "@phosphor-icons/react";
+import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { createOnce } from "@/lib/create-once";
 import { detailToMessage } from "@/lib/errors";
@@ -417,10 +418,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
         />
       )}
       {!adding && !full && (
-        <Button variant="outlined" size="sm" onClick={() => open(NEW)} disabled={editing !== null} data-testid="faq-add" data-focus="add">
-          <Plus size={16} weight="bold" aria-hidden="true" />
+        <AddButton onClick={() => open(NEW)} disabled={editing !== null} data-testid="faq-add" data-focus="add">
           {t("add_cta")}
-        </Button>
+        </AddButton>
       )}
       {full && (
         <InlineMessage tone="info" size="xs" data-testid="faq-full">

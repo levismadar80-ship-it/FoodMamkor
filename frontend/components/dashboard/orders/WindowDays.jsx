@@ -15,11 +15,11 @@
  *           row made a week a wall of selects at 390)
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, Plus } from "@phosphor-icons/react";
+import { CaretDown } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
 import { DAY_KEYS } from "@/lib/hours";
 import WindowRow from "./WindowRow";
 
@@ -92,9 +92,9 @@ function DayRow({ day, dayKey, mine, isOpen, show, update, remove, onAdd, canAdd
         ))}
         {canAdd && (
           <li>
-            <Button variant="ghost" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => onAdd(day)}>
+            <AddButton size="small" onClick={() => onAdd(day)}>
               {tWin("add")}
-            </Button>
+            </AddButton>
           </li>
         )}
       </ul>

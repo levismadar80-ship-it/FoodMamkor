@@ -26,7 +26,8 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   ShareNetwork: (props) => <span data-testid="icon-sharenetwork" {...props} />,
   Check: (props) => <span data-testid="icon-check" {...props} />,
 }));

@@ -16,9 +16,9 @@
  * History:  Refs MEH-3962 (creation, 26/12/2026)
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -118,10 +118,9 @@ function AddProduct({ order, products, draft, setDraft }) {
           onDone={() => setWriting(false)}
         />
       ) : (
-        <Button type="button" variant="text" size="sm" className="-ms-2 text-link" onClick={() => setWriting(true)}
-          leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="order-edit-free">
+        <AddButton size="small" onClick={() => setWriting(true)} data-testid="order-edit-free">
           {tFree("open")}
-        </Button>
+        </AddButton>
       )}
     </div>
   );

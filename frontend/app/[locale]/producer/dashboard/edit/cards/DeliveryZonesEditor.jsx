@@ -17,9 +17,10 @@
  *           MEH-4056 (nationwide: owner-language title and example, its own
  *           empty line; an empty name is filled from the zone's cities).
  */
+import { RowAction } from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
-import { Trash, Plus } from "@phosphor-icons/react";
+import { Plus } from "@phosphor-icons/react";
 import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -302,16 +303,7 @@ function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
           className="w-full"
         />
       </label>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={onRemove}
-        aria-label={t("zone_remove")}
-        data-testid={`delivery-zone-${index}-remove`}
-        className="min-h-11 min-w-11"
-      >
-        <Trash size={18} aria-hidden="true" />
-      </Button>
+      <RowAction action="delete" onClick={onRemove} label={t("zone_remove")} data-testid={`delivery-zone-${index}-remove`} />
     </div>
   );
 }

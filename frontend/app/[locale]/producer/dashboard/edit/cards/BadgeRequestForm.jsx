@@ -15,18 +15,19 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Warning, CheckCircle, Camera } from "@phosphor-icons/react";
+import { Warning, CheckCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import useImageUpload from "@/lib/image-upload";
-import Button, { buttonLook } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatePill from "@/components/ui/StatePill";
+import PhotoField from "@/components/PhotoField";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
@@ -148,45 +149,20 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
 }
 
 /** @param {{ form: ReturnType<typeof useRequestForm>, t: (k: string) => string, idPrefix: string, required: boolean }} props */
-function PhotoField({ form, t, idPrefix, required }) {
+function CertPhoto({ form, t, idPrefix, required }) {
   return (
     <div className="space-y-1.5">
       <span className="text-sm font-medium block">
         {t("upload_label")}
         {required && <span className="text-error" aria-hidden="true">{" *"}</span>}
       </span>
-      <div className="flex items-center gap-3">
-        {form.certUrl && (
-          /* raw img: certificate upload preview, same mixed provenance as the
-             photo cards (upload.py:115). */
-          /* eslint-disable-next-line @next/next/no-img-element -- the owner's own certificate photo as uploaded, a 64 px check before sending */
-          <img
-            src={form.certUrl}
-            alt={t("upload_label")}
-            className="w-16 h-16 rounded-sm object-cover border border-border"
-          />
-        )}
-        <label className={`${buttonLook("outlined", "sm")} cursor-pointer focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2`}>
-          <input
-            type="file"
-            id={`${idPrefix}-cert-input`}
-            accept="image/*"
-            className="sr-only"
-            onChange={form.upload}
-            disabled={form.uploading}
-            required={(required && !form.certUrl) || undefined}
-            data-testid={`${idPrefix}-cert-input`}
-          />
-          <Camera size={16} aria-hidden="true" />
-          <span aria-live="polite">
-            {form.uploading
-              ? t("uploading")
-              : form.certUrl
-                ? t("upload_replace_cta")
-                : t("upload_cta")}
-          </span>
-        </label>
-      </div>
+      <PhotoField
+        url={form.certUrl} alt={t("upload_label")} shape="tile" contain raw
+        words={{ add: t("upload_cta"), replace: t("upload_replace_cta"), busy: t("uploading") }}
+        onPick={form.upload} busy={form.uploading}
+        id={`${idPrefix}-cert-input`} data-testid={`${idPrefix}-cert-input`}
+        required={(required && !form.certUrl) || undefined}
+      />
     </div>
   );
 }
@@ -239,7 +215,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
           data-testid={`${idPrefix}-body-name`}
         />
       )}
-      <PhotoField form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
+      <CertPhoto form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
       <AiNotice kind="certificate" testId={`${idPrefix}-notice`} />
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
