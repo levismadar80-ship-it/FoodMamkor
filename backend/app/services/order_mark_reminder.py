@@ -44,7 +44,7 @@ from app.services.product_order_actions import ACCEPTED_ORDER_STATUSES
 from app.services.product_order_copy import (
     MARK_REMINDER_BODY,
     MARK_REMINDER_SUBJECT,
-    _no_links,  # noqa: PLC2701
+    _no_links,  # noqa: PLC2701 — one rule for links in every order message
 )
 from app.services.product_order_facts import business_link, wa_param
 from app.utils.clock import ISRAEL_TZ, utc_now

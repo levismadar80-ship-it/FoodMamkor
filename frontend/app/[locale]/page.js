@@ -156,6 +156,7 @@ async function fetchFirstPaint() {
       const json = await res.json();
       return json?.override === true;
     } catch {
+      // serverFetch reported a failed read; off means the clock alone decides
       return false;
     }
   };

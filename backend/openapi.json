@@ -58058,6 +58058,23 @@
         ]
       }
     },
+    "/friday-mode": {
+      "get": {
+        "description": "Whether the admin turned Friday mode on for every visitor (MEH-3455).\n\nThe clock window (Thu 18:00 to Fri 14:00, lib/friday-mode.js) needs no\nserver. This is the admin's override from /admin/settings, which until\nMEH-3455 reached only the admin's own browser (it lived in localStorage).\nThe home page's server shell reads it, so the first HTML is already right.",
+        "operationId": "get_friday_mode_friday_mode_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Friday Mode"
+      }
+    },
     "/group-buys": {
       "get": {
         "operationId": "list_group_buys_group_buys_get",

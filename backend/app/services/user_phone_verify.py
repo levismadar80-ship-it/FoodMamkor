@@ -98,7 +98,9 @@ def opted_out_phones(db: Session, phones: Iterable[str]) -> set[str]:
     """Which of these numbers opted out (is_opted_out), in one query."""
     latest = (
         db.query(InboundMessage.from_phone, InboundMessage.body)
-        .filter(InboundMessage.from_phone.in_(set(phones)), InboundMessage.body != TAP_BODY)
+        .filter(
+            InboundMessage.from_phone.in_(set(phones)), InboundMessage.body != TAP_BODY
+        )
         .order_by(InboundMessage.from_phone, InboundMessage.received_at.desc())
         .distinct(InboundMessage.from_phone)
     )

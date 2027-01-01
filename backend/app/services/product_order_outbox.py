@@ -50,7 +50,6 @@ from app.models.models import Producer, User
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
-    ProductOrderEvent,
     ProductOrderNotification,
 )
 from app.sentry import capture_background_exception
@@ -68,6 +67,7 @@ from app.services.email_one_a_day import put_off
 from app.services.email_quota_wait import hold_order_email
 from app.services.review_asked import asked_after_another_order, asked_after_signup
 from app.services.review_invite import review_invite_url
+from app.services.product_order_closed import closed_variant
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import (
     held_for_night,
@@ -771,32 +771,6 @@ def _change_proposal_email(
     return _buyer_mail(order, address, (subject, body), test, "order_change")
 
 
-def _closed_variant(db: Session, order: ProductOrder) -> str:
-    """Which «closed» wording is true: the business declined or cancelled, the
-    buyer cancelled, the business did not answer in time, or none of these (see
-    CLOSED_EMAIL["neutral"])."""
-    status = str(order.status)
-    event = (
-        db.query(ProductOrderEvent)
-        .filter(
-            ProductOrderEvent.order_id == order.id,
-            ProductOrderEvent.to_status == status,
-        )
-        .order_by(ProductOrderEvent.created_at.desc())
-        .first()
-    )
-    if event is None:
-        return "neutral"
-    if status == "expired" and event.from_status == "change_proposed":
-        # the buyer was the one asked to answer
-        return "price_unanswered" if order.is_custom else "change_unanswered"
-    if status == "cancelled" and event.actor == "customer":
-        return "by_buyer"
-    if status == "cancelled" and event.actor not in ("business", "admin"):
-        return "neutral"  # e.g. the business was taken off the site
-    return status
-
-
 def _closed_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
@@ -807,7 +781,7 @@ def _closed_email(
         return "no_address"
     name = wa_param(str(producer.name))
     words = buyer_words(order)
-    variant = _closed_variant(db, order)
+    variant = closed_variant(db, order)
     subject, opening = words.CLOSED_EMAIL[variant]
     lines = [opening.format(business_name=name, day=_day(order.slot_start, words))]
     if order.confirmed_at is not None:
@@ -1172,7 +1146,7 @@ def _compose(
 
     from app.services import product_order_buyer_whatsapp as buyer_whatsapp  # cycle
 
-    not_approved = str(row.kind) == "closed" and _closed_variant(db, order) in (
+    not_approved = str(row.kind) == "closed" and closed_variant(db, order) in (
         "declined",
         "expired",
     )
