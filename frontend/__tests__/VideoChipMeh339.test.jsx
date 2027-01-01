@@ -50,6 +50,21 @@ describe("VideoChip", () => {
     expect(frame.getAttribute("title")).toBe(G.video_dialog_title.replace("{name}", "מאפייה"));
   });
 
+  it("the video's window closes on its X and on Escape, and the page behind it does not scroll", () => {
+    wrap(<VideoChip video={YT} producerName="מאפייה" />);
+    const open = () => fireEvent.click(screen.getByRole("button", { name: G.video_open_aria.replace("{name}", "מאפייה") }));
+    open();
+    expect(document.body.style.overflow).toBe("hidden");
+    // YouTube allows nothing over its player: the X is not inside the player's box.
+    expect(screen.getByTestId("video-iframe").parentElement.querySelector("button")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: G.video_close }));
+    expect(screen.queryByTestId("video-dialog")).toBeNull();
+    expect(document.body.style.overflow).not.toBe("hidden");
+    open();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("video-dialog")).toBeNull();
+  });
+
   it.each([
     [IG, "אינסטגרם"],
     [FB, "פייסבוק"],

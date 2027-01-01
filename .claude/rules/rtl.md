@@ -98,7 +98,7 @@ phantom owner. Why a tier is where it is:
 | `tooltip` | 9999 | 3 | `components/ui/Tooltip.jsx` · `InfoTooltip.jsx` | tooltips |
 | `chat` | 9999 | 2 | `components/ChatWidget.jsx` (inline style) · `components/owner-assistant/OwnerAssistantPanel.jsx` | chat panel; the dashboard assistant's panel (never on screen together) |
 | `modal-interrupt` | 9500 | 1 | `components/ui/Dialog.jsx` (`interrupt`; the sign-in prompt) | **interrupt modals**, above an ordinary modal |
-| `modal` | 9000 | 6 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals**; centred dialogs use the one shell `components/ui/Dialog.jsx` |
+| `modal` | 9000 | 7 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `VideoChip.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals**; centred dialogs use the one shell `components/ui/Dialog.jsx` |
 | `toast` | 2000 | 1 | `components/Toaster.jsx` | toasts, no window open |
 | `toast-over-window` | 9600 | 1 | `components/Toaster.jsx` | toasts over a window |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
