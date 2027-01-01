@@ -6402,6 +6402,13 @@
         "milk": "Milk",
         "soy": "Soy",
         "fish": "Fish",
+        "crustaceans": "Crustaceans",
+        "molluscs": "Molluscs",
+        "celery": "Celery",
+        "mustard": "Mustard",
+        "sulphites": "Sulphites",
+        "lupin": "Lupin",
+        "fava_beans": "Fava beans",
         "none": "None"
       },
       "q_city": "Which town do you live in?",
@@ -12407,7 +12414,8 @@
       "group_supervisor": "Supervised by a badatz or a rabbi",
       "group_kashrut": "Kashrut",
       "group_allergens": "Allergens",
-      "allergen_note": "At least one product without the allergen, not necessarily all of them. Based on what the business says, so check with them."
+      "allergen_note": "At least one product without the allergen, not necessarily all of them. Based on what the business says, so check with them.",
+      "more_allergens": "More allergies"
     }
   },
   "whats_this": {
@@ -13617,6 +13625,27 @@
     },
     "no_fish": {
       "label": "No fish"
+    },
+    "no_crustaceans": {
+      "label": "No crustaceans"
+    },
+    "no_molluscs": {
+      "label": "No molluscs"
+    },
+    "no_celery": {
+      "label": "No celery"
+    },
+    "no_mustard": {
+      "label": "No mustard"
+    },
+    "no_sulphites": {
+      "label": "No sulphites"
+    },
+    "no_lupin": {
+      "label": "No lupin"
+    },
+    "no_fava_beans": {
+      "label": "No fava beans"
     }
   },
   "map_category_chips": {

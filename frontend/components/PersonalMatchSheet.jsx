@@ -26,8 +26,10 @@ import { allergenOptions } from "@/lib/allergen-icons";
 import ToggleChips from "@/components/ui/ToggleChips";
 import WindowHead from "@/components/ui/WindowHead";
 import CitySearch from "@/components/CitySearch";
+import MoreAllergens from "@/components/MoreAllergens";
 import {
   ALLERGEN_OPTIONS,
+  COMMON_ALLERGENS,
   DIET_OPTIONS,
   RECEIVE_OPTIONS,
   emptyProfile,
@@ -44,6 +46,8 @@ import {
  */
 const DIET_AXIS = { vegan: "vegan_all", vegetarian: "vegetarian_all", gluten_free: "gluten_free", lactose_free: "lactose_free" };
 
+const MORE_ALLERGENS = ALLERGEN_OPTIONS.filter((code) => !COMMON_ALLERGENS.includes(code));
+
 /**
  * @param {{ allergens: string[], onChange: (next: string[]) => void, label: string }} props
  */
@@ -53,18 +57,23 @@ function AllergenChoice({ allergens, onChange, label }) {
   /** @param {string} code */
   const toggled = (code) =>
     allergens.includes(code) ? allergens.filter((c) => c !== code) : [...allergens, code];
+  const choice = {
+    tiles: true,
+    labelledBy: questionId,
+    testIdPrefix: "personal-match-allergen",
+    value: allergens.length ? allergens : ["none"],
+    onToggle: (/** @type {string} */ code) => onChange(code === "none" ? [] : toggled(code)),
+  };
+  /** @param {string[]} codes */
+  const optionsOf = (codes) => allergenOptions(codes, (code) => t(`allergen.${code}`));
   return (
     <div data-testid="personal-match-allergens">
       <p id={questionId} className="text-sm font-medium text-text m-0 mb-2">{label}</p>
       {/* «אין» clears the rest; it is the answer when nothing is picked. */}
-      <ToggleChips
-        tiles
-        labelledBy={questionId}
-        testIdPrefix="personal-match-allergen"
-        value={allergens.length ? allergens : ["none"]}
-        onToggle={(code) => onChange(code === "none" ? [] : toggled(code))}
-        options={allergenOptions([...ALLERGEN_OPTIONS, "none"], (code) => t(`allergen.${code}`))}
-      />
+      <ToggleChips {...choice} options={optionsOf([...COMMON_ALLERGENS, "none"])} />
+      <MoreAllergens testId="personal-match-more-allergens" picked={allergens.filter((c) => MORE_ALLERGENS.includes(c)).length}>
+        <ToggleChips {...choice} options={optionsOf(MORE_ALLERGENS)} />
+      </MoreAllergens>
     </div>
   );
 }

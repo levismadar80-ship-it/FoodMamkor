@@ -29,17 +29,13 @@ ALLERGEN_CODES: tuple[str, ...] = (
 
 _ALLOWED = frozenset(ALLERGEN_CODES)
 
-# MEH-4467: the allergens a visitor picks from, in this order: the «סינון» panel
-# and «התאמה אישית». Gluten is a diet mark of its own («ללא גלוטן»).
-FILTER_ALLERGENS: tuple[str, ...] = (
-    "peanuts",
-    "tree_nuts",
-    "sesame",
-    "eggs",
-    "milk",
-    "soy",
-    "fish",
-)
+# MEH-4821: one list for the business and for the visitor (the «סינון» panel and
+# «התאמה אישית»), in one order. Gluten is a diet mark of its own («ללא גלוטן»).
+FILTER_ALLERGENS: tuple[str, ...] = tuple(c for c in ALLERGEN_CODES if c != "gluten")
+# The ones a visitor sees at once; the rest open with «עוד אלרגיות».
+COMMON_ALLERGENS: tuple[str, ...] = FILTER_ALLERGENS[
+    : FILTER_ALLERGENS.index("crustaceans")
+]
 
 
 def normalize_allergens(value: Iterable[str] | None) -> list[str] | None:

@@ -10,11 +10,12 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
-import { FILTER_AXES } from "@/lib/filter-taxonomy";
+import { COMMON_ALLERGEN_KEYS, FILTER_AXES } from "@/lib/filter-taxonomy";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
+import MoreAllergens from "@/components/MoreAllergens";
 import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
@@ -490,6 +491,21 @@ export default function FilterSheet({
     return count === null && FILTER_AXES[chip.key]?.gate === "facet" ? seen.has(chip.key) : count !== 0;
   };
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
+  const renderRow = (chip) => {
+    // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
+    // under «כשרות מאומתת»), only while it is on.
+    const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
+    return (
+      <Fragment key={chip.key}>
+        {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: GROUP_NOTE_ID[chip.group] })}
+        {children.length > 0 && (
+          <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
+            {children.map((c) => renderOption(c, { inset: true }))}
+          </div>
+        )}
+      </Fragment>
+    );
+  };
 
   const overlay = (
     <div>
@@ -584,6 +600,10 @@ export default function FilterSheet({
           const dietAnyProduct =
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
+          // The less common allergens wait behind «עוד אלרגיות», unless they are all there is.
+          const common = group === "allergens" ? rest.filter((chip) => COMMON_ALLERGEN_KEYS.includes(chip.key)) : rest;
+          const shownRest = common.length > 0 ? common : rest;
+          const more = rest.filter((chip) => !shownRest.includes(chip));
           const on = groupChips.filter((chip) => chipState[chip.key]).length;
           return (
           <FilterSheetSection
@@ -616,22 +636,11 @@ export default function FilterSheet({
             </FilterOptionList>}
             {(rest.length > 0 || extra) && <FilterOptionList data-testid={`filter-group-${group}`}>
               {extra}
-              {rest.map((chip) => {
-                // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
-                // under «כשרות מאומתת»), only while it is on.
-                const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
-                return (
-                  <Fragment key={chip.key}>
-                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: GROUP_NOTE_ID[group] })}
-                    {children.length > 0 && (
-                      <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
-                        {children.map((c) => renderOption(c, { inset: true }))}
-                      </div>
-                    )}
-                  </Fragment>
-                );
-              })}
+              {shownRest.map(renderRow)}
             </FilterOptionList>}
+            {more.length > 0 && <MoreAllergens testId="filter-more-allergens" picked={more.filter((chip) => chipState[chip.key]).length}>
+              <FilterOptionList data-testid="filter-group-allergens-more">{more.map(renderRow)}</FilterOptionList>
+            </MoreAllergens>}
             {group === "service" && serviceExtra}
           </FilterSheetSection>
           );

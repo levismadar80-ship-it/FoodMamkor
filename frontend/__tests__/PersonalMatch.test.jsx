@@ -5,7 +5,7 @@
  * (PersonalMatchSheet.jsx): the allergen note, «אין», apply and clear.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, renderHook, act, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, renderHook, act, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import PersonalMatchSheet from "@/components/PersonalMatchSheet";
@@ -109,6 +109,23 @@ describe("PersonalMatchSheet", () => {
     for (const q of ["יש העדפה תזונתית?", "יש אלרגיה שחשוב לדעת עליה?", "באיזה יישוב אתם גרים?", "איך נוח לכם לקבל?"]) {
       expect(screen.getAllByText(q).length).toBeGreaterThan(0);
     }
+  });
+
+  it("the common allergies first, the rest behind «עוד אלרגיות», which starts open when one of them is picked", () => {
+    sheet();
+    const more = screen.getByTestId("personal-match-more-allergens");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("personal-match-allergen-milk")).toBeVisible();
+    expect(screen.getByTestId("personal-match-allergen-lupin")).not.toBeVisible();
+    fireEvent.click(more);
+    fireEvent.click(screen.getByTestId("personal-match-allergen-lupin"));
+    expect(screen.getByTestId("personal-match-allergen-lupin")).toBeVisible();
+    expect(screen.getByTestId("personal-match-allergen-note")).toBeInTheDocument();
+    fireEvent.click(more);
+    expect(more.textContent).toContain("(1)");
+    cleanup();
+    sheet({ profile: p({ allergens: ["fava_beans"] }) });
+    expect(screen.getByTestId("personal-match-allergen-fava_beans")).toBeVisible();
   });
 
   it("the allergen note appears only once an allergy is ticked; «אין» clears it", () => {

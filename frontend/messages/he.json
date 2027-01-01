@@ -6400,6 +6400,13 @@
         "milk": "חלב",
         "soy": "סויה",
         "fish": "דגים",
+        "crustaceans": "סרטנים",
+        "molluscs": "רכיכות",
+        "celery": "סלרי",
+        "mustard": "חרדל",
+        "sulphites": "סולפיטים",
+        "lupin": "תורמוס",
+        "fava_beans": "פול",
         "none": "אין"
       },
       "q_city": "באיזה יישוב אתם גרים?",
@@ -12401,7 +12408,8 @@
       "group_supervisor": "השגחה של בד״ץ או רב",
       "group_kashrut": "כשרות",
       "group_allergens": "אלרגנים",
-      "allergen_note": "לפחות מוצר אחד בלי האלרגן, לא בהכרח כולם. לפי בית העסק, כדאי לוודא איתו."
+      "allergen_note": "לפחות מוצר אחד בלי האלרגן, לא בהכרח כולם. לפי בית העסק, כדאי לוודא איתו.",
+      "more_allergens": "עוד אלרגיות"
     }
   },
   "whats_this": {
@@ -13607,6 +13615,27 @@
     },
     "no_fish": {
       "label": "ללא דגים"
+    },
+    "no_crustaceans": {
+      "label": "ללא סרטנים"
+    },
+    "no_molluscs": {
+      "label": "ללא רכיכות"
+    },
+    "no_celery": {
+      "label": "ללא סלרי"
+    },
+    "no_mustard": {
+      "label": "ללא חרדל"
+    },
+    "no_sulphites": {
+      "label": "ללא סולפיטים"
+    },
+    "no_lupin": {
+      "label": "ללא תורמוס"
+    },
+    "no_fava_beans": {
+      "label": "ללא פול"
     }
   },
   "map_category_chips": {
