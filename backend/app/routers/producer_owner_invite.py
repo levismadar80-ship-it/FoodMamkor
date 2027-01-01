@@ -142,9 +142,9 @@ from app.services.draft_claimed_sends import queue_draft_claimed
 from app.services.owner_link import (  # MEH-4821
     claim_by_link,
     claim_link_page,
-    claim_link_usable,
     clear_email_code,
     end_claim_link,
+    hand_over_open,
     page_preview,
     page_state,
     farmer_line_needed,
@@ -714,12 +714,7 @@ def _verify_email_code(
         # then the link itself is spent. The second keeps the answer a used
         # link always gets (404), not "ask for a code" on a link that can no
         # longer take one.
-        page = db.query(Producer).filter(Producer.id == producer_id).first()
-        open_invite = page is not None and (
-            page.owner_invite_token_hash is not None
-            and page.owner_invite_accepted_at is None
-        )
-        if page is None or not (open_invite or claim_link_usable(db, page)):
+        if not hand_over_open(db, producer_id):
             raise HTTPException(status_code=404, detail=_LINK_INVALID)
         raise HTTPException(status_code=422, detail=_NO_CODE)
 
@@ -1109,6 +1104,7 @@ def _page_or_404(page: Producer | None) -> Producer:
     return page
 
 
+# LEGACY(2027-02-28, MEH-4821): only tabs opened before POST /open read it.
 @public_router.get("/{token}", response_model=OwnerInvitePublicOut)
 # 30/hour, the same cap `admin_outreach.get_prefill` carries for the same
 # shape: an unauthenticated endpoint that returns a little PII to whoever holds
@@ -1144,8 +1140,9 @@ def _public_out(
 
 
 @public_router.post("/open", response_model=OwnerInvitePublicOut)
-# The cap of the GET above, for the same read.
-@limiter.limit("30/hour")
+# As /producer-claim/preview. An hourly cap is per address here (the path holds
+# no token), so an office behind one address would run out of it.
+@limiter.limit("30/minute")
 def open_owner_link(
     request: Request,
     body: OwnerInviteExistingCodeRequest,

@@ -120,6 +120,18 @@ def claim_link_usable(db: Session, producer: Producer) -> bool:
     )
 
 
+def hand_over_open(db: Session, producer_id: Any) -> bool:
+    """Whether the page still waits for its owner, through either link."""
+    page = db.query(Producer).filter(Producer.id == producer_id).first()
+    if page is None:
+        return False
+    open_invite = (
+        page.owner_invite_token_hash is not None
+        and page.owner_invite_accepted_at is None
+    )
+    return open_invite or claim_link_usable(db, page)
+
+
 def clear_email_code(producer: Producer) -> None:
     """Drop the email code and its counter. Always all three together.
 

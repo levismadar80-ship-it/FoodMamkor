@@ -134,6 +134,19 @@ describe("owner invite — signed in", () => {
     expect(screen.queryByTestId("owner-invite-existing-code-sent")).toBeNull();
   });
 
+  it("the consent for posts is sent when she ticks it (MEH-4821)", async () => {
+    authUser = CONSUMER;
+    wrap(<OwnerInviteClient />);
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-social-consent"));
+    await acceptAsSignedIn();
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/auth/owner-invite/accept-existing",
+        expect.objectContaining({ social_consent: true }),
+      ),
+    );
+  });
+
   it("accepts, stores the new session before refreshing, and opens the dashboard", async () => {
     authUser = CONSUMER;
     window.localStorage.setItem("token", "old-consumer-session");

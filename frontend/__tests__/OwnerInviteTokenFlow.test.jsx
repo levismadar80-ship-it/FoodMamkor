@@ -102,6 +102,7 @@ describe("owner invite — token handling", () => {
     api.open.mockRejectedValue(httpError(404));
     wrap(<OwnerInviteClient />);
     expect(await screen.findByTestId("owner-invite-invalid")).toBeInTheDocument();
+    expect(screen.getByTestId("claim-new-link")).toBeInTheDocument();
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
     expect(api.open).toHaveBeenCalledTimes(1);
   });

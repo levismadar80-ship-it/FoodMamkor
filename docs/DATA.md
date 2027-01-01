@@ -2550,7 +2550,7 @@ GET    /auth/owner-invite/{token}                  public — 30/hour. → {prod
                                                      ⚠ The token is in the PATH, as the card specifies, so it reaches HTTP access logs and Sentry's request context.
                                                      `producer_claim.py` made the opposite call for its weaker token (PR #3579); `admin_outreach.get_prefill` is a live
                                                      precedent the other way. Pinned as a known exposure by a test, with a POST-with-body follow-up recommended.
-POST   /auth/owner-invite/open                     public — 30/hour. MEH-4821. Body {token}: an invite token or the /c/ code of a draft (or a /claim JWT sent before MEH-3896). → the same shape as
+POST   /auth/owner-invite/open                     public — 30/min. MEH-4821. Body {token}: an invite token or the /c/ code of a draft (or a /claim JWT sent before MEH-3896). → the same shape as
                                                      the GET plus `state` ("draft" waits for the admin's approval, "hidden" is published by accepting, "live" only changes
                                                      hands). `email` is null for a /c/ link. The same single 404. The page uses this one; the GET stays for older tabs and
                                                      opens invites only. Every route below takes either link too (`services/owner_link.py`): on a draft an accept leaves the

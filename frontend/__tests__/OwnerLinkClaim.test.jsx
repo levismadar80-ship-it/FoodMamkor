@@ -182,6 +182,7 @@ describe("a link the joined page does not take is answered by the claim page", (
     fireEvent.change(await screen.findByTestId("owner-invite-email"), { target: { value: "dana@example.com" } });
     fireEvent.click(screen.getByTestId("owner-invite-send-code"));
     expect(await screen.findByTestId("claim-invalid")).toBeInTheDocument();
+    expect(screen.getByTestId("claim-new-link")).toBeInTheDocument();
   });
 
   it.each([

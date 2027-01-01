@@ -218,7 +218,7 @@
 | POST | `/auth/owner-invite/accept-existing` | signed in | 10 per 15 minute |
 | POST | `/auth/owner-invite/email-code` | anyone | 5 per 1 hour |
 | POST | `/auth/owner-invite/email-code-existing` | signed in | 5 per 1 hour |
-| POST | `/auth/owner-invite/open` | anyone | 30 per 1 hour |
+| POST | `/auth/owner-invite/open` | anyone | 30 per 1 minute |
 | GET | `/auth/owner-invite/{token}` | anyone | 30 per 1 hour |
 | GET | `/auth/owner-passkey` | business owner | — |
 | POST | `/auth/owner-passkey/login/options` | anyone | 30 per 1 minute |

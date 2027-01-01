@@ -173,11 +173,11 @@ export function readOwnerInviteToken() {
 export function clearOwnerInviteToken() {
   try {
     window.sessionStorage.removeItem(OWNER_INVITE_STORAGE_KEY);
-    // The sent-code note belongs to the link; it goes when the link does.
-    window.sessionStorage.removeItem(OWNER_INVITE_CODE_SENT_KEY);
   } catch {
     // Storage unavailable: nothing was stored.
   }
+  // The sent-code note belongs to the link; it goes when the link does.
+  clearOwnerInviteCodeSent();
 }
 
 // MEH-3526 — the same three operations for the order-staff invite token, on

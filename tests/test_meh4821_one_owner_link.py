@@ -11,9 +11,16 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from conftest import SUBMIT_READY_IMAGE, auth_header, make_producer, make_user
+from conftest import (
+    SUBMIT_READY_IMAGE,
+    auth_header,
+    make_category,
+    make_producer,
+    make_user,
+)
 from app.auth import create_producer_claim_token
-from app.models import Producer, User
+from app.constants import DECLARATION_VERSION, FARMER_DECLARATION_VERSION
+from app.models import Producer, ProducerCategory, User
 from app.routers import producer_claim
 from app.services import share_links
 from test_meh3256_owner_invite_existing import (
@@ -238,6 +245,32 @@ class TestAcceptDraft:
         row = _row(db, p)
         assert (row.social_consent_at is not None) is ticked
         assert row.social_consent_source == ("claim" if ticked else None)
+
+
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_a_grower_draft_records_both_declarations(client, db, signed_in):
+    """MEH-3137: the grower line is required and kept on its own, and the
+    licensing declaration beside it, whichever account takes the draft."""
+    p = _draft(db)
+    cat = make_category(db, name="ירקות")
+    db.add(ProducerCategory(producer_id=p.id, category_id=cat.id))
+    db.commit()
+    token = _link(client, db, p)
+    if signed_in:
+        user = _consumer(db)
+        code = _arm(client, token, user)[2]
+        refused = _accept(client, token, user, code)
+        assert refused.status_code == 422, refused.text
+        r = _accept(client, token, user, code, farmer_declaration_accepted=True)
+    else:
+        assert accept_invite(client, token).status_code == 422
+        r = accept_invite(client, token, farmer_declaration_accepted=True)
+    assert r.status_code == 200, r.text
+    row = _row(db, p)
+    assert row.farmer_declared_at is not None
+    assert row.farmer_declaration_version == FARMER_DECLARATION_VERSION
+    assert row.declared_at is not None
+    assert row.declaration_version == DECLARATION_VERSION
 
 
 class TestPublishedMeanwhile:
