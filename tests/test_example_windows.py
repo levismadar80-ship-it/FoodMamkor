@@ -34,6 +34,12 @@ def test_the_name_added_is_the_name_listed(name: str) -> None:
     assert f'"{name}"' in LIST
 
 
+def test_the_page_without_an_owner_is_the_one_the_form_opens() -> None:
+    forms = (FRONTEND / "e2e" / "form-list.ts").read_text(encoding="utf-8")
+    line = next(row for row in forms.splitlines() if "OwnershipRequestModal" in row)
+    assert f'at: "/{windows.NO_OWNER_SHOP}"' in line
+
+
 @pytest.mark.parametrize("name", [windows.SALE_PRODUCT, windows.BAG_CODE])
 def test_the_row_pressed_is_the_row_added(name: str) -> None:
     assert re.search(rf'"[^"]* {re.escape(name)}"', LIST)
