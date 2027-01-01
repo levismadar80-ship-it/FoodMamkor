@@ -38,6 +38,7 @@ import { useMarkedPath } from "@/lib/use-marked-path";
 import { useAuth } from "@/lib/auth-context";
 import { publicHome } from "@/lib/admin-host";
 import { isAdminRoute } from "@/lib/bottom-nav-routes";
+import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
@@ -149,7 +150,8 @@ function AdminShell({ children }) {
   const markedPath = useMarkedPath(pathname, isAdminRoute);
   // MEH-4467 (WCAG 2.4.2): every admin screen is named by its own heading; they
   // all carried the home page's title.
-  useDashboardTitle(null, useLocale(), pathname, 0, true);
+  const locale = useLocale();
+  useDashboardTitle(null, locale, pathname, 0, true);
   // Per-queue counts for the sidebar badges + the queue filter. MEH-2359: the
   // whole `stats` object is kept — one number per queue (admin/queues.js), not
   // the old aggregate that summed six queues (incl. home_products, MEH-796)
@@ -177,9 +179,9 @@ function AdminShell({ children }) {
   // authenticated non-admin gets the in-app denied state below, NOT a bounce
   // through /login to "/" (LoginClient.jsx:89-91 replace()s an authenticated
   // visitor straight past the form). Only a genuinely unauthenticated visitor
-  // is redirected, and now with ?redirect= so she returns to her target.
-  // `pathname` is the locale-stripped one, which is what ?redirect= wants;
-  // the locale-aware router adds «/en» to /login itself.
+  // is redirected, and now with ?redirect= so she returns to her target: the
+  // tab and the filters are in the query, so it and the #anchor ride along, and
+  // «/en» too (REUSES: producer/dashboard/DashboardLayoutClient.jsx).
   // MEH-3172: a stored token whose /auth/me never answered is not "signed
   // out" — that state renders a retry below instead of the /login push.
   const isUnreachable = !loading && !user && authUnreachable;
@@ -188,8 +190,9 @@ function AdminShell({ children }) {
 
   useEffect(() => {
     if (!isUnauthenticated) return;
-    router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
-  }, [isUnauthenticated, pathname, router]);
+    const { search, hash } = window.location;
+    router.push(loginLinkFor(pathname + search + hash, locale === "en" ? "/en" : ""));
+  }, [isUnauthenticated, pathname, router, locale]);
 
   // The phone menu sheet: holds the path it was opened on, so it is closed
   // again on the next page (a pick from it navigates) with no effect.

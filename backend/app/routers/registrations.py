@@ -76,6 +76,7 @@ from app.services.registration_cancel import (  # MEH-4467
     signup_day,
     signup_item,
 )
+from app.services.registration_repeat import tell_already_signed_up
 from app.services.registrations import lock_item, registered_counts
 from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.services.seller_details import (  # MEH-4467
@@ -305,6 +306,8 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         # MEH-4467: nothing new, but her emails follow the site she used last.
         add_missing_note(existing, data)
         existing.buyer_locale = locale  # type: ignore[assignment]
+        # The answer is the same for every address; the email is how she hears.
+        tell_already_signed_up(db, existing, data.party_size)
         db.commit()  # releases the FOR UPDATE lock on the item row
         return None
     item["buyer_locale"] = locale

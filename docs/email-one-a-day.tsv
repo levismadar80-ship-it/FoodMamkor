@@ -141,6 +141,7 @@ registration_cancelled	always
 registration_dropped	always
 registration_moved	always
 registration_reminder	always
+registration_repeat	always
 registration_review_request	waits
 registration_updated	always
 reply_removed	always
