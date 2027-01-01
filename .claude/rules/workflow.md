@@ -430,7 +430,8 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
       `.claude/hooks/pr_skills_gate.py` blocks a PR that names a skill not run.
     - A PR whose files need a skill listed in `.claude/required-skills.json`
       must have run it; «not run» does not count there. Cloud threads may load
-      no hooks and `required-skills-guard.sh` only warns, so check it yourself.
+      no hooks; `required-skills-guard.sh` fails on personal data and money,
+      warns on others, so check it.
     - Hebrew added to `frontend/messages/he.json` needs `hebrew-content-writer`,
       `clarify` and a `Cold read:` line (testing.md «Rule 5a»;
       `hebrew-copy-skills-guard.sh`).

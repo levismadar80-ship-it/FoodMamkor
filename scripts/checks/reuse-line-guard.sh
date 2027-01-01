@@ -193,7 +193,7 @@ self_test() {
   ) >/dev/null 2>&1
   cases=$(( cases + 1 ))
   local got_added
-  got_added="$(cd "$tmp" && unset REUSE_LINE_ADDED; GITHUB_BASE_REF=base changed_files A 2>/dev/null; echo -; GITHUB_BASE_REF=base changed_files D 2>/dev/null)"
+  got_added="$(cd "$tmp" && unset REUSE_LINE_ADDED REUSE_LINE_DELETED; GITHUB_BASE_REF=base changed_files A 2>/dev/null; echo -; GITHUB_BASE_REF=base changed_files D 2>/dev/null)"
   if [ "$got_added" = $'frontend/lib/new.js\n-\nfrontend/lib/gone.js' ]; then echo "  [ok] git diff reader → only the added file, only the deleted one"
   else echo "  [XX] git diff reader → '$got_added', expected new.js, then gone.js"; status=1; fi
   rm -rf "$tmp"

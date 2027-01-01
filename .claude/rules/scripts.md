@@ -26,7 +26,7 @@ hand steps.
 | Open a PR (draft, then ready once; workflow rule 46) | `bash scripts/pr/open-pr.sh --title <t> --body-file <f> [--base staging] [--label <l>]… [--keep-draft] [--over-limit "<why>"] [--known-red "<guard: why>"]` | the PR number and URL; a re-run adds missing labels only; refuses at 30 open PRs, what CI refuses (1-5 min), or origin not at HEAD |
 | Run a long pytest set in chunks that survive a container reset | `bash scripts/test-chunks.sh (--related \| --list <file>) [--size N] [--out <dir>]` | a line per chunk; exit 1 a test failed, 3 no DB answer or no summary |
 | Sync the branch with staging before a push | `bash scripts/merge-staging.sh` | the merge, with message JSON and `openapi.json` conflicts settled (workflow rule 25) |
-| Check the Skills: line names the skills `.claude/required-skills.json` needs for the changed files | `bash scripts/checks/required-skills-guard.sh` (`--self-test`) | OK, or a warning naming the missing skills; warn only, the CI Visual review runs their checks |
+| Check the Skills: line names the skills `.claude/required-skills.json` needs for the changed files | `bash scripts/checks/required-skills-guard.sh` (`--self-test`) | OK, or the missing skills: fails on personal data and money, warns on screens (CI Visual review) |
 | Run every repo guard locally | `bash scripts/checks/run-all.sh` | verdicts, as CI's «Repo guards» |
 | Who calls a function, its tests, a file's importers (cloud only) | `python3 scripts/code_map.py callers\|def\|tests\|importers <name>` | file:line per use, fewer tokens than `rg`; first run 1-2 minutes |
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
