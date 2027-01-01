@@ -173,9 +173,11 @@ def session(udid, out, name, url, rounds, selector, env=None, mode="plain", retr
     video = os.path.join(out, f"host-{name}.mp4")
     wk_path = os.path.join(out, f"host-{name}-webkit.log")
     wk_log = open(wk_path, "w")  # noqa: SIM115 — lives as long as the stream
-    pred = ('eventMessage CONTAINS "Swipe Snapshot" OR eventMessage CONTAINS "hideContentUntilPendingUpdate"'
-            ' OR eventMessage CONTAINS "SnapshotRemoval" OR eventMessage CONTAINS "ViewGestureController"'
-            ' OR eventMessage CONTAINS "SWIPEHOST"')
+    # Our app's lines only: `log stream` drops lines when it has too much to read
+    # (1/1/2027), and the whole simulator at debug level is a lot.
+    pred = ('process == "SwipeHost" AND (eventMessage CONTAINS "Swipe Snapshot"'
+            ' OR eventMessage CONTAINS "hideContentUntilPendingUpdate" OR eventMessage CONTAINS "SnapshotRemoval"'
+            ' OR eventMessage CONTAINS "ViewGestureController" OR eventMessage CONTAINS "SWIPEHOST")')
     wk = subprocess.Popen(["xcrun", "simctl", "spawn", udid, "log", "stream", "--level", "debug",
                            "--style", "compact", "--predicate", pred], stdout=wk_log, stderr=subprocess.STDOUT, env=env)
     rec_log = open(os.path.join(out, f"host-{name}-rec.log"), "w")
