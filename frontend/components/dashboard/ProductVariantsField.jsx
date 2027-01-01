@@ -39,6 +39,7 @@ import FORM_SHARED from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
 import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
 import { LeftText } from "@/components/dashboard/DiscountLeft";
+import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
 export const MAX_VARIANTS = SHARED.max_variants_per_product;
@@ -155,6 +156,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
   const [rows, setRows] = useState(() => rowsFrom(variants));
   const seen = useSeen({ variants }); // MEH-3625
   const [saving, setSaving] = useState(false);
+  const priceJump = usePriceJumpAsk(); // MEH-4821
   const [error, setError] = useState("");
   /** @param {number} i @param {Partial<Row>} change */
   const edit = (i, change) => setRows((rs) => rs.map((r, n) => (n === i ? { ...r, ...change } : r)));
@@ -175,6 +177,13 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       setError(t("cost_invalid"));
       return;
     }
+    const was = new Map(variants.map((v) => [v.id, v.price_agorot]));
+    const changes = rows.filter((r) => r.id && r.name.trim() && r.price.trim()).map((r) => {
+      const before = was.get(/** @type {string} */ (r.id));
+      return { name: r.name.trim(), before: before == null ? null : agorotToShekels(before), after: shekelsOf(r.price) };
+    });
+    const sure = priceJump.sure(changes);
+    if (sure && !(await sure)) return;
     setSaving(true);
     removed.forget(); // a stored size that was taken off is gone once this is saved
     setError("");
@@ -216,6 +225,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
         <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-variant-save">{t("save")}</Button>
       </ActionRow>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      <PriceJumpAsk ask={priceJump.ask} />
     </fieldset>
   );
 }
