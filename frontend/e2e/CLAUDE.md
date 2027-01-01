@@ -147,13 +147,13 @@ coverage runs on every E2E run.
 
 **Any new spec that opts into a storageState MUST guard on the fixture**, or it
 turns the default CI run permanently red at fixture setup with
-`ENOENT: e2e/.auth/<role>.json`. Two guards exist; copy one:
+`ENOENT: e2e/.auth/<role>.json`. Use `notProvisioned(role)` of `flows/_every-page.ts`,
+as spec 21 does: it skips only when the fixture is missing **and** the password is
+unset, so broken provisioning fails loud. Never skip on `localhost`: a PR run is local.
 
-- `flows/21-account-menu-auth.spec.ts` — `test.skip(isLocal || !fs.existsSync(...))`
-- `flows/25-role-reachability.spec.ts` `skipUnlessProvisioned()` — stricter and
-  preferred: skips only when the fixture is missing **and** that role's password
-  is unset, so a *set* password with a missing fixture still fails loud (real
-  provisioning breakage must not hide behind a skip).
+**Missing data fails, it never skips**: a PR run seeds its own backend (spec 59).
+Choose the row by its data, not with the product function under test (spec 49).
+
 - Nightly, never on staging: `flows/97-every-form.spec.ts`, `gallery/every-window.pictures.ts`. A new form, photo field or window gets a line in its list.
 
 ## Gotchas

@@ -9,7 +9,6 @@ sequences every time, so a red run is never a fluke.
 """
 
 from collections import Counter
-from datetime import timedelta
 from itertools import count
 
 import pytest
@@ -129,9 +128,15 @@ def mail_breaks(db, mails):
         def the_mail_comes_back(self):
             mails.down = False
             db.expire_all()
-            for minutes in (20, 21):  # the second for an email the first queued
-                at = utc_now() + timedelta(minutes=minutes)
-                while email_outbox.dispatch_due(db, now=at):
+            for _ in range(2):  # the second for an email the first queued
+                # The queue's next turn, now: twenty minutes ahead of the clock
+                # was tomorrow when the run started late in the evening, and an
+                # email that says «tomorrow» is rightly dropped by then.
+                db.query(EmailOutbox).filter_by(outcome="pending").update(
+                    {EmailOutbox.send_after: utc_now()}
+                )
+                db.commit()
+                while email_outbox.dispatch_due(db):
                     pass
             reached["sent late"] += len(mails)
             self._after()
