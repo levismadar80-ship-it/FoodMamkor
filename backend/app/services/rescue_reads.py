@@ -374,7 +374,7 @@ def _public_row(
         # MEH-4421: the single-item fields; all None for a bag. A product's own
         # photo and description stand in when the business added none.
         "item_name": public_item_name(producer, offer.item_name),
-        "item_description": public_item_text(producer, offer.item_description)  # type: ignore[arg-type]
+        "item_description": public_item_text(producer, offer.item_description)
         # Capped like item_description (≤200): products.description is Text.
         or (
             (public_product_description(_item_product(offer)) or "")[:200] or None

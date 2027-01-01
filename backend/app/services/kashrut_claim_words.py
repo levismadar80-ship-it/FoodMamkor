@@ -243,35 +243,36 @@ def public_item_name(owner: object, name: Any) -> str | None:
     return product_name(str(name))
 
 
-def public_item_text(owner: object, text: str | None) -> str | None:
+def public_item_text(owner: object, text: Any) -> str | None:
     """The description of something the business sells, as a customer reads it."""
-    return product_description(text) if kashrut_gated(owner) else text
+    shown: str | None = product_description(text) if kashrut_gated(owner) else text
+    return shown
 
 
-def public_offer_name(offer: object) -> str | None:
+def public_offer_name(offer: Any) -> str | None:
     """The item a rescue offer names, as a customer reads it; None for a bag.
     The business is read only when the name claims kashrut."""
-    name = offer.item_name  # type: ignore[attr-defined]
+    name: str | None = offer.item_name
     if not name or not sentence_claims(name):
-        return name  # type: ignore[no-any-return]
-    return public_item_name(offer.location.producer, name)  # type: ignore[attr-defined]
+        return name
+    return public_item_name(offer.location.producer, name)
 
 
-def public_product_name(product: object) -> str:
+def public_product_name(product: Any) -> str:
     """The name a customer reads, for a reader that has the database row. The
     business is read only when the name claims kashrut: no query for the rest."""
-    name = str(product.name)  # type: ignore[attr-defined]
+    name = str(product.name)
     if not sentence_claims(name):
         return name
-    return public_item_name(product.producer, name) or name  # type: ignore[attr-defined]
+    return public_item_name(product.producer, name) or name
 
 
-def public_product_description(product: object) -> str | None:
+def public_product_description(product: Any) -> str | None:
     """The description a customer reads, for a reader that has the row."""
-    text = getattr(product, "description", None)
+    text: str | None = getattr(product, "description", None)
     if not text or not CLAIM_RE.search(text):
         return text
-    return public_item_text(product.producer, text)  # type: ignore[attr-defined]
+    return public_item_text(product.producer, text)
 
 
 def faq_claims(question: str, answer: str) -> bool:
@@ -290,7 +291,7 @@ def text_claims(text: str) -> bool:
 _TEXT_FIELDS = ("description", "short_description", "owner_bio")
 
 
-def hide_kashrut_claims(out: object) -> None:
+def hide_kashrut_claims(out: Any) -> None:
     """The public read of a business with no current certificate: every free
     text the owner typed loses its claiming sentences, and a post or a
     question-and-answer that claims it is left out whole. Works on any read
@@ -300,7 +301,7 @@ def hide_kashrut_claims(out: object) -> None:
         if hasattr(out, name):
             setattr(out, name, strip_kashrut_claims(getattr(out, name)))
     if getattr(out, "top_product_name", None):
-        out.top_product_name = product_name(out.top_product_name)  # type: ignore[attr-defined]
+        out.top_product_name = product_name(out.top_product_name)
     for product in getattr(out, "products", ()):
         product.name = product_name(product.name)
         product.description = product_description(product.description)
