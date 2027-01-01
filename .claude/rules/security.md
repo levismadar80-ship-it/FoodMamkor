@@ -36,10 +36,10 @@ land after Claude has read its settings, so that file being there proves
 nothing. Measurements and the documented ways to run hooks in a thread:
 [notes](../../docs/rules-notes/security.md).
 
-- **Code from people we don't know runs only in `outside-tool.yml` (Sapir
-  01/01/2027, MEH-4821):** a manual GitHub job with no secrets. Never in a
-  thread, whose environment holds passwords that `env -i` does not hide, and
-  never on Sapir's PC.
+- **A tool that is in no lockfile here and in no repo script runs only in
+  `outside-tool.yml` (Sapir 01/01/2027, MEH-4821):** a manual GitHub job with
+  no secrets. Never in a thread: it would reach the passwords there (`env -i`
+  does not hide them) and the project's files. Never on Sapir's PC.
 - **Guarded steps run on Sapir's PC (Sapir 11/12, MEH-4467).** A *guarded step*
   is any of: a write to a database (staging or prod), a migration, a message,
   email or post to anyone outside the project (a push or a PR to this repo is

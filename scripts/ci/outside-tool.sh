@@ -25,11 +25,18 @@ mkdir -p "$work/tool" "$work/site" "$work/out"
 git archive HEAD | tar -x -C "$work/site"
 curl -fsSL --max-time 120 "https://codeload.github.com/$TOOL_REPO/tar.gz/$TOOL_SHA" | tar -xz -C "$work/tool" --strip-components=1
 
+# What the tool prints can't command the runner (::add-path and the like). The
+# word that ends this is never passed to the container; the trap prints it also
+# when the install fails.
+word="$(openssl rand -hex 16)"
+trap 'echo "::$word::"' EXIT
+echo "::stop-commands::$word"
+
 # Nothing of the job's environment is passed on: docker hands over only what -e names.
 box=(docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
   --pids-limit 1024 --memory 6g -e HOME=/tmp -v "$work/tool:/tool" -w /tool)
 if [[ -n "${INSTALL:-}" ]]; then
-  "${box[@]}" "$image" timeout 600 bash -c "$INSTALL" 2>&1 | tail -n 30 | sed 's/^::/ ::/'
+  "${box[@]}" "$image" timeout 600 bash -c "$INSTALL" 2>&1 | tail -n 30
 fi
 code=0
 "${box[@]}" --network none -v "$work/site:/site:ro" -v "$work/out:/out" "$image" \
@@ -37,6 +44,6 @@ code=0
 
 # A link in the results could point at a file of the runner, and the upload would follow it.
 find "$work/out" ! -type f ! -type d -delete
-tail -n 60 "$work/out/output.txt" | sed 's/^::/ ::/'
+tail -n 60 "$work/out/output.txt"
 echo "the tool ended with $code"
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then echo "out=$work/out" >> "$GITHUB_OUTPUT"; else echo "results: $work/out"; fi
