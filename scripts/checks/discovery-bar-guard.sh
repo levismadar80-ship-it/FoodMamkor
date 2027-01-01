@@ -158,7 +158,8 @@ stale=0
 stale_in() {
   local list="$1" pattern="$2" f; shift 2
   for f in "$@"; do
-    [[ -f "$f" ]] && code_of "$f" | grep -qE "$pattern" && continue
+    # Counted, not `grep -q`: that leaves early, and under pipefail the cut-off writer reads as no match.
+    [[ -f "$f" && $(code_of "$f" | grep -cE "$pattern") -gt 0 ]] && continue
     echo "discovery-bar-guard: $list names $f, which no longer needs it (stale): delete the line"
     stale=1
   done
