@@ -55,6 +55,11 @@ from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_payments import (
+    goods_agorot,
+    offered_to_pay_agorot,
+    to_pay_agorot,
+)
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -153,11 +158,7 @@ def _agorot(value: Any) -> int | None:
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
-    total = (
-        order.final_total_agorot
-        if order.final_total_agorot is not None
-        else order.estimated_total_agorot
-    )
+    total, goods = to_pay_agorot(order), goods_agorot(order)
     return {
         "id": str(order.id),
         "status": order.status,
@@ -173,7 +174,12 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         # MEH-4876: at the door is this person, and nothing is collected there.
         "gift_recipient_name": order.gift_recipient_name,
         "total": _shekels(total),
-        "total_agorot": _agorot(total),
+        "total_agorot": total,
+        # What final_total_agorot replaces: the fee is added to it.
+        "goods": _shekels(goods),
+        "goods_agorot": goods,
+        "delivery_fee": _shekels(order.delivery_fee_agorot),
+        "delivery_fee_agorot": _agorot(order.delivery_fee_agorot),
         "is_custom": bool(order.is_custom),
         "paid": order.paid_at is not None,
         # MEH-3962: a weighed line as its weight, as the order card shows it.
@@ -220,11 +226,12 @@ def _town(order: ProductOrder) -> str | None:
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
+        offered = offered_to_pay_agorot(order)
         proposal = {
             "slot_start": _iso_time(order.proposed_slot_start),
             "slot_end": _iso_time(order.proposed_slot_end),
-            "total": _shekels(order.proposed_total_agorot),
-            "total_agorot": _agorot(order.proposed_total_agorot),
+            "total": _shekels(offered),
+            "total_agorot": offered,
             "note": order.proposal_note,
         }
     return {
@@ -249,8 +256,6 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         "estimated_total_agorot": _agorot(order.estimated_total_agorot),
         "final_total": _shekels(order.final_total_agorot),
         "final_total_agorot": _agorot(order.final_total_agorot),
-        "delivery_fee": _shekels(order.delivery_fee_agorot),
-        "delivery_fee_agorot": _agorot(order.delivery_fee_agorot),
         "guests": order.guests,
         # The code itself is the customer's proof at the hand-over; the
         # dashboard does not show it to the business either.
@@ -671,6 +676,11 @@ _WRITE = {
     "openWorldHint": True,
     "idempotentHint": False,
 }
+# An app that reads `total` and sends it back here would charge the fee twice.
+GOODS_ONLY = (
+    "In agorot, the products alone: compare with goods_agorot, not with "
+    "total_agorot. The delivery fee is added to it."
+)
 _NOTE = {
     "type": "string",
     "maxLength": ORDER_NOTE_MAX,
@@ -732,7 +742,8 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "Confirm a pending order. Preview first (no confirm), show it to "
             "the owner, then call again with confirm=true and the "
             "confirm_token. When a line is an estimate (weighed goods), pass "
-            "final_total_agorot (1 ₪ = 100 agorot). For a day order "
+            "final_total_agorot (1 ₪ = 100 agorot): the products alone, the "
+            "delivery fee is added to it. For a day order "
             "(time_coordinated true) ask her for the hour and pass "
             "handover_from."
         ),
@@ -744,6 +755,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": GOODS_ONLY,
                 },
                 **_HANDOVER,
                 **_CONFIRM,
@@ -789,6 +801,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": GOODS_ONLY,
                 },
                 "note": _NOTE,
                 **_HANDOVER,

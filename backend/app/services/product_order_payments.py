@@ -44,13 +44,26 @@ FUTURE_DAY_DETAIL = api_error_detail(
 )
 
 
-def to_pay_agorot(order: ProductOrder) -> int:
-    """What the buyer owes in all: the final price, else the estimate, plus
-    delivery. REUSES: services/product_order_outbox.py:413 (_to_pay)."""
+def goods_agorot(order: ProductOrder) -> int:
+    """The products alone: the final price, else the estimate. This, and not
+    the sum to pay, is what the business sets as final_total_agorot."""
     goods = order.final_total_agorot
-    if goods is None:
-        goods = order.estimated_total_agorot
-    return int(goods) + int(order.delivery_fee_agorot or 0)
+    return int(order.estimated_total_agorot if goods is None else goods)
+
+
+def to_pay_agorot(order: ProductOrder) -> int:
+    """What the buyer owes in all: the products, plus delivery.
+    REUSES: services/product_order_outbox.py:413 (_to_pay)."""
+    return goods_agorot(order) + int(order.delivery_fee_agorot or 0)
+
+
+def offered_to_pay_agorot(order: ProductOrder) -> int | None:
+    """The same sum for the total a change proposal offers; None when it
+    changes only the time. The site adds the fee there too (OrderCard.jsx)."""
+    offered = order.proposed_total_agorot
+    return (
+        None if offered is None else int(offered) + int(order.delivery_fee_agorot or 0)
+    )
 
 
 def left_agorot(order: ProductOrder, paid: int) -> int:
