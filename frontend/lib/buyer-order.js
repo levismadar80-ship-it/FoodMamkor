@@ -24,7 +24,7 @@ import {
   ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-form-constants.json";
-import { ORDER_ACCEPTED_STATUSES, ORDER_OPEN_STATUSES } from "@/lib/server-lists";
+import { ORDER_ACCEPTED_STATUSES, ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
 const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;
@@ -100,8 +100,10 @@ export async function thankBusiness(ref) {
   return ThankForOwnOrderProductOrdersStatusThankPostResponse.parse(data);
 }
 
-/** The business can still change this order. @param {string} status */
-export const isOpenOrder = (status) => ORDER_OPEN_STATUSES.includes(status);
+/** The business can still change this order. A status this page does not know (a
+ * tab from before it was added) is still running, as in «ההזמנות שלי» and on the
+ * home page: «בוטלה» would be a guess (MEH-4821). @param {string} status */
+export const isOpenOrder = (status) => !ORDER_CLOSED_STATUSES.includes(status);
 
 // MEH-4119: the progress bar on the order page — four steps, the way Wolt
 // and Domino's show an order. A change proposal is still the first step (the
@@ -140,7 +142,7 @@ function headlineOf(order) {
     // on this page (MEH-3180) it does not send her to the business.
     no_show: order.answer_options?.length && order.fulfilment !== "delivery" ? "no_show_ask" : "no_show",
     handed: "handed",
-  }[/** @type {string} */ (order.status)] ?? "cancelled";
+  }[/** @type {string} */ (order.status)] ?? "sent"; // true of every order, whatever came after
   if (order.cancelled_by_business && headline === "cancelled") return "cancelled_by_business";
   // MEH-4389: a custom request waits for a price, not for a yes.
   if (order.is_custom && headline === "sent") return "sent_custom";
