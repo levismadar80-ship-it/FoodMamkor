@@ -40,6 +40,11 @@ SIZED = {
     ],
 }
 WEIGHED = {"name": "גבינה", "qty": 3, "price_unit": "100g"}
+# MEH-4073: the buyer's note on one dish. The owner's order screen shows it
+# under the line, and so does every email. The calendar link carries no note
+# (product_order_feed header, Sapir 9/12), and an AI app gets one only as
+# `items[].note`, which «פרטי לקוחות» can hide (docs/MCP.md).
+NOTED = {"name": "שקשוקה", "qty": 1, "price_unit": "unit", "note": "בלי כוסברה"}
 
 
 def _item(data):
@@ -52,12 +57,15 @@ def _customer_preview(order):
 
 
 SURFACES = {
-    "buyer email and WhatsApp": lambda o: items_block(o),
+    "buyer and business email": lambda o: items_block(o),
     "tomorrow email": owner_tomorrow_email._order_items_text,
     "calendar": product_order_feed.items_text,
     "owner AI app": lambda o: _order_summary(o)["items"][0],
     "customer AI app": _customer_preview,
 }
+
+
+WITH_NOTE = ("buyer and business email", "tomorrow email")
 
 
 @pytest.mark.parametrize("surface", SURFACES)
@@ -66,20 +74,27 @@ SURFACES = {
     [
         (SIZED, ["2 × פיצה", "גדולה", "זיתים", "בלי בצל"]),
         (WEIGHED, ["300", "גבינה"]),
+        (NOTED, ["1 × שקשוקה", "בלי כוסברה"]),
     ],
-    ids=["size and add-ons", "weighed"],
+    ids=["size and add-ons", "weighed", "note on the dish"],
 )
 def test_every_surface_writes_the_whole_item(surface, data, parts):
     order = ProductOrder(items=[_item(data)], estimated_total_agorot=9000)
     text = SURFACES[surface](order)
+    with_note = surface in WITH_NOTE
     for part in parts:
-        assert part in text, f"{surface} left out «{part}»: {text}"
-    assert product_order_copy.order_item_text(order.items[0]) in text
+        if part == data.get("note") and not with_note:
+            assert part not in text, f"{surface} must not carry a note: {text}"
+        else:
+            assert part in text, f"{surface} left out «{part}»: {text}"
+    item = order.items[0]
+    assert product_order_copy.order_item_text(item, with_note=with_note) in text
 
 
-def test_a_link_in_an_item_never_reaches_a_message():
-    item = _item({**SIZED, "variant_name": "גדולה https://evil.example"})
-    assert "http" not in product_order_copy.order_item_text(item)
+@pytest.mark.parametrize("field", ["variant_name", "note"])
+def test_a_link_in_an_item_never_reaches_a_message(field):
+    item = _item({**SIZED, field: "גדולה https://evil.example"})
+    assert "http" not in product_order_copy.order_item_text(item, with_note=True)
 
 
 def test_the_cart_reminder_names_the_size_and_the_weight():
@@ -96,7 +111,7 @@ def test_the_cart_reminder_names_the_size_and_the_weight():
 def test_only_one_file_builds_the_line():
     # The English file holds the same texts in English, and no code that joins them.
     owners = ("product_order_copy.py", "product_order_copy_en.py")
-    parts = re.compile(r"\b(item_line_text|ITEM_VARIANT|ITEM_OPTIONS)\b")
+    parts = re.compile(r"\b(item_line_text|ITEM_VARIANT|ITEM_OPTIONS|ITEM_NOTE)\b")
     others = sorted(
         path.relative_to(SERVICES).as_posix()
         for path in SERVICES.rglob("*.py")
@@ -104,5 +119,5 @@ def test_only_one_file_builds_the_line():
     )
     assert not others, (
         f"{others} build an order item themselves. Call order_item_text() from "
-        "services/product_order_copy.py: it includes the size and the add-ons."
+        "services/product_order_copy.py: it includes the size, the add-ons and the note."
     )
