@@ -21,7 +21,7 @@ import BASELINE from "./fixtures/text-fields-without-limit.json";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-const FIELDS = new Set(["Input", "Textarea", "TextInput", "FieldAction", "input", "textarea"]);
+const FIELDS = new Set(["Input", "EmailField", "Textarea", "TextInput", "FieldAction", "input", "textarea"]);
 const FREE_TEXT = new Set(["text", "email"]);
 /** Only a file that draws a field is parsed: all of them took 6 s on a busy machine. */
 const DRAWS_A_FIELD = new RegExp(`<\\s*(${[...FIELDS].join("|")})\\b`);

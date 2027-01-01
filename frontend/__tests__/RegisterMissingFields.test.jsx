@@ -105,7 +105,7 @@ describe("step 1, account", () => {
 
     click("register-account-next");
     expect(byId("register-account-name")).toHaveAccessibleDescription(V.name_required);
-    expect(byId("register-account-email")).toHaveAccessibleDescription(V.email_required);
+    expect(byId("register-account-email")).toHaveAccessibleDescription(he.forms.missing.email);
     expect(byId("register-account-password")).toHaveAccessibleDescription(V.password_required);
     for (const id of ["name", "email", "password"]) expect(byId(`register-account-${id}`)).toHaveAttribute("aria-invalid", "true");
     expect(frame("account").getAllByRole("alert")).toHaveLength(1);
@@ -137,7 +137,7 @@ describe("step 1, account", () => {
     type("register-account-email", "not-an-email");
     expect(email).not.toHaveAttribute("aria-invalid");
     fireEvent.blur(email);
-    expect(email).toHaveAccessibleDescription(V.email_invalid);
+    expect(email).toHaveAccessibleDescription(he.forms.missing.email_invalid);
     // The count line would push «הבא» away from the finger that presses it.
     expect(frame("account").queryByRole("alert")).toBeNull();
     type("register-account-email", "t@example.com");

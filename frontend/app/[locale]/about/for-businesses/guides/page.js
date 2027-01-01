@@ -125,7 +125,7 @@ export default async function GuidesIndexPage({ params }) {
         <p className={`${WRAP} py-8 text-base text-text/90`} data-testid="guides-footer-question">
           {ti.rich("footer_prefix", {
             link: (chunks) => (
-              <Link href="/contact?topic=business" className="underline text-primary">
+              <Link href="/contact?topic=business" className="text-link text-primary">
                 {chunks}
               </Link>
             ),

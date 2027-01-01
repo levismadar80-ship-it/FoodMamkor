@@ -50,7 +50,7 @@ vi.mock("@/components/PasswordInput", () => ({
 }));
 
 const NAME_REQUIRED = "auth.register.consumer.validation.name_required";
-const EMAIL_INVALID = "auth.register.consumer.validation.email_invalid";
+const EMAIL_INVALID = "forms.missing.email";
 
 describe("/register empty submit (finding 57)", () => {
   it("marks name and email, and prints each message once", () => {

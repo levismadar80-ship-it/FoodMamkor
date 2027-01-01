@@ -121,6 +121,7 @@ vi.mock("@phosphor-icons/react", () => {
     Sparkle: stub("Sparkle"), // AssistantButton
     // MEH-2070: the AccountSheet admin row.
     Lock: stub("Lock"),
+    CaretLeft: stub("CaretLeft"), // the assistant row's arrow
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
     SealCheck: stub("SealCheck"),
     // BottomNav

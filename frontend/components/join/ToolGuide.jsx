@@ -25,6 +25,8 @@ import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { JOIN_CTA } from "@/components/join/join-cta";
 import SampleScreen from "@/components/join/SampleScreen";
 import RememberGuide from "@/components/RememberGuide";
+import AssistantSubject from "@/components/AssistantSubject";
+import { guideSubject } from "@/lib/page-subject";
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -32,7 +34,7 @@ import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
-export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
+export const GUIDE_LINK = "tap-area font-medium text-action-primary text-link focus-ring rounded-sm";
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
@@ -323,6 +325,7 @@ export default async function ToolGuide({ locale, ns, path, testId, ctaHref, ans
   return (
     <div className="min-h-svh bg-background text-text" data-testid={testId}>
       <RememberGuide href={path} />
+      <AssistantSubject subject={guideSubject(ns.replace(/_guide$/, ""), t("h1"))} />
       <GuideHeader ctx={ctx} />
       <Answers ctx={ctx} answers={answers} />
       <div className={`${WRAP} flex flex-col gap-16 pb-16 pt-14 md:gap-28 md:pb-24 md:pt-24`}>

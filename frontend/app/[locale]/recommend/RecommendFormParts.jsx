@@ -64,7 +64,7 @@ export function PrivacyNotice({ className = "mt-4 text-xs text-fg-muted" }) {
     <p className={className}>
       {t.rich("privacy_notice", {
         link: (chunks) => (
-          <Link href="/privacy" className="text-primary underline">
+          <Link href="/privacy" className="text-primary text-link">
             {chunks}
           </Link>
         ),

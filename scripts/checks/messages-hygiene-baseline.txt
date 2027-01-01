@@ -20,9 +20,10 @@ duplicate	12	חזרה לדף הבית
 duplicate	12	משלוח
 duplicate	14	אינסטגרם
 duplicate	14	הקישור הזה כבר לא פעיל
+duplicate	14	מייל
+duplicate	16	טלפון
 duplicate	16	נשמר
 duplicate	16	שמירה
-duplicate	17	טלפון
 duplicate	17	סגירה
 duplicate	2	(חובה)
 duplicate	2	7 הימים האחרונים
@@ -38,7 +39,7 @@ duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
-duplicate	2	אימות טלפון
+duplicate	2	איך נרשמים?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין תוצאות עבור
@@ -112,7 +113,6 @@ duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
 duplicate	2	המחיר לא יכול להיות שלילי
-duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
 duplicate	2	הסדנאות והחוויות שלי
@@ -216,6 +216,7 @@ duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
 duplicate	2	להסיר
+duplicate	2	להצטרפות
 duplicate	2	להרשמה
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
@@ -225,6 +226,7 @@ duplicate	2	ליצירת קשר:
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
+duplicate	2	לעמוד של {name}
 duplicate	2	לעמוד של בית העסק
 duplicate	2	לפחות {min} תווים
 duplicate	2	לפי המערכת שבחרתם
@@ -238,7 +240,6 @@ duplicate	2	מאושרת
 duplicate	2	מאפיית המחמצת
 duplicate	2	מאפים
 duplicate	2	מארגן: {name}
-duplicate	2	מאת {name}
 duplicate	2	מדיניות הפרטיות
 duplicate	2	מדיניות פרטיות
 duplicate	2	מדריכים לבתי עסק
@@ -269,6 +270,7 @@ duplicate	2	מחקי
 duplicate	2	מי משגיח
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מייל (לא חובה)
+duplicate	2	מיילים
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
 duplicate	2	ממתינים
@@ -318,7 +320,7 @@ duplicate	2	ספיר שנפ.
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שאישרנו אותו.
 duplicate	2	סרטון
 duplicate	2	עגלה
-duplicate	2	עד {date}
+duplicate	2	עד מתי אפשר לבטל?
 duplicate	2	עדכון
 duplicate	2	עדכון אחרון: {date}
 duplicate	2	עדכונים בוואטסאפ
@@ -419,7 +421,6 @@ duplicate	2	תקין
 duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	20	בשמירה…
-duplicate	20	מייל
 duplicate	21	בטעינה…
 duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
@@ -486,7 +487,6 @@ duplicate	3	מיון
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
-duplicate	3	מספר טלפון לא תקין
 duplicate	3	מספר רישיון ייצור (משרד הבריאות)
 duplicate	3	מעלה תמונה…
 duplicate	3	מקסימום משתתפים
@@ -500,6 +500,7 @@ duplicate	3	ניתוק
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
 duplicate	3	סל הפתעה
+duplicate	3	עד {date}
 duplicate	3	עזרה אם נתקעתם
 duplicate	3	ערים
 duplicate	3	פחות
@@ -549,7 +550,6 @@ duplicate	4	לכל הנתונים
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	למשלוחים
-duplicate	4	לעמוד של {name}
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.

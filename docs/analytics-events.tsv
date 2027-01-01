@@ -5,7 +5,8 @@
 # breaks every PostHog insight that uses the old name: update them too.
 app_installed	the browser reported that the site was installed on the device (Chrome and Edge; an iPhone reports nothing) (MEH-4793)
 app_opened_from_icon	the site was opened from its home-screen icon, once per session (MEH-4793)
-assistant_opened	the AI assistant was opened: from (header = the button beside the search; corner = the desktop floating button, until 29/12/2026; search, no_results, account_menu, page = the box on a business page) and about (site or business). Never the business, the question or the user (MEH-4821)
+assistant_answer_rated	a visitor tapped yes or no under an answer of the AI assistant ("was this helpful"): helped and about (as in assistant_opened). Never the question, the answer or the user (MEH-4821)
+assistant_opened	the AI assistant was opened: from (header = the button beside the search; corner = the desktop floating button, until 29/12/2026; search, no_results, account_menu, page = the box on a business page, chat = the button in an open chat after moving to another page) and about (site, business, event, experience, group_buy, rescue_bag, organizer or guide). Never the business, the question or the user (MEH-4821)
 back_first_frame	diagnostic: ms from a Back or Forward (popstate) to the first frame after it, i.e. how long the page froze; async work after that frame is not in it; at most 20 per page load (MEH-4167)
 business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business; not sent for the owner of the page or an admin)
 cart_opened	the cart was opened from the phone's bottom bar (item count): is it used there, compared with sessions

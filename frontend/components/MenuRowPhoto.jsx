@@ -55,7 +55,7 @@ export default function MenuRowPhoto({ name, url, uploading, onChange }) {
           </div>
         )}
         {/* MEH-2033: sr-only (not hidden) keeps the input in the tab order. */}
-        <label className="inline-flex min-h-touch cursor-pointer items-center rounded text-sm text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-within:ring-2 focus-within:ring-primary">
+        <label className="inline-flex min-h-touch cursor-pointer items-center rounded text-sm text-primary text-link focus-within:ring-2 focus-within:ring-primary">
           {action}
           <input type="file" accept="image/*" className="sr-only" aria-label={`${action}: ${name}`}
             onChange={onPick} disabled={uploading} />

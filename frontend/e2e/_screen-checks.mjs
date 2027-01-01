@@ -13,6 +13,7 @@ import { looseBetweenCardsChecks } from "./_loose-checks.mjs";
 import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 import { loneButtonPlaceChecks } from "./_lone-button-check.mjs";
 import { emptyStripChecks } from "./_empty-strip-check.mjs";
+import { entityCardChecks } from "./_entity-card-check.mjs";
 import { noticeStackChecks } from "./_notice-stack-check.mjs";
 
 export { looseBetweenCardsChecks, noticeStackChecks };
@@ -1486,13 +1487,14 @@ export async function screenChecks(page, label = "") {
   const emptyStrip = await emptyStripChecks(page);
   const looseParts = await looseBetweenCardsChecks(page);
   const noticeStack = await noticeStackChecks(page);
+  const entityCard = await entityCardChecks(page);
   const lines = (checks) => checks.flatMap((c) => c.out).map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`);
   const problems = [
     ...lines([layout]),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
     ...images.noAlt.map((s) => `[HIGH] Image without alt: ${s}`),
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
-    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack]),
+    ...lines([discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, entityCard]),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, lonePlace, buttonGroups, navRows, repeatedFacts, repeatedCards, headingSpace, emptyStrip, looseParts, noticeStack, entityCard };
 }

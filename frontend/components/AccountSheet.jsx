@@ -6,7 +6,7 @@
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { User, ArrowUpLeft, Sparkle, X } from "@phosphor-icons/react";
+import { User, ArrowUpLeft, X } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
@@ -19,6 +19,7 @@ import Avatar from "@/components/ui/Avatar";
 import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import { AssistantRow } from "@/components/AssistantButton";
 import useBackCloses from "@/lib/use-back-closes";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { currentOpener, returnFocus } from "@/lib/opener";
@@ -278,14 +279,11 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
               dashboard and the admin have no site chat to open. */}
           {!workArea && (
             <li className={liCls}>
-              <Pressable type="button" aria-haspopup="dialog" data-testid="account-ask-assistant" className={rowCls}
+              <AssistantRow testId="account-ask-assistant" className={`${rowCls} py-2`}
                 onClick={() => {
                   onClose();
                   requestAnimationFrame(() => openSiteChat("account_menu"));
-                }}>
-                <Sparkle size={20} className={iconCls} aria-hidden="true" />
-                {t("chat.launcher_open_label")}
-              </Pressable>
+                }} />
             </li>
           )}
           {row("settings") && (

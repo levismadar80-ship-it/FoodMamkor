@@ -118,10 +118,10 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       >
         <span className="leading-relaxed text-fg-muted">
           {t("auth.register.producer.terms.intro")}{" "}
-          <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.tos_link")}</Link>,{" "}
+          <Link href="/terms" target="_blank" className="text-primary text-link">{t("auth.register.producer.terms.tos_link")}</Link>,{" "}
           {/* MEH-4815: the business terms are part of /terms; a business accepts both when it joins. */}
-          <Link href={BUSINESS_TERMS_PATH} target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.btos_link")}</Link>{" "}
-          {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.privacy_link")}</Link>
+          <Link href={BUSINESS_TERMS_PATH} target="_blank" className="text-primary text-link">{t("auth.register.producer.terms.btos_link")}</Link>{" "}
+          {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" className="text-primary text-link">{t("auth.register.producer.terms.privacy_link")}</Link>
         </span>
       </RequiredConsent>
 
@@ -179,7 +179,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
             <Link
               href="/privacy"
               target="_blank"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="text-primary text-link"
             >
               {chunks}
             </Link>
@@ -194,7 +194,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
               href={`mailto:${CONTACT_EMAIL}`}
               // ui/EmailAddress, not break-all: break-all split the address after
               // its first letter at 390 (Sapir 22/11). It breaks only before «@».
-              className="tap-area text-primary underline"
+              className="tap-area text-primary text-link"
               dir="ltr"
             >
               <EmailAddress email={CONTACT_EMAIL} />

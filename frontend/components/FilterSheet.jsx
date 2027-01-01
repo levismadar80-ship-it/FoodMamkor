@@ -98,9 +98,11 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 // MEH-4467: the supervising bodies are a topic of their own, never under a kosher
 // heading: some have no rabbinate certificate (lib/filter-taxonomy.js).
 // MEH-4467 (Sapir 28/12): from what rules a business out to what only helps
-// choose. When and how to receive, then kashrut, who supervises (its sibling, not
-// under it), diet, allergens, cuisine, and price with quality last.
-const GROUP_ORDER = ["when", "service", "kashrut", "supervisor", "diet", "allergens", "cuisine", "quality", "offers"];
+// choose. When and how to receive, then kashrut, diet, who supervises, allergens,
+// cuisine, and price with quality last. Who supervises stood between kashrut and
+// diet, one closed topic between two open ones, and read as a fault (Sapir
+// 1/1/2027): it is the first of the closed topics.
+const GROUP_ORDER = ["when", "service", "kashrut", "diet", "supervisor", "allergens", "cuisine", "quality", "offers"];
 // What rules a business out stands open; long lists that matter to a few, and what
 // only narrows, wait closed behind their heading (it opens when one of their
 // choices is on, and says how many are). The phone budget: e2e flow 76.
@@ -529,17 +531,18 @@ export default function FilterSheet({
 
         {/* MEH-3271 (Sapir 18/11): a visible close on the phone sheet — the
             drag handle and the scrim are not discoverable, and WCAG 2.2 2.5.7
-            wants a non-drag way out. end-3 mirrors the X to the reading end
-            (rtl.md MEH-2038); the title reserves 12 + 44 − 16 = 40px → pe-11. */}
+            wants a non-drag way out. On the title's line, the drawn X on the edge of
+            the boxes under it (ui/WindowHead.jsx does the same); the title reserves
+            pe-11 for it. */}
         <Pressable
           type="button"
           onClick={onClose}
           aria-label={t("filters.sheet.close_aria")}
           data-testid="filter-sheet-close"
           data-phone-only
-          className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
+          className="absolute top-[19px] end-1 w-11 h-11 rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
         >
-          <X size={18} weight="regular" aria-hidden="true" />
+          <X size={20} weight="regular" aria-hidden="true" />
         </Pressable>
 
         <Heading level={2} size={3} id="filter-sheet-title" className="m-0 shrink-0 pe-11 pb-1 lg:pe-0">
@@ -605,14 +608,14 @@ export default function FilterSheet({
               testId: `filter-fold-${group}`,
             } : null}
           >
-            {extra}
             {/* Said before the choice, not behind an ⓘ: it is about safety. */}
             {group === "allergens" && <AllergenNote id="filter-allergens-note" />}
             {/* A business-scope diet choice (none ships today, MEH-2677) carries its own line. */}
             {dietAnyProduct.length > 0 && <FilterOptionList data-testid="filter-diet-any-list">
               {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
             </FilterOptionList>}
-            {rest.length > 0 && <FilterOptionList data-testid={`filter-group-${group}`}>
+            {(rest.length > 0 || extra) && <FilterOptionList data-testid={`filter-group-${group}`}>
+              {extra}
               {rest.map((chip) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.

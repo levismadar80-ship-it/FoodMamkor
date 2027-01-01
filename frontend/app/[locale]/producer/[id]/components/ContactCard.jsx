@@ -496,7 +496,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
               : undefined
           }
           onClick={(e) => onChannelClick(e, channel)}
-          className={`${ROW_ANATOMY} text-primary-dark hover:text-primary hover:underline underline-offset-2 transition focus-visible:ring-2 focus-visible:ring-primary`}
+          className={`${ROW_ANATOMY} text-primary-dark hover:text-primary hover:underline transition focus-visible:ring-2 focus-visible:ring-primary`}
         >
           <Icon size={18} className="shrink-0" aria-hidden="true" />
           {value ? (
@@ -652,7 +652,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
               // the second number, so no CTA ever reads it.
               href={contactHref("phone", { phone: producer.secondary_phone })}
               dir="ltr"
-              className="tap-area numeric text-primary-dark underline focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="tap-area numeric text-primary-dark text-link focus-visible:ring-2 focus-visible:ring-primary rounded"
             >
               {producer.secondary_phone.trim()}
             </ExternalLink>

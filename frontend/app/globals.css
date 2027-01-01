@@ -1901,6 +1901,25 @@ body:has([aria-modal="true"]:not(
   35%, 65% { opacity: 0.94; }
 }
 
+/* ── MEH-4821 — .text-link: the one underline of a link or a text button ──
+   Sapir 1/1/2027. The line used to be spelled out in every file, so it sat at
+   four distances from the words in five thicknesses. It takes the link's own
+   ink, so it is right on cream, on green and at night. Which links carry it:
+   DESIGN.md «Text links look tappable without hover». Guard:
+   __tests__/TextLinkOwner.test.js. */
+/* Inherited: a line that shows only on hover sits at the same distance. */
+body { text-underline-offset: 5px; }
+@layer components {
+  .text-link {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    text-decoration-color: currentColor;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .text-link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+}
+
 /* ── MEH-3827 — .tap-area: a 44×44 hit area without moving the layout ──
    A small control (an «i» button, a badge chip, a back link, a crumb) keeps
    its drawn size; an invisible ::before grows the part a finger can hit to at

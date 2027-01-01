@@ -192,7 +192,7 @@ export default function FavoritesShare({ count }) {
   return (
     <>
       <Button
-        variant="outlined"
+        variant="text"
         size="sm"
         onClick={show}
         aria-haspopup="dialog"

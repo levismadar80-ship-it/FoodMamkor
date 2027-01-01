@@ -16,7 +16,7 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "..");
 const HOOK = /\buseKeptDraft\(/;
 const WINDOW = /<Dialog\b/;
-const TEXT_FIELD = /<(Textarea|Input|textarea)\b/;
+const TEXT_FIELD = /<(Textarea|Input|EmailField|PhoneField|textarea)\b/;
 
 /** Windows that need no draft: file → why. */
 const NO_DRAFT = {

@@ -26,7 +26,7 @@ export default function DeadEmailLink({ title, home, testid }) {
       title={title}
       body={t("dead_link_body")}
       primary={{ href: "/contact", label: tFooter("contact") }}
-      secondary={{ href: "/", label: home }}
+      exit={{ href: "/", label: home }}
       testid={testid}
     />
   );

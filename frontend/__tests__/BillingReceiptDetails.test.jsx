@@ -93,7 +93,7 @@ describe("the receipt details", () => {
     expect(box()).not.toBeChecked();
     press(words.save);
     expect(screen.getByText(words.name_missing)).toBeInTheDocument();
-    expect(screen.getByText(words.email_invalid)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.email)).toBeInTheDocument();
     expect(screen.getByText(words.consent_missing)).toBeInTheDocument();
     expect(nameField()).toHaveFocus();
     fill("נועה לוי", "noa@example.com");

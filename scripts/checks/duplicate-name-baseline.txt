@@ -6,7 +6,6 @@ js:AdminLayout 2
 js:Badge 2
 js:CancelDialog 2
 js:ConfirmClient 2
-js:DateTile 2
 js:EmptyState 2
 js:EventsPage 2
 js:Field 5

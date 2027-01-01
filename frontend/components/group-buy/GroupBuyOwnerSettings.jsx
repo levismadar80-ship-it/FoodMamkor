@@ -114,8 +114,8 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
       {open && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Input label={t("max_people")} type="number" min={PEOPLE_MIN} value={maxPeople} onChange={(e) => setMaxPeople(e.target.value)} placeholder={t("no_cap")} dir="ltr" />
-            <Input label={t("max_units")} type="number" min={1} value={maxUnits} onChange={(e) => setMaxUnits(e.target.value)} placeholder={t("no_cap")} dir="ltr" />
+            <Input label={t("max_people")} type="number" min={PEOPLE_MIN} value={maxPeople} onChange={(e) => setMaxPeople(e.target.value)} placeholder={t("no_cap")} />
+            <Input label={t("max_units")} type="number" min={1} value={maxUnits} onChange={(e) => setMaxUnits(e.target.value)} placeholder={t("no_cap")} />
           </div>
           <p className="text-xs text-fg-muted">{t("caps_hint")}</p>
           {!deliveryOnly && (

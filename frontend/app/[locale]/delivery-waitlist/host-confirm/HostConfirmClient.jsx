@@ -115,7 +115,7 @@ export default function HostConfirmClient({ token }) {
             setAttempt((count) => count + 1);
           },
         }}
-        secondary={{ href: "/", label: t("cta_home") }}
+        exit={{ href: "/", label: t("cta_home") }}
         testid="host-confirm-retry-page"
       />
     );

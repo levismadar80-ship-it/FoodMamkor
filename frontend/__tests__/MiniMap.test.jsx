@@ -11,6 +11,7 @@ vi.mock("next-intl", () => ({
     const map = {
       default_label: "מיקום",
       // MEH-1305 B: short visible labels; full purpose in the accessible name.
+      navigate: "ניווט",
       open_in_waze: "Waze",
       open_in_google: "מפות Google",
       open_in_waze_aria: "פתיחה ב-Waze",
@@ -203,9 +204,12 @@ import tailwindConfig from "../tailwind.config.js";
 
 const Z_SCALE = tailwindConfig.theme.extend.zIndex;
 
-describe("MiniMap — B5 Waze next to Google (MEH-1233)", () => {
+const openNav = () => fireEvent.click(screen.getByTestId("map-nav"));
+
+describe("MiniMap — «ניווט» opens Waze next to Google (MEH-1233, MEH-4821)", () => {
   it("renders both Waze and Google nav links with correct hrefs + accessible names", () => {
     render(<MiniMap lat={32.57} lng={34.95} name="רוח השדה" />);
+    openNav();
     // MEH-1305 B: short visible label, full "open in ..." purpose in aria-label.
     const waze = screen.getByText("Waze").closest("a");
     const google = screen.getByText("מפות Google").closest("a");
@@ -228,8 +232,7 @@ describe("MiniMap — B5 Waze next to Google (MEH-1233)", () => {
 
   it("renders no nav links without valid coordinates", () => {
     render(<MiniMap lat={null} lng={null} name="x" />);
-    expect(screen.queryByText("Waze")).not.toBeInTheDocument();
-    expect(screen.queryByText("מפות Google")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("map-nav")).not.toBeInTheDocument();
   });
 });
 
@@ -366,6 +369,7 @@ describe("MEH-1611 — producer locations on the mini map", () => {
         ]}
       />,
     );
+    openNav();
     expect(screen.getByText("Waze").closest("a")).toHaveAttribute(
       "href",
       "https://waze.com/ul?ll=31.77,35.21&navigate=yes",
@@ -385,8 +389,7 @@ describe("MEH-1611 — producer locations on the mini map", () => {
       />,
     );
     expect(screen.getAllByTestId("marker")).toHaveLength(1); // the map (with its halo) stays
-    expect(screen.queryByText("Waze")).not.toBeInTheDocument();
-    expect(screen.queryByText("מפות Google")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("map-nav")).not.toBeInTheDocument();
   });
 
   it("renders one pin, in the site's own style, when no locations are passed (events / experiences)", () => {
@@ -396,6 +399,7 @@ describe("MEH-1611 — producer locations on the mini map", () => {
     const markers = screen.getAllByTestId("marker");
     expect(markers).toHaveLength(1);
     expect(markers[0].getAttribute("data-icon-class")).toBe("mehamakor-minimap-pin");
+    openNav();
     expect(screen.getByText("Waze").closest("a")).toHaveAttribute(
       "href",
       "https://waze.com/ul?ll=32.57,34.95&navigate=yes",
@@ -531,10 +535,10 @@ describe("MEH-1659 — inline zoom + fullscreen expand", () => {
     for (const tile of tiles) expect(tile.dataset.attribution).toContain("OpenStreetMap");
   });
 
-  it("still renders exactly TWO nav pills — Waze and Google, never a third", () => {
+  it("one «ניווט» and no links beside it; its window holds exactly two", () => {
     renderMini();
-    // The expand/close affordances are <button>s, so a new pill-shaped link
-    // sneaking into the nav row is the only way this count moves.
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    openNav();
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 });
@@ -645,11 +649,10 @@ describe("MiniMap — opt-in zoom + showNavigation (MEH-1808)", () => {
     leafletStubs.maps.length = 0;
   });
 
-  it("defaults are unchanged: zoom 14 and both nav pills, when neither prop is passed", () => {
+  it("defaults are unchanged: zoom 14 and «ניווט», when neither prop is passed", () => {
     render(<MiniMap lat={32.5} lng={34.9} name="הבית של רותי" />);
     expect(screen.getByTestId("map").dataset.zoom).toBe("14");
-    expect(screen.getByText("Waze")).toBeInTheDocument();
-    expect(screen.getByText("מפות Google")).toBeInTheDocument();
+    expect(screen.getByTestId("map-nav")).toHaveTextContent("ניווט");
   });
 
   it("zoom override reaches the map container", () => {
@@ -657,10 +660,9 @@ describe("MiniMap — opt-in zoom + showNavigation (MEH-1808)", () => {
     expect(screen.getByTestId("map").dataset.zoom).toBe("16");
   });
 
-  it("showNavigation={false} drops BOTH nav pills and nothing else", () => {
+  it("showNavigation={false} drops «ניווט» and nothing else", () => {
     render(<MiniMap lat={32.5} lng={34.9} name="הבית של רותי" showNavigation={false} />);
-    expect(screen.queryByText("Waze")).not.toBeInTheDocument();
-    expect(screen.queryByText("מפות Google")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("map-nav")).not.toBeInTheDocument();
     // the map itself still renders — this prop hides the CTAs, not the map
     expect(screen.getByTestId("map")).toBeInTheDocument();
     expect(screen.getByTestId("marker")).toBeInTheDocument();

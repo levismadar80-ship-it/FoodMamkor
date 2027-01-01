@@ -69,6 +69,7 @@ export const CORE_NAMESPACES = [
   "account",
   "appearance",
   "auth",
+  "cart", // MEH-4821: only its title, a link of the site assistant (CORE_SUBTREES)
   "category_names",
   "chat",
   "common",
@@ -79,6 +80,7 @@ export const CORE_NAMESPACES = [
   "favorites", // MEH-4785: a guest's heart on any business card (CORE_SUBTREES)
   "filter_axes",
   "filters", // MEH-3080: only its button (CORE_SUBTREES)
+  "forms", // MEH-4821: the words of EmailField and PhoneField (CORE_SUBTREES)
   "footer",
   "home",
   "join",
@@ -197,7 +199,7 @@ export const ROUTE_NAMESPACES = {
     "sweep_tail",
   ],
   // MEH-4088: the recipe page used to inherit the whole business-page set.
-  "[slug]/recipes/[recipe_id]": ["favorites", "forms", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "dish_choice", "recipes", "report", "producer"],
+  "[slug]/recipes/[recipe_id]": ["events", "product_price", "restock", "product_weekdays", "favorites", "forms", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "dish_choice", "recipes", "report", "producer"],
   "about": ["about", "about_badges", "badges", "common", "contact", "process", "story", "trust"],
   "about/badges": ["rescue"],
   // MEH-4519: the page imports JOIN_TOOLS_PATH from components/join/JoinBenefits.jsx, which reads `join`.
@@ -297,13 +299,13 @@ export const ROUTE_NAMESPACES = {
     "producer",
     "sweep_tail",
   ],
-  "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
-  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report", "rescue", "settings"],
+  "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit", "ticket"],
+  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report", "rescue", "settings", "ticket"],
   "favorites": ["badges", "choice_disclosure", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit", "product_variants"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "order_status", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
+  "group-buys/[id]": ["badges", "ticket", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "order_status", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "long_wait", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
@@ -372,7 +374,7 @@ export const ROUTE_NAMESPACES = {
   "register/producer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "rescue/[offerId]": ["badges", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
+  "rescue/[offerId]": ["badges", "ticket", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "choice_disclosure", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],
@@ -443,7 +445,7 @@ export const ROUTE_NAMESPACES = {
   "forgot-password": ["auth", "forms"],
   // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`; JoinTypeLinks reads `join_types`.
   "join": ["join", "cart", "join_types", "price_unit", "product_variants"],
-  "login": ["auth"],
+  login: ["auth", "forms"],
   "verify-email": ["auth"],
 };
 
@@ -463,6 +465,7 @@ export const ROUTE_NAMESPACES = {
  */
 export const CORE_SUBTREES = {
   auth: ["again", "login", "oauth", "passkey", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
+  cart: ["title"], // MEH-4821: a link of the site assistant (lib/site-pages.js)
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
@@ -473,12 +476,15 @@ export const CORE_SUBTREES = {
   // MEH-3080: the word on the header's «סינון» button at the wide sizes. The
   // discovery routes list all of `filters` for the panel itself.
   filters: ["button"],
+  // MEH-4821: ui/EmailField and ui/PhoneField, in windows that open on any page.
+  forms: ["email_label", "phone_label", "missing.email", "missing.email_invalid", "missing.password", "missing.phone"],
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location",
     // The day words are read by the home, list and map filter rows. Keep the
     // one label available without shipping the whole home catalog to map.
     "producers.days_chip_more",
+    "seasonal.heading", // MEH-4821: the season page, as the site assistant names it
     "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
@@ -518,7 +524,8 @@ export const CORE_SUBTREES = {
   // itself renders on the server; the dashboard gets the whole namespace.
   pricing: ["link_footer", "link_full"],
   // MEH-4467: «איך מזמינים?», offered by the site assistant (lib/site-chat-prompts.js).
-  whatsapp: ["question_chips.ordering_q"],
+  // ordering_q: a site question. The other two: «ask directly» under an answer (MEH-4821).
+  whatsapp: ["question_chips.ordering_q", "question_chips.greeting_template", "question_chips.source_line"],
 };
 
 /** @param {any} tree @param {string[]} paths */

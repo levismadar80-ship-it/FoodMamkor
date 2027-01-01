@@ -27,7 +27,7 @@ import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ModalSendRow from "@/components/ModalSendRow";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
 import { refusalText } from "@/lib/errors";
@@ -135,17 +135,15 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           className="text-start resize-none"
         />
 
-        <Input
+        <EmailField
           size="sm"
           id={emailId}
           error={missing.of(emailId)}
-          type="email"
           label={tInfo("email_label")}
           autoComplete="email"
           maxLength={SHARED.field_max.ReviewReportCreate.reporter_email}
           value={email}
           onChange={(/** @type {any} */ e) => setEmail(() => e.target.value)}
-          className="text-start"
         />
 
         <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={loading} onClose={onClose} />

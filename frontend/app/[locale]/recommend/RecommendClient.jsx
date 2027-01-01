@@ -39,6 +39,7 @@ import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -336,10 +337,8 @@ export default function RecommendClient() {
                 error={badInstagram && status === "error" ? (refusal ?? undefined) : undefined}
               />
               <div className="mt-3">
-                <Input
+                <PhoneField
                   id="recommend-phone"
-                  type="tel"
-                  label={t("field_phone_label")}
                   value={form.phone}
                   onChange={set("phone")}
                 />

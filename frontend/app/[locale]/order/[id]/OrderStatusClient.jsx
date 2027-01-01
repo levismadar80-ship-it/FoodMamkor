@@ -211,7 +211,7 @@ function CancelRow({ order, showUntil, busy = false, onCancel }) {
   return (
     <div className="border-t border-border pt-3" data-testid="order-cancel-row">
       <CancelUntil order={order} show={showUntil} />
-      <Button variant="text" size="sm" className="-my-2 -ms-3 underline underline-offset-4" onClick={onCancel} disabled={busy} data-testid="order-cancel">{t("cancel")}</Button>
+      <Button variant="text" size="sm" className="-my-2 -ms-3 text-link" onClick={onCancel} disabled={busy} data-testid="order-cancel">{t("cancel")}</Button>
     </div>
   );
 }
@@ -730,7 +730,7 @@ export default function OrderStatusClient({ orderId }) {
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="leading-relaxed text-text">
           {t.rich("link_inactive", {
-            orders: (chunks) => <Link href="/my-orders" className="text-primary underline underline-offset-4">{chunks}</Link>,
+            orders: (chunks) => <Link href="/my-orders" className="text-primary text-link">{chunks}</Link>,
           })}
         </p>
       </div>

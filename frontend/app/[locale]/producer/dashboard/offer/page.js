@@ -122,7 +122,7 @@ export default function ProducerDashboardOfferPage() {
           {/* Both are called «מבצע» by owners: this card is the whole-order offer, the product form holds a product's own discount. */}
           <p className="text-sm text-fg-muted mt-4">
             {tOffer("product_discount")}{" "}
-            <Link href="/producer/dashboard/edit#products" className="inline-flex min-h-11 items-center text-primary font-semibold underline">
+            <Link href="/producer/dashboard/edit#products" className="inline-flex min-h-11 items-center text-primary font-semibold text-link">
               {tOffer("product_discount_cta")}
             </Link>
           </p>

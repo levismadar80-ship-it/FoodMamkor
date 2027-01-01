@@ -38,7 +38,7 @@ export default function GroupBuyJoinError({ text, kind }) {
       {kind === "blocked" && (
         <>
           {" "}
-          <Link href="/contact" className="tap-area font-semibold underline focus-ring" data-testid="group-buy-blocked-contact">
+          <Link href="/contact" className="tap-area font-semibold text-link focus-ring" data-testid="group-buy-blocked-contact">
             {tContact("contact_link")}
           </Link>
         </>

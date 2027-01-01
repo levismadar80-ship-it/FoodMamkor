@@ -12,7 +12,7 @@ import path from "node:path";
 import { FORMS, NOT_FORMS, NOT_UPLOADS, UPLOADS } from "../e2e/form-list";
 
 const ROOT = path.resolve(__dirname, "..");
-const FIELD = /<(Input|Textarea|Select|input|textarea|select|DateField|DateTimeField|PasswordField|PasswordInput|TimeOfDaySelect)\b/;
+const FIELD = /<(Input|EmailField|PhoneField|Textarea|Select|input|textarea|select|DateField|DateTimeField|PasswordField|PasswordInput|TimeOfDaySelect)\b/;
 const SENDS = /<form\b|\b(api|client)\.(post|put|patch|delete)\(|method:\s*["'](POST|PUT|PATCH)/;
 
 /** Source text without comments: a comment that names a tag draws nothing. */

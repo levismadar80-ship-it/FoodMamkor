@@ -40,6 +40,8 @@ import LocationHoursField from "./LocationHoursField";
 import useLocationsReadFailed from "@/hooks/useLocationsReadFailed";
 import LocationAddressState from "@/components/LocationAddressState";
 import { Field, TextInput } from "@/components/LocationField";
+import PhoneField from "@/components/ui/PhoneField";
+import OptionalMark from "@/components/ui/OptionalMark";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "./PickupScheduleField";
 import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
@@ -648,7 +650,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
           <Pressable
             type="button"
             onClick={onSetPrimary}
-            className="min-h-touch px-2 text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+            className="min-h-touch px-2 text-xs font-medium text-primary text-link"
           >
             {t("set_primary_cta")}
           </Pressable>
@@ -1175,13 +1177,8 @@ function LocationForm({
               testid="location-label"
             />
           </Field>
-          <Field label={tForm("phone_label")}>
-            <TextInput
-              value={form.phone}
-              onChange={set("phone")}
-              type="tel"
-              placeholder={tForm("phone_placeholder")}
-            />
+          <Field label={<>{tForm("phone_label")} <OptionalMark /></>}>
+            <PhoneField size="sm" aria-label={tForm("phone_label")} value={form.phone} onChange={set("phone")} />
           </Field>
           {/* MEH-3593: how to collect here, read by every pickup surface. */}
           <Field label={tForm("pickup_note_label")} hint={tForm("pickup_note_hint")}>

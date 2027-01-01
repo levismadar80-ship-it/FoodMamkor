@@ -250,7 +250,7 @@ describe("MEH-2144 — values entered in the collapsed section survive", () => {
       target: { value: "דרך שרה 1" },
     });
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    const phone = screen.getByPlaceholderText("settings.locations.form.phone_placeholder");
+    const phone = screen.getByLabelText("settings.locations.form.phone_label", { selector: "input" });
     fireEvent.change(phone, { target: { value: "0521234567" } });
 
     // Collapse again BEFORE submitting — the AC's exact scenario.

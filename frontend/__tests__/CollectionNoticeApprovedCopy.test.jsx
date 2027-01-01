@@ -260,7 +260,7 @@ describe("MEH-1981 residual — the last two audited collection points", () => {
     const link = screen.getByTestId("newsletter-collection-notice-link");
     const linkClasses = link.className.split(/\s+/);
     expect(linkClasses).toContain("text-green-50");
-    expect(linkClasses).toContain("underline");
+    expect(linkClasses).toContain("text-link");
     expect(linkClasses).not.toContain("text-primary");
   });
 

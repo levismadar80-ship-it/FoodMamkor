@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { entityCardChecks } from "../_entity-card-check.mjs";
 import { axeChecks, buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, looseBetweenCardsChecks, noticeStackChecks, repeatedCardChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
@@ -833,6 +834,35 @@ test.describe("emptyStripChecks self-test", () => {
     await load(page, doc(`${CLEAN}${band()}${space(48)}${band()}`));
     expect((await screenChecks(page, "strip")).problems.join("\n")).toContain("Empty strip between two bands of one colour");
   });
+});
+
+/** Sapir 31/12: the business's row looked different on every page. */
+test.describe("entityCardChecks self-test", () => {
+  const shop = (size: number) => `<div data-business-link style="display:flex"><span style="width:${size}px;height:${size}px;background:#ddd"></span><b>מאפייה</b></div>`;
+  const part = (css: string) => `margin:0 16px;padding:16px;background:#fff;${css}`;
+  const sheet = ({ over = 44, logo = 44, gap = 0, side = 16, line = "dashed", first = "", ticket = true } = {}) =>
+    `<div data-entity-photo style="height:210px;background:#333"></div>
+     <div data-entity-head="over-photo" data-testid="x-head" style="position:relative;${part(`margin-top:-${over}px`)}">${first}<h1 style="margin:0">סדנת לחם</h1>${shop(logo)}</div>
+     ${ticket ? `<div data-entity-ticket style="${part(`margin:${gap}px ${side}px 0`)}"><div data-testid="ticket-stub" style="border-top:2px ${line} #a85">220</div></div>` : ""}`;
+  const CASES: [string, string, string | null][] = [
+    ["the card in its shape", sheet(), null],
+    ["a head with no ticket (a recipe)", sheet({ ticket: false }), null],
+    ["a card under the photo", sheet({ over: 0 }), "covers 0px"],
+    ["a smaller picture of the business", sheet({ logo: 32 }), "is 32px"],
+    ["two cards with a gap", sheet({ gap: 12 }), "12px between"],
+    ["halves of two widths", sheet({ side: 8 }), "not one width"],
+    ["a plain line before the price", sheet({ line: "solid" }), "no dashed line"],
+    ["the business above the title", sheet().replace(/(<h1.*<\/h1>)(<div data-business-link.*?<\/div>)/, "$2$1"), "above the title"],
+  ];
+  for (const [what, body, found] of CASES) {
+    test(`${what}: ${found ?? "clean"}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await load(page, doc(body));
+      const { out, metrics } = await entityCardChecks(page);
+      expect(metrics.heads).toBe(1);
+      expect(out.map((f) => f.detail).join()).toEqual(found ? expect.stringContaining(found) : "");
+    });
+  }
 });
 
 /** Sapir 30/12, the order page: «החלק הזה נראה לא קשור». */

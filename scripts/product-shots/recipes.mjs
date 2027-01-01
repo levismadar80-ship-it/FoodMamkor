@@ -113,8 +113,6 @@ const GUESTS = [["נועה", 2, "registered"], ["איתי", 1, "registered"], ["
   id: `00000000-0000-4000-8000-00000000002${i}`, name, phone: `050-000000${i + 1}`, email: `guest${i + 1}@example.com`, status, party_size,
   created_at: "2026-12-24T07:00:00Z", cancelled_at: null, attendance: null, session_date: "2027-01-07", session_time: "18:30:00",
 }));
-// Phosphor's CalendarBlank, the icon beside a date elsewhere on the site.
-const CALENDAR = "M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z";
 
 async function deliveryAnswer() {
   const page = await open(fresh("delivery-days-demo"));
@@ -385,12 +383,11 @@ export const RECIPES = [
     const href = await page.locator('main a[href*="/experiences/"]').filter({ hasText: "סדנת לחם מחמצת" }).first().getAttribute("href");
     await page.goto(new URL(href, page.url()).href);
     await settle(page);
-    // The tile beside the weekday is a calendar date; the picture keeps the day and the hour.
-    await page.evaluate((d) => {
-      const icon = document.querySelector('[data-testid="experience-duration"]').previousElementSibling.cloneNode(true);
-      icon.querySelector("svg").innerHTML = `<path d="${d}"/>`;
-      document.querySelector('[data-testid="experience-date-tile"]').replaceWith(icon);
-    }, CALENDAR);
+    // The line names a calendar date; the picture keeps the weekday and the hour.
+    await testId(page, "experience-date").evaluate((line) => {
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) walker.currentNode.data = walker.currentNode.data.replace(/, \d+ ב[א-ת]+/, "");
+    });
     await tidy(page);
     await calm(page);
     const info = testId(page, "experience-info");

@@ -44,7 +44,6 @@ import { languageOf } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 import { currentOpener } from "@/lib/opener";
 import BusinessTagline from "./BusinessTagline";
-import DotFacts from "@/components/ui/DotFacts";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -125,6 +124,9 @@ function KosherTag({ producer, supervision, now }) {
 // white photo, then a fade.
 const TITLE_ON_PHOTO =
   "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/70 md:via-black/55 md:via-55% md:to-transparent md:pb-7 md:pt-28";
+
+/** The clock's own line already says until when a preorder can be sent. */
+const showsStatus = (/** @type {any} */ status, /** @type {any} */ clockLine) => Boolean(status) && !(status.branch === "preorder" && clockLine);
 
 /**
  * Main-column header block for the producer detail page.
@@ -318,7 +320,7 @@ export default function ProducerHeader({
             MEH-2831 here): the icon and the dark ink are the cue. */}
         <span
           data-testid="producer-header-category-name"
-          className="underline-offset-[5px] group-hover:underline group-focus-visible:underline"
+          className="group-hover:underline group-focus-visible:underline"
         >
           {categoryLabel(t, primaryCategory)}
         </span>
@@ -343,7 +345,7 @@ export default function ProducerHeader({
           className="group tap-area inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
         >
           <MapPin size={14} aria-hidden="true" className="shrink-0" />
-          <span className="underline-offset-[5px] group-hover:underline group-focus-visible:underline">
+          <span className="group-hover:underline group-focus-visible:underline">
             {cityLabel(producer.city)}
           </span>
         </a>
@@ -488,22 +490,10 @@ export default function ProducerHeader({
           something — vacation, closed, or open until a time. The always-open
           default renders no line, like Wolt / Google Maps. */}
       <div className="mt-3 flex flex-col items-start gap-1.5 empty:hidden" data-testid="producer-header-when">
-      {status && (
-        <p className="text-sm" data-testid="producer-header-status-line">
-          <span
-            className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
-            data-testid={status.testid}
-          >
-            <span
-              className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-              aria-hidden="true"
-            />
-            {/* The two halves wrap whole, so an hour is not left alone on a
-                second row; the dot is clipped at a row's start, as in the
-                facts line above. */}
-            <DotFacts as="span" className="text-balance" facts={statusLabel?.split(" · ") ?? []} />
-          </span>
-        </p>
+      {showsStatus(status, clockLine) && (
+        <FactLine icon={Clock} className={`text-sm ${statusTagTone(status.tone)}`} data-testid="producer-header-status-line">
+          <span data-testid={status.testid}>{statusLabel}</span>
+        </FactLine>
       )}
       {/* MEH-4145: «מזמינים לפחות 3 ימים מראש», in the header and not in the delivery
           section: a business that only hands over by arrangement has no such

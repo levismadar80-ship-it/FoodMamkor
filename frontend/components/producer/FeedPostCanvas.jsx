@@ -178,7 +178,7 @@ function EmptyOrError({ t, failed, retry }) {
   return (
     <p data-testid="feed-post-empty" className="mt-3 text-sm text-fg-muted">
       {t("empty")}{" "}
-      <Link href="/producer/dashboard/edit#products" className="text-primary font-semibold underline">
+      <Link href="/producer/dashboard/edit#products" className="text-primary font-semibold text-link">
         {t("empty_cta")}
       </Link>
     </p>

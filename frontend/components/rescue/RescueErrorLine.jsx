@@ -30,7 +30,7 @@ export default function RescueErrorLine({ errorKey }) {
       {errorKey === "errors.blocked"
         ? t.rich(errorKey, {
             contact: (chunks) => (
-              <Link href="/contact" className="underline" data-testid="rescue-blocked-contact">
+              <Link href="/contact" className="text-link" data-testid="rescue-blocked-contact">
                 {chunks}
               </Link>
             ),

@@ -44,7 +44,7 @@ describe("CollectionNotice", () => {
 
     const link = screen.getByTestId("forgot-collection-notice-link");
     const classes = link.getAttribute("class").split(/\s+/);
-    expect(classes).toContain("underline");
+    expect(classes).toContain("text-link");
     expect(classes).not.toContain("hover:underline");
   });
 
@@ -108,7 +108,7 @@ describe("CollectionNotice", () => {
     expect(line).not.toContain("text-fg-muted");
     expect(link).toContain("text-green-50");
     expect(link).not.toContain("text-primary");
-    expect(link).toContain("underline");
+    expect(link).toContain("text-link");
     expect(link).not.toContain("hover:underline");
   });
 

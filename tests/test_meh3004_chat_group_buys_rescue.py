@@ -6,6 +6,8 @@ import json
 import pytest
 from app.config import settings
 from app.routers import chat
+from app.services import unanswered_topics
+from app.services.chat_site_knowledge import answers_section
 
 
 def _pilot(monkeypatch, enabled, cities):
@@ -14,15 +16,17 @@ def _pilot(monkeypatch, enabled, cities):
 
 
 def test_group_buys_are_in_the_fixed_knowledge():
-    assert "**מה זה קבוצת רכישה?**" in chat.SYSTEM_PROMPT
-    assert "**איפה מוצאים קבוצות רכישה ואיך מצטרפים?**" in chat.SYSTEM_PROMPT
-    assert "אין שום התחייבות" in chat.SYSTEM_PROMPT
+    prompt = chat._base_system_prompt()
+    assert "מה זו קבוצת רכישה?" in prompt
+    assert "**איפה מוצאים קבוצות רכישה ואיך מצטרפים?**" in prompt
+    assert "אין שום התחייבות" in prompt
 
 
 def test_rescue_bags_never_in_the_fixed_knowledge():
     # The unconditional prompt must not carry the pilot (prod has it off).
-    assert "סלי הפתעה" not in chat.SYSTEM_PROMPT
-    assert "סל הפתעה" not in chat.SYSTEM_PROMPT
+    for written in (chat.SYSTEM_PROMPT, answers_section()):
+        assert "סלי הפתעה" not in written
+        assert "סל הפתעה" not in written
 
 
 def _assert_no_rescue(prompt):
@@ -135,7 +139,9 @@ def test_endpoint_keeps_rescue_paragraph_on_the_live_data_path(monkeypatch):
     _pilot(monkeypatch, True, "חיפה")
     system = _drive_chat(monkeypatch, "LIVE-BLOCK")
     assert "**מה זה סל הפתעה?**" in system
-    assert system.endswith("LIVE-BLOCK")
+    # MEH-4821: only the topic rule follows the live block.
+    topics = unanswered_topics.site_prompt(bags=True)
+    assert system.endswith(f"LIVE-BLOCK\n\n{topics}")
 
 
 def test_endpoint_has_no_rescue_paragraph_when_pilot_off(monkeypatch):

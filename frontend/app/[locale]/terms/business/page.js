@@ -75,7 +75,7 @@ function renderBusinessSection(id, t, tTerms, pricingValues) {
           <p className="mb-3">
             {t.rich("sections.pricing.free", {
               pricinglink: (chunks) => (
-                <Link href={PRICING_PATH} className="text-primary underline">
+                <Link href={PRICING_PATH} className="text-primary text-link">
                   {chunks}
                 </Link>
               ),
@@ -117,7 +117,7 @@ export default async function BusinessTermsPage({ params }) {
       dateLines={[tTerms("date_label", { date: pageUpdated("terms_business", locale) })]}
       intro={t.rich("intro", {
         terms: (chunks) => (
-          <Link href="/terms" className="text-primary underline">
+          <Link href="/terms" className="text-primary text-link">
             {chunks}
           </Link>
         ),

@@ -75,6 +75,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   UserCircle: (props) => <span data-testid="icon-user" {...props} />,
   Lock: (props) => <span data-testid="icon-lock" {...props} />,
+  EnvelopeSimple: (props) => <span data-testid="icon-envelope" {...props} />,
   Eye: (props) => <span data-testid="icon-eye" {...props} />,
   EyeSlash: (props) => <span data-testid="icon-eye-slash" {...props} />,
   Camera: (props) => <span data-testid="icon-camera" {...props} />,
@@ -188,6 +189,7 @@ const NS_DANGER = "settings.security.danger_zone"; // page.jsx:683
 const NS_RESET = "auth.passwordRecovery.reset"; //   page.jsx:435
 const TAB_PROFILE = `${NS_COMMON}.tab_profile`;
 const TAB_SECURITY = `${NS_COMMON}.tab_security`;
+const TAB_EMAILS = `${NS_COMMON}.tab_emails`;
 const SAVE_CTA = `${NS_COMMON}.save_cta`;
 
 const producerUser = {
@@ -266,22 +268,23 @@ describe("SettingsPage", () => {
   });
 
   // MEH-1355: the business tab was removed — producers and consumers now see
-  // the same two tabs (profile, security). The status/support surface moved to
+  // the same three tabs (profile, emails, security; MEH-4821). The status/support surface moved to
   // /producer/dashboard (ProducerStatusBanners.test.jsx).
-  it("renders exactly two tabs (profile, security) for consumers and producers", () => {
+  it("renders exactly three tabs (profile, emails, security) for consumers and producers", () => {
     userRef.current = consumer;
     const { rerender } = render(<SettingsPage />);
     expect(screen.getByRole("tab", { name: TAB_PROFILE })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: TAB_SECURITY })).toBeInTheDocument();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
 
     userRef.current = producerUser;
     rerender(<SettingsPage />);
-    // The point of the case: a producer sees the SAME two tabs, so assert the
+    // The point of the case: a producer sees the SAME three tabs, so assert the
     // full set rather than only the absence of the retired "העסק שלי" one. An
     // absence assertion alone would also pass if the tab bar rendered nothing.
     expect(screen.getAllByRole("tab").map((el) => el.textContent)).toEqual([
       TAB_PROFILE,
+      TAB_EMAILS,
       TAB_SECURITY,
     ]);
   });
@@ -526,7 +529,7 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: `${NS_DANGER}.delete_cta` }));
 
     const confirmBtn = screen.getByRole("button", { name: `${NS_DANGER}.submit_cta` });
-    const emailField = screen.getByLabelText(`${NS_DANGER}.confirm_email_label`);
+    const emailField = screen.getByLabelText(`${NS_DANGER}.confirm_email_label`, { exact: false });
     expect(confirmBtn).toBeDisabled();
 
     // MUST-NOT-FIRE. The old test went straight from empty to the correct

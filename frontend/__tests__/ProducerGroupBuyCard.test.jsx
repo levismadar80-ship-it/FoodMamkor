@@ -310,7 +310,7 @@ describe("group-buy page — the join card", () => {
 
   it("no -% pill on the photo", async () => {
     await renderPage();
-    expect(screen.getByTestId("gb-img")).toBeTruthy();
+    expect(screen.getByTestId("group-buy-cover")).toBeTruthy();
     expect(screen.queryByTestId("group-buy-discount")).toBeNull();
   });
 });

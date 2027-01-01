@@ -949,6 +949,21 @@ in-between for smaller cards; modals use `rounded.xl` (20px). **No
 actions, full rounding is reserved for genuinely circular elements (avatars,
 icon buttons).
 
+**The top of a window (Sapir, 1/1/2027).** `components/ui/WindowHead.jsx` draws the title
+and the X of a dialog or a sheet on one line, both on the edges of the text under them.
+A short window with one question and one button is centred, all of it (`centered`, like
+the sign-in prompt); a window to choose or fill in starts at the start. A second action
+under a full-width button stands in its middle. `HandPlacedClose.test.js` holds the
+windows that still place their own X, and `e2e/_window-place-check.mjs` measures the
+windows at night. A video and a photo at full size share one dark screen; nothing stands
+over the video (YouTube's terms).
+
+**Which control for a choice (Sapir, 1/1/2027).** Pills: a word or two each, up to eight
+choices (`ui/PillChoice.jsx` for one, `ui/ToggleChips.jsx` `filled` with a ✓ for several).
+Rows with a box: a filter panel, a long list, long names, or a choice with an ⓘ
+(`FilterOption.jsx`). A plain checkbox (`ui/Checkbox.jsx`): consent, a form, an add-on with
+a price. One question uses one kind.
+
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
 row is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
@@ -1044,9 +1059,14 @@ lists what differs on purpose.
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no
-browser draws its own outline. `FieldLookGuard.test.js` enforces it. Moving the
-hand-written fields onto `ui/Input.jsx` (one label / error / describedby owner)
-is post-launch.
+browser draws its own outline. `FieldLookGuard.test.js` enforces it.
+
+**One field per kind of answer (MEH-4821, Sapir 1/1/2027).** An email is
+`ui/EmailField.jsx` and a phone is `ui/PhoneField.jsx`: each owns its label, side,
+keypad and error text, and has no example inside the field (the error shows one). A
+page passes `label` only when it says whose address it is, and `error` only for a text
+of its own. `ui/Input.jsx` does the same for the side and keypad of a number.
+`FieldTypeOwner.test.js` enforces it.
 
 **No off-scale radius (MEH-1687 phase 5, 06/11/2026).** Radius is a scale step,
 never `rounded-[Npx]`. The 140 off-scale sites (107 of them 10px) were placed by
@@ -1107,6 +1127,12 @@ or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the exist
 A quiet button (grey hairline or a tint around one short line) is an action too, in the
 admin and the owner dashboard as well: `<Button variant="outlined" size="sm">`, or
 `buttonLook("outlined", "sm")` on a link (26/12/2026). Tiles and full-width rows are not buttons.
+
+**Two buttons, or a button and a link (MEH-4821, Sapir 1/1/2027).** Two answers to one
+question («שמירה» / «ביטול», «כן» / «לא») are two buttons of one size, as below. A side road
+or a way out of a full-page message («החלפת חשבון», «חזרה לדף הבית») is a link under the
+one button: `exit` on `components/StatusPage.jsx`, where `secondary` is for a second
+answer. `StatusPageExit.test.js` lists each page that has two answers.
 
 **Actions in a row are one width (MEH-4606, 11/12/2026).** Two or more actions
 under a panel or form sit in `components/ui/ActionRow.jsx`: on a phone each takes
@@ -1600,7 +1626,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
   (first code point, upper-cased, «?» when empty). Header 34px, BottomNav 24px,
   account sheet 40px (`tone="none"` inside its own ring), settings 64px.
   **Owner / host initial on public pages (MEH-3461)** uses the same component:
-  organizer page 80px, event and experience bylines, `OwnerRow`, `OwnerCard`,
+  the business row of every page about one thing (`OwnerRow`), `OwnerCard`,
   the `EventEntryRow` mark. `tone="soft"` (green-50 + primary letter) is that
   look; `letterClassName` sets the letter's type; a caller placing it
   `absolute` keeps its own position. Never hand-draw an initial circle.
@@ -1635,8 +1661,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Don't** draw a label bubble by hand (30/12/2026): each got its own tint. The
   public site has one, `ui/Badge` `soft` (light green, dark green words): under a
   product's name (`public/LeadMark`, `public/MostOrderedMark`). When the label is
-  a link, like the kind above a title (`public/KindLine`), it is `press`: the
-  white and thin line of the chips in the list it opens. One label on a product,
+  a link it is `press`: the white and thin line of the chips in the list it opens.
+  The kind under a title (`public/KindLine`) is an icon and a word, no bubble. One label on a product,
   at most. **A drawn line means «press me».** A word nobody can press has none:
   diet marks and what is in a bag are plain words, with an icon where there is
   one (Carbon does the same: only clickable tags get a line). A state that changes is `ui/StatePill`. ESLint
@@ -1860,12 +1886,13 @@ icons doing the same job look the same anywhere on the site.
   | A business's orders (dashboard) | `Basket` |
   | Ordering on the site | `BrandSeedGlyph` |
   | Delivery | `Truck` |
-  | Something that opens or arrives in WhatsApp | `WhatsappLogo`, never a chat bubble |
-  | A price on a detail page (never the coin with a dollar on it) | `Coins` |
+  | Something that opens or arrives in WhatsApp | `WhatsappLogo`, never a chat bubble (the test lists the files that may draw one) |
+  | A price on a detail page | none: the number stands alone (never a coin with a dollar on it) |
   | How many people take part | `Users` (three people are a group buy) |
   | A favourite | `HeartStraight` |
   | Email | `EnvelopeSimple` |
   | Editing | `PencilSimple` |
+  | The way to a place (Waze, Google Maps) | `NavigationArrow` |
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
   is known without a word, and the bottom bar shows none under it.
@@ -1997,10 +2024,9 @@ cue is `hover:underline` reads as plain text there — Sapir found «ירקות�
 business page that way (iPhone, 08/11), sitting beside «3 ביקורות», which was
 underlined: two links on one line, two languages.
 
-**The treatment:**
-`underline decoration-[1.5px] underline-offset-[5px]` + the decoration in the
-link's own ink at ~35% (`decoration-primary/35`, `decoration-muted/35`, …), and
-on hover the full colour of that ink (`hover:decoration-current`). When the
+**The treatment:** the class `text-link` (`app/globals.css`): a 1.5px line, 5px under
+the word, in the link's own ink at 35%, and the full ink on hover and focus.
+`TextLinkOwner.test.js` fails a line spelled out in a file (MEH-4821). When the
 link wraps an icon, put the underline on the text span, not on the icon.
 
 **Exempt** — these already carry an always-visible cue, so they keep their
@@ -2358,6 +2384,32 @@ list and on the map at 390, 768 and 1440, and fails when words lie on words,
 leave the card, are cut, or when a «·» is left at the end of a line. The
 name, the description, a long town, a long line of services and an owner's own
 offer may end in «…»; the business page has them whole. A new option on the card gets a row in `OPTIONS` (`card-pairs.ts`).
+
+## The card of one thing (Sapir 01/01/2027)
+
+Every page about one thing (an event, a workshop, a surprise bag, a group buy, a
+recipe, an organizer) opens like the business page: the photo, and on a phone one
+white card over its last 44px. The order never changes: title, one line, what
+kind of thing it is, the business behind it.
+
+- **The head** is `components/business/EntityHead.jsx`; the business in it is
+  `components/OwnerRow.jsx`, which takes the business and no free text, so its
+  row says the same on every page. From lg the head stands on the page with no box.
+- **Something with a price** goes on in the same card
+  (`components/business/EntityTicket.jsx`): two or three facts, a dashed line with
+  a half circle cut from each side, like a ticket, then the price beside the one
+  green button, and a row of small actions (an icon over one word). One card, never
+  two with a gap. What stops a visitor (cancelled, over) is the first thing in it,
+  before the facts (`TicketNotices`). From lg this half is the side card.
+- **The kind of thing** is an icon and a word, not a pill. A dark-gold icon is a
+  fact, a green one can be pressed.
+- **The price on the card** is the body font, bold; the lists keep Frank Ruhl.
+- **A list ends** with one line and one outlined button for whoever runs a
+  business (`HostAddFooter`), the same on every list.
+- Held by `frontend/e2e/_entity-card-check.mjs` (the drawn card on every page:
+  the 44px, one width, no gap, the business under the title, the dashed line) and
+  `frontend/__tests__/EntityRegistryGuard.test.js` (which page uses which part).
+  Not seen: a text that is right in place but wrong.
 
 ## Offer cards (MEH-3585, 21/11/2026)
 

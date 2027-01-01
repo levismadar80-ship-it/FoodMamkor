@@ -80,7 +80,7 @@ describe("a text link alone on its line has a 44px hit area", () => {
 describe("a text button has a 44px hit area on every screen", () => {
   const traverse = traverseModule.default ?? traverseModule;
   const SIZED = /(^|\s)(tap-area|w-full|after:-inset|(min-h|h|size|p|py)-\S+)/;
-  const TEXT_LOOK = /(^|\s)(underline|text-muted|text-fg-muted)(\s|$)/;
+  const TEXT_LOOK = /(^|\s)(underline|text-link|text-muted|text-fg-muted)(\s|$)/;
   // Words inside a sentence or a dense table row: a bigger area would cover the
   // text, or the button, beside them (WCAG 2.5.8 exempts a target in a sentence).
   const BESIDE_OTHERS = {

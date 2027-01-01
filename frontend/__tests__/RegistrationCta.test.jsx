@@ -20,7 +20,8 @@ let mockAuth = null;
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => mockAuth }));
 
 const C = he.registration.cta;
-const S = he.registration.signup;
+// Email and phone carry the shared fields' own labels.
+const S = { ...he.registration.signup, phone: he.forms.phone_label, email: he.forms.email_label };
 
 function cta(props) {
   return render(
@@ -69,10 +70,10 @@ describe("RegistrationCta — by method", () => {
     expect(anyCta()).toBeNull();
   });
 
-  it("site_form → the sign-up button + «או שאלה למארחת» via WhatsApp", () => {
+  it("site_form → the sign-up button + «שאלה» via WhatsApp", () => {
     cta({ method: "site_form", phone: "050-1234567" });
     expect(screen.getByTestId("registration-open").textContent).toBe(C.signup_experience);
-    expect(screen.getByTestId("registration-question").textContent).toBe(C.question);
+    expect(screen.getByTestId("registration-question").textContent).toBe(he.ticket.ask);
     expect(screen.getByTestId("registration-question").getAttribute("href")).toMatch(/wa\.me\/972501234567/);
     expect(screen.queryByTestId("registration-form")).toBeNull();
   });
@@ -369,7 +370,7 @@ describe("RegistrationCta — the on-site form", () => {
     expect(link).toHaveTextContent(he.auth.register.consumer.terms.privacy_link);
     // MEH-1981 a11y: underlined at rest, not on hover — the link sits inside a
     // block of body copy and does not carry 3:1 against it.
-    expect(link.className).toContain("underline");
+    expect(link.className).toContain("text-link");
   });
 
   it("the notice carries a REAL colour token", () => {
@@ -396,7 +397,7 @@ describe("RegistrationCta — the on-site form", () => {
   it("empty submit → every field says so, nothing sent", () => {
     openForm();
     send();
-    expect(screen.getAllByText(S.required)).toHaveLength(3);
+    for (const text of [S.required, he.forms.missing.phone, he.forms.missing.email]) expect(screen.getByText(text)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -404,7 +405,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@");
     send();
-    expect(screen.getByText(S.email_invalid)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.email_invalid)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -445,7 +446,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@example.com");
     send();
-    expect(await screen.findByText(S.phone_invalid)).toBeInTheDocument();
+    expect(await screen.findByText(he.forms.missing.phone)).toBeInTheDocument();
     expect(screen.queryByText(/SERVER-TEXT/)).toBeNull();
   });
 
@@ -494,7 +495,7 @@ describe("MEH-3043 — open and close", () => {
     expect(sheet.getAttribute("role")).toBe("dialog");
     expect(sheet.getAttribute("aria-modal")).toBe("true");
     expect(sheet.querySelector('[data-testid="registration-form"]')).not.toBeNull();
-    expect(sheet.querySelector('[data-testid="registration-question"]')).not.toBeNull();
+    expect(sheet.querySelector('[data-testid="registration-sheet-question"]')).not.toBeNull();
     expect(document.body.style.overflow).toBe("hidden");
     fireEvent.click(screen.getByTestId("registration-sheet-close"));
     expect(screen.queryByTestId("registration-sheet")).toBeNull();
@@ -517,7 +518,7 @@ describe("MEH-3043 — open and close", () => {
     fireEvent.click(screen.getByTestId("registration-open"));
     const sheet = screen.getByTestId("registration-sheet");
     const close = screen.getByTestId("registration-sheet-close");
-    const last = screen.getByTestId("registration-question");
+    const last = screen.getByTestId("registration-sheet-question");
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
     expect(close).toHaveFocus();

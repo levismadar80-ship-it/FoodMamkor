@@ -28,7 +28,7 @@ import Pressable from "@/components/ui/Pressable";
  */
 
 const LINK_CLASS =
-  "text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+  "text-primary text-link";
 
 /**
  * @param {{

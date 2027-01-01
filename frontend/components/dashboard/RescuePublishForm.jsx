@@ -124,7 +124,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
       </Button>
       <RescueNotice notice={notice} at="publish" />
       {/* MEH-3703: the same bag every week, set once on its own page. */}
-      <LocaleLink href="/producer/dashboard/rescue/schedule" onClick={onLeave} data-testid="rescue-schedule-setup-link" className="inline-flex items-center min-h-touch text-sm font-medium text-primary underline underline-offset-2 focus-ring rounded-sm">
+      <LocaleLink href="/producer/dashboard/rescue/schedule" onClick={onLeave} data-testid="rescue-schedule-setup-link" className="inline-flex items-center min-h-touch text-sm font-medium text-primary text-link focus-ring rounded-sm">
         {tSchedule("setup_link")}
       </LocaleLink>
     </section>

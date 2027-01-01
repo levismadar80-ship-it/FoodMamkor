@@ -75,7 +75,7 @@ vi.mock("@/components/PasswordInput", () => ({
 
 const VALID_HINT = "auth.register.consumer.validation.valid_hint";
 const NAME_REQUIRED = "auth.register.consumer.validation.name_required";
-const EMAIL_INVALID = "auth.register.consumer.validation.email_invalid";
+const EMAIL_INVALID = "forms.missing.email_invalid";
 
 /** ui/Input paints the success state as `border-primary` on the input itself. */
 const hasSuccessTint = (el) => el.className.split(/\s+/).includes("border-primary");

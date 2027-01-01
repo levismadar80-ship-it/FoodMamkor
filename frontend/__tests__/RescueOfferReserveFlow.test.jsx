@@ -71,6 +71,8 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -198,9 +200,10 @@ afterEach(() => {
 });
 
 describe("the bag page — the reserve button and the confirmation", () => {
-  it("the CTA says payment is AT THE COUNTER", async () => {
+  it("the button reserves, and the line under it says payment is at the business", async () => {
     await renderPage();
-    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין סל · משלמים לבית העסק");
+    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין סל");
+    expect(screen.getByTestId("rescue-section-terms").textContent).toMatch(/^משלמים לבית העסק\./);
   });
 
   it("reserving swaps the button for the code, with no checkout page in between", async () => {
@@ -601,7 +604,7 @@ describe("the bag page — the free-cancel line under the button (MEH-2737)", ()
       vi.setSystemTime(new Date("2026-12-10T08:00:00Z"));
       await renderPage(offer());
       const terms = await screen.findByTestId("rescue-section-terms");
-      expect(terms.textContent).toBe("ביטול חינם עד 10:30");
+      expect(terms.textContent).toBe("משלמים לבית העסק. ביטול חינם עד 10:30.");
       expect(terms.textContent).not.toContain("לא נאספו");
     } finally {
       vi.useRealTimers();
@@ -610,7 +613,7 @@ describe("the bag page — the free-cancel line under the button (MEH-2737)", ()
 
   it("past the cutoff it says the bag can no longer be cancelled, never a time that has passed", async () => {
     await renderPage(offer({ cancel_until: new Date(Date.now() - 60_000).toISOString() }));
-    expect((await screen.findByTestId("rescue-section-terms")).textContent).toBe("שימו לב: אם תשריינו עכשיו, לא תוכלו לבטל באתר");
+    expect((await screen.findByTestId("rescue-section-terms")).textContent).toBe("משלמים לבית העסק. אם תשריינו עכשיו, לא תוכלו לבטל באתר.");
   });
 });
 

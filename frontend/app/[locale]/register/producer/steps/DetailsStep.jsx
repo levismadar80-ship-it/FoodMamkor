@@ -9,6 +9,7 @@ import { useRef } from "react";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import Heading from "@/components/ui/Heading";
 import RegisterNameCheck from "@/components/RegisterNameCheck";
 import RegisterIdentityCheck, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
@@ -33,7 +34,7 @@ const WORDS = {
 };
 
 /** @param {Record<string, any>} props */
-export default function DetailsStep({ accountRequester, bounceShown, detailsAttempted, fieldErrors, form, fulfilment, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, requestFocus, runRequiredGate, set, setAndSave, setDetailsAttempted, setError, setStep, setStepError, t }) {
+export default function DetailsStep({ accountRequester, bounceShown, detailsAttempted, fieldErrors, form, fulfilment, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneInvalid, requestFocus, runRequiredGate, set, setAndSave, setDetailsAttempted, setError, setStep, setStepError, t }) {
   const words = isOrganizer ? WORDS.organizer : WORDS.business;
   // Where the robot check draws its rare tick box (RegisterIdentityCheck).
   const robotBoxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -58,7 +59,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
     </p>
   );
   // As many as the fields in red: a short market row counts each of its fields.
-  const marked = [fieldErrors.producer_name, phoneErrorMessage, fieldErrors.city].filter(Boolean).length
+  const marked = [fieldErrors.producer_name, phoneInvalid, fieldErrors.city].filter(Boolean).length
     + (fulfilmentMarked ? marketProblem?.bad.length ?? 1 : 0) + (storesMarked ? 1 : 0);
   return (
     <div className="space-y-4" data-testid="register-frame-details">
@@ -85,28 +86,15 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
             <RegisterNameCheck name={form.producer_name} />
 
             <div>
-              <label htmlFor="producer-phone" className="block text-sm font-medium text-text mb-1 text-start">
-                {t("auth.register.producer.fields.phone_label")}{" "}
-                <span className="text-error" aria-hidden="true">
-                  *
-                </span>
-              </label>
-              <Input
+              <PhoneField
                 id="producer-phone"
                 data-testid="register-details-phone"
-                type="tel"
                 autoComplete="tel"
-                placeholder={t("auth.register.producer.fields.phone")}
                 value={form.phone}
                 onChange={set("phone")}
                 required
-                invalid={!!phoneErrorMessage}
-                aria-describedby={phoneErrorMessage ? "register-phone-error" : undefined}
-                dir="ltr"
+                invalid={phoneInvalid}
               />
-              {phoneErrorMessage && (
-                <p id="register-phone-error" className="text-xs text-error mt-1 inline-flex items-center gap-1"><X size={14} className="text-current" />{phoneErrorMessage}</p>
-              )}
               {form.phone && validateIsraeliPhone(form.phone) && (
                 <p className="text-xs text-primary mt-1"><MarkedText mark="done">{t("auth.register.producer.validation.phone_valid")}</MarkedText></p>
               )}
@@ -123,7 +111,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                     {t("auth.register.producer.identity_check.phone_line")}{" "}
                     <Pressable
                       type="button"
-                      className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] font-semibold text-primary underline underline-offset-2 focus-ring rounded-sm"
+                      className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] font-semibold text-primary text-link focus-ring rounded-sm"
                       onClick={() => requestFocus("register-identity-check")}
                       data-testid="register-phone-existing-link"
                     >

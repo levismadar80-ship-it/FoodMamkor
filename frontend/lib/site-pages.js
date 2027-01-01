@@ -5,7 +5,7 @@
  *           splits an answer into text and links to exactly those paths.
  * Touches:  nothing — pure data + a pure function.
  * Does NOT: hold the list's names for the model (backend/app/site_pages.py)
- *           or the link labels (messages `chat.pages.<key>`).
+ *           or the link labels (messages: sitePageLabel says which key).
  * Related:  backend/app/site_pages.py (the owner of the paths, read here
  *           from the generated server-constants.json) ·
  *           components/ChatMessageText.jsx (renders the parts).
@@ -18,8 +18,33 @@
 import SHARED from "@/lib/server-constants.json";
 
 /** @type {Readonly<Record<string, string>>} path → label key, the server's list
- * (backend/app/site_pages.py SITE_PAGES + RESCUE_PAGE) via server-constants.json */
+ * (backend/app/site_pages.py SITE_PAGES + RESCUE_PAGES) via server-constants.json */
 export const SITE_PAGES = Object.freeze(SHARED.site_pages);
+
+// Names another surface already owns: read from there, not copied
+// (messages-hygiene-guard, MEH-3657). The rest live in chat.pages.
+// A guide is named there by its title and «guide for businesses», because
+// `guides` never reaches the browser (client-messages.js SERVER_ONLY);
+// ChatSiteLinks.test.jsx holds the two titles equal.
+const SHARED_LABELS = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
+  producers: "nav.footer.producers",
+  categories: "producers.filters.category_all",
+  season: "home.seasonal.heading",
+  my_orders: "my_orders.title",
+  cart: "cart.title",
+  help: "nav.footer.help",
+  cancel_deal: "nav.footer.cancel_deal",
+  badges: "nav.footer.badges",
+  join_tools: "nav.footer.tools",
+}));
+
+/**
+ * The message key that names a listed page.
+ * @param {string} key a value of SITE_PAGES
+ */
+export function sitePageLabel(key) {
+  return SHARED_LABELS[key] ?? `chat.pages.${key}`;
+}
 
 // A site path: "/" then lowercase segments. Not preceded by a letter, digit,
 // "/" or ":" so "https://x.com/map" and "a/map" are left alone. One flat

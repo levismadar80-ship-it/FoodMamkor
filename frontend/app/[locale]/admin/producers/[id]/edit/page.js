@@ -408,7 +408,7 @@ export default function EditProducerPage() {
               data-testid="consent-screenshot-link"
               href={producer.consent_screenshot_url}
               newTab
-              className="tap-area underline text-primary"
+              className="tap-area text-link text-primary"
             >
               {t("producers.consent_publish.screenshot_view")}
             </ExternalLink>

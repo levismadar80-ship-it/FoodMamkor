@@ -127,7 +127,7 @@ function GapCard({ gap }) {
         <p className="text-sm leading-relaxed">
           <b className="block font-semibold text-primary">{t("fill_label")}</b>
           {t(`fill.${gap.fill}`)}
-          {gap.fill === "ai" && <ExternalLink href={ORA_SCORE} newTab className="tap-area mt-2 block underline underline-offset-4" data-testid="presence-ora">{t("extra.ai")}</ExternalLink>}
+          {gap.fill === "ai" && <ExternalLink href={ORA_SCORE} newTab className="tap-area mt-2 block text-link" data-testid="presence-ora">{t("extra.ai")}</ExternalLink>}
           {gap.fill === "mentions" && <span className="mt-2 block" data-testid="presence-shared-post">{t("extra.mentions")}</span>}
         </p>
       </div>

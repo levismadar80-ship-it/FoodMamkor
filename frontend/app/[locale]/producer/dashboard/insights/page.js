@@ -30,7 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
-import { Eye, MagnifyingGlass, ChatCircle, Phone, HeartStraight, Star } from "@phosphor-icons/react";
+import { Eye, MagnifyingGlass, Phone, HeartStraight, Star, WhatsappLogo } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
@@ -300,7 +300,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <WindowedMetricCard
           label={t("windowed.whatsapp_clicks")}
           corner={METRIC_CORNERS[2]}
-          icon={ChatCircle}
+          icon={WhatsappLogo}
           windows={whatsapp_clicks}
           previous={previous["whatsapp_clicks"]}
           period={period}
@@ -361,7 +361,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
-                    className="tap-area text-primary underline underline-offset-2"
+                    className="tap-area text-primary text-link"
                   >
                     {t("simple_cards.followers_zero_share")}
                   </Pressable>
@@ -379,7 +379,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
-                className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
+                className="mt-3 tap-area text-sm text-primary text-link"
               >
                 {tShare("trigger")}
               </Pressable>
@@ -470,7 +470,7 @@ function PickupHostsCard({ data }) {
             <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current [overflow-wrap:anywhere]"
+              className="text-primary text-link [overflow-wrap:anywhere]"
             >
               {row.email}
             </ExternalLink>

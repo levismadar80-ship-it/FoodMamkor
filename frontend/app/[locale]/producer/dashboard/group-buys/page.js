@@ -290,8 +290,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("price_per_unit_regular")}
           required
           startAdornment={MARKET.currencySymbol}
-          className="text-end"
-          dir="ltr"
           helperText={t("price_regular_helper")}
         />
         <div>
@@ -304,8 +302,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             onChange={set("price_per_unit_group")}
             required
             startAdornment={MARKET.currencySymbol}
-            className="text-end"
-            dir="ltr"
             // The rule (MEH-992) stops the send, so it is the field's own error.
             id="group-buy-price-group"
             helperText={priceInvalid ? undefined : t("price_helper")}
@@ -322,7 +318,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("min_participants")}
           placeholder={t("min_placeholder")}
           required
-          dir="ltr"
         />
         <Input
           label={<>{t("max_label")} <OptionalMark /> <InfoTooltip content={t("max_tooltip")} /></>}
@@ -331,7 +326,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           value={form.max_participants}
           onChange={set("max_participants")}
           placeholder={t("max_placeholder")}
-          dir="ltr"
           id="group-buy-max-participants"
           error={missing.of("group-buy-max-participants")}
         />
@@ -343,7 +337,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           value={form.max_units}
           onChange={set("max_units")}
           placeholder={t("max_units_placeholder")}
-          dir="ltr"
           id="group-buy-max-units"
           error={missing.of("group-buy-max-units")}
         />

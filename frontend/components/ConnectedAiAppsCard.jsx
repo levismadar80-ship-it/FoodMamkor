@@ -227,7 +227,7 @@ export default function ConnectedAiAppsCard() {
       {rows && rows.length === 0 && (
         <p className="text-sm text-fg-muted" data-testid="connected-apps-empty">
           {t("empty")}{" "}
-          <Link href="/mcp" className="text-primary underline underline-offset-[5px]">
+          <Link href="/mcp" className="text-primary text-link">
             {t("empty_link")}
           </Link>
         </p>

@@ -256,7 +256,7 @@ function CancelBag({ onCancel, cancelling }) {
       disabled={cancelling}
       data-testid="rescue-confirmation-cancel"
       tapArea
-      className="mt-4 font-body-sm text-sm text-fg-muted underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+      className="mt-4 font-body-sm text-sm text-fg-muted text-link disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
       {t("confirm.cancel")}
     </Pressable>

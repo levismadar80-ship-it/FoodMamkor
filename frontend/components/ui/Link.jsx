@@ -24,9 +24,9 @@ import { Link as NextLink } from "@/i18n/navigation";
  * <Link href="/map" variant="nav" active>מפה</Link>
  */
 const VARIANT_CLASSES = {
-  default: "text-primary hover:text-primary-dark underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current",
+  default: "text-primary hover:text-primary-dark text-link",
   muted: "text-fg-muted hover:text-text",
-  accent: "text-accent hover:text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current",
+  accent: "text-accent hover:text-accent text-link",
   nav: "text-text hover:text-primary font-medium",
 };
 

@@ -2,6 +2,13 @@
   "_doc": "One file owns each job, on the site and on the server. A second file that does the job fails scripts/checks/one-owner-per-job.sh. `known` = copies that existed on 15/12/2026; it only shrinks (fold the copy into the owner, then delete its line). Findings and fold plan: docs/audits/2026-12-duplicate-components.md.",
   "jobs": [
     {
+      "id": "navigate",
+      "what": "offer Waze and Google Maps to a place (one «ניווט» button, the two apps in its window)",
+      "owner": "frontend/components/NavigateButton.jsx",
+      "signal": "<WazeGlyph\\b|[\"'`]open_in_waze|href=\\{[^}]*\\.waze\\b",
+      "known": []
+    },
+    {
       "id": "site-search",
       "what": "search businesses and products from a free-text box (suggestions from /search, results at /producers?q=)",
       "owner": "frontend/components/HeroSearch.jsx",

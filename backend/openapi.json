@@ -8096,6 +8096,27 @@
         "title": "CeremonyOptions",
         "type": "object"
       },
+      "ChatGuide": {
+        "description": "MEH-4821: a guide for businesses, by its key in chat_guides.json.",
+        "properties": {
+          "key": {
+            "pattern": "^[a-z_]{1,40}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "guide",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "key"
+        ],
+        "title": "ChatGuide",
+        "type": "object"
+      },
       "ChatLink": {
         "description": "A name the reply uses and the page it leads to (a path on our site).",
         "properties": {
@@ -8141,6 +8162,15 @@
       },
       "ChatRequest": {
         "properties": {
+          "locale": {
+            "default": "he",
+            "enum": [
+              "he",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/ChatMessage"
@@ -8161,6 +8191,35 @@
               }
             ],
             "title": "Producer Id"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "event": "#/components/schemas/ChatSubject",
+                    "experience": "#/components/schemas/ChatSubject",
+                    "group_buy": "#/components/schemas/ChatSubject",
+                    "guide": "#/components/schemas/ChatGuide",
+                    "organizer": "#/components/schemas/ChatSubject",
+                    "rescue_bag": "#/components/schemas/ChatSubject"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ChatSubject"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatGuide"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
           }
         },
         "required": [
@@ -8188,6 +8247,33 @@
           "reply"
         ],
         "title": "ChatResponse",
+        "type": "object"
+      },
+      "ChatSubject": {
+        "description": "MEH-4821: the page the chat was opened on, when it is about one thing.\nThe id only: the server reads the facts (services/chat_page_subject.py).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "experience",
+              "group_buy",
+              "rescue_bag",
+              "organizer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "ChatSubject",
         "type": "object"
       },
       "CheckPasswordRequest": {

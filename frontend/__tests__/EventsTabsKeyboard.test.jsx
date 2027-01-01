@@ -50,7 +50,7 @@ vi.mock("next-intl", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href }) => <a href={href}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
   return Object.fromEntries(
     [
@@ -198,16 +198,20 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
 describe("EventsClient — the one view button", () => {
   it("is named for the other view, and goes there and back", async () => {
     render(<EventsClient />, { wrapper: FreshSwr });
-    const button = await screen.findByTestId("events-view-other");
-    expect(button).toHaveTextContent(VIEW_CALENDAR);
+    // The button may move (the first month's line ↔ the bar), so it is read
+    // again each time, and the keyboard focus must have moved with it.
+    const button = () => screen.getByTestId("events-view-other");
+    expect(await screen.findByTestId("events-view-other")).toHaveTextContent(VIEW_CALENDAR);
 
-    fireEvent.click(button);
+    fireEvent.click(button());
     expect(screen.getByTestId("calendar-view")).toBeInTheDocument();
-    expect(button).toHaveTextContent(VIEW_LIST);
+    expect(button()).toHaveTextContent(VIEW_LIST);
+    expect(button()).toHaveFocus();
 
-    fireEvent.click(button);
+    fireEvent.click(button());
     expect(screen.queryByTestId("calendar-view")).toBeNull();
-    expect(button).toHaveTextContent(VIEW_CALENDAR);
+    expect(button()).toHaveTextContent(VIEW_CALENDAR);
+    expect(button()).toHaveFocus();
   });
 
   it("is not drawn over an empty tab", async () => {

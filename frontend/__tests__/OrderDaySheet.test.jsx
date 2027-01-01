@@ -167,7 +167,8 @@ describe("DaySheetClient", () => {
     expect(within(pickups).queryByTestId("order-day-estimate")).toBeNull();
     const deliveries = screen.getByTestId("order-day-deliveries");
     expect(within(deliveries).getByTestId("order-day-address")).toHaveTextContent("הנביאים 3");
-    expect(within(deliveries).getByTestId("order-day-nav").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");
+    fireEvent.click(within(deliveries).getByTestId("order-day-nav"));
+    expect(screen.getByTestId("order-day-nav-links").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");
     expect(within(deliveries).getByTestId("order-day-call")).toHaveAttribute("href", "tel:+972501234567");
     // Two days have orders: she can switch.
     expect(screen.getAllByTestId("order-day-chip")).toHaveLength(2);

@@ -16,7 +16,12 @@ import pytest
 from app.models.models import Event, SearchQuery
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
-from app.services import agent_usage, chat_public_tools, search_service
+from app.services import (
+    agent_usage,
+    chat_public_tools,
+    search_service,
+    unanswered_topics,
+)
 from app.services import chat_intent_router as router
 from app.services.mcp_protocol import PUBLIC_SERVER
 from app.utils.clock import israel_today
@@ -415,5 +420,8 @@ def test_a_failed_lookup_never_breaks_chat(db, monkeypatch):
     assert handler is not chat.chat
     assert handler(_request("203.0.113.11"), body, db).reply == "שלום"
     assert len(replies) == 2
-    # MEH-3384: one cached block, no live block when the lookup failed.
-    assert len(replies[1]["system"]) == 1
+    # MEH-3384: one cached block, and nothing live when the lookup failed: only
+    # the fixed rule for a question the site has no answer to (MEH-4821).
+    assert [b["text"] for b in replies[1]["system"]][1:] == [
+        unanswered_topics.site_prompt(bags=False)
+    ]

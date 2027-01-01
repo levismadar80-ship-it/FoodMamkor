@@ -103,10 +103,10 @@ export default function FaqConflict({ subject, onClose }) {
         {t("conflict", { about })}
         <span className="flex flex-wrap gap-x-4">
           {/* eslint-disable-next-line design-system/no-html-anchor -- a card on this same page; an in-page anchor stays <a> (ui/ExternalLink doc) */}
-          <a href={`#${anchor}`} onClick={() => followAgain(anchor)} className="inline-flex items-center min-h-touch text-primary underline focus-ring rounded" data-testid="faq-conflict-link">
+          <a href={`#${anchor}`} onClick={() => followAgain(anchor)} className="inline-flex items-center min-h-touch text-primary text-link focus-ring rounded" data-testid="faq-conflict-link">
             {t("conflict_link", { about })}
           </a>
-          <Pressable tapArea onClick={onClose} className="text-fg-muted hover:text-text underline min-h-touch" data-testid="faq-conflict-close">
+          <Pressable tapArea onClick={onClose} className="text-fg-muted hover:text-text text-link min-h-touch" data-testid="faq-conflict-close">
             {tNew("card_close")}
           </Pressable>
         </span>

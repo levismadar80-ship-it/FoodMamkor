@@ -230,7 +230,7 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
           onChange={(e) => edit(index, { name: e.target.value })} />
       </div>
       <div className="w-28">
-        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
+        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" placeholder={t("price_placeholder")}
           onChange={(e) => edit(index, { price: e.target.value })} />
       </div>
       {children}
@@ -269,7 +269,7 @@ function CostField({ id, row, productPrice, onChange }) {
   return (
     <>
       <div className="w-40">
-        <Input id={id} size="sm" label={<>{t("cost_label")} <OptionalMark /></>} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} size="sm" label={<>{t("cost_label")} <OptionalMark /></>} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" onChange={(e) => onChange(e.target.value)} />
       </div>
       {/* A line of its own: beside the cost it pushed «במלאי» off the inputs' line. */}
       <div role="status" className="w-full md:order-last">{known && <LeftText left={price - cost} />}</div>

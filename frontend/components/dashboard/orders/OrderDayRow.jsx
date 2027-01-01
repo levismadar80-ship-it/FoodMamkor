@@ -23,7 +23,7 @@ import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
 import Link from "@/components/ui/Link";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { deliveryNavLinks } from "@/lib/nav-links";
@@ -51,8 +51,8 @@ function DeliveryWhere({ order }) {
         {t("address", { address: isolate(addressLine(order.delivery_address, order.delivery_city)) })}
       </p>
       {links && (
-        <div className="print:hidden -mx-4 pt-3">
-          <AddressNavLinks links={links} testId="order-day-nav" />
+        <div className="print:hidden pt-3">
+          <NavigateButton links={links} testId="order-day-nav" place={isolate(addressLine(order.delivery_address, order.delivery_city))} className="w-full sm:w-auto" />
         </div>
       )}
     </>

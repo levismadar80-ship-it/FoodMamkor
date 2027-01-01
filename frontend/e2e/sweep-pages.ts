@@ -28,6 +28,7 @@ export const NOT_YET = {
   "uneven-fields": {},
   "icon-alone": {},
   "empty-strip": {},
+  "entity-card": {},
   // flows/101-every-page-in-english.spec.ts
   english: {},
   // flows/69-viewport-parity.spec.ts
@@ -41,7 +42,7 @@ export const NOT_YET = {
 export type Sweep = keyof typeof NOT_YET;
 
 /** What flows/_page-looks.ts measures. */
-export const LOOKS = ["small-targets", "cut-labels", "heading-space", "tablet-overflow", "dark-contrast", "repeated-copy", "repeated-cards", "uneven-fields", "icon-alone", "empty-strip"] as const satisfies Sweep[];
+export const LOOKS = ["small-targets", "cut-labels", "heading-space", "tablet-overflow", "dark-contrast", "repeated-copy", "repeated-cards", "uneven-fields", "icon-alone", "empty-strip", "entity-card"] as const satisfies Sweep[];
 
 const leftOut = (sweep: Sweep, role: SweepRole): string[] => (NOT_YET[sweep] as Partial<Record<SweepRole, string[]>>)[role] ?? [];
 

@@ -8,7 +8,7 @@ import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import ActionRow from "@/components/ui/ActionRow";
-import Button, { buttonLook } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import { isLostCode, useComeBack } from "@/lib/lost-connection";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -65,16 +65,15 @@ export default function GlobalError({ error, retry }) {
           >
             {t("retry")}
           </Button>
-          <Link
-            href="/"
-            className={buttonLook("outlined", "lg")}
-          >
+        </ActionRow>
+        <p className="mt-4">
+          <Link href="/" className="tap-area text-primary text-link hover:text-primary-dark transition">
             {tHome("home")}
           </Link>
-        </ActionRow>
+        </p>
         <p className="mt-6 text-sm text-fg-muted">
           {t("contact_prefix")}{" "}
-          <Link href="/contact" className="text-primary underline underline-offset-2 hover:text-primary-dark transition">
+          <Link href="/contact" className="text-primary text-link hover:text-primary-dark transition">
             {t("contact_link")}
           </Link>
         </p>

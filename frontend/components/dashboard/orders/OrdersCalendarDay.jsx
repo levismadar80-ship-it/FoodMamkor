@@ -121,7 +121,7 @@ export default function OrdersCalendarDay({ group, today, onChanged, payLink = n
       {group.day >= today && (
         <Link
           href={`/producer/dashboard/orders/day?d=${group.day}`}
-          className="inline-flex items-center min-h-touch text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm"
+          className="inline-flex items-center min-h-touch text-sm font-semibold text-primary hover:underline focus-ring rounded-sm"
           data-testid="calendar-day-sheet-link"
         >
           {tPrep("day_link", { day: prepDayName(group.day, locale, tOrders) })}

@@ -170,7 +170,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               aria-controls={panelId}
               onClick={() => setOpen((v) => !v)}
               data-testid={`form-fill-${form}-toggle`}
-              className="min-h-touch inline-flex items-center gap-1 text-start underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              className="min-h-touch inline-flex items-center gap-1 text-start hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
             >
               {title}
               <CaretDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />

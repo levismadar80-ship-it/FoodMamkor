@@ -82,7 +82,6 @@ dashboard.producer.license.required_hint	21
 dashboard.producer.license.where	16
 dashboard.producer.load_error.body	15
 dashboard.producer.manage_events.inactive_note	16
-dashboard.producer.orders.actions.no_show_lead	16
 dashboard.producer.orders.customer_messages.intro	19
 dashboard.producer.orders.customers.note	15
 dashboard.producer.orders.destinations.failing_hint	15
@@ -213,7 +212,6 @@ rescue.dashboard.item.regular_price_helper	17
 rescue.offer_page.no_show	17
 rescue.review.public_note	16
 reviews.contact_first_toast	18
-reviews.login_prompt_message	18
 reviews.reply_suggest.hint	15
 screenshot_import.whatsapp_how	24
 search.address_search.provider_down_hint	19

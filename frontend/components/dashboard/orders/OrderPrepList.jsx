@@ -206,7 +206,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
       {/* MEH-4201: the whole day — by place, the deliveries, to print. */}
       <Link
         href={`/producer/dashboard/orders/day?d=${day.day}`}
-        className="inline-flex items-center min-h-touch text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm"
+        className="inline-flex items-center min-h-touch text-sm font-semibold text-primary hover:underline focus-ring rounded-sm"
         data-testid="orders-prep-day-link"
       >
         {t("day_link", { day: prepDayName(day.day, locale, tOrders) })}
