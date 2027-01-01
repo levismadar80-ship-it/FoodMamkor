@@ -15,7 +15,7 @@ import { RESCUE_COPY_KEYS, pricingCopyKey, pricingCopyValues } from "../lib/pric
 
 const MESSAGES = { he, en };
 // MEH-4320: the price list names the product «סל הפתעה», as the rest of the site does.
-const BAG_WORDS = { he: /שקית|שקיות|סל הפתעה|סלי הפתעה|סל ששמור/, en: /\bbags?\b/i };
+const BAG_WORDS = { he: /שקית|שקיות|סל הפתעה|סלי הפתעה|סל ששמור|מוצרים או סל/, en: /\bbags?\b/i };
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
@@ -68,8 +68,9 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
       (key) => !key.endsWith("_no_rescue") && BAG_WORDS[locale].test(page[key]),
     );
     // The whole lines that are only about bags are dropped (the coming list's
-    // two in comingPrices, PricingNextList.test.jsx), the rest are swapped.
-    const dropped = ["fee_item_bag", "coming_bagFee", "coming_subBagFee"];
+    // two in comingPrices, PricingNextList.test.jsx; the table row in
+    // comparisonRows), the rest are swapped.
+    const dropped = ["fee_item_bag", "table_bag", "coming_bagFee", "coming_subBagFee"];
     expect(withBags.sort()).toEqual([...RESCUE_COPY_KEYS, ...dropped].sort());
     for (const key of RESCUE_COPY_KEYS) {
       const twin = page[pricingCopyKey(key, false)];

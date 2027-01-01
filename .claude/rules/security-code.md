@@ -43,7 +43,7 @@ invariant needs a documented exception. Headers, CORS and the audit protocol:
   `current_user.role == "admin"`. No exceptions.
   `tests/test_write_routes_use_caller.py` fails a route that ignores the caller;
   it is a floor, not proof that the comparison is right.
-- **Magic-byte file upload validation.** `backend/app/routers/upload.py`
+- **Magic-byte file upload validation.** `backend/app/services/image_upload.py`
   validates the first bytes, not only the extension or MIME header.
 - **Security headers + CSP.** CSP is strict; Google GSI and Cloudinary need
   explicit allowlist entries.

@@ -86,8 +86,6 @@ function FilterChipsBarLayout({
   scopeDetails = null,
   // «מתי?» (MEH-4074): the panel's first topic.
   whenFilter = null,
-  // The phone shell's sort, first in the sheet as on /producers.
-  sortControl = null,
   matchingListLink = null,
   listLinkOnPhone = false,
   // MEH-4239: the params of the list on screen; null = no numbers.
@@ -155,7 +153,7 @@ function FilterChipsBarLayout({
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
-          className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition"
+          className="inline-flex items-center min-h-touch text-primary text-xs text-link hover:opacity-80 transition"
         >
           {t("producers.filters.clear_all")}
         </Pressable>}
@@ -180,7 +178,6 @@ function FilterChipsBarLayout({
       phoneBelow={1024}
       railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
-      leading={typeof sortControl === "function" ? sortControl(closeSheet) : sortControl}
       whenExtra={whenFilter}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home

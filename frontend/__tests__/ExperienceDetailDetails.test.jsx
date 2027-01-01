@@ -20,6 +20,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -128,12 +130,12 @@ describe("MEH-2476 — experience details", () => {
       // MEH-2768: the CTA follows «איך נרשמים?».
       registration_method: "whatsapp",
     });
-    // MEH-2989: the host card at the end of the page is gone — the byline
-    // under the title is the one link to her business.
+    // MEH-2989: the host card at the end of the page is gone — the row
+    // in the head is the one link to her business.
     expect(screen.queryByTestId("experience-host")).not.toBeInTheDocument();
-    const link = screen.getByTestId("experience-byline");
+    const link = screen.getByTestId("experience-business");
     expect(link.getAttribute("href")).toBe("/chavat-noa");
-    expect(link.textContent).toBe(`ח${t.host_label} חוות נועה`);
+    expect(link.textContent).toContain("חוות נועה");
     expect(document.querySelectorAll('a[href="/chavat-noa"]').length).toBe(1);
     expect(screen.getByTestId("registration-whatsapp").getAttribute("href")).toMatch(
       /^https:\/\/wa\.me\/972521234567\?text=/,
@@ -142,9 +144,9 @@ describe("MEH-2476 — experience details", () => {
 
   it("host without a business link keeps the plain name", async () => {
     await renderWith({});
-    const by = screen.getByTestId("experience-byline");
-    expect(by.tagName).toBe("P");
-    expect(by.textContent).toBe(`${t.host_label} נועה`);
+    const by = screen.getByTestId("experience-business");
+    expect(by.tagName).toBe("DIV");
+    expect(by.textContent).toContain("נועה");
   });
 
   // MEH-2653: an older row stores the English key — the chip must read Hebrew.

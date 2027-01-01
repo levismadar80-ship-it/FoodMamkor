@@ -16,7 +16,7 @@ export default function MoreFromBusiness({ title, items, renderRow, headingId, t
   return (
     <section aria-labelledby={headingId} data-testid={testId} className={className}>
       <SectionHeading id={headingId} size="content" className="mb-3">{title}</SectionHeading>
-      <ul className="border-t border-border">
+      <ul className="md:border-t border-border">
         {items.map((item) => <li key={item.id}>{renderRow(item)}</li>)}
       </ul>
     </section>

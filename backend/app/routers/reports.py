@@ -33,18 +33,16 @@ from app.models.models import GroupBuy
 from app.rate_limit import limiter
 from app.services.offer_supply import visible_experiences_query
 from app.services.offer_supply import public_group_buys_query
-from app.routers.saved_items import _visible_events, _visible_recipes
+from app.services.saved_visible import _visible_events, _visible_recipes
 from app.schemas.schemas import BusinessReportCreate, ReportCreate
 from app.services.human_check import require_human
 from app.services.producer_queries import business_not_found, get_producer_or_404
 from app.services.report_notifications import notify_admin_new_report
 from app.utils.clock import utc_now
+from app.services.report_items import OPEN_STATUS, item_path
 
 router = APIRouter(tags=["reports"])
 
-# MEH-1266: reports that admins still need to act on. Closed reports
-# (resolved|dismissed) drop out of /admin/reports and every dashboard counter.
-OPEN_STATUS = "open"
 # A guest's second press of the same words. Short on purpose: two people who
 # got sick from one dish may both write «הרעלת מזון» on the same day.
 GUEST_RESEND = timedelta(minutes=10)
@@ -212,22 +210,6 @@ def _item_owner(kind: str, item: Any) -> Producer | None:
     return item.producer  # type: ignore[no-any-return]
 
 
-def item_path(kind: str, item_id: Any, producer: Producer | None) -> str | None:
-    """The item's public page, for the admin list (frontend routes)."""
-    if kind == "recipe":
-        # The recipe page is slug-keyed; a slug-less business has no
-        # addressable recipe page, so no link (same rule as
-        # services/content_publish.py:_recipe_path).
-        if producer is None or not producer.slug:
-            return None
-        return f"/{producer.slug}/recipes/{item_id}"
-    return {
-        "experience": f"/experiences/{item_id}",
-        "event": f"/events/{item_id}",
-        "group_buy": f"/group-buys/{item_id}",
-    }[kind]
-
-
 @router.post("/reports/{kind}/{item_id}", status_code=201, response_model=None)
 @limiter.limit("5/hour")
 def report_item(  # noqa: PLR0913 — all args are FastAPI-injected
@@ -261,6 +243,7 @@ def report_item(  # noqa: PLR0913 — all args are FastAPI-injected
             reporter_id=user.id,
             producer_id=producer.id,
             reason=data.reason,
+            category=data.category,
             target_kind=kind,
             target_title=title,
             **{column: item_id},
@@ -280,6 +263,7 @@ def report_item(  # noqa: PLR0913 — all args are FastAPI-injected
         count,
         test_cause=bool(producer.is_test),  # MEH-2952
         item=f"{noun} «{title}»",
+        category=data.category,
     )
     return {"detail": "Report submitted", "flagged_for_review": flagged}
 

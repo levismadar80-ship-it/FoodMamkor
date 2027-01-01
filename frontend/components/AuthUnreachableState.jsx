@@ -38,7 +38,7 @@ export default function AuthUnreachableState() {
       icon={WifiSlash}
       title={t("mapper.network")}
       primary={{ label: t("retry"), onClick: retrySession }}
-      secondary={{ label: tMenu("logout"), onClick: logout }}
+      exit={{ label: tMenu("logout"), onClick: logout }}
     />
   );
 }

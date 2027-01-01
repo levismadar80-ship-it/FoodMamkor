@@ -40,7 +40,10 @@ from sqlalchemy.orm import Session, object_session, selectinload
 from app.validation_messages import client_hint
 from app.market import MARKET  # MEH-4443
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProductOrder,
+)
 from app.schemas.product_order_buy import (
     ORDER_NOTE_MAX,
     ConfirmIn,
@@ -55,6 +58,7 @@ from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -62,7 +66,7 @@ from app.api_errors import detail_text
 
 logger = logging.getLogger(__name__)
 
-OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
+OPEN_STATUSES = PRODUCT_ORDER_OPEN_STATUSES
 ALL_STATUSES = (
     *OPEN_STATUSES,
     "handed",
@@ -153,11 +157,7 @@ def _agorot(value: Any) -> int | None:
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
-    total = (
-        order.final_total_agorot
-        if order.final_total_agorot is not None
-        else order.estimated_total_agorot
-    )
+    total = to_pay_agorot(order)
     return {
         "id": str(order.id),
         "status": order.status,
@@ -220,11 +220,14 @@ def _town(order: ProductOrder) -> str | None:
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
+        offered: Any = order.proposed_total_agorot
+        if offered is not None:
+            offered = int(offered) + int(order.delivery_fee_agorot or 0)
         proposal = {
             "slot_start": _iso_time(order.proposed_slot_start),
             "slot_end": _iso_time(order.proposed_slot_end),
-            "total": _shekels(order.proposed_total_agorot),
-            "total_agorot": _agorot(order.proposed_total_agorot),
+            "total": _shekels(offered),
+            "total_agorot": _agorot(offered),
             "note": order.proposal_note,
         }
     return {
@@ -732,7 +735,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "Confirm a pending order. Preview first (no confirm), show it to "
             "the owner, then call again with confirm=true and the "
             "confirm_token. When a line is an estimate (weighed goods), pass "
-            "final_total_agorot (1 ₪ = 100 agorot). For a day order "
+            f"final_total_agorot (1 {MARKET.currency_symbol} = 100 agorot). For a day order "
             "(time_coordinated true) ask her for the hour and pass "
             "handover_from."
         ),
@@ -744,6 +747,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 **_HANDOVER,
                 **_CONFIRM,
@@ -789,6 +796,10 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
+                    "description": (
+                        "The products only, before delivery: the delivery fee "
+                        "is added on top of it."
+                    ),
                 },
                 "note": _NOTE,
                 **_HANDOVER,

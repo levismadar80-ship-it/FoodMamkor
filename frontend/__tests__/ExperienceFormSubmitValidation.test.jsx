@@ -13,7 +13,7 @@
  * REUSES: __tests__/EventFormSubmitValidation.test.jsx (harness shape).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -72,7 +72,7 @@ describe("ExperienceForm — submit validation (MEH-1809)", () => {
     expect(screen.getByText(T.error_date_required)).toBeInTheDocument();
     // /experiences was never called (the debounced /experiences/validate is a
     // different path and is mocked to a never-settling promise)
-    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything(), expect.anything());
   });
 
   it("empty submit moves focus to the first invalid field (title)", () => {
@@ -193,7 +193,7 @@ describe("ExperienceForm — submit validation (MEH-1809)", () => {
     expect(screen.getByText(T.error_date_required)).toBeInTheDocument();
   });
 
-  it("a fully valid submit passes validation and posts", () => {
+  it("a fully valid submit passes validation and posts", async () => {
     renderForm();
 
     fireEvent.change(document.getElementById("experience-title"), {
@@ -212,10 +212,11 @@ describe("ExperienceForm — submit validation (MEH-1809)", () => {
     });
     fireEvent.click(submitButton());
 
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/experiences",
       expect.objectContaining({ title: "סדנת גבינות", event_date: "2026-09-01" }),
-    );
+      expect.anything(),
+    ));
   });
 });
 

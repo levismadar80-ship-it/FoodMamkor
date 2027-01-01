@@ -138,7 +138,7 @@ function ManualOrderForm({ producer, attempt }) {
       {/* Only with a menu: without one the order bar never opens, so a typed line could not be sent. */}
       {orderCart.menu && (
         <div className="mt-4">
-          <FreeLines lines={free} hint />
+          <FreeLines lines={free} hint products={orderCart.menu.products} picks={orderCart.picks} onChange={orderCart.change} />
         </div>
       )}
       {/* Room for the order bar, so the last row is never under it. */}
@@ -216,7 +216,7 @@ export default function ManualOrderClient() {
       template="form"
       data-testid="order-manual"
       data-menu-step={step ?? "ready"}
-      back={{ href: "/producer/dashboard/orders", label: t("title") }}
+      back={{ href: "/producer/dashboard/orders", label: t("day.back") }}
       title={t("manual_add")}
       description={t("manual_banner")}
     >

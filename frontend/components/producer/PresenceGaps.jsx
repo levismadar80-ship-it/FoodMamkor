@@ -85,7 +85,7 @@ export default function PresenceGaps({ producer, ordersOn = false }) {
           forgetGaps();
           setHidden(true);
         }}
-        className="mt-2 min-h-touch text-sm text-fg-muted underline underline-offset-2 focus-ring rounded"
+        className="mt-2 min-h-touch text-sm text-fg-muted text-link focus-ring rounded"
         data-testid="presence-gaps-hide"
       >
         {t("hide")}

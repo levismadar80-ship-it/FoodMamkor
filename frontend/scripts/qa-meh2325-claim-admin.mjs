@@ -3,7 +3,7 @@
  *
  * Drives the REAL build (`next start`); only /api/** is synthetic (page.route
  * fixtures + a faked admin session), same harness as qa-meh2209. Captures:
- *   - /admin/producers/new, scrolled to the as_draft option
+ *   - /admin/producers/new, scrolled to the publish-now option
  *   - a draft's edit page, before and after minting the link
  *   - the 409 path (an already-claimed draft)
  *
@@ -68,12 +68,11 @@ try {
     const page = await newPage(browser, w, h);
 
     await page.goto(`${BASE}/he/admin/producers/new`, { waitUntil: "domcontentloaded" });
-    const box = page.getByTestId("as-draft-section");
+    const box = page.getByTestId("publish-now-section");
     await box.waitFor({ timeout: 20_000 });
     await box.scrollIntoViewIfNeeded();
-    await page.getByTestId("as-draft-checkbox").check();
-    check(`${w} new: as_draft option renders`, await box.isVisible());
-    await page.screenshot({ path: `${OUT}new-as-draft-${w}.png` });
+    check(`${w} new: publish-now option renders`, await box.isVisible());
+    await page.screenshot({ path: `${OUT}new-publish-now-${w}.png` });
 
     await page.goto(`${BASE}/he/admin/producers/${DRAFT.id}/edit`, { waitUntil: "domcontentloaded" });
     const panel = page.getByTestId("claim-link-panel");

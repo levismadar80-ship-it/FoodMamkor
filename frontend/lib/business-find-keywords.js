@@ -1,4 +1,5 @@
 // @ts-check
+import { hasDiet } from "@/lib/product-diet-keys";
 
 // Small, conservative vocabulary for discovery, not an ingredients or
 // fulfillment model. Never equate borrowed food names with dietary claims.
@@ -20,12 +21,16 @@ const SERVICE_WORDS = new Map([
   ["העסק", "עסק"],
 ]);
 
-const DIET = /** @type {const} */ ([
-  ["is_gluten_free", /(?:ללא|בלי|נטול(?:ת|י)?) גלוטן|gluten free|free of gluten/u],
-  ["is_lactose_free", /(?:ללא|בלי|נטול(?:ת|י)?) לקטוז|lactose free|free of lactose/u],
-  ["is_no_added_sugar", /(?:ללא|בלי) תוספת סוכר|no added sugar/u],
-  ["is_vegan", /(?:^| )טבעוני(?:ת|ם|ות|ים)?(?: |$)|(?:^| )vegan(?: |$)/u],
+// One pattern for each key of DIET_FLAGS (BusinessFindKeywords.test.js).
+export const DIET_WORDS = /** @type {const} */ ([
+  ["gluten_free", /(?:ללא|בלי|נטול(?:ת|י)?) גלוטן|gluten free|free of gluten/u],
+  ["lactose_free", /(?:ללא|בלי|נטול(?:ת|י)?) לקטוז|lactose free|free of lactose/u],
+  ["no_added_sugar", /(?:ללא|בלי) תוספת סוכר|no added sugar/u],
+  ["vegan", /(?:^| )טבעוני(?:ת|ם|ות|ים)?(?: |$)|(?:^| )vegan(?: |$)/u],
+  ["vegetarian", /(?:^| )צמחוני(?:ת|ם|ות|ים)?(?: |$)|(?:^| )vegetarian(?: |$)/u],
 ]);
+
+const NOT_VEGETARIAN = /(?:^| )(?:לא|not|non) (?:צמחוני|vegetarian)/u;
 
 const CAUTION = /(?:^| )(?:אלרג[ה-ת]*|צליאק|ציליאק|רגיש[ה-ת]*|מכיל[ה-ת]*|לא|not|ללא|נטול[ה-ת]*|בלי|free|contains|allerg[a-z]*|celiac|coeliac)(?: |$)/u;
 const SCHEDULE_OR_CONDITION = /(?:^| )(?:מתי|מחיר|כמה|חינם|זמינות|זמין|היום|להיום|מחר|למחר|ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|בערב|בבוקר|דקות|when|today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|price|cost|free)(?: |$)|\d/u;
@@ -62,6 +67,15 @@ function scoreField(query, field, aliases) {
   return 0;
 }
 
+/** The owner ticked the box, or wrote «צמחוני» in the product's own name.
+ * Only for vegetarian: a word about gluten, lactose or sugar needs the box.
+ * @param {any} item @param {string} key @param {RegExp} pattern */
+function answersDiet(item, key, pattern) {
+  if (hasDiet(item, key)) return true;
+  const name = key === "vegetarian" ? normalizeBusinessText(item?.name) : "";
+  return pattern.test(name) && !NOT_VEGETARIAN.test(name);
+}
+
 /**
  * Any allergen, exclusion, or dated fulfillment question must not be
  * satisfied by loose keyword hits in a description. A well-defined diet
@@ -75,7 +89,7 @@ export function matchBusinessFind(query, products, topics) {
   const empty = { products: [], topics: [] };
   if (!term) return query.trim() ? empty : { ...empty, topics };
 
-  const matches = DIET.filter(([, pattern]) => pattern.test(term));
+  const matches = DIET_WORDS.filter(([, pattern]) => pattern.test(term));
   const rest = matches.reduce((text, [, pattern]) => text.replace(pattern, " "), term)
     .replace(CONDITIONS_INTRO, " ").replace(/ +/g, " ").trim();
   if (CAUTION.test(rest) || !matches.length && CAUTION.test(term)) return empty;
@@ -86,7 +100,7 @@ export function matchBusinessFind(query, products, topics) {
   if (isService && dateOrCondition) return empty;
 
   const found = (isService ? [] : products).flatMap((item) => {
-    if (matches.some(([flag]) => item?.[flag] !== true)) return [];
+    if (matches.some(([key, pattern]) => !answersDiet(item, key, pattern))) return [];
     if (matches.length && !rest) return [{ item, score: 1 }];
     const needle = matches.length ? rest : term;
     const name = scoreField(needle, item?.name, PRODUCT_WORDS);

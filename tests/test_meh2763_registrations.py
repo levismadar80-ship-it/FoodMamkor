@@ -619,7 +619,7 @@ class TestPurge:
 
 
 def test_event_out_carries_the_business_phone_for_the_cta(client, db):
-    """The event page's WhatsApp / phone CTA (and «או שאלה למארחת») needs the
+    """The event page's WhatsApp / phone CTA (and «או שאלה למארגנים») needs the
     business number; EventOut had none, so the page could only offer a
     recipient-less link."""
     owner = _owner(db, phone=MOBILE)

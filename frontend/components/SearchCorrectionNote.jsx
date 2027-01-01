@@ -70,7 +70,7 @@ export default function SearchCorrectionNote({
           type="button"
           onMouseDown={(event) => event.preventDefault()}
           onClick={onSearchAsTyped}
-          className="text-primary underline hover:no-underline"
+          className="text-primary text-link"
         >
           {t.rich("corrected_search_as_typed", {
             original,

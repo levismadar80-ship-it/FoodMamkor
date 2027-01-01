@@ -9,8 +9,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import he from "@/messages/he.json";
 import api from "@/lib/api";
-import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryCard";
-import { REQUIRED_SETTINGS } from "@/app/[locale]/producer/dashboard/edit/cards/use-order-side";
+import { DeliveryCard } from "@/components/dashboard/edit/cards/DeliveryCard";
+import { REQUIRED_SETTINGS } from "@/components/dashboard/edit/cards/use-order-side";
 import { daysWithNoHours, deliveryHourDays, onePrice, pageTerms, shippingForm } from "@/lib/order-delivery-terms";
 
 vi.mock("@/i18n/navigation", async () => ({

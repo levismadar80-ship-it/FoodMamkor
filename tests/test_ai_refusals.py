@@ -4,6 +4,7 @@ import pathlib
 from types import SimpleNamespace
 
 from app.routers import chat
+from app.services import chat_shared
 from app.services import bio_generator
 from app.services.ai_client import log_stopped
 from tests.test_owner_assistant import _ask, _owner
@@ -49,6 +50,6 @@ def test_a_refused_owner_chat_answer_is_reported(db, monkeypatch, caplog):
     refused = SimpleNamespace(stop_reason="refusal", content=[], usage=None)
     client = SimpleNamespace(messages=SimpleNamespace(create=lambda **_k: refused))
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
-    monkeypatch.setattr(chat, "_get_client", lambda: client)
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: client)
     _ask(db, user)
     assert "refused to answer: chat_owner" in caplog.text

@@ -124,6 +124,17 @@ export function runningSale(product, now) {
   return product.sale && Date.parse(String(product.sale.ends_at)) > now.getTime() ? product.sale : null;
 }
 
+/**
+ * What one size costs now: its sale price, its own, or null when it sells at
+ * the product's price.
+ * @param {any} product @param {any} size @param {Date} now
+ * @returns {number | null}
+ */
+export function sizeAgorotNow(product, size, now) {
+  const onSale = runningSale(product, now)?.sizes?.find((s) => s.id === size.id);
+  return onSale?.price_agorot ?? (typeof size.price_agorot === "number" ? size.price_agorot : null);
+}
+
 /** Whether the sale price is of the cheapest of several («מ-»). @param {any} product @param {Sale} sale */
 export function saleFrom(product, sale) {
   const inStock = variantsOf(product).filter((v) => v.in_stock).map((v) => v.id);

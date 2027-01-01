@@ -347,6 +347,7 @@ PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	owner	tool:
 PUT /producers/me/option-groups/{group_id}/products	owner	tool: save_addon_group
 PUT /producers/me/order-settings	owner	tool: update_order_settings
 PUT /producers/me/order-windows	owner	tool: set_order_times
+PUT /producers/me/orders/prep/done	owner	no: ticked by whoever stands in the kitchen, when the thing is ready in front of them
 PUT /producers/me/product-groups	owner	tool: save_sections
 PUT /producers/me/product-groups/assign	owner	tool: arrange_products
 PUT /producers/me/product-order	owner	tool: arrange_products

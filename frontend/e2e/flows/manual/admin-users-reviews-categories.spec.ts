@@ -459,7 +459,7 @@ test.describe("/admin/users — pagination", () => {
     await openKebab(row);
     await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
     await expect(roleDialog(page, "את בטוחה שברצונך להעניק הרשאות אדמין למשתמשת 30?")).toBeVisible();
-    await page.getByRole("button", { name: "ביטול" }).click();
+    await page.getByRole("button", { name: "חזרה" }).click();
     await expect(roleDialog(page)).toHaveCount(0);
     await expectPage(page, 2, 3);
   });
@@ -808,18 +808,18 @@ test.describe("/admin/reviews — the delete dialog", () => {
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("aria-modal", "true");
     await expect(d).toHaveText(/^למחוק את הביקורת של דנה כהן על מאפיית שקד\?/);
-    await expect(d.getByRole("button")).toHaveText(["מחקי", "ביטול"]);
+    await expect(d.getByRole("button")).toHaveText(["מחקי", "חזרה"]);
     expect(fired, "no browser dialog fired").toEqual([]);
   });
 
   // MT:MEH-530:19 — cancel (button or Escape) closes, the row stays, no DELETE.
-  test("«ביטול» and Escape close the dialog without a DELETE", async ({ page }) => {
+  test("«חזרה» and Escape close the dialog without a DELETE", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openReviews(page);
     const del = page.getByRole("button", { name: "מחקי ביקורת של דנה כהן" });
     await del.click();
-    await reviewDialog(page).getByRole("button", { name: "ביטול" }).click();
+    await reviewDialog(page).getByRole("button", { name: "חזרה" }).click();
     await expect(reviewDialog(page)).toHaveCount(0);
     await del.click();
     await expect(reviewDialog(page)).toBeVisible();
@@ -838,7 +838,7 @@ test.describe("/admin/reviews — the delete dialog", () => {
     const d = reviewDialog(page);
     await d.getByRole("button", { name: "מחקי" }).click();
     await expect(d.getByRole("button", { name: "במחיקה…" })).toBeDisabled();
-    await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
+    await expect(d.getByRole("button", { name: "חזרה" })).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(d, "Escape is gated while the DELETE flies").toBeVisible();
     await expect(d).toHaveCount(0, { timeout: 10_000 });
@@ -900,7 +900,7 @@ test.describe("/admin/content — categories", () => {
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("aria-modal", "true");
     await expect(d).toContainText(": 3 בתי עסק משויכים");
-    await expect(d.getByRole("button")).toHaveText(["מחיקה", "ביטול"]);
+    await expect(d.getByRole("button")).toHaveText(["מחיקה", "חזרה"]);
     expect(fired, "no browser dialog fired").toEqual([]);
   });
 
@@ -918,12 +918,12 @@ test.describe("/admin/content — categories", () => {
   });
 
   // MT:MEH-530:24 — cancel closes, the category stays, no DELETE.
-  test("«ביטול» closes the dialog, the category stays, nothing is sent", async ({ page }) => {
+  test("«חזרה» closes the dialog, the category stays, nothing is sent", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openCategories(page);
     await askToDelete(page, "לחמים ואפייה");
-    await categoryDialog(page).getByRole("button", { name: "ביטול" }).click();
+    await categoryDialog(page).getByRole("button", { name: "חזרה" }).click();
     await expect(categoryDialog(page)).toHaveCount(0);
     await expect(page.getByTestId(/^category-name-/).and(page.locator("input"))).toHaveValue("לחמים ואפייה");
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(3);
@@ -940,8 +940,8 @@ test.describe("/admin/content — categories", () => {
     await askToDelete(page, "דבש ומרקחות");
     const d = categoryDialog(page);
     await d.getByRole("button", { name: "מחיקה" }).click();
-    await expect(d.getByRole("button", { name: "מוחקים…" })).toBeDisabled();
-    await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
+    await expect(d.getByRole("button", { name: "במחיקה…" })).toBeDisabled();
+    await expect(d.getByRole("button", { name: "חזרה" })).toBeDisabled();
     await expect(d).toHaveCount(0, { timeout: 10_000 });
     expect(writes).toEqual([{ method: "DELETE", url: "/admin/categories/5", body: null }]);
     expect(listCalls, "the list was re-read after the delete").toHaveLength(before + 1);

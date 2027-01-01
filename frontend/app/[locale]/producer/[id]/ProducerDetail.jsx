@@ -42,7 +42,7 @@ import { useProducerData } from "./hooks/useProducerData";
 import { useProducerActivities } from "./hooks/useProducerActivities";
 import { useNextHandover } from "./hooks/useNextHandover";
 import { useStickyBar } from "./hooks/useStickyBar";
-import { buildShareUrl, getRenderableImages } from "./lib/producer-format";
+import { buildShareUrl, getRenderableImages } from "@/lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { getSectionNavItems } from "./lib/section-nav";
 import { isOnVacation } from "@/lib/availability";
@@ -431,7 +431,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
               content would separate the line from the CTA; under the button
               itself (above the FAQ chips) it is adjacent to exactly what it
               describes. */}
-          <ContactCard producer={producer} isVacation={isVacation} inCard next={nextHandover} />
+          <ContactCard producer={producer} inCard next={nextHandover} />
         </div>
         </div>
         </Card>

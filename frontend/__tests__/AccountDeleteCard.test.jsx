@@ -123,12 +123,12 @@ describe("a Google-only account signs in again instead (D15)", () => {
     expect(screen.getByTestId("delete-reauth-google")).toBeTruthy();
   });
 
-  it("«ביטול» while the Google window is open: finishing it later deletes nothing", () => {
+  it("«חזרה» while the Google window is open: finishing it later deletes nothing", () => {
     userRef.current = { ...base, is_oauth: true, oauth_provider: "google" };
     render(<AccountDeleteCard />);
     openCard();
     typeEmail();
-    fireEvent.click(screen.getByRole("button", { name: "settings.security.common.cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.back" }));
     googleCallbacks.at(-1)({ credential: "late-id-token" });
     expect(mockDelete).not.toHaveBeenCalled();
   });

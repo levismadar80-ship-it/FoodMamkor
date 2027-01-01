@@ -17,6 +17,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Bell } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -87,6 +88,7 @@ export default function RestockControl({ producerId, productId, productName, wid
           className={wide ? "w-full" : undefined}
           busy={busy}
           onClick={onAsk}
+          leadingIcon={wide ? <Bell size={18} aria-hidden="true" /> : undefined}
           data-testid="restock-ask"
         >
           {wide ? t("ask_wide") : t("ask")}

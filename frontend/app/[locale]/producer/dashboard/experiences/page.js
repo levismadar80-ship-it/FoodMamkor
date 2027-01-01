@@ -45,7 +45,7 @@ import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { deleteMayMail, courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
 import { buttonLook } from "@/components/ui/button-look";
 
@@ -90,7 +90,6 @@ function showsSignupField(ex, today) {
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tAsk = useTranslations("ask_first");
-  const tGuides = useTranslations("dashboard.producer.guides");
   const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tReg = useTranslations("registration.list");
@@ -293,7 +292,7 @@ export default function ManageExperiencesPage() {
       {/* MEH-999: the list pages had NO back link at all — entered from the
           Tools tab (tools/page.js:81), so back goes to Tools. */}
 
-      <ToolGuideLink href={guidePath("events-workshops")} label={tGuides("rows.events_workshops")} testId="experiences-guide-link" className="mb-3" />
+      <ToolGuideLink href={guidePath("events-workshops")} testId="experiences-guide-link" className="mb-3" />
       {loadFailed ? (
         <ListLoadError message={tReg("load_error")} onRetry={retry} testId="manage-experiences-error" />
       ) : items === null ? (

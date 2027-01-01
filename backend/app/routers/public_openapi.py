@@ -28,10 +28,10 @@ from fastapi.responses import JSONResponse
 from app.market import MARKET  # MEH-4443
 from app.rate_limit import limiter
 from app.services.oauth_server import CUSTOMER_SCOPES, SCOPES
+from app.services.public_api_base import PUBLIC_API_BASE
 
 router = APIRouter(tags=["meta"])
 
-PUBLIC_API_BASE = f"https://{MARKET.site_domain}/api"
 
 # GET only, no login, the same readers the pages use. Order = the order in the
 # published spec. /search is left out: it can call the AI provider.

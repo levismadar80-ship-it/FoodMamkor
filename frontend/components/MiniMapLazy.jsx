@@ -9,7 +9,7 @@
  * Touches:  Nothing — no fetch, no storage.
  * Does NOT: render the map (MiniMap.jsx) or decide where it goes (the page).
  * Related:  lib/mini-map-points.js (which box MiniMap will draw) ·
- *           components/NavAppGlyphs.jsx MiniMapNavRow (the shared row) ·
+ *           components/NavigateButton.jsx (the button under the map) ·
  *           HomepageMiniMapLazy.jsx (the home page's own map, same idea).
  * History:  MEH-4452 — the business page's map mounted with no placeholder and
  *           pushed the fine print and footer down 368px after load (CLS 0.111
@@ -28,7 +28,7 @@ import dynamic from "next/dynamic";
 // MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
 import { optionalChunk } from "@/lib/optional-chunk";
 import { MINI_MAP_HEIGHT, miniMapShell } from "@/lib/mini-map-points";
-import { MiniMapNavRow } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 import { SkeletonBlock } from "@/components/Skeleton";
 
 /** @typedef {import("react").ComponentProps<typeof import("@/components/MiniMap").default>} MiniMapProps */
@@ -49,7 +49,6 @@ function MiniMapPlaceholder() {
       >
         <SkeletonBlock as="div" tone="brand" className="w-full h-full" />
       </div>
-      {shell.navLinks && <MiniMapNavRow links={shell.navLinks} />}
     </div>
   );
 }
@@ -65,9 +64,13 @@ const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "Min
  * @param {MiniMapProps & { hold?: boolean }} props
  */
 export default function MiniMapLazy({ hold = false, ...props }) {
+  // «ניווט» is drawn here, outside the part that swaps when the map's code
+  // arrives: a window opened from it stays open (MEH-4821).
+  const navLinks = miniMapShell(props)?.navLinks;
   return (
     <PropsContext.Provider value={props}>
-      {hold ? <MiniMapPlaceholder /> : <MiniMap {...props} />}
+      {hold ? <MiniMapPlaceholder /> : <MiniMap {...props} showNavigation={false} />}
+      <NavigateButton links={navLinks} testId="map-nav" className="mt-3 w-full sm:w-auto" />
     </PropsContext.Provider>
   );
 }

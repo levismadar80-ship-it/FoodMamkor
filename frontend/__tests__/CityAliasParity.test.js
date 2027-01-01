@@ -7,15 +7,9 @@ import { CITY_ALIASES, canonicalCity } from "@/data/cities";
 /**
  * MEH-2797 — the frontend alias map matches the backend's, mechanically.
  *
- * `data/cities.js` carries a second copy of `CITY_ALIASES` from
- * `backend/app/data/cities.py`, because the delivery checker matches
- * client-side and needs to fold «בנימינה» into «בנימינה-גבעת עדה».
- *
- * A second copy of one fact is the architectural smell the workflow rules name
- * — and the cure they prescribe is enforcement, not a note. The file right
- * above this map already carries the OTHER kind: ISRAEL_CITIES' prose "SYNC
- * DUTY (MEH-1349) … must land there in the same PR", with nothing checking it.
- * This test is what keeps the alias map from becoming a second one of those.
+ * The delivery checker matches client-side and needs to fold «בנימינה» into
+ * «בנימינה-גבעת עדה», so the site holds a copy. scripts/shared_constants.py
+ * writes it from backend/app/data/cities.py; this test checks what it wrote.
  *
  * It reads the PYTHON as the source of truth and compares both directions, so
  * adding an alias on either side alone goes red.
@@ -46,8 +40,8 @@ function backendAliases() {
   // pass vacuously — "0 differences" also meaning "nothing was read".
   expect(block, "CITY_ALIASES not found in cities.py — the parse broke").toBeTruthy();
   const out = {};
-  for (const m of block[1].matchAll(/^\s*(?:"([^"]+)"|'([^']+)'):\s*"([^"]+)",/gm)) {
-    out[m[1] ?? m[2]] = m[3];
+  for (const m of block[1].matchAll(/^\s*(?:"([^"]+)"|'([^']+)'):\s*(?:"([^"]+)"|'([^']+)'),/gm)) {
+    out[m[1] ?? m[2]] = m[3] ?? m[4];
   }
   expect(Object.keys(out).length, "parsed no aliases at all").toBeGreaterThan(5);
   return out;
@@ -59,7 +53,7 @@ describe("CITY_ALIASES parity with the backend", () => {
     const missing = Object.entries(backend)
       .filter(([alias, canon]) => CITY_ALIASES[alias] !== canon)
       .map(([alias, canon]) => `${alias} → ${canon} (frontend: ${CITY_ALIASES[alias] ?? "absent"})`);
-    expect(missing, "add these to frontend/data/cities.js").toEqual([]);
+    expect(missing, "run python scripts/shared_constants.py").toEqual([]);
   });
 
   it("no frontend-only alias — the backend stays the source of truth", () => {

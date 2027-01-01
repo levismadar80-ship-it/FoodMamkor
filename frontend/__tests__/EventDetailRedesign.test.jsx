@@ -5,10 +5,9 @@
  * EventDetailOrganizer.test.jsx. "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor, queryAllByAttribute } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, queryAllByAttribute } from "@testing-library/react";
 import api from "@/lib/api";
 import EventDetailClient from "@/app/[locale]/events/[id]/EventDetailClient";
-import { PRICE_BASE } from "@/components/EventEntryRow";
 
 // MEH-2559: the heart needs AuthProvider; its behaviour is SaveButton.test.jsx's.
 // A stub that names its props, so where and for what it renders is checkable.
@@ -21,6 +20,8 @@ vi.mock("@/components/SaveButton", () => ({
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "ev-1" }) }));
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="minimap" /> }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -31,9 +32,9 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns}.${k}${v ? ` ${Object.values(v).join(" ")}` : ""}`,
   useLocale: () => "he",
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return {
+  return { ...(await importOriginal()), 
     Basket: Stub, ShoppingBagOpen: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
     CookingPot: Stub, ChefHat: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
     Storefront: Stub, Users: Stub, UsersThree: Stub, ArrowLeft: Stub, ArrowRight: Stub, Check: Stub,
@@ -80,7 +81,7 @@ describe("MEH-2548 — cover", () => {
     await renderEvent();
     expect(screen.getByTestId("event-no-cover").className).toMatch(/\bh-0\b/);
     expect(screen.queryByTestId("event-cover")).toBeNull();
-    expect(screen.getByTestId("event-date-tile")).toBeTruthy();
+    expect(screen.getByTestId("event-date")).toBeTruthy();
   });
 
   it("a photo URL with a quote or parenthesis stays inside one quoted url()", async () => {
@@ -138,9 +139,13 @@ describe("MEH-4467 — the place says its city once", () => {
 });
 
 describe("MEH-2548 — navigation from the address", () => {
+  const openNav = () => {
+    fireEvent.click(screen.getByTestId("event-nav"));
+    return screen.getByTestId("event-nav-links");
+  };
   it("no map point → Waze + Google built from place and city", async () => {
     await renderEvent();
-    const links = screen.getByTestId("event-nav-links").querySelectorAll("a");
+    const links = openNav().querySelectorAll("a");
     expect(links).toHaveLength(2);
     expect(links[0].getAttribute("href")).toContain(encodeURIComponent("האנגר 11, תל אביב"));
     expect(screen.queryByTestId("minimap")).toBeNull();
@@ -150,16 +155,16 @@ describe("MEH-2548 — navigation from the address", () => {
   // business-page map), and Google's visible name is its accessible name.
   it("address links show the Waze and Google marks", async () => {
     await renderEvent();
-    const [waze, google] = screen.getByTestId("event-nav-links").querySelectorAll("a");
+    const [waze, google] = openNav().querySelectorAll("a");
     expect(waze.querySelector("svg")).toBeTruthy();
     expect(google.querySelector("svg clipPath")).toBeTruthy();
     expect(google.hasAttribute("aria-label")).toBe(false);
   });
 
-  it("a map point → the map (with its own buttons), no address links", async () => {
+  it("a map point → the map, and one «ניווט» in the card", async () => {
     await renderEvent({ lat: 32.1, lng: 34.8 });
     expect(screen.getByTestId("minimap")).toBeTruthy();
-    expect(screen.queryByTestId("event-nav-links")).toBeNull();
+    expect(screen.getAllByTestId("event-nav")).toHaveLength(1);
   });
 });
 
@@ -191,11 +196,10 @@ describe("MEH-2548 — an event that already happened", () => {
       [other("e2", "2026-11-27"), other("e3", "2026-12-04")],
     );
     const notice = await screen.findByTestId("event-past-notice");
-    expect(await screen.findByTestId("event-past-next")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/events/e2"));
     expect(notice.querySelector("p").textContent).toBe(
       "events.detail.past_notice events.detail.past_next שוק גלם",
     );
-    expect(screen.getByTestId("event-past-next").querySelector("a").getAttribute("href")).toBe("/events/e2");
     // The next one is not repeated in «more events».
     expect([...screen.getByTestId("event-more").querySelectorAll("li a")].map((a) => a.getAttribute("href"))).toEqual([
       "/events/e3",
@@ -209,22 +213,21 @@ describe("MEH-2548 — an event that already happened", () => {
     await renderEvent({ event_date: "2026-10-20" }, []);
     const notice = screen.getByTestId("event-past-notice");
     expect(notice.querySelector("p").textContent).toBe("events.detail.past_notice");
-    expect(screen.queryByTestId("event-past-next")).toBeNull();
     expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/organizers/gelem");
   });
 });
 
-describe("MEH-2548 — byline under the title", () => {
+describe("MEH-2548 — the business row under the title", () => {
   it("an organizer's event: links to the organizer page", async () => {
     await renderEvent();
-    const by = screen.getByTestId("event-byline");
+    const by = screen.getByTestId("event-business");
     expect(by.getAttribute("href")).toBe("/organizers/gelem");
-    expect(by.textContent).toContain("events.detail.organizer_line שוק גלם");
+    expect(by.textContent).toContain("שוק גלם");
   });
 
   it("a business's event: links to the business page", async () => {
     await renderEvent({ owner_kind: "producer", producer_name: "חוות הניסוי" });
-    expect(screen.getByTestId("event-byline").getAttribute("href")).toBe("/producer/p-1");
+    expect(screen.getByTestId("event-business").getAttribute("href")).toBe("/producer/p-1");
   });
 });
 
@@ -239,7 +242,7 @@ describe("MEH-2559 — save heart", () => {
     // MEH-2671: the inline-END corner (top-left in RTL).
     expect(screen.getByTestId("event-cover-actions").className).toMatch(/\b(float-end|end-\d)\b/);
     expect(screen.getByTestId("event-cover-actions").className).not.toMatch(/\b(float-start|start-\d)\b/);
-    expect(screen.getByTestId("event-actions").querySelector('[data-testid="save-event"]')).toBeNull();
+    expect(screen.getByTestId("ticket-actions").querySelector('[data-testid="save-event"]')).toBeNull();
   });
 
   it("a photo: the heart is still there", async () => {
@@ -254,14 +257,12 @@ describe("MEH-2559 — save heart", () => {
   });
 });
 
-describe("MEH-2804 — the price is the event row's token (ADR-039)", () => {
-  it.each([
-    ["free", { price: 0 }],
-    ["paid", { price: 60 }],
-  ])("%s: every class of the shared PRICE_BASE is on the detail price", async (_name, extra) => {
-    await renderEvent(extra);
-    const classes = screen.getByTestId("event-detail-price").className.split(/\s+/);
-    for (const cls of PRICE_BASE.split(" ")) expect(classes, cls).toContain(cls);
+describe("the price on the ticket's stub", () => {
+  it("the price stands on the stub, beside the button", async () => {
+    await renderEvent({ price: 60 });
+    const price = screen.getByTestId("event-detail-price");
+    expect(price.textContent).toContain("60");
+    expect(screen.getByTestId("ticket-stub")).toContainElement(price);
   });
 
   it("MEH-4423: on request → «מחיר בפנייה»; control: free → the free label", async () => {
@@ -294,30 +295,20 @@ describe("MEH-2675 — category chip", () => {
  * MEH-2989 — the page says each thing once (Luma / Eventbrite / Meetup).
  */
 describe("MEH-2989 — no repeated information", () => {
-  it("the date tile is the date row's icon inside the details card, not on the cover", async () => {
+  it("the date is said once, in the ticket, not on the cover", async () => {
     await renderEvent();
-    const tile = screen.getByTestId("event-date-tile");
-    expect(screen.getByTestId("event-info").contains(tile)).toBe(true);
-    expect(screen.getByTestId("event-no-cover").contains(tile)).toBe(false);
-    expect(screen.getAllByTestId("event-date-tile")).toHaveLength(1);
-  });
-
-  // MEH-3057: the tile already says «נובמבר 20» — the row's text is the
-  // weekday + time, never the day / month / year again.
-  it("the date row's text is the weekday and time, not the date again", async () => {
-    await renderEvent({ event_time: "17:00:00" });
-    const row = screen.getByTestId("event-date-tile").parentElement;
-    const text = row.querySelector("p").textContent;
-    expect(text).toBe("יום שישי · 17:00");
-    expect(text).not.toMatch(/20|נובמבר|2026/);
+    const date = screen.getByTestId("event-date");
+    expect(screen.getByTestId("event-info").contains(date)).toBe(true);
+    expect(screen.getAllByTestId("event-date")).toHaveLength(1);
   });
 
   it.each([
-    ["no time → the weekday alone", {}, "יום שישי"],
-    ["an end time → the range", { event_time: "09:30:00", end_time: "15:00:00" }, "יום שישי · 09:30–15:00"],
-  ])("date row: %s", async (_, extra, expected) => {
+    ["no time: the day alone", {}, "יום שישי, 20 בנובמבר"],
+    ["a start time", { event_time: "17:00:00" }, "יום שישי, 20 בנובמבר · 17:00"],
+    ["an end time: the range", { event_time: "09:30:00", end_time: "15:00:00" }, "יום שישי, 20 בנובמבר · 09:30–15:00"],
+  ])("date line, no year: %s", async (_, extra, expected) => {
     await renderEvent(extra);
-    expect(screen.getByTestId("event-date-tile").parentElement.querySelector("p").textContent).toBe(expected);
+    expect(screen.getByTestId("event-date").textContent).toBe(expected);
   });
 
   // MEH-4603: Breadcrumb itself is desktop only and adds «→ חזרה» on a phone
@@ -352,6 +343,10 @@ describe("a cancelled event says so", () => {
   it("shows the notice and no add-to-calendar", async () => {
     await renderEvent({ is_active: false });
     expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
+    // Before the date, inside the card: the date alone reads as «come».
+    expect(screen.getByTestId("event-info")).toContainElement(screen.getByTestId("event-cancelled-notice"));
+    expect(screen.getByTestId("event-cancelled-notice").compareDocumentPosition(screen.getByTestId("event-date")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("event-when")).toBeNull();
     expect(screen.queryByTestId("event-past-notice")).toBeNull();
     expect(screen.queryByText("events.calendar.add")).toBeNull();
   });
@@ -374,8 +369,8 @@ describe("few places left", () => {
 
 // MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
 describe("the chat button steps aside for the sign-up controls", () => {
-  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("event-actions"))) ?? null;
-  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("ticket-stub"))) ?? null;
+  it("sign-up open: the stub with the sign-up and the calendar is marked", async () => {
     await renderEvent();
     expect(actions()).not.toBeNull();
   });

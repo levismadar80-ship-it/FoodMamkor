@@ -52,6 +52,7 @@ from app.services.prepay_copy import CUSTOMER_CANCEL_DEPOSIT, CUSTOMER_CANCEL_MA
 from app.schemas.payment_link import refund_timing
 from app.utils.clock import utc_now
 from app.utils.money import agorot_from_shekels, shekels_text
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +106,10 @@ def _refund_body(
         if all_deposit:
             lines.append(f"• {who}")
         else:
-            lines.append(f"• {who}: {'מקדמה' if dep else shekels_text(agorot) + ' ₪'}")
+            paid = (
+                "מקדמה" if dep else f"{shekels_text(agorot)} {MARKET.currency_symbol}"
+            )
+            lines.append(f"• {who}: {paid}")
     return (
         "שלום,\n\n"
         f"{intro}\n{ask}\n\n"
@@ -292,7 +296,7 @@ def user_leaving_mails(db: Session, user_id: Any) -> list[Mail]:
         .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
         .filter(
             GroupBuyCommit.user_id == user_id,
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
             or_(GroupBuy.pickup_ends_at.is_(None), GroupBuy.pickup_ends_at > now),
         )
         .order_by(GroupBuyCommit.id)

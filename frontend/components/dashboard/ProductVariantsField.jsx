@@ -15,9 +15,10 @@
  * History:  MEH-3617 (creation)
  */
 
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -37,7 +38,7 @@ import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
-import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
+import { costFieldAgorot } from "@/lib/product-cost";
 import { LeftText } from "@/components/dashboard/DiscountLeft";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
@@ -208,11 +209,10 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       {rows.length >= MAX_VARIANTS && (
         <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
       )}
-      {/* MEH-4606: one width for both actions; the cap line is not an action, so it sits above the row. */}
+      {rows.length < MAX_VARIANTS && (
+        <AddButton onClick={add} data-testid="product-variant-add">{t("add")}</AddButton>
+      )}
       <ActionRow>
-        {rows.length < MAX_VARIANTS && (
-          <Button type="button" variant="outlined" size="sm" onClick={add} data-testid="product-variant-add">{t("add")}</Button>
-        )}
         <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-variant-save">{t("save")}</Button>
       </ActionRow>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
@@ -230,7 +230,7 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
           onChange={(e) => edit(index, { name: e.target.value })} />
       </div>
       <div className="w-28">
-        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
+        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" placeholder={t("price_placeholder")}
           onChange={(e) => edit(index, { price: e.target.value })} />
       </div>
       {children}
@@ -249,9 +249,7 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
       <IconButton className={ICON_BTN} disabled={last} onClick={() => move(index, 1)} label={t("move_down", { name: label })}>
         <ArrowDown size={18} aria-hidden="true" />
       </IconButton>
-      <IconButton className={`${ICON_BTN} ms-auto`} onClick={remove} label={t("remove", { name: label })}>
-        <Trash size={18} aria-hidden="true" />
-      </IconButton>
+      <RowAction action="delete" className="ms-auto" onClick={remove} label={t("remove", { name: label })} />
       </div>
     </div>
   );
@@ -269,7 +267,7 @@ function CostField({ id, row, productPrice, onChange }) {
   return (
     <>
       <div className="w-40">
-        <Input id={id} size="sm" label={<>{t("cost_label")} <OptionalMark /></>} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} size="sm" label={<>{t("cost_label")} <OptionalMark /></>} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" onChange={(e) => onChange(e.target.value)} />
       </div>
       {/* A line of its own: beside the cost it pushed «במלאי» off the inputs' line. */}
       <div role="status" className="w-full md:order-last">{known && <LeftText left={price - cost} />}</div>

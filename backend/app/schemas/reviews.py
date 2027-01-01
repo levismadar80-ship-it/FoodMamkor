@@ -12,6 +12,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 from app.services.sanitization import sanitize_text
 from app.limits import MAX_REVIEW_PHOTOS  # MEH-3034
+from app.schemas.seen import SeenMixin
 from app.schemas.schemas import (
     _min_letters_validator,
 )
@@ -58,7 +59,7 @@ class AdminReviewInviteLinkOut(BaseModel):
     expires_at: datetime
 
 
-class ReviewReplyUpdate(BaseModel):
+class ReviewReplyUpdate(SeenMixin):
     """MEH-1039: business-owner reply to a customer review. An empty/blank
     `reply` clears the existing reply; a non-empty reply is 2-1000 chars with
     ≥3 letters (MEH-555) after sanitize."""

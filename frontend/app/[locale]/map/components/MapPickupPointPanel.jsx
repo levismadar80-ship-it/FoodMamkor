@@ -25,16 +25,13 @@
  *           pickup point with nothing set → only the nav links and the actions.
  *           Nothing to show at all → no panel.
  * Related:  components/DeliveryBlock.jsx PickupRow (the same point on the
- *           business page), components/NavAppGlyphs.jsx AddressNavLinks.
+ *           business page), components/NavigateButton.jsx.
  * History:  MEH-3756 (creation, pickup points only); every pin (Sapir 25/11);
  *           one row (Sapir 20/12); page button removed (Sapir 21/12).
  */
 
-import { useTranslations } from "next-intl";
 
-import { GoogleMapsGlyph, WazeGlyph } from "@/components/NavAppGlyphs";
-import ExternalLink from "@/components/ui/ExternalLink";
-import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL } from "@/components/ui/overlay-icon-button";
+import NavigateButton from "@/components/NavigateButton";
 import PickupSchedule from "@/components/PickupSchedule";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { pickupNoteText } from "@/lib/pickup-note-link";
@@ -79,7 +76,6 @@ export function isExactPoint(point) {
  * `actions`: the route tile (MEH-4784) and the heart, last in the row, after the nav icons.
  */
 export default function MapPickupPointPanel({ producer, location, lead = null, actions = null }) {
-  const tMini = useTranslations("map.mini");
   const point = panelPoint(producer, location);
   // Pickup details only for a pickup pin she actually tapped.
   const pickup = isPickupPoint(location);
@@ -100,29 +96,17 @@ export default function MapPickupPointPanel({ producer, location, lead = null, a
         </div>
       )}
       {/* Sapir 20/12 («יותר מידי כפתורים»): ONE row of actions, Google Maps
-          place-card style: contact, Waze, Google Maps and the heart
+          place-card style: contact, «ניווט» and the heart
           as same-size round icons. Sapir 21/12 («למה צריך את הכפתור של לדף
           בית העסק»): no page button, the card above already opens the page
           (its chevron, MEH-1243). Sapir 21/12 («תחקור איך זה נראה באתרים
           אחרים»): a short word under each icon in equal columns, as Google
-          Maps, Apple Maps and Airbnb do; the nav span is `contents` so its
-          two links share the row with the rest. The link's name is its word;
-          the longer «פתיחה ב-Waze» stays as the tooltip. */}
+          Maps, Apple Maps and Airbnb do. Sapir 1/1/2027: «ניווט» is the site's
+          one button; Waze and Google Maps are in its window. */}
       {(navLinks || lead || actions) && (
       <div className="flex items-start gap-1 px-2 pb-3" data-testid="map-picked-actions">
         {lead}
-        {navLinks && (
-          <span className="contents" data-testid="map-pickup-nav">
-            <ExternalLink href={navLinks.waze} newTab title={tMini("open_in_waze_aria")} className={ACTION_TILE}>
-              <span className={ACTION_TILE_FACE}><WazeGlyph /></span>
-              <span className={ACTION_TILE_LABEL}>{tMini("open_in_waze")}</span>
-            </ExternalLink>
-            <ExternalLink href={navLinks.google} newTab title={tMini("open_in_google_aria")} className={ACTION_TILE}>
-              <span className={ACTION_TILE_FACE}><GoogleMapsGlyph /></span>
-              <span className={ACTION_TILE_LABEL}>{tMini("open_in_google")}</span>
-            </ExternalLink>
-          </span>
-        )}
+        <NavigateButton links={navLinks} look="tile" testId="map-pickup-nav" />
         {actions}
       </div>
       )}

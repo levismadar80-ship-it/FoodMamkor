@@ -1,0 +1,29 @@
+# Moves a check need not follow: <check> <new file> <why>. Read by lib/moved_code_watch.py.
+scripts/checks/big-sites-guard.sh backend/app/services/rescue_offer_writes.py it names the old file only as a made-up case in its self-test
+scripts/checks/whole-screen-guard.sh backend/app/services/rescue_offer_writes.py it names the old file only as a made-up case in its self-test
+scripts/checks/one-owner-per-job.json backend/app/services/menu_upload.py the listed line is a price rounding that stayed in the route; its counts fail by themselves
+scripts/checks/one-owner-per-job.json frontend/lib/amount-sentinel.js the owner is named for the delivery check, and only a text helper left
+scripts/checks/lib/backend_error_copy.py backend/app/services/login_session.py it reads every backend file, and auth.py is only the real-file case of its self-test
+scripts/checks/business-facts.json backend/app/utils/weekdays.py the owner keeps the fact; only a shared constant or a digit helper left
+scripts/checks/business-facts.json frontend/lib/number-shape.js the owner keeps the fact; only a shared constant or a digit helper left
+scripts/checks/business-facts.json frontend/lib/server-lists.js the owner keeps the fact; only a shared constant or a digit helper left
+scripts/checks/business-facts.json frontend/lib/weekday-keys.js the owner keeps the fact; only a shared constant or a digit helper left
+scripts/checks/business-types-guard.sh frontend/lib/server-lists.js it names the old file only as a real component for its self-test
+scripts/checks/discovery-bar-guard.sh backend/app/utils/weekdays.py the allowance is for the sticky month, and only the weekday keys left
+scripts/checks/discovery-bar-guard.sh frontend/lib/weekday-keys.js the allowance is for the sticky month, and only the weekday keys left
+scripts/checks/one-owner-per-job.json frontend/components/ui/overlay-icon-button.js the allowance is for the viewer, and only the class of its buttons left
+scripts/checks/screen-twins.tsv frontend/components/admin/amount-of.jsx ScreenTwins.test.js reads every screen file, and what moved draws nothing
+scripts/checks/screen-twins.tsv frontend/lib/number-shape.js ScreenTwins.test.js reads every screen file, and what moved draws nothing
+scripts/checks/similar-lists.tsv backend/app/models/product_prices.py SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv backend/app/services/order_business_reads.py SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv backend/app/utils/hebrew_slug.py SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv backend/app/utils/video_link.py SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv frontend/lib/availability.js SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv frontend/lib/format-date.js SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv frontend/lib/number-shape.js SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv frontend/lib/owner-choice-lists.js SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/similar-lists.tsv frontend/lib/server-lists.js SimilarLists.test.js reads the whole site, so a list is found wherever it stands
+scripts/checks/text-numbers.tsv backend/app/services/login_session.py text_numbers reads every backend file, so a number in a text is found wherever it stands
+scripts/checks/text-numbers.tsv backend/app/services/review_public_writes.py text_numbers reads every backend file, so a number in a text is found wherever it stands
+scripts/checks/text-numbers.tsv backend/app/services/unsubscribe_links.py text_numbers reads every backend file, so a number in a text is found wherever it stands
+scripts/checks/time-words.tsv backend/app/services/unsubscribe_links.py the named line is a made-up sample text that stayed in marketing.py; the check reads every file

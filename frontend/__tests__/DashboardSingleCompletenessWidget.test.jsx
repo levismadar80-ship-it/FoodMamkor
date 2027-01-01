@@ -73,7 +73,8 @@ vi.mock("@/components/StoryCardCanvas", () => ({
 vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   CheckCircle: (p) => <span {...p} />, // StepMark
   Circle: (p) => <span {...p} />, // StepMark
   DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions

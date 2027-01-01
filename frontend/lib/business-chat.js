@@ -55,7 +55,7 @@ export function openBusinessChat(business, from = "page") {
 /**
  * Opens the assistant about the whole site (MEH-4821), and counts where it was
  * opened from.
- * @param {"header" | "search" | "no_results" | "account_menu"} from
+ * @param {"header" | "search" | "no_results"} from
  * @param {string} [ask] what the visitor already typed in the search; sent as
  *   the panel opens, and never counted (MEH-4467)
  */

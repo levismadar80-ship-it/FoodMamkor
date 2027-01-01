@@ -340,6 +340,7 @@ JOB_STEPS: dict[str, str | No | Gap] = {
     "send_holiday_hours_emails": No("a page that is live"),
     "send_freshness_emails": No("a page that is live and was not touched"),
     "send_stale_digest": No("the same pages, to the admin"),
+    "send_mark_reminders": No("an order that nobody marked"),
     "check_signup_fill": No("sign-ups to events"),
     # the lines of the morning digest (admin_digest.send_morning_digest)
     "waiting_lines": "every queue of admin_waiting.py that has something in it",

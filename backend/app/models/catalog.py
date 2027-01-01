@@ -134,7 +134,7 @@ class Product(CreatedAt, UpdatedAt, Base):
     no_allergens = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    # MEH-4254: «על האריזה: בהשגחת X» — the supervising body as PRINTED on the
+    # MEH-4254: «כשרות: X» — the supervising body as PRINTED on the
     # package, and the owner's photo of that stamp. A product fact, never the
     # business's kashrut badge (ADR-022) and never the word «כשר» on the page.
     # Public only while packaging_stamp_status = 'approved' (admin, /admin/kashrut);
@@ -171,28 +171,28 @@ class Product(CreatedAt, UpdatedAt, Base):
     @property
     def public_sale(self) -> Any:
         """The running sale for ProductOut, or None (services/product_sale.py)."""
-        from app.services.product_sale import public_sale  # noqa: PLC0415 — the service imports this model
+        from app.models.product_prices import public_sale  # noqa: PLC0415 — product_prices imports this model
 
         return public_sale(self)
 
     @property
     def public_multi_buy(self) -> Any:
         """The «3 ב-100» deal for ProductOut, or None (services/product_multi_buy.py)."""
-        from app.services.product_multi_buy import public_deal  # noqa: PLC0415 — the service imports this model
+        from app.models.product_prices import public_deal  # noqa: PLC0415 — product_prices imports this model
 
         return public_deal(self)
 
     @property
     def public_qty_discounts(self) -> Any:
         """The percent steps for ProductOut, or None (services/product_multi_buy.py)."""
-        from app.services.product_multi_buy import public_steps  # noqa: PLC0415 — the service imports this model
+        from app.models.product_prices import public_steps  # noqa: PLC0415 — product_prices imports this model
 
         return public_steps(self)
 
     @property
     def sale_opens_at(self) -> Any:
         """When the owner may open the next sale; None = now (services/product_sale.py)."""
-        from app.services.product_sale import opens_at  # noqa: PLC0415 — the service imports this model
+        from app.models.product_prices import opens_at  # noqa: PLC0415 — product_prices imports this model
 
         return opens_at(self)
 
@@ -292,6 +292,14 @@ class Product(CreatedAt, UpdatedAt, Base):
         return and_(producer.id == cls.producer_id, cls.on_public_page())
 
     @classmethod
+    def shop_order(cls) -> list[Any]:
+        """The one order of a business's products: the owner's own, and until
+        she sets one, the order they were added. Without the last two the
+        database returns unplaced rows as it likes, and an edit moves them
+        (MEH-4467)."""
+        return [cls.position.is_(None), cls.position, cls.created_at, cls.id]
+
+    @classmethod
     def season_not_over(cls) -> Any:
         """The SQL test «no last day, or it has not passed» on the Israel
         calendar. The database's clock, so the products relationship
@@ -365,7 +373,8 @@ class Product(CreatedAt, UpdatedAt, Base):
     @property
     def option_groups(self) -> list[dict[str, Any]]:
         """The groups as a dish shows them (ProductOut reads this)."""
-        from app.services.product_options import dish_groups  # cycle: it imports models
+        # A cycle at the top of the file: product_prices imports this model.
+        from app.models.product_prices import dish_groups
 
         return dish_groups(self)
 
@@ -611,7 +620,7 @@ OPTION_NAME_MAX = 40
 
 
 def _priced_by_size(product: Product) -> bool:
-    from app.services.product_variants import priced_by_size  # noqa: PLC0415 — the service imports this model
+    from app.models.product_prices import priced_by_size  # noqa: PLC0415 — product_prices imports this model
 
     return priced_by_size(product)
 

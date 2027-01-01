@@ -41,6 +41,16 @@ vi.mock("@/lib/env", () => ({
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Check: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   CaretDown: () => <span />,
   ArrowRight: () => null,
   EnvelopeSimple: () => null,
@@ -51,7 +61,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span data-testid="spinner" /> }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => <span data-testid="spinner" /> }));
 vi.mock("@/components/PasswordInput", () => ({ default: () => <input data-testid="pw" /> }));
 vi.mock("@/components/ui/Input", () => ({
   default: ({ label, ...props }) => (

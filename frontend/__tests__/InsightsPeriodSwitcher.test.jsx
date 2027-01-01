@@ -58,25 +58,28 @@ function renderPage() {
 
 const firstValue = () => within(screen.getAllByTestId("windowed-card")[0]).getByTestId("windowed-value").textContent;
 
+const period = (key) => screen.getByRole("radio", { name: he.dashboard.producer.insights_period[key] });
+
 describe("insights period switcher (MEH-2570)", () => {
   it("has three periods, 30 days pressed by default, and one 30-day number per card", async () => {
     renderPage();
     const group = await screen.findByTestId("insights-period");
-    const buttons = within(group).getAllByRole("button");
+    const buttons = within(group).getAllByRole("radio");
     expect(buttons.map((b) => b.textContent)).toEqual(["7 ימים", "30 ימים", "הכול"]);
-    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
+    expect(buttons.map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
     expect(screen.getAllByTestId("windowed-value")).toHaveLength(4);
     expect(firstValue()).toBe("340");
   });
 
   it("switching the period changes every card, and totals are full numbers (no K)", async () => {
     renderPage();
-    fireEvent.click(await screen.findByTestId("insights-period-total"));
+    await screen.findByTestId("insights-period");
+    fireEvent.click(period("total"));
     expect(firstValue()).toBe("1,834");
     expect(screen.getAllByTestId("windowed-value").map((v) => v.textContent)).toEqual(["1,834", "3", "6", "9"]);
-    fireEvent.click(screen.getByTestId("insights-period-last_7d"));
+    fireEvent.click(period("last_7d"));
     expect(screen.getAllByTestId("windowed-value").map((v) => v.textContent)).toEqual(["12", "1", "4", "7"]);
-    expect(screen.getByTestId("insights-period-last_7d").getAttribute("aria-pressed")).toBe("true");
+    expect(period("last_7d")).toBeChecked();
   });
 
   it("the old three-window legend is gone", async () => {
@@ -143,7 +146,7 @@ describe("insights cards compare with the previous period (MEH-4036)", () => {
       "ללא שינוי לעומת 30 הימים הקודמים",
       "ב-30 הימים הקודמים: 0",
     ]);
-    fireEvent.click(screen.getByTestId("insights-period-last_7d"));
+    fireEvent.click(period("last_7d"));
     // 7 days: 12 vs 6 · 1 vs 1 · 4 vs 8 · 7 vs 0 — under 10 before, the
     // count, not a percent (MEH-4467)
     expect(lines()).toEqual([
@@ -152,7 +155,7 @@ describe("insights cards compare with the previous period (MEH-4036)", () => {
       "ב-7 הימים הקודמים: 8",
       "ב-7 הימים הקודמים: 0",
     ]);
-    fireEvent.click(screen.getByTestId("insights-period-total"));
+    fireEvent.click(period("total"));
     expect(lines()).toEqual([null, null, null, null]);
   });
 });

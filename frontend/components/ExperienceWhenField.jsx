@@ -11,7 +11,7 @@
  * History:  MEH-4020 (creation; replaces the «החוויה חוזרת» checkbox).
  */
 import { useTranslations } from "next-intl";
-import Button from "@/components/ui/Button";
+import PillChoice from "@/components/ui/PillChoice";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -58,23 +58,13 @@ export default function ExperienceWhenField({ mode, onMode, usualDays, onUsualDa
   const t = useTranslations("experiences.new");
   return (
     <div data-testid="experience-when">
-      <span id="experience-when-label" className="block text-sm font-medium text-text mb-1">
-        {t("when_label")}
-      </span>
-      <div className="flex flex-wrap gap-2" role="group" aria-labelledby="experience-when-label">
-        {MODES.map((m) => (
-          <Button
-            key={m.value}
-            size="sm"
-            variant={mode === m.value ? "primary" : "outlined"}
-            aria-pressed={mode === m.value}
-            onClick={() => onMode(m.value)}
-            data-testid={`experience-when-${m.value}`}
-          >
-            {t(m.key)}
-          </Button>
-        ))}
-      </div>
+      <PillChoice
+        label={t("when_label")}
+        value={mode}
+        options={MODES.map((m) => ({ value: m.value, label: t(m.key) }))}
+        onChange={onMode}
+        testId="experience-when-mode"
+      />
       {mode === "by_arrangement" && (
         <div className="mt-2 space-y-2">
           <p className="text-sm text-fg-muted" data-testid="experience-by-arrangement-hint">

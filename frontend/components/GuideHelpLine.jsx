@@ -21,7 +21,7 @@ export default function GuideHelpLine({ text, linkText, newWindow }) {
   return (
     <p className="mb-6 text-base leading-relaxed text-text/90" data-testid="guide-help">
       {text}{" "}
-      <Link href={href} target="_blank" rel="noopener noreferrer" data-testid="guide-help-whatsapp">
+      <Link href={href} target="_blank" hint={false} rel="noopener noreferrer" data-testid="guide-help-whatsapp">
         {linkText}
         <span className="sr-only"> ({newWindow})</span>
       </Link>
@@ -33,7 +33,7 @@ export default function GuideHelpLine({ text, linkText, newWindow }) {
 export function GuideExternalLink({ href, text, newWindow }) {
   return (
     <p className="mb-3 text-base sm:text-lg leading-[1.8]">
-      <Link className="tap-area" href={href} target="_blank" rel="noopener noreferrer">
+      <Link className="tap-area" href={href} target="_blank" hint={false} rel="noopener noreferrer">
         {text}
         <span className="sr-only"> ({newWindow})</span>
       </Link>

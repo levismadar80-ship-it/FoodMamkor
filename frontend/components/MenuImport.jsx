@@ -27,7 +27,7 @@
  *           dropped from her browser once she publishes or cancels them).
  */
 
-import { useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -35,7 +35,8 @@ import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import AiNotice from "@/components/AiNotice";
-import Button from "@/components/ui/Button";
+import ImportWay from "@/components/ImportWay";
+import ListSources, { isTableFile } from "@/components/ListSources";
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import MenuReview from "@/components/MenuReview";
@@ -51,15 +52,13 @@ import {
   readMyMenuProducersMeMenuImportReadPostResponseRowsItemPriceUnitDefault as DEFAULT_UNIT,
 } from "@/lib/generated/api.zod";
 
-// The ways to import are equal choices: one look, and on a phone each row of
-// them fills the width (Sapir 23/12/2026). The row ends with the same 8px, as
-// the next button of the group is CatalogSync's.
-const ENTRY_ROW = "grid gap-2 sm:grid-cols-[repeat(3,minmax(0,13rem))]";
+// The ways to import are equal choices, one under the other, with the gap
+// that CatalogSync's own row continues.
+const ENTRY_LIST = "space-y-3";
 export const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 /** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
 /** @type {ReadInfo} */
-const NO_READ = { source: "menu", merged: 0, failed: false, capped: false, delivery: [] };
+const NO_READ = { source: "menu", merged: 0, failed: false, capped: false, rowsCapped: false, sheetUrl: null, delivery: [] };
 
 /** @param {any} r @param {number} i @returns {import("./MenuReviewRow").MenuDraftRow} */
 function toDraft(r, i) {
@@ -74,6 +73,7 @@ function toDraft(r, i) {
     uncertain: Array.isArray(r.uncertain) ? r.uncertain : [],
     // MEH-3478: the menu heading; the server turns it into a product group.
     section: typeof r.section === "string" ? r.section : "",
+    in_stock: r.in_stock !== false, // guard-ok: the stock column of a product list (MEH-4821)
     // MEH-4554 sizes; MEH-4590 diet labels written on the menu.
     ...draftExtras(r),
   };
@@ -100,6 +100,7 @@ function toPayload(r) {
     ...price,
     ...(r.section?.trim() ? { section: r.section.trim() } : {}),
     ...(r.variants?.length ? { variants: r.variants } : {}),
+    ...(r.in_stock === false ? { in_stock: false } : {}), // guard-ok: the file's own column, saved
     ...dietFlags(r.diet ?? []),
     ...(allergens.length ? { allergens } : {}),
   };
@@ -111,7 +112,7 @@ function errorText(err, fallback) {
   // 409 / 413 / 415 / 422 / 429 carry a specific Hebrew line (a pydantic 422
   // list does not, and falls through); anything else (503, network, a model
   // that read nothing) is the caller's fallback.
-  if ([409, 413, 415, 422, 429].includes(status)) {
+  if ([400, 409, 413, 415, 422, 429].includes(status)) {
     return detailToMessage(err.response.data?.detail) || fallback;
   }
   return fallback;
@@ -132,6 +133,15 @@ async function buildForm(files, source) {
   return total > MAX_UPLOAD_BYTES ? null : fd;
 }
 
+/** @param {FormData} fd */
+async function sendRead(fd) {
+  const res = await api.post("/producers/me/menu-import/read", fd);
+  // Rule 19: parse before use; a shape we don't know is a failed read.
+  const parsed = MenuReadOut.safeParse(res.data);
+  if (!parsed.success) throw new Error("shape");
+  return parsed.data;
+}
+
 /**
  * One read of up to five files.
  * @param {File[]} batch @param {ReadInfo["source"]} source @param {string} tooBig
@@ -139,11 +149,14 @@ async function buildForm(files, source) {
 async function readBatch(batch, source, tooBig) {
   const fd = await buildForm(batch, source);
   if (!fd) throw { response: { status: 413, data: { detail: tooBig } } };
-  const res = await api.post("/producers/me/menu-import/read", fd);
-  // Rule 19: parse before use; a shape we don't know is a failed read.
-  const parsed = MenuReadOut.safeParse(res.data);
-  if (!parsed.success) throw new Error("shape");
-  return parsed.data;
+  return sendRead(fd);
+}
+
+/** The products of a Google sheet, by its link (MEH-4821). @param {string} url */
+async function readSheet(url) {
+  const fd = new FormData();
+  fd.append("sheet_url", url);
+  return sendRead(fd);
 }
 
 /**
@@ -158,19 +171,25 @@ async function readBatch(batch, source, tooBig) {
  * says where delivery is set.
  * `beforeWrite`: called before the menu is read against the list and before it
  *   is published (a delete that waits for its undo goes first, MEH-4467).
+ * `onConnectSheet`: offered after products came from a Google sheet; `initialSheetUrl`
+ *   is the sheet `initialRows` came from (MEH-4821).
  * `onClosed`: the review ended (published or cancelled).
  * `initialSource`: "wolt" when `initialRows` were read from Wolt screenshots, and
  * `initialReadInfo` how that read went (MEH-4590).
  * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, folded?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null,
- *   initialReadInfo?: { merged: number, failed: boolean, capped: boolean } | null,
+ *   initialReadInfo?: { merged: number, failed: boolean, capped: boolean, rowsCapped?: boolean } | null,
+ *   initialSheetUrl?: string | null, onConnectSheet?: ((url: string) => Promise<string>) | null,
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null, onClosed?: () => void, beforeWrite?: () => Promise<void> | null }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, folded = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined, beforeWrite = undefined }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, folded = false, initialRows = null, initialSource = null, initialReadInfo = null, initialSheetUrl = null, onConnectSheet = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
+  const ts = useTranslations("screenshot_import");
   const tWait = useTranslations("long_wait");
-  const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const panelId = useId();
+  const [open, setOpen] = useState(false);
+  const [reading, setReading] = useState(/** @type {{ from: "file" | "sheet", list: boolean }} */ ({ from: "file", list: false }));
   const [phase, setPhase] = useState(
     /** @type {"idle"|"reading"|"review"|"publishing"} */ (initialRows?.length ? "review" : "idle"),
   );
@@ -181,7 +200,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const [part, setPart] = useState({ n: 1, total: 1 });
   // MEH-4590: what the review says about the read: its source, rows merged,
   // a batch that failed, files past the cap, delivery rows.
-  const [read, setRead] = useState(/** @type {ReadInfo} */ ({ ...NO_READ, ...(initialSource === "wolt" ? { source: "wolt" } : {}), ...(initialReadInfo ?? {}) }));
+  const [read, setRead] = useState(/** @type {ReadInfo} */ ({ ...NO_READ, ...(initialSource === "wolt" ? { source: "wolt" } : {}), ...(initialReadInfo ?? {}), sheetUrl: initialSheetUrl }));
   const [done, setDone] = useState(/** @type {import("./MenuImportResult").ImportDone | null} */ (null));
 
   /** Leave the review; `result` (when there is something to say) stays above the entry. */
@@ -194,10 +213,12 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     setPhase("idle");
   };
 
-  const onFiles = async (/** @type {FileList | null} */ list, source = /** @type {ReadInfo["source"]} */ ("menu")) => {
+  /** Files, or the link of a Google sheet. @param {FileList | null} list @param {ReadInfo["source"]} [source] @param {string | null} [sheetUrl] */
+  const onFiles = async (list, source = "menu", sheetUrl = null) => {
     const files = Array.from(list ?? []);
-    if (inputRef.current) inputRef.current.value = "";
-    if (files.length === 0) return;
+    if (files.length === 0 && !sheetUrl) return;
+    const isList = sheetUrl !== null || files.every(isTableFile);
+    setReading({ from: sheetUrl ? "sheet" : "file", list: isList });
     setError("");
     setDone(null);
     setPart({ n: 1, total: 1 });
@@ -205,8 +226,10 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     await beforeWrite?.();
     /** @type {import("@/lib/menu-delivery").DeliveryRow[]} */
     const seen = [];
-    const out = await readMenuInBatches(files, async (batch) => {
-      const got = await readBatch(batch, source, tp("errors.upload_size"));
+    let rowsCapped = false;
+    const out = await readMenuInBatches(/** @type {any[]} */ (sheetUrl ? [sheetUrl] : files), async (batch) => {
+      const got = sheetUrl ? await readSheet(sheetUrl) : await readBatch(/** @type {File[]} */ (batch), source, tp("errors.upload_size"));
+      rowsCapped = rowsCapped || got.rows_capped === true;
       seen.push(...(got.delivery ?? []));
       return got.rows;
     }, setPart);
@@ -214,11 +237,12 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     if (out.rows.length === 0) {
       // A catalog that is all delivery rows was read; it just has no products.
       finish(delivery.length ? { created: 0, updated: 0, skipped: 0, delivery } : null);
-      if (delivery.length === 0 || out.failed) setError(errorText(out.lastError, t("failed")));
+      if (delivery.length === 0 || out.failed) setError(errorText(out.lastError, isList ? ts("list_failed") : t("failed")));
       return;
     }
     setRows(out.rows.map(toDraft));
-    setRead({ source, merged: out.merged, failed: out.failed, capped: out.capped, delivery });
+    setRead({ source, merged: out.merged, failed: out.failed, capped: out.capped, rowsCapped, sheetUrl, delivery });
+    setOpen(false);
     setPhase("review");
   };
 
@@ -237,6 +261,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
         updated: parsed.data.updated ?? 0,
         skipped: rows.length - sent.length + parsed.data.skipped_duplicates.length,
         delivery: read.delivery,
+        sheetUrl: read.sheetUrl,
       } : null);
       onClosed?.();
       onPublished();
@@ -264,35 +289,37 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   if (hidden && phase === "idle") return null;
 
   const strip = productCount <= STRIP_UNTIL;
-  const readingText = part.total > 1 ? tWait("reading_part", part) : t("reading");
+  const readingText = part.total > 1 ? tWait("reading_part", part) : reading.list ? ts("list_reading") : t("reading");
   const entry = (
     <>
       {/* Above the buttons: a picked file is sent at once. */}
-      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="col-span-full" />
+      <AiNotice kind="ai_fill_file" testId="menu-import-notice" />
       {/* Above the row: it touches the button that reads on every width. */}
-      {phase === "reading" && <LongWaitNote part={part} className="col-span-full" />}
-      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={readingText}
-        leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-        onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
-        {t("button")}
-      </Button>
+      {phase === "reading" && <LongWaitNote part={part} />}
+      <ImportWay testId="menu-entry" icon={<FileArrowUp size={24} />} title={ts("ways.menu_title")}
+        body={ts("ways.menu_body")} expanded={open} controls={panelId} onClick={() => setOpen((o) => !o)} />
+      {open && (
+        <div id={panelId} data-testid="menu-panel" className="rounded-lg bg-primary/5 p-3">
+          <ListSources busy={phase === "reading" ? reading.from : null} busyText={readingText}
+            fileTestId="menu-file-input" onFiles={(list) => onFiles(list)} onSheet={(url) => onFiles(null, "menu", url)} />
+          {error && <InlineMessage size="sm" className="mt-3">{error}</InlineMessage>}
+        </div>
+      )}
       <ScreenshotEntries busy={phase === "reading"} busyText={readingText} onFiles={onFiles} />
-      <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
-        aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
-      {error && <InlineMessage size="sm" className="col-span-full">{error}</InlineMessage>}
+      {/* By the field it is about while that is open, under the rows otherwise. */}
+      {error && !open && <InlineMessage size="sm">{error}</InlineMessage>}
     </>
   );
   return (
     <>
-      {done && <MenuImportResult done={done} onOpenDelivery={onDelivery ? onOpenDelivery : null} />}
+      {done && <MenuImportResult done={done} onOpenDelivery={onDelivery ? onOpenDelivery : null} onConnectSheet={onConnectSheet} />}
       {strip ? (
-        <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
-          <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
-          <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
-          <div className={ENTRY_ROW}>{entry}</div>
+        <section data-testid="menu-strip" className="mb-3">
+          <p className="mb-2 text-base font-semibold text-text">{tp("import_cta")}</p>
+          <div className={ENTRY_LIST}>{entry}</div>
         </section>
       ) : folded && phase === "idle" && !error ? null : (
-        <div data-testid="menu-button" className={`mb-2 ${ENTRY_ROW}`}>{entry}</div>
+        <div data-testid="menu-button" className={`mb-3 ${ENTRY_LIST}`}>{entry}</div>
       )}
     </>
   );

@@ -82,6 +82,7 @@ describe("every full-screen window", () => {
     "components/AccountSheet.jsx": "links",
     "components/FilterSheet.jsx": "choices",
     "components/Lightbox.jsx": "photos",
+    "components/VideoChip.jsx": "a video",
     "components/public/ProductSheet.jsx": "choices",
     "components/ui/Popover.jsx": "a short explanation",
     "app/[locale]/producer/[id]/components/ProducerHeader.jsx": "choices",

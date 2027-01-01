@@ -12,6 +12,12 @@ import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
 import { heFmt } from "./helpers/he-format";
 
+/** The file field of the menu row, which opens first (MEH-4821). */
+function menuFile() {
+  if (!screen.queryByTestId("menu-panel")) fireEvent.click(screen.getByTestId("menu-entry"));
+  return screen.getByTestId("menu-file-input");
+}
+
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 
@@ -32,7 +38,7 @@ async function readMenu(rows) {
   );
   api.post.mockResolvedValueOnce({ data: { rows } });
   const file = new File(["x"], "menu.jpg", { type: "image/jpeg" });
-  fireEvent.change(screen.getByTestId("menu-file-input"), { target: { files: [file] } });
+  fireEvent.change(menuFile(), { target: { files: [file] } });
   await screen.findByTestId("menu-review");
 }
 

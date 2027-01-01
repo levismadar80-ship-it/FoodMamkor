@@ -13,7 +13,9 @@ import pytest
 from app.limits import BUSINESS_DESCRIPTION_MAX
 from app.models.rescue import RESCUE_MAX_QTY_PER_ORDER
 from app.routers import chat
+from app.services import chat_shared
 from app.services import onboarding_followup, owner_assistant, retention_purge
+from app.services.chat_site_knowledge import answers_section, faq_section
 from app.services import submission_gate as gate
 
 WORDS = {1: "סל אחד", 2: "שני סלים", 3: "שלושה סלים", 4: "ארבעה סלים"}
@@ -31,10 +33,8 @@ REVIEW_WORDS = {
 
 
 def answer(heading: str) -> str:
-    """One paragraph of the prompt, from its heading to the next blank line."""
-    match = re.search(
-        re.escape(heading) + r"(.*?)(?:\n\n|\n- \*\*|\Z)", chat.SYSTEM_PROMPT, re.S
-    )
+    """One hand-written answer (app/data/chat_answers.json), by its question."""
+    match = re.search(re.escape(heading) + r"(.*?)(?:\n|\Z)", answers_section())
     assert match, f"no paragraph «{heading}» in the chat prompt"
     return match.group(1)
 
@@ -63,7 +63,7 @@ def test_owner_assistant_explains_every_requirement() -> None:
 def test_bag_limit_is_the_enforced_one() -> None:
     assert (
         f"עד {WORDS[RESCUE_MAX_QTY_PER_ORDER]} מאותה הצעה"
-        in chat.RESCUE_KNOWLEDGE_TEMPLATE
+        in chat_shared.RESCUE_KNOWLEDGE_TEMPLATE
     )
 
 
@@ -73,11 +73,25 @@ def test_review_window_is_the_time_a_contact_is_kept() -> None:
     )
 
 
+def faq_answer(question: str) -> str:
+    """One of the site's own answers, as the assistant reads it."""
+    return next(
+        line
+        for line in faq_section(lambda _flag: True).split("\n")
+        if line.startswith(question)
+    )
+
+
 @pytest.mark.parametrize(
-    "heading", ["**איך נרשמים כבית עסק**", "**כמה זמן לוקח האישור של העסק?**"]
+    "text",
+    [
+        answer("**איך נרשמים כבית עסק**"),
+        faq_answer("כמה זמן ועבודה זה דורש ממני?"),
+    ],
+    ids=["signup", "faq"],
 )
-def test_review_time_is_the_same_in_both_assistants(heading: str) -> None:
-    promise = re.search(r"תוך \d+ ימי עסקים", answer(heading))
+def test_review_time_is_the_same_in_both_assistants(text: str) -> None:
+    promise = re.search(r"תוך \d+ ימי עסקים", text)
     assert promise and promise.group(0) in owner_assistant._STATUS["pending"]
 
 

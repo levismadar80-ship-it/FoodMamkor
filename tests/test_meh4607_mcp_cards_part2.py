@@ -57,7 +57,7 @@ def test_still_one_view_for_every_tool(client):
 def test_get_business_counts_every_delivery_town(client, db):
     producer = make_producer(db, name="חוות הניסוי")
     producer.slug = "havat-areas"
-    producer.delivers = True
+    producer.offers_delivery = True
     for city in ("חיפה", "טבעון", "עכו", "נהריה", "חיפה"):
         db.add(DeliveryArea(producer_id=producer.id, city=city))
     db.commit()

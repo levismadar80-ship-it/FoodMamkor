@@ -16,11 +16,11 @@ import { addDays } from "@/lib/order-date";
 import { israelNowParts, toMinutes } from "@/lib/order-window-status";
 import { handoverOf } from "@/lib/product-orders";
 import { israelWeekday } from "@/lib/product-weekdays";
+import { ORDER_TAKEN_STATUSES } from "@/lib/server-lists";
 
 const FRIDAY = 5;
 const SATURDAY = 6;
 const DAYS_IN_WEEK = 7;
-const STATUSES = ["confirmed", "ready", "handed"];
 
 /** Sunday to Wednesday: later is too late for most, and never on Shabbat. */
 export const REMINDER_WEEKDAYS = [0, 1, 2, 3];
@@ -34,7 +34,7 @@ export const REMINDER_MINUTES = 15;
  * @param {any} order
  */
 export function offersShabbatReminder(order) {
-  if (!STATUSES.includes(order.status) || order.cant_come || order.fulfilment === "shipping") return false;
+  if (!ORDER_TAKEN_STATUSES.includes(order.status) || order.cant_come || order.fulfilment === "shipping") return false;
   if (order.repeat && order.repeat !== "stopped") return false;
   const { start } = handoverOf(order);
   return Boolean(start) && [FRIDAY, SATURDAY].includes(israelWeekday(start));

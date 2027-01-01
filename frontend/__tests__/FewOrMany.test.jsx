@@ -20,12 +20,12 @@ import { all, loneChoices } from "./helpers/lone-choices";
 import { HeIntl } from "./helpers/render-with-he";
 import { TopBar } from "./helpers/top-bar";
 
-const net = vi.hoisted(() => ({ answer: (_url) => [], offers: [] }));
+const net = vi.hoisted(() => ({ answer: (_url) => [], offers: [], auth: null }));
 vi.mock("@/lib/api", () => ({
   default: { get: (url) => Promise.resolve({ data: net.answer(url), headers: {} }), post: () => {}, put: () => {} },
 }));
 vi.mock("@/lib/rescue", async (original) => ({ ...(await original()), rescueBagsEnabled: () => true, fetchOffers: async () => net.offers }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => null }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => net.auth }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({}), usePathname: () => "/", notFound: () => {} }));
 vi.mock("@/i18n/navigation", async () => ({
   Link: (await import("./helpers/plain-link")).PlainLink,
@@ -42,11 +42,19 @@ const { default: DishChoiceBlock } = await import("@/components/public/DishChoic
 const { PlaceChoice } = await import("@/components/public/OrderSheetChoices");
 const { SlotChoice } = await import("@/components/public/OrderSheetSlots");
 const { default: RegistrationCta } = await import("@/components/RegistrationCta");
+const { default: LandingListingPage } = await import("@/components/landing/LandingListingPage");
 const { default: RescueList } = await import("@/components/rescue/RescueList");
+const { default: ReportButton } = await import("@/components/ReportButton");
 const { default: OrdersBoard } = await import("@/components/dashboard/orders/OrdersBoard");
 const { default: ProducerSections } = await import("@/app/[locale]/producer/[id]/components/ProducerSections");
+const { default: OrderPrepList } = await import("@/components/dashboard/orders/OrderPrepList");
+const { DayChips } = await import("@/app/[locale]/producer/dashboard/orders/day/DaySheetClient");
+const { default: TagsCard } = await import("@/app/[locale]/producer/dashboard/edit/TagsCard");
+const { default: ExperienceWhenField } = await import("@/components/ExperienceWhenField");
 const { default: EventsClient } = await import("@/app/[locale]/events/EventsClient");
 const { default: GroupBuysClient } = await import("@/app/[locale]/group-buys/GroupBuysClient");
+
+const { default: HelpClient } = await import("@/app/[locale]/help/HelpClient");
 
 const uuid = (i) => `0a000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
 const some = (n, make) => Array.from({ length: n }, (_, i) => make(i));
@@ -78,6 +86,25 @@ const dish = (props) => show(<DishChoiceBlock product={{ id: "p1", name: "כרי
  * files     the source files this row checks.
  */
 const LISTS = {
+  "a category's page": {
+    files: ["components/landing/LandingSort.jsx"],
+    draw: (n) => show(<LandingListingPage jsonLd={null} heading="לחם" countLine={`${n} בתי עסק`} hubLabel="בתי עסק" backLabel="כל בתי העסק"
+      referrer="test" chipGroups={[]} cityButton={{ filterQuery: "category=1" }}
+      items={some(n, (i) => ({ id: uuid(i), name: `מאפיית בדיקה ${i}`, slug: `b${i}` }))} />),
+    items: () => all("h3"),
+    empty: id("landing-count-line"),
+    controls: { [id("landing-sort")]: 2 },
+  },
+  "help topics": {
+    files: ["app/[locale]/help/HelpClient.jsx"],
+    counts: [1, 3, 10], // written in the code, never empty
+    draw: (n) => {
+      const part = (word) => [{ key: word, title: "נושא", topics: some(n, (i) => ({ id: `${word}${i}`, question: `${word} ${i}`, answer: "תשובה", words: "", link: null })) }];
+      show(<HelpClient customers={part("לקוחה")} business={part("עסק")} guides={[]} guidesTitle="מדריכים" />);
+    },
+    items: () => named("לקוחה"),
+    controls: { "[role=tab]": 1 }, // always the two parts
+  },
   "workshop dates": {
     files: ["components/RegistrationCta.jsx", "components/RegistrationSessionSelect.jsx"],
     draw: (n) => workshop({ sessions: some(n, (i) => ({ date: inDays(i + 1).slice(0, 10), time: "10:00", spots_left: 5 })) }),
@@ -120,6 +147,38 @@ const LISTS = {
     items: () => named("נקודה"),
     empty: "body", alone: "body", // the sheet names the one place elsewhere
     controls: { [id("order-sheet-place")]: 2 },
+  },
+  "days to prepare for": {
+    files: ["components/dashboard/orders/OrderPrepList.jsx"],
+    draw: (n) => {
+      const orders = [];
+      const line = { product_id: "p1", variant_id: null, name: "חלה", variant_name: null, confirmed: 2, waiting: 0, limit: null };
+      show(<OrderPrepList orders={orders} initial={{ orders, days: some(n, (i) => ({ day: inDays(i).slice(0, 10), lines: [line] })) }} />);
+    },
+    items: () => all(`${id("orders-prep-days")} [role=radio]`),
+    empty: "body", alone: id("orders-prep"),
+    controls: { [id("orders-prep-days")]: 2 },
+  },
+  "days of the day sheet": {
+    files: ["app/[locale]/producer/dashboard/orders/day/DaySheetClient.jsx"],
+    draw: (n) => show(<DayChips days={some(n, (i) => inDays(i).slice(0, 10))} day={TODAY} />),
+    items: () => all(`${id("order-day-chips")} [role=radio]`),
+    empty: "body", alone: "body",
+    controls: { [id("order-day-chips")]: 2 },
+  },
+  "when a workshop takes place": {
+    files: ["components/ExperienceWhenField.jsx"],
+    counts: [3], // a fixed question: always these three answers
+    draw: () => show(<ExperienceWhenField mode="single" onMode={noop} usualDays="" onUsualDays={noop} />),
+    items: () => all(`${id("experience-when-mode")} [role=radio]`),
+    controls: {},
+  },
+  "diet questions about a business": {
+    files: ["app/[locale]/producer/dashboard/edit/TagsCard.jsx"],
+    counts: [3], // fixed questions: always three answers each
+    draw: () => show(<TagsCard profile={{}} onSave={noop} reportDirty={noop} />),
+    items: () => all(`${id("gluten_free_facility")} [role=radio]`),
+    controls: {},
   },
   "surprise bags": {
     files: ["components/rescue/RescueList.jsx", "components/rescue/RescueFilterSheet.jsx"],
@@ -185,6 +244,13 @@ const LISTS = {
     empty: "body", // no products, no section
     controls: { [id("product-group-chips")]: 4 },
   },
+  "why an item is reported": {
+    files: ["components/ReportButton.jsx"],
+    counts: [3], // a fixed set
+    draw: () => { net.auth = { user: { name: "דנה" } }; show(<ReportButton kind="recipe" itemId="r1" />); press("report-recipe"); },
+    items: () => all("input[name='item-report-category']"),
+    controls: {},
+  },
   "orders board": {
     files: ["components/dashboard/orders/OrdersBoard.jsx"],
     draw: (n) => show(<OrdersBoard onChanged={noop} orders={some(n, (i) => ({
@@ -218,7 +284,7 @@ const KNOWN = new Set([
   'dish choice, required × 1: fieldset input[type=radio] with 1, needs 2',
 ]);
 
-afterEach(() => { net.answer = () => []; });
+afterEach(() => { net.answer = () => []; net.auth = null; });
 
 describe.each(Object.entries(LISTS))("%s", (name, list) => {
   it.each(list.counts ?? [0, 1, 3, 10])("with %i", async (n) => {

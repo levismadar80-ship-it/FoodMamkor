@@ -131,15 +131,6 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     expect(group).not.toContainElement(meatChip());
   });
 
-  it("phone (singleRow): the sort is the first control inside «סינון», not on the page (MEH-3080)", () => {
-    show(<FilterChipsBar {...baseProps} singleRow sortControl={<span data-testid="the-sort" />} />);
-    expect(screen.queryByTestId("the-sort")).toBeNull();
-    fireEvent.click(screen.getByTestId("header-filters-button"));
-    const sheet = screen.getByRole("dialog");
-    const sort = within(sheet).getByTestId("the-sort");
-    expect(sort.compareDocumentPosition(within(sheet).getByText("filters.sheet.clear")) & 4).toBe(4);
-  });
-
   it("phone (singleRow): a category chip still calls its handler", () => {
     const onCategoryChipClick = vi.fn();
     show(<FilterChipsBar {...baseProps} singleRow onCategoryChipClick={onCategoryChipClick} />);

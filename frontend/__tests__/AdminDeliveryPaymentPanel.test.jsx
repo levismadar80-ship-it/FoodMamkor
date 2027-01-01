@@ -97,18 +97,21 @@ describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
     expect(screen.queryByTestId("delivery-bulk-day")).not.toBeInTheDocument();
   });
 
-  it("many cities, none ticked: apply is disabled", () => {
+  it("many cities, none ticked: apply says to tick one", async () => {
     mount([area("חיפה"), area("עכו")]);
-    expect(screen.getByTestId("delivery-bulk-day")).toBeInTheDocument();
-    expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
+    await daysOpen();
+    fireEvent.click(screen.getByTestId("delivery-bulk-apply"));
+    expect(screen.getByTestId("delivery-bulk-no-city")).toBeInTheDocument();
+    expect(screen.getByTestId("delivery-bulk-city-חיפה")).toHaveFocus();
   });
 
   it("cities ticked, no day picked: apply waits, and the days stay (MEH-4467)", async () => {
     mount([area("חיפה", { delivery_day: "שלישי" }), area("עכו", { delivery_day: "שני" })]);
     await daysOpen();
     fireEvent.click(screen.getByTestId("delivery-bulk-city-עכו"));
-    expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
     fireEvent.click(screen.getByTestId("delivery-bulk-apply"));
+    expect(screen.getByTestId("delivery-bulk-day-select")).toHaveFocus();
+    expect(screen.getByTestId("delivery-bulk-day-select")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByTestId("delivery-day-select-עכו")).toHaveValue("שני");
     fireEvent.change(screen.getByTestId("delivery-bulk-day-select"), { target: { value: "שלישי" } });
     expect(screen.getByTestId("delivery-bulk-apply")).toBeEnabled();

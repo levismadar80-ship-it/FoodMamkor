@@ -18,6 +18,7 @@ from app.models.billing_accounts import BillingAdjustment, BillingStatement
 from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
 from app.routers import admin as admin_router
+from app.services import business_delete
 from app.services import (
     billing_account,
     billing_closing,
@@ -430,14 +431,14 @@ def test_the_delete_locks_the_account_then_the_summary_then_the_bookings(
 def user_deletion_order(monkeypatch, took):
     """Notes when the delete starts to cancel bookings."""
     called = []
-    delist = admin_router.delist_business
+    delist = business_delete.delist_business
 
     def noted(*args, **kwargs):
         called.append("delist")
         took.append("delist")
         return delist(*args, **kwargs)
 
-    monkeypatch.setattr(admin_router, "delist_business", noted)
+    monkeypatch.setattr(business_delete, "delist_business", noted)
     return called
 
 

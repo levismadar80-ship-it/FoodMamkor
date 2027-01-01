@@ -24,7 +24,7 @@ from app.auth import require_admin
 from app.database import get_db
 from app.models import Category, User
 from app.rate_limit import limiter
-from app.routers.product_describe import _business_key, _mark_owner  # REUSES
+from app.services.ai_helper_limits import _business_key, _mark_owner  # REUSES
 from app.schemas.page_fill import PageFillIn, PageFillOut
 from app.services.page_filler import read_page
 from app.services.producer_queries import get_producer_or_404

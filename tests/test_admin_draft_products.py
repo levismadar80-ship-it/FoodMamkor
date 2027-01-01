@@ -141,7 +141,7 @@ class TestCreate:
         line here would call this spy."""
         calls = []
         monkeypatch.setattr(
-            "app.routers.alerts.fire_alerts", lambda *a, **k: calls.append(a)
+            "app.services.alert_sends.fire_alerts", lambda *a, **k: calls.append(a)
         )
         live = make_producer(db, status="approved")
         r = client.post(_url(live.id), json=_payload(), headers=_admin(db))

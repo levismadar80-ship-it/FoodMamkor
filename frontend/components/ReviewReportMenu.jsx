@@ -27,7 +27,7 @@ import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ModalSendRow from "@/components/ModalSendRow";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
 import { refusalText } from "@/lib/errors";
@@ -39,8 +39,7 @@ import SHARED from "@/lib/server-form-constants.json";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-
-const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
+import { REVIEW_REPORT_REASONS } from "@/lib/server-lists";
 
 /**
  * @param {{ reviewId: string, producerId: string, onClose: () => void }} props
@@ -100,7 +99,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
       <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
-          {REASONS.map((r, i) => (
+          {REVIEW_REPORT_REASONS.map((r, i) => (
             <label
               key={r}
               className="flex items-center gap-3 min-h-11 text-sm text-text cursor-pointer"
@@ -135,17 +134,15 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           className="text-start resize-none"
         />
 
-        <Input
+        <EmailField
           size="sm"
           id={emailId}
           error={missing.of(emailId)}
-          type="email"
           label={tInfo("email_label")}
           autoComplete="email"
           maxLength={SHARED.field_max.ReviewReportCreate.reporter_email}
           value={email}
           onChange={(/** @type {any} */ e) => setEmail(() => e.target.value)}
-          className="text-start"
         />
 
         <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={loading} onClose={onClose} />

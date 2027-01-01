@@ -16,11 +16,9 @@ from app.config import settings
 from app.utils.clock import utc_now
 from app.models import NewsletterSubscriber
 from app.routers import marketing
-from app.routers.marketing import (
-    create_confirm_token,
-    create_unsubscribe_token,
-    decode_confirm_token,
-)
+from app.services import unsubscribe_links
+from app.routers.marketing import create_confirm_token, decode_confirm_token
+from app.services.unsubscribe_links import create_unsubscribe_token
 from app.api_errors import detail_text
 
 CONFIRM_SENT = "שלחנו מייל לאישור. ההרשמה תושלם אחרי לחיצה על הקישור שבו."  # string 8
@@ -41,7 +39,7 @@ def mail(monkeypatch):
         "sync_subscribe",
         lambda e, resubscribe=False: syncs.append((e, resubscribe)),
     )
-    monkeypatch.setattr(marketing, "sync_unsubscribe", lambda e: None)
+    monkeypatch.setattr(unsubscribe_links, "sync_unsubscribe", lambda e: None)
     return {"sent": sent, "syncs": syncs}
 
 

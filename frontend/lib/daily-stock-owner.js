@@ -3,7 +3,7 @@
  * Module:   daily-stock-owner
  * Purpose:  The owner's side of daily stock: read the week's prep list
  *           («מה להכין») and name its days.
- * Touches:  GET /producers/me/orders/prep.
+ * Touches:  GET /producers/me/orders/prep · PUT …/prep/done («הוכן»).
  * Does NOT: set a limit — lib/orderable-products.js saves the product row
  *           (saveProductOrdering). Does NOT count: the server does.
  * Related:  components/dashboard/orders/OrderPrepList.jsx,
@@ -16,6 +16,7 @@ import { GetMyPrepListProducersMeOrdersPrepGetResponse } from "@/lib/generated/a
 import { dayLabel } from "@/lib/product-orders";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
+import { israelTime } from "@/lib/rescue";
 
 /** @returns {Promise<any[]>} the days that have an order, soonest first */
 export async function loadPrepList() {
@@ -23,6 +24,23 @@ export async function loadPrepList() {
   return GetMyPrepListProducersMeOrdersPrepGetResponse.parse(data).days;
 }
 
+/** How many a row asks for: an order line, a group buy's units or a bag's reserved. */
+export const prepTotal = (/** @type {any} */ item) => item.units ?? item.reserved ?? item.confirmed + item.waiting;
+
+/** Every row that can be marked «הוכן»; none from a server without the mark. @param {any} day @returns {any[]} */
+export const markable = (day) => [...(day.lines ?? []), ...(day.group_buys ?? []), ...(day.bags ?? [])].filter((item) => item.key);
+
+/** Ready: the mark holds all of it. An order that came after it opens the row again. */
+export const isPrepDone = (/** @type {any} */ item) => Boolean(item.key) && item.done > 0 && item.done >= prepTotal(item);
+
+/** «הוכן» on one row: saves how many the screen shows, or 0 to take it off. @param {string} day @param {string} key @param {number} qty */
+export const savePrepDone = (day, key, qty) => api.put("/producers/me/orders/prep/done", { day, key, qty });
+
+/** The days with one row's mark changed. @param {any[]} days @param {string} day @param {string} key @param {number} done @returns {any[]} */
+export function withPrepDone(days, day, key, done) {
+  const set = (/** @type {any[] | undefined} */ list) => list?.map((item) => (item.key === key ? { ...item, done } : item));
+  return days.map((d) => (d.day === day ? { ...d, lines: set(d.lines), group_buys: set(d.group_buys), bags: set(d.bags) } : d));
+}
 
 /**
  * «היום» / «מחר» / «יום שישי 4.12».
@@ -82,4 +100,41 @@ export function prepRows(lines) {
     });
   });
   return out;
+}
+
+/** Units to compare one line with another: 100 g steps as kilos. */
+const unitsToMake = (/** @type {any} */ line) => (line.confirmed + line.waiting) / (line.price_unit === "100g" ? 10 : 1);
+
+/**
+ * A day's work in the order it is needed (Sapir 01/01/2027): products, group
+ * buys and surprise bags together, by the hour of the first pickup or delivery
+ * that is not over, the bigger quantity first within an hour, and what is over
+ * last. A product is one item with all its sizes, so its sum row stays beside them.
+ * @param {{ lines?: any[], group_buys?: any[], bags?: any[] }} day
+ * @returns {{ at: string | null, items: { kind: "product" | "group_buy" | "bags", rows: any[] }[] }[]}
+ *   one block per hour; `at` is "HH:MM", or null for what is over (or has no hour)
+ */
+export function prepByHour(day) {
+  /** @type {Map<string, any[]>} */
+  const products = new Map();
+  for (const line of day.lines ?? []) {
+    const key = line.product_id ?? `name:${line.name}`;
+    products.set(key, [...(products.get(key) ?? []), line]);
+  }
+  const first = (/** @type {any[]} */ rows) => rows.map((row) => row.next_at).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+  const items = [
+    ...[...products.values()].map((lines) => ({ kind: /** @type {const} */ ("product"), at: first(lines), size: lines.reduce((n, line) => n + unitsToMake(line), 0), rows: prepRows(lines) })),
+    ...(day.group_buys ?? []).map((gb) => ({ kind: /** @type {const} */ ("group_buy"), at: first([gb]), size: gb.units, rows: [gb] })),
+    ...(day.bags ?? []).map((bag) => ({ kind: /** @type {const} */ ("bags"), at: first([bag]), size: bag.reserved, rows: [bag] })),
+  ];
+  // A stable sort: the same hour and quantity keep the server's order, by name.
+  items.sort((a, b) => (a.at ? Date.parse(a.at) : Infinity) - (b.at ? Date.parse(b.at) : Infinity) || b.size - a.size);
+  /** @type {ReturnType<typeof prepByHour>} */
+  const blocks = [];
+  for (const { kind, at, rows } of items) {
+    const hour = at ? israelTime(at) : null;
+    if (blocks.at(-1)?.at !== hour || blocks.length === 0) blocks.push({ at: hour, items: [] });
+    blocks[blocks.length - 1].items.push({ kind, rows });
+  }
+  return blocks;
 }

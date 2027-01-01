@@ -59,7 +59,7 @@ export default function ProducerLicenseField({ form, categories, update }) {
         <Pressable
           type="button"
           onClick={() => setOptionalExpanded(true)}
-          className="tap-area text-xs text-primary underline hover:text-primary-dark"
+          className="tap-area text-xs text-primary text-link hover:text-primary-dark"
         >
           {t("producers.form.fields.license_optional_toggle")}
         </Pressable>
@@ -89,7 +89,6 @@ export default function ProducerLicenseField({ form, categories, update }) {
         onChange={(e) => update("producer_license_number", e.target.value)}
         maxLength={FORM_SHARED.field_max.ProducerAdminCreate.producer_license_number}
         inputMode="numeric"
-        dir="ltr"
       />
       {warning && (
         <p role="status" className="text-xs text-warning-800 mt-1">

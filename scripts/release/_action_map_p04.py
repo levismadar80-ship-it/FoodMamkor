@@ -164,8 +164,8 @@ def render(am: ActionMap) -> str:
     a("")
     a(
         "A site `file:line` is mapped to the route whose handler contains it (or reaches it within six "
-        "helper hops in the same module); the row takes the WORST verdict of the routes it reaches. The audit's line numbers "
-        "are as of 09/11 — where a file moved since, the row says so (see `ModuleMap.routes_for`)."
+        "helper hops in the same module, or through the service it moved to); the row takes the WORST verdict of the routes it "
+        "reaches. The audit's line numbers are as of 09/11, so the function is found by name (`scripts/release/_action_map_sites.py`)."
     )
     a("")
     a("| § | Transition / write | Site | Routes reached | Verdict | Note |")

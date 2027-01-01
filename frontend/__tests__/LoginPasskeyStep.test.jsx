@@ -35,6 +35,16 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Check: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   CaretDown: () => <span />,
   ArrowRight: () => null,
   EnvelopeSimple: () => null,
@@ -44,7 +54,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => <div data-testid="google-btn" /> }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 describe("MEH-3305 — /login with the passkey step", () => {
   it("ticket open: the recovery panel, and neither the form nor Google", () => {

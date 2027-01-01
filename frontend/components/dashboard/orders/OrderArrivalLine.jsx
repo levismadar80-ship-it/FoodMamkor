@@ -14,9 +14,10 @@
  */
 import { useTranslations } from "next-intl";
 import { CheckCircle, Clock, PhoneCall } from "@phosphor-icons/react";
+import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
 
 /** The statuses a tap can stamp (backend product_order_arrival._OPEN). */
-const ARRIVAL_OPEN = new Set(["confirmed", "ready"]);
+const ARRIVAL_OPEN = new Set(ORDER_ACCEPTED_STATUSES);
 const ICON_SIZE = 16;
 
 /**

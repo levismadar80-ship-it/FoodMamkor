@@ -20,7 +20,7 @@ const ALLOWED = {
   "app/[locale]/admin/producers/AdminDraftClaimActions.jsx": 1,
   "app/[locale]/events/EventsClient.jsx": 1,
   "app/[locale]/producer/dashboard/RejectedBanner.jsx": 1,
-  "app/[locale]/producer/dashboard/edit/LocationsEditor.jsx": 1,
+  "components/dashboard/edit/LocationsEditor.jsx": 1,
   "app/[locale]/producer/dashboard/group-buys/page.js": 1,
   "app/[locale]/producer/dashboard/insights/page.js": 1,
   "app/[locale]/producer/dashboard/offer/page.js": 1, // MEH-3785: the page's full-page load error

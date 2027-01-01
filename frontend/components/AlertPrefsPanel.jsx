@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useId, useState } from "react";
-import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, UsersThree } from "@phosphor-icons/react";
+import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, UsersThree, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { putFavoriteAlerts } from "@/lib/favorite-save";
@@ -22,7 +22,7 @@ import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
 import { SkeletonRows } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
-import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 
@@ -294,22 +294,16 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       <div>
         <p className="text-xs font-semibold text-fg-muted mb-1">{t("group_how")}</p>
         <div className="space-y-2">
-          {toggleRow("whatsapp_opt_in", t("row_whatsapp_opt_in"), ChatCircle)}
+          {toggleRow("whatsapp_opt_in", t("row_whatsapp_opt_in"), WhatsappLogo)}
 
           {showPhoneField && (
             <div className="rounded-sm bg-primary/5 border border-primary/20 p-3 space-y-2">
-              <p className="text-xs text-text">{t("phone_required_prompt")}</p>
-              <Input
+              <PhoneField
                 size="sm"
-                type="tel"
                 autoComplete="tel"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
-                // MEH-1617: value moved to sweep_tail.alert_prefs.phone_placeholder.
-                placeholder={t("phone_placeholder")}
-                dir="ltr"
-                aria-label={t("phone_required_prompt")}
-                className="text-start"
+                label={t("phone_required_prompt")}
               />
               {/* MEH-1359: the save button is disabled until the phone is valid — say
                   why, so the greyed-out state isn't an unexplained dead end. */}

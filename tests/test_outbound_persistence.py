@@ -69,6 +69,33 @@ def test_send_text_persists_accepted_row(db, monkeypatch):
     assert row.created_at is not None
 
 
+def test_a_text_with_a_button_is_an_interactive_message(db, monkeypatch):
+    """MEH-4467: the answer to a stop carries one button that takes it back."""
+    _configure(monkeypatch)
+    out = []
+    monkeypatch.setattr(
+        wa.httpx,
+        "post",
+        lambda *a, **k: (
+            out.append(k["json"])
+            or _FakeResponse(200, {"messages": [{"id": "wamid.B"}]})
+        ),
+    )
+
+    assert wa.send_text("+972501234567", "hi", reply_button=("x:1", "back")) is True
+
+    ((sent),) = out
+    assert sent["type"] == "interactive"
+    assert "text" not in sent
+    assert sent["interactive"] == {
+        "type": "button",
+        "body": {"text": "hi"},
+        "action": {
+            "buttons": [{"type": "reply", "reply": {"id": "x:1", "title": "back"}}]
+        },
+    }
+
+
 def test_send_template_persists_with_template_kind(db, monkeypatch):
     _configure(monkeypatch)
     monkeypatch.setattr(

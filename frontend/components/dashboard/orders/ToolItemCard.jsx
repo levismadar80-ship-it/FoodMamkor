@@ -79,7 +79,7 @@ export default function ToolItemCard({ item, ended = false, handOver = false }) 
       {handOver && gb && <GroupBuyPickupList gb={item.data} allowNoShow={false} defaultOpen />}
       {handOver && !gb && <BagCodesList orders={item.data.orders ?? []} />}
       {!handOver && (
-        <Link href={href} className="inline-block text-sm font-semibold text-primary underline-offset-2 hover:underline focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary" data-testid="tool-card-link">
+        <Link href={href} className="inline-block text-sm font-semibold text-primary hover:underline focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary" data-testid="tool-card-link">
           {ended ? t("details_link") : t("codes_link")}
         </Link>
       )}

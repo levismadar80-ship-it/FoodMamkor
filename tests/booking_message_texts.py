@@ -17,6 +17,7 @@ from app.services import group_buy_goal_flap as flap
 from app.services import group_buy_no_show as group_no_show
 from app.services import group_buy_notifications as groups
 from app.services import registration_emails as signups
+from app.services import registration_repeat
 from app.services import rescue_business_emails as bags_business
 from app.services import rescue_emails as bags
 from app.services import rescue_no_show, rescue_reminders
@@ -140,6 +141,20 @@ def owner_signup_cancelled():
 
 def _send(kind, mail, to=HER):
     signups.send_email(to, mail.subject, mail.body, html=mail.html, kind=kind)
+
+
+def _again(waiting):
+    return registration_repeat.compose_already_signed_up(
+        _registrant(), waiting=waiting, party=2
+    )
+
+
+def signed_up_again():
+    _send("registration_repeat", _again(False))
+
+
+def waiting_again():
+    _send("registration_repeat", _again(True))
 
 
 def owner_new_interest():

@@ -10,7 +10,6 @@
 2 backend/app/models/product_orders.py|backend/app/routers/product_order_business.py
 1 backend/app/routers/admin_experiences.py|backend/app/routers/experiences.py
 3 backend/app/routers/auth.py|backend/app/routers/auth_register_producer.py
-1 backend/app/routers/auth_register_producer.py|backend/app/routers/producer_claim.py
 4 backend/app/schemas/events.py|backend/app/schemas/experiences.py
 3 backend/app/schemas/owner_invite_existing.py|backend/app/schemas/registration.py
 1 backend/app/schemas/producer.py|backend/app/schemas/registration.py
@@ -27,5 +26,4 @@
 1 frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 4 frontend/app/[locale]/producer/dashboard/qr-card/page.js|frontend/components/producer/BusinessQrCard.jsx
 1 frontend/components/HomepageMiniMap.jsx|frontend/components/HomepageMiniMapSkeleton.jsx
-1 frontend/components/ui/Popover.jsx|frontend/components/ui/Tooltip.jsx
 1 frontend/lib/env.client.js|frontend/lib/env.server.js

@@ -23,7 +23,9 @@ import {
   ReportOwnOrderProductOrdersStatusReportPostResponse,
   ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
+import { handoverOf, israelDay } from "@/lib/product-orders";
 import SHARED from "@/lib/server-form-constants.json";
+import { ORDER_ACCEPTED_STATUSES, ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
 const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;
@@ -99,9 +101,10 @@ export async function thankBusiness(ref) {
   return ThankForOwnOrderProductOrdersStatusThankPostResponse.parse(data);
 }
 
-const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
-/** The business can still change this order. @param {string} status */
-export const isOpenOrder = (status) => OPEN.includes(status);
+/** The business can still change this order. A status this page does not know (a
+ * tab from before it was added) is still running, as in «ההזמנות שלי» and on the
+ * home page: «בוטלה» would be a guess (MEH-4821). @param {string} status */
+export const isOpenOrder = (status) => !ORDER_CLOSED_STATUSES.includes(status);
 
 // MEH-4119: the progress bar on the order page — four steps, the way Wolt
 // and Domino's show an order. A change proposal is still the first step (the
@@ -140,7 +143,7 @@ function headlineOf(order) {
     // on this page (MEH-3180) it does not send her to the business.
     no_show: order.answer_options?.length && order.fulfilment !== "delivery" ? "no_show_ask" : "no_show",
     handed: "handed",
-  }[/** @type {string} */ (order.status)] ?? "cancelled";
+  }[/** @type {string} */ (order.status)] ?? "title"; // «ההזמנה שלכם»: true of every order
   if (order.cancelled_by_business && headline === "cancelled") return "cancelled_by_business";
   // MEH-4389: a custom request waits for a price, not for a yes.
   if (order.is_custom && headline === "sent") return "sent_custom";
@@ -150,14 +153,21 @@ function headlineOf(order) {
 /**
  * MEH-3593: «כדאי לבדוק שכל מה שהזמנתם נמצא», for the hand-over still ahead.
  * Pickup: once the order is ready. A delivery has no «מוכנה» (the server
- * refuses it, product_order_state.py), so it shows from the yes. Not once her
- * time passed and the page asks whether she got it, nor when she can't come.
+ * refuses it, product_order_state.py), so it shows on its day, not from the
+ * yes, days ahead (Sapir 31/12/2026). A parcel's day is when it leaves, so it
+ * shows from that day on. Not once her time passed and the page asks whether
+ * she got it, nor when she can't come.
  * @param {any} order
+ * @param {Date} now
  */
-function checkLine(order) {
+function checkLine(order, now) {
   if (order.cant_come || order.answer_options?.length) return null;
   if (order.fulfilment === "pickup") return order.status === "ready" ? "check_pickup" : null;
-  return order.status === "confirmed" || order.status === "ready" ? "check_delivery" : null;
+  const { start } = handoverOf(order);
+  if (!start || !ORDER_ACCEPTED_STATUSES.includes(order.status)) return null;
+  const day = israelDay(start);
+  const today = israelDay(now.toISOString());
+  return today === day || (order.fulfilment === "shipping" && today > day) ? "check_delivery" : null;
 }
 
 /**
@@ -166,10 +176,11 @@ function checkLine(order) {
  * the pickup code block; `cancel` = the cancel button, or `too_late` when
  * the order is still open but past the cutoff.
  * @param {any} order
+ * @param {Date} [now] a component passes useNow(), so the page turns with the day
  */
-export function statusView(order) {
+export function statusView(order, now = new Date()) {
   const open = isOpenOrder(order.status);
-  const committed = order.status === "confirmed" || order.status === "ready";
+  const committed = ORDER_ACCEPTED_STATUSES.includes(order.status);
   let cancel = null;
   if (open) cancel = order.can_cancel ? "cancel" : "too_late";
   return {
@@ -185,7 +196,7 @@ export function statusView(order) {
     // business's primary address still waits for the yes, as before.
     requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : placeOnce(order.place_label)) || null) : null,
     code: committed && Boolean(order.pickup_code),
-    check: checkLine(order),
+    check: checkLine(order, now),
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would
     // leave her guessing which to pay.

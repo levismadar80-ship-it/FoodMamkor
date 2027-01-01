@@ -32,6 +32,15 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   ArrowLeft: () => <span />,
   Check: () => <span />,
   CaretDown: () => <span />,
@@ -43,7 +52,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 describe("MEH-3816 — a refused login shows no «valid» tick", () => {
   it("hides both ticks once the server refuses the login", async () => {
@@ -56,7 +65,7 @@ describe("MEH-3816 — a refused login shows no «valid» tick", () => {
     fireEvent.change(pw, { target: { value: "wrong-password" } });
     fireEvent.blur(pw);
 
-    expect(screen.getAllByText("valid")).toHaveLength(2);
+    expect(screen.getAllByText("valid")).toHaveLength(1); // the password; an email has no tick (MEH-4821)
 
     fireEvent.click(screen.getByTestId("login-submit"));
 

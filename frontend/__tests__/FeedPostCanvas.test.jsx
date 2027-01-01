@@ -102,7 +102,7 @@ describe("FeedPostCanvas", () => {
     expect(caption.textContent).toContain("caption_week");
     expect(caption.textContent).toContain("לחם (28\u00A0₪)");
     expect(caption.textContent).toContain("from=share");
-    fireEvent.click(screen.getByTestId("feed-post-moment-new"));
+    fireEvent.click(screen.getByTestId("feed-post-moments").querySelector('[data-value="new"]'));
     expect(screen.queryByTestId("feed-post-product")).toBeNull();
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('caption_new{"item":"לחם"}');
   });
@@ -122,7 +122,7 @@ describe("FeedPostCanvas", () => {
     expect(caption.textContent).toContain("מוצר3");
     expect(caption.textContent).not.toContain("מוצר4");
     expect(screen.queryByTestId("feed-post-product")).toBeNull();
-    fireEvent.click(screen.getByTestId("feed-post-moment-new"));
+    fireEvent.click(screen.getByTestId("feed-post-moments").querySelector('[data-value="new"]'));
     fireEvent.change(screen.getByTestId("feed-post-product"), { target: { value: "id4" } });
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('"item":"מוצר4"');
   });
@@ -166,10 +166,10 @@ describe("FeedPostCanvas", () => {
     holidayMock.value = { key: "chanuka" };
     apiMock.get.mockImplementation(answer(ordering([A, false], [B, true])));
     render(<FeedPostCanvas producer={producer} />);
-    fireEvent.click(await screen.findByTestId("feed-post-moment-new"));
+    fireEvent.click((await screen.findByTestId("feed-post-moments")).querySelector('[data-value="new"]'));
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('caption_new{"item":"עוגה"}');
     expect(screen.queryByTestId("feed-post-product")).toBeNull(); // one product left: nothing to pick
-    fireEvent.click(screen.getByTestId("feed-post-moment-holiday"));
+    fireEvent.click(screen.getByTestId("feed-post-moments").querySelector('[data-value="holiday"]'));
     expect(screen.getByTestId("feed-post-caption").textContent).toContain("עוגה");
     expect(screen.getByTestId("feed-post-caption").textContent).not.toContain("לחם");
   });
@@ -196,7 +196,7 @@ describe("FeedPostCanvas", () => {
       apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A, { lead_days: 5 }), row(B, { lead_days: 5 })])));
       render(<FeedPostCanvas producer={producer} />);
       expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("caption_new");
-      expect(screen.queryByTestId("feed-post-moment-week")).toBeNull();
+      expect(screen.queryByTestId("feed-post-moments")?.querySelector('[data-value="week"]') ?? null).toBeNull();
     });
 
     it("a product sold off the site, and a menu with no open day, rule nothing out", async () => {
@@ -227,11 +227,11 @@ describe("FeedPostCanvas", () => {
     apiMock.get.mockImplementation(site([product("a", "לחם", 28)]));
     const { unmount } = render(<FeedPostCanvas producer={producer} />);
     await screen.findByTestId("feed-post-caption");
-    expect(screen.queryByTestId("feed-post-moment-holiday")).toBeNull();
+    expect(screen.queryByTestId("feed-post-moments")?.querySelector('[data-value="holiday"]') ?? null).toBeNull();
     unmount();
     holidayMock.value = { key: "chanuka" };
     render(<FeedPostCanvas producer={producer} />);
-    fireEvent.click(await screen.findByTestId("feed-post-moment-holiday"));
+    fireEvent.click((await screen.findByTestId("feed-post-moments")).querySelector('[data-value="holiday"]'));
     await waitFor(() => expect(screen.getByTestId("feed-post-caption").textContent).toContain("caption_holiday"));
   });
 });

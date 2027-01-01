@@ -13,7 +13,8 @@ History:  MEH-3601 (creation, under MEH-3600).
 
 THE RULES
   R1 hebrew-detail — every literal `detail=` of an HTTPException raised in
-     backend/app/routers/** contains Hebrew (routers/CLAUDE.md). A literal that
+     backend/app/routers/** or services/** contains Hebrew (routers/CLAUDE.md;
+     services since MEH-4467, when shared refusals moved there). A literal that
      must stay non-Hebrew (a machine-facing webhook answer) goes in
      hebrew-detail-allowlist.tsv with its reason. An allowlist row that matches
      nothing fails, so the list can only shrink.
@@ -278,7 +279,7 @@ def run(root: Path = ROOT) -> list[str]:
 
     allow = load_allowlist((root / ALLOWLIST).read_text(encoding="utf-8"))
     sources = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
-               for p in _py_files(root, "backend/app/routers")}
+               for p in _py_files(root, "backend/app/routers", "backend/app/services")}
     report += hebrew_detail_report(sources, allow)
 
     for path in _py_files(root, "backend/app", "backend/alembic", "backend/scripts"):

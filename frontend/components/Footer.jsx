@@ -42,6 +42,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import FieldAction from "@/components/ui/FieldAction";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
+import { contactPageHref } from "@/lib/contact-topics";
 
 // MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
 const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
@@ -316,6 +317,7 @@ export default function Footer({ year }) {
                     <ExternalLink
                       href={href}
                       newTab
+                      hint={false} // the label says it
                       className="inline-flex size-touch items-center justify-center text-green-100 hover:text-white transition"
                     >
                       <Icon size={20} aria-hidden="true" />
@@ -468,7 +470,7 @@ export default function Footer({ year }) {
               {status === "success" && (
                 <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
                   <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
-                  <ShareSiteActions layout="compact" tone="dark" className="mt-3" />
+                  <ShareSiteActions layout="compact" className="mt-3" />
                 </div>
               )}
             </div>
@@ -520,13 +522,13 @@ export default function Footer({ year }) {
               // MEH-867: IL IS 5568 — accessibility statement must be reachable
               // from the global footer.
               { href: "/accessibility", label: t("nav.footer.accessibility") },
-              // The help page, next to «צרו קשר»: a question often has an
+              // The help page, next to «כתבו לנו»: a question often has an
               // answer there already (Sapir 23/12/2026, Refs MEH-4467).
               { href: "/help", label: t("nav.footer.help") },
-              // MEH-1312: "צרו קשר" — Sapir-approved ADR-024 exception (18/07),
+              // MEH-1312 (Sapir 18/07; «כתבו לנו» since 01/01/2027, MEH-4821):
               // contact is a top-3 expected footer utility link. MEH-2832: the
               // target is /contact, the site's one contact form (was /about#contact).
-              { href: "/contact", label: t("nav.footer.contact") },
+              { href: contactPageHref(), label: t("nav.footer.contact") },
             ].map((link) => (
               <li key={link.href}>
                 {/* MEH-1103: 11px → 13px (DESIGN.md interactive floor is 14px

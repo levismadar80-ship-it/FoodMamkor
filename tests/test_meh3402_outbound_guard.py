@@ -168,7 +168,7 @@ def graph_spy(monkeypatch):
     monkeypatch.setattr(settings, "whatsapp_phone_number_id", "pid")
     monkeypatch.setattr(settings, "whatsapp_access_token", "tok")
 
-    def fake_post(payload, *, kind, to):
+    def fake_post(payload, *, kind, to, **kw):
         calls.append(to)
         return True
 

@@ -26,7 +26,6 @@ from hypothesis.stateful import (
     invariant,
     precondition,
     rule,
-    run_state_machine_as_test,
 )
 
 from app.models.models import User
@@ -40,6 +39,7 @@ from tests._sequences_common import (  # noqa: F401
     example,
     mail_breaks,
     mails,
+    play,
     reached,
 )
 from tests.conftest import auth_header
@@ -305,5 +305,5 @@ def test_every_step_of_the_sequences_works(client, db, rescue_on, shop, mails):
 def test_any_sequence_keeps_every_promise(client, db, rescue_on, shop, mails, bags):
     reached.clear()
     machine = machine_for(client, db, shop, mails, bags)
-    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=20))
+    play(machine, settings(RUNS, max_examples=20))
     assert reached["rescue_reserved"], "no sequence reserved a bag"

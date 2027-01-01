@@ -188,7 +188,7 @@ describe("HomeProducersGrid day-zero cause-awareness (MEH-2197)", () => {
     expect(block.querySelectorAll(".bg-primary").length).toBe(0);
     expect(block.className).not.toContain("text-center");
     const cta = screen.getByRole("button", { name: "home.producers.day_empty_clear_cta" });
-    expect(cta.className).toContain("underline");
+    expect(cta.className).toContain("text-link");
     expect(cta.className).toContain("text-primary");
     fireEvent.click(cta);
     expect(onClearDays).toHaveBeenCalledTimes(1);

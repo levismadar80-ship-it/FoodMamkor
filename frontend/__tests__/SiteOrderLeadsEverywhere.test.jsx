@@ -78,7 +78,7 @@ beforeEach(() => {
 // "order here", and every element that would be the loud contact button.
 const SURFACES = {
   "app/[locale]/producer/[id]/components/ContactCard.jsx": {
-    render: () => render(<ContactCard producer={business} isVacation={false} />),
+    render: () => render(<ContactCard producer={business} />),
     leads: "site-order-cta",
     loud: ["primary-contact-button"],
   },

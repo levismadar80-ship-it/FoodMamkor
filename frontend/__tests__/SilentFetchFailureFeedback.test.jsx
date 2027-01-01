@@ -111,8 +111,8 @@ describe("failed data fetches surface an error, not a misleading state (MEH-996 
     const callsBeforeRetry = api.get.mock.calls.length;
     fireEvent.click(retry);
 
-    // error clears and the populated-list hint renders (favorites.length > 0)
-    expect(await screen.findByText("favorites.list_alerts_hint")).toBeTruthy();
+    // error clears and the list itself renders
+    expect(await screen.findByTestId("favorites-bell")).toBeTruthy();
     expect(screen.queryByText("error.generic")).toBeNull();
     // the click triggered at least one more favorites fetch (the retry). Exact
     // count is not asserted: rendering ProducerCard also hydrates the shared

@@ -1,12 +1,14 @@
 """
 Module:   time_words
-Purpose:  A NEW text in frontend/messages/he.json that speaks of «this year»,
+Purpose:  A NEW text, in frontend/messages/he.json or written by the server
+          (emails, WhatsApp, refusals, the assistant), that speaks of «this year»,
           «soon» or «lately» with no date says something that turns false by
           itself. It needs a year or a date placeholder, or a line with a
           reason in scripts/checks/time-words.tsv.
 Touches:  nothing (read-only).
 Does NOT: read admin.* and dashboard.* (labels over live data, where «החודש» is
-          the current month), en.json, or the database. It cannot see a claim
+          the current month), en.json, backend/app/data/chat_*.json (made from
+          he.json), or the database. It cannot see a claim
           that ages with no time word («70 kinds of trees»); a reader does.
 Related:  scripts/checks/lib/copy_repeat.py (the same file reader);
           scripts/checks/page-dates-guard.sh (dates printed on legal pages).
@@ -18,9 +20,9 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
 
-from copy_repeat import HE, ROOT, load
+import shown_texts
+from shown_texts import ROOT
 
 REASONS = ROOT / "scripts/checks/time-words.tsv"
 SKIP = ("admin.", "dashboard.")
@@ -40,6 +42,12 @@ def hits(flat: dict[str, str]) -> dict[str, str]:
         if found and not key.startswith(SKIP) and not DATED.search(value):
             out[key] = found[0]
     return out
+
+
+def read_server() -> dict[str, str]:
+    """`file#word` -> the line that says it, so one reason covers one word of one file."""
+    lines = [(where, line) for where, text in shown_texts.server() for line in text.splitlines()]
+    return {f"{where}#{word}": line for where, line in lines for word in hits({"": line}).values()}
 
 
 def read_reasons(text: str) -> dict[str, str]:
@@ -76,10 +84,11 @@ def main() -> int:
     if not self_test():
         print("::error::time-words: self-test failed, the result below is void", file=sys.stderr)
         return 1
-    flat = load(Path(HE))
+    flat = dict(shown_texts.site())
     if len(flat) < 100:
         print(f"::error::time-words: parsed only {len(flat)} strings, NOT passing", file=sys.stderr)
         return 1
+    flat |= read_server()
     bad = problems(flat, read_reasons(REASONS.read_text(encoding="utf-8")))
     for line in bad:
         print(f"::error::time-words: {line}", file=sys.stderr)

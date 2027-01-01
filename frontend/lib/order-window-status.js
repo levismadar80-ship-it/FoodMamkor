@@ -33,18 +33,11 @@ import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
 import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { WEEKDAYS } from "@/lib/server-lists";
 
 // Index-aligned with lib/hours.js DAY_KEYS (sun…sat) and with the backend's
 // _ORDER_WINDOW_DAYS, so index 0 means Sunday on every axis.
-export const ORDER_DAY_KEYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-];
+export const ORDER_DAY_KEYS = WEEKDAYS;
 
 /** Minutes to close at which we start warning. */
 export const CLOSING_SOON_MINUTES = 60;

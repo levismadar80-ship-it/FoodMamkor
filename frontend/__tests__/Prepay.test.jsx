@@ -20,7 +20,7 @@ vi.mock("@/lib/api", () => ({ default: { put: vi.fn(() => Promise.resolve({})) }
 const { default: RescueConfirmation } = await import("@/components/rescue/RescueConfirmation");
 const { default: GroupBuyMemberPanel } = await import("@/components/group-buy/GroupBuyMemberPanel");
 const { default: PaymentInfoEditor } = await import(
-  "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor"
+  "@/components/dashboard/edit/PaymentInfoEditor"
 );
 
 const BIT = "https://www.bitpay.co.il/app/me/ABCD-1234";

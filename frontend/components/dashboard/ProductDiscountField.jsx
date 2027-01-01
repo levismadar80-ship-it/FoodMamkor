@@ -14,6 +14,7 @@
  *           components/dashboard/DiscountLeft.jsx (what is left per unit).
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -156,7 +157,7 @@ function AddDiscount({ product, cost, priceEdited, onAddCost, onSaved, onCancel 
     return <div className="space-y-1" data-testid="product-discount-note">{notes.map((note) => <p key={note} className="text-xs text-fg-muted">{note}</p>)}</div>;
   }
   if (!open) {
-    return <Button type="button" variant="outlined" size="sm" onClick={() => setOpen(true)} data-testid="product-discount-open">{t("open")}</Button>;
+    return <AddButton onClick={() => setOpen(true)} data-testid="product-discount-open">{t("open")}</AddButton>;
   }
   const close = () => {
     setOpen(false);

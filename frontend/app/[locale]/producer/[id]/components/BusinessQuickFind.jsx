@@ -96,18 +96,18 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
               {prompts.map(({ id, values }) => {
                 const question = t(`prompts.${id}`, values);
                 return <li key={id}><Pressable type="button" onClick={() => ask(question)}
-                  className="min-h-touch text-xs text-primary underline-offset-4 hover:underline">{question}</Pressable></li>;
+                  className="min-h-touch text-xs text-primary hover:underline">{question}</Pressable></li>;
               })}
             </ul>
           )}
           {(!searchSite || (typed && multiple === 0)) && <Pressable type="button" onClick={() => ask(typed || undefined)} data-testid="business-find-ask" aria-haspopup="dialog"
-            className="inline-flex min-h-touch items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline">
+            className="inline-flex min-h-touch items-center gap-1.5 text-sm text-primary hover:underline">
             <Sparkle size={16} aria-hidden="true" /> {t("find_ask")}
           </Pressable>}
         </div>
       )}
       {searchSite && <Pressable type="button" onClick={() => searchSite(typed)}
-        className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="business-find-global">
+        className="min-h-touch text-sm text-primary text-link" data-testid="business-find-global">
         {t("find_global")}
       </Pressable>}
     </form>

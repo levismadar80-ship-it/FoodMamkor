@@ -141,7 +141,7 @@ describe("what is in the bag, when one item is published", () => {
     mockDay({ allergens: ["milk"] });
     wrap(<RescueTab />);
     await loaded();
-    fireEvent.change(screen.getByTestId("rescue-publish-kind"), { target: { value: "item" } });
+    fireEvent.click(screen.getByRole("radio", { name: "פריט אחד" }));
     const more = screen.getByTestId("rescue-publish-more");
     expect(more.textContent).not.toContain("אלרגנים");
     fireEvent.click(more);

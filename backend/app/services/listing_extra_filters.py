@@ -21,14 +21,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, case, ColumnElement, func, or_
+from sqlalchemy import and_, ColumnElement, func, or_
 
 from app.models import (
     DeliveryArea,
     Producer,
     ProducerLocation,
     Product,
-    ProductVariant,
 )
 from app.services.listing_delivery_filters import (
     _MAX_DELIVERY_CITIES,
@@ -36,6 +35,9 @@ from app.services.listing_delivery_filters import (
     _delivery_city_condition,
     _normalize_delivery_days,
 )
+from app.services.product_price_order import compare_agorot_sql
+from app.utils.clock import utc_now
+from app.utils.money import AGOROT_PER_SHEKEL
 
 
 def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
@@ -134,31 +136,16 @@ def well_rated_condition() -> ColumnElement[bool]:
 
 
 def price_condition(limit: int) -> ColumnElement[bool]:
-    """MEH-4467, «מחיר»: at least one public product priced up to `limit` shekels, by
-    the price written on it: of a unit, or of a kilo. A price for 100 grams is
-    counted for the kilo, or a cheese at 25 shekels for 100 grams would pass as cheap.
-    With sizes it is the lowest one in stock, as the page writes it (variantPrice
-    in frontend/lib/product-variants.js); a size with no price sells at the product's.
-    It says something of a product, not of the business. No price is not in."""
-    per_kilo = case((Product.price_unit == "100g", 10), else_=1)
-    size_price = func.coalesce(ProductVariant.price_agorot / 100.0, Product.price_min)
-
-    def fits(price: Any) -> ColumnElement[bool]:
-        return and_(price > 0, price * per_kilo <= limit)
-
-    any_size = Product.variants.any(fits(size_price))
-    size_in_stock = Product.variants.any(ProductVariant.in_stock.is_(True))
+    """MEH-4467, «מחיר»: at least one public product priced up to `limit` shekels,
+    by the lowest price the page shows for it now, a running sale included
+    (product_price_order has the rule: sizes in stock, a price for 100 grams
+    counted for the kilo). It says something of a product, not of the business.
+    No price is not in."""
     return Producer.products.any(
         and_(
             Product.is_draft.is_(False),
             Product.hidden_by_admin_at.is_(None),
-            or_(
-                and_(~Product.variants.any(), fits(Product.price_min)),
-                Product.variants.any(
-                    and_(ProductVariant.in_stock.is_(True), fits(size_price))
-                ),
-                and_(~size_in_stock, any_size),
-            ),
+            compare_agorot_sql(utc_now()) <= limit * AGOROT_PER_SHEKEL,
         )
     )
 

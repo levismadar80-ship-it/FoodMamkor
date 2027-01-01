@@ -29,16 +29,12 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.limits import MAX_PRODUCTS
 from app.models import Favorite, Producer, ProducerReview, ProductOrder, User
 from app.rate_limit import limiter
-from app.routers.admin import admin_delete_producer
 from app.schemas.schemas import (
     AdminIdentityMatchesOut,
     AdminIdentityMatchOut,
@@ -53,12 +49,14 @@ from app.services import (
     product_lead_days,
 )
 from app.services import owned_merge_policy as policy
+from app.services.business_delete import delete_business
 from app.services.business_identity import mask_email, matches_for_producer
 from app.services.draft_merge_emails import (
     MergedPage,
     send_keep_owner_merged,
     send_other_owner_merged,
 )
+from app.services.producer_queries import get_producer_or_404
 from app.services.product_order_guards import (
     has_open_orders,
     refuse_delete_with_open_orders,
@@ -67,7 +65,8 @@ from app.services.review_conflicts import (
     recompute_after_owner_unlinked,
     reviewed_by_owners_of,
 )
-from app.services.producer_queries import get_producer_or_404
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger("mehamakor.admin_owned_merge")
 
@@ -323,7 +322,7 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
     other_name = str(db.query(Producer.name).filter(Producer.id == other_id).scalar())
 
     # Commits the merge together with the delete (one transaction).
-    admin_delete_producer(other_id, background_tasks, user, db)
+    delete_business(other_id, background_tasks, db)
     recompute_after_owner_unlinked(db, reviewed)
     admin_audit.note(
         user,

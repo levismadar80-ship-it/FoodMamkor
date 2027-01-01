@@ -204,7 +204,7 @@ describe("AccountSheet", () => {
     gate.ordersOn = history;
     render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "consumer" }} />);
     expect(linkPaths()).toEqual([
-      ...(history ? ["/my-orders"] : []), "/favorites", "/register/producer", "/settings",
+      ...(history ? ["/my-orders"] : []), "/favorites", "/settings", "/register/producer",
     ]);
   });
 
@@ -261,7 +261,7 @@ describe("AccountSheet visible close (MEH-3271)", () => {
     render(<AccountSheet {...props} />);
     const close = screen.getByTestId("account-sheet-close");
     expect(close).toHaveAttribute("aria-label", "nav.menu_close");
-    expect(close.className).toContain("end-3");
+    expect(close.closest("[data-window-head]")).not.toBeNull(); // the site's one window top
     fireEvent.click(close);
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });

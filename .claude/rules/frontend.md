@@ -70,8 +70,8 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | Street + city on one line (city once) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`), `detailToMessage`, `showErrorToast`; under a form: `formErrorMessage` |
-| Toast (error 6 s, with a link or button 8 s; never shorten it, docs/DESIGN.md «In-place messages») | `toast.js` | `showToast` |
-| Delete (undo beats a question; ask only when it reaches other people or cannot be held back; docs/DESIGN.md «Ask before what cannot be taken back») | `use-undo-rows.js`, `use-undo-delete.js`, `use-ask-first.jsx`; at once: `offer-undo.js`; hearts: `use-heart-save.jsx` | `useUndoRows` |
+| Toast (error 6 s, with link or button 8 s; never shorten it, docs/DESIGN.md «In-place messages») | `toast.js` | `showToast` |
+| Delete (undo beats a question; ask only when it reaches other people or cannot be held back; docs/DESIGN.md «Ask before what cannot be taken back») | `use-undo-rows.js`, `use-undo-delete.js`, ui/use-ask-first.jsx; at once: `offer-undo.js`; hearts: `use-heart-save.jsx` | `useUndoRows` |
 | Login link that returns here · safe redirect target · where a sign-in lands, in the reader's language (links and `router.push` come from `@/i18n/navigation`: ESLint `structural/locale-router`) | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect`, `landingPath` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |

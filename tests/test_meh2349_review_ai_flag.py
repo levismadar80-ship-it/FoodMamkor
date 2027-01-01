@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 
 from conftest import auth_header, make_producer, make_user
 from app.models.models import ProducerReview, ProducerWhatsAppClick
-from app.routers import reviews as reviews_mod
+from app.services import review_public_writes
 
 BODY = "המוצרים מדהימים ואוהבת את השירות!"
 
@@ -30,7 +30,7 @@ def _setup(db, email="r@example.com"):
 
 
 def _verdict(monkeypatch, value):
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: value)
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: value)
 
 
 def _post(client, author, producer, body=BODY, stars=4):
@@ -86,7 +86,7 @@ def test_resaving_the_same_body_keeps_the_flag(client, db, monkeypatch):
     _post(client, author, producer)
     calls = []
     monkeypatch.setattr(
-        reviews_mod,
+        review_public_writes,
         "_moderate_review_body",
         lambda body: calls.append(body) or "APPROVED",
     )
@@ -146,7 +146,7 @@ def test_race_branch_writes_verdict_to_the_winning_row(client, db, monkeypatch):
         other.close()
         return "FLAGGED"
 
-    monkeypatch.setattr(reviews_mod, "_checked_ai_status", _race_then_flag)
+    monkeypatch.setattr(review_public_writes, "_checked_ai_status", _race_then_flag)
     r = _post(client, author, producer)
     assert r.status_code == 201, r.text
     row = db.query(ProducerReview).filter_by(user_id=author.id).one()
@@ -157,6 +157,6 @@ def test_race_branch_reraises_an_unrelated_integrity_error(client, db, monkeypat
     # An IntegrityError with no racing row (here: the CHECK on the column)
     # is not the race — it must propagate, not crash on `None.stars`.
     author, producer = _setup(db)
-    monkeypatch.setattr(reviews_mod, "_checked_ai_status", lambda body: "BOGUS")
+    monkeypatch.setattr(review_public_writes, "_checked_ai_status", lambda body: "BOGUS")
     with pytest.raises(IntegrityError):
         _post(client, author, producer)

@@ -23,15 +23,15 @@ import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import WritingHelp from "@/components/dashboard/WritingHelp";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
+import PhotoField from "@/components/PhotoField";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -162,7 +162,6 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
         }}
         min={MIN_ESTABLISHED_YEAR}
         max={currentIsraelYear()}
-        dir="ltr"
         inputMode="numeric"
         data-testid="owner-established-year-input"
       />
@@ -171,34 +170,11 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           server-side; the round preview mirrors the public OwnerCard avatar. */}
       <div className="space-y-1.5">
         <span className="text-sm font-medium block">{t("photo_label")}</span>
-        <div className="flex items-center gap-3">
-          {photoUrl ? (
-            /* raw img: owner-uploaded photo preview; `photoUrl` may be the
-               local /placeholder-image.png fallback (upload.py:115), not a
-               Cloudinary URL. Authenticated dashboard chrome, 64px. */
-            /* eslint-disable-next-line @next/next/no-img-element -- an owner's photo preview Cloudinary already sized; next/image would resize it a second time */
-            <img
-              src={optimizeCloudinary(photoUrl, { width: 320 })}
-              alt={t("photo_label")}
-              className="w-16 h-16 rounded-full object-cover border border-border"
-            />
-          ) : (
-            <span className="w-16 h-16 rounded-full bg-primary/10 border border-border" aria-hidden="true" />
-          )}
-          <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-            <input
-              type="file"
-              accept={PERSON_PHOTO_ACCEPT}
-              className="sr-only"
-              onChange={uploadPhoto}
-              disabled={uploading}
-              data-testid="owner-photo-input"
-            />
-            <span aria-live="polite">
-              {uploading ? t("uploading") : photoUrl ? t("photo_replace_cta") : t("photo_cta")}
-            </span>
-          </label>
-        </div>
+        <PhotoField
+          url={photoUrl} alt={t("photo_label")} shape="round" accept={PERSON_PHOTO_ACCEPT}
+          words={{ add: t("photo_cta"), replace: t("photo_replace_cta"), busy: t("uploading") }}
+          onPick={uploadPhoto} busy={uploading} data-testid="owner-photo-input"
+        />
       </div>
 
       {/* Bio — locked spec label (bio_label) + 300 counter. */}
@@ -207,7 +183,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
           <span className="text-xs text-fg-muted">{t("bio_where")}</span>
         </div>
-        <Textarea
+        <Textarea counter={false}
           tone="tinted"
           value={bio}
           onChange={(e) => { setBio(e.target.value.slice(0, OWNER_BIO_MAX)); setSaved(false); }}

@@ -4,7 +4,7 @@
  *     components/Skeleton.jsx — the only file that may write the
  *     `skeleton-box` / `skeleton-pulse` classes of app/globals.css. Nobody
  *     writes Tailwind's `animate-pulse`: it is a second rhythm;
- *   - a button that works: components/ButtonSpinner.jsx (ui/Button renders it
+ *   - a button that works: components/ui/ButtonSpinner.jsx (ui/Button renders it
  *     too). Since 23/12 it is the logo's seeds lighting up, so no file at all
  *     may write `animate-spin`, a turning ring of its own.
  * Before 13/11: 35 hand-written pulse bars in 16 files (four colours) and six
@@ -21,7 +21,7 @@ const ROOT = path.resolve(__dirname, "..");
 const DIRS = ["app", "components"];
 
 const SKELETON_OWNER = "components/Skeleton.jsx";
-const SPIN_OWNER = "components/ButtonSpinner.jsx";
+const SPIN_OWNER = "components/ui/ButtonSpinner.jsx";
 const EXEMPT_PULSE = {
   "components/ChatWidget.jsx": "the three typing dots while the assistant answers",
 };
@@ -45,6 +45,7 @@ const QUIET = {
 
 // The same for a spinner drawn outside ui/Button and ui/Pressable.
 const QUIET_SPINNER = {
+  "components/PhotoField.jsx": "says the picture is uploading beside it",
   "app/[locale]/login/LoginClient.jsx": "says «נכנסים» beside it",
   "app/[locale]/register/producer/steps/ConsentSubmit.jsx": "says what it does beside it",
   "app/[locale]/home/HomeLocationControl.jsx": "waits for the location permission",

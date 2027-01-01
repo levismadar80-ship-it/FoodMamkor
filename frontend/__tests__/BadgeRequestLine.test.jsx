@@ -64,7 +64,7 @@ beforeEach(() => {
 describe("Missing-badge request line (MEH-2695)", () => {
   it("uses the copy Sapir approved word-for-word", () => {
     expect(copy.prompt).toBe("חסר תג שמתאים לעסק?");
-    expect(copy.link).toBe("כתבו לנו");
+    expect(he.dashboard.producer.help_row.cta).toBe("כתבו לנו");
   });
 
   it("sits inside the products group, after the «תגים» card, linking to the contact page", async () => {
@@ -76,7 +76,7 @@ describe("Missing-badge request line (MEH-2695)", () => {
     expect(group).toBeVisible();
     expect(line).toHaveTextContent(copy.prompt);
 
-    const link = within(line).getByRole("link", { name: copy.link });
+    const link = within(line).getByRole("link", { name: he.dashboard.producer.help_row.cta });
     // MEH-2832: the one contact form, with the business topic preselected.
     expect(link).toHaveAttribute("href", "/contact?topic=business");
 

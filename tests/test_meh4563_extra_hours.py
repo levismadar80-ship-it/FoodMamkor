@@ -240,6 +240,8 @@ def test_chat_knows_which_service_is_open_now(state, special, when, expected):
             },
         ],
         special_hours=special,
+        availability_state=state,
+        vacation_until=None,
     )
     assert extra_open_now(p, state, when) == expected
 

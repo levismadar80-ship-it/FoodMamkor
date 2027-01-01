@@ -24,16 +24,23 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import IconButton from "@/components/ui/IconButton";
-import SectionHeading from "@/components/ui/SectionHeading";
+import WindowHead from "@/components/ui/WindowHead";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { localePrefix } from "@/i18n/languages";
+
+/**
+ * Who gets no add button. An admin works from a separate account
+ * (BusinessCtaLink). A market organizer is a «producer» too, but the server
+ * refuses its group buy (group_buy_organizer_not_allowed).
+ * @param {any} user @param {boolean} businessOnly
+ */
+const cannotAdd = (user, businessOnly) =>
+  user?.role === "admin" || (businessOnly && user?.producer_kind === "organizer");
 
 /**
  * @param {{
@@ -44,21 +51,15 @@ import { localePrefix } from "@/i18n/languages";
  *   size?: string,
  *   className?: string,
  *   leadingIcon?: any,
- *   trailingIcon?: any,
  *   testId?: string,
  *   children?: any,
  * }} props
  */
-export default function HostAddCta({ href, kind = "events", guestHref, variant = "primary", size = "md", className = "", leadingIcon, trailingIcon, testId, children }) {
+export default function HostAddCta({ href, kind = "events", guestHref, variant = "primary", size = "md", className = "", leadingIcon, testId, children }) {
   const { user, loading } = useAuth();
   const [open, setOpen] = useState(false);
 
-  // Admin: no add CTA — admins work from a separate account (BusinessCtaLink).
-  if (!loading && user?.role === "admin") return null;
-
-  // A market organizer is a «producer» too, but the server refuses its group buy
-  // (group_buy_organizer_not_allowed), so the business-only line is not drawn.
-  if (guestHref && !loading && user?.producer_kind === "organizer") return null;
+  if (!loading && cannotAdd(user, Boolean(guestHref))) return null;
 
   // A business owner goes straight to the form, as before. While the session
   // is still resolving the dialog button renders (review of MEH-3969): a guest
@@ -69,7 +70,6 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
       <Link href={href} data-testid={testId} className={`${buttonLook(variant, size)} ${className}`.trim()}>
         {leadingIcon}
         {children}
-        {trailingIcon}
       </Link>
     );
   }
@@ -81,7 +81,6 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
       <Link href={guestHref} data-testid={testId} className={`${buttonLook(variant, size)} ${className}`.trim()}>
         {leadingIcon}
         {children}
-        {trailingIcon}
       </Link>
     );
   }
@@ -93,7 +92,6 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
         size={size}
         className={className}
         leadingIcon={leadingIcon}
-        trailingIcon={trailingIcon}
         data-testid={testId}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -102,6 +100,23 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
       </Button>
       {open && <HostGateDialog href={href} kind={kind} signedIn={!!user} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** The end of a list, for whoever runs a business: one line and one button, the same on every list.
+ * Not drawn for whoever gets no button (`businessOnly`: a market organizer too).
+ * @param {{ testId: string, businessOnly?: boolean, children: import("react").ReactNode }} props */
+export function HostAddFooter({ testId, businessOnly = false, children }) {
+  const t = useTranslations("account.sheet");
+  const { user, loading } = useAuth();
+  if (!loading && cannotAdd(user, businessOnly)) return null;
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-8 pb-4" data-testid={testId}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
+        <p className="font-medium text-text">{t("biz_cta")}</p>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -118,19 +133,9 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
   const titleId = useId();
   return (
     <Dialog labelledBy={titleId} onClose={onClose} testId="host-gate" size="sm" className="relative">
-      {/* MEH-2038: X at end-3, symmetric px on a centred panel. */}
-      <IconButton
-        label={tCommon("close")}
-        onClick={onClose}
-        data-autofocus
-        className="absolute top-3 end-3 w-11 h-11 rounded-full hover:bg-green-50 flex items-center justify-center text-fg-muted"
-      >
-        <X size={16} weight="bold" aria-hidden="true" />
-      </IconButton>
-      <SectionHeading size="content" id={titleId} className="mt-6 px-6 leading-snug">
-        {kind === "experiences" ? t("title_experiences") : t("title_events")}
-      </SectionHeading>
-      <p className="mt-2 text-sm text-fg-muted leading-relaxed">{t("body")}</p>
+      <WindowHead centered id={titleId} title={kind === "experiences" ? t("title_experiences") : t("title_events")} onClose={onClose} closeLabel={tCommon("close")} autofocusClose>
+        {t("body")}
+      </WindowHead>
       <JoinLink href="/register/producer" placement="host-gate" data-testid="host-gate-register" className={`${buttonLook("primary", "md")} mt-5 w-full`}>
         {tDenied("cta")}
       </JoinLink>
@@ -138,7 +143,7 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
         <Link
           href={loginLinkFor(href, localePrefix(locale))}
           data-testid="host-gate-login"
-          className="mt-3 min-h-touch inline-flex items-center text-sm font-medium text-primary underline underline-offset-4"
+          className="mt-2 flex min-h-touch w-full items-center justify-center text-sm font-medium text-primary text-link"
         >
           {t("login")}
         </Link>

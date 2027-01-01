@@ -48,7 +48,7 @@ describe("newsletter confirm page (MEH-3300)", () => {
     await screen.findByTestId("newsletter-confirm-success");
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith("/newsletter/confirm", { token: "abc" });
-    expect(`${t.success_title} ${t.success_body}`).toBe(
+    expect(`${t.success_title}. ${t.success_body}`).toBe(
       "ההרשמה אושרה. נכתוב כשיש משהו ששווה לספר.",
     );
     expect(screen.getByText(t.success_title)).toBeTruthy();
@@ -74,7 +74,7 @@ describe("newsletter confirm page (MEH-3300)", () => {
     renderPage("");
     expect(screen.getByTestId("newsletter-confirm-invalid")).toBeTruthy();
     // A dead link leaves a way to reach us, not only the way home (MEH-4467).
-    expect(screen.getByRole("link", { name: he.error.contact }).getAttribute("href")).toBe("/contact");
+    expect(screen.getByRole("link", { name: he.nav.footer.contact }).getAttribute("href")).toBe("/contact");
     expect(post).not.toHaveBeenCalled();
   });
 

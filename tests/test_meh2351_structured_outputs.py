@@ -77,7 +77,7 @@ REPLY = json.dumps({"status": "FLAGGED", "reason": "r", "suggestion": None})
             lambda m: m.validate_producer_recipe({"title": "t"}),
         ),
         (
-            "app.routers.reviews",
+            "app.services.review_public_writes",
             "_get_ai_client",
             lambda m: m._moderate_review_body("ביקורת כלשהי לבדיקה"),
         ),
