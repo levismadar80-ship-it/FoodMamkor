@@ -223,17 +223,8 @@ def test_a_guests_declined_order_owes_only_the_whatsapp(db):
     assert ("closed", "whatsapp") in owed(db, order.id)
 
 
-def test_a_buyer_who_cancelled_herself_gets_no_closed_email(db):
-    buyer = _buyer(db, "self-cancel-4066@example.com")
-    order = due_order(db, Shop(db), "pending", user_id=buyer.id)
-    apply_transition(db, order, "cancelled", CUSTOMER)
-    db.commit()
-    assert ("closed_email", "email") not in owed(db, order.id)
-
-
 @pytest.mark.parametrize("account", [True, False])
-def test_her_own_cancel_owes_the_email_once_the_switch_is_on(db, monkeypatch, account):
-    monkeypatch.setattr(outbox, "BUYER_CANCEL_EMAIL_OPEN", True)
+def test_her_own_cancel_owes_the_email_to_an_account_only(db, account):
     buyer = _buyer(db, f"own-cancel-{account}-4066@example.com")
     order = due_order(db, Shop(db), "pending", user_id=buyer.id if account else None)
     apply_transition(db, order, "cancelled", CUSTOMER)
@@ -315,7 +306,6 @@ def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):
 def test_her_own_cancel_email_says_she_cancelled_and_whom_to_ask(
     db, monkeypatch, start
 ):
-    monkeypatch.setattr(outbox, "BUYER_CANCEL_EMAIL_OPEN", True)
     name, (_, subject, body, _) = _closed_mail(
         db, monkeypatch, "cancelled", start=start, actor=CUSTOMER, payment_info=PREPAY
     )

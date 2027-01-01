@@ -165,9 +165,9 @@ PICKUP_CANT_LIVE = True
 # MEH-4772: product_order_today_v1. While Meta has not approved it, it refuses
 # with a 4xx and nothing goes out instead (the buyer already had her reminder).
 PICKUP_TODAY_LIVE = True
-# The email to a buyer who cancelled her own order (Sapir 31/12/2026). Off until
-# the pause on new order features ends (10/1/2027).
-BUYER_CANCEL_EMAIL_OPEN = False
+# The email to a buyer who cancelled her own order (Sapir 31/12/2026), on by her
+# word of 1/1/2027, before the pause on new order features ends. False stops it.
+BUYER_CANCEL_EMAIL_OPEN = True
 # --- enqueue ---------------------------------------------------------------
 
 

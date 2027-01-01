@@ -7,8 +7,7 @@ Purpose:  A confirmed order whose time passed a day ago and that the business
           asked for a review (Sapir's card, 31/12/2026).
 Touches:  reads product_orders, producers and email_outbox; writes one
           email_outbox row per order, sent by the outbox's own tick.
-Does NOT: run while OPEN is False: new order features wait until after
-          10/1/2027. Does NOT move the order. Does NOT write to a business
+Does NOT: run while OPEN is False. Does NOT move the order. Does NOT write to a business
           that the billing reminder writes to (billing_unmarked_orders.py), nor
           about a parcel (it cannot be marked «הלקוח לא הגיע», and its day is
           the day it was sent) or an order the business typed in itself.
@@ -51,8 +50,9 @@ from app.utils.clock import ISRAEL_TZ, utc_now
 
 logger = logging.getLogger(__name__)
 
-# The switch. True only after the pause on new order features (3-10/1/2027).
-OPEN = False
+# The switch. On by Sapir's word of 1/1/2027, before the pause on new order
+# features (3-10/1/2027) ends. False stops it.
+OPEN = True
 
 WAIT = timedelta(hours=24)
 # How far back an order is looked at. Under the 30 days a finished email_outbox

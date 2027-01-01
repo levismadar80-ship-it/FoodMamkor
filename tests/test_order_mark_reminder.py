@@ -18,11 +18,6 @@ NOW = datetime(2027, 1, 12, 10, tzinfo=UTC)  # a Tuesday, the daily tick's hour
 SATURDAY = datetime(2027, 1, 16, 10, tzinfo=UTC)
 
 
-@pytest.fixture(autouse=True)
-def switched_on(monkeypatch):
-    monkeypatch.setattr(reminder, "OPEN", True)
-
-
 def _order(db, shop, status="confirmed", ended=timedelta(hours=30), **over):
     end = NOW - ended
     return stored_order(
@@ -45,7 +40,7 @@ def _mails(db):
     return db.query(EmailOutbox).filter_by(kind="order_mark_reminder").all()
 
 
-def test_it_is_off_until_the_switch_moves(db, monkeypatch):
+def test_the_switch_stops_it(db, monkeypatch):
     monkeypatch.setattr(reminder, "OPEN", False)
     _order(db, Shop(db))
     assert _run(db) == 0
