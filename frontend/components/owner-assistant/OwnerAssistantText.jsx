@@ -12,6 +12,7 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { openEditCard, splitOwnerLinks } from "@/lib/owner-pages";
+import { sitePageLabel } from "@/lib/site-pages";
 
 /**
  * OwnerAssistantText — an assistant answer with its dashboard paths (and
@@ -60,7 +61,6 @@ const SHARED_ANCHORS = /** @type {Record<string, string>} */ ({
 export default function OwnerAssistantText({ text, onNavigate }) {
   const t = useTranslations();
   const tOwner = useTranslations("owner_assistant.pages");
-  const tSite = useTranslations("chat.pages");
   const pathname = usePathname();
   // A card on the screen she is already on opens through openEditCard.
   const onClick = (/** @type {any} */ e, /** @type {{ ns: string, href: string }} */ p) => {
@@ -75,7 +75,7 @@ export default function OwnerAssistantText({ text, onNavigate }) {
     p.ns === "owner" && SHARED_PAGES[p.key] ? t(SHARED_PAGES[p.key])
       : p.ns === "anchor" ? t(SHARED_ANCHORS[p.key])
       : p.ns === "guide" ? t(`dashboard.producer.guides.rows.${p.key}`)
-      : p.ns === "owner" ? tOwner(p.key) : tSite(p.key);
+      : p.ns === "owner" ? tOwner(p.key) : t(sitePageLabel(p.key));
   return (
     <>
       {splitOwnerLinks(text).map((part, i) =>

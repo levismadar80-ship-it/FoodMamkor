@@ -25,9 +25,9 @@ const textAt = (messages, path) => path.split(".").reduce((at, key) => at?.[key]
 const BAG = /סל(?:י)? הפתעה/;
 
 /**
- * Questions the assistant answers from its own paragraph instead: the amounts
- * of a price answer are filled in by the page, and the assistant sends to
- * /join/pricing for every amount (tests/test_chat_no_premium_promise.py).
+ * Left out: the page fills in the amounts of this answer. The assistant has the
+ * whole price list instead, from the price page's own sentences
+ * (buildChatPrices in chat-knowledge.js, tests/test_meh4821_chat_prices.py).
  */
 export const FAQ_LEFT_OUT = Object.freeze(["business.cost"]);
 

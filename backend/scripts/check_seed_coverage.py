@@ -374,6 +374,7 @@ EXEMPT_TABLES = {
     "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
     "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
     "producer_unanswered_topics_monthly": "MEH-3506 counts of what real visitors asked the chat; do not fabricate them in the demo seed",
+    "site_unanswered_topics_monthly": "MEH-4821 counts of what real visitors asked the chat; do not fabricate them in the demo seed",
     "producer_faqs": "MEH-3506 answers a business writes in its own words; do not fabricate them in the demo seed",
     "search_queries": "analytics — runtime telemetry, item 10 (out of scope)",
     "agent_usage_daily": "analytics — runtime telemetry, AI assistant call counts (MEH-2109)",

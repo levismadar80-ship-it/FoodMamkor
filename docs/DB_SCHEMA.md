@@ -129,6 +129,7 @@
 | `saved_items` | users |
 | `search_queries` | — |
 | `share_links` | producers, users |
+| `site_unanswered_topics_monthly` | — |
 | `social_posts` | producers |
 | `static_pages` | — |
 | `user_phone_otp_tokens` | users |
@@ -3205,6 +3206,16 @@
 - `ix_share_links_created_by` (created_by)
 - `ix_share_links_expires_at` (expires_at)
 - `ix_share_links_producer_id` (producer_id)
+
+### `site_unanswered_topics_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `month` | `DATE` | NOT NULL |  | PK | not-personal |
+| `topic` | `VARCHAR(30)` | NOT NULL |  | PK | not-personal |
+| `asked` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `social_posts`
 

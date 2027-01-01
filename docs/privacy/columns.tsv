@@ -1555,3 +1555,8 @@ newsletter_past_consents.given_at	identity	proof of what someone who left the ma
 newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+site_unanswered_topics_monthly.month	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.topic	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.asked	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.created_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.updated_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)

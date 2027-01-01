@@ -631,6 +631,13 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    site_unanswered_topics_monthly {
+        date month PK "first day of the Israel month"
+        string topic PK "closed list, about the site itself (MEH-4821)"
+        int asked
+        datetime created_at
+        datetime updated_at
+    }
     social_posts {
         uuid id PK "MEH-3325, MEH-3324"
         uuid producer_id FK "SET NULL (a published post stays findable); one queued row per business"
