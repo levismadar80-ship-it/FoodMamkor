@@ -221,6 +221,22 @@ describe("OrderSheet", () => {
     await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679"));
   });
 
+  // MEH-4821: section 11 of the privacy law wants the notice beside the request for the details.
+  it("keeps the privacy line and the fresh-food line in view, and the returns behind the toggle", () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 });
+    const inView = (/** @type {string} */ id) => screen.getByTestId(id).closest("[hidden], [inert], [aria-hidden=true]") === null;
+    const phone = screen.getByTestId("order-sheet-phone-help");
+    const privacy = screen.getByTestId("order-sheet-privacy");
+    expect(inView("order-sheet-privacy")).toBe(true);
+    expect(phone.compareDocumentPosition(privacy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(privacy.compareDocumentPosition(screen.getByTestId("order-sheet-fresh")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(inView("order-sheet-fresh")).toBe(true);
+    const refund = screen.queryByTestId("order-sheet-refund");
+    expect(refund === null || !inView("order-sheet-refund")).toBe(true);
+    expect(screen.getByTestId("order-sheet-seller-toggle")).toHaveTextContent("החזרות ופרטי המוכר");
+  });
+
   it("asks for the age declaration when a line is alcohol", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet({ [WINE]: 1 });
