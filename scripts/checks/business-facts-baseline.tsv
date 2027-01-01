@@ -149,13 +149,11 @@ frontend/app/[locale]/map/components/MapPickupPointPanel.jsx	shop-hours	1
 frontend/app/[locale]/map/components/VisitStopHours.jsx	shop-hours	1
 frontend/app/[locale]/producer/[id]/components/BusinessInfo.jsx	by-arrangement	1
 frontend/app/[locale]/producer/[id]/components/BusinessInfo.jsx	delivery	3
-frontend/app/[locale]/producer/[id]/components/ContactCard.jsx	away	1
 frontend/app/[locale]/producer/[id]/components/DeliveryFeeLine.jsx	delivery	2
 frontend/app/[locale]/producer/[id]/components/HowToGetLine.jsx	delivery	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	order-hours	2
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	kashrut	4
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	order-hours	1
-frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	away	1
 frontend/app/[locale]/producer/[id]/lib/info-rows.js	delivery	5
 frontend/app/[locale]/producer/[id]/lib/info-rows.js	order-hours	5
 frontend/app/[locale]/producer/[id]/lib/producer-format.js	away	3

@@ -31,7 +31,6 @@ const VOCAB = {
 
 // Keys where the word is not about what a business pays. Each needs a reason.
 const OTHER_MEANING = {
-  "admin.analytics.assistant_topics.costs": "the name of a topic visitors asked the assistant about, on an admin screen: it gives no price",
   "admin.help.topics.approved_actions.steps.3": "«מוחק לתמיד» — about deleting a business, not about price",
   "filter_axes.free_delivery.subtext": "«חינם תמיד» — what the buyer pays for delivery, not what a business pays Mehamakor",
   "help.words.business.cost": "search words for /help, never shown: someone types «מנוי» and finds the price answer",

@@ -361,15 +361,16 @@ def _has_price_to_show(product: Product) -> bool:
     )
 
 
-def _photo_product(product: Product) -> dict[str, Any]:
+def _photo_product(product: Product, now: datetime) -> dict[str, Any]:
     """A CardProductOut, with the name a customer may read (MEH-2572)."""
     return {
         "name": public_product_name(product),
         "image_url": product.image_url,
-        "price_min": product.price_min,
-        "price_max": product.price_max,
+        "price_min": product.price_min,  # guard-ok: the sale is beside it
+        "price_max": product.price_max,  # guard-ok: the sale is beside it
         "price_unit": product.price_unit,
         "variants": product.variants,
+        "sale": product_sale.public_sale(product, now),
     }
 
 
@@ -426,8 +427,12 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
             and _has_price_to_show(row)
         ):
             picked.append(row)
+    now = utc_now()  # one moment for every sale
     return [
-        {"producer_id": producer_id, "products": [_photo_product(p) for p in products]}
+        {
+            "producer_id": producer_id,
+            "products": [_photo_product(p, now) for p in products],
+        }
         for producer_id, products in chosen.items()
         if products
     ]

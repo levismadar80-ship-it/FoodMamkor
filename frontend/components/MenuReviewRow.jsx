@@ -276,7 +276,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
           <MenuRowPhoto name={row.name} url={row.image_url ?? ""} uploading={!!row.uploading} onChange={set} />
         </>
       )}
-      {action === "add" && row.in_stock === false && (
+      {action === "add" && row.in_stock === false && ( // guard-ok: the file's own column
         <p className="text-xs text-fg-muted" data-testid="menu-row-sold-out">{t("menu_import.sold_out_row")}</p>
       )}
       {action === "add" && <MenuRowNewOnly row={row} set={set} />}

@@ -73,7 +73,7 @@ function toDraft(r, i) {
     uncertain: Array.isArray(r.uncertain) ? r.uncertain : [],
     // MEH-3478: the menu heading; the server turns it into a product group.
     section: typeof r.section === "string" ? r.section : "",
-    in_stock: r.in_stock !== false, // MEH-4821: the stock column of a product list
+    in_stock: r.in_stock !== false, // guard-ok: the stock column of a product list (MEH-4821)
     // MEH-4554 sizes; MEH-4590 diet labels written on the menu.
     ...draftExtras(r),
   };
@@ -100,7 +100,7 @@ function toPayload(r) {
     ...price,
     ...(r.section?.trim() ? { section: r.section.trim() } : {}),
     ...(r.variants?.length ? { variants: r.variants } : {}),
-    ...(r.in_stock === false ? { in_stock: false } : {}),
+    ...(r.in_stock === false ? { in_stock: false } : {}), // guard-ok: the file's own column, saved
     ...dietFlags(r.diet ?? []),
     ...(allergens.length ? { allergens } : {}),
   };

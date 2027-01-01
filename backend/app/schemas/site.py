@@ -239,6 +239,7 @@ class CardProductOut(BaseModel):
     price_max: Decimal | None = None
     price_unit: str | None = None
     variants: list[ProductVariantOut] = []
+    sale: ProductSaleOut | None = None  # while it runs: what the buyer pays
 
     model_config = {"from_attributes": True}
 

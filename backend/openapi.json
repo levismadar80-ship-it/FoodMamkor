@@ -2366,6 +2366,11 @@
               }
             ]
           },
+          "sold_out": {
+            "default": false,
+            "title": "Sold Out",
+            "type": "boolean"
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -7578,6 +7583,16 @@
               }
             ],
             "title": "Price Unit"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "variants": {
             "default": [],
@@ -23930,6 +23945,11 @@
             ],
             "title": "Set Qty Discounts"
           },
+          "sold_out": {
+            "default": false,
+            "title": "Sold Out",
+            "type": "boolean"
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -37613,6 +37633,11 @@
                 "type": "null"
               }
             ]
+          },
+          "sold_out": {
+            "default": false,
+            "title": "Sold Out",
+            "type": "boolean"
           },
           "source_producer": {
             "anyOf": [
