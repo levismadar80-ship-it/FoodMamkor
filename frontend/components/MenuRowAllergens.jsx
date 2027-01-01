@@ -15,7 +15,7 @@
 
 import { useTranslations } from "next-intl";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { allergenOptions } from "@/lib/allergen-icons";
+import { ALLERGENS, useChoices } from "@/lib/choice-lists";
 import { suggestAllergens } from "@/lib/allergen-suggest";
 import { toggleAllergen } from "@/lib/allergens";
 
@@ -35,15 +35,15 @@ export const tickedAllergens = (row) => offeredFor(row).filter((code) => row.all
  */
 export default function MenuRowAllergens({ row, onChange }) {
   const t = useTranslations("settings.products.menu_import");
-  const tForm = useTranslations("settings.products.form");
   const offered = offeredFor(row);
+  const allergens = useChoices(ALLERGENS, offered);
   if (offered.length === 0) return null;
   const id = `${row.key}-allergens`;
   return (
     <div data-testid="menu-row-allergens">
       <p id={id} className="mb-1 text-xs font-medium text-fg-muted">{t("allergens_found")}</p>
       <ToggleChips tiles labelledBy={id} describedBy={`${id}-hint`} testIdPrefix={`menu-allergen-${row.key}`}
-        value={row.allergens ?? []} options={allergenOptions(offered, (c) => tForm(`allergen_${c}`))}
+        value={row.allergens ?? []} options={allergens}
         onToggle={(c) => onChange(toggleAllergen(row.allergens, c))} />
       <p id={`${id}-hint`} className="mt-1 text-xs text-fg-muted">{t("allergens_hint")}</p>
     </div>

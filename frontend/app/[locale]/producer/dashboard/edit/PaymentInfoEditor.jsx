@@ -41,7 +41,7 @@ import {
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { PAYMENT_ICONS, iconOptions } from "@/lib/choice-icons";
+import { PAYMENT, useChoices } from "@/lib/choice-lists";
 import { toggleInSet } from "@/lib/toggle-in-set";
 
 function SelectAllSwitch({ on, label, onToggle }) {
@@ -68,6 +68,7 @@ function SelectAllSwitch({ on, label, onToggle }) {
  */
 export default function PaymentInfoEditor({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
   const t = useTranslations("dashboard.producer.payment_info");
+  const methodChoices = useChoices(PAYMENT);
   const seed = profile?.payment_info ?? null;
   const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
   const seen = useSeen(profile, seedPayload); // MEH-3625
@@ -141,7 +142,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           tiles
           labelledBy="payment-methods-legend"
           testIdPrefix="payment-method"
-          options={iconOptions(PAYMENT_METHODS, PAYMENT_ICONS, (m) => t(`methods.${m}`))}
+          options={methodChoices}
           value={[...state.methods]}
           onToggle={toggleMethod}
         />

@@ -24,7 +24,9 @@ import { agorotFromInput } from "@/lib/product-orders";
 import { countLetters } from "@/lib/count-letters";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
+import PillChoice from "@/components/ui/PillChoice";
 import Select from "@/components/ui/Select";
+import { RESCUE_KIND, useChoices } from "@/lib/choice-lists";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
 import formServerConstants from "@/lib/server-form-constants.json";
@@ -83,15 +85,14 @@ export default function RescueItemFields({ value, onChange }) {
 
   return (
     <div className="space-y-3" data-testid="rescue-item-fields">
-      <Select
+      <PillChoice
+        layout="tiles"
         label={t("kind_label")}
         value={value.kind}
-        onChange={(e) => set({ kind: e.target.value === "item" ? "item" : "bag" })}
-        data-testid="rescue-publish-kind"
-      >
-        <option value="bag">{tShared("rescue.section.title")}</option>
-        <option value="item">{t("kind_item")}</option>
-      </Select>
+        options={useChoices(RESCUE_KIND)}
+        onChange={(kind) => set({ kind: kind === "item" ? "item" : "bag" })}
+        testId="rescue-publish-kind"
+      />
       {isItem && products.length > 0 && (
         <Select
           label={t("product")}
