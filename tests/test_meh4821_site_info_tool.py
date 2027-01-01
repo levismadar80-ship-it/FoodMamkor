@@ -71,6 +71,9 @@ def test_the_prompt_and_the_tool_say_the_same(client: Any, bags: bool) -> None:
     for topic in knowledge._QUESTIONS:
         for item in _ask(client, topic=topic)["questions"]:
             assert item["question"] in prompt
+            # The tool writes full addresses, the prompt paths.
+            answer = item["answer"].replace(knowledge.site_url("/")[:-1], "")
+            assert answer in prompt, item["question"]
 
 
 def test_no_answer_is_lost_between_the_topics(client: Any) -> None:

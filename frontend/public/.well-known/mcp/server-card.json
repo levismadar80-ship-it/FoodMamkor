@@ -87,7 +87,7 @@
     {
       "name": "get_site_info",
       "title": "How Mehamakor works",
-      "description": "What Mehamakor itself says about how it works, in Hebrew, in the words of its own pages. topic: customer_questions (ordering, paying, delivery, reviews, cancelling), activity_questions (group buys, events, experiences), business_questions (joining, licence, customers, leaving), business_prices (what a business pays: the price list in force today) or business_guides (the list of guides for business owners; pass guide to read one). 'You' in the business topics is the business owner. Prices are rules: give them and the url, and do not work out what one business would pay. For one business's own delivery, hours or products use get_business."
+      "description": "What Mehamakor itself says about how it works, in Hebrew. topic: customer_questions (ordering, paying, delivery, reviews, cancelling), activity_questions (group buys, events, experiences), business_questions (joining, licence, customers, leaving), business_prices (what a business pays: the price list in force today) or business_guides (the list of guides for business owners; pass guide to read one). 'You' in the business topics is the business owner. Prices are rules: give them and the url, and do not work out what one business would pay. For one business's own delivery, hours or products use get_business."
     }
   ]
 }

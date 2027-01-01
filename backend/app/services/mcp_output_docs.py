@@ -553,7 +553,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
     },
     "get_site_info": {
         "topic": "The topic asked for.",
-        "url": "The page on Mehamakor that says this. Give it to the user.",
+        "url": "The page on this topic. Give it to the user.",
         "questions": "Questions and the site's own answers.",
         "questions[].question": "The question.",
         "questions[].answer": "The answer, word for word.",

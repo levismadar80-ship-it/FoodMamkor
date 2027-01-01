@@ -112,8 +112,9 @@ export function buildChatGuides(messages) {
 // The price page's sentences, in its order: a title, then what it says.
 const PRICE_COPY = [
   ["launch_title", "launch_body"], ["step2_title", "step2_body"], ["step3_title", "step3_body"],
-  ["results_title", "results_lead"], ["sub_title", "sub_price", "sub_note"],
-  ["fee_title", "fee_price"], ["", "fee_item_booking"], ["", "fee_item_group"], ["", "fee_item_order"], ["", "fee_item_bag"], ["", "fee_item_free"],
+  ["results_title", "results_lead"], ["sub_title", "sub_price", "sub_note", "sub_fee"],
+  // The page lists these under «בלי מנוי»; a line on its own has to say so.
+  ...["price", "item_booking", "item_group", "item_order", "item_bag"].map((k) => ["fee_title", `fee_${k}`]), ["", "fee_item_free"],
   ...["early", "counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid", "never"].map((k) => [`${k}_title`, `${k}_body`]),
   ["", "fee_off"], ["", "vat"],
 ];

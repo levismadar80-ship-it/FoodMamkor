@@ -125,9 +125,12 @@ def price_lines(
     threshold, min_charge = (
         f"{values[k]} {MARKET.currency_symbol}" for k in ("threshold", "minCharge")
     )
-    filled.append(
-        f"חיוב נמוך מ-{min_charge} לא נגבה באותו חודש, ועובר לחודש הבא. בית עסק שעזב לפני שהסכום הגיע לשם לא משלם אותו."
-    )
+    filled += [
+        # The page shows this by its layout: one road for who joins now, one
+        # for who joins later (docs/PRICING.md «מצטרפי השקה», «תקופת ניסיון»).
+        f"{prices.launch_joiner_months} חודשי התשלום הראשונים ב-{values['subPercent']}% הם רק למי שמצטרף עכשיו, בתקופת ההשקה. מי שמצטרף אחריה מקבל {prices.trial_days} ימים בלי עמלה, ואז משלם את המחיר הרגיל.",
+        f"חיוב נמוך מ-{min_charge} לא נגבה באותו חודש, ועובר לחודש הבא. בית עסק שעזב לפני שהסכום הגיע לשם לא משלם אותו.",
+    ]
     if not subscription_sold:
         filled.append("אי אפשר עדיין לקנות מנוי: הוא עוד לא נפתח.")
     if bags_on:
@@ -160,15 +163,18 @@ _QUESTIONS: dict[str, frozenset[str]] = {
     "business_questions": frozenset({"business"}),
 }
 # chat_answers.json says who asks; the FAQ says it in the id.
-_WRITTEN_FOR = {"shoppers": "customer_questions", "business": "business_questions"}
+_WRITTEN_FOR = {
+    "shoppers": "customer_questions",
+    "activity": "activity_questions",
+    "business": "business_questions",
+}
 TOPICS = ("business_prices", "business_guides", *_QUESTIONS)
 
 SITE_INFO_TOOL: dict[str, Any] = {
     "name": "get_site_info",
     "title": "How Mehamakor works",
     "description": (
-        "What Mehamakor itself says about how it works, in Hebrew, in the words of its "
-        "own pages. topic: customer_questions (ordering, paying, delivery, reviews, "
+        "What Mehamakor itself says about how it works, in Hebrew. topic: customer_questions (ordering, paying, delivery, reviews, "
         "cancelling), activity_questions (group buys, events, experiences), "
         "business_questions (joining, licence, customers, leaving), business_prices "
         "(what a business pays: the price list in force today) or business_guides (the "
