@@ -2,16 +2,17 @@
 // MEH-4821 (Sapir, 1/1/2027: a list's values, names and icons have one home).
 // A value the server adds gets a name and an icon here, or this fails.
 import { describe, expect, it } from "vitest";
-import * as lists from "@/lib/choice-lists";
+import * as shared from "@/lib/choice-lists";
+import * as owner from "@/lib/owner-choice-lists";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 
-const LISTS = Object.entries(lists).flatMap(([name, list]) => (typeof list === "function" ? [] : [/** @type {const} */ ([name, list])]));
+const LISTS = Object.entries({ ...shared, ...owner }).flatMap(([name, list]) => (typeof list === "function" ? [] : [/** @type {const} */ ([name, list])]));
 
 /** @param {any} messages @param {string} key */
 const words = (messages, key) => key.split(".").reduce((at, part) => at?.[part], messages);
 
-describe("lib/choice-lists.js", () => {
+describe("lib/choice-lists.js and lib/owner-choice-lists.js", () => {
   it("holds the lists", () => expect(LISTS.length).toBeGreaterThanOrEqual(10));
 
   it.each(LISTS)("%s: every value has an icon and a name in both languages", (_, list) => {

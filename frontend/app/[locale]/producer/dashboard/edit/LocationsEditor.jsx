@@ -83,8 +83,8 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import PillChoice from "@/components/ui/PillChoice";
-import Select from "@/components/ui/Select";
-import { LOCATION_KIND, useChoices } from "@/lib/choice-lists";
+import { useChoices } from "@/lib/choice-lists";
+import { LOCATION_KIND } from "@/lib/owner-choice-lists";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 import { pointNameParts } from "@/lib/pickup-point-name";
@@ -1200,24 +1200,23 @@ function LocationForm({
               kind={form.kind}
             />
           )}
-          <Field label={tForm("precision_label")} hint={tForm("precision_helper")}>
-            <Select inline size="sm"
+          <div className="space-y-1.5">
+            <PillChoice
+              label={tForm("precision_label")}
               value={form.location_precision}
-              // MEH-1936: the manual select stays authoritative. One deliberate
+              options={["exact", "approximate"].map((v) => ({ value: v, label: tForm(`precision_${v}`) }))}
+              // MEH-1936: the manual choice stays authoritative. One deliberate
               // change here and the auto-derivation stops writing to this field
               // for the rest of the form's life. Unchanged by MEH-2144 — the
               // field moved, its behaviour did not.
-              onChange={(e) => {
+              onChange={(next) => {
                 setPrecisionTouched(true);
-                set("location_precision")(e);
+                setForm((f) => ({ ...f, location_precision: next }));
               }}
-              className="w-full"
-              data-testid="location-precision"
-            >
-              <option value="exact">{tForm("precision_exact")}</option>
-              <option value="approximate">{tForm("precision_approximate")}</option>
-            </Select>
-          </Field>
+              testId="location-precision"
+            />
+            <p className="text-xs text-fg-muted">{tForm("precision_helper")}</p>
+          </div>
           {/* MEH-2144: hidden when the business has NO locations yet. The
               server forces the first row primary regardless
               (producer_me.py `create_my_location`: `if existing_count == 0`),

@@ -54,7 +54,7 @@ export default function ListSources({ busy, busyText, onFiles, onSheet, allowed 
       </Button>
       {!linkOpen ? (
         <div>
-          <Button type="button" variant="text" size="sm" className="-ms-3 text-link" disabled={busy !== null} data-testid="list-link-open"
+          <Button type="button" variant="text" size="sm" className="-ms-3 text-link" busy={busy !== null} data-testid="list-link-open"
             onClick={() => setLinkOpen(true)}>
             {t("list_link_open")}
           </Button>

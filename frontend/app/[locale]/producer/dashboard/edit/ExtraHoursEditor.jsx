@@ -17,12 +17,13 @@
  * History:  MEH-4563 (creation).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle, Warning, Plus } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { rangePair } from "@/lib/bidi";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import {
@@ -61,7 +62,14 @@ function ExtraHoursForm({ initial, kinds, saving, onSubmit, onCancel }) {
   const [hoursText, setHoursText] = useState(() => extraHoursToString(initial.hours));
   const [valid, setValid] = useState(true);
   const hours = alwaysOpen ? null : stringToExtraHours(hoursText);
-  const canSave = alwaysOpen || (valid && hours !== null);
+  const tMissing = useTranslations("forms.missing");
+  const daysId = useId();
+  // The day rows mark their own wrong hours; the press adds one line under
+  // them and moves the focus there.
+  const missing = useMissingFields([
+    { id: daysId, problem: !alwaysOpen && (valid ? hours === null && t("no_days") : tMissing("hours_fix")) },
+  ]);
+  const gap = missing.of(daysId);
 
   return (
     <div className="space-y-3 rounded-md border border-border p-3" data-testid="extra-hours-form">
@@ -86,21 +94,24 @@ function ExtraHoursForm({ initial, kinds, saving, onSubmit, onCancel }) {
         <span>{t("always_open")}</span>
       </Checkbox>
       {!alwaysOpen && (
-        <>
+        <div id={daysId} tabIndex={-1} role="group" aria-label={tHours("heading")} aria-describedby={gap ? `${daysId}-error` : undefined} className="space-y-3 focus:outline-none">
           <LocationHoursField value={hoursText} onChange={setHoursText} onValidityChange={setValid} kind="extra" />
-          {hours === null && (
+          {gap && <InlineMessage id={`${daysId}-error`} size="xs" data-testid="extra-hours-missing">{gap}</InlineMessage>}
+          {!gap && hours === null && (
             <p className="text-xs text-fg-muted" data-testid="extra-hours-no-days">
               {t("no_days")}
             </p>
           )}
-        </>
+        </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="primary"
           size="sm"
-          disabled={saving || !canSave}
-          onClick={() => onSubmit({ kind, always_open: alwaysOpen, hours })}
+          disabled={saving}
+          onClick={() => {
+            if (!missing.stop()) onSubmit({ kind, always_open: alwaysOpen, hours });
+          }}
           data-testid="extra-hours-save"
         >
           {saving ? tSave("saving") : tSave("save_cta")}

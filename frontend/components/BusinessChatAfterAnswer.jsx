@@ -51,6 +51,7 @@ export default function BusinessChatAfterAnswer({ business, messages, onAsk }) {
           {...(business.handoff?.external
             ? {
                 target: "_blank",
+                hint: false, // the label says it
                 rel: business.handoff.isWebsite ? "noopener" : "noopener noreferrer",
                 "aria-label": t("ask_business_aria", { name: business.name }),
               }

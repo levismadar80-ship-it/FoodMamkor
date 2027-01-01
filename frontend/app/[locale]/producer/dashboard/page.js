@@ -62,6 +62,7 @@ import Pressable from "@/components/ui/Pressable";
 import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 import MarkedText from "@/components/ui/MarkedText";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -742,6 +743,7 @@ export default function ProducerDashboardPage() {
           // (MEH-2461); /{slug} is the business route and 404s it.
           href={`/organizers/${slug}`}
           target="_blank"
+          aria-describedby={NEW_WINDOW_ID}
           rel="noopener noreferrer"
           data-testid="view-public-link"
           className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary hover:underline"

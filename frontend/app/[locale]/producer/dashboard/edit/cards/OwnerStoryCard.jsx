@@ -206,7 +206,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
           <span className="text-xs text-fg-muted">{t("bio_where")}</span>
         </div>
-        <Textarea
+        <Textarea counter={false}
           tone="tinted"
           value={bio}
           onChange={(e) => { setBio(e.target.value.slice(0, OWNER_BIO_MAX)); setSaved(false); }}

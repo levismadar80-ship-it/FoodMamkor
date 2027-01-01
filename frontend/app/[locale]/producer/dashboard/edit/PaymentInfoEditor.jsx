@@ -41,7 +41,8 @@ import {
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { PAYMENT, useChoices } from "@/lib/choice-lists";
+import { useChoices } from "@/lib/choice-lists";
+import { PAYMENT } from "@/lib/owner-choice-lists";
 import { toggleInSet } from "@/lib/toggle-in-set";
 
 function SelectAllSwitch({ on, label, onToggle }) {

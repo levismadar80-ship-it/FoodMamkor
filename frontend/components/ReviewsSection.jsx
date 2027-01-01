@@ -931,7 +931,7 @@ export default function ReviewsSection({
               <label htmlFor="review-body" className="block text-sm text-text mb-1">
                 {t("body_label")}
               </label>
-              <Textarea inline size="sm"
+              <Textarea counter={false} inline size="sm"
                 id="review-body"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}

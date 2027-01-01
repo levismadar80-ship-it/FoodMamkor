@@ -1,5 +1,6 @@
 // @ts-check
 import { Link as NextLink } from "@/i18n/navigation";
+import { withNewWindow } from "./NewWindowHint";
 
 /**
  * Link — styled Next.js link primitive (MEH-602).
@@ -15,6 +16,9 @@ import { Link as NextLink } from "@/i18n/navigation";
  * variant : default (primary ink, hover underline) | muted (fg-muted → text) |
  *           accent (gold) | nav (header link; pass `active` for the gold
  *           underline + aria-current="page")
+ *
+ * target="_blank" is said to a screen reader (ui/NewWindowHint); `hint={false}`
+ * only where the link's own words already say it.
  *
  * Keyboard-accessible: native <a> from next/link keeps focus order; a
  * focus-ring + rounded focus rect is applied in every variant.
@@ -38,6 +42,7 @@ export default function Link({
   href,
   variant = "default",
   active = false,
+  hint = true,
   className = "",
   children,
   ...rest
@@ -55,6 +60,7 @@ export default function Link({
         className,
       ].join(" ")}
       {...rest}
+      aria-describedby={hint && rest.target === "_blank" ? withNewWindow(rest["aria-describedby"]) : rest["aria-describedby"]}
     >
       {children}
     </NextLink>

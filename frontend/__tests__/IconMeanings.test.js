@@ -35,6 +35,7 @@ const ALLOWED = {
     "components/SearchOffers.jsx",
     "components/rescue/BagRow.jsx",
     "lib/chip-icons.js",
+    "lib/owner-choice-lists.js",
   ],
   // MEH-4467 (Sapir 30/12/2026): one shape for each. HeartStraight,
   // EnvelopeSimple, PencilSimple and Coins are the ones the site uses; the
@@ -70,6 +71,7 @@ const KNOWN = new Set(`
   Storefront Table Tag Target TextAa Ticket TiktokLogo Timer Trash Tree Truck User UserCircle
   UserPlus Users UsersThree VideoCamera Wallet Warning WarningCircle WhatsappLogo Wheelchair
   WifiSlash Wine Wrench X XCircle YoutubeLogo
+  Baby BagSimple Buildings Car Cookie Dog Fish Flask GlobeX Grains Shrimp Sun Toilet Umbrella
 `.trim().split(/\s+/));
 
 const PHOSPHOR = /import\s*\{([^}]*)\}\s*from\s*["']@phosphor-icons\/react(?:\/ssr)?["']/g;

@@ -17,7 +17,8 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import ToggleChips from "@/components/ui/ToggleChips";
-import { PLACE, useChoices } from "@/lib/choice-lists";
+import { useChoices } from "@/lib/choice-lists";
+import { PLACE } from "@/lib/owner-choice-lists";
 
 /** The closed list, in display order (the server's). */
 export const PLACE_FEATURES = PLACE.values;

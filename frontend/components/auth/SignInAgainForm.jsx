@@ -26,6 +26,7 @@ import { env } from "@/lib/env";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import { validateEmail } from "@/lib/validators";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 const google = Boolean(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 const apple = Boolean(env.NEXT_PUBLIC_APPLE_CLIENT_ID);
@@ -116,6 +117,7 @@ export default function SignInAgainForm() {
         <Link
           href="/forgot-password"
           target="_blank"
+          aria-describedby={NEW_WINDOW_ID}
           className="tap-area justify-self-start text-sm font-medium text-primary text-link"
         >
           {t("forgot_password")}
