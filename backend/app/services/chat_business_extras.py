@@ -372,8 +372,34 @@ def contact_channel(producer: Any) -> str | None:
 # ---------- what the MCP server says and the chat did not (MEH-4821) ----------
 
 # The chat reads the same card outside assistants get (mcp_directory
-# business_card), so a fact added there reaches it with no change here. These
-# are left out: the chat's own facts answer them, or the chat never says them.
+# business_card), and every fact on it is in one of two lists: said as it is, or
+# left out with a reason. A fact in neither stays out of the chat (the card also
+# holds a phone number and links, which the chat never says) and fails
+# tests/test_meh4821_one_list_of_facts.py until someone picks its list.
+CARD_SAID: frozenset[str] = frozenset(
+    {
+        "description",
+        "kosher_certificates",
+        "kashrut_certificate",
+        "kashrut_type",
+        "certificates",
+        "supervision",
+        "verification",
+        "offers_pickup",
+        "walk_in_store",
+        "sold_in_stores",
+        "products_total",
+        "price_range",
+        "cuisine",
+        "offers",
+        "temporarily_closed",
+        "in_season",
+        "grass_fed",
+        "reservist_owned",
+        "story",
+        "established_year",
+    }
+)
 CARD_ANSWERED_ELSEWHERE: dict[str, str] = {
     "name": "business",
     "slug": "no path to the page (MEH-3584)",
@@ -411,6 +437,9 @@ CARD_ANSWERED_ELSEWHERE: dict[str, str] = {
     "video": "a link",
     "products": "products",
 }
+PRODUCT_SAID: frozenset[str] = frozenset(
+    {"made_by", "kosher_stamp", "sale", "deal", "quantity_discounts"}
+)
 PRODUCT_ANSWERED_ELSEWHERE: dict[str, str] = {
     "diet": "tags_on_page",
     "allergens": "allergens_on_page",
@@ -429,15 +458,15 @@ PRODUCT_ANSWERED_ELSEWHERE: dict[str, str] = {
 }
 
 
-def _rest(card: dict[str, Any], elsewhere: dict[str, str]) -> dict[str, Any]:
-    """The facts nobody left out. An empty value or False says nothing."""
-    return {k: v for k, v in card.items() if k not in elsewhere and v}
+def _said(card: dict[str, Any], names: frozenset[str]) -> dict[str, Any]:
+    """The facts the chat may say. An empty value or False says nothing."""
+    return {k: v for k, v in card.items() if k in names and v}
 
 
 def from_card(db: Session, producer: Any) -> dict[str, Any]:
     """Kashrut, certificates, licence check and the rest of the page's facts."""
     card = business_card(db, producer)
-    facts = _rest(card, CARD_ANSWERED_ELSEWHERE)
+    facts = _said(card, CARD_SAID)
     if not card.get("short_description"):
         facts.pop("description", None)  # then `about` is this text
     if card.get("reservation_url"):
@@ -450,7 +479,7 @@ def from_card(db: Session, producer: Any) -> dict[str, Any]:
 
 def product_from_card(product: Any) -> dict[str, Any]:
     """A sale's end, a quantity price, who made it, a kashrut stamp."""
-    facts = _rest(product_extra(product), PRODUCT_ANSWERED_ELSEWHERE)
+    facts = _said(product_extra(product), PRODUCT_SAID)
     if "made_by" in facts:
         facts["made_by"] = facts["made_by"]["name"]  # no path (MEH-3584)
     return facts

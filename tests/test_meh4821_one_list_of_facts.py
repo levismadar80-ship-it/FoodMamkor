@@ -38,28 +38,48 @@ def _also(db, producer):
     return data["also_on_page"]
 
 
+# Days from now for each date; read at run time, so the cases never go stale.
 @pytest.mark.parametrize(
-    ("fields", "answer"),
+    ("days", "answer"),
     [
-        ({"kashrut_verified_at": utc_now()}, "yes"),
-        (
-            {
-                "kashrut_verified_at": utc_now() - timedelta(days=400),
-                "kashrut_expires_at": utc_now() - timedelta(days=1),
-            },
-            "unknown",
-        ),
-        ({"kashrut_none_declared_at": utc_now()}, "no"),
+        ({"kashrut_verified_at": 0}, "yes"),
+        ({"kashrut_verified_at": -400, "kashrut_expires_at": -1}, "unknown"),
+        ({"kashrut_none_declared_at": 0}, "no"),
         ({}, "unknown"),
     ],
 )
-def test_the_chat_is_told_the_same_kashrut_answer_as_the_mcp_server(db, fields, answer):
+def test_the_chat_is_told_the_same_kashrut_answer_as_the_mcp_server(db, days, answer):
+    now = utc_now()
+    fields = {name: now + timedelta(days=offset) for name, offset in days.items()}
     producer = _business(db, **fields)
     assert business_card(db, producer)["kashrut_certificate"] == answer
     assert _also(db, producer)["kashrut_certificate"] == answer
 
 
-def test_every_fact_of_the_card_reaches_the_chat_or_is_left_out_by_name(db):
+def _undecided(card, said, left_out):
+    """Facts in neither list, in both, or in a list but not on the card."""
+    return set(card) ^ (said ^ set(left_out))
+
+
+def test_every_business_fact_is_in_exactly_one_list(db):
+    card = business_card(db, _business(db))
+    wrong = _undecided(card, extras.CARD_SAID, extras.CARD_ANSWERED_ELSEWHERE)
+    assert not wrong, f"Put each in CARD_SAID or CARD_ANSWERED_ELSEWHERE: {wrong}"
+    new = {**card, "brand_new": "x"}
+    assert _undecided(new, extras.CARD_SAID, extras.CARD_ANSWERED_ELSEWHERE) == {
+        "brand_new"
+    }
+
+
+def test_every_product_fact_is_in_exactly_one_list(db):
+    row = ProductOut.model_validate(_business(db).products[0])
+    lists = extras.PRODUCT_SAID, extras.PRODUCT_ANSWERED_ELSEWHERE
+    wrong = _undecided(product_extra(row), *lists)
+    assert not wrong, f"Put each in PRODUCT_SAID or PRODUCT_ANSWERED_ELSEWHERE: {wrong}"
+    assert _undecided({**product_extra(row), "brand_new": "x"}, *lists) == {"brand_new"}
+
+
+def test_the_facts_a_business_has_reach_the_chat(db):
     producer = _business(db, established_year=1998, partner_stores=["מכולת הדגמה"])
     card = business_card(db, producer)
     reached = extras.from_card(db, producer)
@@ -67,22 +87,16 @@ def test_every_fact_of_the_card_reaches_the_chat_or_is_left_out_by_name(db):
     assert stated - set(extras.CARD_ANSWERED_ELSEWHERE) == set(reached)
     assert reached["established_year"] == 1998
     assert reached["sold_in_stores"] == ["מכולת הדגמה"]
-    stale = set(extras.CARD_ANSWERED_ELSEWHERE) - set(card)
-    assert not stale, f"Left out, but not on the card: {stale}"
 
 
-def test_a_new_fact_on_the_card_reaches_the_chat_by_itself(db, monkeypatch):
-    producer = _business(db)
-    monkeypatch.setattr(
-        extras, "business_card", lambda _db, _p: {"name": "א", "brand_new": "כן"}
-    )
-    assert extras.from_card(db, producer) == {"brand_new": "כן"}
-
-
-def test_product_facts_left_out_are_still_on_the_products_card(db):
-    producer = _business(db)
-    row = ProductOut.model_validate(producer.products[0])
-    assert set(extras.PRODUCT_ANSWERED_ELSEWHERE) <= set(product_extra(row))
+def test_a_fact_in_no_list_is_not_said(monkeypatch):
+    """The next new field can be a phone number (PR 8739 review)."""
+    card = {"brand_new": "0501234567", "established_year": 1998}
+    monkeypatch.setattr(extras, "business_card", lambda _db, _p: card)
+    assert extras.from_card(None, None) == {"established_year": 1998}
+    product = {"brand_new": "0501234567", "kosher_stamp": "בד״ץ"}
+    monkeypatch.setattr(extras, "product_extra", lambda _p: product)
+    assert extras.product_from_card(object()) == {"kosher_stamp": "בד״ץ"}
 
 
 def test_a_products_maker_is_a_name_with_no_path(monkeypatch):
