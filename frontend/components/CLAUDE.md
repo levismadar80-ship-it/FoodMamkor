@@ -129,8 +129,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Inside of a copy button: copy icon, then a check that pops in with «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers or to one number (`phone`) | `ShareMessageActions.jsx` | — |
 | Page about one thing: photo | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
-| · its card: title, kind, business; facts, dashed line, price + button | `business/EntityHead.jsx` (`public/KindLine.jsx`, `OwnerRow.jsx`); `business/EntityTicket.jsx` | `EntityCard`, `EntityRegistryGuard`; the drawn page: `e2e/_entity-card-check.mjs` |
-| «ניווט» (Waze, Google Maps) · a button that opens a short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard`, `scripts/checks/one-owner-per-job.sh` |
+| · its card: title, kind, business; facts, dashed line, price + button | `business/EntityHead.jsx` (`public/KindLine.jsx`, `OwnerRow.jsx`); `business/EntityTicket.jsx` | `EntityCard`, `e2e/_entity-card-check.mjs` |
+| «ניווט» (Waze, Google Maps) · a button that opens a short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
 | End of a hub list: «add yours» | `HostAddFooter` in `HostAddCta.jsx` | — |
 | A page's contact channels (primary button + named circles; a business that takes site orders leads with «להזמנה» and its contact as a round icon) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
@@ -183,9 +183,8 @@ open-source reference, ideas only (AGPL-3.0, no code copied). Workflow rule 45.
 **Rule of two (MEH-3612).** When a second feature needs to show a concept another
 feature already shows (allergens, a pickup time, a struck-through price), move
 that display to `ui/` with a row here **in the same PR**, and make both features
-use it. Don't copy it and don't write it again in your own words. The test is the
-job, not the look: two parts that only look alike and change for different
-reasons stay apart. `scripts/checks/one-owner-per-job.sh` holds the
+use it. Don't copy it and don't write it again in your own words. Same job,
+not same look. `scripts/checks/one-owner-per-job.sh` holds the
 jobs listed in `one-owner-per-job.json`; a new shared job gets a row there. Known
 copies to fold the next time one of them is touched:
 [notes](../../docs/rules-notes/frontend-components.md).
