@@ -101,7 +101,7 @@ export default function AdminGroupBuysPage() {
       {question}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <BackLink href="/admin" label={t("common.back_to_dashboard")} />
+          <BackLink href="/admin" label={t("common.back")} />
           <PageTitle kind="tool" className="mt-1">
             {t("group_buys.title")}
           </PageTitle>

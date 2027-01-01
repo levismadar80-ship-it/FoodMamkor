@@ -2082,7 +2082,11 @@ A link back to a parent page is `components/ui/BackLink` — it draws the arrow
 `tone="onDark"` variant went with the dark admin sidebar, MEH-4318: the sidebar
 is light now.) Never type «→» into a back label: screen readers read it
 aloud and it cannot flip per locale. `BackLinkGuard.test.js` reds a `<Link>`/`<a>`
-whose text is a `back*` key, and a back label with a typed arrow. A link dressed
+whose text is a `back*` key, and a back label with a typed arrow. A step back
+that stays on the page (the edit hub, the surprise-bag schedule) is the same
+component with `onClick`. The label always says where it leads («חזרה להזמנות»),
+never a bare name or «חזרה» alone, as Shopify asks of its admin apps; the arrow
+alone is only for the business page's photo (Sapir 01/01/2027). A link dressed
 as a button that goes home is an action (ActionShapeGuard), not a back link.
 
 ## Question rows (24/12/2026)

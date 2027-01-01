@@ -2905,7 +2905,6 @@
       "send_notes": "Send notes",
       "search": "Search",
       "back": "Back to admin panel",
-      "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
       "error_loading": "We couldn't load the data.",
       "error_generic": "Something went wrong. Try again in a moment.",
@@ -2980,7 +2979,8 @@
       },
       "list": {
         "title": "Businesses",
-        "records_count": "{count, plural, one {# record} other {# records}}"
+        "records_count": "{count, plural, one {# record} other {# records}}",
+        "back": "Back to businesses"
       },
       "toolbar": {
         "search_placeholder": "Search by name or city…",
