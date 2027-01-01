@@ -90,7 +90,7 @@ export const ENTITIES = [
   {
     key: "group_buy",
     routes: ["app/[locale]/group-buys/[id]"],
-    files: ["app/[locale]/group-buys/[id]"],
+    files: ["app/[locale]/group-buys/[id]", "components/group-buy/GroupBuyPhoneTicket.jsx"],
     uses: ["cover", "head", "ticket"],
     missing: {
       share: "own share button (MEH-2827); it runs the shared sequence in lib/share-link.js (MEH-2996) but is not the ShareButton component",
