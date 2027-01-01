@@ -10,7 +10,7 @@ import { layoutSettled } from "./_layout-settled";
  *           last input and the browser no longer excuses the shift.
  *             · /owner-invite: the three steps (address, code, password and
  *               consent) each open below the button after something the visitor
- *               waits for: the answer to «שליחת קוד אימות» (+114 px), the render
+ *               waits for: the answer to «להמשיך עם מייל» (+114 px), the render
  *               after the sixth digit (+232 px), the refusal line (+36 px).
  * Touches:  POST /auth/owner-invite/open, POST /auth/owner-invite/email-code,
  *           all route-mocked. The two answers that matter are HELD by the test

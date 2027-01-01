@@ -14097,6 +14097,7 @@
     "preview_note": "Something not right? Fix it in the dashboard after you approve.",
     "email_label": "Email",
     "email_required": "An email address is required.",
+    "continue_with_email": "Continue with email",
     "send_code": "Send a verification code",
     "sending_code": "Sending…",
     "code_sent": "We sent a code. Not there? Check your spam folder.",

@@ -117,7 +117,7 @@ describe("owner invite — a successful accept signs the owner in", () => {
   });
 });
 
-// MEH-3025 — she presses «שליחת קוד אימות», switches to her mail app, and the
+// MEH-3025 — she presses «להמשיך עם מייל», switches to her mail app, and the
 // phone reloads the page when she comes back. The code in her inbox is still
 // valid on the server; the page has to remember it asked for one, or the
 // submit button stays disabled with nothing saying why.

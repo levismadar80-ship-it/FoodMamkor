@@ -504,7 +504,9 @@ export default function OwnerInviteClient({ tokenFromPath = null, link = INVITE_
             data-testid="owner-invite-send-code"
             className="w-full"
           >
-            {sendingCode ? t("sending_code") : t("send_code")}
+            {sendingCode
+              ? t("sending_code")
+              : t(codeSentTo ? "existing.resend" : "continue_with_email")}
           </Button>
           {codeSentTo && (
             <p

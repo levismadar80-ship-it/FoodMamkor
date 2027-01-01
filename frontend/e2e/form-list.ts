@@ -82,7 +82,7 @@ const VISITOR: FormEntry[] = [
   { file: "app/[locale]/recommend/RecommendClient.jsx", role: "guest", at: "/recommend", send: "שליחת ההמלצה", notSeen: SENT },
   { file: "components/Footer.jsx", role: "guest", at: "/help", send: "להירשם", chrome: true, notSeen: SENT },
   { file: "app/[locale]/register/RegisterClient.jsx", role: "guest", at: "/register", send: "#register-submit", notSeen: "a new account" },
-  { file: "app/[locale]/owner-invite/OwnerInviteClient.jsx", role: "guest", at: "/owner-invite/[token]", send: "שליחת קוד אימות", notSeen: SENT },
+  { file: "app/[locale]/owner-invite/OwnerInviteClient.jsx", role: "guest", at: "/owner-invite/[token]", send: "להמשיך עם מייל", notSeen: SENT },
   { file: "components/RegistrationCta.jsx", which: "event", role: "guest", at: "/events/[id]", open: ["הרשמה לאירוע"], send: "שליחת ההרשמה", notSeen: SENT },
   { file: "components/RegistrationCta.jsx", which: "workshop", role: "guest", at: "/experiences/[id]", open: ["הרשמה לסדנה"], send: "שליחת ההרשמה", notSeen: SENT },
   { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", send: "אני רוצה להצטרף", again: [], values: { "כמות": "2" }, turn: "the second customer", complete: "the number of units is there from the start", as: "golden-customer@example.com", notSeen: "the note is for the business: its pickup list shows it" },

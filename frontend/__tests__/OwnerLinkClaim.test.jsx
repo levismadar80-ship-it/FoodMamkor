@@ -72,6 +72,16 @@ async function toLastStep() {
   fireEvent.change(await screen.findByTestId("owner-invite-code"), { target: { value: "123456" } });
 }
 
+// Sapir 01/01/2027: a button that only says «verification code» does not say
+// that this is how an account is opened.
+it("the button under Google says how she goes on, and after a send offers a new code", async () => {
+  api.open.mockResolvedValue(page("draft"));
+  open();
+  expect(await screen.findByTestId("owner-invite-send-code")).toHaveTextContent(he.owner_invite.continue_with_email);
+  await toLastStep();
+  expect(screen.getByTestId("owner-invite-send-code")).toHaveTextContent(he.owner_invite.existing.resend);
+});
+
 describe("the address", () => {
   it("stashes the code in the claim link's own place and swaps to /claim, before any request", () => {
     window.sessionStorage.clear();
