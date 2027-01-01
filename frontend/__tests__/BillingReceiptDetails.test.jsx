@@ -148,6 +148,6 @@ describe("the receipt details", () => {
 
   it("whoever does not want email has a way to write to us", async () => {
     await show(ACCOUNT);
-    expect(screen.getByRole("link", { name: "כתבו לנו" })).toHaveAttribute("href", "/contact");
+    expect(screen.getByRole("button", { name: "כתבו לנו" })).toBeInTheDocument();
   });
 });

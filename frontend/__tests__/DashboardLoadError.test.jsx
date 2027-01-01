@@ -101,16 +101,16 @@ describe("Producer dashboard — load-error graceful state (MEH-956)", () => {
     mockPush.mockClear();
   });
 
-  it("renders the graceful card with a /contact CTA on a 404, not loading text", async () => {
+  it("renders the graceful card with «כתבו לנו» on a 404, not loading text", async () => {
     render(<ProducerDashboardPage />);
 
     // Error branch replaces the loading text once the 404 rejection settles.
     const card = await screen.findByTestId("dashboard-load-error");
     expect(card).toBeInTheDocument();
 
-    // CTA targets /contact (locale-aware Link mocked to a plain anchor).
+    // «כתבו לנו» opens the contact window here; it is not a link out (MEH-4821).
     const cta = screen.getByTestId("dashboard-load-error-cta");
-    expect(cta).toHaveAttribute("href", "/contact");
+    expect(cta.tagName).toBe("BUTTON");
 
     // Error ≠ loading: the loading_data key must not be on screen.
     expect(screen.queryByText("loading_data")).not.toBeInTheDocument();

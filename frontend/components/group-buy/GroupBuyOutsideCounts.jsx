@@ -12,7 +12,8 @@
  *           everyone who joined on the site gets an email.
  * Related:  components/dashboard/SignupCountField.jsx ·
  *           lib/group-buy-progress.js::groupBuyJoined
- * History:  MEH-4802 (creation).
+ * History:  MEH-4802 (creation) · MEH-4821 (the field says what it counts; the
+ *           line above all the cards went).
  */
 
 import { useRef, useState } from "react";
@@ -30,9 +31,6 @@ import SHARED from "@/lib/server-form-constants.json";
 // The server's own ceilings (GroupBuySettingsUpdate), for a group with no cap.
 const PEOPLE_MAX = SHARED.field_range.GroupBuySettingsUpdate.outside_participants.max;
 const UNITS_MAX = SHARED.field_range.GroupBuySettingsUpdate.outside_units.max;
-
-/** The page says what these fields count once, above its cards; they are described by it. */
-export const OUTSIDE_HINT_ID = "group-buy-outside-hint";
 
 /** @param {number | null | undefined} cap @param {number | null | undefined} taken */
 const freePlaces = (cap, taken) => Math.max(0, Number(cap) - (taken ?? 0));
@@ -104,6 +102,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
     }
   };
 
+  const hintId = `outside-hint-${gb.id}`;
   const row = "flex-wrap justify-between sm:justify-start";
   const rowLabel = "font-medium max-sm:flex-1 max-sm:basis-24";
   return (
@@ -115,11 +114,12 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
         max={gb.max_participants == null ? PEOPLE_MAX : freePlaces(gb.max_participants, gb.commits_count)}
         cap={gb.max_participants ?? undefined}
         onSave={(n) => save("outside_participants", n)}
-        describedBy={OUTSIDE_HINT_ID}
+        describedBy={hintId}
         className={row}
         labelClassName={rowLabel}
         data-testid="group-buy-outside-people"
       />
+      <p id={hintId} className="text-xs text-fg-muted">{t("outside.hint", { count: gb.commits_count ?? 0 })}</p>
       {/* A cap removed later leaves the number stored, so it stays editable. */}
       {(gb.max_units != null || gb.outside_units > 0) && (
         <SignupCountField

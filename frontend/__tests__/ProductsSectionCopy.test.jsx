@@ -75,7 +75,7 @@ describe("ProductsSection — «שכפול»", () => {
     await openMenu(0);
     fireEvent.click(copyItem());
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(await screen.findByText(P.duplicate_name_confirm.title)).toBeInTheDocument();
+    expect(await screen.findByTestId("duplicate-product")).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 

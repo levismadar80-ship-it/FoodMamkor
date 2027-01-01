@@ -161,6 +161,35 @@ export function groupBodyFrom(draft, sizes) {
   };
 }
 
+/** A number while it is still being typed, kept inside its limits. @param {number} n @param {number} lo @param {number} hi */
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? Math.trunc(n) : lo));
+
+/**
+ * The draft as the customer's menu would hold it, or null while it has no name
+ * or no named add-on. A half-typed number or price never breaks the preview.
+ * @param {Draft} draft @returns {import("@/lib/dish-choice").MenuGroup | null}
+ */
+export function previewGroup(draft) {
+  const rows = draft.rows.filter((r) => r.name.trim());
+  if (!draft.name.trim() || rows.length === 0) return null;
+  const range = selectRangeOf(draft);
+  const max = clamp(range.max_select, 1, MAX_SELECT);
+  return {
+    id: "preview",
+    name: tidy(draft.name),
+    min_select: clamp(range.min_select, 0, max),
+    max_select: max,
+    max_per_option: clamp(range.max_per_option, 1, MAX_PER_OPTION),
+    options: rows.map((r) => ({
+      id: r.key,
+      name: tidy(r.name),
+      price_agorot: shekelsToAgorot(choicePriceOf(r.price) || 0),
+      in_stock: r.in_stock,
+      is_default: r.is_default,
+    })),
+  };
+}
+
 /**
  * The size names of the given dishes, in first-seen order: a size price is
  * picked from these, so it always matches a size the dish really has.

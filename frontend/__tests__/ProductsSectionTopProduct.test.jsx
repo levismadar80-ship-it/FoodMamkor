@@ -369,7 +369,7 @@ describe("ProductsSection — soft duplicate-name confirm (MEH-2137)", () => {
     fireEvent.change(spin[0], { target: { value: "30" } });
   };
 
-  const openDialog = () => screen.queryByText(PRODUCTS_NS.duplicate_name_confirm.title);
+  const openDialog = () => screen.queryByTestId("duplicate-product");
 
   it("CONTROL: a NON-duplicate name never asks — the prompt is not unconditional", async () => {
     // Without this, "the dialog appeared" below proves nothing about duplicate
@@ -415,18 +415,21 @@ describe("ProductsSection — soft duplicate-name confirm (MEH-2137)", () => {
     await waitFor(() => expect(openDialog()).toBeNull());
   });
 
-  it("declining sends nothing at all, and leaves the name to be edited", async () => {
+  // MEH-4821 (Sapir 01/01/2027): the product she already has is shown, and the
+  // first button opens it. It was «ביטול», which only closed the question.
+  it("the first button opens the product she already has, and sends nothing", async () => {
     renderSection();
     await screen.findByText("לחם מחמצת");
 
     fillForm("לחם מחמצת");
     fireEvent.click(screen.getByText(PRODUCTS_NS.add_submit_cta));
-    fireEvent.click(screen.getByTestId("duplicate-cancel"));
+    expect(openDialog()).toHaveTextContent("לחם מחמצת");
+    fireEvent.click(screen.getByTestId("duplicate-edit"));
 
     expect(api.post).not.toHaveBeenCalled();
     expect(openDialog()).toBeNull();
-    // The form is still filled — declining is "let me rename it", not "start over".
-    expect(screen.getAllByRole("textbox")[0]).toHaveValue("לחם מחמצת");
+    expect(document.getElementById("new-product-name")).toBeNull();
+    expect(screen.getByText(PRODUCTS_NS.edit_heading)).toBeInTheDocument();
   });
 
   it("Escape declines too — the dialog cannot trap the owner", async () => {
@@ -439,6 +442,8 @@ describe("ProductsSection — soft duplicate-name confirm (MEH-2137)", () => {
 
     expect(openDialog()).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
+    // The form is still filled: closing is "let me rename it", not "start over".
+    expect(screen.getAllByRole("textbox")[0]).toHaveValue("לחם מחמצת");
   });
 
   it("no native confirm survives this path — the suppressible dialog is gone", async () => {

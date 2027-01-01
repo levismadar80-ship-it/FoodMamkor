@@ -72,6 +72,7 @@ import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonList } from "@/components/Skeleton";
+import SameNameDialog from "@/components/dashboard/SameNameDialog";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { sharePageFor } from "@/lib/discount-share";
 import { useSeen, withSeen } from "@/lib/use-seen";
@@ -245,7 +246,7 @@ export default function ProductsSection({
   // never added. Every other `window.confirm` in this app guards a DELETE,
   // where false is the safe answer; here it is the destructive one. Same
   // direction MEH-1250 already took in GroupBuyDetailClient.
-  const [confirmDuplicate, setConfirmDuplicate] = useState(false);
+  const [sameName, setSameName] = useState(/** @type {any} */ (null)); // the product that already has this name
   // MEH-1261 F1: a failed catalog fetch is NOT an empty catalog. `loadError`
   // renders a distinct error card + retry instead of the "no products yet"
   // EmptyState; `reloadKey` re-fires the mount fetch on retry.
@@ -386,11 +387,11 @@ export default function ProductsSection({
     // at the one moment the owner can still choose a clearer name, because a
     // catalog of identical labels is confusing to a buyer even once the badge
     // is unambiguous. Declining leaves the form filled, nothing is sent.
-    const dupe = (products || []).some(
+    const dupe = (products || []).find(
       (p) => (p.name || "").trim() === form.name.trim(),
     );
     if (dupe) {
-      setConfirmDuplicate(true);
+      setSameName(dupe);
       return;
     }
     await submitAdd();
@@ -1096,39 +1097,23 @@ export default function ProductsSection({
         </Dialog>
       )}
 
-      {/* MEH-2137 chunk 3: SOFT duplicate-name confirm. Confirming adds the
-          product as-is; declining (Escape and the phone's Back too) sends
-          nothing and leaves the form filled so the name can be changed. */}
-      {confirmDuplicate && (
-        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
-          <p id="product-duplicate-title" className="font-medium text-base text-text">
-            {t("duplicate_name_confirm.title")}
-          </p>
-          <ActionRow>
-            <Button
-              type="button"
-              data-testid="duplicate-confirm"
-              busy={saving}
-              onClick={() => {
-                setConfirmDuplicate(false);
-                submitAdd();
-              }}
-              variant="primary" size="sm"
-            >
-              {t("duplicate_name_confirm.confirm")}
-            </Button>
-            <Button
-              type="button"
-              data-testid="duplicate-cancel"
-              data-autofocus
-              disabled={saving}
-              onClick={() => setConfirmDuplicate(false)}
-              variant="outlined" size="sm"
-            >
-              {t("duplicate_name_confirm.cancel")}
-            </Button>
-          </ActionRow>
-        </Dialog>
+      {/* MEH-2137: a soft question; closing it sends nothing and keeps the form. */}
+      {sameName && (
+        <SameNameDialog
+          product={sameName}
+          saving={saving}
+          fallbackFocus={() => sectionRef.current}
+          onClose={() => setSameName(null)}
+          onEdit={() => {
+            setSameName(null);
+            closeAdd();
+            startEdit(sameName);
+          }}
+          onAdd={() => {
+            setSameName(null);
+            submitAdd();
+          }}
+        />
       )}
     </div>
   );

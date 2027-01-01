@@ -105,7 +105,7 @@ const APPROVED = {
   password_reset: "המייל משמש לשליחת קישור האיפוס בלבד.",
   experience: "לפני הפרסום, בינה מלאכותית (Anthropic) בודקת שאין תוכן אסור, כמו תוכן פוגעני.",
   event: "לפני הפרסום, בינה מלאכותית (Anthropic) בודקת שאין תוכן אסור, כמו תוכן פוגעני.",
-  category_request: "הבקשה נשלחת אלינו לעיון ואינה מתפרסמת באתר.",
+  category_request: "אנחנו קוראים כל בקשה. היא לא מתפרסמת באתר.",
   newsletter:
     "כולל פרסומת. אפשר לבטל בכל עת.",
   // MEH-4467: §11 also asks to say it is not a duty, and what happens without it.

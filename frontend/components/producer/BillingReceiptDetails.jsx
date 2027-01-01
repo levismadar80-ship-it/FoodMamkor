@@ -36,6 +36,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import EmailField from "@/components/ui/EmailField";
 import Link from "@/components/ui/Link";
+import ContactUsButton from "@/components/dashboard/ContactUsButton";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
@@ -185,7 +186,7 @@ export default function BillingReceiptDetails({ account, onSaved }) {
         />
       )}
       <p className="mt-4 text-sm text-fg-muted">
-        {t.rich("by_mail", { contact: (chunks) => <Link href="/contact">{chunks}</Link> })}
+        {t.rich("by_mail", { contact: (chunks) => <ContactUsButton>{chunks}</ContactUsButton> })}
       </p>
     </section>
   );

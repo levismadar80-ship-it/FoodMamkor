@@ -32,6 +32,7 @@ import CommunityRow from "@/components/producer/CommunityRow";
 import HolidayHoursRow from "@/components/producer/HolidayHoursRow"; // MEH-4568
 import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import SupportContactSheet from "@/components/SupportContactSheet";
+import ContactUsButton from "@/components/dashboard/ContactUsButton";
 import { useOwnerWelcome } from "@/hooks/useWhatsNew";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useFirstMoment } from "@/hooks/useFirstMoment";
@@ -440,13 +441,9 @@ export default function ProducerDashboardPage() {
             >
               {tError("retry")}
             </Button>
-            <LocaleLink
-              href="/contact"
-              data-testid="dashboard-load-error-cta"
-              className="inline-flex items-center min-h-touch text-primary font-semibold text-link"
-            >
+            <ContactUsButton data-testid="dashboard-load-error-cta" className="inline-flex items-center min-h-touch font-semibold">
               {t("load_error.cta")}
-            </LocaleLink>
+            </ContactUsButton>
           </div>
         </Card>
       </div>

@@ -31,8 +31,8 @@ const type = (label, n) => {
   fireEvent.blur(field);
   return field;
 };
-const PEOPLE = "הצטרפו מחוץ לאתר";
-const UNITS = "יחידות שהוזמנו מחוץ לאתר";
+const PEOPLE = "הצטרפו בטלפון או בוואטסאפ";
+const UNITS = "יחידות שהוזמנו בטלפון או בוואטסאפ";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -40,6 +40,17 @@ beforeEach(() => {
 });
 
 describe("GroupBuyOutsideCounts", () => {
+  // MEH-4821: the sentence names how many joined on the site, so it is on each card.
+  it.each([
+    [0, "גם הלקוחות רואים את המספר."],
+    [1, "מתווספים לאחד שהצטרף באתר. גם הלקוחות רואים את המספר."],
+    [2, "מתווספים ל-2 שהצטרפו באתר. גם הלקוחות רואים את המספר."],
+    [7, "מתווספים ל-7 שהצטרפו באתר. גם הלקוחות רואים את המספר."],
+  ])("says what the number is added to: %i joined on the site", (commits_count, hint) => {
+    show({ commits_count });
+    expect(screen.getByLabelText(PEOPLE)).toHaveAccessibleDescription(expect.stringContaining(hint));
+  });
+
   it("saves a number below the goal at once", async () => {
     show({});
     type(PEOPLE, 2);

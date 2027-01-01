@@ -2527,9 +2527,9 @@
         "toast_fulfilled": "Group buy marked as delivered"
       },
       "outside": {
-        "people_label": "Joined outside the site",
-        "units_label": "Units ordered outside the site",
-        "hint": "People who joined by phone or WhatsApp count toward the goal, and customers see how many they are. Changes save by themselves.",
+        "people_label": "Joined by phone or WhatsApp",
+        "units_label": "Units ordered by phone or WhatsApp",
+        "hint": "{count, plural, =0 {Customers see this number too.} one {Added to the one who joined on the site. Customers see this number too.} other {Added to the # who joined on the site. Customers see this number too.}}",
         "reach_title": "The group will reach its goal. Save the number?",
         "reach_body": "The group price will take effect.",
         "drop_title": "The group will drop below its goal. Save the number?",
@@ -6047,11 +6047,11 @@
     },
     "category_request": {
       "title": "Which category is missing?",
-      "name_placeholder": "Suggested category name *",
-      "name_example": "For example: fermented drinks",
-      "examples_placeholder": "Product examples (optional)",
-      "examples_hint": "For example: kombucha, kefir, water kefir",
-      "submit": "Submit request",
+      "name_label": "Category name",
+      "name_example": "For example: ice cream",
+      "examples_label": "What is sold in it? (optional)",
+      "examples_hint": "For example: fruit ice cream, sorbet, ice pops",
+      "submit": "Send the request",
       "submit_loading": "Sending…",
       "close": "Close",
       "toasts": {
@@ -7533,7 +7533,7 @@
       "password_reset": "Your email is used only to send the reset link.",
       "experience": "Before it is published, AI (Anthropic) checks that there is no prohibited content, such as offensive content.",
       "event": "Before it is published, AI (Anthropic) checks that there is no prohibited content, such as offensive content.",
-      "category_request": "The request is sent to us for review and is not published on the site.",
+      "category_request": "We read every request. It is not published on the site.",
       "report": "The report is sent to us for review and is not published on the site.",
       "newsletter": "Includes advertising. You can cancel at any time.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site. You don't have to give any details, but without them we can't reply.",
@@ -10087,8 +10087,8 @@
         }
       },
       "writing_help": {
-        "cta": "Suggest wording",
-        "hint": "Write a few words and we'll suggest wording, with Anthropic's AI.",
+        "cta": "Help with wording",
+        "hint": "We'll suggest wording for what you wrote, with AI (Anthropic).",
         "choose": "Choose one of the two to go on.",
         "no_name": "Write a few words first."
       },
@@ -11914,9 +11914,10 @@
       "copied_options": "The options and add-ons of “{name}” are copied with their prices, and you can change them in edit after adding.",
       "copied_other_unit": "“{name}” is priced by another unit, so its options and add-ons are not copied. You can add them in edit after adding.",
       "duplicate_name_confirm": {
-        "title": "A product with this name already exists. Continue?",
-        "confirm": "Add anyway",
-        "cancel": "Cancel"
+        "title": "You already have \"{name}\"",
+        "body": "Did you want to change the price or the photo? You can edit the existing product.",
+        "edit": "Edit the existing product",
+        "confirm": "Add another product with this name"
       },
       "menu_import": {
         "button": "Upload a menu",
@@ -13154,7 +13155,7 @@
       }
     },
     "schedule": {
-      "lead": "The bag goes up on its own, the day before pickup. Skip a day with no surplus.",
+      "lead": "Choose once on which days and hours there are bags, and they go up on the site by themselves every week, a day before pickup. A day with nothing left over? Skip it in one tap.",
       "failed": "We couldn't load the schedule.",
       "no_points": "To set a schedule you need a pickup point with an exact address.",
       "no_points_cta": "Add an address",
@@ -13209,8 +13210,8 @@
       "per_bag": "{price} per bag",
       "edit": "Edit",
       "edit_label": "Edit: {places}",
-      "empty_title": "No schedule yet",
-      "add": "Add a schedule",
+      "empty_title": "You haven't set a schedule yet",
+      "add": "Choose days and hours",
       "inexact": "{n, plural, one {Bags can't be published at a point with no exact address: {places}.} other {Bags can't be published at points with no exact address: {places}.}}",
       "qty_each": "How many bags at each point",
       "points_label": "Which points",
@@ -15725,6 +15726,7 @@
     "size_price_label": "{size}",
     "add_option": "Add an add-on",
     "options_cap": "Up to {max} add-ons in one group.",
+    "preview_title": "This is how customers will see it",
     "dishes_legend": "Dishes that show this group",
     "dishes_none": "No dishes yet. Add a dish, then link the group to it.",
     "save": "Save group",

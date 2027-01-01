@@ -13,13 +13,14 @@
  *           (ProductOptionGroupsField).
  * Related:  components/dashboard/options/OptionGroupsPanel.jsx (the host),
  *           components/dashboard/ProductVariantsField.jsx (same row pattern)
- * History:  MEH-4572 (creation)
+ * History:  MEH-4572 (creation) · MEH-4821 (a live preview under the add-ons)
  */
 
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
+import OptionGroupPreview from "@/components/dashboard/options/OptionGroupPreview";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
@@ -199,6 +200,8 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
             <p className="text-xs text-fg-muted" data-testid="option-cap">{t("options_cap", { max: MAX_OPTIONS })}</p>
           )}
         </fieldset>
+
+        <OptionGroupPreview draft={draft} />
 
         <fieldset className="space-y-1" data-testid="option-group-dishes">
           <legend className="text-sm font-medium text-text">{t("dishes_legend")}</legend>

@@ -452,13 +452,13 @@ describe("after a confirmed action focus lands on the card (MEH-2491)", () => {
   });
 });
 
-// MEH-4467: the sentence under the off-site fields was on every card.
-describe("what the off-site fields count is said once", () => {
+// MEH-4821: the sentence holds the card's own number, so each card says it.
+describe("what the off-site fields count is said on its card", () => {
   const HINT = "group_buys.dashboard.outside.hint";
 
-  it("above the cards, and both fields are described by it", async () => {
+  it("under each field, which is described by it", async () => {
     await renderWith([groupBuy({ id: "a" }), groupBuy({ id: "b" })]);
-    expect(screen.getAllByText(HINT)).toHaveLength(1);
+    expect(screen.getAllByText((text) => text.startsWith(HINT))).toHaveLength(2);
     const fields = screen.getAllByLabelText("group_buys.dashboard.outside.people_label");
     expect(fields).toHaveLength(2);
     for (const field of fields) expect(field).toHaveAccessibleDescription(expect.stringContaining(HINT));

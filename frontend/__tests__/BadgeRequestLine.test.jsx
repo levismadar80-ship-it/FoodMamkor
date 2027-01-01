@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/ProductsSection", () => ({ default: () => null }));
 
 // MEH-2695 — one line under the badge cards in the products group that sends a
-// business which needs a tag we don't have to the existing contact page.
+// business which needs a tag we don't have to the contact window.
 const PROFILE = {
   id: 1,
   name: "משק",
@@ -67,7 +67,7 @@ describe("Missing-badge request line (MEH-2695)", () => {
     expect(copy.link).toBe("כתבו לנו");
   });
 
-  it("sits inside the products group, after the «תגים» card, linking to the contact page", async () => {
+  it("sits inside the products group, after the «תגים» card, with «כתבו לנו» in it", async () => {
     params = { group: "products" };
     mount();
     const line = await screen.findByTestId("badge-request-line");
@@ -76,9 +76,9 @@ describe("Missing-badge request line (MEH-2695)", () => {
     expect(group).toBeVisible();
     expect(line).toHaveTextContent(copy.prompt);
 
-    const link = within(line).getByRole("link", { name: copy.link });
-    // MEH-2832: the one contact form, with the business topic preselected.
-    expect(link).toHaveAttribute("href", "/contact?topic=business");
+    const link = within(line).getByRole("button", { name: copy.link });
+    // The dashboard's contact window, not a link out (MEH-4821).
+    expect(link.tagName).toBe("BUTTON");
 
     // Order: the line comes right after the «תגים» card (MEH-2729).
     const grass = group.querySelector("#tags");

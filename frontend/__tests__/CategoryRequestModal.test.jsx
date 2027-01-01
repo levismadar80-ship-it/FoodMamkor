@@ -10,9 +10,9 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) => {
     const flat = {
       title: "איזו קטגוריה חסרה?",
-      name_placeholder: "שם הקטגוריה המוצעת *",
-      name_example: "לדוגמה: משקאות מותססים",
-      examples_placeholder: "דוגמאות למוצרים (לא חובה)",
+      name_label: "שם הקטגוריה",
+      name_example: "למשל: גלידה",
+      examples_label: "דוגמאות למוצרים",
       examples_hint: "קומבוצ'ה, קפיר, וואטר קפיר…",
       submit: "שלחי בקשה",
       submit_loading: "שולחת...",
@@ -64,7 +64,7 @@ describe("CategoryRequestModal (MEH-141)", () => {
     expect(screen.getByText("איזו קטגוריה חסרה?")).toBeInTheDocument();
     // A phone sheet, like the other forms a visitor opens (MEH-4467).
     expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/שם הקטגוריה/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/שם הקטגוריה/)).toBeInTheDocument();
   });
 
   it("submits POST and shows success toast", async () => {
@@ -72,7 +72,7 @@ describe("CategoryRequestModal (MEH-141)", () => {
     const onClose = vi.fn();
     render(<CategoryRequestModal open={true} onClose={onClose} />);
 
-    fireEvent.change(screen.getByPlaceholderText(/שם הקטגוריה/), {
+    fireEvent.change(screen.getByLabelText(/שם הקטגוריה/), {
       target: { value: "משקאות מותססים" },
     });
 
@@ -94,7 +94,7 @@ describe("CategoryRequestModal (MEH-141)", () => {
   it("takes a name in Arabic, as the server does (MEH-4467)", async () => {
     apiPostSpy.mockResolvedValue({ data: { id: "abc", status: "pending" } });
     render(<CategoryRequestModal open={true} onClose={() => {}} />);
-    fireEvent.change(screen.getByPlaceholderText(/שם הקטגוריה/), { target: { value: "خبز" } });
+    fireEvent.change(screen.getByLabelText(/שם הקטגוריה/), { target: { value: "خبز" } });
     fireEvent.click(screen.getByRole("button", { name: "שלחי בקשה" }));
     await waitFor(() => expect(apiPostSpy).toHaveBeenCalledWith("/category-requests", expect.objectContaining({ requested_name: "خبز" })));
   });
@@ -103,7 +103,7 @@ describe("CategoryRequestModal (MEH-141)", () => {
     apiPostSpy.mockRejectedValue(new Error("network"));
     render(<CategoryRequestModal open={true} onClose={() => {}} />);
 
-    fireEvent.change(screen.getByPlaceholderText(/שם הקטגוריה/), {
+    fireEvent.change(screen.getByLabelText(/שם הקטגוריה/), {
       target: { value: "תבלינים" },
     });
 

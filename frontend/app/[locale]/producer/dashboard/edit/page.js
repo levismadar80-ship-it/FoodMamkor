@@ -37,6 +37,7 @@
  */
 
 import CoverageCtaToggle from "@/components/dashboard/CoverageCtaToggle";
+import ContactUsButton from "@/components/dashboard/ContactUsButton";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 // MEH-1157: locale-aware router — push("/login") lands on /{locale}/login
 // instead of dropping an /en session onto the default-locale page.
@@ -1055,12 +1056,7 @@ function EditPageInner() {
           className="text-sm text-fg-muted px-1"
         >
           {t("badge_request.prompt")}{" "}
-          <Link
-            href="/contact?topic=business"
-            className="inline-flex items-center min-h-touch font-medium text-primary text-link"
-          >
-            {t("badge_request.link")}
-          </Link>
+          <ContactUsButton className="inline-flex items-center min-h-touch font-medium">{t("badge_request.link")}</ContactUsButton>
         </p>
       </div>
 

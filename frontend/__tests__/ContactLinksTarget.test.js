@@ -48,7 +48,6 @@ describe("one contact form — link targets", () => {
     ["components/Footer.jsx", '{ href: "/contact", label: t("nav.footer.contact") }'],
     ["components/DashboardFooter.jsx", '{ href: "/contact", label: t("nav.footer.contact") }'],
     ["app/[locale]/about/for-businesses/page.js", 'href="/contact?topic=business"'],
-    ["app/[locale]/producer/dashboard/edit/page.js", 'href="/contact?topic=business"'],
     ["app/[locale]/about/badges/BadgesExplainer.jsx", '"self-declared": "/contact?topic=correction"'],
     // MEH-3122: the dead-link screen builds this action once and shows it as
     // primary or secondary; the target is the same.
@@ -58,6 +57,14 @@ describe("one contact form — link targets", () => {
     ["app/[locale]/error.js", 'href="/contact"'],
   ])("%s → %s", (file, needle) => {
     expect(code(file)).toContain(needle);
+  });
+
+  // MEH-4821: a signed-in owner gets the same window everywhere in her dashboard
+  // (ContactUsButton → SupportContactSheet), not a link out to the public form.
+  it("no dashboard page or card links out to /contact", () => {
+    const dashboard = SOURCES.filter((f) => f.startsWith("app/[locale]/producer/dashboard/") || f.startsWith("components/dashboard/"));
+    expect(dashboard.length).toBeGreaterThan(50);
+    expect(dashboard.filter((f) => /href=["'{`]+\/contact/.test(code(f)))).toEqual([]);
   });
 
   it("every ?topic= used in a link is a whitelisted topic", () => {

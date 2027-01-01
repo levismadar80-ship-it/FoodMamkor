@@ -118,7 +118,7 @@ const OWNER: WindowEntry[] = [
   { file: "app/[locale]/producer/dashboard/group-buys/page.js", which: "close", role: "producer", at: GROUP_BUYS, open: ["#group-buy-action-close"], is: "#group-buy-action-dialog", shut: "חזרה" },
   { file: "app/[locale]/producer/dashboard/group-buys/page.js", which: "deliver", same: true, role: "producer", at: GROUP_BUYS, open: ["#group-buy-action-deliver"], is: "#group-buy-action-dialog" },
   { file: "app/[locale]/producer/dashboard/group-buys/page.js", which: "cancel", same: true, role: "producer", at: GROUP_BUYS, open: ["אפשרויות עבור: ארגז תפוזים", "ביטול"], is: "#group-buy-action-dialog" },
-  { file: "components/group-buy/GroupBuyOutsideCounts.jsx", role: "producer", at: GROUP_BUYS, open: ["#group-buy-settings-toggle", "הצטרפו מחוץ לאתר=50⏎"], is: "#group-buy-outside-dialog" },
+  { file: "components/group-buy/GroupBuyOutsideCounts.jsx", role: "producer", at: GROUP_BUYS, open: ["#group-buy-settings-toggle", "הצטרפו בטלפון או בוואטסאפ=50⏎"], is: "#group-buy-outside-dialog" },
   { file: "components/group-buy/GroupBuyPickupList.jsx", role: "producer", at: GROUP_BUYS, open: ["#group-buy-pickups-toggle", "לא הגיע"], is: "#ask-first" },
   { file: "components/dashboard/RescueTab.jsx", role: "producer", at: "/producer/dashboard/rescue", open: ["אפשרויות עבור: 7001", "לא הגיע"], is: "#ask-first" },
   ofForm("components/dashboard/orders/OrderDialogs.jsx", "לדחות", "decline"),

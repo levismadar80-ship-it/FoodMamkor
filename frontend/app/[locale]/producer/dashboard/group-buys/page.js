@@ -39,7 +39,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
-import GroupBuyOutsideCounts, { OUTSIDE_HINT_ID } from "@/components/group-buy/GroupBuyOutsideCounts";
+import GroupBuyOutsideCounts from "@/components/group-buy/GroupBuyOutsideCounts";
 import { groupBuyJoined } from "@/lib/group-buy-progress";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
@@ -920,12 +920,6 @@ export default function ProducerGroupBuysPage() {
         )
       ) : (
         <>
-          {/* Once above the list, not on every card (as in experiences/page.js), so it names its field. */}
-          {items.some((gb) => isRunning(gb, now)) && (
-            <p id={OUTSIDE_HINT_ID} className="text-xs text-fg-muted mb-2">
-              <span className="font-medium">{t("outside.people_label")}:</span> <span>{t("outside.hint")}</span>
-            </p>
-          )}
           <OwnerSplitList split={split} renderRow={renderCard} noneActive={t("none_active")} as="div" gap="space-y-4" />
         </>
       )}

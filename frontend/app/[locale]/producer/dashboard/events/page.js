@@ -32,6 +32,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import ItemPreviewLink from "@/components/dashboard/ItemPreviewLink";
+import ContactUsButton from "@/components/dashboard/ContactUsButton";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { guidePath } from "@/lib/owner-guides";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
@@ -240,7 +241,7 @@ export default function ManageEventsPage() {
       {NOT_LIVE_NOTE_KEY[user?.producer_status] && (
         <Notice as="p" tone="warning" data-testid="events-pending-note" role="status" className="mb-4">
           {t.rich(NOT_LIVE_NOTE_KEY[user.producer_status], {
-            contact: (/** @type {import("react").ReactNode} */ chunks) => <Link href="/contact?topic=business" className="font-semibold">{chunks}</Link>,
+            contact: (/** @type {import("react").ReactNode} */ chunks) => <ContactUsButton className="font-semibold">{chunks}</ContactUsButton>,
           })}
         </Notice>
       )}
