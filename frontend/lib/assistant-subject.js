@@ -32,11 +32,11 @@ import { MAX_BUSINESS_PROMPTS } from "@/lib/business-chat-prompts";
 let current = null;
 /** @type {Set<() => void>} */
 const listeners = new Set();
-const set = (/** @type {AssistantSubject | null} */ next) => {
+const declare = (/** @type {AssistantSubject | null} */ next) => {
   current = next;
   listeners.forEach((listener) => listener());
 };
-const subscribe = (/** @type {() => void} */ listener) => {
+const onSubjectChange = (/** @type {() => void} */ listener) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -44,7 +44,7 @@ const subscribe = (/** @type {() => void} */ listener) => {
 };
 
 /** What the page now shown is about; null on any other page. */
-export const usePageSubject = () => useSyncExternalStore(subscribe, () => current, () => null);
+export const usePageSubject = () => useSyncExternalStore(onSubjectChange, () => current, () => null);
 
 /**
  * Called by a page, above its early returns; null while it has nothing to say
@@ -56,10 +56,10 @@ export function useAssistantSubject(subject) {
   useEffect(() => {
     if (!key) return undefined;
     const mine = JSON.parse(key);
-    set(mine);
+    declare(mine);
     return () => {
       // The next page may have registered already.
-      if (current === mine) set(null);
+      if (current === mine) declare(null);
     };
   }, [key]);
 }
@@ -68,9 +68,28 @@ export function useAssistantSubject(subject) {
 const prompts = (rows) =>
   rows.filter(([, holds]) => Boolean(holds)).slice(0, MAX_BUSINESS_PROMPTS).map(([id]) => ({ id }));
 
-/** @param {any} phone @param {any} id @param {any} name */
-const phoneContact = (phone, id, name) =>
-  phone && id ? { contact: { id: String(id), name: name || "", phone } } : {};
+/**
+ * «Ask directly» stands only where the page itself writes to or calls this
+ * number (RegistrationCta.jsx resolveAction): not on one that is over, closed
+ * or full, needs no sign-up, or signs up on another site. A page that only
+ * calls gets a call here too.
+ * @param {any} item @param {boolean} over @param {any} owner whoever runs it: producer_id, producer_name, producer_phone
+ */
+const askDirectly = (item, over, owner) => {
+  const { registration_method: method } = item;
+  const byPhone = method === "whatsapp" || method === "phone";
+  const full = item.max_participants != null && item.spots_left === 0;
+  const closed = over || item.signup_closed || method === "none" || method === "external_url" || (byPhone && full);
+  if (closed || !owner?.producer_phone || !owner.producer_id) return {};
+  return {
+    contact: {
+      id: String(owner.producer_id),
+      name: owner.producer_name || "",
+      phone: owner.producer_phone,
+      ...(method === "phone" ? { primary_contact_method: "phone" } : {}),
+    },
+  };
+};
 
 /**
  * @param {any} event GET /events/{id}
@@ -89,7 +108,7 @@ export function eventSubject(event, { over, next }) {
       ["sign_up", !over],
       ["what_happens", event.description],
     ]),
-    ...phoneContact(event.producer_phone, event.producer_id, event.producer_name),
+    ...askDirectly(event, over, event),
   };
 }
 
@@ -101,7 +120,6 @@ export function eventSubject(event, { over, next }) {
 export function workshopSubject(workshop, { over }) {
   // Before the approval the server has no public facts about it.
   if (workshop?.status !== "approved") return null;
-  const host = workshop.host;
   return {
     kind: "experience",
     id: String(workshop.id),
@@ -113,7 +131,7 @@ export function workshopSubject(workshop, { over }) {
       ["allergens", workshop.allergens?.length],
       ["sign_up", !over],
     ]),
-    ...phoneContact(host?.producer_phone, host?.producer_id, host?.producer_name),
+    ...askDirectly(workshop, over, workshop.host),
   };
 }
 

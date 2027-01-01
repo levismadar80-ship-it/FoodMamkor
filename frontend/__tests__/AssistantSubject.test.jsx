@@ -96,6 +96,29 @@ describe("the assistant on a page with a subject", () => {
     expect(screen.queryByTestId("business-chat-handoff")).toBeNull();
   });
 
+  const contactOf = (over, state = {}) =>
+    eventSubject({ ...EVENT, spots_left: 5, registration_method: "site_form", ...over }, { over: false, next: false, ...state }).contact;
+
+  it.each([
+    ["no sign-up needed", { registration_method: "none" }],
+    ["signs up on another site", { registration_method: "external_url" }],
+    ["sign-up closed", { signup_closed: true }],
+    ["full, and signs up on WhatsApp", { registration_method: "whatsapp", spots_left: 0 }],
+    ["over", {}, { over: true }],
+  ])("%s: the page shows no number, so neither does the chat", (_, over, state) => {
+    expect(contactOf(over, state)).toBeUndefined();
+  });
+
+  it("the page's own channel: a call where it only calls, and a full form still has its question button", () => {
+    expect(contactOf({ registration_method: "phone" }).primary_contact_method).toBe("phone");
+    expect(contactOf({ registration_method: "whatsapp" }).primary_contact_method).toBeUndefined();
+    expect(contactOf({ spots_left: 0 }).id).toBe(EVENT.producer_id);
+    const host = { producer_id: ID, producer_name: "מארחת", producer_phone: "0501234567" };
+    const workshop = { id: ID, title: "סדנה", status: "approved", host };
+    expect(workshopSubject(workshop, { over: false }).contact.name).toBe("מארחת");
+    expect(workshopSubject(workshop, { over: true }).contact).toBeUndefined();
+  });
+
   it("a guide travels by its key and has its own title", async () => {
     render(page(guideSubject("product_pricing", "איך לתמחר מוצר")));
     press();
@@ -152,6 +175,20 @@ describe("going on to another page with the window open", () => {
     await act(async () => { answer({ data: { reply: "תשובה מאוחרת" } }); });
     const log = screen.getByRole("log").textContent;
     expect(log.indexOf("תשובה מאוחרת")).toBeLessThan(log.indexOf(other.name));
+  });
+
+  it("a failure that arrives late is said under its own question too", async () => {
+    let fail;
+    post.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    const { rerender } = render(page(event));
+    press();
+    await ask(S.prompts.places);
+    rerender(page(other));
+    press();
+    await act(async () => { fail(new Error("network")); });
+    const log = screen.getByRole("log").textContent;
+    expect(log).toContain(he.chat.error_generic);
+    expect(log.indexOf(he.chat.error_generic)).toBeLessThan(log.indexOf(other.name));
   });
 
   it("nothing asked yet: the opening line is replaced, not repeated", () => {
