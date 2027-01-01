@@ -39,7 +39,7 @@ describe.each(["he", "en"])("price list, closed rows (%s)", (locale) => {
     expect(rows).toHaveLength(11);
     expect(rows.every((row) => !row.hasAttribute("open"))).toBe(true);
     rows.forEach((row) => row.remove());
-    for (const key of ["free_item_page", "results_lead", "table_sub_price", "table_fee_plain", "table_fee_sub", "table_fit_plain", "table_fit_sub", "fee_off", "launch_title", "launch_body", "step2_title", "step2_body", "step3_title", "step3_body"]) {
+    for (const key of ["free_item_page", "results_lead", "table_sub_price", "table_fee_plain", "table_fee_sub", "table_fit_plain", "table_fit_sub", "sub_always", "fee_off", "compare_body", "launch_title", "launch_body", "step2_title", "step2_body", "step3_title", "step3_body"]) {
       expect(view.textContent, key).toContain(t(key, v));
     }
   });

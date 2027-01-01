@@ -176,7 +176,11 @@ export default async function PricingPage({ params }) {
               ))}
             </tbody>
           </table>
-          <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-fee-off">{t("fee_off")}</p>
+          <div className="mt-4 space-y-2 leading-relaxed text-text/85" data-testid="pricing-fee-off">
+            <p>{t("sub_always")}</p>
+            <p>{t("fee_off")}</p>
+            <p>{t("compare_body")}</p>
+          </div>
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
             <div className={`${CARD} mt-4`} data-testid="pricing-next">
@@ -204,7 +208,7 @@ export default async function PricingPage({ params }) {
                 {UNMARKED_ORDERS_COUNT && ` ${t(pricingCopyKey("counted_unmarked", bags))}`}
               </p>
             </FaqRow>
-            <FaqRow question={t("sub_more")} asHeading testId="pricing-note">{`${t("sub_example", v)} ${t("sub_always")}`}</FaqRow>
+            <FaqRow question={t("sub_more")} asHeading testId="pricing-note">{t("sub_example", v)}</FaqRow>
             {NOTES.map((key) => (
               <FaqRow key={key} question={t(`${key}_title`)} asHeading testId="pricing-note">
                 {t(pricingCopyKey(`${key}_body`, bags), v)}

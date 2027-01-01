@@ -57,7 +57,11 @@ export function buildPricingMd(t, bagsOn, v, coming = null, launchEnds = null) {
     "| --- | --- | --- |",
     ...comparisonRows(bagsOn).map(({ label, plain, sub }) => `| ${say(label)} | ${say(plain)} | ${say(sub)} |`),
     "",
+    say("sub_always"),
+    "",
     say("fee_off"),
+    "",
+    say("compare_body"),
     "",
     ...(coming
       ? [
@@ -71,7 +75,7 @@ export function buildPricingMd(t, bagsOn, v, coming = null, launchEnds = null) {
       : []),
     ...section("early_title", [say("early_body"), ...(launchEnds ? ["", t("early_ends", { until: launchEnds })] : [])]),
     ...section("fee_more", [...list(feeItems), "", say("fee_note"), "", counted]),
-    ...section("sub_more", [`${say("sub_example")} ${say("sub_always")}`]),
+    ...section("sub_more", [say("sub_example")]),
     ...NOTES.flatMap((k) => section(`${k}_title`, [bodyOf(k)])),
     ...section("never_title", [say("never_body")]),
     say("vat"),
