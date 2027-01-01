@@ -25,10 +25,10 @@
  */
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 import { buttonLook } from "@/components/ui/button-look";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const LOGO_MARK_PX = 56;
 
@@ -44,12 +44,7 @@ function ContactLine() {
   return (
     <p className="mt-4 text-sm text-background">
       {tJoin("join.closing.question")}{" "}
-      <Link
-        href="/contact"
-        className="text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-      >
-        {tJoin("join.draft.cta")}
-      </Link>
+      <ContactUsLink variant="inherit" className="focus-visible:ring-gold-on-dark" />
     </p>
   );
 }

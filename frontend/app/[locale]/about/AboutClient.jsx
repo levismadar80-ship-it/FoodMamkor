@@ -36,6 +36,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
+import { contactPageHref } from "@/lib/contact-topics";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -102,6 +103,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
 
 /** A row of the «questions» card before the close: the whole row is the link.
  * @param {{ href: string, testId?: string, children: import("react").ReactNode }} props */
+
 function CloseLink({ href, testId, children }) {
   return (
     <li>
@@ -145,7 +147,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
   const tBadgeCopy = useTranslations("badges");
   const tTier = useTranslations("producer.badge");
   const tTrust = useTranslations("trust");
-  // MEH-2832: the label of the one contact link (the footer's «צרו קשר»).
+  // MEH-2832: the label of the one contact link (the footer's «כתבו לנו»).
   const tNav = useTranslations("nav.footer");
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -439,7 +441,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                 {t("testimonials.subtitle")}
               </p>
               <Link
-                href="/contact"
+                href={contactPageHref()}
                 className="inline-flex items-center gap-2 mt-6 text-primary font-semibold hover:underline"
               >
                 {t("testimonials.cta")}
@@ -463,7 +465,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
         <div id="contact" data-chat-hide="" className="max-w-3xl mx-auto px-4 md:px-12 scroll-mt-24">
           <SectionHeading size="content" className="leading-snug">{t("contact.heading")}</SectionHeading>
           <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6">
-            <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
+            <CloseLink href={contactPageHref()} testId="about-contact-link">{tNav("contact")}</CloseLink>
             <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
             <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
           </ul>

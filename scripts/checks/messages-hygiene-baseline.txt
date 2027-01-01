@@ -349,6 +349,7 @@ duplicate	2	פתיחת חשבון
 duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
+duplicate	2	צרו קשר
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה לא נמצאה
 duplicate	2	קבוצת וואטסאפ
@@ -600,4 +601,3 @@ duplicate	9	בתי עסק
 duplicate	9	לכל בתי העסק
 duplicate	9	מחיקה
 duplicate	9	פעולות
-duplicate	9	צרו קשר

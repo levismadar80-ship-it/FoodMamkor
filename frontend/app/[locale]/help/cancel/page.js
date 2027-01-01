@@ -19,6 +19,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const LINK = "text-primary text-link";
 // One card, one title size and one text size for every part of the page.
@@ -92,7 +93,7 @@ export default async function CancelPage({ params }) {
           <section id="other" className={`${CARD} scroll-mt-24 py-5`}>
             <SectionHeading size="content" className={TITLE}>{t("other_title")}</SectionHeading>
             <p className={BODY}>
-              {t.rich("other_body", { link: (chunks) => <Link href="/contact" className={LINK}>{chunks}</Link> })}
+              {t.rich("other_body", { link: (chunks) => <ContactUsLink className={LINK}>{chunks}</ContactUsLink> })}
             </p>
           </section>
         </div>

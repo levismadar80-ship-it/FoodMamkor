@@ -1220,7 +1220,7 @@ passive («מופיעות»), no addressed verb.
 | 8 | `recommend.subtitle` | `ספרו לנו עליו. אנחנו בודקים כל המלצה, פונים לבית העסק ומצרפים רק בתי עסק עם רישיון.` | `ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שפועלים כדין.` | ✅ PR 4 (`seo.recommend.description` / `og_description` still carry the old sentence — not in the approved table, open for Sapir) |
 
 ### MEH-2832 — one contact form: guides footer (approved by Sapir verbatim 08/11)
-Every «כתבו לנו» / «צרו קשר» leads to /contact (with ?topic=); no Instagram as a support channel (the site footer keeps Instagram as social).
+Every «כתבו לנו» leads to /contact (with ?topic=); no Instagram as a support channel (the site footer keeps Instagram as social).
 | # | Key | Before | After | Status |
 |---|---|---|---|---|
 | 1 | `guides.index.footer_prefix` (`footer_suffix` removed) | `יש שאלה שמדריך לא ענה עליה? כתבו לי באינסטגרם @meha_makor.` | `יש שאלה שהמדריכים לא ענו עליה? <link>כתבו לנו</link>` — the link → `/contact?topic=business` | ✅ PR 2 |
@@ -1403,3 +1403,7 @@ Reused as-is: `join.features.eyebrow` / `.heading` (now on both pages), `pricing
 | `mcp_docs.install.note` | `העורך נפתח עם הכתובת של השרת, ומבקש לאשר לפני שהוא מוסיף אותו.` |
 | `mcp_docs.install.open` | `פתיחה ב-{name}` (one button per assistant in `lib/ai-assistants.json` that has a connectors screen: today Claude, ChatGPT) |
 | `mcp_docs.install.chat_note` | `הכתובת מועתקת. במסך שנפתח לוחצים הוספה ומדביקים אותה.` |
+
+## Section — «כתבו לנו»: one wording for reaching us (MEH-4821, approved by Sapir 01/01/2027)
+
+Everywhere on the site that asks people to reach us says `כתבו לנו` (English: `Contact us`). In the owner dashboard it opens the contact window; on every other page it goes to /contact. The text lives in `nav.footer.contact`, the link in `frontend/components/ContactUsLink.jsx`, and `ContactUsWording.test.js` fails on another wording. Not touched: a text about reaching a business, and the legal pages.

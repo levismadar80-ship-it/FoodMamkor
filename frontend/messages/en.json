@@ -108,7 +108,7 @@
         "title": "Reset password",
         "subtitle": "Enter the email you signed up with",
         "success_main": "If the email exists in our system, a reset link will be sent.",
-        "success_contact_prefix": "Nothing arrived? Check your spam folder, or contact us:",
+        "success_contact": "Nothing arrived? Check your spam folder, or <contact>contact us</contact>.",
         "submit_sending": "Sending…",
         "submit": "Send reset link",
         "back_to_login": "Back to login",
@@ -307,8 +307,7 @@
         "name_check": {
           "title": "There is already a shop with this name on Mehamakor",
           "match_with_city": "{name}, {city}",
-          "body": "If this is your business, we will connect you to the existing shop. If it is a different business, carry on as usual.",
-          "contact_cta": "Write to us"
+          "body": "If this is your business, we will connect you to the existing shop. If it is a different business, carry on as usual."
         },
         "identity_check": {
           "phone_line": "It looks like this business already has a shop.",
@@ -316,14 +315,14 @@
           "title": "It looks like this business already has a shop",
           "body_owned": "The shop is in the account <addr>{email}</addr>. Sign in to it instead of opening a new shop.",
           "title_unowned": "It looks like we already prepared a shop for this business",
-          "body_unowned": "Write to us and we will connect it to your account.",
+          "body_unowned": "Contact us and we will connect it to your account.",
           "body_unowned_request": "You can ask for it instead of opening a new one, and we will get back to you to hand it over.",
           "request_shop": "Ask for the shop",
           "request_shop_sent": "We got your request, and there is no need to finish signing up. We will reply to the business phone or email we have on file.",
           "staff_hint": "Work at the business? Ask the account owner to add you to the team.",
           "request_access": "Request access",
           "request_sent": "We sent your request to the business owners. If they add you to the team, you will get an email.",
-          "request_failed": "The request was not sent. Try again later, or write to us."
+          "request_failed": "The request was not sent. Try again later, or contact us."
         },
         "fields": {
           "name": "e.g. Ruth Levi",
@@ -520,7 +519,7 @@
     "email_bounced": {
       "title": "Our emails aren't reaching you",
       "body": "An email to {email} bounced, so we stopped sending there. Update your email address so you don't miss order updates.",
-      "body_oauth": "An email to {email} bounced, so we stopped sending there. The address belongs to your Google or Apple account, so it can't be changed here. Write to us and we'll help.",
+      "body_oauth": "An email to {email} bounced, so we stopped sending there. The address belongs to your Google or Apple account, so it can't be changed here. Contact us and we'll help.",
       "cta_change": "Update email address"
     },
     "menu": {
@@ -545,7 +544,7 @@
     "try_again": "Error, please try again",
     "generic": "Something went wrong, try again",
     "retry": "Try again",
-    "dead_link_body": "It may have expired or been shortened on the way. Try again from the email, or write to us.",
+    "dead_link_body": "It may have expired or been shortened on the way. Try again from the email, or contact us.",
     "mapper": {
       "create_unclear": "It's not clear whether this was saved. You can try again, and no second copy will be made.",
       "offline": "No internet connection. Check your network and try again.",
@@ -584,7 +583,7 @@
       "group_buy_forbidden": "You don't have permission to change this group buy",
       "group_buy_full": "The group buy is full",
       "group_buy_has_room": "There is room in the group, so you can join directly",
-      "group_buy_join_blocked_no_shows": "You can't join right now: there were two no-shows in the last 30 days. If this is a mistake, write to us.",
+      "group_buy_join_blocked_no_shows": "You can't join right now: there were two no-shows in the last 30 days. If this is a mistake, contact us.",
       "group_buy_join_not_found": "Join not found",
       "group_buy_joining_paused": "The business paused joining for this group",
       "group_buy_last_call_cancel_refused": "You can't cancel now: less than 24 hours are left, and without you the group would drop below its target",
@@ -637,7 +636,7 @@
       "rescue_reserve_today_tomorrow_only": "You can only reserve bags for today and tomorrow",
       "rescue_review_after_pickup": "You can rate only after you received the bag",
       "rescue_routine_has_orders_today": "There are orders for the bag of this day",
-      "rescue_two_uncollected_blocked": "Two bags were not collected, so new bags can't be reserved right now. Write to us.",
+      "rescue_two_uncollected_blocked": "Two bags were not collected, so new bags can't be reserved right now. Contact us.",
       "receiving_required": "The change wasn't saved. A shop that is already on the site needs at least one way to get the goods from you: opening hours, by arrangement, a pickup point, a market stand, shops that sell them, or delivery areas.",
       "approve_no_receiving": "Can't publish a shop that doesn't say how customers get the goods. It needs one of these: opening hours, “by arrangement”, a pickup point, a market stand, delivery areas, or another business that sells the products.",
       "admin_create_no_receiving": "To publish the shop right away, say how customers get the goods: “by arrangement”, delivery areas, a market stand, or another business that sells the products. For a business with opening hours or a pickup point: save as a draft and complete it on the edit page.",
@@ -744,10 +743,10 @@
       "order_destination_opted_out": "They asked to stop getting orders at this address, so it can't be resumed",
       "order_destination_sample_unavailable": "A sample order can go only to a confirmed address that receives orders.",
       "order_destination_already_verified": "This address is already confirmed",
-      "claim_phone_code_daily_cap": "We've already sent several codes for this business today. Try again tomorrow, or write to us.",
+      "claim_phone_code_daily_cap": "We've already sent several codes for this business today. Try again tomorrow, or contact us.",
       "claim_phone_code_wrong": "The code is wrong or has expired. Check it, or ask for a new one.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
-      "claim_no_phone": "This business has no phone number yet, so we can't send a code. Write to us and we'll connect you.",
+      "claim_no_phone": "This business has no phone number yet, so we can't send a code. Contact us and we'll connect you.",
       "rescue_already_reviewed": "You already rated this bag",
       "billing_approve_first": "To take new paid orders and sign-ups, approve the payment terms on the “Your plan” page.",
       "rescue_organizer_no_bags": "A market or event organizer can't publish a surprise bag",
@@ -780,7 +779,7 @@
       "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_payments_too_many": "You can log up to {max} payments on one order",
-      "orders_month_too_many": "This month has more orders than can be summed here. Write to us and we'll help.",
+      "orders_month_too_many": "This month has more orders than can be summed here. Contact us and we'll help.",
       "orders_feed_not_found": "The calendar link is not active",
       "orders_month_invalid": "Invalid month",
       "orders_period_invalid": "Invalid period",
@@ -1013,8 +1012,7 @@
       "billing_payment_already_written": "This payment is already recorded, so nothing was added.",
       "billing_payment_not_found": "The payment wasn't found.",
       "admin_request_gone": "This message no longer exists. Refresh the page."
-    },
-    "contact": "Contact us"
+    }
   },
   "home": {
     "hero": {
@@ -5888,8 +5886,7 @@
       "heading": "Something went wrong. Please try again",
       "message": "The page didn't load this time. It usually works on the second try.",
       "retry": "Try again",
-      "contact_prefix": "If this continues,",
-      "contact_link": "contact us"
+      "contact_prefix": "If this continues,"
     },
     "not_found": {
       "heading": "We couldn't find this page",
@@ -6087,14 +6084,14 @@
       "intro": "To make sure the business is yours, we will contact the business phone or email we have on file.",
       "name_label": "Name",
       "submit": "Send request",
-      "failed": "The request was not sent. Try again later, or <contact>write to us</contact>.",
+      "failed": "The request was not sent. Try again later, or <contact>contact us</contact>.",
       "sent_title": "We got your request",
       "sent_body": "We will get back to you through the business phone or email we have on file.",
       "code_sent": "We sent a code on WhatsApp to the business phone we have on file.",
       "code_submit": "Continue to open an account",
       "code_wrong": "The code is wrong or has expired. You can try again.",
       "code_failed": "We couldn't check the code. Please try again in a moment.",
-      "code_help": "No code? You can <contact>write to us</contact>.",
+      "code_help": "No code? <contact>Contact us</contact>.",
       "link_title": "We sent a link",
       "link_body": "The link went to the business email we have on file. Open an account from it to get the shop."
     },
@@ -6599,7 +6596,6 @@
     "cta_home": "Back to home"
   },
   "contact": {
-    "title": "Talk to us",
     "subtitle": "Questions, ideas, or just hi. We'd love to hear.",
     "whatsapp_label": "WhatsApp",
     "whatsapp_hours": "Available Sun–Thu 9:00–17:00",
@@ -7119,7 +7115,6 @@
     "draft": {
       "title": "No time for forms? We'll make you an online shop on Mehamakor",
       "body": "Send us a link to your Instagram, Google Maps or the website you already have. We'll build you a shop with your products, at mehamakor.co.il/your-business, and you get a personal link to review, fix and approve it. Nothing is published without your approval.",
-      "cta": "Write to us",
       "cta_own": "Send a link"
     },
     "import_link": "Have a website or a menu? We will fill your shop from it.",
@@ -7479,7 +7474,7 @@
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
-        "a": "Not anonymously: writing a review requires a signed-in account, and only these people can write one: anyone who contacted you through Mehamakor, anyone who received an order they placed on the site, anyone who signed up on the site for your event or workshop, once it has taken place, and anyone who got a review link from you. You can reply to any review, and if something isn't right, write to us and we'll look into it. A review isn't removed just because you disagree with it. We remove fake reviews, and reviews that contain profanity, threats, personal details or advertising, or that weren't written about your business."
+        "a": "Not anonymously: writing a review requires a signed-in account, and only these people can write one: anyone who contacted you through Mehamakor, anyone who received an order they placed on the site, anyone who signed up on the site for your event or workshop, once it has taken place, and anyone who got a review link from you. You can reply to any review, and if something isn't right, contact us and we'll look into it. A review isn't removed just because you disagree with it. We remove fake reviews, and reviews that contain profanity, threats, personal details or advertising, or that weren't written about your business."
       },
       "time": {
         "q": "How much time and effort does this take from me?",
@@ -7527,8 +7522,7 @@
       "example_name": "Ruach HaSadeh Bakery",
       "shop_alt": "A spice shop: a photo of trays of spices, the business name and a line about it"
     },
-    "footer_questions_prefix": "Still have questions? Reach us via",
-    "footer_form_link": "the contact form",
+    "footer_questions_prefix": "Still have questions?",
     "footer_or_email": "or by email",
     "guides_link": "Want to go deeper? Our guides for business owners",
     "cta": "Add your business"
@@ -8116,7 +8110,7 @@
       "og_description": "Short guides for businesses on Mehamakor: story, photos, messages, reviews, pricing and holidays.",
       "heading": "Short guides for businesses",
       "intro": "What works for businesses on Mehamakor, in brief. Each guide takes a few minutes to read.",
-      "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
+      "footer_prefix": "Have a question the guides didn't answer? <link>Contact us</link>",
       "card_previews": {
         "business_story": "The one field that changes everything in your shop: how to write it once, right, without it reading like an ad.",
         "asking_for_reviews": "Why your first reviews matter most, when to ask, and a WhatsApp message ready to send."
@@ -8164,7 +8158,7 @@
           "i2": "Emoji in the text. For emphasis, use a heading or bold."
         },
         "s7": "Help if you're stuck",
-        "s8": "Write to us, and we'll read your story and help you edit it. It's free, but it takes a few days, because we go over every business ourselves."
+        "s8": "Contact us, and we'll read your story and help you edit it. It's free, but it takes a few days, because we go over every business ourselves."
       }
     },
     "product_photography": {
@@ -12386,7 +12380,7 @@
       "groupA_doc": "A valid official license.",
       "groupB_title": "Other categories",
       "groupB_desc": "In these categories the requirements depend on what the business does, and each business is responsible for checking what applies to it. A business that has not shown a document yet appears without the tag.",
-      "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, <contact>talk to us</contact>, and we'll explain.",
+      "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, <contact>contact us</contact>, and we'll explain.",
       "catA": {
         "meat": "Meat",
         "fish": "Fish",
@@ -12491,7 +12485,7 @@
       },
       "self-declared": {
         "heading": "Declared by the business",
-        "intro": "The business marked this itself, and we don't verify it against a document. If something is wrong, <link>write to us</link>."
+        "intro": "The business marked this itself, and we don't verify it against a document. If something is wrong, <link>contact us</link>."
       },
       "system": {
         "heading": "Automatic",
@@ -12756,8 +12750,7 @@
     },
     "invalid": {
       "title": "This link is no longer active",
-      "body": "It may have expired, or the shop may already be live. Write to us and we will send a new link.",
-      "contact": "Contact us"
+      "body": "It may have expired, or the shop may already be live. Contact us and we will send a new link."
     }
   },
   "claim": {
@@ -12767,16 +12760,14 @@
     "explainer_live": "The shop is already live. Once it is yours, you can update it from the dashboard.",
     "invalid": {
       "title": "This link is no longer active",
-      "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
-      "contact": "Contact us",
+      "body": "It may be more than 14 days since it was sent, or it was copied only in part. Contact us and we will send a new link.",
       "new_link": "Send me a new link",
       "new_link_sent": "We got your request. If we recognize the link, a new one will reach you."
     },
     "claimed": {
       "title": "This shop is already linked to an account",
-      "body": "If it is your account, sign in and you will find the shop in your dashboard. If not, write to us.",
-      "login": "Sign in",
-      "contact": "Contact us"
+      "body": "If it is your account, sign in and you will find the shop in your dashboard. If not, contact us.",
+      "login": "Sign in"
     },
     "logged_out": {
       "body": "To take this shop you need your own account. We never create a password for you.",
@@ -12797,13 +12788,13 @@
       "switch_account": "Switch account"
     },
     "has_business": {
-      "body": "Each account runs one business, and this one already has one. Is this shop yours too? <contact>Write to us</contact> and we'll help. Is it another business's? Sign in with another account.",
+      "body": "Each account runs one business, and this one already has one. Is this shop yours too? <contact>Contact us</contact> and we'll help. Is it another business's? Sign in with another account.",
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },
     "phone": {
       "intro": "To make sure the shop is yours, we'll send a WhatsApp code to the business number ending in <num>{hint}</num>.",
-      "not_mine": "Not your number? Write to us and we'll update it."
+      "not_mine": "Not your number? Contact us and we'll update it."
     },
     "submit_error": "We could not link the shop. Try again in a moment.",
     "verify_gate": "Please verify your email address first to take over this shop."
@@ -12947,7 +12938,7 @@
         "cooked": "Cooked",
         "other": "Other"
       },
-      "problem": "Something wrong? <contact>Write to us</contact> and we'll sort it.",
+      "problem": "Something wrong? <contact>Contact us</contact> and we'll sort it.",
       "submit": "Submit",
       "failed": "We couldn't send your review. Try again.",
       "thanks": "Thank you, your review is saved."
@@ -12956,7 +12947,7 @@
     "login_prompt_message": "To reserve a bag, sign in to your account.",
     "errors": {
       "unverified": "Please verify your email address first.",
-      "blocked": "Two bags were not collected, so new reservations are paused for now. <contact>Write to us</contact>",
+      "blocked": "Two bags were not collected, so new reservations are paused for now. <contact>Contact us</contact>",
       "sold_out": "That bag is gone. There are others nearby.",
       "max_two": "You can reserve up to two bags.",
       "too_many": "You reserved many bags in a short time. Try again tomorrow.",
@@ -13119,7 +13110,7 @@
         "mark": "Mark «Confirm handover» in the dashboard.",
         "mark_no_show": "Nobody came by the end of the window: «Didn't show»."
       },
-      "footer": "Payment at the counter, at the price on the reservation. Questions: write to us."
+      "footer": "Payment at the counter, at the price on the reservation. Questions: contact us."
     },
     "offer_page": {
       "cta": "Reserve a bag",
@@ -14122,7 +14113,7 @@
     "submit_error": "We could not complete the sign-up. Try again.",
     "existing": {
       "signed_in_as": "You're signed in as {email}. The shop will move to this account.",
-      "code_sent": "We sent a code to {email}. Not there? Check your spam folder, or <contact>write to us</contact>.",
+      "code_sent": "We sent a code to {email}. Not there? Check your spam folder, or <contact>contact us</contact>.",
       "has_account": "Already have a Mehamakor account?",
       "login_link": "Sign in",
       "resend": "Send a new code",
@@ -14130,8 +14121,7 @@
     },
     "invalid": {
       "title": "This link is no longer active",
-      "body": "Write to us and we'll send you a new one.",
-      "contact": "Contact us"
+      "body": "Contact us and we'll send you a new one."
     }
   },
   "hub_alert_hint": {
@@ -14312,7 +14302,7 @@
     "see": "What you'll see:",
     "setup_1": "Write your business number",
     "setup_1_alt": "The field for a business number, company number or ID number",
-    "setup_1_body": "The customer sees the number on opening «Seller details» before an order, a group buy, a surprise bag or a paid sign-up, as the law requires when selling at a distance. No business number? An ID number works, and it's shown instead. Prefer to talk it over first? <link>Write to us</link>.",
+    "setup_1_body": "The customer sees the number on opening «Seller details» before an order, a group buy, a surprise bag or a paid sign-up, as the law requires when selling at a distance. No business number? An ID number works, and it's shown instead. Prefer to talk it over first? <link>Contact us</link>.",
     "setup_2": "Choose when you hand orders over",
     "setup_2_alt": "When you hand orders over: day, pickup or delivery, hours",
     "setup_2_body": "Which days and hours customers can pick up, or get a delivery. Make cakes to order? Under “How far ahead customers must order” choose, for example, 3 days.",
@@ -14345,7 +14335,7 @@
     "faq_wolt_q": "How is this different from a delivery app?",
     "faq_wolt_a": "There are no couriers of ours. You set the prices, the customer pays you directly, and you choose pickup, delivery or both. It is free during the launch, and after it the price list is public in advance.",
     "faq_hard_q": "Isn't this complicated for me?",
-    "faq_hard_a": "There is nothing to install. In the dashboard you choose when you hand over and which products are open to orders, and you see exactly what the customer will see before you turn it on. Stuck? Write to us and we will go through it together.",
+    "faq_hard_a": "There is nothing to install. In the dashboard you choose when you hand over and which products are open to orders, and you see exactly what the customer will see before you turn it on. Stuck? Contact us and we will go through it together.",
     "faq_missed_q": "What if I did not see an order in time?",
     "faq_missed_a": "Every new order sends you a message. If it is waiting for your approval and you have not answered, a reminder comes after {remindHours} hours. Such an order with no answer within {answerHours} hours, or {customAnswerHours} hours for a custom request such as a cake for an event, is cancelled. The customer sees it on their order page, and also gets a message unless they asked not to get messages.",
     "faq_no_show_q": "A customer didn't come. What do I do?",
@@ -14362,7 +14352,7 @@
     "faq_receipts_a": "Issue them as for any other sale. The site doesn't issue them for you.",
     "faq_staff_q": "Can someone on my team answer?",
     "faq_staff_a": "Yes, up to {maxStaff} people. Invite them by email. They handle orders and hand-overs, and have no access to the business settings.",
-    "contact_line": "Want us to set it up together? <link>Write to us</link>",
+    "contact_line": "Want us to set it up together? <link>Contact us</link>",
     "styles_title": "Three ways to take orders",
     "styles_lead": "Under “Orders”, on the “Settings” tab, you answer one question, “How do customers order from you?”, and the settings fill in. You can change any of them later.",
     "owner_auto": "With set hours the order is approved automatically, and you get a message that there is something to prepare. By arrangement, it waits for you to approve. For delivery, you choose in the settings whether to approve automatically.",
@@ -15373,7 +15363,7 @@
       },
       "contact": {
         "title": "Questions and problems",
-        "body": "<link>Something not working? Write to us</link>"
+        "body": "Something not working? <link>Contact us</link>"
       }
     }
   },
@@ -16089,7 +16079,7 @@
     "order_problem": {
       "title": "Problem with an order?",
       "body": "Have an account? Go to “<link>My orders</link>”.",
-      "guest": "Ordered without an account? The link comes on WhatsApp when the business answers. No link? <link>Write to us</link>.",
+      "guest": "Ordered without an account? The link comes on WhatsApp when the business answers. No link? <link>Contact us</link>.",
       "words": "cancel refund did not arrive late missing change track status",
       "guest_short": "Ordered without an account? The order link comes on WhatsApp when the business replies."
     },
@@ -16105,7 +16095,7 @@
     },
     "count": "{count, plural, =0 {No results} one {One result} other {{count} results}}",
     "empty_title": "No answer found",
-    "empty_body": "Try another word, or write to us and we will answer.",
+    "empty_body": "Try another word, or contact us and we will answer.",
     "cancel": {
       "meta_title": "How to cancel a transaction",
       "meta_description": "Where to cancel a transaction made on Mehamakor, and what to do when the link is missing.",
@@ -16121,9 +16111,9 @@
       "after_receiving_title": "After you receive the order",
       "registration_title": "A workshop, event or experience",
       "other_title": "Can't find the link, or the time to cancel on the site has passed?",
-      "other_body": "Write to the business or <link>to us</link>, with the name and phone on the order, and we will pass the request on."
+      "other_body": "Write to the business, with the name and phone on the order, or <link>contact us</link> and we will pass the request on."
     },
-    "ask": "Didn't find an answer? <link>Write to us</link>",
+    "ask": "Didn't find an answer? <link>Contact us</link>",
     "words": {
       "shoppers": {
         "pay": "payment credit card money",

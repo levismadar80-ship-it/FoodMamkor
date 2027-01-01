@@ -41,7 +41,7 @@ SITE_PAGES: Final[tuple[tuple[str, str, str], ...]] = (
     ("dashboard", "/producer/dashboard", "לוח הבקרה של בית העסק"),
     ("recommend", "/recommend", "המלצה על בית עסק"),
     ("about", "/about", "אודות"),
-    ("contact", "/contact", "יצירת קשר"),
+    ("contact", "/contact", "כתבו לנו: הטופס לפנייה אלינו"),
     ("terms", "/terms", "תנאי השימוש"),
     ("terms_business", "/terms/business", "התנאים לבתי עסק"),
     ("privacy", "/privacy", "מדיניות הפרטיות"),

@@ -42,6 +42,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import FieldAction from "@/components/ui/FieldAction";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
+import { contactPageHref } from "@/lib/contact-topics";
 
 // MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
 const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
@@ -521,13 +522,13 @@ export default function Footer({ year }) {
               // MEH-867: IL IS 5568 — accessibility statement must be reachable
               // from the global footer.
               { href: "/accessibility", label: t("nav.footer.accessibility") },
-              // The help page, next to «צרו קשר»: a question often has an
+              // The help page, next to «כתבו לנו»: a question often has an
               // answer there already (Sapir 23/12/2026, Refs MEH-4467).
               { href: "/help", label: t("nav.footer.help") },
-              // MEH-1312: "צרו קשר" — Sapir-approved ADR-024 exception (18/07),
+              // MEH-1312 (Sapir 18/07; «כתבו לנו» since 01/01/2027, MEH-4821):
               // contact is a top-3 expected footer utility link. MEH-2832: the
               // target is /contact, the site's one contact form (was /about#contact).
-              { href: "/contact", label: t("nav.footer.contact") },
+              { href: contactPageHref(), label: t("nav.footer.contact") },
             ].map((link) => (
               <li key={link.href}>
                 {/* MEH-1103: 11px → 13px (DESIGN.md interactive floor is 14px

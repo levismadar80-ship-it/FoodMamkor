@@ -78,9 +78,7 @@ about_business.faq.repeat_customers.q 9791099023eb
 about_business.faq.reviews.q 9edbce11a6df
 about_business.faq.time.q c0ac81a8f83b
 about_business.faq.visibility.q 055e0f834f9a
-about_business.footer_form_link bb383117b5d8
 about_business.footer_or_email 74ea3d867c98
-about_business.footer_questions_prefix a6e77a7be56f
 about_business.guides_link 057006ceefba
 about_business.heading 5e0d47a009cc
 about_business.meta_description 2c47c25d6c26
@@ -686,7 +684,6 @@ help.cancel.other_title e81843ac1dee
 help.cancel.registration_title 2649d6b49b4e
 help.count 4ac958924012
 help.customers 768db9252499
-help.empty_body 3fafec5bb29d
 help.empty_title 35f6dd20ea40
 help.general 779c0f01528f
 help.groups.control 58f1fbc98ee8
@@ -815,7 +812,6 @@ join.compare.rows.reviews.topic 67406f901cc7
 join.compare.rows.seen.page a398f25fe20a
 join.compare.rows.seen.topic d565b876628e
 join.demo.heading ce805654aac3
-join.draft.cta 903d1dfafa5d
 join.draft.cta_own c3166371bdda
 join.eyebrow 8e6a2a76d2ad
 join.faq.a_customers f535956b8b82
@@ -902,7 +898,6 @@ mcp_docs.sections.connect.copy 21ff9efeb37d
 mcp_docs.sections.connect.item_custom 4edd946dcbb3
 mcp_docs.sections.connect.item_other a230a209e9f0
 mcp_docs.sections.connect.title b7c243825e15
-mcp_docs.sections.contact.body 474210210511
 mcp_docs.sections.contact.title 120fae01ccaa
 mcp_docs.sections.data.title f00b332925dd
 mcp_docs.sections.examples.item_1 0c066309ff11
@@ -1213,10 +1208,7 @@ seo.about.title bbb82fc8e24b
 seo.claim.description 866619be48fc
 seo.claim.title 67a9bec15e87
 seo.claim.title_named b049c6f1e0b0
-seo.contact.description 53e52e051d64
 seo.contact.og_description edb0471ce542
-seo.contact.og_title 9b831d2f3bc5
-seo.contact.title 12fafed5ce62
 seo.draft_preview.description 5427e641061a
 seo.draft_preview.title 0b16913b7b42
 seo.event.description_fallback 8fe7718d9273

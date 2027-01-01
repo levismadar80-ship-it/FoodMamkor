@@ -26,7 +26,6 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import EmailField from "@/components/ui/EmailField";
-import Link from "@/components/ui/Link";
 import api from "@/lib/api";
 import { OwnershipRequestResponseSchema } from "@/lib/api-responses";
 import { refusalText } from "@/lib/errors";
@@ -36,6 +35,7 @@ import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const MAX = SHARED.field_max.OwnershipRequestIn;
 // The server's own rule (schemas/identity_check.py): letters and the signs a
@@ -83,7 +83,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
     } catch (err) {
       setFailure(
         refusalText(err) || robotRefusal(err) ||
-          t.rich("failed", { contact: (words) => <Link href="/contact" className="whitespace-nowrap">{words}</Link> }),
+          t.rich("failed", { contact: (words) => <ContactUsLink className="whitespace-nowrap">{words}</ContactUsLink> }),
       );
     } finally {
       setLoading(false);

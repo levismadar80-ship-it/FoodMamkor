@@ -96,8 +96,8 @@ describe("the window", () => {
     openWindow();
     fill();
     send();
-    expect(await screen.findByRole("alert")).toHaveTextContent("הבקשה לא נשלחה. אפשר לנסות שוב מאוחר יותר, או לכתוב לנו.");
-    expect(screen.getByRole("link", { name: "לכתוב לנו" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
+    expect(await screen.findByRole("alert")).toHaveTextContent("הבקשה לא נשלחה. נסו שוב מאוחר יותר, או כתבו לנו.");
+    expect(screen.getByRole("link", { name: "כתבו לנו" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
     expect(screen.queryByTestId("ownership-request-sent")).toBeNull();
     expect(screen.getByLabelText(/^שם/)).toHaveValue("תמר כהן");
   });
