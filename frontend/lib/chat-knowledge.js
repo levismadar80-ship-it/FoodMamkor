@@ -124,7 +124,7 @@ const PRICE_COPY = [
 // assistant gives the rules and sends to the page for a sum.
 const EXAMPLE = /\{(monthAbove|bigMonth|breakEven)\w*\}/;
 
-/** The comparison table, a row a sentence: «דמי מנוי: בלי מנוי אין, עם מנוי 49 ₪…».
+/** The comparison table, a row a sentence: the name of the fee, then what it is without a subscription and with one.
  * @param {Record<string, string>} copy */
 const tableLines = (copy) =>
   comparisonRows(true).map(({ label, plain, sub }) => ({

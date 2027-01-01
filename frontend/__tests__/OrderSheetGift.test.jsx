@@ -42,6 +42,11 @@ beforeEach(() => {
   forgetOrderDrafts();
   manual.on = false;
   auth.user = { id: "u1", name: "דנה לוי", phone: "0501234567", phone_verified: true };
+  // The city search answers as she types; the reminder offer has its own tests.
+  vi.mocked(api.get).mockImplementation(async (url, { params } = {}) => {
+    if (url === "/cities") return { data: [params.q] };
+    throw new Error(`not answered here: ${url}`);
+  });
   vi.mocked(api.post).mockReset().mockImplementation(async (url) =>
     ({ data: url === "/product-orders/quote" ? QUOTE : { id: "0c000000-0000-4000-8000-00000000000c", status_token: "t".repeat(43) } }));
 });
