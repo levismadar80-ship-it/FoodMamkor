@@ -143,7 +143,6 @@ backend/app/body_limit.py	5MB	backend/app/routers/upload.py::MAX_FILE_SIZE
 backend/app/routers/admin_emails.py	30 הימים	backend/app/services/retention_purge.py::EMAIL_LOG_RETENTION_DAYS
 backend/app/routers/admin_passkey.py	10 מפתחות	backend/app/services/admin_passkey.py::MAX_PASSKEYS
 backend/app/routers/catalog_connections.py	5MB	backend/app/services/catalog_sources.py::MAX_SOURCE_BYTES
-backend/app/routers/chat.py	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS
 backend/app/routers/reviews.py	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS
 backend/app/routers/reviews.py	3 תמונות	backend/app/limits.py::MAX_REVIEW_PHOTOS
 backend/app/routers/group_buy_capacity.py	24 השעות	backend/app/services/group_buy_capacity.py::LAST_CALL

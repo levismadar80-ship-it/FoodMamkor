@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import CityName from "@/components/i18n/CityName";
-import { CheckCircle, Warning } from "@phosphor-icons/react";
+import { CheckCircle, Plus, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -231,8 +231,9 @@ export default function HoursCard({
               <Pressable
                 type="button"
                 onClick={onGoToLocations}
-                className="tap-area text-sm font-medium text-primary text-link"
+                className="tap-area inline-flex items-center gap-1 text-sm font-medium text-primary text-link"
               >
+                <Plus size={14} aria-hidden="true" />
                 {tLoc("empty_cta")}
               </Pressable>
             </div>
