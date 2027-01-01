@@ -1302,7 +1302,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
 
       {!producerId && (
-        <Section title={t("producers.form.sections.publish")} testId="publish-now-section">
+        <Section title={t("producers.form.submit_publish")} testId="publish-now-section">
           <Checkbox
             className="flex items-start gap-2"
             boxClassName="mt-1"

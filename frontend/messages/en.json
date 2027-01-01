@@ -3167,7 +3167,6 @@
         "sections": {
           "basic": "Basic details",
           "categories_tags": "Categories and tags",
-          "publish": "Publishing",
           "business_type": "Business type",
           "delivery_pickup": "Delivery and pickup",
           "description_price": "Description and pricing",
@@ -3268,7 +3267,7 @@
           "avail_vacation": "On break",
           "vacation_until": "Return date (empty = “Temporarily closed”)",
           "publish_now": "Publish on the site now",
-          "publish_now_hint": "Only after the business agreed in writing. Without the tick a draft is saved, and you can send the owner an invite link.",
+          "publish_now_hint": "Only after the business agreed in writing. Without the tick a draft is saved.",
           "owner_bio": "Behind the business: a line from the owner",
           "owner_photo": "Owner photo",
           "owner_photo_remove": "Remove photo",
@@ -3529,7 +3528,7 @@
       "test_business": {
         "label": "Test business, hidden from the site",
         "ask_title": "Hide the business from the site?",
-        "ask_body": "The page comes off the site at once, and customers cannot find it or order from it. The same switch brings it back.",
+        "ask_body": "The page comes off the site at once, and customers cannot order from it. The same switch brings it back.",
         "ask_confirm": "Hide from the site"
       },
       "video": {
