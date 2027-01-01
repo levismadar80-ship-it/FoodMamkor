@@ -1128,7 +1128,6 @@ process.badge.absence_kicker 6df0a0b9f81d
 process.closing.em_mark cce7b46bbb07
 process.cta.h2 e646b215b6f6
 process.cta.intro 40d495f5d0ad
-process.cta.submit 89139e2a10a2
 process.everyone.c1_body 570f3594dde9
 process.everyone.c1_title 37fb350091c4
 process.everyone.c2_body 07cde3a27b78

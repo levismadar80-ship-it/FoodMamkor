@@ -28,6 +28,8 @@ const SANCTIONED = [
   // Pre-existing baseline (2026-07-26).
   ["hero.whatsapp_clicks_label", "windowed.whatsapp_clicks"],
   ["hero.whatsapp_clicks_label", "kpi.whatsapp_leads", "windowed.whatsapp_clicks"],
+  // MEH-4821: one step, one label: both buttons open the same edit page.
+  ["agent_gaps.action", "ai_visibility.action"],
 ].map((group) => group.join(" | "));
 
 function flatten(obj, prefix = "") {
