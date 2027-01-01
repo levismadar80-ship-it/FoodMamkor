@@ -190,6 +190,8 @@ function GuestLine({ manual, preview, auth }) {
  */
 export default function OrderSheet({ producer, menu: initialMenu, picks, onStale = () => {}, onChange = () => {}, onClose }) {
   const t = useTranslations("producer.detail.order_sheet");
+  // The sign-up screens already own these words.
+  const tPrivacy = useTranslations("auth.register.consumer.terms");
   const tErr = useTranslations("error");
   const cityLabel = useCityLabel();
   const locale = useLocale();
@@ -564,6 +566,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <GuestLine manual={manual} preview={inert || practice} auth={auth} />
         <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
+        {/* MEH-4232: whoever hands the order over may be someone else; the line says so.
+            Beside the details it is about, in view: section 11 of the privacy law asks for
+            a notice that accompanies the request for them (MEH-4821). */}
+        {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tPrivacy("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         {/* MEH-4293: a parcel is not repeated weekly nor an order from a
             business that asks for a week's notice (the server refuses both).
@@ -707,8 +713,6 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   // shorter wording, nothing hidden behind a tap.
   const terms = [payment, until].filter(Boolean).join(" ");
   const loadSeller = useOwnerOrderMenu() ? null : () => loadOrderSeller(menu.producer_id);
-  // The sign-up screens already own these words.
-  const tp = useTranslations("auth.register.consumer.terms");
   const tDeal = useTranslations("directory.not_a_party");
   const deal = (
     <>
@@ -743,16 +747,14 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
         city={producer?.city}
         address={menu.seller_address}
         load={loadSeller}
-        lead={manual ? null : (
+      >
+        {!manual && (
           <>
             <p data-testid="order-sheet-refund">{t("refund_line")}</p>
             <p data-testid="order-sheet-wrong-item">{t("wrong_item_line")}</p>
-            {/* MEH-4232: whoever hands the order over may be someone else; the line says so. */}
-            <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />
+            <p data-testid="order-sheet-receipt">{t("receipt_line")}</p>
           </>
         )}
-      >
-        {!manual && <p data-testid="order-sheet-receipt">{t("receipt_line")}</p>}
       </SellerDetails>
     </div>
   );
