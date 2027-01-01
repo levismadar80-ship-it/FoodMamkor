@@ -846,7 +846,7 @@ test.describe("entityCardChecks self-test", () => {
     ["two cards with a gap", sheet({ gap: 12 }), "12px between"],
     ["halves of two widths", sheet({ side: 8 }), "not one width"],
     ["a plain line before the price", sheet({ line: "solid" }), "no dashed line"],
-    ["the business above the title", sheet().replace(/(<h1.*<\/h1>)(<div data-business-link.*<\/div>)/, "$2$1"), "above the title"],
+    ["the business above the title", sheet().replace(/(<h1.*<\/h1>)(<div data-business-link.*?<\/div>)/, "$2$1"), "above the title"],
   ];
   for (const [what, body, found] of CASES) {
     test(`${what}: ${found ?? "clean"}`, async ({ page }) => {
