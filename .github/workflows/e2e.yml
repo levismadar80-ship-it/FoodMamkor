@@ -15,8 +15,9 @@ name: E2E Tests
 #
 # Backend: reached via next.config.js rewrites (/api/* → NEXT_PUBLIC_API_URL;
 # inlined at build, read again at server boot). A pull request, a merge-queue
-# batch and a push to staging bring their own, on localhost:8080 (MEH-2973,
-# MEH-4467); the nightly and a manual run use Railway staging.
+# batch, a push to staging and a manual run on any other branch bring their own,
+# on localhost:8080 (MEH-2973, MEH-4467); the nightly and a manual run on
+# staging use Railway staging.
 #
 # Preserved cost/flake fixes: paths-filter skip (MEH-424/499/675), dependabot
 # skip (May 2026 cost sweep — was ref-based on deployment.ref, now actor-based
@@ -392,11 +393,12 @@ jobs:
     # at a time, so at most three suites hit Railway staging together.
     # MEH-2973: a PR run brings its own backend + database (steps below), so
     # it shares nothing and needs no queue — its group is unique per run. So
-    # does a push since MEH-4467. Only schedule / dispatch runs still hit
-    # Railway staging and keep the one-at-a-time queue per shard; the fourth
+    # does a push, and a manual run on a branch, since MEH-4467. Only the nightly
+    # and a manual run on staging still hit Railway staging and keep the
+    # one-at-a-time queue per shard; the fourth
     # shares the first one's queue, so the limit of three stays.
     concurrency:
-      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-own-backend-{0}-{1}', github.run_id, matrix.shard) || format('e2e-staging-backend-{0}', matrix.shard == 4 && 1 || matrix.shard) }}
+      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != 'refs/heads/staging') && format('e2e-own-backend-{0}-{1}', github.run_id, matrix.shard) || format('e2e-staging-backend-{0}', matrix.shard == 4 && 1 || matrix.shard) }}
       cancel-in-progress: false
       queue: max
 
@@ -453,11 +455,13 @@ jobs:
     # seeded from the same scripts as staging. MEH-4467 (30/12/2026): a push to
     # staging too. On 29/12 Playwright browsers sent about 3/4 of Railway
     # staging's ~950k requests, with 41 push runs that day, and the server's
-    # memory stays high after such load. The nightly and a manual run stay on Railway
-    # staging: that is where a fault of the real server shows. This expression
-    # decides; the steps below read it.
+    # memory stays high after such load. The nightly and a manual run on staging stay
+    # on Railway staging: that is where a fault of the real server shows. A manual
+    # run on another branch has its own too since 01/01/2027 (23 of 32 manual runs
+    # of 28/12-01/01 were on branches), so it also tests that branch's own backend
+    # code. This expression decides; the steps below read it.
     env:
-      E2E_API_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
+      E2E_API_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != 'refs/heads/staging') && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
 
     # Started on every event (a few seconds), used only with the local backend.
     services:
@@ -2006,7 +2010,8 @@ jobs:
       # Two at a time, as before: a third at once would slow the shared staging
       # server for all of them. Part 1 keeps the group it shares with the WebKit
       # core job below, and part 4 waits for both; part 3 waits for part 2.
-      group: e2e-staging-backend-webkit${{ (matrix.shard == 2 || matrix.shard == 3) && '-2' || '' }}
+      # A manual run on a branch has its own backend, so it waits for nobody.
+      group: ${{ github.ref != 'refs/heads/staging' && format('e2e-webkit-own-{0}-{1}', github.run_id, matrix.shard) || format('e2e-staging-backend-webkit{0}', (matrix.shard == 2 || matrix.shard == 3) && '-2' || '') }}
       cancel-in-progress: false
       queue: max
     # Never fails the workflow. See property 1 above.
@@ -2038,10 +2043,57 @@ jobs:
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e'))) &&
       needs.filter.outputs.nightly_unchanged != 'true'
 
+    # MEH-4467 (01/01/2027): staging's own run uses Railway staging, a manual
+    # run on a branch a backend of its own, as in the Chromium job.
+    env:
+      E2E_API_URL: ${{ github.ref != 'refs/heads/staging' && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
+
+    # Started on every event (a few seconds), used only with the local backend.
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mehamakor_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Set up uv (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        run: uv sync --frozen
+        working-directory: backend
+
+      # Runs in the BACKGROUND, in parallel with npm ci + the Next build
+      # (~2–3 min); migrate + seed take ~40 s, so the backend is normally
+      # ready before the build is. "Wait for local backend" below joins it.
+      - name: Start local backend (local-backend runs, background)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          BACKEND_LOG: /tmp/backend.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
       - name: Set up Node.js 20
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -2099,12 +2151,37 @@ jobs:
       - name: Drop another run's API answers
         run: rm -rf frontend/.next/cache/fetch-cache
 
+      # Joined BEFORE the build: `next build` prerenders the home page and the
+      # sitemap against NEXT_PUBLIC_API_URL, so a backend still seeding would
+      # bake empty data into them (reviewer finding, PR #4346). Setup (~40 s)
+      # normally finishes during npm ci, so this costs ~0 s. Fails at once if
+      # the setup script already exited non-zero (its status file).
+      - name: Wait for local backend (local-backend runs)
+        if: startsWith(env.E2E_API_URL, 'http://localhost')
+        run: |
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/health; then
+              echo "local backend ready (waited ${i}s before the build)"
+              tail -5 /tmp/backend-setup.log
+              exit 0
+            fi
+            if [ -s /tmp/backend-setup.status ] && [ "$(cat /tmp/backend-setup.status)" != "0" ]; then
+              echo "::error::local backend setup failed (exit $(cat /tmp/backend-setup.status))"
+              break
+            fi
+            sleep 1
+          done
+          echo "::error::local backend not ready — setup log:"
+          cat /tmp/backend-setup.log
+          tail -50 /tmp/backend.log || true
+          exit 1
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-          NEXT_PUBLIC_API_URL: https://foodmamkor-staging.up.railway.app
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: 591935721343-jjrco2vpmok72to1fm8rq1ss0i2s0cj7.apps.googleusercontent.com
 
       - name: Start Next.js server (background)
@@ -2112,7 +2189,7 @@ jobs:
           nohup npm run start > /tmp/next-start-webkit.log 2>&1 &
         working-directory: frontend
         env:
-          NEXT_PUBLIC_API_URL: https://foodmamkor-staging.up.railway.app
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
 
       - name: Wait for localhost readiness
         run: |
@@ -2217,6 +2294,15 @@ jobs:
             gh issue close "$open" --comment "green again: $summary"
           fi
 
+      - name: Print local backend logs (local-backend runs, capture-only)
+        if: always() && startsWith(env.E2E_API_URL, 'http://localhost')
+        run: |
+          for f in /tmp/backend-setup.log /tmp/backend.log; do
+            echo "=== $f — last 200 lines ==="
+            if [ -s "$f" ]; then tail -200 "$f"; else echo "(EMPTY OR MISSING) $(ls -l "$f" 2>&1)"; fi
+            echo "=== end $f ==="
+          done
+
       # Distinct artifact name: two jobs uploading `playwright-report` in the
       # same run collide.
       - name: Upload Playwright report (webkit)
@@ -2253,7 +2339,7 @@ jobs:
   # Never on the weekly cron: the shadow job covers it.
   #
   # Backend: a local one on a PR and a push, like the Chromium job (MEH-2973,
-  # MEH-4467); Railway staging on a manual run. Until 30/12/2026 a PR read staging too,
+  # MEH-4467) and a branch's manual run; Railway staging on staging's own manual run. Until 30/12/2026 a PR read staging too,
   # and several PRs at once emptied it: calls waited out the page's 8 s limit
   # and two business-page tests failed on a PR that changed neither (MEH-4467).
   #
@@ -2283,13 +2369,13 @@ jobs:
     defaults:
       run:
         shell: bash
-    # Same shape as the Chromium shards: a PR or push run gets its own group
-    # (the workflow-level group already limits those); a manual run joins the
+    # Same shape as the Chromium shards: a PR, a push or a branch's manual run
+    # gets its own group; a manual run on staging joins the
     # staging-backend queue the shadow WebKit job uses, so it
     # waits for it instead of loading the one Railway backend in parallel
     # (MEH-2398). queue: max so a waiting run is queued, never cancelled.
     concurrency:
-      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-webkit-core-own-{0}', github.run_id) || 'e2e-staging-backend-webkit' }}
+      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != 'refs/heads/staging') && format('e2e-webkit-core-own-{0}', github.run_id) || 'e2e-staging-backend-webkit' }}
       cancel-in-progress: false
       queue: max
     if: |
@@ -2302,12 +2388,12 @@ jobs:
       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/'))
 
     env:
-      E2E_API_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
+      E2E_API_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != 'refs/heads/staging') && 'http://localhost:8080' || 'https://foodmamkor-staging.up.railway.app' }}
 
     # Only for a run with its own backend; an empty image starts no container.
     services:
       postgres:
-        image: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'mirror.gcr.io/library/postgres:18' || '' }}
+        image: ${{ (github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != 'refs/heads/staging') && 'mirror.gcr.io/library/postgres:18' || '' }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
