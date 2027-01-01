@@ -309,6 +309,7 @@ _GROUP_BUY: Docs = {
     "unit": "The unit (e.g. ק״ג, יחידה); null if not set.",
     "price_per_unit_regular": "Her regular price per unit, in shekels.",
     "price_per_unit_group": "The group price per unit, in shekels.",
+    "price_per_unit_now": "What a unit costs now: lower than the group price once enough units were ordered, and the final price after joining closed.",
     "min_participants": "How many must join for it to go ahead.",
     "max_participants": "Most people who can join; null for no limit.",
     "max_units": "Most units in all; null for no limit.",

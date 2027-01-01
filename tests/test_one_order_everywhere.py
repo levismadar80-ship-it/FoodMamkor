@@ -102,6 +102,7 @@ class Everywhere:
         self.owners = tokens["access_token"]
 
     def quotes(self):
+        """The cart on the site, and quote_order of an AI app."""
         cart = {"items": self.items, **self.how}
         return (
             self.client.post(
@@ -181,7 +182,7 @@ class Everywhere:
         }
 
     def left(self, order_id):
-        """What is still to be paid, where the site says it."""
+        """What is still to be paid: the driver's list, owner_orders_tomorrow."""
         order = self.db.get(ProductOrder, order_id)
         day = order.slot_start.astimezone(ISRAEL_TZ).date().isoformat()
         wanted = {"day": day, "fulfilment": order.fulfilment}
@@ -200,8 +201,8 @@ class Everywhere:
         assert _said(TOTAL, "total", mail) == self.totals(order_id)["the order page"]
         return out
 
-    def messages(self):
-        """Every total the emails due now name."""
+    def texts(self):
+        """Every message due now, sent: the emails and the WhatsApps."""
         self.wire.mail.clear()
         self.wire.wa.clear()
         self.db.query(ProductOrderNotification).filter_by(outcome="pending").update(
@@ -210,11 +211,13 @@ class Everywhere:
         self.db.commit()
         while outbox.dispatch_due(self.db):
             pass
-        return [
-            said
-            for _to, _subject, body, _test in self.wire.mail
-            if (said := _said(words.TOTAL_LINE, "total", body)) is not None
-        ]
+        mails = [body for _to, _subject, body, _test in self.wire.mail]
+        return mails + [str(template) for _to, template, _ in self.wire.wa]
+
+    def messages(self):
+        """Every total the emails due now name."""
+        sums = (_said(words.TOTAL_LINE, "total", text) for text in self.texts())
+        return [total for total in sums if total is not None]
 
     def chats(self, order_id):
         """Every WhatsApp of an order that names its total, by kind."""

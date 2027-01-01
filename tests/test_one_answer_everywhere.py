@@ -19,6 +19,7 @@ from app.services import chat_business_context as chat
 from app.services import (
     mcp_business_out,
     mcp_directory,
+    mcp_orders,
     producer_detail,
     producer_listing,
     product_order_menu,
@@ -103,6 +104,9 @@ def test_the_price_in_every_place(db, case):
         told["the cart"] = min(
             (size["price_agorot"] for size in on_menu),
             default=menu["price_min_agorot"],
+        )
+        told["the menu of an AI app (get_order_menu)"] = round(
+            mcp_orders._menu_product(menu)["price_ils"] * 100
         )
         # The unit, the price before the sale and its last day go with it.
         assert menu["price_unit"] == outside["unit"] == shown.price_unit

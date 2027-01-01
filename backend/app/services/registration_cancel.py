@@ -55,6 +55,14 @@ def _occasion(reg: Registration, item: Any) -> tuple[date, time | None]:
     return signup_day(reg, item), at  # type: ignore[return-value]
 
 
+def booked_when(reg: Registration, item: Any) -> str:
+    """The day and hour she booked, for the business: one title can be many
+    dates. A regular workshop with no date has only its own words (MEH-3250)."""
+    if reg.session_date is None and getattr(item, "is_recurring", False):
+        return str(item.recurring_schedule or "")
+    return sessions_svc.text(*_occasion(reg, item))
+
+
 def signup_upcoming(reg: Registration, item: Any) -> bool:
     """MEH-3250: a recurring experience is never past by its first date, and a
     course not before its last meeting (MEH-4467)."""
@@ -93,6 +101,7 @@ def _owner_mail(
     message = OwnerCancelEmail(
         title=item.title,
         name=str(reg.name),
+        session_text=booked_when(reg, item),
         manage_url=f"{settings.frontend_url}/producer/dashboard/{tab}",
         refund=SIGNUP_CANCELLED_BY_HER if costs_money(item) else "",
     )

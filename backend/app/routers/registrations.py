@@ -72,6 +72,7 @@ from app.services import registration_waitlist as waitlist  # MEH-3314
 from app.services.registrations import add_missing_note
 from app.services.human_check import require_human  # MEH-4467
 from app.services.registration_cancel import (  # MEH-4467
+    booked_when,
     cancel_signup,
     signup_day,
     signup_item,
@@ -472,6 +473,7 @@ def sign_up_for_event(
                 spots_left=spots,
                 party_size=int(reg.party_size or 1),  # MEH-3315
                 note=str(reg.note or ""),  # MEH-4467
+                session_text=booked_when(reg, event),  # MEH-4821
                 # MEH-2884 (placement audit item 10): straight to the tool that lists
                 # the registrations, not the dashboard home (one tap saved).
                 manage_url=f"{settings.frontend_url}/producer/dashboard/events",
@@ -557,7 +559,6 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
     reg: Registration,
     host: User,
     *,
-    on: dict[str, Any],
     occupied: int,
 ) -> None:
     spots = (
@@ -577,9 +578,7 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
             spots_left=spots,  # type: ignore[arg-type]
             party_size=int(reg.party_size or 1),  # MEH-3315
             note=str(reg.note or ""),  # MEH-4467
-            session_text=(  # MEH-3441
-                sessions_svc.text(on["session_date"], on["session_time"]) if on else ""
-            ),
+            session_text=booked_when(reg, ex),  # MEH-3441, MEH-4821
             # MEH-2884: experiences tab, where the host sees this registration.
             manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
             about=cause_ref("registration", reg.id),
@@ -647,7 +646,7 @@ def sign_up_for_experience(
         db.commit()
         return waitlist.WAITLISTED
     if host and host.email:
-        _queue_host_mail(db, ex, reg, host, on=on, occupied=occupied)
+        _queue_host_mail(db, ex, reg, host, occupied=occupied)
     db.commit()
     return RegistrationCreatedOut()
 

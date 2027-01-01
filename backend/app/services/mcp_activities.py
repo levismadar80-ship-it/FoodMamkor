@@ -19,6 +19,7 @@ History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -41,6 +42,7 @@ from app.listing_filters import (
     RESCUE_PICKUP_HOURS,
 )
 from app.services import mcp_apps, product_weekdays
+from app.services.capabilities import stopped_among
 from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
@@ -437,12 +439,16 @@ def _amount(value: Any) -> float | None:
     return float(value) if value is not None else None
 
 
-def _group_buy_row(gb: Any) -> dict[str, Any]:
+def _group_buy_row(gb: Any, stopped: Collection[Any]) -> dict[str, Any]:
     from app.services.group_buy_views import _enrich
 
     data = _enrich(gb)
     # A funded one takes joins until its deadline; a fulfilled one is done.
-    closed = gb.status not in ("open", "funded") or gb.deadline < utc_now()
+    closed = (
+        gb.status not in ("open", "funded")
+        or gb.deadline < utc_now()
+        or gb.producer_id in stopped  # MEH-3180: as group_buy_views.close_stopped
+    )
     return {
         "title": gb.title,
         "status": gb.status,
@@ -554,7 +560,9 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         limit,
         offset,
     )
-    return _envelope(total, [_group_buy_row(gb) for gb in rows], "group-buys", offset)
+    stopped = stopped_among(db, [gb.producer_id for gb in rows])
+    results = [_group_buy_row(gb, stopped) for gb in rows]
+    return _envelope(total, results, "group-buys", offset)
 
 
 # ---------- rescue bags ----------

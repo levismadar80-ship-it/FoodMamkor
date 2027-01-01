@@ -102,7 +102,7 @@ MESSAGES: dict[str, dict[str, Answer]] = {
         "until": DATE, "details": DASHBOARD},
     "owner_signup_cancelled": {
         "why": "ביטול הרשמה", "money": "ההחזר הוא באחריותכם", "next": "ההחזר הוא באחריותכם",
-        "until": Gap("a business with several dates does not read which one", DATE), "details": DASHBOARD},
+        "until": DATE, "details": DASHBOARD},
     "owner_new_interest": {
         "why": "מתעניין חדש", "money": No("there is no date yet"), "next": No("she is on its list"),
         "until": No("there is no date yet"), "details": DASHBOARD},

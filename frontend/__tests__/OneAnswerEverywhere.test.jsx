@@ -2,7 +2,8 @@
 // Four places kept an old answer after a rule was added (a sale, a date marked
 // closed, an opening day): each computed it from the raw field, and no test
 // asked two of them the same question. tests/test_one_answer_everywhere.py asks
-// the server's places with the same files.
+// the server's places with the same files. The text pages it answers for:
+// agent-md/[...path] (buildBusinessMd), schema-feed.jsonl (buildJsonLd).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AllergenSection from "@/components/offer-detail/AllergenSection";
