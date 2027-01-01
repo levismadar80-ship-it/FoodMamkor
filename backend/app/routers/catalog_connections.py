@@ -143,7 +143,7 @@ _SHEET_DETAIL = {
 }
 
 
-def _source_error(exc: SourceError, *, sheet: bool) -> HTTPException:
+def source_error(exc: SourceError, *, sheet: bool) -> HTTPException:
     table = _SHEET_DETAIL if sheet else _SOURCE_DETAIL
     return HTTPException(status_code=400, detail=table[exc.code])
 
@@ -221,12 +221,13 @@ def _connect(
     return conn
 
 
-def _ingest(
+def _ingest(  # noqa: PLR0913 — MEH-4821: adopt is one more input of the run
     db: Session,
     conn: CatalogConnection,
     parsed: ParsedSource,
     now: datetime,
     confirm_shrink: bool,
+    adopt: bool = False,
 ) -> CatalogRunOut:
     items: list[SourceItem] = parsed.items
     try:
@@ -236,6 +237,7 @@ def _ingest(
             items,
             now,
             allow_shrink=confirm_shrink,
+            adopt=adopt,
             # MEH-4467: None = too many unread rows to list; none is «gone».
             unread=None if parsed.unread_overflow else parsed.unread_ids,
         )
@@ -294,11 +296,11 @@ def connect_sheet(
         ref = parse_sheet_url(body.url)
         parsed = _read_sheet(db, body.url)
     except SourceError as exc:
-        raise _source_error(exc, sheet=True)
+        raise source_error(exc, sheet=True)
     _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("sheet", body.url.strip(), ref.source_key), now)
-    out = _ingest(db, conn, parsed, now, confirm_shrink=False)
+    out = _ingest(db, conn, parsed, now, confirm_shrink=False, adopt=body.adopt)
     return _then_publish(background_tasks, out)
 
 
@@ -334,7 +336,7 @@ def _ingest_csv(
     try:
         parsed = parse_csv(raw)
     except SourceError as exc:
-        raise _source_error(exc, sheet=False)
+        raise source_error(exc, sheet=False)
     _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("csv", name, CSV_SOURCE_KEY), now)
@@ -366,7 +368,7 @@ def run_catalog_connection(  # noqa: PLR0913 — FastAPI-injected parameters
     except SourceError as exc:
         conn = _own_connection(db, user, connection_id)
         record_failure(db, conn, f"{exc.code}: {exc}", utc_now())
-        raise _source_error(exc, sheet=True)
+        raise source_error(exc, sheet=True)
     now = utc_now()
     conn = _own_connection(db, user, connection_id)
     if conn.status == "revoked":  # disconnected while the sheet was read

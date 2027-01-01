@@ -4,7 +4,8 @@
 /**
  * Module:   ProductImports
  * Purpose:  the ways to bring in many products at once, over the products
- *           list: «העלאת תפריט» (MenuImport) and «ייבוא מגיליון» (CatalogSync),
+ *           list: a menu or a product list, and screenshots
+ *           (MenuImport), the connected sheet (CatalogSync),
  *           and the button that opens them past the first products (MEH-4821).
  * Does NOT: read a menu or a sheet, or decide when to fold (ProductsSection).
  * Related:  ./ProductsSection.jsx, ./MenuImport.jsx, ./CatalogSync.jsx.
@@ -12,6 +13,7 @@
  *           (a file of its own).
  */
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 
@@ -37,6 +39,9 @@ export function ImportToggle({ open, onToggle }) {
 /** @param {any} props `signup`: the rows a new owner imported at signup (MEH-297), what they came from, and whether there were any on the way in. */
 export default function ProductImports({ products, loadError, hidden, folded, signup, beforeWrite, onChanged, onDelivery, onOpenDelivery }) {
   const shown = products && !loadError;
+  // MEH-4821: the sheet she has just imported, when she asks to connect it.
+  const [sheet, setSheet] = useState(/** @type {string | null} */ (null));
+  const [connected, setConnected] = useState(true);
   return (
     <div id="products-import">
       {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
@@ -54,6 +59,9 @@ export default function ProductImports({ products, loadError, hidden, folded, si
           initialRows={signup.rows}
           initialSource={signup.from?.source ?? null}
           initialReadInfo={signup.from?.readInfo ?? null}
+          initialSheetUrl={signup.from?.sheetUrl ?? null}
+          // A shop follows one list: with one connected there is nothing to offer.
+          onConnectSheet={connected ? null : setSheet}
           onClosed={signup.rows ? clearPendingImport : undefined}
           beforeWrite={beforeWrite}
           onPublished={onChanged}
@@ -62,12 +70,14 @@ export default function ProductImports({ products, loadError, hidden, folded, si
         />
       )}
 
-      {/* MEH-4425: «ייבוא מגיליון» — a secondary import action on the product
-          list (Shopify / Wix / Square place import there). Same step-aside rule. */}
+      {/* MEH-4425: the connected list. MEH-4821: a new one is connected from
+          the offer after an import, not from a row of its own. */}
       {shown && (
         <CatalogSync
           hidden={hidden}
-          folded={folded}
+          offered={sheet}
+          onOfferClosed={() => setSheet(null)}
+          onConnected={setConnected}
           beforeWrite={beforeWrite}
           onSynced={onChanged}
         />

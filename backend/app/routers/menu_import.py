@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3430 PR)
 """
 Module:   menu_import
-Purpose:  The owner uploads a menu (photos or a PDF), gets product rows back to
+Purpose:  The owner sends a menu or a product list (photos, a PDF, Excel, a sheet), gets product rows back to
           review, and publishes the rows she approved. MEH-3430.
 Touches:  Anthropic (read, via services/menu_reader.py); DB products (publish
           inserts the new rows and updates the products she picked «update» for).
@@ -17,11 +17,13 @@ History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
           the proxy in front) · MEH-3751 follow-up, 04/12 (read_upload, shared
           with the form-fill photo) · MEH-4590 (Wolt and WhatsApp catalog
           screenshots; read says what the page already has and returns
-          delivery rows apart; publish takes a photo, allergens and updates)
+          delivery rows apart; publish takes a photo, allergens and updates) ·
+          MEH-4821 (an Excel or CSV list and a Google Sheets link)
 """
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from fastapi import (
@@ -44,18 +46,33 @@ from app.limits import MAX_PRODUCT_GROUPS, enforce_cap
 from app.models import Producer, Product, User
 from app.models.catalog import ProductVariant
 from app.rate_limit import limiter
+from app.routers.catalog_connections import source_error
 from app.routers.upload import _sniff_image_type
 from app.schemas.menu_import import (
     MenuProductIn,
     MenuPublishIn,
     MenuPublishOut,
     MenuReadOut,
+    MenuRow,
 )
 from app.services.product_organize import groups_of  # MEH-4242
 from app.services import approved_edit_moderation as approved_edit
+from app.services.catalog_sources import (
+    SourceError,
+    fetch_sheet_csv,
+    parse_sheet_url,
+)
 from app.services.image_ownership import assert_own_new_images
 from app.services.menu_match import mark_existing, split_delivery
 from app.services.menu_reader import read_menu
+from app.services.menu_table import (
+    CSV,
+    csv_or_none,
+    is_xlsx,
+    model_text,
+    read_table,
+    xlsx_to_csv,
+)
 from app.services.pdf_pages import count_pages
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.owner_products import (
@@ -93,6 +110,7 @@ _MEDIA = {
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
 _BAD_FILE = "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF"
+_BAD_MENU_FILE = "אפשר להעלות תמונות JPG/PNG/WebP, קובץ PDF או קובץ אקסל"
 _TOO_BIG = "הקבצים גדולים מדי. אפשר עד 5 קבצים, עד 4MB כל אחד."
 _TOO_MANY_PAGES = f"אפשר להעלות PDF של עד {MAX_PDF_PAGES} עמודים"
 _UNAVAILABLE = "לא הצלחנו לקרוא את התפריט כרגע"
@@ -115,66 +133,154 @@ def _media_type(data: bytes) -> str:
     return _MEDIA[kind]
 
 
-async def read_upload(
-    upload: UploadFile, room: int = MAX_FILE_BYTES
-) -> tuple[str, bytes]:
-    """One uploaded file's (media type, bytes): 413 past MAX_FILE_BYTES or
-    past `room` (what the request may still carry), 415/413 by its magic
-    bytes. Also the form-fill photo's check (routers/form_fill.py)."""
+def _table(data: bytes, filename: str | None) -> bytes | None:
+    """MEH-4821: an Excel or CSV product list as CSV, or None when the file is
+    neither."""
+    try:
+        return xlsx_to_csv(data) if is_xlsx(data) else csv_or_none(data, filename)
+    except SourceError as exc:
+        logger.info("menu table refused: %s", exc)
+        raise HTTPException(status_code=415, detail=_BAD_MENU_FILE)
+
+
+async def _capped_bytes(upload: UploadFile, room: int) -> bytes:
     cap = min(MAX_FILE_BYTES, room)
     # Read one byte past the cap so an oversized file is refused without
     # holding all of it.
     data = await upload.read(cap + 1)
     if len(data) > cap:
         raise HTTPException(status_code=413, detail=_TOO_BIG)
+    return data
+
+
+async def read_upload(upload: UploadFile) -> tuple[str, bytes]:
+    """One photo or PDF as (media type, bytes): 413 past MAX_FILE_BYTES,
+    415/413 by its magic bytes (the form-fill photo, routers/form_fill.py)."""
+    data = await _capped_bytes(upload, MAX_FILE_BYTES)
     return _media_type(data), data
 
 
 async def read_uploads(
-    files: list[UploadFile], too_big: str | dict[str, Any]
+    files: list[UploadFile], too_big: str | dict[str, Any], tables: bool = False
 ) -> list[tuple[str, bytes]]:
     """Every file, sniffed and within the caps; 413 with `too_big` when there
-    are none or too many. Shared with routers/signup_import.py (MEH-297)."""
+    are none or too many. Shared with routers/signup_import.py (MEH-297).
+    `tables`: an Excel or CSV list is taken too, and comes back as text/csv."""
     if not files or len(files) > MAX_FILES:
         raise HTTPException(status_code=413, detail=too_big)
     payload: list[tuple[str, bytes]] = []
     total = 0
     for upload in files:
-        media, data = await read_upload(upload, MAX_TOTAL_BYTES - total)
+        data = await _capped_bytes(upload, MAX_TOTAL_BYTES - total)
         total += len(data)
-        payload.append((media, data))
+        # Unpacking is CPU work: off the event loop.
+        table = (
+            await asyncio.to_thread(_table, data, upload.filename) if tables else None
+        )
+        if table is not None:
+            payload.append((CSV, table))
+            continue
+        try:
+            payload.append((_media_type(data), data))
+        except HTTPException as exc:
+            if tables and exc.status_code == 415:
+                raise HTTPException(status_code=415, detail=_BAD_MENU_FILE)
+            raise
     return payload
+
+
+@dataclass
+class ListRead:
+    """MEH-4821: what was read with no AI, and what is left for the model."""
+
+    rows: list[MenuRow]
+    for_model: list[tuple[str, bytes]]
+    capped: bool = False
+
+
+def read_tables(payload: list[tuple[str, bytes]]) -> ListRead:
+    """Tables whose columns we know become rows here; photos, PDFs and every
+    other table stay for the paid read."""
+    out = ListRead(rows=[], for_model=[])
+    for media, data in payload:
+        if media != CSV:
+            out.for_model.append((media, data))
+            continue
+        try:
+            got = read_table(data)
+            if got is not None:
+                out.rows.extend(got.rows)
+                out.capped = out.capped or got.capped
+                continue
+            text, cut = model_text(data)
+        except SourceError:
+            raise HTTPException(status_code=415, detail=_BAD_MENU_FILE)
+        out.capped = out.capped or cut
+        out.for_model.append((CSV, text.encode()))
+    return out
+
+
+def read_sheet_link(url: str) -> bytes:
+    """The sheet behind a Google link, as CSV; Google's hosts only, and the
+    owner's own sentence when it is not shared (catalog_connections.py)."""
+    try:
+        return fetch_sheet_csv(parse_sheet_url(url))
+    except SourceError as exc:
+        raise source_error(exc, sheet=True)
+
+
+async def gather_list(
+    files: list[UploadFile] | None,
+    sheet_url: str | None,
+    source: str | None,
+    too_big: str | dict[str, Any],
+) -> ListRead:
+    """The files or the sheet link of one read, sorted by who reads them."""
+    if sheet_url and not files:
+        payload = [(CSV, await asyncio.to_thread(read_sheet_link, sheet_url))]
+    else:
+        # A screenshot of an ordering app or a catalog is never a table.
+        payload = await read_uploads(files or [], too_big, tables=source is None)
+    return await asyncio.to_thread(read_tables, payload)
 
 
 @router.post("/read", response_model=MenuReadOut)
 @limiter.limit("10/hour;30/day")  # each read is one paid Opus call
-async def read_my_menu(
+async def read_my_menu(  # noqa: PLR0913 — FastAPI params: two form fields + files
     request: Request,  # required by slowapi
-    files: list[UploadFile] = File(...),
-    # MEH-4590: a closed list, never a URL — the screenshots are the only input.
+    files: list[UploadFile] | None = File(None),
+    # MEH-4821: a Google Sheets link instead of files.
+    sheet_url: str | None = Form(None, max_length=2000),
+    # MEH-4590: a closed list — an ordering app is read from screenshots only.
     source: Literal["wolt", "whatsapp"] | None = Form(None),
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> MenuReadOut:
-    payload = await read_uploads(files, _TOO_BIG)
-    if not limiter.limiter.hit(READS_PER_BUSINESS, _READ_SCOPE, str(user.producer_id)):
-        raise HTTPException(status_code=429, detail=_DAILY)
-    # The SDK is sync and a read takes seconds: off the event loop, as
-    # upload.py does for Cloudinary (MEH-2551).
-    rows = await asyncio.to_thread(read_menu, payload, source)
-    if rows is None:
-        raise HTTPException(status_code=503, detail=_UNAVAILABLE)
+    found = await gather_list(files, sheet_url, source, _TOO_BIG)
+    rows = found.rows
+    # The daily budget is for the paid read; a list we read ourselves is free.
+    if found.for_model:
+        if not limiter.limiter.hit(
+            READS_PER_BUSINESS, _READ_SCOPE, str(user.producer_id)
+        ):
+            raise HTTPException(status_code=429, detail=_DAILY)
+        # The SDK is sync and a read takes seconds: off the event loop, as
+        # upload.py does for Cloudinary (MEH-2551).
+        read = await asyncio.to_thread(read_menu, found.for_model, source)
+        if read is None:
+            raise HTTPException(status_code=503, detail=_UNAVAILABLE)
+        rows = [*rows, *read]
     logger.info(
         "menu read: producer=%s source=%s files=%s rows=%s",
         user.producer_id,
-        source or "menu",
-        len(payload),
+        source or ("sheet" if sheet_url else "menu"),
+        len(files or []),
         len(rows),
     )
     products, delivery = split_delivery(rows)
     # MEH-4590: what publish would skip is said on the review screen, before.
     await asyncio.to_thread(mark_existing, db, user.producer_id, products)
-    return MenuReadOut(rows=products, delivery=delivery)
+    return MenuReadOut(rows=products, delivery=delivery, rows_capped=found.capped)
 
 
 def _new_items(

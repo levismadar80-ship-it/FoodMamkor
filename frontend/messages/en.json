@@ -11138,7 +11138,7 @@
         },
         "minutes": "{minutes, plural, one {About # min read} other {About # min read}}",
         "groups": {
-          "your_page": "Your shop",
+          "your_page": "Start here",
           "new_customers": "New customers",
           "orders_payment": "Orders and payment",
           "more_ways": "More ways to sell"
@@ -11954,29 +11954,19 @@
         "done_none": "We found no products in the screenshots, only delivery or pickup details.",
         "delivery_ready": "The catalog also had delivery or pickup prices. You can move them to your delivery settings, check them and save.",
         "delivery_where": "The catalog also had delivery or pickup prices. You can set them under \"Delivery and pickup\".",
-        "delivery_cta": "Go to delivery settings"
+        "delivery_cta": "Go to delivery settings",
+        "rows_capped": "We read only the first 100 products in the list.",
+        "sheet_offer": "Prices changed in the sheet? Once it is connected to your shop, you update from it in one click.",
+        "sheet_offer_cta": "Connect the sheet",
+        "sold_out_row": "The list says this product is sold out."
       },
       "catalog_sync": {
         "title": "Import products from a sheet",
-        "intro": "Have a list in Google Sheets or Excel? Connect it and the products come to your shop without typing. Changed something? Update from here in one click.",
         "how": "A new product from the list appears after we review it. For products that came from the list, price and stock are updated, except what you changed in the shop. A product already in the shop with the same name isn't added again. One removed from the list is marked «Sold out for now», not deleted.",
-        "columns": "Put headers in the first row. Required: «Name». You can add «Price», «Unit», «In stock», «Description» and «SKU».",
-        "template": "Download a sample file",
-        "template_csv": "name,price,unit,in stock,description,sku\nSourdough loaf,32,unit,yes,Wholemeal flour and water,\n",
-        "source_label": "Where is the list?",
         "source_sheet": "Google Sheet",
-        "source_csv": "Excel file (CSV)",
-        "url_label": "Sheet address",
-        "url_help": "Copy it from «Share» in Google Sheets. Under access, choose «Anyone with the link».",
-        "file_button": "Choose a file",
-        "file_chosen": "File: {name}",
-        "file_help": "In Excel choose «Save as» and then «CSV UTF-8».",
         "consent": "I allow Mehamakor to read the list and update my shop's products from it",
-        "url_required": "Paste the link to the sheet",
-        "file_required": "Choose a CSV file",
         "consent_required": "To continue, tick the box.",
         "submit_sheet": "Connect the sheet",
-        "submit_csv": "Upload the file",
         "reading": "Reading the list…",
         "connected_title": "Your product list is connected",
         "kind_csv": "File: {name}",
@@ -12300,15 +12290,20 @@
     "whatsapp_how": "Open your catalog in WhatsApp Business, and each collection in it. Scroll and take screenshots until every product shows. Overlap is fine. Up to 20 at once.",
     "pick": "Choose screenshots",
     "ways": {
-      "menu_title": "I have a menu or price list",
-      "menu_body": "A photo or a PDF, and we fill in the products",
+      "menu_title": "I have a menu or a product list",
+      "menu_body": "A photo, PDF, Excel or Google Sheets, and we fill in the products",
       "wolt_title": "I have a store on an ordering app",
       "wolt_body": "Screenshots of the store, and we fill in the products",
       "whatsapp_title": "I have a WhatsApp catalog",
-      "whatsapp_body": "Screenshots of the catalog, and we fill in the products",
-      "sheet_title": "I have a list in a sheet",
-      "sheet_body": "Google Sheets or Excel, and we fill in the products"
-    }
+      "whatsapp_body": "Screenshots of the catalog, and we fill in the products"
+    },
+    "list_file_cta": "Choose a file",
+    "list_link_label": "Or a link to a Google Sheet",
+    "list_link_help": "In the sheet, tap \"Share\", choose \"Anyone with the link\" and copy the link.",
+    "list_link_cta": "Read the sheet",
+    "list_link_missing": "Paste the link to the sheet",
+    "list_reading": "Reading the list…",
+    "list_failed": "We found no products in the list. Check that it has a product name column and a price column."
   },
   "process": {
     "meta": {

@@ -51,6 +51,7 @@ import {
 } from "@/lib/generated/api.zod";
 import AiNotice from "@/components/AiNotice";
 import ImportWay from "@/components/ImportWay";
+import ListSources, { isTableFile } from "@/components/ListSources";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -63,7 +64,6 @@ import { useMissingFields } from "@/lib/use-missing-fields";
 import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
 
 const MAX_MENU_FILES = 5;
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 const DRAFT_HREF = "/recommend?mine=1";
 
 /** @param {any} err @param {string} fallback */
@@ -71,7 +71,7 @@ function importErrorText(err, fallback) {
   const refused = robotRefusal(err);
   if (refused) return refused;
   const status = err?.response?.status;
-  if ([413, 415, 422, 429, 503].includes(status)) {
+  if ([400, 413, 415, 422, 429, 503].includes(status)) {
     return detailToMessage(err.response.data?.detail) || fallback;
   }
   return fallback;
@@ -108,9 +108,10 @@ export const IMPORT_SCREENS = ["form", "choose", "link", "menu", "wolt", "previe
 
 /**
  * @typedef {"form"|"choose"|"link"|"menu"|"wolt"|"preview"} ImportScreen
- * @typedef {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean } | null, from: "link"|"menu"|"wolt" }} ImportRead
+ * @typedef {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean, rowsCapped?: boolean } | null, from: "link"|"menu"|"wolt", sheetUrl?: string | null }} ImportRead
  *   `readInfo`: how the batched read went (MEH-4590), shown on the dashboard
- *   review; `source`: where the rows came from; `from`: the screen that read it.
+ *   review; `sheetUrl`: the Google sheet it was read from, kept in this browser only, so
+ *   the dashboard can offer to connect it (MEH-4821); `source`: where the rows came from; `from`: the screen that read it.
  * @typedef {{ url: string, consentedAt: string }} ImportTyped
  *   The address, and when the ownership box was ticked ("" = not ticked). The
  *   page keeps them, so Back from the filled form finds them as she left them.
@@ -139,6 +140,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const tMissing = useTranslations("forms.missing");
   const missing = useMissingFields([{ id: "import-url", problem: !url.trim() && tMissing("site_link") }]);
   const [busy, setBusy] = useState(false);
+  const [readingSheet, setReadingSheet] = useState(false);
+  const [readingList, setReadingList] = useState(false);
   const [part, setPart] = useState({ n: 1, total: 1 });
   const [error, setError] = useState("");
   // The address typed is an Instagram or Facebook page: nothing to read, and
@@ -223,25 +226,33 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     }
   };
 
-  const readMenu = async (/** @type {FileList | null} */ list) => {
+  /** Files, or the link of a Google sheet (MEH-4821). @param {FileList | null} list @param {string | null} [sheetUrl] */
+  const readMenu = async (list, sheetUrl = null) => {
     const files = Array.from(list ?? []);
-    if (fileRef.current) fileRef.current.value = "";
-    if (files.length === 0 || needOwner()) return;
+    if ((files.length === 0 && !sheetUrl) || needOwner()) return;
+    const isList = sheetUrl !== null || files.every(isTableFile);
+    setReadingSheet(sheetUrl !== null);
+    setReadingList(isList);
     const gen = ++readGen.current;
     setBusy(true);
     setError("");
     try {
       const fd = await menuForm(files);
+      if (fd && sheetUrl) fd.append("sheet_url", sheetUrl);
       if (!fd) throw { response: { status: 413 } };
       const res = await api.post("/register/producer/import/read", fd, ...(await robotCheck()));
       if (gen !== readGen.current) return;
       const parsed = ReadOut.safeParse(res.data);
       const found = parsed.success ? parsed.data.rows : [];
       if (found.length === 0) throw new Error("empty");
-      showPreview({ scan: null, rows: found, source: null, readInfo: null, from: "menu" });
+      const rowsCapped = parsed.success && parsed.data.rows_capped === true;
+      showPreview({
+        scan: null, rows: found, source: null, from: "menu", sheetUrl,
+        readInfo: rowsCapped ? { merged: 0, failed: false, capped: false, rowsCapped } : null,
+      });
     } catch (err) {
       if (gen !== readGen.current) return;
-      setError(importErrorText(err, t("read_failed")));
+      setError(importErrorText(err, isList ? ts("list_failed") : t("read_failed")));
       trackReadFailed("menu", err);
     } finally {
       if (gen === readGen.current) setBusy(false);
@@ -338,14 +349,9 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {ownerBox}
         {aiNotice}
         {message}
-        <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
-          aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
+        <ListSources busy={!busy ? null : readingSheet ? "sheet" : "file"} busyText={readingList ? ts("list_reading") : t("reading")}
+          allowed={() => !needOwner()} onFiles={(list) => readMenu(list)} onSheet={(link) => readMenu(null, link)} />
         <ActionRow>
-          <Button type="button" loading={busy} loadingText={t("reading")} data-testid="import-pick"
-            leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-            onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
-            {t("file_cta")}
-          </Button>
           <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
         </ActionRow>
         {busy && <LongWaitNote />}

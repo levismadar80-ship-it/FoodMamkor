@@ -3,7 +3,7 @@
 Module:   signup_import
 Purpose:  The signup opener «כבר יש לכם אתר או תפריט?» (MEH-297 + MEH-3457):
           before a business has an account, read its own website or a photo
-          / PDF of its menu, and hand back the details and product rows for
+          / PDF of its menu or its product list (Excel, a sheet), and hand back the details and product rows for
           the owner to look over. Both routes refuse to read anything until
           the owner ticked that the business and its content are hers.
 Touches:  the business's own website (services/site_scan.py and
@@ -17,11 +17,12 @@ Does NOT: save anything: no producer, no product, no file. The details fill
           (MEH-297 decision 3, Wolt terms 12.3: a Wolt store comes in only as
           the owner's own screenshots, `source="wolt"`, MEH-4590), copy
           images (MEH-1184), or call the AI on a website's text.
-Related:  routers/menu_import.py (read_uploads, the owner's own read) ·
+Related:  routers/menu_import.py (gather_list, the owner's own read) ·
           frontend/app/[locale]/register/producer/steps/ImportOpener.jsx ·
           frontend/lib/signup-import.js.
 History:  MEH-297 + MEH-3457 (creation, 21/12/2026); MEH-4590 (Wolt
-          screenshots, 22/12/2026: up to 4 reads of 5 for one store).
+          screenshots, 22/12/2026: up to 4 reads of 5 for one store);
+          MEH-4821 (an Excel or CSV list and a Google Sheets link).
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from app.body_limit import FORM_LIMITS
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.routers.menu_import import read_uploads
+from app.routers.menu_import import gather_list
 from app.schemas.menu_import import MenuReadOut
 from app.schemas.signup_import import SignupScanIn, SignupScanOut
 from app.services import ai_budget
@@ -127,23 +128,30 @@ async def scan_for_signup(
 @limiter.limit("8/hour;12/day")  # each read is one paid AI call, before any account
 async def read_for_signup(
     request: Request,  # required by slowapi
-    files: list[UploadFile] = File(...),
+    files: list[UploadFile] | None = File(None),
+    # MEH-4821: a Google Sheets link instead of files.
+    sheet_url: str | None = Form(None, max_length=2000),
     owner_confirmed: bool = Form(False),
-    # MEH-4590: a closed list, never a URL — the screenshots are the only input.
+    # MEH-4590: a closed list — an ordering app is read from screenshots only.
     source: Literal["wolt"] | None = Form(None),
 ) -> MenuReadOut:
     await asyncio.to_thread(require_human, request, "signup_import")
-    _require_consent(owner_confirmed, source or "menu", f"{len(files)} files")
-    payload = await read_uploads(files, _TOO_BIG)
-    if not ai_budget.allow_share("signup-menu", SIGNUP_MENU_READS_PER_DAY):
-        raise HTTPException(status_code=503, detail=_UNAVAILABLE)
-    rows = await asyncio.to_thread(read_menu, payload, source)
-    if rows is None:
-        raise HTTPException(status_code=503, detail=_UNAVAILABLE)
+    # The link itself is not logged: whoever holds it can open the sheet.
+    what = "a sheet link" if sheet_url else f"{len(files or [])} files"
+    _require_consent(owner_confirmed, source or "menu", what)
+    found = await gather_list(files, sheet_url, source, _TOO_BIG)
+    rows = found.rows
+    if found.for_model:
+        if not ai_budget.allow_share("signup-menu", SIGNUP_MENU_READS_PER_DAY):
+            raise HTTPException(status_code=503, detail=_UNAVAILABLE)
+        read = await asyncio.to_thread(read_menu, found.for_model, source)
+        if read is None:
+            raise HTTPException(status_code=503, detail=_UNAVAILABLE)
+        rows = [*rows, *read]
     logger.info(
         "signup menu read: source=%s files=%s rows=%s",
-        source or "menu",
-        len(payload),
+        source or ("sheet" if sheet_url else "menu"),
+        len(files or []),
         len(rows),
     )
-    return MenuReadOut(rows=rows)
+    return MenuReadOut(rows=rows, rows_capped=found.capped)
