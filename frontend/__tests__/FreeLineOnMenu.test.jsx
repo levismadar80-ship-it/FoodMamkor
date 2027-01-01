@@ -9,6 +9,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn
 
 import FreeLines from "@/components/dashboard/orders/FreeLines";
 import { menuMatches, menuRows } from "@/lib/menu-match";
+import { MAX_LINES } from "@/lib/order-cart-picks";
 
 const product = (id, name, over = {}) => ({ id, name, in_stock: true, price_max_agorot: 3800, variants: [], option_groups: [], ...over });
 const MENU = [
@@ -56,6 +57,22 @@ describe("the form", () => {
     fireEvent.click(screen.getByTestId("free-line-from-menu"));
     expect(onChange).toHaveBeenCalledWith("cake", 5);
     expect(screen.queryByTestId("free-line-form")).toBeNull();
+  });
+  it("past 99 with what is in the cart: adds nothing, stays open and says the limit", () => {
+    const onChange = show({ cake: 95 });
+    type("free-line-name", "עוגת שמרים");
+    type("free-line-qty", "10");
+    fireEvent.click(screen.getByTestId("free-line-from-menu"));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId("free-line-name")).toHaveValue("עוגת שמרים");
+    expect(screen.getByText(/99/)).toBeInTheDocument();
+  });
+  it("a full cart: a new menu line is not offered, one that is in the cart is", () => {
+    show({ ...Object.fromEntries(Array.from({ length: MAX_LINES - 1 }, (_, i) => [`p${i}`, 1])), cake: 1 });
+    type("free-line-name", "חלה");
+    expect(screen.queryByTestId("free-line-on-menu")).toBeNull();
+    type("free-line-name", "עוגת שמרים");
+    expect(screen.getByTestId("free-line-on-menu")).toBeInTheDocument();
   });
   it("many sizes: a button for each, with its price", () => {
     show();

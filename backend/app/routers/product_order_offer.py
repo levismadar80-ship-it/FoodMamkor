@@ -441,7 +441,8 @@ def put_my_prep_done(
     db: Session = Depends(get_db),
 ) -> None:
     """MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff
-    too. Only a day the list shows; an unknown key marks nothing anyone sees."""
+    too. Only a day the list shows; a key the list does not show this reader
+    saves nothing, so the table holds no more rows than the list has lines."""
     today = israel_today()
     if not today <= body.day < today + timedelta(days=product_daily_stock.PREP_DAYS):
         raise HTTPException(
@@ -451,5 +452,8 @@ def put_my_prep_done(
                 "אפשר לסמן מה הוכן רק להיום או לימים הקרובים.",
             ),
         )
+    days = product_daily_stock.prep_list(db, access.producer_id, today, access.scope)
+    if body.key not in prep_done.keys_of(days, body.day):
+        return
     prep_done.save_mark(db, access.producer_id, body.day, body.key, body.qty, today)
     db.commit()

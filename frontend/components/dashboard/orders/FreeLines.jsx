@@ -30,6 +30,7 @@ import { shekelsText } from "@/lib/product-orders";
 import { unreadNumberIn } from "@/lib/number-comma";
 import { FREE_NAME_MAX, FREE_QTY_MAX, addFreeLine, readFreeLine, removeFreeLine } from "@/lib/manual-free-lines";
 import { menuMatches, menuRows } from "@/lib/menu-match";
+import { MAX_LINES } from "@/lib/order-cart-picks";
 import { MARKET } from "@/lib/site-region";
 
 /** @typedef {import("@/lib/manual-free-lines").FreeLine} FreeLine */
@@ -58,8 +59,9 @@ function FreeLineRow({ line }) {
  * sheet's own <form>, so Enter adds the line instead of sending the order.
  * `onAdd` takes the line instead of the store (OrderEditDialog.jsx keeps its own).
  * `menu`: a typed name that is on it is offered from there (lib/menu-match.js);
- * `onMenu` adds that row, with the quantity typed.
- * @param {{ onDone: () => void, onAdd?: (line: Omit<FreeLine, "id">) => void, menu?: MenuRow[], onMenu?: (row: MenuRow, qty: number) => void }} props
+ * `onMenu` adds that row, with the quantity typed, or returns false when the
+ * line would pass FREE_QTY_MAX: the form stays open and says the limit.
+ * @param {{ onDone: () => void, onAdd?: (line: Omit<FreeLine, "id">) => void, menu?: MenuRow[], onMenu?: (row: MenuRow, qty: number) => boolean | void }} props
  */
 export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu }) {
   const t = useTranslations("producer.detail.order_sheet.free_line");
@@ -84,7 +86,10 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu })
   const found = onMenu ? menuMatches(typed.name, menu) : [];
   const addFromMenu = (/** @type {MenuRow} */ row) => {
     const qty = Number(typed.qty);
-    onMenu?.(row, Number.isInteger(qty) && qty >= 1 && qty <= FREE_QTY_MAX ? qty : 1);
+    if (onMenu?.(row, Number.isInteger(qty) && qty >= 1 && qty <= FREE_QTY_MAX ? qty : 1) === false) {
+      setError("qty"); // with what the order already has it passes the limit, and nothing was added
+      return;
+    }
     setTyped(BLANK);
     onDone();
   };
@@ -131,6 +136,14 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu })
 export default function FreeLines({ lines, hint = false, products = [], picks = {}, onChange }) {
   const t = useTranslations("producer.detail.order_sheet.free_line");
   const [open, setOpen] = useState(false);
+  // A full cart takes no new menu line, so the typed name stays a free line.
+  const full = Object.keys(picks).length >= MAX_LINES;
+  const menu = menuRows(products).filter((row) => row.key in picks || !full);
+  const addRow = (/** @type {MenuRow} */ row, /** @type {number} */ qty) => {
+    const total = (picks[row.key] ?? 0) + qty;
+    if (total > FREE_QTY_MAX) return false;
+    onChange?.(row.key, total);
+  };
   return (
     <section className="space-y-2" data-testid="free-lines" data-count={lines.length}>
       {lines.length > 0 && (
@@ -140,7 +153,7 @@ export default function FreeLines({ lines, hint = false, products = [], picks = 
       )}
       {hint && !open && lines.length === 0 && <p className="text-sm text-fg-muted">{t("hint")}</p>}
       {open ? (
-        <FreeLineForm onDone={() => setOpen(false)} menu={menuRows(products)} onMenu={onChange && ((row, qty) => onChange(row.key, (picks[row.key] ?? 0) + qty))} />
+        <FreeLineForm onDone={() => setOpen(false)} menu={menu} onMenu={onChange && addRow} />
       ) : (
         <AddButton size="small" onClick={() => setOpen(true)} data-testid="free-line-open">
           {t("open")}

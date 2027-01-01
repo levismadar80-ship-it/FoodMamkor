@@ -700,6 +700,17 @@ def test_a_mark_stays_in_its_own_business(client, db, flag_on):
     key = day["lines"][0]["key"]
     assert _mark(client, other.headers, day["day"], key, 3).status_code == 204
     assert _prep(client, shop)[0]["lines"][0]["done"] == 0
+    assert db.query(PrepDoneMark).count() == 0
+
+
+def test_a_line_that_is_not_on_the_list_saves_nothing(client, db, flag_on):
+    """Any 64 hex letters used to add a row, with no cap per business."""
+    shop = Shop(db)
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    (day,) = _prep(client, shop)
+    assert _mark(client, shop.headers, day["day"], "a" * 64, 3).status_code == 204
+    assert db.query(PrepDoneMark).count() == 0
 
 
 def test_the_mark_of_one_branch_is_not_the_mark_of_the_whole_business(db):
@@ -721,8 +732,12 @@ def test_a_mark_outside_the_week_is_refused_and_past_days_are_swept(
     old = today - timedelta(days=3)
     prep_done.save_mark(db, shop.producer.id, old, key, 1, old)
     db.commit()
-    assert _mark(client, shop.headers, str(today), key, 1).status_code == 204
-    assert [row.day for row in db.query(PrepDoneMark)] == [today]
+    slot = slot_of(client, shop)
+    _booked(db, shop, slot, shop.bread, 3, status="confirmed")
+    (listed,) = _prep(client, shop)
+    line = listed["lines"][0]["key"]
+    assert _mark(client, shop.headers, listed["day"], line, 1).status_code == 204
+    assert [str(row.day) for row in db.query(PrepDoneMark)] == [listed["day"]]
 
 
 def test_a_mark_needs_an_account_with_order_access(client, db, flag_on):

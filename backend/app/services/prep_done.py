@@ -72,6 +72,16 @@ def add_marks(
             item["done"] = marks.get((day["day"], key), 0)
 
 
+def keys_of(days: list[dict[str, Any]], day: date) -> set[str]:
+    """The keys `add_marks` put on one day of the list."""
+    return {
+        item["key"]
+        for d in days
+        if d["day"] == day
+        for item in (*d["lines"], *d["group_buys"], *d["bags"])
+    }
+
+
 def save_mark(  # noqa: PLR0913 — one row's columns, and today for the sweep
     db: Session, producer_id: Any, day: date, key: str, qty: int, today: date
 ) -> None:

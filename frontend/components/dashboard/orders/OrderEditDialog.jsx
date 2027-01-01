@@ -30,6 +30,7 @@ import WindowHead from "@/components/ui/WindowHead";
 import OrderStepper from "@/components/public/OrderStepper";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
+import { FREE_QTY_MAX } from "@/lib/manual-free-lines";
 import { addableLines, changeAgorot, editBody, editOrderLines, isChanged, isEmptied, loadAddable, needsFinalPrice, startDraft } from "@/lib/order-edit";
 import { agorotFromInput, shekelsText, toPayAgorot, weighedAmount } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
@@ -97,6 +98,8 @@ function AddProduct({ order, products, draft, setDraft }) {
     ...[...draft.added, ...choices].map((c) => ({ key: c.key, name: c.name, base: products.find((p) => p.id === c.productId)?.name ?? c.name, priceAgorot: c.priceAgorot })),
   ];
   const fromMenu = (/** @type {{ key: string }} */ { key }, /** @type {number} */ qty) => {
+    const has = draft.qtys[key] ?? draft.added.find((l) => l.key === key)?.qty ?? 0;
+    if (has + qty > FREE_QTY_MAX) return false;
     if (key in draft.qtys) return setDraft({ ...draft, qtys: { ...draft.qtys, [key]: draft.qtys[key] + qty } });
     const there = draft.added.some((line) => line.key === key);
     const line = choices.find((c) => c.key === key);
