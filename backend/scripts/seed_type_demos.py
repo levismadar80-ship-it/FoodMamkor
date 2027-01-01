@@ -7,7 +7,7 @@ Purpose:  One rich fictional business per type of docs/business-types.md
           «העוגות של אפרת» (T4) take orders on the site, on staging too; no
           owner account is seeded for them, so nobody answers an order.
 Touches:  DB tables producers / producer_locations / producer_categories /
-          products / producer_order_settings / producer_order_windows /
+          products / delivery_areas / producer_order_settings / producer_order_windows /
           experiences / users (one workshop host with no known password).
 Does NOT: touch production (_assert_not_production). Does NOT seed T10, which
           seed_organizer_demo.py owns. Uploads no photo: it reuses the demo
@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.config import settings  # noqa: E402  # after the sys.path shim
 from app.database import SessionLocal  # noqa: E402
 from app.models import Category, Producer, ProducerCategory, Product, User  # noqa: E402
-from app.models.catalog import ProducerLocation  # noqa: E402
+from app.models.catalog import DeliveryArea, ProducerLocation  # noqa: E402
 from app.models.events import Experience  # noqa: E402
 from app.models.product_orders import (  # noqa: E402
     ProducerOrderSettings,
@@ -215,6 +215,8 @@ def seed_type_demos(db) -> list[str]:
         db.flush()
         db.add(ProducerCategory(producer_id=producer.id, category_id=category.id))
         _locations(db, producer, spec)
+        for area in spec.get("delivery_areas", []):
+            db.add(DeliveryArea(producer_id=producer.id, **area))
         _products(db, producer, spec)
         _orders(db, producer, spec)
         _workshops(db, producer, spec)
