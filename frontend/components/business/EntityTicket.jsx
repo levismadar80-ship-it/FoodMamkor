@@ -111,7 +111,7 @@ const ACTION = "flex min-h-[48px] flex-1 flex-col items-center justify-center ga
  * @param {{ icon: any, label: string, href?: string, newTab?: boolean, onClick?: (e?: any) => void, testId?: string, [key: string]: any }} props
  */
 export function TicketAction({ icon: Icon, label, href, newTab = false, testId, ...rest }) {
-  const body = <><Icon size={22} aria-hidden="true" /><span>{label}</span></>;
+  const body = <><Icon size={24} aria-hidden="true" /><span>{label}</span></>;
   if (href) return <ExternalLink href={href} newTab={newTab} className={ACTION} data-testid={testId} {...rest}>{body}</ExternalLink>;
   return <Pressable className={ACTION} data-testid={testId} {...rest}>{body}</Pressable>;
 }

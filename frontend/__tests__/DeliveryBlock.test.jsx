@@ -10,6 +10,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     // MEH-1233 B3: the delivery day is now labeled ("משלוח ביום {day}").
     if (key === "delivery_day_label") return `משלוח ביום ${vars?.day ?? ""}`;
+    if (key === "navigate_to") return `navigate_to ${vars?.place ?? ""}`;
     // MEH-1305 A: dispatch-day pivot copy.
     if (key === "dispatch_days") return `המשלוחים יוצאים בימי ${vars?.day ?? ""}`;
     if (key === "delivery_day_group") return `ימי ${vars?.day ?? ""}`;

@@ -103,6 +103,28 @@ const offersKinds = (shown, chips) => shown && chips.some((c) => c.key !== "all"
 const offersOtherView = ({ view, settled, filtersActive, count }) =>
   view === "calendar" || !settled || filtersActive || count > 1;
 
+// With no kinds to choose from, a toolbar for the view button alone would be an
+// almost empty row: it stands on the list's first month line.
+const viewFitsHeading = ({ showKinds, view, filteredToZero }) => !showKinds && view === "list" && !filteredToZero;
+
+/** The view button may stand in another place after the switch (over the list, or on
+ * its first month's line), so keyboard focus is handed to the new one.
+ * @param {string} view @param {(next: any) => void} setView */
+function useViewSwitch(view, setView) {
+  const buttonRef = useRef(/** @type {HTMLElement | null} */ (null));
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    buttonRef.current?.focus({ preventScroll: true });
+  }, [view]);
+  const press = (/** @type {any} */ next) => {
+    pressed.current = true;
+    setView(next);
+  };
+  return { buttonRef, press };
+}
+
 /** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null }, initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null, faq?: { events: import("react").ReactNode, experiences: import("react").ReactNode } | null }} props
  * faq: each tab's questions, built on the server by the (whats-on) layout. */
 export default function EventsPage({ initialTab = "events", initialRows = undefined, initialBusinesses = null, faq = null }) {
@@ -136,15 +158,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // View mode — list (default) vs calendar. Independent of tab; applies
   // to whichever data set (events / experiences) is loaded.
   const [view, setView] = useState("list");
-  // The view button may stand in another place after the switch (over the list,
-  // or on its first month's line), so keyboard focus is handed to the new one.
-  const viewButtonRef = useRef(/** @type {HTMLElement | null} */ (null));
-  const viewPressed = useRef(false);
-  useEffect(() => {
-    if (!viewPressed.current) return;
-    viewPressed.current = false;
-    viewButtonRef.current?.focus({ preventScroll: true });
-  }, [view]);
+  const { buttonRef: viewButtonRef, press: pressView } = useViewSwitch(view, setView);
 
   // MEH-1085 (DISC-08): city + category are deep-linkable. MEH-2847: categories
   // are MULTI-select (ProducersClient.jsx:227), carried as repeated
@@ -505,14 +519,15 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const showKinds = offersKinds(showChipRow, gatedCategoryChips);
   const showOtherView = offersOtherView({ view, settled, filtersActive, count: events.length });
   // With one kind there is no row of kinds, so the button stands on the first month's line.
-  const viewOnHeading = !showKinds && view === "list" && !filteredToZero;
+  const viewOnHeading = viewFitsHeading({ showKinds, view, filteredToZero });
   const otherViewButton = showOtherView && (
-    <Pressable ref={viewButtonRef} onClick={() => { viewPressed.current = true; setView(otherView); }} data-testid="events-view-other"
+    <Pressable ref={viewButtonRef} onClick={() => pressView(otherView)} data-testid="events-view-other"
       className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0`}>
       <OtherViewIcon size={18} className="text-primary" aria-hidden="true" />
       {t(`view_${otherView}`)}
     </Pressable>
   );
+  const headingButtons = viewOnHeading ? [otherViewButton] : []; // the first month's line only
   const discoveryToolbar = !datasetEmpty && !viewOnHeading && [showKinds, showOtherView].includes(true) && (
     <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-7xl md:px-4" slots={{
       chipRow: "flex items-center gap-2 max-md:min-h-[52px] max-md:px-4",
@@ -635,7 +650,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           <div className="space-y-2">
             {groupedByMonth.map((group, groupIndex) => (
               <section key={group.key}>
-                <ListDivider aside={group.yearLabel} action={groupIndex === 0 && viewOnHeading ? otherViewButton : null}>{group.monthLabel}</ListDivider>
+                <ListDivider aside={group.yearLabel} action={headingButtons[groupIndex]}>{group.monthLabel}</ListDivider>
                 <div>
                   {group.items.map((row, index) => (
                     <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t, today)} freeLabel={t("free")} underMonth lead={groupIndex === 0 && index === 0} />

@@ -132,6 +132,12 @@ function EntryRowCategory({ category, isExp, Icon, className }) {
   );
 }
 
+/** On a phone a row of the list is a card of its own; the home page's compact row keeps its line. */
+const rowFrame = (/** @type {boolean} */ compact) =>
+  compact
+    ? { card: "", line: "border-b" }
+    : { card: " max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card", line: "md:border-b" };
+
 // The date-rail row — the page's signature gesture. Date leads (Frank
 // Ruhl day numeral); the type is said by its chip, not by a colour bar down
 // the edge (MEH-4467); the time and
@@ -162,6 +168,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // than the 64px date rail at 375; the full range
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
+  const frame = rowFrame(compact);
   const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean);
   const priceToken = compact ? PRICE_TOKEN : PRICE_WIDE;
   const isFree = !(entry.price > 0);
@@ -231,11 +238,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // MEH-2559: the heart sits on the picture's corner as a SIBLING of the row
   // link — a button inside an <a> is invalid and would follow the link.
   return (
-    <div className={`relative [container:event-row/inline-size]${compact ? "" : " max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card"}${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
+    <div className={`relative [container:event-row/inline-size]${frame.card}${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
       {/* MEH-4181: no href (a draft's event on its preview) → the same row, not a link. */}
       <RowShell
         href={entry.href}
-        className={`relative grid ${cols}${fill.link} ${compact ? "border-b" : "md:border-b"} border-border transition${entry.href ? " hover:bg-surface-card focus-ring-inset" : ""}`}
+        className={`relative grid ${cols}${fill.link} ${frame.line} border-border transition${entry.href ? " hover:bg-surface-card focus-ring-inset" : ""}`}
       >
         {/* MEH-4417: the desktop photo band is the grid's first child in the
             DOM, so it takes the top row by source order. With `order-first`

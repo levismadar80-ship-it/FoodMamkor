@@ -21,7 +21,7 @@ export async function entityCardChecks(page) {
     const LOGO = 44;
     const OVERLAP = { min: 30, max: 60 };
     const near = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b) <= 1.5;
-    const phone = innerWidth < LG;
+    const phone = !matchMedia(`(min-width: ${LG}px)`).matches;
     /** @type {string[]} */
     const faults = [];
     const heads = /** @type {HTMLElement[]} */ ([...document.querySelectorAll("[data-entity-head]")]).filter((el) => el.checkVisibility());
