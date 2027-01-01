@@ -477,7 +477,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
             if claimed:
                 try:
                     _unclaim(db, pid, now, cand.sent_at)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     db.rollback()
                     logger.warning(
                         "[PAGE-FRESHNESS] producer_id=%s claim not undone",

@@ -18,6 +18,7 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 const authState = vi.hoisted(() => ({ user: null }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authState.user, loading: false, logout: vi.fn() }),
+  useOptionalAuth: () => ({ user: authState.user }),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,

@@ -16,7 +16,7 @@ import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
-import { comingPricesToday, pricingCopyValuesToday } from "@/lib/pricing-today";
+import { comingPricesToday, launchEndToday, pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import MoreDetails from "@/components/join/MoreDetails";
@@ -104,6 +104,7 @@ export default async function PricingPage({ params }) {
   const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
   const coming = await comingPricesToday(bags);
+  const launchEnds = await launchEndToday();
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
   return (
@@ -112,7 +113,7 @@ export default async function PricingPage({ params }) {
         <header className="mb-8 sm:mb-10 sm:text-center">
           <SeedMark size={56} className="mb-4 hidden sm:mx-auto sm:block" />
           <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
+          <PageTitle kind="hero" className="mb-5 text-balance">
             {t("h1")}
           </PageTitle>
           <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
@@ -150,7 +151,7 @@ export default async function PricingPage({ params }) {
             </li>
             {["step2", "step3"].map((key) => (
               <li key={key} className={CARD}>
-                <Heading level={3} size={3} className="text-primary-dark">{t(`${key}_title`, v)}</Heading>
+                <Heading level={3} size={3}>{t(`${key}_title`, v)}</Heading>
                 <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
               </li>
             ))}
@@ -201,7 +202,7 @@ export default async function PricingPage({ params }) {
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
             <div className={`${CARD} mt-4`} data-testid="pricing-next">
-              <Heading level={3} size={3} className="mb-1 text-primary-dark">{t("coming_title", { from: coming.from })}</Heading>
+              <Heading level={3} size={3} className="mb-1">{t("coming_title", { from: coming.from })}</Heading>
               <p className="mb-3 leading-relaxed text-text/85">{t("coming_lead")}</p>
               <ul className="list-disc space-y-2 ps-5 leading-relaxed text-text">
                 {coming.lines.map(({ key, to, was }) => (
@@ -218,8 +219,11 @@ export default async function PricingPage({ params }) {
         {/* ── Joining during the launch: about every business reading this now, so it stays open ── */}
         <section className={`${CARD} mb-12 w-fit sm:mb-16`} data-testid="pricing-early">
           <Gift size={24} className="mb-3 text-primary" aria-hidden="true" />
-          <SectionHeading size="content" className="mb-2 text-primary-dark">{t("early_title")}</SectionHeading>
+          <SectionHeading size="content" className="mb-2">{t("early_title")}</SectionHeading>
           <p className="leading-relaxed text-text/85">{t(pricingCopyKey("early_body", bags), v)}</p>
+          {launchEnds && (
+            <p className="mt-2 font-medium leading-relaxed text-text" data-testid="pricing-launch-end">{t("early_ends", { until: launchEnds })}</p>
+          )}
         </section>
 
         {/* ── Questions about being charged ── */}
@@ -242,7 +246,7 @@ export default async function PricingPage({ params }) {
         >
           <Prohibit size={24} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
           <div>
-            <SectionHeading size="content" className="mb-1 text-primary-dark">{t("never_title")}</SectionHeading>
+            <SectionHeading size="content" className="mb-1">{t("never_title")}</SectionHeading>
             <p className="leading-relaxed text-text/85">{t("never_body")}</p>
           </div>
         </section>

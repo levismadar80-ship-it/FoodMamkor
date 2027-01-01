@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+page	/admin/whatsapp-failures	look	2	passed	2026-12-29	f381c5213743bda9ab054adbf9352bb3902a94e8	project-files:design-details/second-pass/README.md		עברית ב-390 וב-1280, כהה, טעינה, שגיאה, שם ארוך, 40 שורות, אחת, אפס; לא באנגלית

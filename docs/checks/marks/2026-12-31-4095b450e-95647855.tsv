@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	components/admin/BillingStatementsAdmin	look	2	found	2026-12-31	4095b450e	project-files:hidden-issues-3112/windows/x2.jpg		Chromium, 390 ו-1280, מקומי עם נתוני דמה. רווח בין תווית לשדה במקום מעליה. תוקן בענף feature/meh-4821-hidden-issues-small

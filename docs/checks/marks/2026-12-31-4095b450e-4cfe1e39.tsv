@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	app/[locale]/admin/content/page	look	2	passed	2026-12-31	4095b450e	project-files:hidden-issues-3112/windows/y1.jpg		Chromium, 390 ו-1280, staging, קריאה בלבד. נפתח חלון מחיקת קטגוריה, לא אושר

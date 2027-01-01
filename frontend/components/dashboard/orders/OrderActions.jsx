@@ -154,7 +154,7 @@ export default function OrderActions({ order, onChanged, inWaiting = false, part
     setOpen(null);
     changed(updated);
   };
-  const readSlots = async () => setSlots(await offeredSlots(order.producer_id).catch(() => null));
+  const readSlots = async () => setSlots(await offeredSlots(order.producer_id).catch(() => /* null: the propose dialog shows no offered slots; lib/api.js reported a 5xx */ null));
   const press = async (/** @type {any} */ button) => {
     if (busy) return undefined;
     setError(null);

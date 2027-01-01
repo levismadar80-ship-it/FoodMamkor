@@ -127,10 +127,11 @@ describe("«ביטול» after a product left the cart", () => {
     for (let left = Number(row.getByTestId("order-qty").textContent); left > 0; left -= 1) fireEvent.click(row.getByTestId("order-minus"));
   };
 
-  it("puts the line back in its place, and focus goes to the next line meanwhile", async () => {
+  // An iPhone gives a tapped button no focus (lib/opener.js).
+  it.each([["focused", true], ["tapped on an iPhone", false]])("puts the line back in its place, and focus goes to the next line meanwhile (%s)", async (_name, focused) => {
     show({ [BREAD]: 1, [CAKE]: 3 });
     const bin = (await screen.findAllByTestId("order-minus"))[0];
-    bin.focus();
+    if (focused) bin.focus();
     fireEvent.click(bin);
     expect(lines()).toEqual([[CAKE, 3]]);
     expect(await screen.findByText(he.cart.line_removed)).toBeTruthy();

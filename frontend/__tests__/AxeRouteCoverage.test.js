@@ -32,7 +32,8 @@ export function coverage(pages, { ownTest, scanned, notScanned }) {
   const left = Object.keys(notScanned);
   return {
     missing: pages.filter((p) => !listed.includes(p) && !left.includes(p)),
-    gone: [...listed, ...left].filter((r) => !pages.includes(r)),
+    // A second state of a page is listed with its query (MEH-4590); the page itself must exist.
+    gone: [...listed, ...left].filter((r) => !pages.includes(r.split("?")[0])),
     both: listed.filter((r) => left.includes(r)),
     noReason: left.filter((r) => notScanned[r].trim().length < 15),
     noAddress: Object.values(scanned).flat().filter((e) => (e.path ?? e.route).includes("[") && !(e.api && e.href)).map((e) => e.route),
@@ -48,6 +49,11 @@ describe("control: each fault is seen", () => {
   it("agreeing lists are clean", () => expect(coverage(pages, lists)).toEqual(CLEAN));
   it("a new page in neither list", () => expect(coverage([...pages, "/new"], lists).missing).toEqual(["/new"]));
   it("a listed page that was removed", () => expect(coverage(["/", "/t/[token]"], lists).gone).toEqual(["/a"]));
+  it("a second state of a page, listed with its query: fine while the page exists, seen once it is gone", () => {
+    const withState = { ...lists, scanned: { guest: [{ route: "/a" }, { route: "/a?way=form" }] } };
+    expect(coverage(pages, withState)).toEqual(CLEAN);
+    expect(coverage(["/", "/t/[token]"], withState).gone).toEqual(["/a", "/a?way=form"]);
+  });
   it("a page both scanned and left out", () =>
     expect(coverage(pages, { ...lists, notScanned: { ...lists.notScanned, "/a": "some long enough reason" } }).both).toEqual(["/a"]));
   it("a page left out with no reason", () => expect(coverage(pages, { ...lists, notScanned: { "/t/[token]": "later" } }).noReason).toEqual(["/t/[token]"]));

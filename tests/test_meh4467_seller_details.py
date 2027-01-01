@@ -13,6 +13,10 @@ import pytest
 from _test_group_buys_api__common import _make_group_buy, _producer_user
 from app.models.email_outbox import EmailOutbox
 from app.models.product_orders import ProducerOrderSettings
+from app.config import settings
+from app.schemas.product_orders import ProducerOrderSettingsIn
+from app.services import approved_edit_moderation as moderation
+from app.services import business_owner
 from app.services import seller_details as service
 from app.utils.clock import israel_today, utc_now
 from conftest import auth_header, make_producer, make_user
@@ -21,7 +25,7 @@ from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401 — fixtures
 
 # ruff: noqa: F811 — the fixtures imported above are test parameters by name.
 
-NUMBER = "512345678"
+NUMBER = "512345679"
 YESTERDAY = {"event_date": israel_today() - timedelta(days=1)}
 
 
@@ -59,6 +63,7 @@ def test_a_paid_event_names_its_seller_only_when_asked(client, db):
         "name": owner.producer.name,
         "number": NUMBER,
         "city": owner.producer.city,
+        "address": None,
     }
     for public in (f"/events/{ev.id}", "/events", f"/producers/{owner.producer_id}"):
         page = client.get(public)
@@ -166,6 +171,10 @@ def test_a_business_that_cannot_take_paid_orders_names_no_seller(
     ]
     assert [client.get(path).status_code for path in paths] == [200, 200, 200]
     monkeypatch.setattr("app.services.capabilities.orders_stopped", lambda *_a: True)
+    # An event asks the same question for a whole page of them at once.
+    monkeypatch.setattr(
+        "app.services.capabilities.stopped_among", lambda _db, ids: set(ids)
+    )
     assert [client.get(path).status_code for path in paths] == [404, 404, 404]
 
 
@@ -283,3 +292,97 @@ def test_a_live_bag_asks_for_the_number(db, rescue_on, shop):
     offer.status = "cancelled"
     db.commit()
     assert service.needs_seller_number(db, shop["producer"].id, None) is False
+
+
+# --- the address the owner typed for this (31/12/2026) -------------------------
+
+HOME = "סמטת הבית הפרטי 3"
+TYPED = "הרצל 5"
+
+
+def _save_address(db, producer_id, address=TYPED):
+    row = db.get(ProducerOrderSettings, producer_id)
+    row.seller_address = address
+    db.commit()
+
+
+def test_a_saved_home_address_is_never_the_sellers_address(client, db):
+    owner = _owner(db)
+    owner.producer.address = HOME
+    _save_number(db, owner.producer_id)
+    paid = _event(db, owner, price=80)
+    seller = client.get(f"/events/{paid.id}/seller")
+    assert seller.json()["address"] is None
+    assert HOME not in seller.text
+    assert HOME not in service.seller_line(db, owner.producer)
+    _save_address(db, owner.producer_id)
+    seller = client.get(f"/events/{paid.id}/seller")
+    assert seller.json()["address"] == TYPED
+    assert HOME not in seller.text
+    for public in (f"/events/{paid.id}", "/events", f"/producers/{owner.producer_id}"):
+        assert TYPED not in client.get(public).text, public
+
+
+@pytest.mark.parametrize(
+    ("typed", "city", "ends"),
+    [
+        (TYPED, "חיפה", " · הרצל 5, חיפה"),
+        ("הרצל 5, חיפה", "חיפה", " · הרצל 5, חיפה"),
+        ("דרך חיפה 5", "חיפה", " · דרך חיפה 5, חיפה"),
+        (TYPED, None, " · הרצל 5"),
+        (None, "חיפה", " · חיפה"),
+    ],
+)
+def test_the_email_line_says_the_town_once(db, typed, city, ends):
+    owner = _owner(db)
+    owner.producer.city = city
+    _save_number(db, owner.producer_id)
+    _save_address(db, owner.producer_id, typed)
+    line = service.seller_line(db, owner.producer)
+    assert ends in line
+    assert f"{city}, {city}" not in line
+
+
+def test_the_owner_types_the_address_and_an_older_form_keeps_it(
+    client, db, monkeypatch
+):
+    seen = []
+    verdict = ["APPROVED"]
+
+    def check(texts, surface):
+        if texts:
+            seen.append((texts, surface))
+        return verdict[0]
+
+    monkeypatch.setattr(moderation, "check_or_reject", check)
+    monkeypatch.setattr(settings, "product_orders_enabled", True)
+    owner = _owner(db)
+    url, headers = "/producers/me/order-settings", auth_header(owner)
+    read = client.get(url, headers=headers).json()
+    assert read["seller_address"] is None
+    body = {k: v for k, v in read.items() if k in ProducerOrderSettingsIn.model_fields}
+    old_form = {k: v for k, v in body.items() if k != "seller_address"}
+
+    saved = client.put(
+        url, json={**body, "seller_address": "  הרצל \n 5 "}, headers=headers
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["seller_address"] == TYPED
+    assert seen == [({"seller_address": TYPED}, "seller_address_content")]
+
+    assert client.put(url, json=old_form, headers=headers).status_code == 200
+    assert client.get(url, headers=headers).json()["seller_address"] == TYPED
+    assert len(seen) == 1  # an unchanged address costs no second check
+
+    cleared = client.put(url, json={**body, "seller_address": "  "}, headers=headers)
+    assert cleared.json()["seller_address"] is None
+
+
+def test_the_next_owner_starts_without_an_address(db):
+    owner = _owner(db)
+    _save_number(db, owner.producer_id)
+    _save_address(db, owner.producer_id)
+    business_owner.forget_owner_access(db, owner.producer_id)
+    db.commit()
+    db.expire_all()
+    assert db.get(ProducerOrderSettings, owner.producer_id).seller_address is None

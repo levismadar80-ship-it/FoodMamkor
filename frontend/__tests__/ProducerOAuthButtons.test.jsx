@@ -169,8 +169,8 @@ describe("ProducerOAuthButtons — render gate (:133-152)", () => {
 
   it("a failed code swap shows the server's reason (MEH-3690)", () => {
     const { onError } = mount();
-    gsi.onError({ response: { data: { detail: "ההתחברות עם Google לא הושלמה. נסו שוב." } } });
-    expect(onError).toHaveBeenCalledWith("ההתחברות עם Google לא הושלמה. נסו שוב.");
+    gsi.onError({ response: { data: { detail: "הכניסה עם Google לא הושלמה. נסו שוב." } } });
+    expect(onError).toHaveBeenCalledWith("הכניסה עם Google לא הושלמה. נסו שוב.");
     gsi.onError(null);
     expect(onError).toHaveBeenLastCalledWith(T("google_error"));
   });
@@ -353,6 +353,19 @@ describe("ProducerOAuthButtons — Apple event wiring (:110-124)", () => {
     const { onError } = mount();
     await appleEvent("AppleIDSignInOnFailure", { error: "popup_closed_by_user" });
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("«Cancel» in Apple's own window is not a failure either (MEH-4467)", async () => {
+    const { onError } = mount();
+    await appleEvent("AppleIDSignInOnFailure", { error: "user_cancelled_authorize" });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("Apple's script never arrived: the button says so instead of doing nothing (MEH-4467)", () => {
+    delete window.AppleID;
+    const { onError } = mount();
+    fireEvent.click(screen.getByRole("button", { name: T("apple_continue") }));
+    expect(onError).toHaveBeenCalledWith(T("apple_error"));
   });
 
   it("listeners are removed on unmount — a late event reaches nothing", async () => {

@@ -234,9 +234,9 @@ const ROW = { id: 7, kind: "branch", city: "חיפה", lat: 32.818, lng: 34.999,
 async function openEditForm(row) {
   apiMock.state.locations = [row];
   render(<LocationsEditor />);
-  await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+  await screen.findByLabelText("settings.locations.edit_aria");
   fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 describe("LocationsEditor + LocationHoursField (MEH-2805 AC 3 + AC 4)", () => {

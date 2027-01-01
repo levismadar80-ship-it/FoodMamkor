@@ -138,7 +138,8 @@ it("offering another time: times that did not load are not «no other time»", (
   expect(screen.queryByText(he.dashboard.producer.orders.actions.propose_same_slot)).toBeNull();
   fireEvent.click(screen.getByTestId("order-propose-slots-error-retry"));
   expect(readSlots).toHaveBeenCalledTimes(1);
-  rerender(<ProposeDialog order={order} slots={[]} readSlots={readSlots} onClose={() => {}} onDone={() => {}} />);
+  const slots = [{ fulfilment: "pickup", start: "2030-01-07T08:00:00Z", end: "2030-01-07T09:00:00Z" }];
+  rerender(<ProposeDialog order={order} slots={slots} readSlots={readSlots} onClose={() => {}} onDone={() => {}} />);
   expect(screen.getByText(he.dashboard.producer.orders.actions.propose_same_slot)).toBeTruthy();
 });
 

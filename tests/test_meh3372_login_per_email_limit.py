@@ -129,7 +129,7 @@ def test_failures_on_an_address_with_no_account_are_limited_the_same_way(
 def test_the_429_uses_the_sites_existing_too_many_attempts_wording(
     client, db, rotating_ip
 ):
-    """No new copy: the detail is the text of `error.mapper.rate_limited` in
+    """No new copy: the detail is the text of `error.api.rate_limited` in
     he.json, read from the file by its exact path so the two cannot drift.
     (The login page prints the detail as it is.)"""
     import json
@@ -140,7 +140,7 @@ def test_the_429_uses_the_sites_existing_too_many_attempts_wording(
             Path(__file__).resolve().parents[1] / "frontend" / "messages" / "he.json"
         ).read_text(encoding="utf-8")
     )
-    existing = he["error"]["mapper"]["rate_limited"]
+    existing = he["error"]["api"]["rate_limited"]
     for _ in range(10):
         _login(client, rotating_ip, "victim@test.com")
     resp = client.post(

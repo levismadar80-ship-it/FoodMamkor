@@ -69,6 +69,7 @@ function parseFresh(raw, days, now) {
     const data = JSON.parse(raw);
     return typeof data?.at === "number" && now - data.at < days * DAY_MS ? data : null;
   } catch {
+    // garbled record: no saved check
     return null;
   }
 }
@@ -127,6 +128,7 @@ export function readScore(now = Date.now()) {
     // eslint-disable-next-line no-restricted-syntax -- read when a check is finished (a tap), never while a page is drawn
     raw = localStorage.getItem(SCORE_KEY);
   } catch {
+    // cannot read: no saved score
     return null;
   }
   const score = parseFresh(raw, SCORE_DAYS, now)?.score;
@@ -165,6 +167,7 @@ export function forgetGaps() {
     // eslint-disable-next-line no-restricted-syntax -- on a tap, never while a page is drawn
     raw = localStorage.getItem(SCORE_KEY);
   } catch {
+    // cannot read: nothing to update
     return;
   }
   const saved = parseFresh(raw, SCORE_DAYS, Date.now());

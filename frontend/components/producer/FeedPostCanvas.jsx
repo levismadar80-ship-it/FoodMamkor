@@ -12,14 +12,13 @@
  *           (what she marked sold out), and GET /producers/me/order-menu/preview
  *           (what still has a day this week), read only.
  * Does NOT: draw (feed-post-draw.js), pick products or build links
- *           (lib/share-post.js), or own navigator.share (lib/share-link.js,
- *           shareFile).
+ *           (lib/share-post.js), or hand the picture over (lib/share-picture.js).
  * Related:  components/producer/ShareKitSection.jsx (the only mount point);
  *           components/StoryCardCanvas.jsx (the 9:16 sibling).
  * History:  MEH-3330 (creation).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -30,7 +29,7 @@ import { orderProducts } from "@/lib/product-display-order";
 import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import { loadProductsOrdering } from "@/lib/orderable-products";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
-import { shareFile } from "@/lib/share-link";
+import { downloadPicture, sharePicture } from "@/lib/share-picture";
 import { showToast } from "@/lib/toast";
 import { notThisWeek } from "@/lib/weekly-menu-share";
 import ActionRow from "@/components/ui/ActionRow";
@@ -153,36 +152,17 @@ function contentFor({ moment, products, pickedId, holidayName, from, t }) {
   };
 }
 
-/** @param {HTMLCanvasElement} canvas @returns {Promise<Blob|null>} */
-function canvasBlob(canvas) {
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", 0.9));
-}
-
-/**
- * @param {{ producer: { slug?: string, id?: string, name?: string } }} props
- */
-function usePostActions({ producer }) {
-  const download = useCallback((/** @type {HTMLCanvasElement|null} */ canvas) => {
-    if (!canvas) return;
-    const a = document.createElement("a");
-    a.download = `${producer.slug || producer.id}-post.jpg`;
-    a.href = canvas.toDataURL("image/jpeg", 0.9);
-    a.click();
-  }, [producer.slug, producer.id]);
-
-  const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) => {
-    if (!canvas) return;
-    const url = trackedLink(producer.slug || "", "share");
-    const blob = await canvasBlob(canvas);
-    const file = blob ? new File([blob], `${producer.slug || "post"}.jpg`, { type: "image/jpeg" }) : null;
-    // Sapir 22/12/2026: the link goes inside the text, before the tag line. A
-    // separate `url` is put last by apps that join the two, which left the tag
-    // between «בקישור:» and the link. A file share shows no link card anyway.
-    const outcome = file ? await shareFile({ file, text: `${caption}\n${url}\n${tag}` }) : "unavailable";
-    if (outcome === "unavailable") download(canvas);
-  }, [producer.slug, download]);
-
-  return { download, share };
+/** @param {{ slug?: string, id?: string }} producer */
+function postActions(producer) {
+  const name = `${producer.slug || producer.id}-post`;
+  // Sapir 22/12/2026: the link goes inside the text, before the tag line. A
+  // separate `url` is put last by apps that join the two, which left the tag
+  // between «בקישור:» and the link. A file share shows no link card anyway.
+  return {
+    download: (/** @type {HTMLCanvasElement|null} */ canvas) => downloadPicture(canvas, name),
+    share: (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) =>
+      sharePicture(canvas, { name, text: `${caption}\n${trackedLink(producer.slug || "", "share")}\n${tag}` }),
+  };
 }
 
 /** @param {{ t: (k: string) => string, failed: boolean, retry: () => void }} props */
@@ -247,7 +227,7 @@ export default function FeedPostCanvas({ producer }) {
   const [rendered, setRendered] = useState(false);
   const { copy: copyIt, copied } = useCopied({ ms: COPIED_MS });
   const canvasRef = useRef(/** @type {HTMLCanvasElement|null} */ (null));
-  const { download, share } = usePostActions({ producer });
+  const { download, share } = postActions(producer);
 
   const content = useMemo(
     () => (products && products.length ? contentFor({ moment, products, pickedId, holidayName, from, t }) : null),

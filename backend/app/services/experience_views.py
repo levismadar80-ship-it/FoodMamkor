@@ -55,6 +55,8 @@ def _serialize_host(host: User | None) -> dict[str, Any] | None:
         "producer_slug": producer.slug,
         "producer_name": producer.name,
         "producer_phone": producer.phone,
+        "avg_rating": producer.avg_rating or None,
+        "reviews_count": producer.reviews_count or 0,
     }
 
 
@@ -128,6 +130,8 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
         "sessions": _sessions_out(ex, owner=True),
         "address": ex.address,
         "requirements": ex.requirements,
+        "included": ex.included,
+        "allergens": ex.allergens,
         "lat": ex.lat,
         "lng": ex.lng,
         "is_active": bool(ex.is_active),  # MEH-1419

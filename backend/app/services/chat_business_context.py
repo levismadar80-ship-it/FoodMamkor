@@ -50,7 +50,7 @@ from app.services.kashrut_claim_words import (
     public_text,
 )
 from app.services.mcp_business_out import price_span, sale_by_size
-from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
+from app.services.order_places import ORDER_POINT_KINDS, DeliveryHours  # MEH-4206
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
 from app.utils.clock import israel_now, israel_today
@@ -176,6 +176,8 @@ _HE_DAY = rf"([{_HE_LETTERS}])['׳’]?"
 _HE_ENTRY = re.compile(
     rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?\s+({_RANGE}(?:\s+{_RANGE})*)$"
 )
+# A day or a span with no hours: «ג', ה'» before «ו' 07:00-13:00».
+_HE_DAYS_ONLY = re.compile(rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?$")
 _RANGE_PARTS = re.compile(r"(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})")
 _HEBREW = re.compile(r"[א-ת]")
 Hours = dict[int, list[tuple[int, int]]]  # weekday (Sun=0) → [(open, close) minutes]
@@ -218,14 +220,23 @@ def _parse_hours(raw: str | None) -> Hours | None:
         return None
     read = _he_entry if _HEBREW.search(raw) else _en_entry
     hours: Hours = {}
+    waiting: list[str] = []  # days written before the hours they share
     for entry in (e.strip() for e in raw.split(",") if e.strip()):
-        parsed = read(entry)
-        ranges = _ranges(parsed[2]) if parsed else None
-        if parsed is None or ranges is None or parsed[1] < parsed[0]:
+        if read is _he_entry and _HE_DAYS_ONLY.match(entry):
+            waiting.append(entry)
+            continue
+        own = read(entry)
+        ranges = _ranges(own[2]) if own else None
+        if own is None or ranges is None:
             return None
-        for day in range(parsed[0], parsed[1] + 1):
-            hours[day] = ranges
-    return hours or None
+        group = [own, *(read(f"{days} {own[2]}") for days in waiting)]
+        for parsed in group:
+            if parsed is None or parsed[1] < parsed[0]:
+                return None
+            for day in range(parsed[0], parsed[1] + 1):
+                hours[day] = ranges
+        waiting = []
+    return None if waiting else hours or None
 
 
 def open_now(raw: str | None, now: datetime) -> bool | None:
@@ -455,9 +466,16 @@ def _availability(producer: Any) -> tuple[str | None, str | None]:
     return state, until.isoformat() if until else None
 
 
-def _delivery(producer: Any, now: datetime) -> dict[str, Any]:
+def _delivery(
+    producer: Any, now: datetime, hours: DeliveryHours | None = None
+) -> dict[str, Any]:
     window = getattr(producer, "order_window", None)
     closed = closed_days(producer)
+
+    def area_days(area: Any) -> list[str]:
+        # MEH-4821: no day of its own → the days of the delivery hours.
+        return extras.row_days(area) or (hours.days_for(area) if hours else [])
+
     return {
         "offers_delivery": bool(producer.offers_delivery),
         "nationwide": bool(producer.delivery_nationwide),
@@ -467,8 +485,10 @@ def _delivery(producer: Any, now: datetime) -> dict[str, Any]:
                 "city": a.city,
                 # MEH-3510: every day (MEH-3484), and the next date computed
                 # here — the model never counts days itself.
-                "days": extras.row_days(a) or None,
-                "next_delivery": extras.next_delivery(a, window, closed, now),
+                "days": area_days(a) or None,
+                "next_delivery": extras.next_delivery(
+                    a, window, closed, now, area_days(a)
+                ),
                 "zone": getattr(a, "zone_name", None),
                 "min_order": _money(a.min_order),
                 "fee": _money(a.delivery_fee),
@@ -576,6 +596,10 @@ def _about(producer: Any) -> str | None:
     return (short or public_text(producer, producer.description) or "")[:400] or None
 
 
+def _own_or_site_days(own: int | None, fallback: int | None) -> int | None:
+    return fallback if own is None else own
+
+
 def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
     producer: Any,
     question: str,
@@ -584,6 +608,8 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     takes_site_orders: bool = False,
     on_its_page: bool = False,
     point_days: dict[Any, list[str]] | None = None,
+    delivery_hours: DeliveryHours | None = None,
+    site_order_days: int | None = None,
     faqs: list[Any] | None = None,
 ) -> dict[str, Any]:
     """Public facts only — the whitelist. Keys a page does not show stay out.
@@ -594,6 +620,8 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
 
     `point_days` (MEH-4198): each pickup point's days from the order hours
     (order_places.point_days), so the chat names the days the page shows.
+    `delivery_hours` and `site_order_days` (MEH-4821): the same for a city with
+    no day of its own and for a page that states no days ahead.
 
     `faqs` (MEH-3506): the questions and answers the business wrote
     (services/producer_faqs.faqs_of). Owner-written text: data, never a rule."""
@@ -638,7 +666,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "order_window": producer.order_window,
         "on_vacation_until": until,
         "taking_orders": state,
-        "delivery": _delivery(producer, now),
+        "delivery": _delivery(producer, now, delivery_hours),
         "pickup_points": _public_pickup_points(producer, point_days or {}),
         "how_to_order": {
             # MEH-3584: the channel the page's contact button really uses.
@@ -648,7 +676,9 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
             ),  # MEH-4147
             "orders_on_the_site": takes_site_orders,
             # MEH-4145: the page's «מזמינים לפחות X ימים מראש»; None = not stated.
-            "days_ahead_to_order": getattr(producer, "order_lead_days", None),
+            "days_ahead_to_order": _own_or_site_days(
+                getattr(producer, "order_lead_days", None), site_order_days
+            ),
         },
         "payment": (producer.payment_info or {}).get("methods") or None,
         "whole_kitchen": {

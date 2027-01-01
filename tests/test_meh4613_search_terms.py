@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from app.models import ProducerSearchTermMonthly
 from app.services.search_terms import (
     normalize_term,
@@ -60,6 +62,27 @@ def test_normalize_keeps_words_and_drops_what_could_be_contact_details():
     assert normalize_term("רחוב הרצל/ 3") is None
     assert normalize_term(None) is None
     assert len(normalize_term("ש" * 90)) == 60
+
+
+@pytest.mark.parametrize("words", ["ש" * 59, "ש" * 60, "Goat ש " * 9])
+@pytest.mark.parametrize(
+    "tail", ["050", "a@b.co", "/", "\\", "٠٥٠", "０５０", "⁰⁵⁰", "a＠b", "／"]
+)
+def test_the_part_past_what_is_kept_is_checked_too(words, tail):
+    kept = normalize_term(words)
+    assert kept == " ".join(words.lower().split())[:60].strip()
+    assert normalize_term(f"{words} {tail}") is None
+    assert normalize_term(f"{words} {tail} {words}") is None
+
+
+def test_a_long_search_with_a_phone_past_the_kept_part_is_not_shown(client, db):
+    producer, _ = _business(db)
+    long = "ש" * 60
+    resp = _impressions(client, f"{long} 050-1234567", [producer.id])
+    assert resp.status_code == 204
+    assert _row(db, producer.id, long) is None
+    assert _impressions(client, long, [producer.id]).status_code == 204
+    assert _row(db, producer.id, long).shown == 1
 
 
 def test_a_search_counts_shown_then_a_card_click_and_a_contact(client, db):

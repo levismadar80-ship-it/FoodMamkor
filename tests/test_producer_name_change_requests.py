@@ -1,5 +1,8 @@
 """MEH-1872 — the re-moderated business-name edit path.
 
+Since 30/12/2026 a name the AI approves is live at once (`TestLiveAtOnce`); the
+tests above it run with no AI key, so every request in them waits.
+
 MEH-1851 removed `name` from the owner-writable set because a plain setattr
 let an approved business become a different business after approval. The whole
 point of this feature is that the public name does NOT move until an admin
@@ -8,9 +11,17 @@ of the new table (workflow.md §3.6: an exploit-proving test asserts behaviour,
 otherwise an inert implementation passes by construction).
 """
 
+from datetime import timedelta
+
 import pytest
 
-from app.services import content_notifications
+from app import limits
+from app.config import settings
+from app.models.email_outbox import EmailOutbox
+from app.models.models import KashrutBadgeRequest, Producer
+from app.services import admin_digest, approved_edit_moderation, content_notifications
+from app.services.trust_tier import CERT_BADGE_CODES
+from app.utils.clock import israel_today, utc_now
 from conftest import auth_header, make_producer, make_user
 
 
@@ -194,9 +205,7 @@ class TestNameChangeAuth:
 
     def test_a_consumer_cannot_read_the_admin_queue(self, client, db):
         consumer = make_user(db, role="consumer")
-        resp = client.get(
-            "/admin/name-change-requests", headers=auth_header(consumer)
-        )
+        resp = client.get("/admin/name-change-requests", headers=auth_header(consumer))
         assert resp.status_code == 403
 
 
@@ -295,9 +304,226 @@ class TestTheOwnerHearsTheDecision:
         [mail] = mails
         assert "הערה פנימית" not in mail["body"]
         assert "הסיבה" not in mail["body"]
+
+
 def test_owner_never_reads_the_admin_note():
     """The reject window calls it an internal note, so the owner's shape drops it."""
     from app.schemas import schemas
 
     assert "admin_notes" not in schemas.ProducerNameChangeRequestOwnerOut.model_fields
     assert "admin_notes" in schemas.ProducerNameChangeRequestOut.model_fields
+
+
+# ---------- MEH-1872, 30/12/2026: a name the AI approves is live at once ----------
+
+
+@pytest.fixture
+def ai(monkeypatch):
+    """The AI's answer: APPROVED unless the test changes it. `asked` holds what
+    it was given."""
+    state = {"answer": "APPROVED", "asked": []}
+
+    def moderate(texts, surface, system=None):
+        state["asked"].append(texts)
+        if callable(state["answer"]):
+            return state["answer"]()
+        return state["answer"]
+
+    monkeypatch.setattr(approved_edit_moderation, "moderate", moderate)
+    monkeypatch.setattr(admin_digest.settings, "admin_email", "admin@example.com")
+    return state
+
+
+def _file(client, owner, name="לחם הכפר"):
+    return client.post(
+        "/producers/me/name-change-requests",
+        json={"requested_name": name, "reason": "מיתוג"},
+        headers=auth_header(owner),
+    )
+
+
+def _digest(db):
+    rows = db.query(EmailOutbox).filter(EmailOutbox.kind == admin_digest.DIGEST_KIND)
+    return [(row.subject, row.body) for row in rows]
+
+
+class TestLiveAtOnce:
+    def test_a_name_the_ai_approves_is_live_with_a_morning_line(self, client, db, ai):
+        producer = make_producer(db, name="מאפיית הכפר")
+        resp = _file(client, _owner(db, producer))
+
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["status"] == "approved"
+        assert client.get(f"/producers/{producer.id}").json()["name"] == "לחם הכפר"
+        [(section, line)] = _digest(db)
+        assert section == admin_digest.AUTO
+        assert line == (
+            "שם חדש: מאפיית הכפר נקראת עכשיו לחם הכפר. לשינוי: "
+            f"{settings.frontend_url.rstrip('/')}/admin/producers/{producer.id}/edit"
+        )
+        # The reason is for the team; it could talk to the model.
+        assert "מיתוג" not in str(ai["asked"])
+
+    def test_after_a_live_change_another_can_be_made(self, client, db, ai):
+        producer = make_producer(db, name="מאפיית הכפר")
+        owner = _owner(db, producer)
+        assert _file(client, owner).json()["status"] == "approved"
+        second = _file(client, owner, "לחם הכפר והגליל")
+        assert second.json()["current_name"] == "לחם הכפר"
+        assert second.json()["status"] == "approved"
+
+    @pytest.mark.parametrize("answer", ["FLAGGED", "REJECTED", None])
+    def test_any_other_answer_waits(self, client, db, ai, answer):
+        ai["answer"] = answer
+        producer = make_producer(db, name="מאפיית הכפר")
+        assert _file(client, _owner(db, producer)).json()["status"] == "pending"
+        db.refresh(producer)
+        assert producer.name == "מאפיית הכפר"
+        assert _digest(db) == []
+
+    @pytest.mark.parametrize(
+        "row",
+        [
+            {"verified_at": utc_now},
+            {"kashrut_verified_at": utc_now},
+            {"status": "pending"},
+            {"status": "inactive"},
+        ],
+        ids=["verified badge", "kashrut certificate", "not approved yet", "paused"],
+    )
+    def test_a_business_a_person_must_see_waits_and_costs_no_ai(
+        self, client, db, ai, row
+    ):
+        producer = make_producer(db, name="מאפיית הכפר")
+        for field, value in row.items():
+            setattr(producer, field, value() if callable(value) else value)
+        db.commit()
+        assert _file(client, _owner(db, producer)).json()["status"] == "pending"
+        db.refresh(producer)
+        assert producer.name == "מאפיית הכפר"
+        assert ai["asked"] == []
+
+    def test_a_live_certificate_badge_waits(self, client, db, ai):
+        producer = make_producer(db, name="מאפיית הכפר")
+        code = next(iter(CERT_BADGE_CODES))
+        db.add(
+            KashrutBadgeRequest(
+                producer_id=producer.id,
+                badge_code=code,
+                status="approved",
+                expires_on=israel_today() + timedelta(days=30),
+            )
+        )
+        db.commit()
+        assert _file(client, _owner(db, producer)).json()["status"] == "pending"
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "לחם  הגליל",
+            "לחם הגליל חיפה",
+            "לחמי הגליל",
+            "הגליל",
+            "לחם הכפר הכשר למהדרין",
+        ],
+        ids=["taken", "with a town", "a letter apart", "part of it", "says kosher"],
+    )
+    def test_a_name_that_is_not_only_hers_waits(self, client, db, ai, name):
+        make_producer(db, name="לחם הגליל", status="pending")
+        producer = make_producer(db, name="מאפיית הכפר")
+        assert _file(client, _owner(db, producer), name).json()["status"] == "pending"
+
+    def test_two_businesses_asking_for_one_name_at_once_only_one_gets_it(
+        self, client, db, ai
+    ):
+        """The other one asks while the AI reads the first, and both are told
+        yes: the second transaction waits for the first and then sees it."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        headers = [
+            auth_header(_owner(db, make_producer(db, name=name)))
+            for name in ("מאפיית א", "מתוק ב")
+        ]
+        together = Barrier(2)
+
+        def both_read():
+            together.wait(timeout=10)
+            return "APPROVED"
+
+        def ask(header):
+            return client.post(
+                "/producers/me/name-change-requests",
+                json={"requested_name": "לחם הכפר"},
+                headers=header,
+            ).json()
+
+        ai["answer"] = both_read
+        with ThreadPoolExecutor(2) as pool:
+            answers = list(pool.map(ask, headers))
+        assert sorted(a["status"] for a in answers) == ["approved", "pending"]
+        db.expire_all()
+        assert db.query(Producer).filter_by(name="לחם הכפר").count() == 1
+
+    def test_the_queue_says_who_has_the_name(self, client, db, ai):
+        make_producer(db, name="לחם הכפר חיפה", status="pending")
+        holder = make_producer(db, name="לחם הכפר")
+        make_producer(db, name="גבינות העמק")
+        producer = make_producer(db, name="מאפיית הכפר")
+        _file(client, _owner(db, producer))
+        [row] = client.get(
+            "/admin/name-change-requests", headers=auth_header(_admin(db))
+        ).json()
+        assert [(t["name"], t["same"]) for t in row["taken_by"]] == [
+            ("לחם הכפר", True),
+            ("לחם הכפר חיפה", False),
+        ]
+        assert row["taken_by"][0]["id"] == str(holder.id)
+
+    def test_a_badge_given_while_the_ai_was_reading_wins(self, client, db, ai):
+        producer = make_producer(db, name="מאפיית הכפר")
+        owner = _owner(db, producer)
+
+        def badge_meanwhile():
+            producer.verified_at = utc_now()
+            db.commit()
+            return "APPROVED"
+
+        ai["answer"] = badge_meanwhile
+        assert _file(client, owner).json()["status"] == "pending"
+
+    def test_a_rename_by_the_admin_meanwhile_is_not_overwritten(self, client, db, ai):
+        producer = make_producer(db, name="מאפיית הכפר")
+        owner = _owner(db, producer)
+
+        def renamed_meanwhile():
+            producer.name = "מאפיית העמק"
+            db.commit()
+            return "APPROVED"
+
+        ai["answer"] = renamed_meanwhile
+        body = _file(client, owner).json()
+        assert (body["status"], body["current_name"]) == ("pending", "מאפיית העמק")
+        db.refresh(producer)
+        assert producer.name == "מאפיית העמק"
+
+    def test_the_live_name_is_cleaned_like_every_business_name(self, client, db, ai):
+        producer = make_producer(db, name="מאפיית הכפר")
+        resp = _file(client, _owner(db, producer), "<b>לחם</b>\nהכפר")
+        assert resp.status_code == 201, resp.text
+        db.refresh(producer)
+        assert producer.name == "לחם הכפר"
+
+    def test_changes_are_capped(self, client, db, ai, monkeypatch):
+        monkeypatch.setitem(limits.CAPS, "name_changes", 1)
+        producer = make_producer(db, name="מאפיית הכפר")
+        owner = _owner(db, producer)
+        assert _file(client, owner).status_code == 201
+        assert _file(client, owner, "לחם הגליל").status_code == 409
+
+    def test_a_test_business_changes_with_no_line(self, client, db, ai):
+        producer = make_producer(db, name="מאפיית הכפר")
+        producer.is_test = True
+        db.commit()
+        assert _file(client, _owner(db, producer)).json()["status"] == "approved"
+        assert _digest(db) == []

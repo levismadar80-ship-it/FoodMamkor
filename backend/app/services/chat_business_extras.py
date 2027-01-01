@@ -66,17 +66,26 @@ MAX_REVIEWS = 20  # newest with text; the page's first two pages
 
 
 def next_delivery(
-    area: Any, order_window: Any, closed: ClosedDays, now: datetime
+    area: Any,
+    order_window: Any,
+    closed: ClosedDays,
+    now: datetime,
+    days: list[str] | None = None,
 ) -> dict[str, str] | None:
     """The next date this city's delivery still takes orders for: the business
     page's own rule (next_handover), so the chat never names a holiday, a
-    closed date or a day whose orders have closed."""
+    closed date or a day whose orders have closed. `days`: the row's days when
+    they are not the ones stored on it (MEH-4821)."""
     cutoff = row_cutoff(
         getattr(area, "order_cutoff_day", None),
         getattr(area, "order_cutoff_time", None),
     )
     dates = upcoming_dates(
-        row_days(area), cutoff or window_cutoff(order_window), closed, now, count=1
+        days or row_days(area),
+        cutoff or window_cutoff(order_window),
+        closed,
+        now,
+        count=1,
     )
     if not dates:
         return None

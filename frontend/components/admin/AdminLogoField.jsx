@@ -73,7 +73,7 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
         {url && (
           /* raw img, as LogoCard: an uploaded preview that may be the local
              /placeholder-image.png fallback; admin chrome, 64px. */
-          /* eslint-disable-next-line @next/next/no-img-element */
+          /* eslint-disable-next-line @next/next/no-img-element -- an admin logo preview Cloudinary already sized; next/image would resize it a second time */
           <img
             src={optimizeCloudinary(url, { width: 320 })}
             alt={t("label")}

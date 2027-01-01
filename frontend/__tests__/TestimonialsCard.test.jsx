@@ -41,6 +41,16 @@ function pickFile() {
 beforeEach(() => vi.clearAllMocks());
 
 describe("TestimonialsCard", () => {
+  it("a failed read says so, and «נסו שוב» brings the screenshots", async () => {
+    api.get.mockRejectedValueOnce(new Error("network")).mockResolvedValue({ data: [row(1)] });
+    renderCard();
+    expect(await screen.findByTestId("testimonials-load-error")).toHaveTextContent(he.dashboard.producer.section_errors.tools);
+    expect(screen.queryByTestId("testimonials-input")).toBeNull();
+    fireEvent.click(screen.getByTestId("testimonials-load-error-retry"));
+    expect(await screen.findByTestId("testimonial-item")).toBeInTheDocument();
+    expect(screen.queryByTestId("testimonials-load-error")).toBeNull();
+  });
+
   it("0 screenshots: no list, upload offered, no nudge", async () => {
     api.get.mockResolvedValue({ data: [] });
     renderCard();

@@ -37,7 +37,7 @@ const wrap = (ui) => (
 );
 const PHASE = SHARED.billing_phase;
 const t = he.dashboard.producer.orders;
-const SET = { enabled: true, business_id_number: "512345678" };
+const SET = { enabled: true, business_id_number: "512345679" };
 
 function settings(over = {}) {
   return {
@@ -83,7 +83,7 @@ describe("OrderSetupChecklist", () => {
   });
 
   it("one missing: three done, «להדליק» still open", () => {
-    render(wrap(<OrderSetupChecklist settings={settings({ business_id_number: "512345678" })} windowsCount={2} orderableCount={3} />));
+    render(wrap(<OrderSetupChecklist settings={settings({ business_id_number: "512345679" })} windowsCount={2} orderableCount={3} />));
     expect(screen.getByTestId("order-setup-business_id").dataset.done).toBe("true");
     expect(screen.getByTestId("order-setup-windows").dataset.done).toBe("true");
     expect(screen.getByTestId("order-setup-product").dataset.done).toBe("true");
@@ -94,7 +94,7 @@ describe("OrderSetupChecklist", () => {
   // MEH-3745: a row read as a radio button (Sapir 23/11). Each line is a
   // link with a caret at its end, and the missing ones are in the link colour.
   it("every line is a link with a caret; a missing line is green", () => {
-    render(wrap(<OrderSetupChecklist settings={settings({ business_id_number: "512345678" })} windowsCount={0} orderableCount={0} />));
+    render(wrap(<OrderSetupChecklist settings={settings({ business_id_number: "512345679" })} windowsCount={0} orderableCount={0} />));
     for (const key of ["business_id", "windows", "product", "enabled"]) {
       const row = screen.getByTestId(`order-setup-${key}`);
       expect(row.querySelector("a [data-testid='row-caret']")).not.toBeNull();
@@ -113,7 +113,7 @@ describe("OrderSetupChecklist", () => {
   });
 
   it("0 missing after finishing here: says «הכל מוכן»", () => {
-    const { rerender } = render(wrap(<OrderSetupChecklist settings={settings({ business_id_number: "512345678" })} windowsCount={1} orderableCount={1} />));
+    const { rerender } = render(wrap(<OrderSetupChecklist settings={settings({ business_id_number: "512345679" })} windowsCount={1} orderableCount={1} />));
     expect(screen.queryByTestId("order-setup-done")).toBeNull();
     rerender(wrap(<OrderSetupChecklist settings={settings(SET)} windowsCount={1} orderableCount={1} />));
     expect(screen.getByTestId("order-setup-done").textContent).toBe(t.checklist.done);

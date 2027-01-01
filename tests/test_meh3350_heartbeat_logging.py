@@ -34,6 +34,9 @@ HEARTBEAT_OWNERS = (
     BACKEND_APP / "services" / "delivery_waitlist.py",
     # MEH-4467: and for the weekly count of people.
     BACKEND_APP / "services" / "people_count_alert.py",
+    BACKEND_APP / "services" / "staff_invite_expiry.py",
+    # MEH-4467: and for the updates held for the morning.
+    BACKEND_APP / "services" / "producer_posts.py",
 )
 
 

@@ -86,10 +86,6 @@ export default function AdminExperiencesPage() {
 
   const submitModal = async () => {
     if (!modalEx || !modalAction) return;
-    if (!feedback.trim()) {
-      showToast.error(t("experiences.validate_feedback"));
-      return;
-    }
     setBusy(true);
     try {
       const endpoint =
@@ -97,6 +93,7 @@ export default function AdminExperiencesPage() {
       await api.post(`/admin/experiences/${modalEx.id}/${endpoint}`, {
         feedback: feedback.trim(),
         expected_status: modalEx.status,
+        seen_updated_at: modalEx.updated_at,
       });
       showToast.success(
         modalAction === "changes" ? t("experiences.changes_toast") : t("experiences.reject_toast"),
@@ -249,6 +246,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
   const tHost = useTranslations("dashboard.producer.manage_experiences");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tSection = useTranslations("rescue.section");
+  const tProducts = useTranslations("settings.products.form");
   const modBadge =
     ex.moderation_status === "FLAGGED"
       ? "bg-warning-100 text-warning-800"
@@ -346,6 +345,14 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                     ? t("experiences.free")
                     : t("experiences.price_per_person", { price: ex.price_per_person })}
                 </p>
+              )}
+              {ex.included && (
+                <p className="whitespace-pre-line">
+                  <span className="font-medium">{t("experiences.included_label")}</span> {ex.included}
+                </p>
+              )}
+              {ex.allergens?.length > 0 && (
+                <p>{tSection("allergens_declared", { list: ex.allergens.map((/** @type {string} */ code) => tProducts(`allergen_${code}`)).join(", ") })}</p>
               )}
               {ex.requirements && (
                 <p>

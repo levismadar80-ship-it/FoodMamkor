@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import PillChoice from "@/components/ui/PillChoice";
@@ -161,12 +162,12 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
           testId="personal-match-receive"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3 mt-6">
+      <ActionRow className="mt-6">
         <Button type="submit" data-testid="personal-match-apply">{t("show")}</Button>
         {profile && (
           <Button variant="ghost" onClick={onClear} data-testid="personal-match-clear">{t("clear")}</Button>
         )}
-      </div>
+      </ActionRow>
     </Dialog>,
     document.body,
   );

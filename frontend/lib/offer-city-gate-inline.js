@@ -15,7 +15,7 @@
  */
 const ATTR = "data-offer-city";
 
-export const OFFER_CITY_GATE_SCRIPT = `(function(){try{if(new URLSearchParams(window.location.search).get("city"))document.documentElement.setAttribute("${ATTR}","")}catch(e){}})();`;
+export const OFFER_CITY_GATE_SCRIPT = `(function(){try{if(new URLSearchParams(window.location.search).get("city"))document.documentElement.setAttribute("${ATTR}","")}catch(e){/*no URLSearchParams: no gate*/}})();`;
 
 export function releaseOfferCityGate() {
   document.documentElement.removeAttribute(ATTR);

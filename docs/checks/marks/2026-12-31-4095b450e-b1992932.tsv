@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	כפתור «מפה» צף אחרי גלילה, בטלפון: מעל הסרגל, ונעלם בתחתית העמוד	look	2	passed	2026-12-31	4095b450e	project-files:hidden-issues-3112/parts/s3.jpg		Chromium, 390 ו-1280, staging. בטלפון אין כפתור צף בכוונה (DiscoveryMapLink.jsx), המפה בסרגל התחתון; במחשב הוא צף ונשאר גם בתחתית

@@ -2,7 +2,9 @@
 Module:   test_honesty
 Purpose:  Find tests that can pass without checking anything: a pytest test
           with no verification, a skip/xfail without a card, a non-strict
-          xfail, a focused (`.only`) or skipped vitest test without a card.
+          xfail, a focused (`.only`) or skipped vitest test without a card, an
+          assert that cannot fail, a status check that takes both a success and
+          a refusal, and a clock read while the test file is imported.
 Touches:  reads tests/**/*.py and frontend/__tests__/** only.
 Does NOT: judge whether an assertion is strong — mutation testing does that
           (scripts/mutation/run.sh). Does not see vitest tests with no
@@ -11,11 +13,18 @@ Does NOT: judge whether an assertion is strong — mutation testing does that
 Related:  scripts/checks/test-honesty-guard.sh (the guard),
           scripts/checks/test-honesty-baseline.txt (findings that predate it),
           tests/test_meh3295_test_honesty.py (self-test on real repo files).
-History:  MEH-3295 (creation).
+History:  MEH-3295 (creation); MEH-4467 (always-true, mixed-status,
+          clock-at-import).
 
 A finding has a stable key `<kind> <file>::<test>` so the baseline survives
 line moves. Escape hatch on the def line or within its body:
 `# no-assert: <reason>` (a test whose whole point is "does not raise").
+
+`clock-at-import`: a date read when the file is imported (a module constant, a
+decorator, a default) and used when the test runs is a day old if the suite
+crosses midnight in Israel between the two. Read it inside the test. A file
+that holds under that was run so (imported 23:20, run after 00:00) before it
+went into the baseline.
 """
 
 from __future__ import annotations
@@ -78,6 +87,97 @@ def _verifying_helpers(tree: ast.Module) -> set[str]:
                 helpers.add(f.name)
                 changed = True
     return helpers
+
+
+CLOCK_NAMES = {
+    "israel_today",
+    "israel_now",
+    "israel_days_ago",
+    "utc_now",
+    "utcnow",
+    "today",
+    "now",
+}
+
+
+def _run_at_import(node: ast.AST):
+    """Every node that runs when the file is imported: not a function's body,
+    but its decorators and defaults are."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.Lambda):
+            continue
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            args = child.args
+            for early in [*child.decorator_list, *args.defaults, *args.kw_defaults]:
+                if early is not None:
+                    yield early
+                    yield from _run_at_import(early)
+            continue
+        yield child
+        yield from _run_at_import(child)
+
+
+def _reads_clock(node: ast.AST) -> bool:
+    return isinstance(node, ast.Call) and _call_name(node) in CLOCK_NAMES
+
+
+def _clock_at_import(tree: ast.Module) -> list[tuple[str, int]]:
+    """(source, line) of each clock read at import, also through a helper of
+    this file."""
+    helpers = {
+        f.name
+        for f in ast.walk(tree)
+        if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and any(_reads_clock(n) for n in ast.walk(f))
+    }
+    out = []
+    for n in _run_at_import(tree):
+        by_helper = (
+            isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id in helpers
+        )
+        if _reads_clock(n) or by_helper:
+            out.append((" ".join(ast.unparse(n).split())[:80], n.lineno))
+    return out
+
+
+def _is_true(node: ast.expr) -> bool:
+    return isinstance(node, ast.Constant) and bool(node.value)
+
+
+def _cannot_fail(test: ast.expr) -> bool:
+    """`assert True`, `assert (x, "msg")`, `x or True`, `len(x) >= 0`."""
+    if _is_true(test) or (isinstance(test, ast.Tuple) and test.elts):
+        return True
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+        return any(_is_true(v) for v in test.values)
+    if isinstance(test, ast.Compare) and isinstance(test.ops[0], ast.GtE):
+        zero = test.comparators[0]
+        counted = isinstance(test.left, ast.Call) and _call_name(test.left) in {
+            "len",
+            "count",
+        }
+        return counted and isinstance(zero, ast.Constant) and zero.value == 0
+    return False
+
+
+def _mixed_status(test: ast.expr) -> bool:
+    """`resp.status_code in (200, 422)`: a refusal for any reason passes as the
+    success, so the asserts after it may hold without the code having run."""
+    if not (
+        isinstance(test, ast.Compare)
+        and isinstance(test.ops[0], ast.In)
+        and "status" in ast.unparse(test.left)
+        and isinstance(test.comparators[0], (ast.Tuple, ast.List, ast.Set))
+    ):
+        return False
+    codes = [
+        e.value
+        for e in test.comparators[0].elts
+        if isinstance(e, ast.Constant) and isinstance(e.value, int)
+    ]
+    return any(c < 400 for c in codes) and any(c >= 400 for c in codes)
 
 
 def _marker_text(dec: ast.expr, src: str) -> str:
@@ -147,8 +247,15 @@ def scan_python(path: Path, rel: str) -> list[tuple[str, int]]:
     for n in ast.walk(tree):
         if isinstance(n, ast.ClassDef):
             _check_markers(n.decorator_list, src, lines, f"{rel}::{n.name}", out)
+    for source, line in _clock_at_import(tree):
+        out.append((f"clock-at-import {rel}::{source}", line))
     for qual, node in _tests(tree.body):
         key = f"{rel}::{qual}"
+        for a in ast.walk(node):
+            if isinstance(a, ast.Assert) and _cannot_fail(a.test):
+                out.append((f"always-true {key}", a.lineno))
+            if isinstance(a, ast.Assert) and _mixed_status(a.test):
+                out.append((f"mixed-status {key}", a.lineno))
         body_text = "\n".join(lines[node.lineno - 1 : node.end_lineno or node.lineno])
         if not _verifies_directly(node, helpers) and not NO_ASSERT_OK.search(body_text):
             out.append((f"no-verify {key}", node.lineno))

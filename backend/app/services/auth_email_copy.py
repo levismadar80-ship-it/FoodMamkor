@@ -30,6 +30,13 @@ VERIFY_BUTTON = "אימות המייל"
 VERIFY_VALID = "הקישור תקף ל-24 שעות."
 VERIFY_NOT_YOU = "אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה."
 
+# The same email when an account moves to another address (Refs MEH-4467).
+MOVE_SUBJECT = "מהמקור - אישור כתובת המייל החדשה"
+MOVE_LINK = "לאישור הכתובת החדשה בחשבון שלכם יש ללחוץ על הקישור הבא:"
+MOVE_PRESS = "לאישור הכתובת החדשה בחשבון שלכם יש ללחוץ על הכפתור:"
+MOVE_BUTTON = "אישור הכתובת"
+MOVE_NOT_YOU = "אם לא ביקשתם לשנות כתובת, אפשר להתעלם מהמייל הזה."
+
 # MEH-1401 locked the welcome; Sapir re-approved it in neutral form 04/11/2026.
 WELCOME_SUBJECT = "ברוכים הבאים למהמקור"
 WELCOME_ABOUT = (

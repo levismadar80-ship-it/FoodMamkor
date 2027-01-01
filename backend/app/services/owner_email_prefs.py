@@ -62,6 +62,7 @@ CATALOG: dict[str, str] = {
     "onboarding_5": TIPS,
     "pending_nudge": TIPS,
     "submit_nudge": TIPS,
+    "changes_reminder": TIPS,
     "page_freshness": INFO,
     "holiday_hours": INFO,  # MEH-4568 pre-holiday hours question
     "review_new": CUSTOMER_ACTIVITY,
@@ -94,6 +95,7 @@ _STAMP_COLUMNS: tuple[str, ...] = (
     "email_followup_4_sent_at",
     "email_followup_5_sent_at",
     "email_pending_nudge_sent_at",
+    "changes_reminder_sent_at",
     "freshness_email_sent_at",
     "weekly_summary_sent_at",
 )

@@ -25,6 +25,7 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => null,
   useAuth: () => ({ user: auth.user, updateProfile: vi.fn(), refreshUser: vi.fn() }),
 }));
 

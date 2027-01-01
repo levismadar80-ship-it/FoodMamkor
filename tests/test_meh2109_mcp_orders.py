@@ -50,7 +50,7 @@ def _ok(client, name, arguments):
     return result["structuredContent"]
 
 
-def _shop(db, *, enabled=True, business_id_number="512345678", min_order=None):
+def _shop(db, *, enabled=True, business_id_number="512345679", min_order=None):
     producer = make_producer(db, name=f"מאפייה {uuid.uuid4().hex[:6]}")
     producer.slug = f"bakery-{uuid.uuid4().hex[:6]}"
     challah = Product(producer_id=producer.id, name="חלה", price_min=28, price_max=28)
@@ -103,7 +103,7 @@ def test_menu_of_a_business_that_takes_orders(client, db, flag_on):
     assert {s["fulfilment"] for s in menu["slots"]} == {"pickup"}
     # What a buyer is shown before ordering on the order sheet (§14ג).
     # MEH-4467: the number can be the owner's ID number; it stays on the site.
-    assert "512345678" not in json.dumps(menu, default=str)
+    assert "512345679" not in json.dumps(menu, default=str)
 
 
 @pytest.mark.parametrize(

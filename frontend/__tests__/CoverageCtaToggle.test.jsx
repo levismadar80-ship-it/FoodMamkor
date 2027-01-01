@@ -10,7 +10,7 @@ vi.mock("next-intl", () => ({ useTranslations: (ns) => (k) => `${ns}.${k}` }));
 /**
  * MEH-1676 — the owner switch for the public coverage CTA.
  * Pins: role="switch" named by the approved label, aria-checked mirrors the
- * stored flag (absent → on, the column default), a click writes the flipped
+ * stored flag (absent → off, the column default), a click writes the flipped
  * value to PUT /producers/me, and a failed save rolls the switch back.
  */
 // An owner whose public page CAN show the CTA: a WhatsApp phone, delivery on,
@@ -29,10 +29,10 @@ describe("CoverageCtaToggle (MEH-1676)", () => {
     put.mockReset();
   });
 
-  it("is a labelled switch, on by default", () => {
+  it("is a labelled switch, off until the owner turns it on", () => {
     render(<CoverageCtaToggle producer={REACHABLE} />);
     const sw = screen.getByRole("switch", { name: "dashboard.producer.coverage_cta.label" });
-    expect(sw).toHaveAttribute("aria-checked", "true");
+    expect(sw).toHaveAttribute("aria-checked", "false");
     expect(screen.getByText("dashboard.producer.coverage_cta.helper")).toBeTruthy();
   });
 

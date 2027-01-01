@@ -56,6 +56,7 @@ export function linkHost(link) {
   try {
     return new URL(link).hostname.replace(/^www\./, "") || null;
   } catch {
+    // not a URL: no host printed beside the button
     return null;
   }
 }

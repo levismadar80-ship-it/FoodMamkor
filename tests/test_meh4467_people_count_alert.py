@@ -117,6 +117,7 @@ def test_the_real_tables_are_read_by_name():
     found = {f"{c.table.name}.{c.name}" for c in pca.contact_columns(Base.metadata)}
     assert {
         "users.email",
+        "users.pending_email",
         "users.phone",
         "product_orders.customer_phone",
         "product_orders.gift_recipient_phone",
@@ -128,6 +129,10 @@ def test_the_real_tables_are_read_by_name():
 
 #: Text columns that sound like a contact and hold no email or phone.
 NOT_A_CONTACT = {
+    "billing_notices.resend_email_id",
+    "billing_payment_requests.reminder_email_id",
+    "billing_payment_requests.resend_email_id",
+    "billing_statements.resend_email_id",
     "email_events.recipient_domain",
     "email_events.resend_email_id",
     "email_log.recipient_domain",
@@ -135,6 +140,7 @@ NOT_A_CONTACT = {
     "email_log.resend_email_id",
     "experiences.address",
     "producer_locations.address",
+    "producer_order_settings.seller_address",
     "producers.address",
     "producers.email_opt_outs",
     "producers.secondary_phone_label",
@@ -145,6 +151,7 @@ NOT_A_CONTACT = {
     "product_orders.gift_recipient_name",
     "rescue_no_show_tombstones.email_hash",
     "users.email_verify_token",
+    "users.pending_email_token",
 }
 
 

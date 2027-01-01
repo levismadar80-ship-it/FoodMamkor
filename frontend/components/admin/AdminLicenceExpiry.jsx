@@ -67,7 +67,7 @@ export default function AdminLicenceExpiry() {
         {rows.map((row) => (
           <li key={row.producer_id} className="flex items-center justify-between gap-3 text-sm py-2.5">
             <div className="min-w-0">
-              <p className="font-medium truncate own-direction">{row.name}</p>
+              <p className="font-medium break-words own-direction">{row.name}</p>
               <p className="text-xs text-muted">
                 {row.days_remaining === 0
                   ? t("today", { date: formatDate(row.expires_at, locale) })

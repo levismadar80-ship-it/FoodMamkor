@@ -15,7 +15,7 @@
  *   - KPI strip → warm zero-state when there's no activity yet.
  *   - view-public link points at /{slug}.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
@@ -53,6 +53,9 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: (p) => <span {...p} />,
+  ArrowRight: (p) => <span {...p} />,
+  Check: (p) => <span {...p} />,
   ChatText: (p) => <span {...p} />,
   Eye: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,

@@ -134,8 +134,8 @@ describe("OrderSheet seller line in the owner's preview", () => {
   });
 
   it("with a number → the number (control)", () => {
-    sheet(menu({ business_id_number: "512345678" }));
-    expect(document.body.textContent).toContain("512345678");
+    sheet(menu({ business_id_number: "512345679" }));
+    expect(document.body.textContent).toContain("512345679");
     expect(document.body.textContent).not.toContain("עוד לא הוזן");
   });
 });

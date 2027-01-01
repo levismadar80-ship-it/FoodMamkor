@@ -38,7 +38,6 @@ import { FreeLineForm } from "./FreeLines";
 import useLineText from "./use-line-text";
 import OptionalMark from "@/components/ui/OptionalMark";
 import { MARKET } from "@/lib/site-region";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 /** @typedef {import("@/lib/order-edit").Draft} Draft */
 
@@ -131,7 +130,11 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   useEffect(() => {
     let mounted = true;
     // A menu that did not load leaves the hand-written line, which needs none.
-    loadAddable(order.producer_id).then((list) => mounted && setProducts(list)).catch(() => {});
+    loadAddable(order.producer_id)
+      .then((list) => mounted && setProducts(list))
+      .catch(() => {
+        // The hand-written line stays.
+      });
     return () => {
       mounted = false;
     };
@@ -165,7 +168,6 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
         <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
         <DraftLines order={order} draft={draft} setDraft={setDraft} />
         <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
-        {asksPrice && <RequiredNote />}
         {asksPrice ? (
           <Input label={t("final_price")} required startAdornment={MARKET.currencySymbol} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, price: e.target.value }))} data-testid="order-edit-price" />

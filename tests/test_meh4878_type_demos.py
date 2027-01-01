@@ -10,6 +10,7 @@ import pytest
 
 from app.models import Category, Producer, User
 from app.models.product_orders import ProducerOrderSettings
+from app.schemas.schemas import DELIVERY_DAYS
 from app.services.product_order_menu import takes_orders
 from scripts import seed_type_demos
 from scripts._seed_type_demos_data import PRODUCT_PHOTOS, TYPE_BUSINESSES
@@ -65,6 +66,14 @@ def test_the_public_page_answers(client, seeded, spec):
     res = client.get(f"/producers/by-slug/{spec['slug']}")
     assert res.status_code == 200
     assert len(res.json()["products"]) == len(spec["products"])
+
+
+def test_the_days_are_the_ones_the_site_reads():
+    # The seed writes past the schema: «thursday» was shown as is on a Hebrew page.
+    points = [p for spec in TYPE_BUSINESSES for p in spec.get("locations", [])]
+    days = [d for p in points for d in p.get("pickup_days", [])]
+    days += [p["order_cutoff_day"] for p in points if p.get("order_cutoff_day")]
+    assert days and set(days) <= set(DELIVERY_DAYS)
 
 
 def test_photos_need_cloudinary_like_the_other_demo_businesses(monkeypatch):

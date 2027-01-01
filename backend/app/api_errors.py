@@ -66,7 +66,7 @@ _BUSINESS_DECIDED = api_error_detail(
     "admin_business_status_changed",
     "הפעולה לא בוצעה: מישהו כבר טיפל בעסק. הרשימה עודכנה",
 )
-_ITEM_DECIDED = api_error_detail(
+ITEM_DECIDED = api_error_detail(
     "admin_item_status_changed",
     "הפעולה לא בוצעה: מישהו כבר טיפל בפריט. הרשימה עודכנה",
 )
@@ -83,14 +83,15 @@ def refuse_if_decided_since(
     server cannot tell the two apart alone: the screen sends the status it
     showed (`expected_status`). A caller that sends none is not checked.
 
-    A read and not a lock: an approval must never make the owner's own save
-    wait (MEH-2007, MEH-2908). Two decisions sent in the same few milliseconds
-    are therefore not told apart; a list that is seconds old, or older, is.
+    A read and not a lock: approving a business must never make the owner's own
+    save wait (MEH-2007, MEH-2908), so two decisions on a business sent in the
+    same few milliseconds are not told apart. A route that decides on one item
+    (a recipe, an experience) locks that row before calling this.
     """
     if expected_status is not None and current != expected_status:
         raise HTTPException(
             status_code=409,
-            detail=_BUSINESS_DECIDED if business else _ITEM_DECIDED,
+            detail=_BUSINESS_DECIDED if business else ITEM_DECIDED,
         )
 
 
@@ -99,4 +100,4 @@ def refuse_if_edited_since(updated_at: Any, seen: datetime | None) -> None:
     approval is for the text on her screen (MEH-4900). The caller holds the
     row lock. A caller that sends no `seen` is not checked."""
     if seen is not None and as_utc(updated_at) != as_utc(seen):
-        raise HTTPException(status_code=409, detail=_ITEM_DECIDED)
+        raise HTTPException(status_code=409, detail=ITEM_DECIDED)

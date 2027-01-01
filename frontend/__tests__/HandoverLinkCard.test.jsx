@@ -38,6 +38,17 @@ beforeEach(() => {
 });
 
 describe("HandoverLinkCard", () => {
+  it("stands from the start, with a place for the button until the answer", async () => {
+    const { promise, resolve } = Promise.withResolvers();
+    vi.mocked(api.get).mockReturnValue(promise);
+    show();
+    expect(screen.getByTestId("handover-link")).toContainElement(screen.getByTestId("handover-link-wait"));
+    expect(screen.queryByTestId("handover-link-make")).toBeNull();
+    resolve({ data: { active: false, expires_at: null } });
+    expect(await screen.findByTestId("handover-link-make")).toBeInTheDocument();
+    expect(screen.queryByTestId("handover-link-wait")).toBeNull();
+  });
+
   it("no link: one button; once made, the link with WhatsApp and copy", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { active: false, expires_at: null } });
     const open = vi.spyOn(window, "open").mockImplementation(() => null);

@@ -7,13 +7,15 @@ description: "פניות לבתי עסק בשם מהמקור (וואטסאפ, א
 
 ספיר מאשרת, Claude מכין ושולח. כל שיחה חדשה מתחילה מאפס, ולכן כל המצב נקרא מהגיליון ולא מהזיכרון.
 
+**ספיר עובדת באפליקציה «שיחות מהמקור», Claude בגיליון** (ספיר, 30/12). הם מתעדכנים זה מזה: «האפליקציה והגיליון» ב-`references/sheet.md`.
+
 ## קבצי העזר: מתי קוראים מה
 
 הקבצים נמצאים בריפו, בתיקייה `.agents/skills/mehamakor-daily-outreach/references/` בענף `staging`. בסשן בענן: `/home/user/FoodMamkor/.agents/skills/mehamakor-daily-outreach/references/`. במחשב של ספיר: `C:\Users\topaz\FoodMamkor\.agents\skills\mehamakor-daily-outreach\references\`. אם אין עותק של הריפו: `gh api "repos/levismadar80-ship-it/FoodMamkor/contents/.agents/skills/mehamakor-daily-outreach/references/<קובץ>?ref=staging" -H "Accept: application/vnd.github.raw"`.
 
 | לפני ש… | קוראים |
 |---|---|
-| מנסחים הודעה כלשהי לבית עסק, או עונים לבית עסק | `references/messages.md` (הנוסחים 1–20 ו-58, דף העובדות, טבלת התשובות, בנק התשובות, מה עבד) |
+| מנסחים הודעה כלשהי לבית עסק, או עונים לבית עסק | `references/messages.md` (הנוסחים 1–20 ו-58–62, דף העובדות, טבלת התשובות, בנק התשובות, מה עבד) |
 | עונים לתשובה שאין לה שורה מדויקת ב-`messages.md`: חשד, כעס, אישור לא ברור, תשובה חלקית, «אחרי החגים», בקשה שאין לנו | `references/hard-cases.md` (מה נחשב אישור, מתי עוצרים, נוסחים 21–37) |
 | בוחרים למי לפנות, ספיר מתקשרת, או שואלים איך האתר עובד (כתובת, הקלדה, סניפים, ביקורות) | `references/sales-talk.md` (סדר הפנייה, שיחה, נוסחים 38–57) |
 | כותבים משהו בגיליון, או מביאים לידים בכמות | `references/sheet.md` (עמודות, 8 הסטטוסים, שלב עמוד, ערוץ, כפילויות, ציון, רצף מעקב, יומן פעולות, ייבוא) |

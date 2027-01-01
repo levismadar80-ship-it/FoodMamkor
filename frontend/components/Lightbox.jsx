@@ -4,12 +4,13 @@
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { X, ImageBroken } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ImageBroken, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import useBackCloses from "@/lib/use-back-closes";
+import { useFocusReturn } from "@/lib/use-focus-return";
 import usePhotoSwipe from "@/lib/use-photo-swipe";
 
 /**
@@ -78,6 +79,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
   const imgError = errorIndex === index;
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
+  useFocusReturn(true); // before the focus moves in, just below
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -164,7 +166,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               <span className="text-sm">{t("image_error")}</span>
             </div>
           ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
+            /* eslint-disable-next-line @next/next/no-img-element -- Cloudinary sizes each photo to LIGHTBOX_MAX_WIDTH; next/image would resize it a second time */
             <img
               key={index}
               src={optimizeCloudinary(images[index], {
@@ -197,7 +199,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               data-testid="lightbox-prev"
               className={`absolute top-1/2 -translate-y-1/2 start-4 w-12 h-12 text-xl ${OVERLAY_CONTROL_CLS}`}
             >
-              <span aria-hidden="true" className="inline-block ltr:rotate-180">→</span>
+              <ArrowRight size={20} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
             </Pressable>
             {/* end-4 = visual left in RTL = "next" */}
             <Pressable
@@ -207,7 +209,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               data-testid="lightbox-next"
               className={`absolute top-1/2 -translate-y-1/2 end-4 w-12 h-12 text-xl ${OVERLAY_CONTROL_CLS}`}
             >
-              <span aria-hidden="true" className="inline-block ltr:rotate-180">←</span>
+              <ArrowLeft size={20} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
             </Pressable>
 
             {/* Counter — horizontal center */}
@@ -223,7 +225,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
                 alone only because its "1/5" has no spaces, so UBA rule W4 folds
                 the slash into a single number run. */}
             {/* eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom */}
-            <div dir="ltr" data-testid="lightbox-counter" className="absolute bottom-6 left-1/2 -translate-x-1/2 text-white/80 text-sm tabular-nums numeric select-none">
+            <div dir="ltr" data-testid="lightbox-counter" className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-surface-card px-3 py-1 text-text text-sm tabular-nums numeric select-none">
               {index + 1} / {images.length}
             </div>
           </>

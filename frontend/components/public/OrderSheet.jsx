@@ -62,7 +62,7 @@ import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import OrderSheetGift, { GiftPayer } from "@/components/public/OrderSheetGift"; // MEH-4876
 import OrderPairs from "@/components/public/OrderPairs";
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
-import { OrderByLine, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
+import { BelowMinimum, belowMinimum, OrderByLine, OrderMinimum, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
@@ -116,13 +116,15 @@ import { clearSavedCart } from "@/lib/order-cart-saved";
 import { onSignOut } from "@/lib/sign-out-cleanup";
 import { asksForAWeek } from "@/lib/order-repeat";
 import { markOrderSent } from "@/lib/order-sent-mark";
+import { trackOrderSent } from "@/lib/contact-tracking"; // Refs MEH-4069
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
 import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
+import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useCityLabel } from "@/lib/place-names-context";
-import RequiredNote from "@/components/ui/RequiredNote";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -166,6 +168,19 @@ const NO_FREE = [];
 const keepOpen = () => {};
 
 /**
+ * MEH-4467 (Baymard): no account is needed. Said once it is known that she is not
+ * signed in, never before. The owner's preview and practice order show what a
+ * visitor gets, so it is there too; her own order for a customer has no such line.
+ * @param {{ manual: boolean, preview: boolean, auth: { user?: unknown, loading?: boolean } | null }} props
+ */
+function GuestLine({ manual, preview, auth }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const guest = auth?.loading === false && !auth.user;
+  if (manual || !(preview || guest)) return null;
+  return <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>;
+}
+
+/**
  * @param {{
  *   producer: any,
  *   menu: import("@/lib/order-cart").OrderMenu,
@@ -201,6 +216,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // that is kept for a buyer (her address, a reminder, an alert, a code).
   const practice = usePracticeOrder();
   const inert = usePreviewMode() && !manual && !practice;
+  useLatestPhoneProof(auth, [manual, practice, inert].every((mode) => !mode));
   // A sheet left open past the end of the rest wakes on the next render.
   const resting = !manual && !inert && Boolean(menu?.resting_until) && new Date(menu.resting_until) > now;
   const addressAccount = !inert && !practice && me?.id ? String(me.id) : "";
@@ -234,7 +250,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       address: "",
       details: "",
       name: me?.name ?? "",
-      phone: me?.phone_verified ? (me.phone ?? "") : "",
+      phone: me?.phone ?? "", // MEH-4467: an unproved one too; the code step stays
       code: "",
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
@@ -266,7 +282,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setForm((old) => ({
       ...old,
       name: old.name || (me.name ?? ""),
-      phone: old.phone || (me.phone_verified ? (me.phone ?? "") : ""),
+      phone: old.phone || (me.phone ?? ""),
     }));
   }, [me]);
   // The quote together with the request it answers: a total is shown, and
@@ -309,7 +325,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const delivery = fulfilment === "delivery";
   const shipping = fulfilment === "shipping"; // MEH-4293: a parcel, the first dispatch day
   const byCity = delivery && !manual;
-  const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
+  const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas, openSlots) && !form.city.trim();
   const reachSlots = byCity ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city, now) : openSlots;
   const remaining = reachSlots.filter((open) =>
     !rejectedSlots.has(JSON.stringify([fulfilment, open.start, places.length ? open.location_id : ""])));
@@ -393,7 +409,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // The code proved her phone, and the server kept it on her account:
       // re-read it so the next sheet fills it in and asks no code.
       if (me && !verified) void auth?.refreshUser?.();
-      if (!manual && !practice) markOrderSent(href);
+      if (!manual && !practice) { markOrderSent(href); trackOrderSent(); }
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
@@ -443,9 +459,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     if (!form.note.startsWith(opener)) set({ note: `${opener}${form.note}`.slice(0, NOTE_MAX) });
     setNoteAsk((n) => n + 1);
   };
-  // Where the sum goes: the sum, or why there is none.
+  const below = belowMinimum(quoteError?.code, picks, menu);
+  // Where the sum goes: the sum, or why there is none (below the minimum: by the button).
   const totals = quoteError && !cityRefused
-    ? <QuoteError text={quoteError.text} onRetry={retryQuote} />
+    ? !below && <QuoteError text={quoteError.text} onRetry={retryQuote} />
     : <OrderTotals quote={quote} delivery={delivery || shipping} manual={manual} />;
   return (
     <Dialog mobileSheet onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
@@ -465,11 +482,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
+      {!below && <OrderMinimum picks={picks} menu={menu} manual={manual} />}
       <OrderPairs onAdd={onChange} products={pairsFor(picks, byId, { menu, slots: timesLeft({ cityFirst, place, open: openSlots, reach: remaining }), slot, shipping, manual, now })} />
       {!manual && <OrderSheetAllergy producer={producer} />}
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
-        {(!noTimes || delivery || shipping) && <RequiredNote />}
         {!manual && productCount(picks) > 1 && <OrderSheetRunsOut value={form.runsOut} onChange={(runsOut) => set({ runsOut })} />}
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
@@ -490,7 +507,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && !gift && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            <Input label={t("city")} required value={form.city} {...serverTextLimit(SHARED.max_city_name)} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete={fills.city} autoCorrect="off" spellCheck={false} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
             <OrderAddressFields address={form.address} details={form.details} autoComplete={fills.address} testId="order-sheet-address" parcel={shipping} describedBy={shipping ? undefined : "order-delivery-city-only"}
@@ -551,6 +568,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
+        <GuestLine manual={manual} preview={inert || practice} auth={auth} />
         <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
@@ -559,7 +577,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             A practice order is one order, so it has no «every week» either.
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
         <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
-        {!inert && !manual && !practice && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
+        {!inert && !manual && !practice && <OrderSheetCartReminder carts={[{ producerId: producer.id, picks }]} place="order_sheet" />}
         {hasAlcohol && (
           <Checkbox
             className="flex items-start gap-2 text-sm text-text"
@@ -586,6 +604,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!practice && !noTimes && confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={afterSendText(confirmationKey, producer, t)} />
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{afterSendText(confirmationKey, producer, t)}</p>)}
+        <BelowMinimum below={below} />
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
           {!noTimes && <Button type="submit" disabled={inert || resting || busy || !slot || !quote || wrongAmount} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
@@ -594,7 +613,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           </Button>}
           <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>
         </div>
-        <SendHint explained={inert || resting || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
+        <SendHint dayOnly={menu.time_mode === "day"} explained={inert || resting || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
       </DialogFooter>
     </Dialog>
   );
@@ -700,21 +719,25 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
           outside the right to cancel a distance sale (perishable goods), so the
           line says that and where to turn when something arrives wrong. */}
       {/* An owner adding an order by hand is not the buyer: no returns line for her. */}
-      {!manual && <p data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</p>}
-      {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
-      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
-      {/* MEH-4467: the terms she orders under; who gives the receipt is behind «פרטי המוכר». */}
+      {/* MEH-4467: the terms she orders under, in the same lines: a link alone on
+          a row would be too small to press. Who gives the receipt is behind «פרטי המוכר». */}
       {!manual && (
-        <p data-testid="order-sheet-site-terms">
-          {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+        <p>
+          <span data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</span>{" "}
+          <span data-testid="order-sheet-site-terms">
+            {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+          </span>
         </p>
       )}
+      {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
+      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
-          The city only: the street address stays private (MEH-829). MEH-4008: behind
+          The street address on the shop stays private (MEH-829): the city, and an address
+          only if the owner typed one for these details (MEH-4467). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
           number, so a buyer's page asks for it only on that tap. The owner's own screens
           have it in the menu, empty until she types one (MEH-3763). */}
-      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} load={loadSeller}>
+      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} address={menu.seller_address} load={loadSeller}>
         {!manual && <p data-testid="order-sheet-receipt">{t("receipt_line")}</p>}
       </SellerDetails>
     </div>

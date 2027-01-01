@@ -40,6 +40,7 @@ from app.schemas.schemas import (
     ExperienceCreate,
     ExperienceDetailOut,
     ExperienceListOut,
+    ExperienceMineOut,
     ExperienceUpdate,
     ExperienceValidateRequest,
     ExperienceValidateResult,
@@ -51,9 +52,11 @@ from app.services.booking_cancellations import (  # MEH-3227
     cancel_item_signups,
     is_test_item,
 )
+from app.services.registration_waitlist import paid_stopped  # MEH-3180
 from app.services.experience_moderation import validate_experience
 from app.services.registrations import (
     lock_item,
+    owner_signup_rows,
     registered_counts,
 )
 from app.services.experience_views import (
@@ -189,7 +192,7 @@ def count_experiences(
 # ---------- Owner's submissions ----------
 
 
-@router.get("/mine", response_model=list[ExperienceDetailOut])
+@router.get("/mine", response_model=list[ExperienceMineOut])
 def list_my_experiences(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -203,7 +206,11 @@ def list_my_experiences(
     )
     # Owner sees the full detail shape for their own submissions.
     counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
-    return [_serialize_detail(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]
+    signups = owner_signup_rows(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
+    return [
+        {**_serialize_detail(ex, counts.get(ex.id, 0)), **signups.get(ex.id, {})}  # type: ignore[call-overload]
+        for ex in rows
+    ]
 
 
 # ---------- Detail ----------
@@ -249,6 +256,7 @@ def get_experience(
             raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
 
     payload = _serialize_detail(ex)
+    payload["signup_closed"] = paid_stopped(db, ex)  # MEH-3180
 
     # MEH-4316: the owner's preview of a workshop whose business is not approved
     # yet needs the phone behind the sign-up button. No id or slug: that page 404s.

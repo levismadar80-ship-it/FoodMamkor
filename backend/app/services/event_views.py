@@ -90,4 +90,11 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
 def _serialize_many(db: Session, events: list[Event]) -> list[EventOut]:
     """MEH-2763: one grouped count for the whole list, not one per row."""
     counts = registered_counts(db, event_ids=[ev.id for ev in events])  # type: ignore[misc]
-    return [_serialize(ev, counts.get(ev.id, 0)) for ev in events]  # type: ignore[call-overload]
+    # Here, not at the top: registration_waitlist imports the emails and more.
+    from app.services.registration_waitlist import paid_stopped_among
+
+    closed = paid_stopped_among(db, events)
+    shown = [_serialize(ev, counts.get(ev.id, 0)) for ev in events]  # type: ignore[call-overload]
+    for out in shown:
+        out.signup_closed = out.id in closed
+    return shown

@@ -35,17 +35,18 @@ function ProducerMiniCard({ producer }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const imgError = failedSrc !== null && failedSrc === img;
 
+  // No aria-label: it hid "today" and the town from a screen reader, and a name
+  // must hold the words on the card (WCAG 2.5.3). The photo adds nothing to it.
   return (
     <BusinessLink
       href={producerPath(producer)}
       className="flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface transition group"
-      aria-label={producer.name}
     >
       <div className="relative h-24 bg-green-50">
         {img && !imgError ? (
-          <Image src={img} alt={producer.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="144px" onError={() => setFailedSrc(img)} />
+          <Image src={img} alt="" fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="144px" onError={() => setFailedSrc(img)} />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-2xl text-primary/40 font-headline-md">
+          <div aria-hidden="true" className="w-full h-full flex items-center justify-center text-2xl text-primary/40 font-headline-md">
             {(producer.name || "?")[0]}
           </div>
         )}
@@ -54,7 +55,9 @@ function ProducerMiniCard({ producer }) {
         </span>
       </div>
       <div className="px-2 py-1.5">
-        <p className="text-xs font-semibold text-text truncate own-direction">{producer.name}</p>
+        {/* Whole, a finger has no hover to read the rest. Two lines are kept for every
+            name, as in the skeleton, so a name that wraps moves nothing below. */}
+        <p className="min-h-10 md:min-h-8 text-xs font-semibold text-text [overflow-wrap:anywhere] own-direction">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
         <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
@@ -81,7 +84,7 @@ export function FridayStripSkeleton() {
             <div key={i} className="skeleton-reveal flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface">
               <SkeletonBlock as="div" tone="brand" className="h-24" />
               <div className="px-2 py-1.5 space-y-1">
-                <SkeletonBlock as="div" className="h-5 md:h-4 w-24 rounded" />
+                <SkeletonBlock as="div" className="h-10 md:h-8 w-24 rounded" />
                 <SkeletonBlock as="div" className="h-4 md:h-3 w-16 rounded" />
               </div>
             </div>
@@ -133,13 +136,19 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
     if (hasInitial && !city) return;
     const params = { delivery_day: DELIVERY_DAYS[5], page_size: STRIP_MAX };
     if (city) params.delivery_city = city;
+    let live = true; // a slow answer for the town before this one is dropped
     // No reset here: on a city change the old strip stays up until the new
     // list arrives, instead of flashing back to the skeleton.
     api
       .get("/producers", { params })
-      .then((res) => setFetched({ city: city || "", list: (res.data || []).slice(0, STRIP_MAX) }))
-      .catch(() => {})
-      .finally(() => setSettled(true));
+      .then((res) => {
+        if (live) setFetched({ city: city || "", list: (res.data || []).slice(0, STRIP_MAX) });
+      })
+      .catch(() => { /* the strip stays empty and settles; lib/api.js reported a 5xx */ })
+      .finally(() => live && setSettled(true));
+    return () => {
+      live = false;
+    };
   }, [city, hasInitial]);
 
   // MEH-3860: with the server's list, a city's own list wins only when it has
@@ -176,11 +185,11 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
       <div className="max-w-[78rem] mx-auto">
         <div className="flex items-center gap-2 mb-3">
           <Truck size={20} weight="fill" className="text-primary" aria-hidden="true" />
-          <Heading level={2} size={4} className="text-primary">
+          <Heading level={2} size={4}>
             {t("title_alt")}
           </Heading>
           {shownCity && (
-            <span className="text-xs text-fg-muted border border-border rounded-full px-2 py-0.5">
+            <span className="text-sm text-fg-muted">
               {cityLabel(shownCity)}
             </span>
           )}

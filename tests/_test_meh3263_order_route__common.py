@@ -82,7 +82,7 @@ class Shop:
             "enabled": True,
             "lead_time_hours": 0,
             "cancel_cutoff_hours": 2,
-            "business_id_number": "512345678",
+            "business_id_number": "512345679",
         }
         fields.update(settings)
         db.add(ProducerOrderSettings(producer_id=self.producer.id, **fields))

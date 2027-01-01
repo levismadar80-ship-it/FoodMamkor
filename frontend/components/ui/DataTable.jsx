@@ -21,16 +21,18 @@ const BOX = "rounded-md border border-border bg-surface";
 /** For the one table that draws its own rows on a phone (AdminProducersTable). */
 export const TABLE_HEAD = "bg-background text-fg-muted";
 export const TABLE_HEAD_CELL = "px-4 py-3 text-start font-medium";
-export const TABLE_ROW = "border-t border-border md:hover:bg-text/[0.03]";
+export const TABLE_ROW = "border-t border-border lg:hover:bg-text/[0.03]";
 
-// Set from the table, so a page's cells need no classes for it. Only from md:
+// Set from the table, so a page's cells need no classes for it. Only from lg:
 // below it `.table-stack` lays the cells out. A `colspan` cell (loading, empty,
 // error, an opened row) keeps its own space. The mouse shade is a see-through
 // layer on the cells, so a row that is tinted for a reason stays tinted.
 const ROWS = [
   "[&>tbody>tr]:border-t [&>tbody>tr]:border-border",
-  "md:[&>tbody>tr>td:not([colspan])]:px-4 md:[&>tbody>tr>td:not([colspan])]:py-3",
-  "md:[@media(hover:hover)]:[&>tbody>tr:hover>td:not([colspan])]:bg-text/[0.03]",
+  // lg to xl: the sidebar leaves 720px, so seven columns need the tighter sides.
+  "lg:[&>thead>tr>th]:px-2 xl:[&>thead>tr>th]:px-4",
+  "lg:[&>tbody>tr>td:not([colspan])]:px-2 xl:[&>tbody>tr>td:not([colspan])]:px-4 lg:[&>tbody>tr>td:not([colspan])]:py-3",
+  "lg:[@media(hover:hover)]:[&>tbody>tr:hover>td:not([colspan])]:bg-text/[0.03]",
 ].join(" ");
 
 /**

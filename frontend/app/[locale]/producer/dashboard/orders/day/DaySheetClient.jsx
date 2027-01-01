@@ -17,11 +17,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Printer } from "@phosphor-icons/react";
 
 import BackLink from "@/components/ui/BackLink";
 import SeedMark from "@/components/brand/SeedMark";
 import Button from "@/components/ui/Button";
+import PrintButton from "@/components/producer/PrintButton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { TEMPLATE_WIDTH } from "@/components/ui/DashboardPage";
 import PageTitle from "@/components/ui/PageTitle";
@@ -162,10 +162,7 @@ export default function DaySheetClient() {
           {groups && groups.count > 0 && <p className="text-sm text-fg-muted" data-testid="order-day-count">{t("day.count", { count: groups.count })}</p>}
         </div>
         {hasWork && (
-          <Button variant="outlined" size="sm" className="print:hidden" onClick={() => window.print()} data-testid="order-day-print">
-            <Printer size={18} aria-hidden="true" />
-            {t("day.print")}
-          </Button>
+          <PrintButton data-testid="order-day-print" />
         )}
       </div>
       {scope.kind !== "invalid" && <DayChips days={days} day={day} placeQuery={placeQuery} />}

@@ -42,6 +42,16 @@ describe("AccountSheet", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("the page behind does not scroll while the sheet is open (MEH-4821)", () => {
+    const { rerender, unmount } = render(<AccountSheet {...baseProps()} />);
+    expect(document.body.style.overflow).toBe("hidden");
+    rerender(<AccountSheet {...baseProps()} open={false} />);
+    expect(document.body.style.overflow).toBe("");
+    rerender(<AccountSheet {...baseProps()} />);
+    unmount();
+    expect(document.body.style.overflow).toBe("");
+  });
+
   it("on an iPhone tab, the add-to-home-screen row sits in the menu (Sapir 23/12)", () => {
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
     try {

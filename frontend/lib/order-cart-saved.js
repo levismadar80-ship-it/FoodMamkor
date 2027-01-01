@@ -83,6 +83,7 @@ export function readSavedCart(producerId, now = Date.now()) {
     }
     return Object.keys(picks).length > 0 ? picks : null;
   } catch {
+    // unreadable or garbled cart: no saved picks
     return null;
   }
 }
@@ -99,6 +100,7 @@ export function readSeen(producerId) {
     const seen = JSON.parse(localStorage.getItem(savedCartKey(producerId)) ?? "null")?.seen;
     return seen && typeof seen === "object" ? seen : {};
   } catch {
+    // unreadable or garbled cart: no lines counted as seen
     return {};
   }
 }
@@ -158,6 +160,7 @@ function readOff(producerId) {
     const { off } = JSON.parse(localStorage.getItem(savedCartKey(producerId)) ?? "{}");
     return Array.isArray(off) ? off : [];
   } catch {
+    // unreadable or garbled cart: no lines marked as gone
     return [];
   }
 }
@@ -225,6 +228,7 @@ export function clearSavedCart(producerId) {
   try {
     localStorage.removeItem(savedCartKey(producerId));
   } catch {
+    // Storage blocked: the caller hears the cart is still there.
     return false;
   } finally {
     notifyClientStore();

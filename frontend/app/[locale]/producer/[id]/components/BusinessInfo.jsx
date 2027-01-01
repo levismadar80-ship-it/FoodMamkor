@@ -37,12 +37,12 @@ import FactLine from "@/components/ui/FactLine";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { PickupIcon } from "@/lib/fulfillment-icons";
 import { resolveStoreHours } from "@/lib/hours";
-import { pickupPointsOf, primaryPoint } from "@/lib/producer-points";
+import { primaryPoint } from "@/lib/producer-points";
 import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
 import { israelToday } from "@/lib/israel-date";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useNow } from "@/lib/use-israel-today";
-import { INFO_SECTION_ID, infoGroupLabel, infoRowOpenSummary, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
+import { INFO_SECTION_ID, infoGroupLabel, infoRowOpenSummary, infoRowSummary, infoRowTitle, infoRowsOf, pickupHasDetails } from "../lib/info-rows";
 import { REVEAL_EVENT } from "../lib/reveal-section";
 import { ProducerHoursSection } from "./OrderWindowStrip";
 import { toggleInSet } from "@/lib/toggle-in-set";
@@ -151,12 +151,12 @@ function LocationDetails({ producer, holdMap }) {
 
 /**
  * A row's details, or null when its one line already says it all: other
- * stores, and pickup with no point on the list.
+ * stores, and pickup that is no more than a town.
  * @param {{ rowKey: InfoRowKey, producer: any, holdMap: boolean }} options
  */
 function rowDetails({ rowKey, producer, holdMap }) {
   if (rowKey === "delivery") return <DeliveryPart producer={producer} part="delivery" />;
-  if (rowKey === "pickup") return pickupPointsOf(producer).length > 0 ? <DeliveryPart producer={producer} part="pickup" /> : null;
+  if (rowKey === "pickup") return pickupHasDetails(producer) ? <DeliveryPart producer={producer} part="pickup" /> : null;
   if (rowKey === "hours") return <ProducerHoursSection producer={producer} />;
   if (rowKey === "location") return <LocationDetails producer={producer} holdMap={holdMap} />;
   return null;
@@ -186,7 +186,7 @@ export default function BusinessInfo({ producer, underTabs = false }) {
     return {
       key,
       id,
-      title: infoRowTitle(key, t),
+      title: infoRowTitle(key, t, single),
       summary: key === "stores" ? <PartnerStoresLine producer={producer} /> : line && <HoursText text={line} />,
       closedSummary: closedLine && closedLine !== line ? <HoursText text={closedLine} /> : null,
       // Leaflet cannot size itself inside a closed row, so on a phone the map

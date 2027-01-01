@@ -123,6 +123,7 @@ describe("owner invite — signed in", () => {
       declaration_accepted: true,
     });
     expect(tokenSeenByRefresh).toBe("owner-session");
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
     expect(window.sessionStorage.getItem("mehamakor.ownerInviteToken")).toBeNull();
   });
 

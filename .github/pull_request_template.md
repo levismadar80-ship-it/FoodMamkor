@@ -24,11 +24,13 @@ Example:
 "Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>".
 "Siblings: <what python scripts/pr/variant-hunt.py '<the wrong code as a regex>' prints>";
 no regex finds it (design, wording): "Siblings: looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>" (or "strings");
-or "Siblings: one of a kind, <why>". -->
+or "Siblings: one of a kind, <why>".
+"Pattern: <type of bug>": a key from the third column of docs/bug-history.tsv (state-gap, failed-read, promise…), or "new, <a few words>" (blocks since 31/12/2026). -->
 
 Fix proof:
 Prevents:
 Siblings:
+Pattern:
 
 ## Guardrail change
 
@@ -36,11 +38,12 @@ Siblings:
 "Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date> cmsg_<message id>".
 scripts/checks/guardrail-shrink-guard.sh blocks without it (rule 32). Otherwise delete this section.
 Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12).
-Touches money code (`is_money_file` in scripts/checks/pr-evidence-guard.sh)? Add "Money review: <what the fresh reviewer found with adversarial-review-money.md>" (blocks from 3/1/2027). -->
+Touches money code (`is_money_file` in scripts/checks/pr-evidence-guard.sh)? Add "Money review: <what the fresh reviewer found with adversarial-review-money.md>" (blocks since 31/12/2026). -->
 
 Guardrail change:
 
-<!-- Changes a rule, a skill of ours, DESIGN / CONTEXT / BRAND / STANDING_RULES or a decision?
+<!-- Changes a rule, a skill of ours, DESIGN / CONTEXT / BRAND / STANDING_RULES or a decision, or edits a text of
+the site whose old words are still elsewhere (`python3 scripts/checks/replaced_wording.py origin/staging`)?
 "Replaces: <row ids in scripts/checks/retired-wording.tsv>" or "Replaces: nothing — <why>"
 (docs/decisions/README.md «When a decision changes»). A row id also needs "Outside: <what was
 searched in Drive and project memory, and what changed>". Otherwise delete both lines. -->

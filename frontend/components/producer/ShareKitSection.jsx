@@ -3,15 +3,15 @@
 
 import { useTranslations } from "next-intl";
 import FeedPostCanvas from "@/components/producer/FeedPostCanvas";
-import StoryCardCanvas from "@/components/StoryCardCanvas";
+import StoryDesignPicker from "@/components/producer/StoryDesignPicker";
 import Card from "@/components/ui/Card";
 
 /**
  * Module:   ShareKitSection
  * Purpose:  MEH-1428 "ערכת שיתוף" — the owner's ready posts: the 4:5 feed
  *           post (FeedPostCanvas) and her 1080×1920 story card
- *           (StoryCardCanvas in `owner` mode — download + caption, no
- *           Cloudinary upload). Since MEH-4467 it is the body of the
+ *           in a design of its choice (StoryDesignPicker: StoryCardCanvas in
+ *           `owner` mode, no Cloudinary upload). Since MEH-4467 it is the body of the
  *           «פוסטים מוכנים» tab on «שיתוף», so the tab is its title and the
  *           section carries only the one-line intro.
  * Data:     `profile` (GET /producers/me → ProducerOwnerOut), NOT the
@@ -37,7 +37,7 @@ export default function ShareKitSection({ profile }) {
       <p className="text-sm text-fg-muted">{t("section_subtitle")}</p>
       {/* MEH-3330: the 4:5 feed post first — the format a feed shows largest. */}
       <FeedPostCanvas producer={profile} />
-      <StoryCardCanvas producer={profile} mode="owner" />
+      <StoryDesignPicker producer={profile} />
     </Card>
   );
 }

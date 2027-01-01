@@ -133,6 +133,35 @@ def expand_to_points(windows: list[Any], point_ids: list[Any]) -> list[Any]:
     return out
 
 
+def delivery_hour_days(db: Session, producer_id: Any) -> "DeliveryHours":
+    """MEH-4821: the days of the shared delivery hours, Sunday first, and the
+    zones that have hours of their own."""
+    rows = (
+        db.query(ProducerOrderWindow.weekday, ProducerOrderWindow.zone_name)
+        .filter(
+            ProducerOrderWindow.producer_id == producer_id,
+            ProducerOrderWindow.fulfilment == "delivery",
+        )
+        .all()
+    )
+    shared = sorted({day for day, zone in rows if not zone})
+    return DeliveryHours(
+        [DELIVERY_DAYS[d] for d in shared], {str(z) for _, z in rows if z}
+    )
+
+
+class DeliveryHours(NamedTuple):
+    """delivery_hour_days, with the rule of who gets the shared days."""
+
+    shared: list[str]
+    zones: set[str]
+
+    def days_for(self, area: Any) -> list[str]:
+        """The shared days for a city that names no day of its own; none for
+        a zone with hours of its own, which is not served at the shared ones."""
+        return [] if area.zone_name in self.zones else list(self.shared)
+
+
 def point_days(db: Session, producer_id: Any) -> dict[Any, list[str]]:
     """MEH-4198: the days each pickup point is open, read from the order
     hours (its own windows, else the shared week), Sunday first. A point
