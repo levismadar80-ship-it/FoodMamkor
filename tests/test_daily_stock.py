@@ -455,7 +455,9 @@ def test_booked_leaves_out_the_order_being_moved(db):
 
 def _two_days(client, shop):
     """Two pickup slots on different Israel days, and one more on the first."""
-    starts = [s["start"] for s in _menu(client, shop)["slots"] if s["fulfilment"] == "pickup"]
+    starts = [
+        s["start"] for s in _menu(client, shop)["slots"] if s["fulfilment"] == "pickup"
+    ]
     # MEH-3948: a slot that starts within minutes can begin between this read
     # and the order's POST (the same reason slot_of takes nth=1).
     soon = datetime.now(timezone.utc) + timedelta(minutes=5)
@@ -465,7 +467,9 @@ def _two_days(client, shop):
     days = [_day_of(s) for s in starts]
     first = next((s for s, d in zip(starts, days) if days.count(d) > 1), starts[0])
     other = next(s for s in starts if _day_of(s) != _day_of(first))
-    same = next((s for s in starts if s != first and _day_of(s) == _day_of(first)), None)
+    same = next(
+        (s for s in starts if s != first and _day_of(s) == _day_of(first)), None
+    )
     return first, other, same
 
 
@@ -600,6 +604,32 @@ def test_prep_list_leaves_out_what_was_already_handed_over(client, db, flag_on):
     _booked(db, shop, slot, shop.bread, 1, status="ready")
     days = ds.prep_list(db, shop.producer.id, date(2026, 12, 3))
     assert days[0]["lines"][0]["confirmed"] == 1
+
+
+def test_prep_list_says_when_each_product_is_needed_next(
+    client, db, flag_on, monkeypatch
+):
+    """The screen lists the day by it: the first pickup that is not over, and
+    nothing once all of them are (Sapir 01/01/2027)."""
+    shop = Shop(db)
+    for hour in (8, 14, 11):
+        _booked(
+            db, shop, f"2026-12-03T{hour:02}:00:00+00:00", shop.bread, 1, status="ready"
+        )
+    _booked(db, shop, "2026-12-03T08:00:00+00:00", shop.cheese, 1, status="ready")
+
+    def at(hour):
+        now = datetime(2026, 12, 3, hour, tzinfo=timezone.utc)
+        monkeypatch.setattr(ds, "utc_now", lambda: now)
+        (day,) = ds.prep_list(db, shop.producer.id, date(2026, 12, 3))
+        return {
+            line["name"]: line["next_at"] and line["next_at"].hour
+            for line in day["lines"]
+        }
+
+    assert at(7) == {"חלה": 8, "גבינה": 8}
+    assert at(10) == {"חלה": 11, "גבינה": None}
+    assert at(20) == {"חלה": None, "גבינה": None}
 
 
 # --- the new-order email, through the outbox ------------------------------------------

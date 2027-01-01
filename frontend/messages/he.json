@@ -10633,7 +10633,9 @@
           "day_link": "כל ההזמנות של {day}",
           "group_buy_open": "עוד לא הגיעה ליעד",
           "bags_of": "הוזמנו מתוך {total}",
-          "codes_link": "לקודי האיסוף"
+          "codes_link": "לקודי האיסוף",
+          "from_hour": "מ-{time}",
+          "over": "השעה עברה"
         },
         "sold_out": {
           "button": "לסמן שנגמר",

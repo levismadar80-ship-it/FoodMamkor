@@ -445,6 +445,8 @@ class PrepLineOut(BaseModel):
     price_unit: str = "unit"
     limit: int | None = None
     product_limit: int | None = None
+    # The first pickup or delivery that is not over yet; None = all are over.
+    next_at: UtcDatetimeOut | None = None
     # MEH-4572: units of each add-on over the line's orders, for the kitchen.
     add_ons: list[PrepAddOnOut] = []
 
@@ -458,6 +460,7 @@ class PrepGroupBuyOut(BaseModel):
     unit: str | None = None
     units: int
     funded: bool
+    next_at: UtcDatetimeOut | None = None
 
 
 class PrepBagsOut(BaseModel):
@@ -469,6 +472,7 @@ class PrepBagsOut(BaseModel):
     reserved: int
     pickup_start: UtcDatetimeOut
     pickup_end: UtcDatetimeOut
+    next_at: UtcDatetimeOut | None = None
 
 
 class PrepDayOut(BaseModel):

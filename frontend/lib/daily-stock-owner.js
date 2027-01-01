@@ -16,6 +16,7 @@ import { GetMyPrepListProducersMeOrdersPrepGetResponse } from "@/lib/generated/a
 import { dayLabel } from "@/lib/product-orders";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
+import { israelTime } from "@/lib/rescue";
 
 /** @returns {Promise<any[]>} the days that have an order, soonest first */
 export async function loadPrepList() {
@@ -82,4 +83,41 @@ export function prepRows(lines) {
     });
   });
   return out;
+}
+
+/** Units to compare one line with another: 100 g steps as kilos. */
+const amount = (/** @type {any} */ line) => (line.confirmed + line.waiting) / (line.price_unit === "100g" ? 10 : 1);
+
+/**
+ * A day's work in the order it is needed (Sapir 01/01/2027): products, group
+ * buys and surprise bags together, by the hour of the first pickup or delivery
+ * that is not over, the bigger quantity first within an hour, and what is over
+ * last. A product is one item with all its sizes, so its sum row stays beside them.
+ * @param {{ lines?: any[], group_buys?: any[], bags?: any[] }} day
+ * @returns {{ at: string | null, items: { kind: "product" | "group_buy" | "bags", rows: any[] }[] }[]}
+ *   one block per hour; `at` is "HH:MM", or null for what is over (or has no hour)
+ */
+export function prepByHour(day) {
+  /** @type {Map<string, any[]>} */
+  const products = new Map();
+  for (const line of day.lines ?? []) {
+    const key = line.product_id ?? `name:${line.name}`;
+    products.set(key, [...(products.get(key) ?? []), line]);
+  }
+  const first = (/** @type {any[]} */ rows) => rows.map((row) => row.next_at).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+  const items = [
+    ...[...products.values()].map((lines) => ({ kind: /** @type {const} */ ("product"), at: first(lines), size: lines.reduce((n, line) => n + amount(line), 0), rows: prepRows(lines) })),
+    ...(day.group_buys ?? []).map((gb) => ({ kind: /** @type {const} */ ("group_buy"), at: first([gb]), size: gb.units, rows: [gb] })),
+    ...(day.bags ?? []).map((bag) => ({ kind: /** @type {const} */ ("bags"), at: first([bag]), size: bag.reserved, rows: [bag] })),
+  ];
+  // A stable sort: the same hour and quantity keep the server's order, by name.
+  items.sort((a, b) => (a.at ? Date.parse(a.at) : Infinity) - (b.at ? Date.parse(b.at) : Infinity) || b.size - a.size);
+  /** @type {ReturnType<typeof prepByHour>} */
+  const blocks = [];
+  for (const { kind, at, rows } of items) {
+    const hour = at ? israelTime(at) : null;
+    if (blocks.at(-1)?.at !== hour || blocks.length === 0) blocks.push({ at: hour, items: [] });
+    blocks[blocks.length - 1].items.push({ kind, rows });
+  }
+  return blocks;
 }
