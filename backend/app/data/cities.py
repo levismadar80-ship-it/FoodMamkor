@@ -428,6 +428,20 @@ def alias_like_patterns(value: str | None) -> list[str]:
     return [_CITY_SEPARATORS.sub("%", t) for t in alias_targets(value)]
 
 
+def places_within(value: str) -> list[str]:
+    """`city_variants` of the town and of its neighbourhoods: what is IN «תל
+    אביב» may be written «יפו». For a place; who a delivery reaches is the
+    other way round (town_keys)."""
+    key = town_key(value)
+    parts = [part for part, whole in _TOWN_OF_PART.items() if city_key(whole) == key]
+    return sorted({form for name in (value, *parts) for form in city_variants(name)})
+
+
+def town_around(value: str) -> str | None:
+    """«תל אביב-יפו» for «יפו»; None for a town that is part of no other."""
+    return _TOWN_OF_PART.get(town_key(value))
+
+
 def city_variants(value: str) -> list[str]:
     """MEH-2602: every lower-cased spelling a stored row may hold for the same
     city as `value`, each quote mark in its written forms — for a SQL `lower(city) IN (...)`. Rows written before

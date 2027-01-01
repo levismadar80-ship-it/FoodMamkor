@@ -32,8 +32,8 @@ from app.models import (
 )
 from app.services.listing_delivery_filters import (
     _MAX_DELIVERY_CITIES,
-    _city_matches,
     _delivery_city_condition,
+    delivery_row_reaches,
     _normalize_delivery_days,
 )
 
@@ -73,12 +73,11 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
         return and_(Producer.offers_delivery.is_(True), reached)
 
     def to_city(city: str) -> ColumnElement[bool]:
-        here = _city_matches(DeliveryArea.city, city)
         return and_(
             _delivery_city_condition(city),
             or_(
-                Producer.delivery_areas.any(and_(here, row_free)),
-                and_(~Producer.delivery_areas.any(here), seller_free),
+                delivery_row_reaches(city, row_free),
+                and_(~delivery_row_reaches(city), seller_free),
             ),
         )
 

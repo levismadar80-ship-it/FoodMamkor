@@ -27,7 +27,7 @@ from typing import Any, Literal
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session, selectinload
 
-from app.data.cities import city_variants, town_key
+from app.data.cities import places_within, town_key
 from app.models import Producer
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import DELIVERY_DAYS
@@ -42,6 +42,7 @@ from app.services.order_date_filter import (
 )
 from app.services.order_places import ORDER_POINT_KINDS
 from app.services.producer_listing import is_business
+from app.services.product_order_delivery import area_of
 from app.services.product_order_menu import closed_days
 from app.services.product_order_slots import israel_weekday
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -76,26 +77,26 @@ class DayFilters:
 
 @dataclass(frozen=True)
 class _Ask:
-    """One request: the date, and the clock and city it is read against."""
+    """One request: the date, and the clock and city it is read against.
+    `towns` is what she asked for, `cities` every spelling of a place in them."""
 
     day: date
     now: datetime
+    towns: list[str]
     cities: frozenset[str] | None
 
     def in_scope(self, city: str | None) -> bool:
         return self.cities is None or (city or "").lower() in self.cities
 
 
-def _scope_cities(filters: dict[str, Any]) -> frozenset[str] | None:
+def _asked_towns(filters: dict[str, Any]) -> list[str]:
     asked = [
         filters.get("delivery_city"),
         *(filters.get("delivery_cities") or []),
         filters.get("near_city"),
     ]
     names = [c.strip() for c in asked if c and c.strip()]
-    if not names:
-        return None
-    return frozenset(v.lower() for c in names for v in (c, *city_variants(c)))
+    return names
 
 
 def _by_days(
@@ -127,13 +128,13 @@ def _delivery_answers(
 ) -> list[Answer]:
     if not producer.offers_delivery:
         return []
-    # An excluded town beats a row of its own, as in product_order_delivery.delivers_to.
-    excluded = {town_key(c) for c in producer.delivery_excluded_cities or []}
-    rows = [
-        a
-        for a in producer.delivery_areas
-        if ask.in_scope(a.city) and town_key(a.city) not in excluded
-    ]
+    areas: list[Any] = list(producer.delivery_areas)
+    excluded = producer.delivery_excluded_cities or []
+    left_out = {town_key(name) for name in excluded}
+    found: list[Any] = [area_of(areas, town, excluded) for town in ask.towns]
+    rows = [a for a in found if a is not None]
+    if not ask.towns:
+        rows = [a for a in areas if town_key(a.city) not in left_out]
     if not rows:
         # Nationwide, or «משלוחים» with no cities listed: no day was stated.
         # With rows for other cities only, it does not reach this one.
@@ -218,7 +219,9 @@ def _day_match(db: Session, filters: dict[str, Any]) -> DayMatch | None:
     if not day:
         return None
     fulfilment = order_date_fulfilment(filters)
-    ask = _Ask(day, as_utc(utc_now()), _scope_cities(filters))
+    towns = _asked_towns(filters)
+    places = frozenset(v for town in towns for v in places_within(town))
+    ask = _Ask(day, as_utc(utc_now()), towns, places or None)
     site = {producer.id for _, producer in _site_order_rows(db)}
     # `arrangement` starts with whoever has not opened orders for that day yet.
     by_day, arrangement = slot_day_answers(db, day, fulfilment)

@@ -57,7 +57,7 @@ import { withChipIcons } from "@/lib/chip-icons";
 import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
-import { cityMatchKey } from "@/lib/city-key";
+import { isInTown } from "@/lib/town-key";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
@@ -1092,7 +1092,7 @@ export default function ProducersClient({
   // nothing about an event or a group, so with one of them the row is not drawn.
   const onlySearched = activeRefinements <= (cityFilter ? 2 : 1);
   const hiddenRow = rowOffWhenNothingFound(showFilterEmpty && onlySearched, searchQ, [products, offers]);
-  const shownOffers = onlySearched ? offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter)) : [];
+  const shownOffers = onlySearched ? offers.offers.filter((offer) => !cityFilter || isInTown(offer.city, cityFilter)) : [];
   const showFilterSummary = activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0;
 
   return (
