@@ -70,7 +70,7 @@ describe("FaqCard (MEH-3506)", () => {
     write(" יש חניה? ", " כן ");
     fireEvent.click(screen.getByTestId("faq-save"));
     expect(await screen.findByTestId("faq-saved")).toHaveTextContent(T.saved);
-    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "יש חניה?", answer: "כן" });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "יש חניה?", answer: "כן" }, expect.anything()));
     expect(screen.getAllByTestId("faq-item")).toHaveLength(1);
     expect(screen.queryByTestId("faq-form")).toBeNull();
   });
@@ -242,7 +242,7 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
     fireEvent.change(screen.getByLabelText(T.answer_label), { target: { value: "כן" } });
     fireEvent.click(screen.getByTestId("faq-save"));
     await screen.findByTestId("faq-saved");
-    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: T.topic_questions.parking, answer: "כן", topic: "parking" });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: T.topic_questions.parking, answer: "כן", topic: "parking" }, expect.anything()));
     expect(screen.queryByTestId("unanswered-topic-parking")).toBeNull();
     expect(screen.getByTestId("unanswered-topic-visits")).toBeInTheDocument();
   });
@@ -266,7 +266,7 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
     write("ש?", "ת");
     fireEvent.click(screen.getByTestId("faq-save"));
     await screen.findByTestId("faq-saved");
-    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "ש?", answer: "ת" });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "ש?", answer: "ת" }, expect.anything()));
     expect(screen.getByTestId("unanswered-topic-parking")).toBeInTheDocument();
   });
 

@@ -32,6 +32,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { createOnce } from "@/lib/create-once";
 import { detailToMessage } from "@/lib/errors";
 import { ownerFaqs } from "@/lib/resolved-questions";
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -113,9 +114,10 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
     setSaving(true);
     try {
       const body = { question: question.trim(), answer: answer.trim() };
+      const added = topic ? { ...body, topic } : body;
       const res = faq
         ? await api.put(`/producers/me/faqs/${faq.id}`, withSeen(body, faq))
-        : await api.post("/producers/me/faqs", topic ? { ...body, topic } : body);
+        : await createOnce("faq", added, (once) => api.post("/producers/me/faqs", added, once));
       onSaved(res.data);
     } catch (error_) {
       setError(messageOf(error_, t("save_error")));

@@ -46,6 +46,7 @@ from app.schemas.schemas import (
     ExperienceValidateResult,
 )
 from app.services import billing_ledger  # MEH-3179
+from app.services import create_once
 from app.services import ai_budget  # MEH-4457
 from app.services import indexnow  # MEH-2852
 from app.services.booking_cancellations import (  # MEH-3227
@@ -65,6 +66,7 @@ from app.services.experience_views import (
     _serialize_detail,
 )
 from app.services.experience_writes import (
+    LIVE_WORKSHOP,
     _is_public,
     submit_experience_for,
     update_experience_row,
@@ -302,9 +304,13 @@ def submit_experience(
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> ExperienceDetailOut | dict[str, Any]:
-    return submit_experience_for(
-        db, user, data, actor=user, background_tasks=background_tasks
-    )
+    once = create_once.look(request, db, Experience, user.id, *LIVE_WORKSHOP)
+    if once.saved is not None:
+        return _serialize_detail(once.saved)
+    with once.naming(db):
+        return submit_experience_for(
+            db, user, data, actor=user, background_tasks=background_tasks
+        )
 
 
 # ---------- Update ----------
