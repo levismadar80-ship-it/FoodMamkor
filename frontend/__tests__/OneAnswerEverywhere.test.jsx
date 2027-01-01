@@ -71,6 +71,22 @@ describe.each(Object.entries(PRICE_PLACES))("the price in %s", (_place, priceIn)
   });
 });
 
+describe("what more units of a product cost", () => {
+  const bread = { id: "p1", name: "מוצר", price_min: 40, price_max: null, variants: [] };
+  const places = {
+    "the product row": (product) => renderHe(<ProductPrice product={product} />).container.textContent,
+    "the text page for AI agents": (product) => buildBusinessMd({ ...BASE, products: [product] }, "he", NOW),
+    "the owner's check screen": (product) => factsToConfirm({ ...BASE, products: [product] }, "he", NOW).flatMap((group) => group.lines).join("\n"),
+  };
+  it.each(Object.entries(places))("is in %s", (_place, says) => {
+    expect(says({ ...bread, multi_buy: { qty: 3, price_agorot: 10_000 } })).toMatch(/3 ב-100/);
+    const steps = says({ ...bread, qty_discounts: [{ min_qty: 2, percent: 5 }, { min_qty: 10, percent: 15 }] });
+    expect(steps).toContain("5% הנחה על שתי יחידות ומעלה");
+    expect(steps).toContain("15% הנחה על 10 יחידות ומעלה");
+    expect(says(bread)).not.toMatch(/הנחה|3 ב-/);
+  });
+});
+
 const day = (ahead) => new Date(NOW.getTime() + ahead * 86_400_000).toISOString().slice(0, 10);
 const FRIDGE = { kind: "self_service", always_open: true, hours: null };
 const OPEN = [{ open: "08:00", close: "20:00" }];

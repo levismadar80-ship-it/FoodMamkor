@@ -131,6 +131,27 @@ def test_the_price_in_every_place(db, case):
         assert not found_up_to(case["want"] / 100 - 1)
 
 
+@pytest.mark.parametrize("sale", [None, (30, None)])
+def test_what_more_units_cost_in_every_place(db, sale):
+    """«3 ב-100» and the percent steps, silent while a sale runs."""
+    deal = _stored(db, sizes=[], sale=sale, price_min=40)
+    deal.multi_buy_qty, deal.multi_buy_price_agorot = 3, 10_000
+    steps = _stored(db, sizes=[], sale=sale, price_min=40)
+    steps.qty_discounts = [{"min_qty": 2, "percent": 5}]
+    db.commit()
+    for product, key, page, want in (
+        (deal, "deal", "multi_buy", {"qty": 3, "price_ils": 100}),
+        (steps, "quantity_discounts", "qty_discounts", [{"min_qty": 2, "percent": 5}]),
+    ):
+        shown = ProductOut.model_validate(product)
+        told = {
+            "the assistant": chat._product(product).get(key),
+            "the MCP server": mcp_business_out.product_extra(shown)[key],
+        }
+        assert told == dict.fromkeys(told, None if sale else want)
+        assert bool(getattr(shown, page)) is not bool(sale)
+
+
 _OPEN = [{"open": "08:00", "close": "20:00"}]
 _DAYS = "sunday monday tuesday wednesday thursday friday saturday".split()
 
