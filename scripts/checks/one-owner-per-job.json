@@ -12,7 +12,7 @@
       "id": "pickup-code",
       "what": "show a buyer the code she says at pickup, large, with the day, the place and the buttons around it",
       "owner": "frontend/components/public/PickupPass.jsx",
-      "signal": "<p\\b[^>]*>\\s*\\{[^{}]*pickup_code\\}|pickup_code_line|fontSize: \"56px\"|text-\\[56px\\]|text-6xl font-bold[^\"]*tracking-\\["
+      "signal": "<p\\b[^>]*>\\s*\\{[^{}]*pickup_code\\}|pickup_code_line|fontSize: \"56px\"|text-\\[56px\\]|text-6xl font-bold[^\"]*tracking-\\[",
       "known": [
         {
           "file": "frontend/app/[locale]/order/[id]/OrderStatusClient.jsx",
