@@ -57,6 +57,14 @@ def _invalid_token() -> HTTPException:
     )
 
 
+def _account_gone() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="משתמש לא נמצא",
+        headers=_INVALID_TOKEN_HEADERS,
+    )
+
+
 def _bcrypt_secret(password: str) -> bytes:
     secret = password.encode("utf-8")
     if b"\x00" in secret:
@@ -496,11 +504,7 @@ def get_current_user(
 
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="משתמש לא נמצא",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _account_gone()
     if user.is_blocked:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="חשבון חסום")
 
@@ -674,6 +678,25 @@ LEGACY_REFRESH_COOKIE = "refresh_token"
 
 # Path is part of a cookie's identity: a delete with another path is a no-op.
 _REFRESH_PATH = "/api/auth"
+
+
+def account_under_lock(db: Session, user: User) -> User:
+    """The signed-in account's row, locked until the commit and read again.
+
+    `user` was loaded before any lock, so a second request of the same account
+    would decide on what it was. populate_existing() is what re-reads it:
+    without it SQLAlchemy hands back the same stale attributes. Lock order is
+    always account, then business."""
+    locked = (
+        db.query(User)
+        .filter(User.id == user.id)
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
+    if locked is None:  # deleted between sign-in and the lock
+        raise _account_gone()
+    return locked
 
 
 def _delete_refresh(response: Response, name: str) -> None:

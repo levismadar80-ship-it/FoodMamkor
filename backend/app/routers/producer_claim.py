@@ -53,6 +53,7 @@ from app.api_errors import api_error_detail
 from app.auth import (
     PRODUCER_CLAIM_RENEW_GRACE_DAYS,
     PRODUCER_CLAIM_TTL_DAYS,
+    account_under_lock,
     decode_lapsed_producer_claim_token,
     decode_producer_claim_token,
     get_current_user_optional,
@@ -572,27 +573,17 @@ def claim_producer(
     # email go to this address, and the owner-invite path (accept-existing)
     # already required it. An email sign-up from the claim page is verified
     # before she is signed in (MEH-3087), and comes back here (MEH-3975).
-    user: User = Depends(require_verified_email),
+    current_user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> ProducerClaimOut:
     # MEH-2322: lock the claimant's row FIRST, and re-read it under the lock.
-    # `user` was loaded by get_current_user before any lock, so a second claim
+    # `current_user` was loaded before any lock, so a second claim
     # by the same account, started before the first one committed, would check
     # a stale producer_id, pass, and overwrite it — leaving the first page
     # stamped with her declaration and owned by nobody. Lock order is always
     # user → producer, so two claims cannot deadlock.
-    # DO NOT drop populate_existing() — without it SQLAlchemy hands back the
-    # identity-mapped `user` with its stale attributes, and the lock fixes
-    # nothing. test_same_account_two_links_in_flight_second_is_409 covers it.
-    user = (
-        db.query(User)  # type: ignore[assignment]
-        .filter(User.id == user.id)
-        .with_for_update()
-        .populate_existing()
-        .first()
-    )
-    if user is None:  # deleted between authentication and the lock
-        raise HTTPException(status_code=401, detail="משתמש לא נמצא")
+    # test_same_account_two_links_in_flight_second_is_409 covers it.
+    user = account_under_lock(db, current_user)
 
     # Who may claim. Same two refusals, same wording family, as the register
     # upgrade path (routers/auth.py register_producer).
