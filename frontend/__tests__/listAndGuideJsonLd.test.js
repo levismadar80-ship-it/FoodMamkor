@@ -2,13 +2,14 @@
  * Module:   listAndGuideJsonLd.test
  * Purpose:  The structured data of /producers and of the owner guides says what
  *           the page shows, and both pages really print it.
- * Related:  lib/seo.js buildItemListNode, buildGuideArticleJsonLd.
+ * Related:  lib/seo.js buildItemListNode, lib/guide-article-json-ld.js.
  * History:  MEH-4467 (creation).
  */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildGuideArticleJsonLd, buildItemListNode } from "@/lib/seo";
+import { buildGuideArticleJsonLd } from "@/lib/guide-article-json-ld";
+import { buildItemListNode } from "@/lib/seo";
 
 const read = (file) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
 const pageUrl = "https://mehamakor.co.il/producers";

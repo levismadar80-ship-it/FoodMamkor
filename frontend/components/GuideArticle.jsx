@@ -22,7 +22,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import { urlForLocalePath } from "@/lib/i18n-seo";
-import { buildGuideArticleJsonLd, serializeJsonLd } from "@/lib/seo";
+import { buildGuideArticleJsonLd } from "@/lib/guide-article-json-ld";
+import { serializeJsonLd } from "@/lib/seo";
 import SeedMark from "@/components/brand/SeedMark";
 import Link from "@/components/ui/Link";
 import Card from "@/components/ui/Card";

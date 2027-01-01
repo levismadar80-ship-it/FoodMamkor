@@ -1357,26 +1357,6 @@ export function buildItemListNode({ name, pageUrl, items, description }) {
 }
 
 /**
- * Article data of one guide for business owners. No dates: the guides carry
- * none, and Google lists them as recommended, not required.
- * @param {{ title: string, description?: string, url: string, locale: string }} args
- */
-export function buildGuideArticleJsonLd({ title, description, url, locale }) {
-  const organization = { "@id": `${SITE_URL}#organization`, "@type": "Organization", name: BRAND_NAME, url: SITE_URL };
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "@id": `${url}#article`,
-    headline: title,
-    description: description || undefined,
-    inLanguage: languageOf(locale).dateTag,
-    mainEntityOfPage: url,
-    author: organization,
-    publisher: organization,
-  };
-}
-
-/**
  * MEH-1935: JSON-LD for a diet landing page (/producers/diet/[dietSlug]).
  *
  * Emits a `@graph` of [ItemList, FAQPage, BreadcrumbList] from ONE
