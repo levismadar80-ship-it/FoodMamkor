@@ -26,10 +26,10 @@ const row = (n, status = "registered") => ({
   cancelled_at: status === "cancelled" ? "2026-11-06T11:00:00Z" : null,
 });
 
-function renderList(count) {
+function listOf(count, more = {}) {
   render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <RegistrationsList kind="experiences" itemId="ex1" count={count} />
+      <RegistrationsList kind="experiences" itemId="ex1" count={count} {...more} />
     </NextIntlClientProvider>,
   );
   return document.querySelector("[data-testid=registrations-list]");
@@ -48,15 +48,33 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("RegistrationsList", () => {
   it.each([0, 1, 3])("closed × %i: summary shows the count, nothing fetched", (n) => {
-    const d = renderList(n);
+    const d = listOf(n);
     expect(d.open).toBe(false);
     expect(screen.getByText(summaryText(n))).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
   });
 
+  it("MEH-4821 no row at all: a plain line, nothing to open", () => {
+    expect(listOf(0, { waiting: 0, rowCount: 0 })).toBeNull();
+    expect(screen.getByTestId("registrations-none")).toHaveTextContent(summaryText(0));
+  });
+
+  it.each([
+    ["none signed up, 1 waits for a date", 0, { waiting: 1, rowCount: 1 }, heFmt(L.summary_waiting, { count: "1" })],
+    ["none signed up, 3 wait", 0, { waiting: 3, rowCount: 4 }, heFmt(L.summary_waiting, { count: "3" })],
+    ["signed up and waiting", 2, { waiting: 1, rowCount: 3 }, summaryText(2)],
+    ["only cancelled rows", 0, { waiting: 0, rowCount: 2 }, summaryText(0)],
+  ])("MEH-4821 %s: the summary, and it opens", async (_name, count, more, text) => {
+    api.get.mockResolvedValue({ data: [row(1, "interested")] });
+    const d = listOf(count, more);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    open(d);
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+  });
+
   it("open × 0: the empty line", async () => {
     api.get.mockResolvedValue({ data: [] });
-    open(renderList(0));
+    open(listOf(0));
     expect(await screen.findByText(L.empty)).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/experiences/ex1/registrations");
     expect(screen.queryAllByTestId("registration-row")).toHaveLength(0);
@@ -64,7 +82,7 @@ describe("RegistrationsList", () => {
 
   it("open × 1: one row with tappable phone and email", async () => {
     api.get.mockResolvedValue({ data: [row(1)] });
-    open(renderList(1));
+    open(listOf(1));
     await waitFor(() => expect(screen.getAllByTestId("registration-row")).toHaveLength(1));
     expect(screen.getByText("050-0000001").closest("a")).toHaveAttribute("href", "tel:0500000001");
     expect(screen.getByText("r1@example.com").closest("a")).toHaveAttribute("href", "mailto:r1@example.com");
@@ -73,7 +91,7 @@ describe("RegistrationsList", () => {
 
   it("open × many: every row, a cancelled one marked «בוטלה»", async () => {
     api.get.mockResolvedValue({ data: [row(1), row(2, "cancelled"), row(3)] });
-    open(renderList(2));
+    open(listOf(2));
     await waitFor(() => expect(screen.getAllByTestId("registration-row")).toHaveLength(3));
     expect(screen.getAllByText(L.cancelled)).toHaveLength(1);
     expect(screen.getByText("נרשמת 2").className).toContain("line-through");
@@ -81,7 +99,7 @@ describe("RegistrationsList", () => {
 
   it("MEH-3314 open × waitlist: waitlisted rows sit in their own numbered section", async () => {
     api.get.mockResolvedValue({ data: [row(1), row(2, "waitlisted"), row(3, "waitlisted")] });
-    open(renderList(1));
+    open(listOf(1));
     await waitFor(() => expect(screen.getAllByTestId("waitlist-row")).toHaveLength(2));
     expect(screen.getAllByTestId("registration-row")).toHaveLength(1);
     const section = screen.getByTestId("registrations-waitlist");
@@ -91,7 +109,7 @@ describe("RegistrationsList", () => {
 
   it("MEH-3314 open × waitlist only: the empty line for sign-ups, then the waitlist", async () => {
     api.get.mockResolvedValue({ data: [row(1, "waitlisted")] });
-    open(renderList(0));
+    open(listOf(0));
     await waitFor(() => expect(screen.getAllByTestId("waitlist-row")).toHaveLength(1));
     expect(screen.getByText(L.empty)).toBeInTheDocument();
     expect(screen.queryAllByTestId("registration-row")).toHaveLength(0);
@@ -99,14 +117,14 @@ describe("RegistrationsList", () => {
 
   it("open × no waitlist: no waitlist section", async () => {
     api.get.mockResolvedValue({ data: [row(1)] });
-    open(renderList(1));
+    open(listOf(1));
     await waitFor(() => expect(screen.getAllByTestId("registration-row")).toHaveLength(1));
     expect(screen.queryByTestId("registrations-waitlist")).toBeNull();
   });
 
   it("MEH-3315 a party shows its size; a party of one says nothing", async () => {
     api.get.mockResolvedValue({ data: [{ ...row(1), party_size: 4 }, row(2)] });
-    open(renderList(5));
+    open(listOf(5));
     await waitFor(() => expect(screen.getAllByTestId("registration-row")).toHaveLength(2));
     const parties = screen.getAllByTestId("registration-party");
     expect(parties.map((p) => p.textContent)).toEqual(["4 אנשים"]);
@@ -115,7 +133,7 @@ describe("RegistrationsList", () => {
   it("MEH-3315 «הגיעו» / «לא הגיעו»: marks, shows pressed, a second tap clears", async () => {
     api.get.mockResolvedValue({ data: [row(1), row(2, "cancelled"), row(3, "waitlisted")] });
     api.patch.mockResolvedValueOnce({ data: { ...row(1), attendance: "attended" } });
-    open(renderList(1));
+    open(listOf(1));
     await waitFor(() => expect(screen.getAllByTestId("registration-attendance")).toHaveLength(1));
     fireEvent.click(screen.getByTestId("attendance-attended"));
     expect(api.patch).toHaveBeenCalledWith("/registrations/r1/attendance", { attendance: "attended" });
@@ -130,7 +148,7 @@ describe("RegistrationsList", () => {
   it("MEH-3315 a failed mark says so and keeps the old state", async () => {
     api.get.mockResolvedValue({ data: [row(1)] });
     api.patch.mockRejectedValue(new Error("500"));
-    open(renderList(1));
+    open(listOf(1));
     expect(await screen.findByTestId("attendance-no_show")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("attendance-no_show"));
     expect(await screen.findByText(L.attendance_error)).toBeInTheDocument();
@@ -139,14 +157,14 @@ describe("RegistrationsList", () => {
 
   it("open × failed: one error line, no empty line", async () => {
     api.get.mockRejectedValue(new Error("500"));
-    open(renderList(1));
+    open(listOf(1));
     expect(await screen.findByText(L.load_error)).toBeInTheDocument();
     expect(screen.queryByText(L.empty)).not.toBeInTheDocument();
   });
 
   it("re-opening does not fetch again", async () => {
     api.get.mockResolvedValue({ data: [row(1)] });
-    const d = renderList(1);
+    const d = listOf(1);
     open(d);
     await waitFor(() => expect(screen.getAllByTestId("registration-row")).toHaveLength(1));
     d.open = false;

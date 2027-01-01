@@ -66,7 +66,7 @@ describe("BackToTop", () => {
       window.dispatchEvent(new Event("scroll"));
       expect(frames, "the scroll asked for one animation frame").toHaveLength(1);
       frames[0](performance.now());
-      expect(screen.queryByLabelText(LABEL)).toBeInTheDocument();
+      expect(screen.getByLabelText(LABEL)).toBeInTheDocument();
     } finally {
       globalThis.IS_REACT_ACT_ENVIRONMENT = actEnv;
     }
@@ -82,7 +82,7 @@ describe("BackToTop", () => {
     );
     setViewport(667, 2119);
     const { rerender } = render(<Page mode="visible" />);
-    expect(screen.queryByLabelText(LABEL), "visible at depth").toBeInTheDocument();
+    expect(screen.getByLabelText(LABEL), "visible at depth").toBeInTheDocument();
     await act(async () => rerender(<Page mode="hidden" />));
     setViewport(667, 0);
     // The re-shown subtree's effects can run at a lower priority than the

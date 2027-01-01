@@ -66,6 +66,28 @@ form» of `e2e.yml` publishes the page on GitHub Pages. To read it as a list, op
 The pages are public, so the spec refuses any address but localhost, and the job
 has a backend of its own. Never point a local site at another API and publish.
 
+## Every window, nightly (MEH-4467, Sapir 30/12/2026)
+`e2e/window-list.ts` lists every window of the site: its file, the page, who sees
+it and the steps that open it. `gallery/every-window.pictures.ts` opens each one
+on 390 and 1280, checks what is cut, sideways scroll, small buttons, axe and
+closing, and puts a picture in the gallery. A window that does not open fails
+the night; it is never a skip. `flows/103-every-window.spec.ts` plants each fault
+to see it caught, and `__tests__/WindowListCoverage.test.js` stops a window
+that is not on the list. A window that opens only when there is something to lose
+gets its row in `backend/scripts/example_windows.py`. Not seen: the phone's own
+windows (share, photo picker, Google sign-in), what happens after the button is
+pressed (the forms check does that), Safari.
+
 ## A heading pressed under the block above it
 `screenChecks` warns about it on every captured screen; `flows/80-small-targets-phone.spec.ts`
 fails on it on the public pages.
+
+### What a check does not see, and dated reasons (moved 29/12/2026, MEH-4467)
+
+- flows/94: Not seen: words behind another control's background; what a press opens (spec 96), but a window any flow opens is read too (`_state-checks.ts`).
+- flows/96: Not seen: a switch whose two presses send «on» then «off», a write that leaves late (a debounce, a delete with «ביטול»), and a form that refused its values; the test's `pressed` attachment lists it all.
+- flows/95: Not seen: a dialog, a closed row, server reads, which failed read the message is about.
+- flows/88: Not seen: whether a ring is drawn, and what only a press opens (91).
+- flows/_login-submit-diagnostics.ts: Some specs still set `trace: "retain-on-failure"` for a flake not yet explained; drop it from a file once its flake is closed.
+- `_axe-scan.mjs`: axe crashes on a page with a map and files its contrast as «incomplete», so the map pages passed without being read (MEH-4467).
+- `flows/_page-looks.ts` also asks: headings pressed together, dark at both sizes, our sentence said three times.

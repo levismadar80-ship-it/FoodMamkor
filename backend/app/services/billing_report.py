@@ -35,7 +35,14 @@ from app.models.events import (
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
 from app.services.business_owner import verified_owner
-from app.services import admin_digest, billing_ledger, billing_month, billing_statement
+from app.services import (
+    admin_digest,
+    billing_account,
+    billing_ledger,
+    billing_month,
+    billing_payments,
+    billing_statement,
+)
 from app.services.auth_notifications import (
     _sanitize_wa_param,  # noqa: PLC2701 — an owner-typed name kept to one line
 )
@@ -188,10 +195,13 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
     ]
     reports = {
         r.billable_event_id: r
-        for r in db.query(BillingAdjustment).filter(
+        # Oldest first, so a second claim on one booking is the one shown.
+        for r in db.query(BillingAdjustment)
+        .filter(
             BillingAdjustment.statement_id == statement.id,
             BillingAdjustment.kind == "dispute",
         )
+        .order_by(BillingAdjustment.created_at)
     }
     names = _item_names(db, events)
     charged = _commission_owed(statement)
@@ -219,6 +229,7 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
                 and {
                     "status": report.status,
                     "reason": report.reason,
+                    "refunded_agorot": report.refunded_agorot,
                     "answer": report.answer,
                 },
             }
@@ -230,11 +241,18 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
 # ---------- the business reports ----------
 
 
-def report_booking(
-    db: Session, producer: Any, statement: Any, event_id: UUID, reason: str
+def report_booking(  # noqa: PLR0913 — who, which month, which booking, what
+    db: Session,
+    producer: Any,
+    statement: Any,
+    event_id: UUID,
+    reason: str,
+    *,
+    refunded: int | None = None,
 ) -> None:
-    """Keep one booking out of the charge until it is answered. `statement` is
-    locked by the caller, so it cannot close in the middle."""
+    """Hold the charge until one booking is answered: it did not take place,
+    or, with `refunded`, that much of it went back to the customer. `statement`
+    is locked by the caller, so it cannot close in the middle."""
     if not can_report(statement):
         raise ReportRefused("billing_report_closed")
     month = billing_month.month_of(statement)
@@ -246,25 +264,31 @@ def report_booking(
     account = billing_month.account_for(db, producer, month)
     if event is None or not account.counts(billing_month.booking_of(event).day()):
         raise ReportRefused("billing_report_no_booking")
-    known = db.query(BillingAdjustment.id).filter(
+    known = db.query(BillingAdjustment).filter(
         BillingAdjustment.billable_event_id == event_id,
         BillingAdjustment.kind == "dispute",
     )
-    if known.first() is not None:
+    # One that was refused leaves room for a different claim, not for the same
+    # one again: «it did not happen» was refused, and now «I gave back 40 shekels».
+    if any(r.status != "rejected" or r.refunded_agorot == refunded for r in known):
         raise ReportRefused("billing_report_already_sent")
+    if refunded is not None and not 0 < refunded <= event.base_amount_agorot:
+        raise ReportRefused("billing_report_refund_amount")
     db.add(
         BillingAdjustment(
             producer_id=producer.id,
             statement_id=statement.id,
             kind="dispute",
             billable_event_id=event_id,
+            refunded_agorot=refunded,
             reason=reason,
         )
     )
+    about = "הזמנה שלא התקיימה" if refunded is None else "החזר ללקוח"
     admin_digest.defer_in(
         db,
         admin_digest.APPROVE,
-        f"{_sanitize_wa_param(str(producer.name))}: דיווח על הזמנה שלא התקיימה, "
+        f"{_sanitize_wa_param(str(producer.name))}: דיווח על {about}, "
         f"מהסיכום של {billing_month.month_words(month)}. "
         f"לתשובה: {settings.frontend_url.rstrip('/')}/admin/billing",
     )
@@ -295,6 +319,7 @@ def list_open_reports(db: Session) -> list[dict[str, Any]]:
             "name": names.get(event.id),
             "counted_at": as_utc(event.occurred_at),
             "value_agorot": event.base_amount_agorot,
+            "refunded_agorot": report.refunded_agorot,
             "reason": report.reason,
             "reported_on": as_utc(report.created_at).astimezone(ISRAEL_TZ).date(),
         }
@@ -303,17 +328,21 @@ def list_open_reports(db: Session) -> list[dict[str, Any]]:
 
 
 def admin_statements(db: Session, month: Any) -> list[dict[str, Any]]:
-    """Every business's summary of one month, drafts too."""
+    """Every business's summary of one month, drafts too, and of a business
+    whose page was deleted: it may still write to us in time."""
     found: Any = (
         db.query(BillingStatement, Producer.name)
-        .join(Producer, Producer.id == BillingStatement.producer_id)
+        .outerjoin(Producer, Producer.id == BillingStatement.producer_id)
         .filter(BillingStatement.month == month.start().date())
         .order_by(BillingStatement.total_agorot.desc(), Producer.name)
         .all()
     )
     waiting = _open_reports(db, [s.id for s, _ in found])
     return [
-        {**_statement_out(s, waiting.get(s.id, 0)), "business": name}
+        {
+            **_statement_out(s, waiting.get(s.id, 0)),
+            "business": name or billing_payments.DELETED_NAME,
+        }
         for s, name in found
     ]
 
@@ -329,29 +358,27 @@ def _locked_statement(
         .populate_existing()
         .first()
     )
-    if (
-        statement is None
-        or statement.status not in statuses
-        or statement.producer_id is None
-    ):
+    if statement is None or statement.status not in statuses:
         raise ReportRefused("billing_statement_closed")
     return statement
 
 
-def build_answer_email(
-    business: str, statement: Any, *, accepted: bool, answer: str
-) -> tuple[str, str]:
+def build_answer_email(business: str, statement: Any, report: Any) -> tuple[str, str]:
     """(subject, body) of the answer to one report."""
     month = billing_month.month_words(billing_month.month_of(statement))
+    accepted, refund = report.status == "accepted", report.refunded_agorot is not None
+    about = "על החזר ללקוח" if refund else "על הזמנה שלא התקיימה"
     result = (
-        "בדקנו, והורדנו את ההזמנה מהסכום לתשלום."
+        "בדקנו, והעמלה מחושבת רק על הסכום שלא הוחזר."
+        if accepted and refund
+        else "בדקנו, והורדנו את ההזמנה מהסכום לתשלום."
         if accepted
         else "בדקנו, וההזמנה נשארת בסכום לתשלום."
     )
     body = (
         f"שלום {business},\n\n"
-        f"קיבלנו את הדיווח על הזמנה שלא התקיימה, מהסיכום של {month}. {result}\n\n"
-        f"התשובה שלנו: {answer}\n\n"
+        f"קיבלנו את הדיווח {about}, מהסיכום של {month}. {result}\n\n"
+        f"התשובה שלנו: {report.answer}\n\n"
         f"סך הכול לתשלום על {month}: {_price_text(statement.total_agorot)}\n\n"
         f"לפירוט המלא: {settings.frontend_url}/he/producer/dashboard/billing\n\n"
         "צוות מהמקור"
@@ -359,8 +386,38 @@ def build_answer_email(
     return f"מהמקור: תשובה על הדיווח שלכם, {month}", body
 
 
+def _take_report_off(db: Session, report: Any, statement: Any, producer: Any) -> None:
+    """The booking, or what was given back of it, leaves the charge."""
+    month = billing_month.month_of(statement)
+    before = billing_month.compute(db, producer, month).commission_agorot
+    event: Any = db.get(BillableEvent, report.billable_event_id)
+    if report.refunded_agorot is None:
+        billing_ledger.void_reported(db, event)
+    else:
+        event.refunded_agorot = report.refunded_agorot
+        db.flush()
+    after = billing_month.compute(db, producer, month).commission_agorot
+    report.amount_agorot = max(min(after - before, 0), -statement.total_agorot)
+    statement.adjustment_agorot += report.amount_agorot
+    billing_month.refresh_total(db, statement)
+
+
+def accept_open(db: Session, statement: Any, producer: Any) -> None:
+    """The business is leaving (services/billing_closing.py): every report it
+    made and nobody answered is taken as it wrote it. The caller commits."""
+    reports: Any = db.query(BillingAdjustment).filter_by(
+        statement_id=statement.id, kind="dispute", status="open"
+    )
+    for report in reports:
+        _take_report_off(db, report, statement, producer)
+        report.status = "accepted"
+        report.answered_at = utc_now()
+    db.flush()
+
+
 def answer_report(db: Session, report_id: UUID, *, accept: bool, answer: str) -> None:
-    """Accept (the booking leaves the charge) or reject, and tell the owner."""
+    """Accept (the booking, or what was given back of it, leaves the charge) or
+    reject, and tell the owner."""
     report: Any = db.get(BillingAdjustment, report_id)
     if report is None or report.kind != "dispute":
         raise ReportRefused("billing_report_not_found")
@@ -369,23 +426,16 @@ def answer_report(db: Session, report_id: UUID, *, accept: bool, answer: str) ->
     if report.status != "open":
         raise ReportRefused("billing_report_already_answered")
     producer: Any = db.get(Producer, statement.producer_id)
+    if producer is None:  # its page is gone, and with it what it wrote
+        raise ReportRefused("billing_statement_closed")
     if accept:
-        month = billing_month.month_of(statement)
-        before = billing_month.compute(db, producer, month).commission_agorot
-        event: Any = db.get(BillableEvent, report.billable_event_id)
-        billing_ledger.void_reported(db, event)
-        after = billing_month.compute(db, producer, month).commission_agorot
-        report.amount_agorot = max(min(after - before, 0), -statement.total_agorot)
-        statement.adjustment_agorot += report.amount_agorot
-        billing_month.refresh_total(statement)
+        _take_report_off(db, report, statement, producer)
     report.status = "accepted" if accept else "rejected"
     report.answer = answer
     report.answered_at = utc_now()
     owner = verified_owner(db, producer.id)
     if owner is not None:
-        subject, body = build_answer_email(
-            str(producer.name), statement, accepted=accept, answer=answer
-        )
+        subject, body = build_answer_email(str(producer.name), statement, report)
         test = bool(owner.is_test or producer.is_test)
         enqueue_email(db, KIND_ANSWER, str(owner.email), subject, body, test_cause=test)
     db.commit()
@@ -396,25 +446,31 @@ def lower_statement(
 ) -> None:
     """Take `amount` agorot off, with a written reason. A second press carries
     the old total and is refused. `due` too: a business may have written to us
-    in time, outside the dashboard, and nothing was charged yet."""
+    in time, outside the dashboard."""
+    ref = db.query(BillingStatement.producer_ref).filter_by(id=statement_id).scalar()
+    if ref is not None:
+        billing_account.lock_billing(db, ref)  # before the statement, as everywhere
     statement = _locked_statement(db, statement_id, ("sent", "due"))
     if statement.total_agorot != seen_total:
         raise ReportRefused("billing_statement_changed")
-    if amount > statement.total_agorot:
+    if amount > billing_account.can_come_off(db, statement):
         raise ReportRefused("billing_lower_too_much")
-    db.add(
-        BillingAdjustment(
-            producer_id=statement.producer_id,
-            statement_id=statement.id,
-            kind="manual",
-            status="accepted",
-            amount_agorot=-amount,
-            reason=reason,
-            answered_at=utc_now(),
-        )
+    row = BillingAdjustment(
+        producer_id=statement.producer_id,
+        producer_ref=statement.producer_ref,
+        statement_id=statement.id,
+        kind="manual",
+        status="accepted",
+        amount_agorot=-amount,
+        reason=reason,
+        answered_at=utc_now(),
     )
+    db.add(row)
+    if statement.status == "due":  # charged already: the account gets it back
+        billing_account.credit(db, row)
+        billing_payments.refresh_request(db, statement.producer_ref)
     statement.adjustment_agorot -= amount
-    billing_month.refresh_total(statement)
+    billing_month.refresh_total(db, statement)
     if statement.status == "due" and statement.total_agorot == 0:
         statement.status = "nothing_due"
     db.commit()

@@ -57,6 +57,7 @@ export function getOpeningSoonDate(producer, locale, todayIso) {
     const date = formatDate(producer.opening_date, locale, "dayMonth");
     return date ? `\u2068${date}\u2069` : null;
   } catch {
+    // a date this runtime cannot format: no date shown beside «opening soon»
     return null;
   }
 }
@@ -68,6 +69,7 @@ export function getVacationReturnDate(producer, locale) {
     if (!date) return null;
     return `\u2068${date}\u2069`;
   } catch {
+    // a date this runtime cannot format: no date shown beside the vacation line
     return null;
   }
 }

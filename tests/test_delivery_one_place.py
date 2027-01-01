@@ -41,7 +41,7 @@ def owner(db):
 def _settings(db, producer, **over):
     row = ProducerOrderSettings(
         producer_id=producer.id,
-        **{"enabled": True, "business_id_number": "512345678", **over},
+        **{"enabled": True, "business_id_number": "512345679", **over},
     )
     db.add(row)
     db.commit()
@@ -209,7 +209,7 @@ def test_switching_ordering_on_brings_the_hours_days_to_the_page(client, db, own
         "min_order_agorot": None,
         "slot_minutes": 60,
         "lead_time_hours": 24,
-        "business_id_number": "512345678",
+        "business_id_number": "512345679",
     }
     res = client.put(
         "/producers/me/order-settings", json=body, headers=auth_header(user)

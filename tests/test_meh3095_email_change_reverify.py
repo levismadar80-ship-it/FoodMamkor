@@ -1,23 +1,22 @@
-"""MEH-3095: changing the account email drops the verified state.
+"""MEH-3095: nobody carries a verified state to an address they did not prove.
 
 `email_verified` says "this person proved she reads this address". PATCH
 /users/me used to swap the address and keep the flag, so a verified account
 could move to an address nobody proved and keep every verified-only action
 (publishing an event, an experience, a recipe).
 
-Behaviour pinned here, not the implementation: after the change the account
-is unverified, a verified-only gate refuses it, a fresh link is mailed to the
-NEW address, and that link verifies it again.
+Since 30/12/2026 (Refs MEH-4467) the address itself waits: PATCH mails a link
+to the new one and the account moves only when that link is used. What happens
+at that click: tests/test_meh4467_email_change_confirm.py.
 """
 
-from datetime import timedelta
 from unittest.mock import patch
+
+import pytest
+from fastapi import HTTPException
 
 from app.services import one_time_secret
 from app.auth import require_verified_email
-from app.database import SessionLocal
-from app.models.models import User
-from app.routers import users_me
 from conftest import auth_header, make_user
 
 SEND = "app.routers.users_me.send_verify_email"
@@ -37,64 +36,33 @@ def _patch_email(client, user, email):
 
 
 class TestEmailChangeNeedsANewVerification:
-    def test_a_new_address_is_unverified_and_gets_a_link(self, client, db):
+    def test_a_new_address_waits_and_gets_a_link(self, client, db):
         user = make_user(db, email="old@test.com", email_verified=True)
         with patch(SEND) as send:
             res = _patch_email(client, user, "new@test.com")
         assert res.status_code == 200
-        assert res.json()["email"] == "new@test.com"
-        assert res.json()["email_verified"] is False
+        assert res.json()["email"] == "old@test.com"
+        assert res.json()["email_verified"] is True
+        assert res.json()["pending_email"] == "new@test.com"
         db.refresh(user)
-        assert user.email_verified is False
-        assert user.email_verify_token
-        assert user.email_verify_expires is not None
+        assert (user.email, user.email_verified) == ("old@test.com", True)
+        assert user.email_verify_token is None
         # The link goes to the address that has to be proved, never the old one.
         assert send.call_count == 1
         assert send.call_args.args[0] == "new@test.com"
         assert (
             one_time_secret.token_hash(send.call_args.args[2])
-            == user.email_verify_token
+            == user.pending_email_token
         )
 
-    def test_a_link_used_while_the_change_runs_does_not_vouch_for_it(
-        self, client, db, monkeypatch
-    ):
-        """MEH-4467: the old address is proved, or gets a reset link, after this
-        request read the row, and the change wrote nothing over it because it
-        had read False and None."""
-        user = make_user(db, email="old4@test.com", email_verified=False)
-        user_id = user.id
-        snapshot = users_me.snapshot_before_edit
-
-        def proved_meanwhile(*args):
-            with SessionLocal() as other:
-                row = other.get(User, user_id)
-                row.email_verified = True
-                row.reset_token = one_time_secret.token_hash("old-address-link")
-                row.reset_token_expires_at = row.created_at + timedelta(days=1)
-                other.commit()
-            return snapshot(*args)
-
-        monkeypatch.setattr(users_me, "snapshot_before_edit", proved_meanwhile)
-        with patch(SEND):
-            res = _patch_email(client, user, "new4@test.com")
-        assert res.status_code == 200, res.text
-        db.refresh(user)
-        assert (user.email, user.email_verified) == ("new4@test.com", False)
-        assert (user.reset_token, user.reset_token_expires_at) == (None, None)
-
-    def test_the_verified_only_gate_refuses_after_the_change(self, client, db):
-        user = make_user(db, email="old2@test.com", email_verified=True)
-        assert require_verified_email(user) is user
+    def test_an_unverified_account_stays_outside_the_gate(self, client, db):
+        user = make_user(db, email="old2@test.com", email_verified=False)
         with patch(SEND):
             _patch_email(client, user, "new2@test.com")
         db.refresh(user)
-        try:
+        with pytest.raises(HTTPException) as refused:
             require_verified_email(user)
-        except Exception as exc:  # HTTPException 403
-            assert getattr(exc, "status_code", None) == 403
-        else:
-            raise AssertionError("a changed, unproved address passed the gate")
+        assert refused.value.status_code == 403
 
     def test_the_mailed_link_verifies_the_new_address(self, client, db):
         user = make_user(db, email="old3@test.com", email_verified=True)
@@ -143,18 +111,6 @@ class TestEmailChangeNeedsANewVerification:
         assert user.email == "mine@test.com"
         assert user.email_verified is True
         assert send.call_count == 0
-
-    def test_an_old_pending_link_dies_with_the_old_address(self, client, db):
-        user = make_user(db, email="old4@test.com", email_verified=False)
-        user.email_verify_token = one_time_secret.token_hash("example-token-changeme")
-        db.commit()
-        with patch(SEND):
-            assert _patch_email(client, user, "new4@test.com").status_code == 200
-        res = client.post(
-            "/auth/verify-email", json={"token": "example-token-changeme"}
-        )
-        assert res.status_code == 404
-        assert db.query(User).filter(User.id == user.id).one().email_verified is False
 
     def test_a_google_account_cannot_move_to_another_address(self, client, db):
         user = make_user(db, email="g@test.com", email_verified=True)

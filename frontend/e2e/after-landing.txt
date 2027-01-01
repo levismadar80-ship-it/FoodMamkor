@@ -1,0 +1,43 @@
+# MEH-4467 — the browser specs that run on staging after a landing.
+#
+# Sapir 30/12/2026: after a merge to staging run only search, order, login and
+# the dashboard; the whole suite runs at night and before a version. Every PR
+# already passed the whole suite in its merge-queue batch, on a backend of its
+# own. This run asks the one thing the batch cannot: do these paths work
+# against the real staging server.
+#
+# Read by the step «After a landing: which specs» of .github/workflows/e2e.yml
+# through scripts/ci/staging_health.py, which also decides when a push runs the
+# whole suite instead: after a red whole run, and whenever it is not sure. The
+# WebKit core job runs the lines that are also in webkit-core.txt.
+#
+# ORDER: no business on the staging server takes orders on the site, so
+# 57-order-journey and the specs like it skip there, and did before this list
+# too; they run in the merge-queue batch and in the nightly job «Every form
+# (nightly)». Here the order path is the business page and the tap that opens
+# WhatsApp.
+#
+# One path per line, relative to frontend/. `#` starts a comment.
+# __tests__/AfterLandingList.test.js fails on a path that does not exist and on
+# a spec that skips without a local backend. Removing a line loosens a check:
+# say why in the PR (workflow rule 32).
+
+# Search
+e2e/flows/02-search-producer.spec.ts
+e2e/flows/17-producers-search.spec.ts
+e2e/flows/66-discovery-city-parity.spec.ts
+
+# Order
+e2e/flows/03-view-producer-detail.spec.ts
+e2e/flows/04-whatsapp-click.spec.ts
+e2e/flows/58-visitor-contact-review-journey.spec.ts
+
+# Login
+e2e/flows/09-login-console-clean.spec.ts
+e2e/flows/25-role-reachability.spec.ts
+e2e/flows/30-login-journey-c.spec.ts
+e2e/flows/manual/auth.spec.ts
+
+# Dashboard
+e2e/flows/73-owner-dashboard-sweep.spec.ts
+e2e/flows/manual/dashboard-shell.spec.ts

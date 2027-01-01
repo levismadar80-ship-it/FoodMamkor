@@ -36,11 +36,11 @@ CATEGORIES = [
     ("פירות", "🍓"),
     ("מותססים וכבושים", "🥒"),
     ("מוצרים מוכנים", "🫙"),
-    ("צמחי מרפא ותוספים", "🌿"),
+    ("חליטות ותה צמחים", "🌿"),
     ("סבונים טבעיים", "🧴"),
     ("קוסמטיקה טבעית", "🌸"),
-    # MEH-927: "תכשירי צמחים" + "תוספי תזונה" merged into "צמחי מרפא ותוספים"
-    # (kept above) — overlapping wellness rows removed.
+    # MEH-927: "תכשירי צמחים" + "תוספי תזונה" merged into the row
+    # now called "חליטות ותה צמחים" (kept above) — overlapping wellness rows removed.
     ("נרות וארומה", "🕯️"),
     ("יין, בירה ומשקאות", "🍷"),
     ("תבלינים וצמחי תיבול", "🌶️"),
@@ -83,7 +83,17 @@ PRODUCERS: list[dict[str, Any]] = [
             {"city": "חיפה", "min_order": 200, "delivery_day": "שלישי"},
             {"city": "כרמיאל", "min_order": 100, "delivery_day": "ראשון"},
             {"city": "עכו", "min_order": 200, "delivery_day": "שלישי"},
+            # Sapir 31/12: the business page shows the delivery checker only
+            # from seven towns (frontend/lib/delivery-coverage.js
+            # CHECKER_FROM_TOWNS); these four keep one seeded business there,
+            # for e2e/flows/26, 49 and 81.
+            {"city": "נהריה", "min_order": 200, "delivery_day": "שלישי"},
+            {"city": "טבריה", "min_order": 200, "delivery_day": "שלישי"},
+            {"city": "צפת", "min_order": 200, "delivery_day": "שלישי"},
+            {"city": "עפולה", "min_order": 200, "delivery_day": "שלישי"},
         ],
+        # The checker shows only for a business that says it delivers.
+        "offers_delivery": True,
     },
     {
         "name": "גבינות הר הגולן",
@@ -431,6 +441,7 @@ def _seed_demo_producers(db: Session) -> None:
             # MEH-1772 chunk 3: .get() so the producers that state no rate
             # keep NULL ("cost not stated") rather than becoming 0 ("free").
             delivery_fee=p_data.get("delivery_fee"),
+            offers_delivery=p_data.get("offers_delivery", False),
             status="approved",
             # MEH-766 ch3: seed no longer sets is_verified (column default False).
         )

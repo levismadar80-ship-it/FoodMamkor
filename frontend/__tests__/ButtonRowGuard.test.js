@@ -38,6 +38,7 @@ const STEP = "back and next around a label";
 
 /** file → why its rows are not an ActionRow. `[why, n]` when it has n such rows; one more fails. */
 const OWN_LAYOUT = {
+  "app/[locale]/admin/approvals/ItemScreen.jsx": "four answers stuck at the bottom, two on a line, so the item stays in sight on a phone (Sapir approved the picture, 30/12)",
   "app/[locale]/admin/outreach/page.jsx": TOOLS,
   "app/[locale]/admin/settings/PasskeySettings.jsx": "a form's one button; the way back shows under a message, after the key was added",
   "components/admin/AdminBusinessEventsPanel.jsx": TOOLS,
@@ -51,7 +52,6 @@ const OWN_LAYOUT = {
   "components/dashboard/staff/StaffCard.jsx": TOOLS,
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
   "components/LocationModal.jsx": "the sheet itself: its X and its button are not a row",
-  "components/PersonalMatchSheet.jsx": FOOTER,
   "components/producer/HolidayHoursRow.jsx": MIXED,
   "components/ProductOrganizer.jsx": MIXED,
   "components/public/CustomRequestSheet.jsx": FOOTER,

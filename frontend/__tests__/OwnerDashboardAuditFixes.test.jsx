@@ -161,16 +161,16 @@ describe("page headings (MEH-2429 §14)", () => {
 });
 
 describe("location rows (MEH-2429 §16)", () => {
-  it("names are not truncated and edit/delete are 44px targets", async () => {
+  it("names are not truncated; edit and ⋮ are 44px targets, delete is inside the ⋮", async () => {
     renderIntl(<LocationsEditor />);
     const name = await screen.findByText("איסוף — מרכז זכרון");
     expect(name.className).not.toMatch(/\btruncate\b/);
-    const edits = screen.getAllByLabelText(he.settings.locations.edit_aria);
-    const deletes = screen.getAllByLabelText(he.settings.locations.delete_aria);
-    for (const b of [...edits, ...deletes]) {
-      expect(b.className).toMatch(/min-h-touch/);
-      expect(b.className).toMatch(/min-w-touch/);
+    const targets = [...screen.getAllByLabelText(he.settings.locations.edit_aria), ...screen.getAllByRole("button", { name: /^אפשרויות עבור/ })];
+    for (const b of targets) {
+      expect(b.className).toMatch(/min-h-(touch|11)/);
+      expect(b.className).toMatch(/min-w-(touch|11)/);
     }
+    expect(screen.queryByLabelText(he.settings.locations.delete_aria)).toBeNull();
   });
 });
 

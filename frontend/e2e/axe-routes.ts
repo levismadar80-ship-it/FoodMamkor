@@ -99,6 +99,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
       "/reset-password",
       "/verify-email",
       "/register/producer",
+      "/register/producer?way=form",
       "/register/organizer",
       "/account-deleted",
       "/business-gone",
@@ -170,6 +171,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
       "/admin",
       "/admin/ai-visibility",
       "/admin/analytics",
+      "/admin/approvals",
       "/admin/emails",
       "/admin/audit-log",
       "/admin/billing",
@@ -189,6 +191,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
       "/admin/reviews",
       "/admin/settings",
       "/admin/social-posts",
+      "/admin/requests",
       "/admin/testimonials",
       "/admin/users",
       "/admin/videos",
@@ -207,8 +210,8 @@ export function fixedPages(role: SweepRole): string[] {
 }
 
 /** Written by backend/scripts/example_links.py in the nightly job «Every form (nightly)»: route, tab, address. */
-// The scripts that only read the list run as ES modules, where __dirname is not there.
-const HERE = typeof __dirname === "undefined" ? "" : __dirname;
+// The sweeps in scripts/ import this file with plain node, which has no __dirname in a module.
+const HERE = typeof __dirname === "undefined" ? "frontend/e2e" : __dirname;
 const EXAMPLES_FILE = path.join(HERE, ".auth", "example-links.tsv");
 export const EXAMPLE_LINKS: Record<string, string> = Object.fromEntries(
   (fs.existsSync(EXAMPLES_FILE) ? fs.readFileSync(EXAMPLES_FILE, "utf8") : "").split("\n").filter((l) => l.startsWith("/")).map((l) => l.split("\t")),

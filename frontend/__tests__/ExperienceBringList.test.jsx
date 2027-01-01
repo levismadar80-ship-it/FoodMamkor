@@ -61,11 +61,12 @@ describe("experience page — «מה להביא»", () => {
     expect(within(box).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["סינר", "נעליים סגורות"]);
   });
 
-  it("sits above the description", async () => {
+  // MEH-4467 (Sapir 30/12): what the workshop is comes first, then what to bring.
+  it("sits under the description", async () => {
     await renderWith({ requirements: "סינר" });
     const bring = screen.getByTestId("experience-bring");
     const desc = screen.getByText("סדנה של בוקר שלם");
-    expect(bring.compareDocumentPosition(desc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bring.compareDocumentPosition(desc) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("many items, one per line, with no description", async () => {

@@ -5,13 +5,12 @@ to tell a business the wrong thing about money.
 """
 
 from datetime import date, datetime, timedelta, timezone
-from uuid import uuid4
 
 import pytest
 
 from app.config import settings
 from app import pricing
-from app.models.billing import BillableEvent, BusinessBilling
+from app.models.billing import BusinessBilling
 from app.models.billing_accounts import (
     BillingNotice,
     BillingStatement,
@@ -19,7 +18,9 @@ from app.models.billing_accounts import (
     BillingTrack,
 )
 from app.models.email_outbox import EmailOutbox
-from app.services import billing_notice, billing_track, capabilities
+from app.models.models import Producer
+from app.services import billing_month, billing_notice, billing_track, capabilities
+from app.services.billing_summary import Month
 from conftest import auth_header, make_producer, make_user
 
 # A Tuesday, noon in Israel.
@@ -29,6 +30,13 @@ LAST_DAY = date(2027, 5, 1)
 FIRST_DAY = date(2027, 5, 2)
 # The list in force on the first charged day: the one a notice names.
 VERSION = pricing.price_list_on(FIRST_DAY).version
+
+
+@pytest.fixture(autouse=True)
+def subscriptions_on_sale(monkeypatch):
+    """This file is about the choice between tracks. The days before a
+    subscription can be sold: tests/test_meh3180_subscription_blockers.py."""
+    monkeypatch.setattr(pricing, "SUBSCRIPTION_BLOCKERS", ())
 
 
 @pytest.fixture
@@ -60,6 +68,7 @@ def mail(monkeypatch):
 @pytest.fixture
 def notices_open(monkeypatch, clock, mail):
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
 
 
 @pytest.fixture
@@ -414,6 +423,7 @@ def test_the_approval_is_kept_with_its_day_and_the_version_of_the_terms(
     assert row.chosen_at is not None
     db.refresh(owner)
     assert owner.terms_version == TERMS_VERSION
+    # guard-ok: the clock is frozen at SENT_AT, midday, where both days agree
     assert owner.terms_accepted_at.date() == SENT_ON
 
 
@@ -705,6 +715,26 @@ def test_a_reminder_that_went_out_is_not_repeated_the_next_day(
     assert billing_notice.send_notice_reminders(db) == 0
 
 
+def test_a_reminder_that_cannot_be_built_is_reported_and_stops_nothing(
+    client, db, admin, owner, notices_open, later_joiner, clock, monkeypatch
+):
+    send(client, admin, owner)
+    clock(date(2027, 4, 18))
+    fault, reported = ValueError("a row nobody expected"), []
+
+    def breaks(*_):
+        raise fault
+
+    monkeypatch.setattr(billing_notice, "_queue_reminder", breaks)
+    monkeypatch.setattr(
+        billing_notice,
+        "capture_background_exception",
+        lambda exc, task: reported.append((exc, task)),
+    )
+    assert billing_notice.send_notice_reminders(db) == 0
+    assert reported == [(fault, "billing_notice.reminder")]
+
+
 def test_between_midnight_and_the_daily_run_the_owner_reads_the_track_it_approved(
     client, admin, owner, notices_open, clock
 ):
@@ -855,38 +885,6 @@ def test_a_later_joiner_is_not_shown_the_reduced_rate(
     assert account(client, owner)["reduced_rate"] is False
 
 
-def test_the_admin_sees_who_was_notified(client, db, admin, owner, notices_open):
-    now = datetime.now(timezone.utc)
-    # A state with no notice row (set before notices existed) still shows.
-    no_notice = make_producer(db, name="מחלבה")
-    db.add(BusinessBilling(producer_id=no_notice.id, state="page_only"))
-    for producer in (owner.producer, make_producer(db, name="מאפייה"), no_notice):
-        db.add(
-            BillableEvent(
-                producer_id=producer.id,
-                producer_ref=producer.id,
-                kind="group_buy_order",
-                source_id=uuid4(),
-                occurred_at=now,
-                quantity=1,
-                base_amount_agorot=1000,
-                fee_agorot=50,
-                price_list_version=1,
-                status="counted",
-            )
-        )
-    db.commit()
-    send(client, admin, owner)
-    seen = client.get("/admin/billing/overview", headers=auth_header(admin)).json()
-    assert seen["notices_open"] is True
-    rows = {r["name"]: (r["billing_state"], r["notice_ends_on"]) for r in seen["rows"]}
-    assert rows == {
-        "משק הדגן": ("notice", "2027-05-01"),
-        "מאפייה": ("launch", None),
-        "מחלבה": ("page_only", None),
-    }
-
-
 # ---------- the end of the launch joiner's reduced months (§4 «early») ----------
 
 JOINER_ENDS = date(2028, 5, 31)  # 60 days after 15/3 is 14/5; the month is finished
@@ -940,6 +938,18 @@ def test_the_joiner_is_told_once_when_its_months_were_all_charged(db, joiner, ma
         assert track in body
     # It goes on being charged: the notice does not change its state.
     assert state(db, joiner) == "active"
+
+
+def test_the_reduced_months_of_another_business_are_not_counted(db, joiner, mail):
+    other = make_user(db, email="other-joiner@farm.co.il", role="producer")
+    other.producer_id = make_producer(db, name="עסק אחר").id
+    db.commit()
+    charged_months(db, other, 12)
+    charged_months(db, joiner, 3)
+    month = Month(2028, 3)
+    producer = db.get(Producer, joiner.producer_id)
+    assert billing_month._joiner_months_used(db, producer, month) == 3
+    assert billing_notice.send_joiner_end_notices(db) == 0
 
 
 @pytest.mark.parametrize(("count", "last"), [(11, "paid"), (12, "sent"), (12, "draft")])

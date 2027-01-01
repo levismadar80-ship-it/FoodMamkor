@@ -58,9 +58,10 @@ from app.schemas.producer_staff import (
     StaffMemberOut,
     StaffOfOut,
 )
+from app.services import change_notices  # MEH-4467
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
-from app.services.order_access import _business_has_owner, active_staff_row
+from app.services.order_access import business_has_owner, active_staff_row
 from app.services.business_owner import lock_as_owner
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-4900
 from app.services.staff_emails import send_staff_invite_email
@@ -84,7 +85,7 @@ _NOT_FOUND = "לא מצאנו את העובד הזה בצוות."
 _LINK_INVALID = "הקישור לא תקף. אפשר לבקש מבית העסק לשלוח הזמנה חדשה."
 # MEH-4137: names the masked address, so she knows which account to use.
 _WRONG_ADDRESS = (
-    "ההזמנה לצוות נשלחה לכתובת \u2066{email}\u2069. אפשר להתחבר עם החשבון של "
+    "ההזמנה לצוות נשלחה לכתובת \u2066{email}\u2069. אפשר להיכנס עם החשבון של "
     "הכתובת הזאת ולפתוח שוב את הקישור."
 )
 _ADMIN_ACCOUNT = "חשבון ניהול לא יכול להצטרף לצוות של בית עסק."
@@ -227,7 +228,8 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
 
 
 def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff:
-    """The business's own live row; anything else is the same 404 (IDOR)."""
+    """The business's own live row, locked, so that two presses change it once;
+    anything else is the same 404 (IDOR)."""
     row = (
         db.query(ProducerStaff)
         .filter(
@@ -235,6 +237,8 @@ def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff
             ProducerStaff.producer_id == producer_id,
             ProducerStaff.status.in_(_LIVE),
         )
+        .with_for_update()
+        .populate_existing()
         .first()
     )
     if row is None:
@@ -255,7 +259,9 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
     """MEH-4467: which orders this person handles, from their next request on."""
     producer_id = _owner_producer_id(user)
     row = _live_member(db, producer_id, staff_id)
-    set_scope(db, producer_id, row, body)
+    changed = set_scope(db, producer_id, row, body)
+    if changed and row.status == "active":
+        change_notices.staff_access_changed(db, producer_id, row.user_id, removed=False)
     db.commit()
     db.refresh(row)
     response.headers["Cache-Control"] = "no-store"
@@ -281,6 +287,7 @@ def remove_staff(
     else:
         left = row.user_id
         _revoke(row)
+        change_notices.staff_access_changed(db, producer_id, left, removed=True)
     db.commit()
     logger.info("producer_staff.removed", producer_id=str(producer_id))
     if left:
@@ -366,8 +373,8 @@ def accept_staff_invite(
         .one()
     )
     _refuse_staff_account(db, locked)
-    producer_id = row.producer_id
-    if not _business_has_owner(db, producer_id):
+    producer_id, invited = row.producer_id, str(row.invited_email)
+    if not business_has_owner(db, producer_id):
         raise HTTPException(status_code=409, detail=_NO_OWNER)
     claim = (
         update(ProducerStaff)
@@ -384,6 +391,7 @@ def accept_staff_invite(
         if won != 1:
             db.rollback()
             raise HTTPException(status_code=404, detail=_LINK_INVALID)
+        change_notices.staff_changed(db, producer_id, invited, joined=True)
         db.commit()
     except IntegrityError as exc:  # an active row for this account appeared meanwhile
         db.rollback()
@@ -406,12 +414,15 @@ def leave_staff(
     row = (
         db.query(ProducerStaff)
         .filter(ProducerStaff.user_id == user.id, ProducerStaff.status == "active")
+        .with_for_update()
+        .populate_existing()
         .first()
     )
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_STAFF)
-    left = user.id
+    left, producer_id, invited = user.id, row.producer_id, str(row.invited_email)
     _revoke(row)
+    change_notices.staff_changed(db, producer_id, invited, joined=False)
     db.commit()
     recompute_after_owner_linked(db, left)  # MEH-4900
     return Response(status_code=204)

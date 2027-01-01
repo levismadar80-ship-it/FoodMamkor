@@ -3,15 +3,20 @@
 
 /**
  * Module:   ImportOpener
- * Purpose:  The first screen of business signup (MEH-297 + MEH-3457):
- *           «כבר יש לכם אתר או תפריט?» with four ways in: a link to the
- *           business's own website, a photo or PDF of its menu, screenshots
- *           of its own Wolt store (MEH-4590, Sapir 22/12), or the one
+ * Purpose:  The first screen of business signup: every way to sign up, in one
+ *           list of equal rows (Sapir 31/12/2026, «מסך פתיחה אחד»): a link to
+ *           the business's own website, a photo or PDF of its menu,
+ *           screenshots of its own store in an ordering app (mypips, Wolt,
+ *           10bis or another; «wolt» in the code, MEH-4590, Sapir 22/12 and 31/12), the one
  *           «נפתח לכם חנות אונליין» request (/recommend?mine=1, Sapir 13/12: one
- *           place and one wording for that help). «הרשמה רגילה» skips it.
+ *           place and one wording for that help), or «אמלא בעצמי», the form.
+ *           Market and event organizers have a link at the foot (it was on
+ *           the form's first step, MEH-3656 / MEH-2917).
  *           Nothing is read until the ownership box is ticked; after a read
  *           the owner sees her page as a preview (ImportPreview), not a form.
- * Touches:  POST /register/producer/import/scan · POST /register/producer/import/read.
+ * Touches:  POST /register/producer/import/scan · POST /register/producer/import/read ·
+ *           PostHog: which way was chosen and why a read failed, never the
+ *           address or a name (docs/analytics-events.tsv).
  * Does NOT: save anything on the server, fill the form (RegisterProducerClient
  *           does, through `onApply`), keep the product rows
  *           (lib/signup-import.js does, for the dashboard review), or own
@@ -23,18 +28,21 @@
  * History:  MEH-297 + MEH-3457 (creation, 21/12/2026; QuickFood's signup
  *           opener, /mnt/project-files/quickfood-research-2026-12-21/);
  *           MEH-4590 (the Wolt way, 22/12/2026: up to 20 screenshots, read 5
- *           at a time by lib/menu-batches.js, never a Wolt link).
+ *           at a time by lib/menu-batches.js, never a Wolt link; 31/12/2026:
+ *           the one opening screen, with «אמלא בעצמי» as a row).
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileArrowUp, Globe, HandHeart, Storefront } from "@phosphor-icons/react";
+import { FileArrowUp, Globe, HandHeart, NotePencil, Storefront } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { Link } from "@/i18n/navigation";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
+import { trackEvent } from "@/lib/analytics";
+import { isStoreAppLink, linkKind } from "@/lib/presence-prefill";
 import { scanFoundSomething } from "@/lib/signup-import";
 import { ACCEPT_SCREENSHOTS, readMenuInBatches } from "@/lib/menu-batches";
 import {
@@ -69,6 +77,15 @@ function importErrorText(err, fallback) {
   return fallback;
 }
 
+/**
+ * Why a read gave nothing, for the count: a status, or the word we threw.
+ * @param {"link"|"menu"|"wolt"} way @param {any} err
+ */
+function trackReadFailed(way, err) {
+  const reason = err?.response?.status ?? (["empty", "failed", "shape", "social", "store_app"].includes(err?.message) ? err.message : "network");
+  trackEvent("producer_register_read_failed", { way, reason: String(reason) });
+}
+
 /** @param {File[]} files @param {"wolt" | null} [source] */
 async function menuForm(files, source = null) {
   const fd = new FormData();
@@ -85,7 +102,7 @@ async function menuForm(files, source = null) {
 }
 
 /**
- * One of the three ways in: a big tappable row with an icon, a title and a line.
+ * One way in: a big tappable row with an icon, a title and a line.
  * @param {{ icon: import("react").ReactNode, title: string, body?: string, testId: string, onClick?: () => void, href?: string }} props
  */
 function Way({ icon, title, body, testId, onClick, href }) {
@@ -99,7 +116,7 @@ function Way({ icon, title, body, testId, onClick, href }) {
     </span>
   );
   const look = "block w-full rounded-md border border-primary/30 bg-surface px-4 py-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-  if (href) return <Link href={href} data-testid={testId} className={look}>{inner}</Link>;
+  if (href) return <Link href={href} onClick={onClick} data-testid={testId} className={look}>{inner}</Link>;
   return <Pressable data-testid={testId} onClick={onClick} className={look}>{inner}</Pressable>;
 }
 
@@ -143,6 +160,9 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const [busy, setBusy] = useState(false);
   const [part, setPart] = useState({ n: 1, total: 1 });
   const [error, setError] = useState("");
+  // The address typed is an Instagram or Facebook page: nothing to read, and
+  // «נפתח לכם חנות» takes exactly that link.
+  const [social, setSocial] = useState(false);
   // MEH-4590: leaving during a read (the phone's Back too): the answer that
   // comes back later is dropped.
   const readGen = useRef(0);
@@ -150,10 +170,19 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (shown !== screen) {
     setShown(screen);
     setError("");
+    setSocial(false);
   }
   // Also when the page is only hidden (a header link during a read): the
   // screen comes back as it was, so the button must not come back spinning.
   useEffect(() => () => { readGen.current += 1; setBusy(false); }, [screen]);
+  useEffect(() => {
+    if (screen === "choose") trackEvent("producer_register_opener_viewed");
+  }, [screen]);
+  const choose = (/** @type {"link"|"menu"|"wolt"|"draft"|"self"} */ way) => {
+    trackEvent("producer_register_way_chosen", { way });
+    if (way === "self") onSkip();
+    else if (way !== "draft") goTo(way);
+  };
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const screenRef = useRef(/** @type {any} */ (null));
 
@@ -176,7 +205,20 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const robotCheck = () => humanCheck("signup_import", screenRef.current);
 
   const readSite = async () => {
-    if (missing.stop() || needOwner()) return;
+    if (missing.stop()) return;
+    if (linkKind(url) === "social") {
+      setError("");
+      setSocial(true);
+      trackReadFailed("link", new Error("social"));
+      return;
+    }
+    // Never fetched: the screen that takes screenshots of such a store.
+    if (isStoreAppLink(url)) {
+      trackReadFailed("link", new Error("store_app"));
+      goTo("wolt");
+      return;
+    }
+    if (needOwner()) return;
     const gen = ++readGen.current;
     setBusy(true);
     setError("");
@@ -189,10 +231,12 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       const parsed = ScanOut.safeParse(res.data);
       const data = parsed.success ? parsed.data : null;
       if (!data?.ok) throw new Error("failed");
-      if (!scanFoundSomething(data)) { setError(t("scan_empty")); return; }
+      if (!scanFoundSomething(data)) { setError(t("scan_empty")); trackReadFailed("link", new Error("empty")); return; }
       showPreview({ scan: data, rows: data.products ?? [], source: null, readInfo: null, from: "link" });
     } catch (err) {
-      if (gen === readGen.current) setError(importErrorText(err, t("scan_failed")));
+      if (gen !== readGen.current) return;
+      setError(importErrorText(err, t("scan_failed")));
+      trackReadFailed("link", err);
     } finally {
       if (gen === readGen.current) setBusy(false);
     }
@@ -215,7 +259,9 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       if (found.length === 0) throw new Error("empty");
       showPreview({ scan: null, rows: found, source: null, readInfo: null, from: "menu" });
     } catch (err) {
-      if (gen === readGen.current) setError(importErrorText(err, t("read_failed")));
+      if (gen !== readGen.current) return;
+      setError(importErrorText(err, t("read_failed")));
+      trackReadFailed("menu", err);
     } finally {
       if (gen === readGen.current) setBusy(false);
     }
@@ -249,7 +295,9 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         readInfo: { merged: out.merged, failed: out.failed, capped: out.capped },
       });
     } catch (err) {
-      if (gen === readGen.current) setError(importErrorText(err, t("read_failed")));
+      if (gen !== readGen.current) return;
+      setError(importErrorText(err, t("read_failed")));
+      trackReadFailed("wolt", err);
     } finally {
       if (gen === readGen.current) setBusy(false);
     }
@@ -275,14 +323,21 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   if (screen === "link") {
     return (
       <form ref={screenRef} data-testid="import-link" className="space-y-4" noValidate
-        onChange={() => startHumanCheck("signup_import")}
+        onFocus={() => startHumanCheck("signup_import")} onChange={() => startHumanCheck("signup_import")}
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
-        <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
-          placeholder="www.example.co.il" value={url} onChange={(e) => setTyped({ url: e.target.value, consentedAt })}
+        <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={social ? undefined : t("url_hint")}
+          placeholder="www.example.co.il" value={url} onChange={(e) => { setSocial(false); setTyped({ url: e.target.value, consentedAt }); }}
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
         {message}
+        {social && (
+          <InlineMessage size="sm" data-testid="import-social">
+            {t.rich("social_link", {
+              link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={() => choose("draft")} data-testid="import-social-draft" className="underline underline-offset-4">{chunks}</Link>,
+            })}
+          </InlineMessage>
+        )}
         <ActionRow>
           <Button type="submit" loading={busy} loadingText={tWait("reading_site")} data-testid="import-scan">
             {t("scan_cta")}
@@ -321,6 +376,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     return (
       <section ref={screenRef} data-testid="import-wolt" className="space-y-4">
         <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
+        {/* Other companies are named here only, never on the opener (Sapir 31/12/2026, MEH-4590). */}
+        <p className="text-fg-muted text-center" data-testid="import-wolt-apps">{t("wolt_apps")}</p>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}
         {aiNotice}
@@ -344,16 +401,17 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     <section data-testid="import-opener" className="space-y-3">
       <PageTitle kind="page" className="text-center">{t("title")}</PageTitle>
       <p className="text-fg-muted text-center mb-2">{t("body")}</p>
-      <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => goTo("link")} />
-      <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => goTo("menu")} />
-      <Way testId="import-way-wolt" icon={<Storefront size={24} />} title={t("wolt_title")} body={t("wolt_body")} onClick={() => goTo("wolt")} />
-      <Way testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} />
-      <div className="flex items-center gap-3 py-2 text-sm text-fg-muted" aria-hidden="true">
-        <span className="h-px flex-1 bg-border" />{t("or")}<span className="h-px flex-1 bg-border" />
-      </div>
-      <Button type="button" variant="outlined" className="w-full" onClick={onSkip} data-testid="import-skip">
-        {t("regular")}
-      </Button>
+      <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => choose("link")} />
+      <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => choose("menu")} />
+      <Way testId="import-way-wolt" icon={<Storefront size={24} />} title={t("wolt_title")} body={t("wolt_body")} onClick={() => choose("wolt")} />
+      <Way testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} onClick={() => choose("draft")} />
+      <Way testId="import-way-self" icon={<NotePencil size={24} />} title={t("self_title")} body={t("self_body")} onClick={() => choose("self")} />
+      <p className="pt-3 text-center text-sm" data-testid="register-organizer-door">
+        <Link href="/register/organizer" data-testid="register-preflight-organizer-link"
+          className="tap-area text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          {tRoot("auth.register.producer.preflight.organizer_link")}
+        </Link>
+      </p>
     </section>
   );
 }

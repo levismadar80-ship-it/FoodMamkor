@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines, max-lines-per-function */
+/* eslint-disable max-lines, max-lines-per-function -- one static page whose steps run in the order the copy reads; splitting it is a refactor of its own */
 "use client";
 
 /**
@@ -22,6 +22,7 @@ import {
   Cursor,
 } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
@@ -122,9 +123,7 @@ export default function AboutProcessClient() {
         <div className="max-w-3xl mx-auto px-4 md:px-12">
           <PageTitle kind="hero" className="max-w-[15ch]">
             {t.rich("hero.h1", {
-              em: (chunks) => (
-                <em className="font-english italic font-semibold text-accent ms-[0.14em]">{chunks}</em>
-              ),
+              em: (chunks) => <>{chunks}</>,
             })}
           </PageTitle>
           <p className="mt-5 font-body-md text-lg md:text-xl text-text/90 leading-relaxed max-w-[44ch]">
@@ -225,11 +224,7 @@ export default function AboutProcessClient() {
             <div>
               <p className="font-headline-md font-bold text-text text-[clamp(23px,5vw,28px)] leading-snug max-w-[24ch] tracking-tight">
                 {t.rich("badge.oneliner", {
-                  em: (chunks) => (
-                    <em className="font-english italic font-semibold text-accent ms-[0.14em]">
-                      {chunks}
-                    </em>
-                  ),
+                  em: (chunks) => <>{chunks}</>,
                 })}
               </p>
               <div className="flex flex-wrap items-center gap-4 mt-6">
@@ -361,7 +356,9 @@ export default function AboutProcessClient() {
           <div className="mt-9 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-primary/20 bg-primary/5 p-5">
             <HandHeart size={20} className="text-primary mt-0.5 shrink-0" aria-hidden />
             <p className="font-body-md text-sm leading-relaxed text-text max-w-read">
-              {t("matrix.caveat")}
+              {t.rich("matrix.caveat", {
+                contact: (chunks) => <Link href="/contact" className="text-primary-dark">{chunks}</Link>,
+              })}
             </p>
           </div>
         </div>

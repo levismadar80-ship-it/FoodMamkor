@@ -315,6 +315,21 @@ def test_a_bag_photo_is_on_the_business_review_and_not_kept_twice(
     assert page["reviews"][0]["photos"] == [url]
 
 
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "https://example.com/x.jpg"])
+def test_a_private_bag_rating_takes_no_photo_from_elsewhere(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    url,
+):
+    """A private rating is kept on the bag, past the business review's check."""
+    buyer, order = _handed_order(client, db, shop, "bag-link@example.com")
+    r = _rate(client, buyer, order, photo_url=url, public=False)
+    assert r.status_code == 403, r.text
+    assert db.query(RescueReview).count() == 0
+
+
 def test_a_photo_that_skipped_the_check_writes_nothing(client, db, shop, rescue_on):  # noqa: F811
     """Her own upload, but not through /upload/review-photo: no metadata
     clean-up and no AI check ran on it, so it may not become public."""

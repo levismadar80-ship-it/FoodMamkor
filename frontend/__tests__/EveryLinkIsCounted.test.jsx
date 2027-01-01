@@ -94,7 +94,7 @@ describe("the clicks", () => {
   it("«not reaching my city» is a WhatsApp contact, and opens the first review", () => {
     render(
       <NextIntlClientProvider locale="he" messages={he}>
-        <CoverageRequestCta producer={{ id: "p1", phone: "0521234567" }} city="חיפה" />
+        <CoverageRequestCta producer={{ id: "p1", phone: "0521234567", coverage_cta_enabled: true }} city="חיפה" />
       </NextIntlClientProvider>,
     );
     fireEvent.click(screen.getByTestId("coverage-request-link"));

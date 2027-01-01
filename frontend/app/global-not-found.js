@@ -8,8 +8,9 @@
  * Does NOT: render the full locale layout. This file replaces the root layout
  *           (app/[locale]/layout.js), so it builds its own <html>/<body> and
  *           provider stack — the minimum the site header and footer need
- *           (intl, auth, language). Chat, cookie banner, cursor and analytics
- *           stay out: an error page asks for one decision, not five.
+ *           (intl, auth, language). Cursor and analytics stay out, and the
+ *           cookie banner opens only from the footer's own button: an
+ *           error page asks for one decision, not five.
  * Related:  app/[locale]/not-found.js (the message + two links, reused here),
  *           app/global-error.js (sibling top-level boundary).
  * History:  MEH-918 (creation — soft-404 → real HTTP 404 for SEO).
@@ -33,6 +34,7 @@ import Header from "@/components/Header";
 import FooterSlot from "@/components/FooterSlot";
 import BottomNav from "@/components/BottomNav";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
+import CookieBanner from "@/components/CookieBanner";
 import NotFound from "./[locale]/not-found";
 import { languageOf, LANGUAGES, PREFIXED_LOCALES } from "@/i18n/languages";
 
@@ -113,6 +115,7 @@ async function GlobalNotFoundContent() {
           </main>
           <FooterSlot />
           <BottomNav />
+          <CookieBanner onRequestOnly />
           {/* The header, the search and the account menu open it (MEH-4821). */}
           <Suspense fallback={null}><ChatWidgetLazy /></Suspense>
         </AuthProvider>

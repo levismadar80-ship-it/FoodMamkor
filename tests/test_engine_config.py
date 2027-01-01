@@ -9,6 +9,7 @@ split — no live DB needed (create_engine is lazy; we only inspect the kwargs
 builder + the int parser). Safety-net suite untouched.
 """
 
+import pytest
 from app.database import (
     DB_MAX_OVERFLOW,
     DB_POOL_RECYCLE,
@@ -97,10 +98,12 @@ def test_engine_kwargs_sqlite_skips_pool():
 
 # MEH-4223: the cap reaches a real Postgres session through the engine the
 # app builds, and cancels a statement that runs past it.
+# Serial: its 300 ms cap also covers the driver's own first query, and on a busy
+# machine that one was cancelled (MEH-4467).
+@pytest.mark.serial
 def test_statement_timeout_cancels_a_long_statement(monkeypatch):
     import os
 
-    import pytest
     from sqlalchemy import create_engine, text
     from sqlalchemy.exc import OperationalError
 

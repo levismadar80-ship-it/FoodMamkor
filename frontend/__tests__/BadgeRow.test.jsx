@@ -29,7 +29,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 
-import BadgeRow, { resolveCardLabel, resolveBadgeLabel } from "@/components/BadgeRow";
+import BadgeRow, { resolveCardLabel, spokenLabel, resolveBadgeLabel } from "@/components/BadgeRow";
 
 // Live ADR-022 contract fields (MEH-762) — the S12 chip renders from these.
 const VERIFIED_LICENSE = {
@@ -365,6 +365,15 @@ describe("BadgeRow — the reservist badge's card label (MEH-4339)", () => {
     const button = document.querySelector('button[data-badge="reservist_owned"]');
     expect(button.textContent).toBe("מילואימניקים");
     expect(button.getAttribute("aria-label")).toContain("עסק של מילואימניקים");
+  });
+  // WCAG 2.5.3 (MEH-4467): «Cert. kosher» was read as «Verified kosher», so
+  // saying what the pill shows did not press it. English only, nearly.
+  it.each([
+    [{ label: "Verified kosher", cardLabel: "Cert. kosher" }, "Cert. kosher, Verified kosher"],
+    [{ label: "עסק של מילואימניקים", cardLabel: "מילואימניקים" }, "עסק של מילואימניקים"],
+    [{ label: "חדש" }, "חדש"],
+  ])("what is read holds the words on the pill: %o", (badge, spoken) => {
+    expect(spokenLabel(badge)).toBe(spoken);
   });
   it("business page: the full label from md, the short one on a phone (Sapir 28/12)", () => {
     render(<BadgeRow producer={{ reservist_owned: true }} />);

@@ -99,6 +99,7 @@ def _build_prompt(payload: dict[str, Any]) -> tuple[str, str]:
     # publishes, so nothing visible may skip the model. Only when present.
     for key, label in (
         ("requirements", "מה צריך להביא / דרישות"),
+        ("included", "מה כלול"),
         ("recurring_schedule", "מועדים"),
         ("address", "כתובת"),
     ):
@@ -172,6 +173,7 @@ def validate_experience(payload: dict[str, Any]) -> dict[str, Any]:
         "registration_url": payload.get("registration_url"),
         # MEH-4150: shown on the page, and a real APPROVED now publishes.
         "requirements": payload.get("requirements"),
+        "included": payload.get("included"),
         "recurring_schedule": payload.get("recurring_schedule"),
         "address": payload.get("address"),
     }

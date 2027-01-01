@@ -1,7 +1,6 @@
 import DoneMessage from "@/components/ui/DoneMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
 import { WindowLoading } from "@/components/ui/window-chunk";
 import { Rows } from "./_rows";
 
@@ -20,7 +19,6 @@ export const Notes = {
   render: () => (
     <Rows states={{
       "done, only a title": <DoneMessage title="ההודעה נשלחה" />,
-      required: <RequiredNote />,
       optional: <span>טלפון <OptionalMark /></span>,
       "up to a minute": <LongWaitNote />,
       "up to a minute, part 2 of 3": <LongWaitNote part={{ n: 2, total: 3 }} />,

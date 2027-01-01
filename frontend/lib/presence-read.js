@@ -35,6 +35,7 @@ export async function readSite(url, host) {
     if (!parsed.success || !parsed.data.ok) return null;
     return { suggested: suggestFromScan(parsed.data), name: parsed.data.name ?? "" };
   } catch {
+    // the scan is a help, not a step: no suggestions, she fills the form herself; lib/api.js reported a 5xx
     return null;
   }
 }

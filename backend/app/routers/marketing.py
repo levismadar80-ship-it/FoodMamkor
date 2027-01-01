@@ -128,7 +128,8 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4467: v9 = v8's words, joined with another branch's.
 # MEH-4467: v10 = the same consent; the line above the form says that an email
 # comes before the holidays (Sapir 28/12).
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v10"
+# MEH-4467: v11 = v10's words; the two emails are set in 16px, not 15.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v11"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
@@ -346,7 +347,7 @@ def _send_newsletter_confirm(email: str) -> None:
     html_body = frame(
         subject,
         f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 24px;">{body}</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.8;margin:0 0 24px;">{body}</p>
         """,
         button(confirm_url, "להמשך לאישור")
         + note_row(
@@ -373,8 +374,8 @@ def _send_newsletter_welcome(email: str) -> None:
     html_body = frame(
         "ברוכים הבאים למהמקור",
         f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 20px;">תודה שהצטרפתם.</p>
-            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 24px;">
+            <p style="color:{TEXT};font-size:16px;line-height:1.8;margin:0 0 20px;">תודה שהצטרפתם.</p>
+            <p style="color:{TEXT};font-size:16px;line-height:1.8;margin:0 0 24px;">
             נכתוב כשיש משהו ששווה לספר: בית עסק חדש, אירוע קרוב או מתכון של העונה. בלי ספאם, ואפשר לבטל בכל רגע.
             </p>
             <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 20px;">
@@ -490,6 +491,7 @@ def submit_contact(
         name=data.name.strip(),
         email=canonical_email(data.email),
         message=stored_message,
+        source="contact",
     )
     db.add(msg)
     db.commit()
@@ -589,7 +591,7 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         # into our links or buttons (MEH-4900).
         html=frame(
             f"פנייה חדשה ({escape(label)})",
-            f'<div style="font-size:15px;line-height:1.8;white-space:pre-wrap;">'
+            f'<div style="font-size:16px;line-height:1.8;white-space:pre-wrap;">'
             f"{escape(body)}</div>",
         ),
         reply_to=msg.email,  # type: ignore[arg-type]

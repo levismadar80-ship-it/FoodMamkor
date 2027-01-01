@@ -20,7 +20,7 @@ const api = createClient({
 // slow phone connection can need far longer than 15 s (the trap MEH-2396
 // recorded in EventsClient). FormData bodies get 2 minutes unless the caller
 // set its own timeout.
-const UPLOAD_TIMEOUT_MS = 120000;
+export const UPLOAD_TIMEOUT_MS = 120000;
 
 // MEH-3399: uploads go through Vercel's `/api` proxy, which answers any body
 // above ~4.5MB with its own English plain-text 413 (FUNCTION_PAYLOAD_TOO_LARGE,
@@ -158,6 +158,7 @@ function _holder(token) {
     const part = String(token).split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
     return JSON.parse(atob(part)).sub ?? null;
   } catch {
+    // not a JWT we can decode: no holder known, so the caller compares nothing
     return null;
   }
 }

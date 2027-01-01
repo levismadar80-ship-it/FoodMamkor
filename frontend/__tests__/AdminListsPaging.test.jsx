@@ -12,6 +12,7 @@ import GroupBuys from "@/app/[locale]/admin/group-buys/page";
 import Kashrut from "@/app/[locale]/admin/kashrut/page";
 import Reports from "@/app/[locale]/admin/reports/page";
 import Videos from "@/app/[locale]/admin/videos/page";
+import Requests from "@/app/[locale]/admin/requests/page";
 import Testimonials from "@/app/[locale]/admin/testimonials/page";
 import NameChanges from "@/app/[locale]/admin/name-change-requests/page";
 import Categories from "@/app/[locale]/admin/category-requests/page";
@@ -53,6 +54,7 @@ const CASES = [
   ["kashrut", Kashrut, "/admin/kashrut", (at) => ({ id: uuid(at), producer_name: `עסק ${at}`, badge_code: "x", created_at: AT })],
   ["reports", Reports, "/admin/reports", (at) => ({ producer_id: uuid(at), producer_name: `עסק ${at}`, report_count: 1, reports: [] })],
   ["videos", Videos, "/admin/videos/pending", video],
+  ["messages", Requests, "/admin/requests", (at) => ({ ids: [uuid(at)], source: "contact", name: `עסק ${at}`, email: "", text: "", sent_at: AT })],
   ["testimonials", Testimonials, "/admin/testimonials", (at) => ({ producer_id: uuid(at), producer_name: `עסק ${at}`, items: [] })],
   ["name changes", NameChanges, "/admin/name-change-requests", (at) => ({ id: uuid(at), current_name: `עסק ${at}`, requested_name: "חדש", status: "pending", created_at: AT })],
   ["category requests", Categories, "/admin/category-requests", (at) => ({ requested_name: `עסק ${at}`, count: 1, examples: [], requests: [{ id: uuid(at), status: "pending", producer_name: "בית עסק", created_at: AT }] })],
@@ -89,6 +91,7 @@ describe("admin lists: 20 rows a page", () => {
     apiMock.answers["/admin/videos/pending"] = many(25, video);
     mount(Videos);
     await waitFor(() => expect(names()).toHaveLength(20));
+    expect(screen.getAllByTestId("video-checklist")).toHaveLength(1);
     fireEvent.click(screen.getAllByTestId("video-approve")[0]);
     await waitFor(() => expect(names()).not.toContain("עסק 1"));
     expect(names()).toHaveLength(20);

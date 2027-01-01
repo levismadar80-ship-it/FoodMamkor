@@ -7,12 +7,6 @@
  */
 export const BUSINESS_WORD_CLAIMS = {
   "home.producers.filter_prefix": { sha: "e35c0adcb6f6", noClaim: "the start of a line; the filter's own name follows it" },
-  "home.producers.empty_subtext_category": {
-    sha: "e408896df6d9",
-    claims: [
-      { says: "the empty list offers to clear the category", check: "vitest:__tests__/HomeEmptyStateCauseAware.test.jsx::category filter active → category-aware copy + clear-category button" },
-    ],
-  },
   "home.producers.city_chip_nearby": {
     sha: "e05b106826e7",
     claims: [

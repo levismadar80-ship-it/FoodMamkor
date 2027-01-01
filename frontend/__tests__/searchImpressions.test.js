@@ -32,6 +32,14 @@ describe("reportSearchImpressions", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("sends a long term whole, and not at all past what the server takes", () => {
+    const long = `${"Goat ש ".repeat(9)}050-1234567`;
+    reportSearchImpressions(long, [{ id: "a" }]);
+    reportSearchImpressions("ש".repeat(500), [{ id: "a" }]);
+    reportSearchImpressions("ש".repeat(501), [{ id: "a" }]);
+    expect(fetchMock.mock.calls.map((c) => bodyOf(c).search_term)).toEqual([long, "ש".repeat(500)]);
+  });
+
   it("splits a long list into batches of 60", () => {
     reportSearchImpressions("דבש", Array.from({ length: 130 }, (_, i) => ({ id: `p${i}` })));
     expect(fetchMock.mock.calls.map((c) => bodyOf(c).producer_ids.length)).toEqual([60, 60, 10]);

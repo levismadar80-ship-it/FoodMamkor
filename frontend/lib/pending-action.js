@@ -43,9 +43,7 @@ export function setPendingAction(type, producerId, data = null) {
 export function clearPendingAction() {
   try {
     sessionStorage.removeItem(KEY);
-  } catch {
-    // ignore
-  }
+  } catch { /* cannot remove: the intent expires by its age check anyway */ }
 }
 
 /**
@@ -69,6 +67,7 @@ export function consumePendingAction(type, producerId) {
     if (!(age >= 0 && age < PENDING_TTL_MS)) return null;
     return { scrollY: Number(intent.scrollY) || 0, data: intent.data ?? null };
   } catch {
+    // unreadable or garbled intent: nothing pending
     return null;
   }
 }

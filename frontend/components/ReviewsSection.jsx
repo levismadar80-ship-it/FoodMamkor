@@ -40,13 +40,14 @@ import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { useFold } from "@/lib/fold-limit";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
+import RatingDistribution from "@/components/ui/RatingDistribution";
 
 /** The login return path: this page, at its reviews. */
 const readLoginNext = () => `${window.location.pathname}${window.location.search}#reviews`;
@@ -182,42 +183,6 @@ export function shiftRatingCounts(counts, fromStars, toStars) {
   if (fromStars >= 1 && fromStars <= 5) bump(fromStars, -1);
   if (toStars >= 1 && toStars <= 5) bump(toStars, 1);
   return next;
-}
-
-function RatingDistribution({ counts, total, t }) {
-  // MEH-4452: null = the counts are still on their way; the rows hold their
-  // place unseen (the same five rows, so the same height).
-  const pending = counts === null;
-  return (
-    <ul
-      className={`flex-1 min-w-0 max-w-xs space-y-1${pending ? " invisible" : ""}`}
-      aria-hidden={pending || undefined}
-      data-testid="rating-distribution"
-    >
-      {[5, 4, 3, 2, 1].map((n) => {
-        const c = pending ? 0 : Number(counts[String(n)]) || 0;
-        const pct = total > 0 ? Math.round((c / total) * 100) : 0;
-        return (
-          <li
-            key={n}
-            data-star={n}
-            className="flex items-center gap-2 text-xs text-fg-muted"
-            aria-label={`${t("star_aria", { value: n })} · ${t("summary_count", { count: c })}`}
-          >
-            <span className="w-2 text-center tabular-nums" aria-hidden="true">{n}</span>
-            <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
-              <span
-                className="absolute inset-y-0 start-0 rounded-full bg-current text-accent"
-                data-testid={`rating-bar-fill-${n}`}
-                style={{ width: `${pct}%` }}
-              />
-            </span>
-            <span className="w-5 text-end tabular-nums" aria-hidden="true" data-testid="rating-bar-count">{c}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
 }
 
 /**
@@ -419,6 +384,7 @@ export default function ReviewsSection({
     try {
       return Boolean(contactedMethodLocal(producerId));
     } catch {
+      // cannot read: no contact known, the form stays locked
       return false;
     }
   }, [producerId]);
@@ -603,7 +569,7 @@ export default function ReviewsSection({
   const [eager] = useState(() => reviewCount > 0);
   useEffect(() => {
     if (producerId && eager) fetchPage(1);
-  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps -- eager is decided once at mount; fetchPage is a new function each render
 
   // Lazy-load via IntersectionObserver — only fetch when section is visible.
   useEffect(() => {
@@ -622,7 +588,7 @@ export default function ReviewsSection({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps -- one observer per business; fetchPage is a new function each render
 
   // Pre-fill form if user already has a review (passed WA gate before), in
   // render, once per review read (the effect this replaced re-ran on the same
@@ -766,7 +732,7 @@ export default function ReviewsSection({
             />
             <p className="text-fg-muted text-sm">{t("summary_count", { count: total })}</p>
           </div>
-          {showDistribution && <RatingDistribution counts={ratingCounts} total={total} t={t} />}
+          {showDistribution && <RatingDistribution counts={ratingCounts} total={total} rowLabel={(n, c) => `${t("star_aria", { value: n })} · ${t("summary_count", { count: c })}`} />}
         </div>
       )}
 
@@ -795,7 +761,7 @@ export default function ReviewsSection({
                 makes that explicit so the owner doesn't mistake this internal
                 coaching copy for something customers see. */}
             <div className="mb-4 flex justify-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background-alt px-3 py-1 text-xs font-label-md text-fg-muted">
+              <span className="inline-flex items-center gap-1.5 text-xs font-label-md text-fg-muted">
                 <EyeSlash size={14} weight="regular" aria-hidden="true" />
                 {t("owner_only_eyebrow")}
               </span>

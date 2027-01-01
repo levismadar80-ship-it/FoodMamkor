@@ -3,7 +3,7 @@
  * shows, and the exact message it sends (Sapir approved it 29/12/2026).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -64,7 +64,7 @@ describe("«שיתוף פרטי האיסוף» on an order (MEH-4467)", () => {
     // One pair with «הוספה ליומן», right under the code (Sapir 29/12/2026).
     const row = screen.getByTestId("order-pickup-actions");
     expect(screen.getByTestId("order-code").nextElementSibling).toBe(row);
-    expect([...row.children]).toEqual([screen.getByTestId("order-add-to-calendar"), button]);
+    expect(within(row).getAllByRole("button")).toEqual([screen.getByTestId("order-add-to-calendar"), button]);
   });
 
   it.each([

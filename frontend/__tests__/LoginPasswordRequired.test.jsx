@@ -40,6 +40,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowLeft: () => <span />,
+  Check: () => <span />,
   CaretDown: () => <span />,
   ArrowRight: () => null,
   EnvelopeSimple: () => null,

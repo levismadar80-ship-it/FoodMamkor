@@ -14,15 +14,22 @@ import { join } from "node:path";
 import he from "@/messages/he.json";
 
 const FIELDS = "Input|Textarea|Select|PasswordField|DateField|DateTimeField";
-const WITHOUT_STAR_BASELINE = 105;
+const WITHOUT_STAR_BASELINE = 96;
 
 // "<file> <label source>": why neither mark belongs there.
 const EXEMPT = {
   'app/[locale]/recommend/RecommendClient.jsx t("field_instagram_label")': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx t("field_phone_label")': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx t("field_website_label")': "one of three is needed, and the group says so",
+  'app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx t("unit_label")': "no visible label",
+  'app/[locale]/register/producer/steps/MarketStandsField.jsx t("market_stands.hours")': "the words say it; `t` comes in as a prop, so this check cannot read them",
   'components/ExperienceForm.jsx t("is_recurring")': "no visible label",
-  'components/dashboard/orders/OrderDialogs.jsx t("decline_title")': "a choice already made",
+  // A scanned menu is a long list of these small rows; only the name has a star.
+  'components/MenuReviewRow.jsx <>{t("price_min_label")}<CheckFlag flag={row.uncertain.includes("price")} /></>': "one small row of many",
+  'components/MenuReviewRow.jsx t("price_max_label")': "one small row of many",
+  'components/MenuReviewRow.jsx tUnit(row.price_unit)': "no visible label",
+  'components/MenuReviewRow.jsx label("description_label", "description")': "one small row of many",
+  'components/public/OrderSheetChoices.jsx t("note")': "opens only after «add a note»",
   'components/dashboard/orders/ShippingSettings.jsx t("shipping_transit")': "a choice already made («לא להציג»)",
 };
 
@@ -34,6 +41,10 @@ const files = (dir) =>
     if (statSync(path).isDirectory()) return files(path);
     return /\.jsx?$/.test(name) ? [path] : [];
   });
+
+// An opening tag of a labelled field with `required`, or a star written by hand.
+const drawsStar = (/** @type {string} */ source) =>
+  new RegExp(`<(${FIELDS})\\b(?:(?!\\n\\s*\\/>)[^<])*?\\srequired\\b`).test(source) || source.includes('{" *"}');
 
 /** The attribute text of every field's opening tag. @param {string} source */
 function fieldTags(source) {
@@ -81,7 +92,7 @@ const unmarked = [...files("app"), ...files("components")].flatMap((file) => {
   return fieldTags(source).flatMap((attrs) => {
     const label = labelSource(attrs);
     if (label === null || /(?<![\w-])required\b|optional/i.test(attrs) || saysOptional(source, label)) return [];
-    return [{ file, label, starred: source.includes("<RequiredNote") }];
+    return [{ file, label, starred: drawsStar(source) }];
   });
 });
 

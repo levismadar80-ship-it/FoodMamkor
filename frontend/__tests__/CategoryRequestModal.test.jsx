@@ -3,7 +3,7 @@
  * Verifies: renders when open, submits POST, shows toast, closes.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 
 // MEH-475 PR-C4a chunk 3: mock next-intl per PR-A1/B precedent.
 vi.mock("next-intl", () => ({
@@ -89,6 +89,14 @@ describe("CategoryRequestModal (MEH-141)", () => {
       expect.objectContaining({ duration: expect.any(Number) }),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("takes a name in Arabic, as the server does (MEH-4467)", async () => {
+    apiPostSpy.mockResolvedValue({ data: { id: "abc", status: "pending" } });
+    render(<CategoryRequestModal open={true} onClose={() => {}} />);
+    fireEvent.change(screen.getByPlaceholderText(/שם הקטגוריה/), { target: { value: "خبز" } });
+    fireEvent.click(screen.getByRole("button", { name: "שלחי בקשה" }));
+    await waitFor(() => expect(apiPostSpy).toHaveBeenCalledWith("/category-requests", expect.objectContaining({ requested_name: "خبز" })));
   });
 
   it("shows error toast on API failure", async () => {

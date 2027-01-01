@@ -108,7 +108,7 @@ describe("the review checklist settings", () => {
     expect(field).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(field, { target: { value: "צילום המטבח" } });
     fireEvent.click(screen.getByRole("button", { name: "שמירת הרשימה" }));
-    expect(await screen.findByText("נשמר ✓")).toHaveAttribute("role", "status");
+    expect(await screen.findByText("נשמר")).toHaveAttribute("role", "status");
   });
 });
 

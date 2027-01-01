@@ -79,5 +79,6 @@ NOT_PEOPLE: dict[str, str] = {
     "rescue_offers.item_image_url": _GOODS,
     "producer_posts.image_url": _GOODS,
     "social_posts.image_url": "a photo of the gallery, queued for our own post",
+    "social_posts.story_image_url": "the same post's picture, drawn for a story",
     "kashrut_badge_requests.cert_url": "a certificate that hangs in the business",
 }

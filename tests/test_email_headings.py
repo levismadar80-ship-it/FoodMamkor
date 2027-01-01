@@ -20,7 +20,7 @@ BUSINESS = '<b>מאפייה</b> & "בנים"'
 BUSINESS_HTML = "&lt;b&gt;מאפייה&lt;/b&gt; &amp; &quot;בנים&quot;"
 LINK = "https://x.example/t"
 
-_HEADING = re.compile(r"font-size:19px;font-weight:bold;line-height:1\.4;\">(.*?)</td>")
+_HEADING = re.compile(r"<h1 [^>]*>(.*?)</h1>")
 _GREETING = re.compile(r"^(שלום|היי|הי)\b")
 
 

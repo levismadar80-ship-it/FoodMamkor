@@ -34,6 +34,7 @@
  * <Avatar src={user.avatar_url} name={user.name} size={34} />
  */
 
+import AvatarPhoto from "@/components/ui/AvatarPhoto";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /**
@@ -83,6 +84,14 @@ export default function Avatar({
 }) {
   const position = PLACED.test(className) ? "" : "relative ";
   const letterCls = letterClassName ?? `${letterClass(size)} font-semibold leading-none`;
+  const letter = decorative ? (
+    <span
+      data-initial={avatarInitial(name, fallback)}
+      className={`${letterCls} before:content-[attr(data-initial)]`}
+    />
+  ) : (
+    <span className={letterCls}>{avatarInitial(name, fallback)}</span>
+  );
   return (
     <span
       data-avatar=""
@@ -96,16 +105,12 @@ export default function Avatar({
         // images.remotePatterns (frozen, MEH-3069 keeps it as it was).
         // MEH-4605: width/height = the circle, so the <img> carries its size
         // (public pages: the owner row, surprise bags).
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={optimizeCloudinary(src, { width: size * 2 })} alt="" loading={loading} width={size} height={size} className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} />
-      ) : decorative ? (
-        <span
-          data-initial={avatarInitial(name, fallback)}
-          className={`${letterCls} before:content-[attr(data-initial)]`}
-        />
-      ) : (
-        <span className={letterCls}>{avatarInitial(name, fallback)}</span>
-      )}
+        // MEH-4821: a photo that fails to load becomes the letter. A logo given
+        // with no name stays an empty circle: a «?» would say nothing.
+        <AvatarPhoto src={optimizeCloudinary(src, { width: size * 2 })} loading={loading} width={size} height={size} className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`}>
+          {name ? <span className={`flex h-full w-full items-center justify-center ${TONES[tone]}`}>{letter}</span> : null}
+        </AvatarPhoto>
+      ) : letter}
     </span>
   );
 }

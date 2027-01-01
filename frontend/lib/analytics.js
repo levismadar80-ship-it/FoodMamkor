@@ -95,5 +95,5 @@ export function trackEvent(name, props = {}) {
   if (!key) return;
   loadPosthog(key)
     .then((posthog) => posthog.capture(name, props))
-    .catch(() => {});
+    .catch(() => { /* PostHog failed to load (an ad blocker, offline): one lost event, nothing to show or retry */ });
 }

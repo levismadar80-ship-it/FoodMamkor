@@ -127,11 +127,17 @@ def source_files(repo: Path) -> list[Path]:
                     and ".test." not in p.name and ".spec." not in p.name:
                 out.append(p)
     # 03/12/2026: label keys the server owns (event / experience categories,
-    # the chat's site pages) reach the frontend in this generated file, which
+    # the chat's site pages) reach the frontend in these generated files, which
     # the code reads at run time — its strings are call sites too.
-    shared = repo / "frontend/lib/server-constants.json"
-    if shared.is_file():
-        out.append(shared)
+    for name in ("server-constants.json", "server-form-constants.json"):
+        shared = repo / "frontend/lib" / name
+        if shared.is_file():
+            out.append(shared)
+    # The assistants' cards take their words from he.json by key, on the server.
+    # Three keys only they read stood in the baseline as dead (MEH-4467).
+    cards = repo / "backend/app/services/mcp_apps.py"
+    if cards.is_file():
+        out.append(cards)
     return out
 
 
@@ -271,7 +277,7 @@ def write_baseline(repo: Path, path: Path) -> None:
 def self_test() -> int:
     import tempfile
     ok = 0
-    total = 17
+    total = 18
     with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp)
         (repo / "frontend/messages").mkdir(parents=True)
@@ -287,6 +293,7 @@ def self_test() -> int:
             "whats_new": {"releases": {"v1_5_8": {"i1": "שורה"}}},
             "about": {"comparison": {"row1_brand": "אנחנו"}},
             "gb": {"units_ordered_with_unit": "יחידות"},
+            "mcp": {"card_line": "שורה בכרטיס"},
         }, ensure_ascii=False), encoding="utf-8")
         # Anchored to the real pattern in frontend/components/ListingHubTabs.jsx
         # (useTranslations + t(labelKey)) and to a run-time key.
@@ -303,8 +310,12 @@ def self_test() -> int:
             'const k = base + "_with_unit";\n', encoding="utf-8")
         (repo / "frontend/components/__tests__/Card.test.jsx").write_text(
             'expect(t("dead.never_read")).toBe("x");\n', encoding="utf-8")
+        (repo / "backend/app/services").mkdir(parents=True)
+        (repo / "backend/app/services/mcp_apps.py").write_text(
+            'KEYS = {"line": "mcp.card_line"}\n', encoding="utf-8")
         n, got = scan(repo)
         checks = [
+            ("unused\tmcp.card_line" not in got, "a key read by the assistants' cards on the server is used"),
             ("unused\tdead.never_read" in got, "a key read only by a test is unused"),
             ("unused\tgroup_buys.card.cta_join" in got, "a sibling of a used key is not saved by it"),
             ("unused\tgroup_buys.card.title" not in got, "a namespaced suffix call counts as used"),

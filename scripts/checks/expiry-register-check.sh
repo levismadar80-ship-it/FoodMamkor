@@ -5,11 +5,13 @@
 #           tokens, yearly figures), so renewing it never depends on memory.
 # Touches:  nothing — reads docs/ACCESS.md, prints to stdout.
 # Does NOT: renew anything, call a registrar or GitHub, or fail CI. Warn-only:
-#           it is run by the weekly repo health scan (MEH-3143), not by
-#           run-all.sh, because a calendar date must not red unrelated PRs.
+#           it is run by recurring-checks.yml (weekly) and by the repo health
+#           scan, not by run-all.sh, because a calendar date must not red
+#           unrelated PRs.
 # Related:  docs/ACCESS.md §9 (the table between the expiry-register markers),
 #           scripts/checks/legacy-expiry-check.sh (same date-as-mechanism idea).
-# History:  MEH-3143 (creation, 14/11/2026).
+# History:  MEH-3143 (creation, 14/11/2026); MEH-4467 (30/12/2026: a date with
+#           words around it is read, and the weekly workflow runs it).
 #
 # Usage:    expiry-register-check.sh [today YYYY-MM-DD] [file]
 # Output:   one "EXPIRY WARN:" line per row due within WARN_DAYS or past,
@@ -41,7 +43,14 @@ while IFS= read -r line; do
   when=$(echo "$line" | awk -F'|' '{gsub(/^ +| +$/,"",$3); print $3}')
   who=$(echo "$line" | awk -F'|' '{gsub(/^ +| +$/,"",$4); print $4}')
   checked=$((checked+1))
-  if ! [[ "$when" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+  # «none (…)» is an answer: this one does not expire.
+  if [[ "$when" =~ ^none ]]; then continue; fi
+  # The first date in the cell. Rows say more than the date, «**2027-05-05**
+  # (Galcomm panel)», and until 30/12/2026 those read as «no date yet», the
+  # three domains among them.
+  if [[ ! "$when" =~ ^unknown && "$when" =~ ([0-9]{4}-[0-9]{2}-[0-9]{2}) ]]; then
+    when="${BASH_REMATCH[1]}"
+  else
     echo "EXPIRY UNKNOWN: $item — no date yet ($who)"
     unknown=$((unknown+1)); continue
   fi

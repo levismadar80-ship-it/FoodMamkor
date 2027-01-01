@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+page	/admin/billing	look	2	passed	2026-12-31	cd546ac8dbc95f2207555ceacd6ef35cb13a45fa	project-files:hidden-issues-3112/next3/data-p0.jpg		Chromium, 390 ו-1280, הענף הזה בנוי מקומית. מלא: עם נתוני דוגמה. מול staging נראה רק מצב השגיאה עם «נסו שוב» (fixes-pages), כי הנתיב החדש עוד לא שם

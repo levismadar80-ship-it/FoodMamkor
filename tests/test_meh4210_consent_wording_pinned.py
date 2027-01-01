@@ -37,6 +37,8 @@ PINNED = {
     # wording; v8 never reached staging or production. v9 is that wording.
     "2026-12-footer-v9": "db8688b8120f9480288a42083c42bdb3c96dcc2d95201f4cf8cdf1978021f2b6",
     "2026-12-footer-v10": "151557d04b3f5c1ec57d8bd7b4cc2953e53d828c842035d6cb4a65a80c8aba11",
+    # MEH-4467: the same words; only the text size of the two emails changed.
+    "2026-12-footer-v11": "1c146a5080ae66c0328bc0a0d49180e61c7c246a095d8ceda61baf1b9f2ad25a",
 }
 
 

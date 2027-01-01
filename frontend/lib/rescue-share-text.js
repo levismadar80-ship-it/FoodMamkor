@@ -8,6 +8,8 @@
  * History:  MEH-3704; MEH-4467 (moved out of the button).
  */
 
+import { hyphenBeforeLatin } from "@/lib/latin-prefix";
+
 /** What the friend says and pays, by how the bag is paid (RescueConfirmation's
  * price line). MEH-4467: it asked for the whole price also for a paid bag. */
 const SAY = {
@@ -25,7 +27,7 @@ const SAY = {
  */
 export function shareCodeText({ code, business, when, address, price, pays = "pay" }, t) {
   return [
-    business ? t("share.line_code_at", { business, code }) : t("share.line_code", { code }),
+    business ? hyphenBeforeLatin(t("share.line_code_at", { business, code })) : t("share.line_code", { code }),
     when,
     address,
     price ? t(SAY[pays], { price }) : t("share.line_say"),

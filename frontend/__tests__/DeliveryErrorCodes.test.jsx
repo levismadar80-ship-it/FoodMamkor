@@ -16,7 +16,7 @@ import en from "../messages/en.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { DELIVERY_ERROR_CODES, makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import ProducerForm from "@/components/admin/ProducerForm";
@@ -32,7 +32,7 @@ vi.mock("@/lib/toast", () => ({
   showToast: { error: vi.fn(), success: vi.fn() },
 }));
 
-// The server's codes, from the generated server-constants.json. Three since
+// The server's codes, from the generated server-form-constants.json. Three since
 // 03/12/2026: location_mode_required (MEH-3977) had no copy and fell back to
 // the server's Hebrew sentence in English too.
 const CODES = Object.keys(SHARED.delivery_errors);

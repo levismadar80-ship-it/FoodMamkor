@@ -44,6 +44,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
 import { MARKET } from "@/lib/site-region";
 import PageTitle from "@/components/ui/PageTitle";
+import Notice from "@/components/ui/Notice";
 import PresenceActions, { PresenceSignup } from "@/components/join/PresenceActions";
 
 // Our public score there (Sapir 23/12). The line says the grade and no number: it moves between scans.
@@ -217,7 +218,7 @@ export default function PresenceResult({ answers, previous = null, onRestart }) 
 
       {r.gaps.length > 0
         ? <Gaps gaps={r.gaps} />
-        : <p className="mt-10 rounded-lg bg-primary/5 p-4 text-center leading-relaxed" data-testid="presence-no-gaps">{t("no_gaps")}</p>}
+        : <Notice as="p" className="mt-10" data-testid="presence-no-gaps">{t("no_gaps")}</Notice>}
 
       <PresenceSignup score={r.score} band={r.band} gaps={r.gaps} />
       <PresenceActions score={r.score} onRestart={onRestart} />

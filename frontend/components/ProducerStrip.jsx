@@ -73,15 +73,15 @@ const LOOKS = {
  *   layout?: "rail" | "grid",
  *   cols?: 3 | 4,
  *   sub?: string | null,
- *   tag?: string | null,
  *   action?: import("react").ReactNode,
  *   className?: string,
  *   placeholderCount?: number,
  *   prepaintScript?: string | null,
- * }} props `sub`: a line under the heading · `tag`: a third line on every card.
+ * }} props `sub`: a line under the heading. What is true of every card in the
+ *   row is said there once: a card holds only what is its own (Sapir 29/12).
  */
 export default function ProducerStrip({
-  items, heading, testIds, layout = "rail", cols = 4, sub = null, tag = null,
+  items, heading, testIds, layout = "rail", cols = 4, sub = null,
   action = null, className = "", placeholderCount = 0, prepaintScript = null,
 }) {
   // Hook must run unconditionally (rules of hooks) — before the empty-list return.
@@ -146,7 +146,6 @@ export default function ProducerStrip({
                   <div className="p-2.5">
                     <p className={`${STRIP_CARD_NAME} invisible`}>&nbsp;</p>
                     <p className={`${STRIP_CARD_CITY} invisible`}>&nbsp;</p>
-                    {tag && <p className={`${STRIP_CARD_CITY} invisible`}>&nbsp;</p>}
                   </div>
                 </div>
               ))}
@@ -178,9 +177,8 @@ export default function ProducerStrip({
                     )}
                   </BusinessCardPhoto>
                   <div className="p-2.5">
-                    <p className={`${STRIP_CARD_NAME} text-text`}><bdi>{p.name}</bdi></p>
-                    <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{cityLabel(p.city)}</p>
-                    {tag && <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{tag}</p>}
+                    <p className={`${STRIP_CARD_NAME} text-text`} data-testid="strip-card-name"><bdi>{p.name}</bdi></p>
+                    <p data-card-place="" className={`${STRIP_CARD_CITY} text-fg-muted`}>{cityLabel(p.city)}</p>
                   </div>
                 </BusinessLink>
                 <CardHeart producer={p} />

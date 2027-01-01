@@ -26,7 +26,6 @@ import { env } from "@/lib/env";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import { validateEmail } from "@/lib/validators";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 const google = Boolean(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 const apple = Boolean(env.NEXT_PUBLIC_APPLE_CLIENT_ID);
@@ -90,7 +89,6 @@ export default function SignInAgainForm() {
         </>
       )}
       <form onSubmit={submit} noValidate className="grid gap-4">
-        <RequiredNote />
         <Input
           id="again-email"
           name="email"

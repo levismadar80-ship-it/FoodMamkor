@@ -11,7 +11,7 @@ link is not enough. A /c/ code claims as before.
 """
 
 import threading
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -109,6 +109,9 @@ def test_a_preview_code_previews_and_claims_an_ownerless_draft(client, db):
     assert db.get(Producer, p.id).status == "draft"
     # The code proved the phone, so the dashboard does not ask again.
     assert db.get(Producer, p.id).phone_verified is True
+    # Nor does her next order: the account that typed the code holds the number.
+    assert db.get(User, owner.id).phone_verified is True
+    assert db.get(User, owner.id).phone == PHONE
     # A second account with the same code reads «כבר שויך».
     other = make_user(db, email="other-4370@example.com")
     r = client.post(CLAIM, json=_body(code), headers=auth_header(other))
@@ -380,7 +383,7 @@ def test_a_second_send_kills_the_first_code(client, db, monkeypatch):
 
 
 def test_an_expired_code_does_not_claim(client, db):
-    from datetime import timedelta
+    from datetime import datetime, timedelta, timezone
 
     from app.models.models import PhoneOtpToken
     from app.utils.clock import utc_now
@@ -397,3 +400,28 @@ def test_an_expired_code_does_not_claim(client, db):
     r = client.post(CLAIM, json=_body(code, CODE), headers=auth_header(owner))
     assert r.status_code == 422, r.text
     assert _owner_id(db, p.id) is None
+
+
+@pytest.mark.parametrize("verified", [True, False])
+def test_an_account_that_proved_the_number_claims_without_a_code(client, db, verified):
+    """MEH-4467 (Sapir 30/12/2026): the number she verified with an order is
+    the draft's number, so the page is hers without a second code."""
+    code = _preview_code(client, make_user(db, role="admin"), _draft(db).id)
+    owner = make_user(db, email="proved-4370@example.com")
+    owner.phone = PHONE
+    owner.phone_verified_at = datetime.now(timezone.utc) if verified else None
+    db.commit()
+
+    seen = client.post(PREVIEW, json={"token": code}, headers=auth_header(owner)).json()
+    assert seen["phone_code_required"] is not verified
+    assert (seen["phone_hint"] is None) is verified
+    # A visitor with no account learns nothing from it.
+    assert client.post(PREVIEW, json={"token": code}).json()["phone_code_required"]
+
+    r = client.post(CLAIM, json=_body(code), headers=auth_header(owner))
+    assert r.status_code == (200 if verified else 422), r.text
+    db.expire_all()
+    claimed = db.get(User, owner.id).producer_id
+    assert (claimed is not None) is verified
+    if verified:
+        assert db.get(Producer, claimed).phone_verified is True

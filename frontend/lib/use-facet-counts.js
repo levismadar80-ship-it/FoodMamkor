@@ -40,6 +40,7 @@ export function readFacetCounts(raw) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     return Object.fromEntries(Object.entries(parsed).filter(([, n]) => Number.isInteger(n) && n >= 0));
   } catch {
+    // garbled counts: no counts, the chips show without numbers
     return null;
   }
 }
@@ -141,7 +142,7 @@ export function useFacetCounts(open, params) {
     if (!last || last.for !== wanted) return;
     if (last.failedClosed || Date.now() - last.at > FRESH_MS) setRound((n) => n + 1);
     // Only an open asks again, not a change of list (the effect above does).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only an open asks again, a change of list is the effect above
   }, [open]);
   if (!wanted) return { counts: null, settled: true };
   // The last numbers stay up while the next ones load, so a tap does not

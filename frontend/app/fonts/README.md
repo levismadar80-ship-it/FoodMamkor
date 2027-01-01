@@ -41,9 +41,20 @@ the preview branch Sapir approved. Licence: `OFL-Rubik.txt`. Rubik sets every
 text role (`--font-ui` in `globals.css`); the seven files above are no longer
 preloaded.
 
+## Playpen Sans Hebrew and Suez One (MEH-4467, 29/12/2026)
+
+`playpen-sans-hebrew-{hebrew,latin}.woff2` (weight 800 only) and
+`suez-one-{hebrew,latin}.woff2` are copied byte for byte from the npm packages
+`@fontsource/playpen-sans-hebrew` and `@fontsource/suez-one`. Licences:
+`OFL-Playpen-Sans-Hebrew.txt`, `OFL-Suez-One.txt`. They are the hand-written and
+the painted letters of two story posters
+(`components/admin/tagged-story-draw.js`), which load them with `FontFace` only
+while such a poster is drawn. They are not in `../fonts.js`: no page sets text
+in them.
+
 ## Licence
 
-All four families are licensed under the **SIL Open Font License 1.1**, which
+All the families are licensed under the **SIL Open Font License 1.1**, which
 permits redistribution — including bundling the font files in an application —
 provided the licence travels with them and the fonts are not sold on their own.
 

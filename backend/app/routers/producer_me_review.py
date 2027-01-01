@@ -2,7 +2,8 @@
 Module:    producer_me_review
 Purpose:   The steps that put an owner's page in front of an admin, under
            /producers/me: WhatsApp phone verification (OTP), the kashrut
-           certificate request, the review-invite link, and submit-for-review.
+           certificate request, the review-invite link, submit-for-review, and
+           the one question asked after it.
 Does NOT:  Decide the review outcome (routers/admin.py) or edit the profile
            fields themselves (routers/producer_me.py).
 Split out of producer_me.py (MEH-3266); the code is moved verbatim.
@@ -11,7 +12,8 @@ moved to services/claim_phone_code.py, shared with the claim page.
 """
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
+from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.services.producer_queries import get_producer_or_404, business_not_found
@@ -19,7 +21,7 @@ from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
 from app.constants import MAX_PRODUCER_RESUBMISSIONS
-from app.database import engine, get_db
+from app.database import engine, get_db, rollback_or_log
 from app.rate_limit import limiter
 from app.services.whatsapp import is_configured as whatsapp_is_configured
 from app.services.whatsapp import send_template
@@ -44,6 +46,8 @@ from app.schemas.schemas import (
     OtpConfirmIn,
     ReviewInviteLinkOut,
 )
+from app.schemas.site import StepAnswerIn
+from app.services.admin_digest import defer_shop_answer
 from app.services.auth_notifications import notify_admin_new_producer
 from app.services.submission_confirmation import send_submission_confirmation
 from app.services.producer_risk import score_producer  # MEH-2602
@@ -55,6 +59,11 @@ from app.services.business_identity import (  # MEH-3884
 )
 from app.services.submission_gate import submission_missing_items
 from app.services.trust_tier import REQUESTABLE_BADGE_CODES, STANDALONE_CODES
+from app.services.user_phone_verify import (
+    account_phone_verified,
+    keep_proved_phone,
+)
+from app.utils.phone import canonical_il_msisdn
 from app.services.kashrut_status import (  # MEH-4476
     kashrut_current,
     kashrut_status,
@@ -179,7 +188,13 @@ def send_phone_otp(
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
-        return {"detail": "הטלפון כבר מאומת"}
+        return {"detail": "הטלפון כבר מאומת", "verified": True}
+    # MEH-4467 (Sapir 30/12/2026): she already proved this number on her own
+    # account, with an order's code say. No second code: the tap is enough.
+    if account_phone_verified(user, canonical_il_msisdn(str(producer.phone))):
+        producer.phone_verified = True  # type: ignore[assignment]  # phone_verified is a Column() bool on producers; True is its value
+        db.commit()
+        return {"detail": "הטלפון אומת בהצלחה", "verified": True}
     # MEH-4467: the claim page's daily cap, per business. 3 per 10 minutes
     # alone let one account send 432 WhatsApp messages a day. 429, as the shopper's own code
     # answers: the card shows a 429's sentence. A test number sends nothing.
@@ -301,6 +316,8 @@ def confirm_phone_otp(
     # request session's `commit` instead. If you add anything here that a rival
     # confirm can reach, re-read that test's docstring first.
     producer.phone_verified = True  # type: ignore[assignment]
+    # MEH-4467: she holds this number, so her own orders ask no second code.
+    keep_proved_phone(db, user, canonical_il_msisdn(str(producer.phone)))
     db.commit()
     return {"detail": "הטלפון אומת בהצלחה"}
 
@@ -495,10 +512,10 @@ def request_producer_review(
 ) -> dict[str, Any]:
     """Producer-initiated "I'm done — please re-check" ping (MEH-1236).
 
-    Notification-only: NO schema change. The `requested_changes` /
-    `changes_requested_at` columns are deliberately left untouched (they are
-    admin-owned; only approve/reject/request-changes in admin.py write them) —
-    this closes the resubmit loop without inventing a "resubmitted" DB state.
+    The `requested_changes` / `changes_requested_at` columns are deliberately
+    left untouched (they are admin-owned; only approve/reject/request-changes
+    in admin.py write them). MEH-4467: `changes_done_at` records that she
+    answered them, which stops the reminders (services/changes_reminder.py).
 
     Pending-only: mirrors admin.request_producer_changes:599 — a re-review
     request only makes sense while the producer is still in the approval queue,
@@ -581,10 +598,23 @@ def request_producer_review(
         producer_name = producer.name
         producer_city = producer.city
         producer_is_test = _test_cause(producer, user)  # MEH-2952
+        producer_id = producer.id
         producer.status = "pending"  # type: ignore[assignment]
         producer.resubmission_count = new_count  # type: ignore[assignment]
-        producer.resubmitted_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        resubmitted_at = datetime.now(timezone.utc)
+        producer.resubmitted_at = resubmitted_at  # type: ignore[assignment]  # resubmitted_at is a Column() datetime on producers; mypy types the field as Column[datetime]
+        owner_email = user.email
         db.commit()
+        # MEH-4467: the same «we got it, three business days» a first request
+        # gets; the admin's clock restarts from this moment too.
+        background_tasks.add_task(
+            send_submission_confirmation,
+            owner_email,  # type: ignore[arg-type]  # owner_email was read from users.email (NOT NULL), a Column() field mypy types as Column[str]
+            producer_name,  # type: ignore[arg-type]  # producer_name was read from producers.name (NOT NULL); mypy sees Column[str]
+            resubmitted_at,
+            test_cause=producer_is_test,
+            producer_id=cast(UUID, producer_id),
+        )
         background_tasks.add_task(
             notify_admin_producer_resubmit,
             producer_name,  # type: ignore[arg-type]
@@ -598,6 +628,10 @@ def request_producer_review(
             "resubmission_count": new_count,
         }
 
+    if producer.requested_changes:
+        # MEH-4467: it is the admin's turn again; the reminders stop here.
+        producer.changes_done_at = datetime.now(timezone.utc)  # type: ignore[assignment]  # changes_done_at is a Column() datetime on producers; mypy types the field as Column[datetime]
+        db.commit()
     background_tasks.add_task(
         notify_admin_producer_resubmit,
         producer.name,  # type: ignore[arg-type]
@@ -727,15 +761,16 @@ def submit_for_review(
     # outage must not retract that.
     #
     # Placed AFTER the 409/422 raises above, which is what keeps the promise
-    # honest: this fires only on the real draft→pending transition, never on a
-    # rejected re-submit and never on MEH-1236's request-review ping (a
-    # different endpoint entirely, untouched).
+    # honest: this fires only when the request really enters the queue. A
+    # rejected re-submit does too (request_producer_review, MEH-4467);
+    # MEH-1236's ping on a pending business does not.
     background_tasks.add_task(
         send_submission_confirmation,
         owner_email,  # type: ignore[arg-type]
         p_name,  # type: ignore[arg-type]
         submitted_at,  # type: ignore[arg-type]
         test_cause=p_test,
+        producer_id=cast(UUID, p_id),
     )
     # MEH-3865: a draft the admin prepared for this same business, with no
     # owner yet → the admin hears now, with the reasons. The submission itself
@@ -746,6 +781,7 @@ def submit_for_review(
         twins = twins_for(db, p_id)  # type: ignore[arg-type]
     except Exception:  # noqa: BLE001 — fire-and-forget, logged with context
         log.exception("[MEH-3865] draft-twin lookup failed for %s", p_id)
+        rollback_or_log(db, "draft twins")
         twins = []
     for twin in twins:
         background_tasks.add_task(
@@ -767,3 +803,19 @@ def submit_for_review(
         ),
     )
     return {"detail": "החנות שלכם נשלחה לבדיקה"}
+
+
+@router.post("/answer", status_code=204, response_model=None)
+@limiter.limit("5/hour")
+def send_step_answer(
+    request: Request,
+    body: StepAnswerIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> None:
+    """MEH-4467: «מה היה קשה או לא ברור?», one line in the admin's morning email."""
+    producer = get_producer_or_404(db, user.producer_id)
+    if producer.is_test:  # MEH-2952: a test shop's words reach nobody
+        return
+    defer_shop_answer(db, body.place, body.text, shop=str(producer.name))
+    db.commit()

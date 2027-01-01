@@ -9,7 +9,6 @@ their node ids stay `tests/test_api.py::...`. Run them with
 from app.models.models import AdminSetting
 from app.models.models import ContactMessage
 from app.models.models import Producer
-from app.models.models import StaticPage
 from conftest import auth_header
 from conftest import make_category
 from conftest import make_producer
@@ -248,22 +247,6 @@ class TestAdminFlows:
         body = resp.json()
         for key in ("monthly", "by_category", "by_city", "top_producers", "map_points"):
             assert key in body
-
-    def test_static_page_editor(self, client, db):
-        admin = make_user(db, role="admin")
-        # First GET auto-creates blank page
-        resp = client.get("/admin/pages/about", headers=auth_header(admin))
-        assert resp.status_code == 200
-        # Update body
-        resp = client.put(
-            "/admin/pages/about",
-            json={"title": "החזון שלנו", "body": "אוכל אמיתי"},
-            headers=auth_header(admin),
-        )
-        assert resp.status_code == 200
-        page = db.query(StaticPage).filter(StaticPage.slug == "about").first()
-        assert page.title == "החזון שלנו"
-        assert page.body == "אוכל אמיתי"
 
 
 # ---------- MEH-56: WhatsApp onboarding + bio ----------

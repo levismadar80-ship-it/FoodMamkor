@@ -2,7 +2,7 @@
 "use client";
 /**
  * Module:   HomeFeaturedForPlace
- * Purpose:  The home «היכרות» band, with a business the visitor can get food
+ * Purpose:  The home «היכרות» block, with a business the visitor can get food
  *           from. A known city: one that delivers to it or has pickup there.
  *           «קרוב אליי»: one near her with pickup near, or that delivers
  *           everywhere. Neither, or none found: the weekly pick the server
@@ -15,7 +15,7 @@
  *           category and attribute filters (the band used to, and vanished
  *           when they matched nothing).
  * Related:  lib/featured-producer.js (the pick) · home/HomeStaticBlocks.jsx
- *           (HomeFeaturedProducer, the band)
+ *           (HomeFeaturedProducer, the look)
  * History:  22/12/2026 (creation, Sapir's decision card)
  */
 

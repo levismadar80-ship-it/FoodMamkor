@@ -154,7 +154,7 @@ const textbox = (dialog) => within(dialog).getByRole("textbox");
 async function openViaKebab(rowName = "מאפיית הבוקר") {
   render(<ProducersPageWrapper />, { wrapper: FreshSwr });
   await screen.findByText(rowName);
-  fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
   fireEvent.click(screen.getByRole("menuitem", { name: "דחייה" }));
   const dialog = screen.getByRole("dialog");
   await waitFor(() => expect(radio(dialog, "changes:missing_docs")).toBeTruthy());
@@ -173,7 +173,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
   it("offers דחייה on a pending row", async () => {
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית הבוקר");
-    fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
     expect(screen.getByRole("menuitem", { name: "דחייה" })).toBeInTheDocument();
   });
 
@@ -181,7 +181,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     mockApi({ rows: [APPROVED_ROW] });
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("חוות הזית");
-    fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
     expect(screen.queryByRole("menuitem", { name: "דחייה" })).not.toBeInTheDocument();
   });
 
@@ -424,6 +424,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     // inside the window, not a toast under it
     expect(within(dialog).getByTestId("decision-note")).toHaveTextContent("לא ניתן לאשר עדיין.");
     expect(toastMock.info).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/לא ניתן לאשר עדיין\./);
 
     fireEvent.click(submitBtn(dialog));
     await waitFor(() =>
@@ -497,7 +498,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     mockApi({ presetsFail: true });
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית הבוקר");
-    fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^פעולות נוספות: / })[0]);
     fireEvent.click(screen.getByRole("menuitem", { name: "דחייה" }));
 
     const dialog = screen.getByRole("dialog");

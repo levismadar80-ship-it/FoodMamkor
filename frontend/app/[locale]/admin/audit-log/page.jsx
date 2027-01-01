@@ -111,7 +111,7 @@ export default function AdminAuditLogPage() {
 
   useEffect(() => {
     loadFirst();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the first page is read once, on mount; loadFirst is a new function each render
   }, []);
 
   const loadMore = () => {

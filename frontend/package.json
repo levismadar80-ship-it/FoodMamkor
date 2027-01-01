@@ -98,6 +98,7 @@
     "eslint-plugin-sonarjs": {
       "minimatch": "^11.0.9"
     },
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.73.0",
+    "js-yaml@4": "^4.3.3"
   }
 }

@@ -67,17 +67,25 @@ def _quiet_register(monkeypatch):
 
 @pytest.mark.parametrize(
     "extra, source",
-    [({"social_consent": True}, "register"), ({"social_consent": False}, None), ({}, None)],
+    [
+        ({"social_consent": True}, "register"),
+        ({"social_consent": False}, None),
+        ({}, None),
+    ],
     ids=["ticked", "unticked", "absent"],
 )
 def test_registration_stores_consent_only_when_ticked(
     client, db, _quiet_register, extra, source
 ):
-    body = valid_producer_register_payload() | {
-        "email": "reg-3326@example.com",
-        "producer_name": "בית הבדיקה",
-        "phone": "0501234567",
-    } | extra
+    body = (
+        valid_producer_register_payload()
+        | {
+            "email": "reg-3326@example.com",
+            "producer_name": "בית הבדיקה",
+            "phone": "0501234567",
+        }
+        | extra
+    )
     r = client.post("/auth/register/producer", json=body)
     assert r.status_code == 200, r.text
     p = db.query(Producer).filter(Producer.name == "בית הבדיקה").one()
@@ -193,12 +201,17 @@ def test_turning_off_touches_only_this_business(client, db):
     client.put(ME, json={"on": False}, headers=auth_header(u))
     db.expire_all()
     assert db.get(SocialPost, row.id).status == "queued"
+    # and the post of another business is not shown to her as her own
+    assert client.get(ME, headers=auth_header(u)).json()["queued_post"] is False
 
 
 def test_toggle_needs_a_signed_in_owner(client, db):
     assert client.put(ME, json={"on": True}).status_code == 401
     shopper = make_user(db, email="shopper-3326@example.com")
-    assert client.put(ME, json={"on": True}, headers=auth_header(shopper)).status_code == 403
+    assert (
+        client.put(ME, json={"on": True}, headers=auth_header(shopper)).status_code
+        == 403
+    )
 
 
 # --- admin ---------------------------------------------------------------------
@@ -236,7 +249,9 @@ def test_admin_off_cancels_the_queued_post(client, db):
     row = _post(db, p)
     admin = make_user(db, email="admin3-3326@example.com", role="admin")
     r = client.put(
-        f"/admin/producers/{p.id}/social-consent", json={"on": False}, headers=auth_header(admin)
+        f"/admin/producers/{p.id}/social-consent",
+        json={"on": False},
+        headers=auth_header(admin),
     )
     assert r.status_code == 200, r.text
     assert _consent(db, p.id) == (None, None)
@@ -292,8 +307,12 @@ def test_detaching_the_owner_clears_consent_and_cancels_the_queue(client, db):
     db.commit()
     queued = _post(db, p)
     published = _post(
-        db, p, status="published", at=NOON - timedelta(days=1),
-        published_via="metricool", published_at=NOON - timedelta(days=1),
+        db,
+        p,
+        status="published",
+        at=NOON - timedelta(days=1),
+        published_via="metricool",
+        published_at=NOON - timedelta(days=1),
     )
     admin = make_user(db, email="admin5-3326@example.com", role="admin")
     with mock.patch.object(pod, "send_owner_detached_email", lambda *a, **k: None):

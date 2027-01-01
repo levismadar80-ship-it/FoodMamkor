@@ -53,6 +53,14 @@ ARRIVAL_NOT_OPEN = (
     "ההזמנה שלכם מבית העסק {business_name} כבר לא פעילה. לכל הפרטים: {link}"
 )
 
+# To a buyer with an open order who writes to our number (Sapir 29/12/2026).
+AUTO_ANSWER = (
+    "שלום, זו תשובה אוטומטית. בית העסק {business_name} לא רואה הודעות "
+    "שנשלחות לכאן.\n"
+    "לפנייה לבית העסק ולכל פרטי ההזמנה: {link}\n"
+    "תודה, צוות מהמקור"
+)
+
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 # MEH-3593: the place's «הוראות איסוף», in the rescue email's words
 # (rescue_emails.py), under the address it explains.
@@ -201,6 +209,18 @@ CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
 # nothing in the email should say so (Sapir 28/12/2026).
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק {number}{city}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}{city}. מהמקור לא המוכרת ולא צד לעסקה."
+# MEH-4467: how to cancel, in the buyer's written document (Consumer Protection
+# Law s.14ג(ב)(3); the later of two days and the four months are 14ג(ג)(1) and
+# 14ג1(ג)). The same words as he.json order_status.return_terms. No
+# colon: the email frame would draw the line as a table row.
+RETURN_TERMS = (
+    "גם אחרי שקיבלתם את ההזמנה אפשר לבטל קנייה של מוצר ארוז שאינו מתקלקל, "
+    "בהודעה לבית העסק, עד 14 יום מקבלת המוצר או מקבלת פרטי ההזמנה בכתב, "
+    "המאוחר מביניהם. לאדם עם מוגבלות, לאזרח ותיק ולעולה חדש יש ארבעה "
+    "חודשים, אם הקנייה כללה שיחה ביניכם, גם בהתכתבות. מזון טרי או מוצר "
+    "בהכנה אישית אי אפשר להחזיר אחרי שהתקבל, אלא אם הגיע פגום או שונה ממה "
+    "שהזמנתם.\n"
+)
 
 # Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
 # under the email's opening. No colon: «label: value» would become a table row.

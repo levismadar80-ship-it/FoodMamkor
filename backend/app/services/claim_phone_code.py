@@ -30,7 +30,7 @@ from app.utils.clock import utc_now
 
 logger = structlog.get_logger(__name__)
 
-CODE_TTL = timedelta(minutes=10)
+CODE_TTL = one_time_secret.PHONE_CODE_TTL
 # Per business, across every account and IP (the route's limiter is per IP),
 # on the claim page and on the dashboard alike.
 # Each send gives a fresh 5-try code and kills the one the owner may be
@@ -39,6 +39,10 @@ CODES_PER_DAY = 5
 PHONE_CODE_DAILY_CAP = api_error_detail(
     "claim_phone_code_daily_cap",
     "שלחנו כבר כמה קודים לעסק הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
+)
+
+PHONE_CODE_WRONG = api_error_detail(
+    "claim_phone_code_wrong", "קוד שגוי או שפג תוקפו. נסו שוב."
 )
 
 

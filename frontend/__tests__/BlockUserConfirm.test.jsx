@@ -44,7 +44,7 @@ describe("BlockUserConfirm (MEH-3375)", () => {
 
   it("a user with no live business: the plain sentence, no bookings line", async () => {
     renderWith({ business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 });
-    expect(await screen.findByText(/לא תהיה אפשרות להתחבר לחשבון/)).toBeTruthy();
+    expect(await screen.findByText(/לא תהיה אפשרות להיכנס לחשבון/)).toBeTruthy();
     expect(screen.queryByTestId("block-confirm-bookings")).toBeNull();
     expect(screen.queryByText(/«הפעל»/)).toBeNull();
   });
@@ -110,7 +110,7 @@ describe("BlockUserConfirm (MEH-3375)", () => {
 
   it("no open orders: no tick to offer, and the block cancels nothing", async () => {
     const { onConfirm } = renderWith(own(0));
-    await screen.findByText(/לא תהיה אפשרות להתחבר לחשבון/);
+    await screen.findByText(/לא תהיה אפשרות להיכנס לחשבון/);
     expect(screen.queryByTestId("block-cancel-orders")).toBeNull();
     expect(screen.queryByTestId("block-confirm-repeats")).toBeNull();
     fireEvent.click(submit());

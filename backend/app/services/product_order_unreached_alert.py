@@ -55,7 +55,7 @@ from app.services.product_order_copy import (
 )
 from app.services.product_order_facts import (
     _day,  # noqa: PLC2701 — an order's day and hour, written one way
-    _hhmm,  # noqa: PLC2701
+    _hhmm,
 )
 from app.services.product_order_outbox import order_people
 from app.utils.clock import utc_now

@@ -107,7 +107,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
         <InlineMessage ref={revealOnMount} className="mb-4" data-testid="verified-error">{error}</InlineMessage>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
         <Select
           label={t("doc_label")}
           value={choice}
@@ -120,11 +120,11 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
             <option key={d} value={d}>{t(`doc_${d}`)}</option>
           ))}
         </Select>
-        <Button type="button" variant="primary" size="sm" onClick={grant} disabled={busy} data-testid="verified-grant">
+        <Button type="button" variant="primary" size="sm" onClick={grant} disabled={busy} className="shrink-0 whitespace-nowrap" data-testid="verified-grant">
           {busy && !confirming ? t("saving") : on ? t("regrant") : t("grant")}
         </Button>
         {on && !confirming && (
-          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} busy={busy} data-testid="verified-revoke">
+          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} busy={busy} className="shrink-0 whitespace-nowrap" data-testid="verified-revoke">
             {t("revoke")}
           </Button>
         )}

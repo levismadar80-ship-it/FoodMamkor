@@ -342,6 +342,17 @@ describe("RegistrationCta — «מועד» on a workshop with dates", () => {
     expect(options[2]).toContain("מלא");
   });
 
+  it("one date → it starts chosen, the focus goes to the name, and a send books it", async () => {
+    api.post.mockResolvedValue({ data: { status: "registered" } });
+    openForm([SESSIONS[0]]);
+    expect(select().value).toBe("2026-12-07 10:00");
+    expect(screen.getByRole("textbox", { name: /full_name|שם/ })).toHaveFocus();
+    fill();
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1]).toMatchObject({ session_date: "2026-12-07", session_time: "10:00" });
+  });
+
   it("no date chosen → «בחרו מועד.» on the field, nothing sent", () => {
     openForm();
     fill();

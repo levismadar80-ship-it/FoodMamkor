@@ -162,8 +162,8 @@ const apiGet = vi.fn(() =>
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a) } }));
 
 const BASE_PROPS = {
-  initialItems: [{ id: "1", categories: [] }],
-  initialTotal: 1,
+  initialItems: [{ id: "1", categories: [] }, { id: "2", categories: [] }],
+  initialTotal: 2,
   initialPage: 1,
   totalPages: 1,
   perPage: 24,

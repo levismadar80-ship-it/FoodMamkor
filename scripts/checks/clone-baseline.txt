@@ -16,14 +16,6 @@
 1 backend/app/schemas/producer.py|backend/app/schemas/registration.py
 5 backend/app/services/experience_moderation.py|backend/app/services/producer_recipe_moderation.py
 4 backend/app/services/page_freshness.py|backend/app/services/weekly_owner_summary.py
-1 frontend/app/[locale]/(whats-on)/events/page.js|frontend/app/[locale]/(whats-on)/experiences/page.js
-1 frontend/app/[locale]/(whats-on)/events/page.js|frontend/app/[locale]/about/for-businesses/page.js
-1 frontend/app/[locale]/(whats-on)/events/page.js|frontend/app/[locale]/about/why-local/page.js
-1 frontend/app/[locale]/(whats-on)/events/page.js|frontend/app/[locale]/group-buys/page.js
-1 frontend/app/[locale]/(whats-on)/events/page.js|frontend/app/[locale]/map/page.js
-1 frontend/app/[locale]/(whats-on)/experiences/page.js|frontend/app/[locale]/group-buys/page.js
-1 frontend/app/[locale]/about/for-businesses/page.js|frontend/app/[locale]/about/why-local/page.js
-1 frontend/app/[locale]/about/for-businesses/page.js|frontend/app/[locale]/map/page.js
 1 frontend/app/[locale]/about/why-local/page.js|frontend/app/[locale]/map/page.js
 3 frontend/app/[locale]/admin/experiences/page.js|frontend/app/[locale]/admin/recipes/page.js
 3 frontend/app/[locale]/events/[id]/page.js|frontend/app/[locale]/experiences/[id]/page.js
@@ -34,7 +26,6 @@
 1 frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 4 frontend/app/[locale]/producer/dashboard/qr-card/page.js|frontend/components/producer/BusinessQrCard.jsx
-1 frontend/app/[locale]/settings/page.jsx|frontend/components/ConnectedAiAppsCard.jsx
 1 frontend/components/HomepageMiniMap.jsx|frontend/components/HomepageMiniMapSkeleton.jsx
 1 frontend/components/ui/Popover.jsx|frontend/components/ui/Tooltip.jsx
 1 frontend/lib/env.client.js|frontend/lib/env.server.js

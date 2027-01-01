@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.rate_limit import limiter
 from app.auth import get_current_user
 from app.data.cities import town_key
-from app.database import end_transaction, get_db
+from app.database import end_transaction, get_db, rollback_or_log
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
 from app.services import user_phone_verify  # MEH-3302
@@ -219,7 +219,12 @@ _CAP_WINDOW = timedelta(hours=24)
 # and leftover items at most once a week, on top of the 24h cap above. Keyed
 # on the alert type, so a new product the same week still gets through.
 # MEH-4467: the same week for the business's own updates (Sapir 30/12).
-_TYPE_CAP_WINDOWS = {"new_rescue": timedelta(days=7), "new_post": timedelta(days=7)}
+# A week less an hour for updates: a business that posts every Monday night has
+# its alerts out at 08:00 and a few seconds, and the next check runs at 08:00.
+_TYPE_CAP_WINDOWS = {
+    "new_rescue": timedelta(days=7),
+    "new_post": timedelta(days=7) - timedelta(hours=1),
+}
 _CHANNEL_PUSH = "push"
 _CHANNEL_WHATSAPP = "whatsapp"
 
@@ -455,15 +460,17 @@ def _alert_has_channel(alert: FavoriteAlert) -> bool:
     return bool(alert.push_subscription) or _alert_whatsapp_reachable(alert)
 
 
-def alert_reach_now(db: Session, producer_id: UUID, alert_type: str) -> int:
-    """MEH-4467: of `alert_reach`, the people a message sent this minute would
-    really go to: not capped. One query for the whole ledger window and not
+def alert_reach_now(
+    db: Session, producer_id: UUID, alert_type: str, at: datetime | None = None
+) -> int:
+    """MEH-4467: of `alert_reach`, the people a message sent this minute, or
+    at the morning `at` it is held for, would really go to: not capped. One query for the whole ledger window and not
     one per person; `_in_cap_window` is the rule of the send itself."""
     told = {
         user_id
         for (user_id,) in db.query(AlertLog.user_id).filter(
             AlertLog.producer_id == producer_id,
-            _in_cap_window(alert_type, utc_now()),
+            _in_cap_window(alert_type, at or utc_now()),
         )
     }
     return sum(
@@ -511,7 +518,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
         except Exception as exc:
             # Without the rollback one failed write refuses every query after
             # it, and nobody further down the list is told.
-            db.rollback()
+            rollback_or_log(db, "alert fan-out")
             log.warning("alert failed for user %s: %s", user_id, exc)
 
 

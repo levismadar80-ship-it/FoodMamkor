@@ -57,6 +57,9 @@ function order(over = {}) {
   };
 }
 
+/** Five orders: under that everything is on the screen and there is no field (MEH-4821). */
+const five = (over = {}) => [order(over), order(), order(), order(), order()];
+
 const field = () => screen.getByTestId("orders-search");
 const type = (text) => fireEvent.change(field(), { target: { value: text } });
 /** The typing pause passes and the answer is drawn. */
@@ -71,7 +74,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("order search", () => {
   it("is labelled, and one character keeps the tabs and asks nothing", async () => {
-    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     expect(screen.getByLabelText(T.label)).toBe(field());
     // The live region is there before any search, and silent.
     expect(screen.getByRole("status").textContent).toBe("");
@@ -84,7 +87,7 @@ describe("order search", () => {
 
   it("0 results: the empty note, no tabs", async () => {
     answer([]);
-    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     type("רותם");
     expect(screen.getByTestId("orders-search-loading").textContent).toBe(T.loading);
     await settle();
@@ -94,20 +97,20 @@ describe("order search", () => {
   });
 
   it("a result answered above the board since the search shows its new state", async () => {
-    const waiting = order({ customer_name: "רותם כהן", status: "pending" });
+    const [waiting, ...rest] = five({ customer_name: "רותם כהן", status: "pending" });
     answer([waiting]);
-    const { rerender } = wrap(<OrdersBoard orders={[waiting]} onChanged={vi.fn()} />);
+    const { rerender } = wrap(<OrdersBoard orders={[waiting, ...rest]} onChanged={vi.fn()} />);
     type("רותם");
     await settle();
     expect(screen.getByTestId("order-action-confirm")).toBeInTheDocument();
-    rerender(inPage(<OrdersBoard orders={[{ ...waiting, status: "confirmed" }]} onChanged={vi.fn()} />));
+    rerender(inPage(<OrdersBoard orders={[{ ...waiting, status: "confirmed" }, ...rest]} onChanged={vi.fn()} />));
     expect(screen.queryByTestId("order-action-confirm")).toBeNull();
     expect(screen.getByText("רותם כהן")).toBeInTheDocument();
   });
 
   it("1 result, then many, then clearing brings the tabs back", async () => {
     answer([order({ customer_name: "רותם כהן", status: "handed" })]);
-    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     type("רותם");
     await settle();
     screen.getByText("רותם כהן");
@@ -127,7 +130,7 @@ describe("order search", () => {
 
   it("more matches than one page: says how many are shown", async () => {
     answer([order({ customer_name: "רותם א" }), order({ customer_name: "רותם ב" })], 80);
-    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     type("רותם");
     await settle();
     const more = "מוצגות 2 מתוך 80. אפשר להקליד עוד כדי לצמצם.";
@@ -140,7 +143,7 @@ describe("order search", () => {
     api.get
       .mockImplementationOnce(() => new Promise((resolve) => { first = resolve; }))
       .mockResolvedValueOnce({ data: { orders: [order({ customer_name: "רותם חדש" })], total: 1 } });
-    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     type("רות");
     await settle();
     type("רותם");
@@ -152,7 +155,7 @@ describe("order search", () => {
 
   it("a search typed again after clearing reads afresh", async () => {
     answer([order({ customer_name: "רותם כהן" })]);
-    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     type("רותם");
     await settle();
     type("");
@@ -162,9 +165,21 @@ describe("order search", () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
+  it("the board shrinks under five while she searches: the field stays until she clears it", async () => {
+    answer([order({ customer_name: "רותם כהן" })]);
+    const rows = five();
+    const { rerender } = wrap(<OrdersBoard orders={rows} onChanged={vi.fn()} />);
+    type("רותם");
+    await settle();
+    rerender(inPage(<OrdersBoard orders={rows.slice(0, 4)} onChanged={vi.fn()} />));
+    expect(field()).toHaveValue("רותם");
+    type("");
+    expect(screen.queryByTestId("orders-search")).toBeNull();
+  });
+
   it("a failed read says so", async () => {
     api.get.mockRejectedValue(new Error("network"));
-    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     type("0541234567");
     await settle();
     expect(screen.getByTestId("orders-search-failed")).toHaveTextContent(T.failed);
@@ -176,8 +191,8 @@ describe("order search", () => {
     expect(searches()).toBe(before + 1);
   });
 
-  it("no orders at all: the empty board, no search field", () => {
-    wrap(<OrdersBoard orders={[]} onChanged={vi.fn()} />);
+  it.each([0, 1, 4])("%i orders: no search field", (n) => {
+    wrap(<OrdersBoard orders={Array.from({ length: n }, () => order())} onChanged={vi.fn()} />);
     expect(screen.queryByTestId("orders-search")).toBeNull();
     expect(api.get).not.toHaveBeenCalled();
   });

@@ -77,18 +77,18 @@ function OfferHead({ icon, title, titleTestId, trailing, lines }) {
         </span>
       )}
       <div className="min-w-0 flex-1">
-        {(title || trailing) && (
+        {title && (
           <div className="flex items-start justify-between gap-3">
-            {title && (
-              <h3 className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2 min-w-0" data-testid={titleTestId}>
-                {title}
-              </h3>
-            )}
+            <h3 className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2 min-w-0" data-testid={titleTestId}>
+              {title}
+            </h3>
             {trailing}
           </div>
         )}
         {lines}
       </div>
+      {/* No title: beside the lines. In a row of its own it stood on the start side, over them. */}
+      {!title && trailing}
     </div>
   );
 }

@@ -49,7 +49,7 @@ def _capture(monkeypatch):
     monkeypatch.setattr(
         mails,
         "send_email",
-        lambda to, subject, body, html=None, test_cause=False, kind=None: sent.append(
+        lambda to, subject, body, html=None, test_cause=False, kind=None, about=None: sent.append(
             {"to": to, "subject": subject, "body": body}
         ),
     )

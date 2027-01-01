@@ -162,8 +162,8 @@ export const CARD_EMPTY = he.map.card_list.empty;
 export const SHEET = he.filters.sheet;
 export const FILTERS_BTN = he.filters.button;
 export const LOC = he.modals.location;
-export const CHAT_OPEN_HE = he.chat.launcher_open_label;
-export const CHAT_OPEN_EN = en.chat.launcher_open_label;
+export const CHAT_OPEN_HE = he.chat.launcher_word;
+export const CHAT_OPEN_EN = en.chat.launcher_word;
 export const MC_EN = en.map.client;
 
 export type Axis = { key: string; label: string };

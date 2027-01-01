@@ -17,7 +17,7 @@
  * formatter inline.
  */
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
@@ -48,13 +48,13 @@ describe("StruckPrice renders", () => {
   });
 
   it("carries a test id when one is given, and none otherwise", () => {
-    const { getByTestId, container } = render(
+    const { container } = render(
       <>
         <StruckPrice testId="worth">50 ₪</StruckPrice>
         <StruckPrice>40 ₪</StruckPrice>
       </>,
     );
-    expect(getByTestId("worth").textContent).toBe("50 ₪");
+    expect(screen.getByTestId("worth").textContent).toBe("50 ₪");
     expect(container.querySelectorAll("[data-testid]")).toHaveLength(1);
   });
 });

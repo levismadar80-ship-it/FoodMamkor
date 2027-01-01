@@ -74,7 +74,7 @@ describe("MEH-3526 /staff-invite", () => {
     fireEvent.click(await screen.findByTestId("staff-invite-accept"));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/producer/dashboard/orders"));
     expect(api.post).toHaveBeenCalledWith("/staff-invites/accept", { token: TOKEN });
-    expect(refreshUser).toHaveBeenCalled();
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
     expect(readStaffInviteToken()).toBeNull();
   });
 

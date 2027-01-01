@@ -161,7 +161,7 @@ describe("OrderMonthCard: never another month's numbers", () => {
     api.get.mockRejectedValueOnce(new Error("429"));
     api.get.mockResolvedValueOnce({ data: month() });
     renderCard();
-    expect(await screen.findByTestId("orders-month-error")).toHaveTextContent("לא הצלחנו לטעון את ההזמנות. נסו שוב.");
+    expect(await screen.findByTestId("orders-month-error")).toHaveTextContent("לא הצלחנו לטעון את ההזמנות.");
     fireEvent.click(screen.getByRole("button", { name: "נסו שוב" }));
     expect(await screen.findByTestId("orders-month-empty")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledTimes(2);

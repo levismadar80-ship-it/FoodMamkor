@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 
 // SectionAnchorNav — the sticky section anchor-nav on the producer page.
 // Three behaviours, each asserted on the real component / real gate function:
@@ -249,7 +249,6 @@ describe("SectionAnchorNav — active section (aria-current)", () => {
     );
   });
   afterEach(() => {
-    cleanup();
     vi.unstubAllGlobals();
   });
 
@@ -320,7 +319,7 @@ describe("SectionAnchorNav — active section (aria-current)", () => {
 
   it("back at the top of the page the first tab is current again", () => {
     mountWithSections();
-    const b = document.getElementById("s-b");
+    const b = observed.find((el) => el.id === "s-b");
     act(() => ioCallback([{ target: b, isIntersecting: true }]));
     placeSections({ a: { top: 400, bottom: 900 }, b: { top: 900, bottom: 1600 } });
     act(() => ioCallback([{ target: b, isIntersecting: false }]));
@@ -329,7 +328,7 @@ describe("SectionAnchorNav — active section (aria-current)", () => {
 
   it("a jump to the top from content with no tab brings the first tab back", () => {
     mountWithSections();
-    const b = document.getElementById("s-b");
+    const b = observed.find((el) => el.id === "s-b");
     placeSections({ a: { top: -1500, bottom: -900 }, b: { top: -900, bottom: -100 } });
     act(() => ioCallback([{ target: b, isIntersecting: false }]));
     expect(pill("s-a")).not.toHaveAttribute("aria-current");
@@ -392,7 +391,6 @@ describe("SectionAnchorNav — prefers-reduced-motion", () => {
     originalMatchMedia = window.matchMedia;
   });
   afterEach(() => {
-    cleanup();
     window.matchMedia = originalMatchMedia;
   });
 

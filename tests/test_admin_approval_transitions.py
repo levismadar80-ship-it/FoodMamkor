@@ -282,7 +282,7 @@ def test_approval_email_subject_is_the_welcome_headline(client, db, monkeypatch)
         # asserts the SUBJECT (MEH-2113), and the HTML part's own contract lives
         # in tests/test_meh2151_approval_email_cta.py.
         # MEH-3535: the wrapper now takes (db, kind, ...) and queues.
-        lambda db, kind, to, subject, body, html=None, test_cause=False: sent.append(
+        lambda db, kind, to, subject, body, html=None, test_cause=False, producer_id=None: sent.append(
             (to, subject, body)
         ),
     )
