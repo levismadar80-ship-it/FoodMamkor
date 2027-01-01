@@ -31,7 +31,7 @@ const ICON = 16;
  * a button that turns itself off under the finger keeps keyboard focus.
  * @param {{ button: StepButton, glyph: import("react").ReactNode, className: string, keepFocus: boolean }} props
  */
-function Step({ button, glyph, className, keepFocus }) {
+function StepperButton({ button, glyph, className, keepFocus }) {
   const off = Boolean(button.disabled);
   const state = keepFocus ? { "aria-disabled": off } : { disabled: off };
   return (
@@ -71,9 +71,9 @@ export default function QuantityStepper({
   return (
     <span role="group" aria-label={label} aria-describedby={describedBy} className={className} data-testid={testId}>
       {/* «−» first: in RTL it lands on the right and «+» on the left (placement A, Sapir 14/11). */}
-      <Step button={less} glyph={<Minus size={iconSize} weight="bold" aria-hidden="true" />} className={buttonClassName} keepFocus={keepFocus} />
+      <StepperButton button={less} glyph={<Minus size={iconSize} weight="bold" aria-hidden="true" />} className={buttonClassName} keepFocus={keepFocus} />
       <span className={valueClassName} aria-live="polite" data-testid={valueTestId}>{value}</span>
-      <Step button={more} glyph={<Plus size={iconSize} weight="bold" aria-hidden="true" />} className={buttonClassName} keepFocus={keepFocus} />
+      <StepperButton button={more} glyph={<Plus size={iconSize} weight="bold" aria-hidden="true" />} className={buttonClassName} keepFocus={keepFocus} />
     </span>
   );
 }

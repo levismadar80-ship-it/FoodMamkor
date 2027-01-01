@@ -38,7 +38,7 @@ export function GroupBuyOffNotice({ gb, testId }) {
   );
 }
 
-/** «לק"ג, במקום 40 ₪» under the price. @param {{ gb: any, discount: number }} props */
+/** «לק"ג, במקום 40» under the price. @param {{ gb: any, discount: number }} props */
 function PriceNote({ gb, discount }) {
   const t = useTranslations("group_buys.detail");
   const tTicket = useTranslations("ticket");
