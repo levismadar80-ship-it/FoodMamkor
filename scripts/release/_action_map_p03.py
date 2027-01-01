@@ -162,7 +162,8 @@ def parse_audit_sections(text: str) -> dict[int, tuple[str, str]]:
 # Audit sections that describe no state machine, each with why. Every OTHER
 # `## N.` heading must produce at least one row — a section added to the audit
 # later gets a row (at worst one whole-section row), never silence; and an
-# entry here whose heading disappears fails the guard (a stale exemption).
+# entry here whose heading disappears fails tests/test_action_map_complete.py
+# (a stale exemption).
 AUDIT_EXEMPT_SECTIONS: dict[int, str] = {
     0: "what the audit could not verify — a scope note, no machine",
     10: "the psql queries for staging — verification steps, no machine",

@@ -1,4 +1,5 @@
 import { answerWithOneRow, isWhatsOn } from "./_whats-on-row";
+import { staleRows, type StillNeeded } from "./_known-rows";
 import { test, expect } from "./_cloudinary-stub";
 import type { Browser, Page } from "@playwright/test";
 import { hydrated } from "./_hydrated";
@@ -84,7 +85,7 @@ const NO_BAR: Record<string, (width: number) => boolean> = {
   "/map": (width) => width < 1024,
 };
 
-type Known = { page: RegExp; side: "phone" | "desktop" | "both"; label: RegExp; reason: string };
+type Known = { page: RegExp; side: "phone" | "desktop" | "both"; label: RegExp; reason: string } & StillNeeded;
 
 /** Intended differences. A new difference gets a fix, or a row that says why. */
 const KNOWN: readonly Known[] = [
@@ -93,13 +94,7 @@ const KNOWN: readonly Known[] = [
     side: "phone",
     label: /^(בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
     reason: "Not a filter: how many cards stand in a row, which only a phone has to choose (BusinessListBar.jsx).",
-  },
-  {
-    page: /^\/$/,
-    side: "phone",
-    label: /^הכול$/,
-    reason:
-      "The reset chip of home's phone category row. Desktop shows the whole catalog until a category tile is picked, so it has nothing to reset (ADR-046 row 5).",
+    seenOn: "/producers",
   },
   {
     page: /^\/(producers|map)$/,
@@ -107,6 +102,7 @@ const KNOWN: readonly Known[] = [
     label: /^(משלוח|איסוף עצמי)$/,
     reason:
       "Phone shortcut chips on the rail (MEH-3062). Desktop picks the same thing in the city dialog («משלוח בלבד», «איסוף עצמי בלבד»).",
+    dataDecides: "a chip is drawn only when enough businesses offer it",
   },
   {
     page: /^\/(producers|map)$/,
@@ -114,6 +110,7 @@ const KNOWN: readonly Known[] = [
     label: /^(משלוח בלבד|איסוף עצמי בלבד|משלוח או איסוף)$/,
     reason:
       "The other half of the row above. Since 22/12 (Sapir, one question once) the city dialog drops «איך מקבלים?» where the page's own chip row already asks it: the phone rail and, on /map, the row below lg.",
+    seenOn: "/producers",
   },
   {
     page: /^\/map$/,
@@ -121,13 +118,7 @@ const KNOWN: readonly Known[] = [
     label: /^(משלוח|איסוף עצמי)$/,
     reason:
       "/map keeps its phone row below lg (768): the same shortcut chips as the phone rail. From lg the desktop shell picks them in the city dialog.",
-  },
-  {
-    page: /^\/(events|experiences)$/,
-    side: "desktop",
-    label: /^רשימה$/,
-    reason:
-      "The view already on screen. The phone has one button, named for the other view (Sapir 28/12/2026); it reads «רשימה» once the calendar is open (spec 08).",
+    dataDecides: "a chip is drawn only when enough businesses offer it",
   },
 ];
 
@@ -297,8 +288,12 @@ const wordsCut = (bar: Element): string[] => {
   return cut;
 };
 
-const explained = (route: string, side: Side, label: string) =>
-  KNOWN.some((k) => (k.side === side || k.side === "both") && k.page.test(route) && k.label.test(label));
+/** Is this difference on the list? `used` collects the rows that answered yes. */
+const explained = (used: Set<Known>) => (route: string, side: Side, label: string) => {
+  const rows = KNOWN.filter((k) => (k.side === side || k.side === "both") && k.page.test(route) && k.label.test(label));
+  rows.forEach((row) => used.add(row));
+  return rows.length > 0;
+};
 
 test.describe("MEH-3080 discovery bars: one row on desktop, same choices on every width", () => {
   // The tests open their own widths, so one project is enough.
@@ -360,20 +355,23 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       expect([phone.hasCity, tablet.hasCity, desktop.hasCity], `${route}: [phone, 768, desktop] city control found`).toEqual([true, true, true]);
       const p = new Set([...phone.row, ...phone.sheet, ...phone.city]);
       const d = new Set([...desktop.row, ...desktop.sheet, ...desktop.city, ...desktop.tiles]);
-      const onlyPhone = [...p].filter((l) => !d.has(l) && !explained(route, "phone", l));
-      const onlyDesktop = [...d].filter((l) => !p.has(l) && !explained(route, "desktop", l));
+      const used = new Set<Known>();
+      const known = explained(used);
+      const onlyPhone = [...p].filter((l) => !d.has(l) && !known(route, "phone", l));
+      const onlyDesktop = [...d].filter((l) => !p.has(l) && !known(route, "desktop", l));
       expect(onlyPhone, `${route}: a choice only the phone offers`).toEqual([]);
       expect(onlyDesktop, `${route}: a choice only desktop offers`).toEqual([]);
       // None twice at any width: a choice on the row is not also in «סינון»
       // (Sapir 15/12, «אין פעולה פעמיים»). The phone's row read covers the header too.
-      const twice = (r: Read, side: Side) => r.row.filter((l) => r.sheet.includes(l) && !explained(route, side, l));
+      const twice = (r: Read, side: Side) => r.row.filter((l) => r.sheet.includes(l) && !known(route, side, l));
       expect(
         { phone: twice(phone, "phone"), 768: twice(tablet, "desktop"), 1280: twice(desktop, "desktop") },
         `${route}: a choice both on the row and in «סינון»`,
       ).toEqual({ phone: [], 768: [], 1280: [] });
       const t = new Set([...tablet.row, ...tablet.sheet, ...tablet.city, ...tablet.tiles]);
-      expect([...d].filter((l) => !t.has(l) && !explained(route, "desktop", l)), `${route}: a choice 1280 offers and 768 does not`).toEqual([]);
-      expect([...t].filter((l) => !d.has(l) && !explained(route, "desktop", l)), `${route}: a choice 768 offers and 1280 does not`).toEqual([]);
+      expect([...d].filter((l) => !t.has(l) && !known(route, "desktop", l)), `${route}: a choice 1280 offers and 768 does not`).toEqual([]);
+      expect([...t].filter((l) => !d.has(l) && !known(route, "desktop", l)), `${route}: a choice 768 offers and 1280 does not`).toEqual([]);
+      expect(staleRows(KNOWN, route, (row) => used.has(row)), `${route}: a KNOWN row that explains nothing any more`).toEqual([]);
     });
   }
 

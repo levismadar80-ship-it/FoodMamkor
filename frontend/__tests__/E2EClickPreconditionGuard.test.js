@@ -87,8 +87,8 @@ const SAVE_EXEMPT = {
   "dashboard-products.spec.ts": "the product form («שמרו שינויים») is not a reportDirty card — no unsaved banner mounts",
 };
 
-function saveClickOffenders(file, src) {
-  if (!EDIT_PAGE.test(src) || SAVE_EXEMPT[path.basename(file)]) return [];
+function saveClickOffenders(file, src, exempt = SAVE_EXEMPT) {
+  if (!EDIT_PAGE.test(src) || exempt[path.basename(file)]) return [];
   return code(src)
     .split(";")
     .filter((stmt) => SAVE_CLICK.test(`${stmt};`))
@@ -143,6 +143,11 @@ describe("E2E click preconditions (MEH-3486 · MEH-3488)", () => {
     expect(users.length, "control: clickSaveAfterEdit has no callers — the scan is looking in the wrong place").toBeGreaterThanOrEqual(4);
     const offenders = all.flatMap((f) => saveClickOffenders(f, fs.readFileSync(f, "utf8")));
     expect(offenders, "use clickSaveAfterEdit() from e2e/flows/_save-after-edit.ts").toEqual([]);
+    const stale = Object.keys(SAVE_EXEMPT).filter((name) => {
+      const file = all.find((f) => path.basename(f) === name);
+      return !file || saveClickOffenders(file, fs.readFileSync(file, "utf8"), {}).length === 0;
+    });
+    expect(stale, "SAVE_EXEMPT specs gone or with no bare save click left are stale: delete them").toEqual([]);
   });
 
   it("the map specs click a marker only inside tapMarker", () => {

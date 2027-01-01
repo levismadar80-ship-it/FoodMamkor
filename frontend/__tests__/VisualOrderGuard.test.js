@@ -128,7 +128,7 @@ describe("no section is reordered with CSS (MEH-2747)", () => {
     expect(
       bad,
       "Move the JSX instead of reordering with CSS, so phone, desktop and screen readers share one order. " +
-        "If this is not a section reorder, add the file to ALLOWED with the reason.",
+        "If this is not a section reorder, add the file to ALLOWED with the reason. Fewer than allowed is a stale line: lower or delete it.",
     ).toEqual([]);
   });
 });

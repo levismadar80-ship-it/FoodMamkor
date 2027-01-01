@@ -169,6 +169,26 @@ def _forms() -> dict[str, tuple[set[str], set[str]]]:
     return forms
 
 
+def test_every_route_held_elsewhere_is_still_held_there():
+    """A FIELDS_HELD_ELSEWHERE route whose body is no longer a schema the
+    parity test reads, or that is no longer a tool, is stale (MEH-4821)."""
+    from app.schemas.catalog import ProductCreate, ProductUpdate
+    from app.schemas.producer import ProducerUpdate
+
+    held = {ProducerUpdate, ProductCreate, ProductUpdate}
+    served = {f"{m} {p}": r for (m, p), r in mounted_routes().items()}
+    rows = _rows()
+    stale = [
+        route
+        for route in sorted(FIELDS_HELD_ELSEWHERE)
+        if route not in served
+        or served[route].body_field is None
+        or served[route].body_field.field_info.annotation not in held
+        or rows.get(route, ("", ""))[1].partition(": ")[0] not in ("tool", "partial")
+    ]
+    assert not stale, f"FIELDS_HELD_ELSEWHERE no longer held field by field, delete: {stale}"
+
+
 def test_every_field_of_a_form_reaches_its_tool_or_is_decided():
     forms = _forms()
     assert len(forms) >= 15  # control: the bodies were read

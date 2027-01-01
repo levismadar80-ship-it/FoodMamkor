@@ -169,3 +169,11 @@ def test_coderef_parse_is_linear_on_an_unclosed_list():
     # The old pattern needs minutes here (x4 per 2 repeats from 0.47 s at 20);
     # the linear one needs microseconds. 1 s is a ceiling, not a budget.
     assert time.perf_counter() - started < 1.0
+
+
+def test_every_audit_exempt_section_still_has_its_heading():
+    """AUDIT_EXEMPT_SECTIONS: an exemption whose `## N.` heading is gone is
+    stale and hides nothing any more (MEH-4821)."""
+    sections = am.parse_audit_sections(am.AUDIT_PATH.read_text(encoding="utf-8"))
+    stale = sorted(set(am.AUDIT_EXEMPT_SECTIONS) - set(sections))
+    assert not stale, f"AUDIT_EXEMPT_SECTIONS names sections the audit no longer has, delete: {stale}"

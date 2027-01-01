@@ -968,7 +968,7 @@ const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 // empty. «מה קורה» sits right under the list since 28/12/2026 (ADR-046 row 6c), and the
 // «היכרות» block stands before the map since 29/12/2026 (Sapir).
 // Anything else between the two is still a stranger.
-const ALLOWED_BETWEEN = [
+export const ALLOWED_BETWEEN = [
   "rescue-home-module",
   // The slot holds the strip's place until the clock is read; the server draws it when a business delivers for Friday.
   "friday-delivery-strip", "friday-delivery-strip-skeleton", "friday-delivery-slot",

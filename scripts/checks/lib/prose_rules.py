@@ -336,6 +336,10 @@ def self_test() -> int:
     real = (ROOT / rel).read_text(encoding="utf-8")
     funcs = {f for _, f in lenient_uses(rel, real)}
     expect("R2 anchored: beacon handlers found", len(funcs & {f for _, f in LENIENT_ALLOWED}), 3)
+    # An allowance whose function no longer takes the lenient user is stale.
+    stale = [(f, fn) for f, fn in LENIENT_ALLOWED if not (ROOT / f).is_file()
+             or fn not in {u for _, u in lenient_uses(f, (ROOT / f).read_text(encoding="utf-8"))}]
+    expect(f"R2 LENIENT_ALLOWED stale entries {stale}", len(stale), 0)
     expect("R2 anchored: producers.py clean", len(lenient_violations(rel, real)), 0)
     r2 = "def update_x(u=Depends(get_current_user_lenient)):\n    pass\n"
     expect("R2 synthetic", len(lenient_violations("backend/app/routers/x.py", r2)), 1)

@@ -100,7 +100,7 @@ describe("fields that may be left empty say so", () => {
   it("in a form with a star, each field is required, marked, or listed", () => {
     const found = unmarked.filter((f) => f.starred).map((f) => `${f.file} ${f.label}`);
     expect(found.filter((f) => !(f in EXEMPT))).toEqual([]);
-    expect(Object.keys(EXEMPT).filter((f) => !found.includes(f))).toEqual([]);
+    expect(Object.keys(EXEMPT).filter((f) => !found.includes(f)), "stale EXEMPT lines").toEqual([]);
   });
 
   it("the unmarked fields in forms with no star only get fewer", () => {

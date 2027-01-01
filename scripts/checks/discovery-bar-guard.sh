@@ -74,9 +74,6 @@ STICKY_ALLOWED=(
   # The two answers of a consent page stay above the phone's bottom bar; on a
   # wider screen the whole page fits.
   "frontend/components/StatusPage.jsx"
-  # Beside the text from lg; on a phone the same card is in the page itself. It
-  # sticks only while it fits the window, which a script measures.
-  "frontend/app/[locale]/producer/[id]/components/ContactSidebar.jsx"
   # The feature buttons of /join stand beside their panel from 700px only.
   "frontend/components/join/JoinFeatures.jsx"
   # On a phone these tabs wrap to several rows, too tall to keep on screen.
@@ -156,4 +153,18 @@ mapfile -t STICKIES < <(grep -rlE --include='*.jsx' --include='*.js' --exclude-d
   "$STICKY_RE" frontend/app frontend/components 2>/dev/null)
 [[ ${#STICKIES[@]} -gt 0 ]] || { echo "discovery-bar-guard: found no width-gated sticky at all — the probe is broken"; exit 1; }
 check_sticky "${STICKIES[@]}" || exit 1
+# An allowance whose file is gone or no longer does what it allows is stale.
+stale=0
+stale_in() {
+  local list="$1" pattern="$2" f; shift 2
+  for f in "$@"; do
+    [[ -f "$f" ]] && code_of "$f" | grep -qE "$pattern" && continue
+    echo "discovery-bar-guard: $list names $f, which no longer needs it (stale): delete the line"
+    stale=1
+  done
+}
+stale_in ALLOWED "$OWN_BUTTON" "${ALLOWED[@]}"
+stale_in SORT_ALLOWED "$OWN_SORT" "${SORT_ALLOWED[@]}"
+stale_in STICKY_ALLOWED "$STICKY_RE" "${STICKY_ALLOWED[@]}"
+[[ $stale == 0 ]] || exit 1
 echo "discovery-bar-guard: city and «סינון» are the header bar's; ${#FILES[@]} files with their own button, all allowed"
