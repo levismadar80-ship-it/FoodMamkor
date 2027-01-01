@@ -32,6 +32,7 @@ import Input from "@/components/ui/Input";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
@@ -98,6 +99,7 @@ const isWaiting = (view, authLoading) =>
 
 export default function OwnerInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("owner_invite");
+  const tClaim = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
   const tMissing = useTranslations("forms.missing");
@@ -152,6 +154,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   const [code, setCode] = useState("");
   const [codeSentTo, setCodeSentTo] = useState(null);
   const [sendingCode, setSendingCode] = useState(false);
+  const [socialConsent, setSocialConsent] = useState(false);
   const [password, setPassword] = useState("");
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
@@ -235,7 +238,8 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   // Two different promises, so two different strings: a hidden page goes live
   // when she presses the button, an already-live one does not. Both strings
   // are approved copy (<hebrew_copy> v3).
-  const submitLabel = t(invite?.will_publish ? "submit_publish" : "submit");
+  const state = invite?.preview?.phone_hint; // PROTOTYPE: "draft" | "live"
+  const submitLabel = invite?.will_publish ? t("submit_publish") : tClaim("eligible.submit");
   const codeIsLive = Boolean(codeSentTo) && codeSentTo === trimmedEmail.toLowerCase();
   // MEH-3662: the rest of the form waits for a full code. Not a check that
   // the code is RIGHT — only the server knows that — just that she has one.
@@ -358,8 +362,8 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         testid="owner-invite-invalid"
         icon={LinkBreak}
         title={t("invalid.title")}
-        body={t("invalid.body")}
-        primary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
+        primary={{ label: tClaim("invalid.new_link"), onClick: () => {} }}
+        secondary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
       />
     );
   }
@@ -399,17 +403,18 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
             })
       }
     >
+      <p className="text-sm font-medium text-primary mb-2" data-testid="owner-invite-kicker">{tClaim("kicker")}</p>
       <PageTitle kind="page" data-testid="owner-invite-title">
         {t("title", { business: invite.producer_name })}
       </PageTitle>
       <p className="text-fg-muted mt-2 mb-6" data-testid="owner-invite-subtitle">
-        {t("subtitle")}
+        {state === "live" ? "ככה היא נראית ללקוחות." : t("subtitle")}
       </p>
 
       {invite.preview && <Preview preview={invite.preview} />}
       {invite.preview && (
         <p className="text-sm text-fg-muted mb-6" data-testid="owner-invite-preview-note">
-          {t("preview_note")}
+          {invite.will_publish ? t("preview_note") : tClaim(state === "draft" ? "explainer" : "explainer_live")}
         </p>
       )}
 
@@ -426,6 +431,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         />
       ) : (
       <>
+      <p className="text-text mb-3" data-testid="owner-invite-account-why">{tClaim("logged_out.body")}</p>
       {/* The link only when the token has left the address bar: the login
           page carries this address in ?redirect=, and the token must not. */}
       {!tokenFromPath && (
@@ -528,6 +534,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
             farmer={farmerConfirmed}
             onFarmer={setFarmerConfirmed}
           />
+          <SocialConsentCheckbox checked={socialConsent} onChange={setSocialConsent} testId="owner-invite-social-consent" />
           </>
         )}
 
