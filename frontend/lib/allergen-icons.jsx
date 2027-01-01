@@ -21,9 +21,9 @@ const drawn = (shape) => (
   </svg>
 );
 
-/** A heap of seeds over a bowl: [x, y, turn]. */
-const SEEDS = [[72, 92, -25], [110, 84, 10], [150, 88, -10], [188, 94, 25], [92, 40, 20], [132, 34, -15], [168, 44, 15]];
-const SEED = "M0-26c10 14 15 22 15 32a15 15 0 0 1-30 0c0-10 5-18 15-32Z";
+/** Three large sesame seeds, the version Sapir chose: [x, y, turn]. */
+const SEEDS = [[128, 84, 0], [72, 170, -32], [184, 170, 32]];
+const SEED = "M0-60c16 22 27 42 27 66a27 40 0 0 1-54 0c0-24 11-44 27-66Z";
 const PETALS = "M128 92c-28 0-38-14-38-34 24 0 38 12 38 34 0-22 14-34 38-34 0 20-10 34-38 34Z";
 
 /** @type {Record<string, import("react").ReactNode>} */
@@ -42,12 +42,9 @@ const ICONS = {
     </g>,
   ),
   sesame: drawn(
-    <>
-      <path d="M24 128h208c0 56-44 96-104 96S24 184 24 128Z" />
-      {SEEDS.map(([x, y, turn]) => (
-        <path key={x} d={SEED} transform={`translate(${x} ${y}) rotate(${turn})`} fill="currentColor" strokeWidth="6" />
-      ))}
-    </>,
+    SEEDS.map(([x, y, turn]) => (
+      <path key={x} d={SEED} transform={`translate(${x} ${y}) rotate(${turn})`} />
+    )),
   ),
   soy: drawn(
     <g transform="rotate(-40 128 128)">
