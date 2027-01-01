@@ -5,7 +5,7 @@ Purpose:  «לעדכן אותי» (MEH-4000 follow-up, Sapir 29/11): who may ask
           email each of them gets when the owner puts it back in stock.
 Touches:  DB table product_restock_requests (insert, delete) and email_outbox
           (services/email_outbox.enqueue_email, sent by its drain).
-Does NOT: decide what "in stock" means (services/product_variants.has_stock)
+Does NOT: decide what "in stock" means (services/product_options.is_in_stock)
           or what is on the order menu (services/product_order_menu). Does
           NOT react to daily stock: a product sold out only for today has
           in_stock true and gets no button and no email.
@@ -47,7 +47,7 @@ from app.services.product_order_menu import (
     takes_orders,
 )
 from app.services.outbound_guard import scheduled_send_blocked
-from app.services.product_variants import has_stock
+from app.services.product_options import is_in_stock
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -74,7 +74,7 @@ def on_open_menu(db: Session, product: Product) -> bool:
 
 def can_request(db: Session, product: Product) -> bool:
     """Sold out by the owner (or every variant out), on an open menu."""
-    return not has_stock(product) and on_open_menu(db, product)
+    return not is_in_stock(product) and on_open_menu(db, product)
 
 
 def open_count(db: Session, user_id: Any) -> int:
@@ -122,7 +122,7 @@ def take_due(db: Session, product: Product) -> int:
     ago», so a request kept while ordering was off goes out when ordering
     reopens (rule-5a review, 30/11). DELETE … RETURNING takes each row once,
     so two racing saves cannot both send it. Returns how many were owed."""
-    if not has_stock(product) or not on_open_menu(db, product):
+    if not is_in_stock(product) or not on_open_menu(db, product):
         return 0
     producer = db.get(Producer, product.producer_id)
     # A vacation with nothing to order: the requests wait for take_due_all.

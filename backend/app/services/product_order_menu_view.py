@@ -69,8 +69,7 @@ def menu_product(
         "price_is_estimate": weighed
         or (high != low and product.price_min is not None),  # MEH-2936
         # MEH-3617: all variants out = the product is out.
-        "in_stock": product_variants.has_stock(product)
-        and product_options.orderable(product),  # MEH-4572
+        "in_stock": product_options.is_in_stock(product),  # MEH-4572
         "contains_alcohol": product.contains_alcohol,
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932

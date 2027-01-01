@@ -15,6 +15,8 @@
 // MEH-454 Phase 3: SITE_URL helper centralized in lib/env.js (Zod-validated
 // at build time). Re-exported here so existing consumers of @/lib/seo keep
 // working unchanged.
+import { isOnVacation, isOpeningSoon, visitsByArrangement } from "./availability.js";
+import { closedDates } from "./extra-hours.js";
 import { SITE_URL } from "./env";
 import { producerPath } from "./producer-path";
 import {
@@ -338,6 +340,28 @@ function parseOpeningHoursSpec(raw) {
 }
 
 /**
+ * MEH-4821: the days the weekly hours do not hold, in the form Google reads as
+ * closed (00:00-00:00 with dates). Null = state no hours at all: the business
+ * has not opened yet, or is on a break with no return date.
+ * @param {any} producer @param {Date} now
+ */
+function closuresForGoogle(producer, now) {
+  const today = israelToday(now);
+  const away = isOnVacation(producer);
+  const back = producer.vacation_until; // guard-ok: the date itself, asked only while away
+  if (isOpeningSoon(producer, today) || (away && !back)) return null;
+  const closed = (/** @type {string} */ from, /** @type {string} */ through) => ({
+    "@type": "OpeningHoursSpecification",
+    opens: "00:00",
+    closes: "00:00",
+    validFrom: from,
+    validThrough: through,
+  });
+  const vacation = away ? [closed(today, back)] : [];
+  return [...vacation, ...closedDates(producer, now).map((day) => closed(day, day))];
+}
+
+/**
  * MEH-1062: shared BreadcrumbList builder — the single owner of the
  * schema.org/BreadcrumbList shape across producer (buildJsonLd), event
  * (buildEventJsonLd), and recipe (buildRecipeBreadcrumbJsonLd) pages.
@@ -515,6 +539,7 @@ function productOffer(p) {
     offer.priceSpecification = exactPrice(sale.price_agorot);
     offer.priceValidUntil = israelDay(sale.ends_at);
   }
+  if (p.sold_out) offer.availability = "https://schema.org/OutOfStock";
   // The season she set: a product not on sale yet, or on sale until a day.
   if (p.available_from) offer.availabilityStarts = p.available_from;
   if (p.available_until) offer.availabilityEnds = p.available_until;
@@ -535,7 +560,7 @@ function deliveryAreaServed(producer) {
  * MEH-3348: capacity facts for an Event from the two numbers the API already
  * returns. `spots_left` null = no cap, so nothing is claimed. A cancelled
  * event claims no availability either.
- * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean, signup_closed?: boolean }} item
+ * @param {{ event_date?: string | null, is_recurring?: boolean, by_arrangement?: boolean, sessions?: any[], max_participants?: number | null, spots_left?: number | null, is_active?: boolean, signup_closed?: boolean }} item
  */
 function eventCapacity(item) {
   const out = { availability: undefined, max: undefined, remaining: undefined };
@@ -543,7 +568,10 @@ function eventCapacity(item) {
   if (Number.isInteger(max) && max > 0) out.max = max;
   const left = item.spots_left;
   // MEH-3180: signup_closed = no sign-up now, so the places left are not on offer.
-  if (typeof left === "number" && left >= 0 && item.is_active !== false && !item.signup_closed) {
+  // MEH-4821: nor once its day has passed.
+  const hasOneDay = !item.is_recurring && !item.by_arrangement && !item.sessions?.length; // guard-ok: a workshop's own field
+  const over = hasOneDay && Boolean(item.event_date) && item.event_date.slice(0, 10) < israelToday();
+  if (typeof left === "number" && left >= 0 && item.is_active !== false && !item.signup_closed && !over) {
     out.remaining = left;
     out.availability = left === 0 ? "https://schema.org/SoldOut" : "https://schema.org/InStock";
   }
@@ -732,9 +760,10 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
   // structured data simply loses a field.
   // MEH-2447: «בתיאום מראש» — no opening hours to Google, or it shows «פתוח
   // עכשיו» for a place that takes visitors only by arrangement.
-  const byArrangement = !!producer.by_arrangement && producer.has_physical_location !== false;
-  const openingHoursSpec = byArrangement ? null : parseOpeningHoursSpec(resolveStoreHours(producer));
-  if (openingHoursSpec) business.openingHoursSpecification = openingHoursSpec;
+  const byArrangement = visitsByArrangement(producer);
+  const weekHours = byArrangement ? null : parseOpeningHoursSpec(resolveStoreHours(producer));
+  const closures = closuresForGoogle(producer, new Date());
+  if (weekHours && closures) business.openingHoursSpecification = [...weekHours, ...closures];
 
   // MEH-452 Gap 2: servesCuisine from the producer's categories. Omitted
   // when there are no categories (or none with a name).

@@ -53,6 +53,8 @@ from app.services.mcp_business_out import price_span, sale_by_size
 from app.services.order_places import ORDER_POINT_KINDS, DeliveryHours  # MEH-4206
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
+from app.services.product_search import mark_sold_out
+from app.services.store_condition import visits_by_arrangement
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -437,10 +439,14 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
     }
 
 
-def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
+def _product(
+    row: Any, groups: dict[str, str] | None = None, on_menu: bool = False
+) -> dict[str, Any]:
     """Through ProductOut, the page's own schema, so a field the page does not
-    send can never reach the chat."""
+    send can never reach the chat. `on_menu`: the business takes site orders."""
     p = ProductOut.model_validate(row)
+    if on_menu:
+        mark_sold_out([p], [row])
     item: dict[str, Any] = {"name": p.name}
     price = _price(p)
     if price is not None:
@@ -646,7 +652,13 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     # On vacation, paused or not open yet: closed, whatever the hours say.
     works_now = state in (None, "accepting_orders") and not opens_on
     # MEH-4821: nor on a date marked closed («סגורים בחג»).
-    closed = closed_days(producer).dates
+    # A date «שעות רגילות בחג» that takes no orders still has the week's hours.
+    special = producer.special_hours or {}  # guard-ok: only which dates are as usual
+    closed = frozenset(
+        day
+        for day in closed_days(producer).dates
+        if not special.get(day.isoformat(), {}).get("as_usual")
+    )
     works_today = works_now and now.date() not in closed
     is_open = open_now(hours, now) if works_today else False
     gated = kashrut_gated(producer)  # MEH-2572: the public page's rule
@@ -664,9 +676,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "opening_hours": hours,
         # MEH-2447: the owner said «בתיאום מראש» — visits are arranged first,
         # whatever the hours say.
-        "visits_by_arrangement": bool(
-            producer.by_arrangement and producer.has_physical_location
-        ),
+        "visits_by_arrangement": visits_by_arrangement(producer),
         "open_now": is_open,
         # MEH-3504: None while open, on vacation or paused (no promise to make).
         "next_opening": next_opening(hours, now, closed)
@@ -704,7 +714,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
             "gluten_free": producer.gluten_free_facility,
             "lactose_free": producer.lactose_free_facility,
         },
-        "products": [_product(p, groups) for p in producer.products][:MAX_PRODUCTS],
+        "products": [
+            _product(p, groups, takes_site_orders)
+            for p in producer.products[:MAX_PRODUCTS]
+        ],
         # MEH-3510: events, workshops and open group buys on the page.
         "activities": extras.activities(producer),
         # MEH-3510: what customers wrote, as the page shows it; no names.

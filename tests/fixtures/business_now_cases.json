@@ -1,0 +1,13 @@
+{
+  "about": "What a business is right now, asked of every place that says it: the map line, the assistant, the filter and its chip, the text page and the MCP server. Days are counted from today; the clock stands at 12:00 in Israel; the shop and its orders are open 08:00-20:00 every day. Read by tests/test_one_answer_everywhere.py and frontend/__tests__/OneAnswerEverywhere.test.jsx. A new rule that changes the answer (as «סגורים בחג» did) gets a row here.",
+  "cases": [
+    { "name": "an ordinary day", "shop_open": true, "orders_open": true },
+    { "name": "marked closed today", "closed_in_days": [0], "shop_open": false, "orders_open": false },
+    { "name": "marked closed tomorrow only", "closed_in_days": [1], "shop_open": true, "orders_open": true },
+    { "name": "a holiday with the usual hours, no orders that day", "as_usual_no_orders_in_days": [0], "shop_open": true, "orders_open": false },
+    { "name": "opens in three days", "opening_in_days": 3, "shop_open": false, "orders_open": false },
+    { "name": "opens today", "opening_in_days": 0, "shop_open": true, "orders_open": true },
+    { "name": "on vacation until next week", "vacation_until_in_days": 7, "shop_open": false, "orders_open": false },
+    { "name": "visits by arrangement only", "by_arrangement": true, "shop_open": false, "orders_open": true }
+  ]
+}

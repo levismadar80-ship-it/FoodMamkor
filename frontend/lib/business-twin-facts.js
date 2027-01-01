@@ -19,7 +19,7 @@ import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
 import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
-import { isOnVacation } from "./availability.js";
+import { isOnVacation, visitsByArrangement } from "./availability.js";
 import { CODE_TO_KEY } from "./badges.js";
 import { contactHref } from "./contact-method.js";
 import { resolveDeliveryFee } from "./delivery-fee.js";
@@ -27,6 +27,7 @@ import { areWeekDays, deliveryDayText } from "./delivery-days.js";
 import { deliveryTimeMessage } from "./delivery-time.js";
 import { extraHoursOf } from "./extra-hours.js";
 import { DAY_KEYS, parseHours, resolveStoreHours, sameWeeklyHours } from "./hours.js";
+import { formatDate } from "./format-date.js";
 import { israelToday } from "./israel-date.js";
 import { oneLine } from "./llms-txt.js";
 import { agorotToShekels } from "./money.js";
@@ -130,7 +131,7 @@ function twinHoursLines(p, t, now) {
   const stored = resolveStoreHours(p);
   const visit = stored ? weekHoursText(oneLine(stored), t) : "";
   const special = getUpcomingSpecialDates(p.special_hours, now);
-  const arranged = Boolean(p.by_arrangement) && p.has_physical_location !== false;
+  const arranged = visitsByArrangement(p);
   const visitLabel = t(`${HOURS}.${arranged ? "label_visit_arranged" : "label_visit"}`);
   const orderMap = Object.fromEntries(
     ORDER_DAY_KEYS.map((key, i) => [i, p.order_window?.[key]]).filter(([, day]) => Array.isArray(day) && day.length),
@@ -307,6 +308,7 @@ function productLine(product, t, locale, now) {
   const variants = variantsOf(product);
   return `- ${joined([
     `${oneLine(product.name)}: ${twinPriceText(product, t, now, locale)}`,
+    product.sold_out && t("producer.detail.order_cart.sold_out"),
     variants.length > 1 && variants.map((v) => variantText(v, product, t, now)).join(", "),
     oneLine(product.description),
     availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values), locale),

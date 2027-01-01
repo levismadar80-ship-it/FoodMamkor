@@ -11,7 +11,7 @@
  * Related:  lib/quick-answers.js hasDeliverySection, lib/hours.js
  * History:  MEH-4467 (creation: the shorter business page, Sapir 23/12)
  */
-import { isOnVacation, isOpeningSoon } from "@/lib/availability";
+import { isOnVacation, isOpeningSoon, visitsByArrangement } from "@/lib/availability";
 import { extraHoursOf } from "@/lib/extra-hours";
 import { parseHours, readsWholeWeek, resolveStoreHours } from "@/lib/hours";
 import { listFormat } from "@/lib/intl-cache";
@@ -189,9 +189,6 @@ export function pickupHasDetails(producer) {
 /** @param {{ open: string, close: string }[]} ranges */
 const todaysRangesText = (ranges) =>
   ranges.map((r) => `${humanTime(r.open)}–${humanTime(r.close)}`).join(", ");
-
-/** @param {any} producer */
-const visitsByArrangement = (producer) => Boolean(producer.by_arrangement) && producer.has_physical_location !== false;
 
 /**
  * Today's visiting hours, out of the store's own hours text.

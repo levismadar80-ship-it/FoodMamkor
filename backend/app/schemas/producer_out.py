@@ -452,6 +452,18 @@ class ProducerListOut(BaseModel):
             self.vacation_until = None
         return self
 
+    # MEH-4821: the owner and the admin edit the rows, so they see them as stored.
+    _DELIVERY_ROWS_RAW: ClassVar[bool] = False
+
+    @model_validator(mode="after")
+    def _no_delivery_rows_without_delivery(self) -> Self:
+        # MEH-1848, MEH-4821: rows left from when the business delivered are no
+        # promise. Dropped here, so a place that forgets to check
+        # `offers_delivery` has nothing wrong to show.
+        if not self.offers_delivery and not self._DELIVERY_ROWS_RAW:
+            self.delivery_areas = []
+        return self
+
     @model_validator(mode="after")
     def _derive_no_kashrut_certificate(self) -> Self:
         # MEH-4476: same rule as ?no_kashrut_certificate (kashrut_status.py).
@@ -752,6 +764,7 @@ class DraftTwinOut(BaseModel):
 class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # MEH-4379: the admin sees the owner's raw mark, verified or not.
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
+    _DELIVERY_ROWS_RAW: ClassVar[bool] = True
     # MEH-2110: the review queue's SLA surface. Both fields are admin-only —
     # deliberately NOT on ProducerDetailOut/ListOut, matching the
     # producer_license_number privacy precedent (MEH-530): when a business was
@@ -960,6 +973,7 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
 class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # MEH-4379: she sees and edits her own mark, verified or not.
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
+    _DELIVERY_ROWS_RAW: ClassVar[bool] = True
     # MEH-986 ch3b: free-text kosher re-declared — removed from public
     # ProducerListOut but the owner still sees her own value (mirrors the
     # producer_license_number/address owner-private precedent below).

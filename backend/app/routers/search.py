@@ -46,11 +46,11 @@ from app.schemas.schemas import (
 from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
 from app.services.producer_catalog import check_price_limit
+from app.services.product_options import is_in_stock
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
     PriceChoice,
     ProductSort,
-    is_in_stock,
     card_photo_products,
     matching_products,
     product_cards,

@@ -44,6 +44,7 @@ from app.services.order_places import ORDER_POINT_KINDS
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
 from app.services.product_order_slots import israel_weekday
+from app.services.store_condition import visits_by_arrangement
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 Answer = Literal["yes", "no", "ask"]
@@ -155,7 +156,7 @@ def _point_answers(producer: Any, business: Cutoff | None, ask: _Ask) -> list[An
         if loc.kind not in ORDER_POINT_KINDS or not ask.in_scope(loc.city):
             continue
         hours = (loc.opening_hours or "").strip()
-        if not loc.pickup_days and hours and not producer.by_arrangement:
+        if not loc.pickup_days and hours and not visits_by_arrangement(producer):
             found.append(_by_hours(hours, ask))
             continue
         cutoff = row_cutoff(loc.order_cutoff_day, loc.order_cutoff_time) or business

@@ -42,6 +42,7 @@ from app.schemas.product_options import (
     ProductOptionIn,
 )
 from app.services.owner_products import mark_owner_edits
+from app.services.product_variants import has_stock
 from app.services.edit_conflict import (  # MEH-3625
     OPTION_GROUP_LINKED,
     merge_with_newer,
@@ -601,6 +602,12 @@ def set_product_groups(db: Session, product: Product, group_ids: list[UUID]) -> 
         db.add(ProductOptionLink(product_id=product.id, group_id=gid, position=i))
     db.flush()
     db.expire(product, ["option_links"])
+
+
+def is_in_stock(product: Product) -> bool:
+    """False = «אזל», everywhere: the product, every size of it, or a choice
+    it requires is out."""
+    return has_stock(product) and orderable(product)
 
 
 def orderable(product: Product) -> bool:

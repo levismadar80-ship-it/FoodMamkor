@@ -183,6 +183,7 @@ _PRODUCT: Docs = {
     "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
     "products[].min_order_qty": "Fewest units one order may take, sizes together; null: no minimum.",
     "products[].order_qty_step": "Ordered in multiples of this; null: any number.",
+    "products[].sold_out": "True: out of stock now. Known only for a business that takes orders on the site; else false.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
     "products[].variants[].price_ils": "Its price in shekels; null when not set.",
@@ -478,6 +479,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "special_hours": (
             "Date overrides (YYYY-MM-DD): ranges of {open, close}, [] = closed "
             "that day, and an optional Hebrew note. null: none."
+        ),
+        "visits_by_arrangement": (
+            "True: a visit is arranged with the business first; opening_hours "
+            "are not walk-in hours."
         ),
         "more_hours": (
             "Services with hours of their own beside the opening hours, e.g. a "

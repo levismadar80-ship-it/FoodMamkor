@@ -250,10 +250,12 @@ def products_by_price(
     )
 
 
-def is_in_stock(product: Product) -> bool:
-    """False = «אזל»: the rule of the business page's order menu
-    (services/product_order_menu_view.py)."""
-    return product_variants.has_stock(product) and product_options.orderable(product)
+def mark_sold_out(shown: list[Any], rows: list[Product]) -> None:
+    """Set `sold_out` on the page's products (ProductOut) of a business that
+    takes orders on the site, by the rule of its order menu."""
+    gone = {row.id for row in rows if not product_options.is_in_stock(row)}
+    for product in shown:
+        product.sold_out = product.id in gone
 
 
 def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
@@ -344,7 +346,7 @@ def product_cards(
                 # «3 ב-100»: the cart and the order apply it, so the card says it.
                 "multi_buy": product_multi_buy.public_deal(product, now),
                 "qty_discounts": product_multi_buy.public_steps(product, now),
-                "in_stock": is_in_stock(product),
+                "in_stock": product_options.is_in_stock(product),
             }
         )
     return cards
@@ -353,7 +355,8 @@ def product_cards(
 def _has_price_to_show(product: Product) -> bool:
     """Its own price, or that of a size that can still be bought."""
     return bool(product.price_min) or any(
-        v.in_stock and v.price_agorot is not None for v in product.variants
+        v.in_stock and v.price_agorot is not None  # guard-ok: one size's own stock
+        for v in product.variants
     )
 
 
@@ -389,7 +392,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         .filter(is_business())  # MEH-2459
         .filter(Product.is_draft.is_(False))  # MEH-2312
         .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
-        .filter(Product.in_stock.is_(True))
+        .filter(product_variants.has_stock_clause())
         .filter(Product.image_url.isnot(None), Product.image_url != "")
         .filter(or_(Product.price_min > 0, priced_variant))
         .subquery()
@@ -411,7 +414,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         picked = chosen.setdefault(row.producer_id, [])
         if (
             len(picked) < CARD_PRODUCTS
-            and product_variants.has_stock(row)
+            and product_options.is_in_stock(row)
             and _has_price_to_show(row)
         ):
             picked.append(row)
