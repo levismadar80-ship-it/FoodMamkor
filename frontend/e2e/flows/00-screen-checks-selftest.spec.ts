@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { kindLookChecks } from "../_kind-looks-check.mjs";
 import { axeChecks, buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, looseBetweenCardsChecks, noticeStackChecks, repeatedCardChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
@@ -888,4 +889,26 @@ test.describe("noticeStackChecks self-test", () => {
     await load(page, doc(`${CLEAN}${ACCOUNT}${FILLED}`));
     expect((await screenChecks(page, "notices")).problems.join("\n")).toContain("Two message boxes one under the other");
   });
+});
+
+/** Sapir 01/01/2027: the same button drawn another way on one page. */
+test.describe("kindLookChecks self-test", () => {
+  const main = (style = "", attrs = "", words = "הרשמה") =>
+    `<button ${attrs} style="box-sizing:border-box;height:48px;width:200px;padding:0;border:0;border-radius:24px;background:#2e6853;color:#fff;font:500 16px Arial;${style}">${words}</button>`;
+  const list = ["button 48 round #2e6853 - #ffffff 16px 500", "button * round #ffffff #e5dfd3 #1c1a17 16px 500"];
+  for (const [what, body, found] of [
+    ["the listed look", main(), 0],
+    ["the same button in bold letters", main("font-weight:700"), 1],
+    ["two pixels taller", main("height:50px"), 1],
+    ["two of one strange look are one finding", main("height:50px") + main("height:50px"), 1],
+    ["a row with * takes any height", main("height:38px;background:#fff;color:#1c1a17;border:1px solid #e5dfd3"), 0],
+    ["a pressed one is not judged", main("font-weight:700", 'aria-pressed="true"'), 0],
+    ["a label that wraps is not judged", main("width:60px;height:60px", "", "להמשיך להרשמה"), 0],
+    ["a link with no ground is a text, not a button", '<a href="/x">עוד</a>', 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await kindLookChecks(page, [...list, "h1 * * *", "h2 * * *"])).out).toHaveLength(found);
+    });
+  }
 });
