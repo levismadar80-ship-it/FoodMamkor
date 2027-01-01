@@ -53,8 +53,9 @@ def test_a_full_list_of_reviewers_names_events_and_workshops(
 
 
 def test_the_assistant_names_every_reviewer_and_both_kinds_of_confirmation() -> None:
-    assert "מארבעה מקרים" in chat.SYSTEM_PROMPT
-    assert "מאושרת מיד" in chat.SYSTEM_PROMPT
+    prompt = chat._base_system_prompt()
+    assert "מארבעה מקרים" in prompt
+    assert "מאושרת מיד" in prompt
 
 
 @pytest.mark.parametrize("module", [mcp_owner_group_buys, mcp_owner_rescue])

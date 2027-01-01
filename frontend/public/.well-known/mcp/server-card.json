@@ -83,6 +83,11 @@
       "name": "quote_order",
       "title": "Price quote for an order",
       "description": "The price of a cart before it is sent: goods, delivery fee and total in shekels. Refuses, in Hebrew, what the business would refuse: a product that is gone or sold out, an order below the minimum, a city the business does not deliver to. Product, variant and option ids come from get_order_menu; a dish with option_groups needs option_ids that fill each group's min_select (repeat an id for two of it, up to max_per_option). The slot is checked when the order is sent, not here. cart_url opens the business page with this cart filled: give it to the user, who picks the time and sends the order there."
+    },
+    {
+      "name": "get_site_info",
+      "title": "How Mehamakor works",
+      "description": "What Mehamakor itself says about how it works, in Hebrew, in the words of its own pages. topic: customer_questions (ordering, paying, delivery, reviews, cancelling), activity_questions (group buys, events, experiences), business_questions (joining, licence, customers, leaving), business_prices (what a business pays: the price list in force today) or business_guides (the list of guides for business owners; pass guide to read one). 'You' in the business topics is the business owner. Prices are rules: give them and the url, and do not work out what one business would pay. For one business's own delivery, hours or products use get_business."
     }
   ]
 }

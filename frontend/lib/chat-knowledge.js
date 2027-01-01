@@ -7,9 +7,10 @@
  *           its prompt.
  * Touches:  nothing — pure function over lib/business-features.js + messages.
  *           The owner guides the same way (buildChatGuides), for the
- *           dashboard assistant.
+ *           dashboard assistant, and the sentences of the price page
+ *           (buildChatPrices), whose numbers the backend fills in.
  * Does NOT: write the files the backend reads (backend/app/data/
- *           chat_business_features.json, chat_guides.json): __tests__/ChatKnowledgeSync.test.js
+ *           chat_business_features.json, chat_guides.json, chat_prices.json): __tests__/ChatKnowledgeSync.test.js
  *           fails when one differs from this output, and
  *           `WRITE_CHAT_KNOWLEDGE=1 npx vitest run __tests__/ChatKnowledgeSync.test.js`
  *           rewrites them.
@@ -22,6 +23,7 @@ import { IntlMessageFormat } from "intl-messageformat";
 import { BUSINESS_FEATURES, BUSINESS_FEATURE_GROUPS } from "./business-features";
 import { BUSINESS_GUIDES, guidePath } from "./owner-guides";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "./orders-guide";
+import { pricingCopyKey } from "./pricing";
 import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH } from "./tool-guides";
 
 /**
@@ -104,5 +106,46 @@ export function buildChatGuides(messages) {
       tool("group_buys", GROUP_BUYS_GUIDE_PATH),
       { ...tool("rescue", RESCUE_GUIDE_PATH), flag: "rescue_bags" },
     ],
+  };
+}
+
+// The price page's sentences, in its order: a title, then what it says.
+const PRICE_COPY = [
+  ["launch_title", "launch_body"], ["step2_title", "step2_body"], ["step3_title", "step3_body"],
+  ["results_title", "results_lead"], ["sub_title", "sub_price", "sub_note"],
+  ["fee_title", "fee_price"], ["", "fee_item_booking"], ["", "fee_item_group"], ["", "fee_item_order"], ["", "fee_item_bag"], ["", "fee_item_free"],
+  ...["early", "counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid", "never"].map((k) => [`${k}_title`, `${k}_body`]),
+  ["", "fee_off"], ["", "vat"],
+];
+// Worked examples («for orders of 1,500 you pay…») are left out: the
+// assistant gives the rules and sends to the page for a sum.
+const EXAMPLE = /\{(monthAbove|bigMonth|breakEven)\w*\}/;
+
+/**
+ * What the price page says, each number still as its `{name}`:
+ * chat_site_knowledge.py fills it from the price list in force.
+ * @param {any} messages the parsed messages/he.json
+ * @returns {{ lines: { key: string, text: string, with_bags?: string, flag?: string }[] }}
+ */
+export function buildChatPrices(messages) {
+  const copy = messages.pricing.page;
+  return {
+    lines: PRICE_COPY.map(([title, ...bodies]) => {
+      const body = bodies[bodies.length - 1];
+      const head = title ? copy[title] : "";
+      const joint = head.endsWith("?") ? " " : head.includes(":") ? ". " : ": ";
+      const say = (/** @type {boolean} */ bagsOn) => {
+        const words = bodies.map((key) => copy[pricingCopyKey(key, bagsOn)]).join(" ");
+        const kept = words.split(/(?<=[.?]) /).filter((x) => !EXAMPLE.test(x)).join(" ");
+        return head ? `${head}${joint}${kept}` : kept;
+      };
+      const [text, withBags] = [say(false), say(true)];
+      return {
+        key: body,
+        text,
+        ...(withBags !== text ? { with_bags: withBags } : {}),
+        ...(body === "fee_item_bag" ? { flag: "rescue_bags" } : {}),
+      };
+    }),
   };
 }

@@ -4892,7 +4892,8 @@
         "search_experiences": "Search experiences",
         "search_group_buys": "Search group buys",
         "search_rescue_bags": "Search surprise bags",
-        "search_recipes": "Search recipes"
+        "search_recipes": "Search recipes",
+        "get_site_info": "About the site"
       },
       "top_producers_favorites": "Businesses with the most favorites",
       "rescue": {
@@ -15349,7 +15350,8 @@
         "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
         "item_search_recipes": "Recipes from the businesses",
         "item_get_order_menu": "What you can order from a business, for which day, and for how much",
-        "item_quote_order": "What an order will cost, before you send it"
+        "item_quote_order": "What an order will cost, before you send it",
+        "item_get_site_info": "How the site works, what a business pays and what the guides say"
       },
       "data": {
         "title": "What the assistant sees, and what it doesn't",

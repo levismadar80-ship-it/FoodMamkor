@@ -4892,7 +4892,8 @@
         "search_experiences": "חיפוש חוויות",
         "search_group_buys": "חיפוש קבוצות רכישה",
         "search_rescue_bags": "חיפוש סלי הפתעה",
-        "search_recipes": "חיפוש מתכונים"
+        "search_recipes": "חיפוש מתכונים",
+        "get_site_info": "מידע על האתר"
       },
       "top_producers_favorites": "בתי עסק עם הכי הרבה מועדפים",
       "rescue": {
@@ -15339,7 +15340,8 @@
         "item_search_rescue_bags": "סלי הפתעה עם אוכל שנשאר, להיום ולמחר, בערים שבהן זה פועל",
         "item_search_recipes": "מתכונים מבתי העסק",
         "item_get_order_menu": "מה אפשר להזמין מבית עסק, לאיזה יום ובאיזה מחיר",
-        "item_quote_order": "כמה תעלה הזמנה, עוד לפני ששולחים"
+        "item_quote_order": "כמה תעלה הזמנה, עוד לפני ששולחים",
+        "item_get_site_info": "איך האתר עובד, כמה עולה לבית עסק ומה כתוב במדריכים"
       },
       "data": {
         "title": "מה העוזר רואה, ומה לא",

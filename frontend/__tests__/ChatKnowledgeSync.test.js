@@ -8,7 +8,7 @@ import path from "node:path";
 vi.mock("@/lib/api", () => ({ default: {} }));
 
 import he from "../messages/he.json";
-import { buildChatBusinessFeatures, buildChatGuides, withoutMarks } from "../lib/chat-knowledge";
+import { buildChatBusinessFeatures, buildChatGuides, buildChatPrices, withoutMarks } from "../lib/chat-knowledge";
 import { dashboardGuideRows } from "../lib/owner-guides";
 
 const FILE = path.resolve(__dirname, "../../backend/app/data/chat_business_features.json");
@@ -61,5 +61,31 @@ describe("the guides the dashboard assistant reads", () => {
 
   it("keeps the numbers the orders guide states", () => {
     expect(guides.find((g) => g.key === "orders")?.text).toMatch(/אחרי \d+ שעות תקבלו תזכורת/);
+  });
+});
+
+describe("the price page's sentences the assistant answers from", () => {
+  const PRICES = path.resolve(__dirname, "../../backend/app/data/chat_prices.json");
+  const { lines } = buildChatPrices(he);
+  const at = (key) => lines.find((l) => l.key === key);
+
+  it("backend copy equals the page's own words", () => {
+    const expected = JSON.stringify({ lines }, null, 2) + "\n";
+    if (process.env.WRITE_CHAT_KNOWLEDGE) fs.writeFileSync(PRICES, expected);
+    expect(fs.readFileSync(PRICES, "utf8")).toBe(expected);
+  });
+
+  it("types no price: every amount is a name the backend fills in", () => {
+    for (const l of lines) expect(`${l.text} ${l.with_bags ?? ""}`, l.key).not.toMatch(/\d+(\.\d+)?\s*(%|₪)/);
+  });
+
+  it("leaves the worked examples out and keeps the rule beside them", () => {
+    expect(at("step2_body").text).toMatch(/בלי דמי מנוי\.$/);
+    expect(JSON.stringify(lines)).not.toMatch(/למשל|monthAbove|bigMonth|breakEven/);
+  });
+
+  it("names a surprise bag only in the words for open bags", () => {
+    for (const l of lines) if (!l.flag) expect(l.text, l.key).not.toMatch(/סל(י)? הפתעה/);
+    expect(at("unpaid_body").with_bags).toMatch(/סל הפתעה/);
   });
 });
