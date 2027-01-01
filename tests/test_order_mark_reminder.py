@@ -52,11 +52,12 @@ def test_the_owner_gets_the_approved_words_and_a_stop_link(db):
     assert _run(db) == 1
     (mail,) = _mails(db)
     assert mail.to_email == shop.owner.email
-    assert mail.subject == "ההזמנה של דנה לוי עדיין פתוחה"
+    assert mail.subject == "ההזמנה של דנה לוי נמסרה?"
     assert mail.body.startswith(
-        'המועד של ההזמנה עבר. סמנו "נמסרה ללקוח" או "הלקוח לא הגיע". '
-        "אחרי מסירה, לקוחות עם חשבון מקבלים מייל עם בקשה לביקורת.\n"
-        "לפרטי ההזמנה: http"
+        "ההזמנה נקבעה ליום שני 11.1, ועדיין לא סומן אם נמסרה.\n"
+        'סמנו "נמסרה ללקוח" או "הלקוח לא הגיע", וההזמנה תיסגר.\n'
+        "אחרי שתסמנו שנמסרה, נזמין לקוחות עם חשבון לכתוב עליכם ביקורת.\n"
+        "לסימון ההזמנה: http"
     )
     last = mail.body.splitlines()[-1]
     assert last.startswith(prefs.STOP_LINE[prefs.ORDER_REMINDERS])

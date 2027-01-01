@@ -771,6 +771,16 @@ def _change_proposal_email(
     return _buyer_mail(order, address, (subject, body), test, "order_change")
 
 
+def _can_order_again(order: ProductOrder) -> bool:
+    """Whether the order page shows «להזמין שוב» on a closed order: one of its
+    products still exists (`canOrderAgain`, frontend/lib/order-again.js)."""
+    return any(
+        line.product_id is not None
+        and (not line.variant_name or line.variant_id is not None)
+        for line in order.items
+    )
+
+
 def _closed_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
@@ -797,6 +807,8 @@ def _closed_email(
     note = _no_links(note) if note else None
     if note:
         lines.append(words.CLOSED_NOTE_LINE.format(note=note))
+    if variant == "by_buyer" and _can_order_again(order):
+        lines.append(words.CLOSED_AGAIN_LINE)
     lines.append(words.CLOSED_LINK_LINE.format(link=link))
     if variant in ("declined", "expired"):
         # This business did not take the order, so the way on is another one.

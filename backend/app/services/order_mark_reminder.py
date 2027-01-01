@@ -45,7 +45,11 @@ from app.services.product_order_copy import (
     MARK_REMINDER_SUBJECT,
     _no_links,  # noqa: PLC2701 — one rule for links in every order message
 )
-from app.services.product_order_facts import business_link, wa_param
+from app.services.product_order_facts import (
+    _day,  # noqa: PLC2701 — one way to write a day in every order message
+    business_link,
+    wa_param,
+)
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 logger = logging.getLogger(__name__)
@@ -70,11 +74,13 @@ def row_id(order_id: Any) -> uuid.UUID:
 def build_mark_reminder(order: Any) -> tuple[str, str]:
     """(subject, body), with the category's stop link as the last line."""
     customer = _no_links(wa_param(str(order.customer_name))) or "—"
+    day = _day(order.handover_start or order.slot_start)
     stop, _headers = prefs.stop_footer(order.producer_id, prefs.ORDER_REMINDERS)
     return (
         MARK_REMINDER_SUBJECT.format(customer=customer),
         # The sign-off puts the stop link in the small print, not on a button.
-        f"{MARK_REMINDER_BODY.format(link=business_link())}\n\nצוות מהמקור\n\n{stop}",
+        f"{MARK_REMINDER_BODY.format(day=day, link=business_link())}"
+        f"\n\nצוות מהמקור\n\n{stop}",
     )
 
 

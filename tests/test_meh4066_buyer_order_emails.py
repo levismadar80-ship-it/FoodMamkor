@@ -243,6 +243,7 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     start=None,
     actor=None,
     payment_info=None,
+    item=None,
     **over,
 ):
     # MEH-4345: the email goes out only when the WhatsApp cannot reach her.
@@ -255,6 +256,12 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     # stored_order writes the status alone; the real move stamps the time.
     agreed = {"confirmed_at": outbox.utc_now()} if start == "confirmed" else {}
     order = due_order(db, shop, start, user_id=buyer.id, **agreed, **over)
+    if item is not None:
+        line = {"name": "חלה", "qty": 1, "unit_price_agorot": 2800, **item}
+        if line.pop("sold", False):
+            line["product_id"] = shop.bread.id
+        db.add(ProductOrderItem(order_id=order.id, **line))
+        db.commit()
     actor = actor or (SYSTEM if status == "expired" else BUSINESS)
     apply_transition(db, order, status, actor, note)
     db.commit()
@@ -310,12 +317,33 @@ def test_her_own_cancel_email_says_she_cancelled_and_whom_to_ask(
         db, monkeypatch, "cancelled", start=start, actor=CUSTOMER, payment_info=PREPAY
     )
     assert subject == f"ההזמנה מ{name} בוטלה"
-    assert body.startswith("ביטלתם את ההזמנה שלכם ליום ")
+    assert body.startswith(f"ביטלתם את ההזמנה מ{name} ליום ")
     assert "ביטל את" not in body and "חויבתם" not in body
     # Nothing was payable before the business said yes.
     refund = f"\nאם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר.\n"
     assert (refund in body) is (start == "confirmed")
     assert "\nלפרטי ההזמנה: http" in body
+
+
+AGAIN = "\nרוצים מועד אחר? אפשר להזמין שוב מעמוד ההזמנה.\n"
+
+
+@pytest.mark.parametrize(
+    ("actor", "item", "offered"),
+    [
+        (CUSTOMER, {"sold": True}, True),
+        (CUSTOMER, {}, False),  # the product was deleted: the page has no button
+        (CUSTOMER, {"sold": True, "variant_name": "גדול"}, False),  # its size was
+        (BUSINESS, {"sold": True}, False),
+    ],
+)
+def test_ordering_again_is_offered_only_when_the_order_page_offers_it(
+    db, monkeypatch, actor, item, offered
+):
+    _name, (_, _s, body, _) = _closed_mail(
+        db, monkeypatch, "cancelled", actor=actor, item=item
+    )
+    assert (AGAIN in body) is offered
 
 
 PREPAY = {
