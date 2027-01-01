@@ -7,10 +7,11 @@ SYSTEM_PROMPT re-introduces a premium/upgrade promise. The old no-fees framing
 """
 
 from app.routers import chat
+from app.services import chat_shared
 from app.services.chat_site_knowledge import answers_section
 
 # What the assistant is told by hand: its instructions and chat_answers.json.
-WRITTEN = chat.SYSTEM_PROMPT + "\n\n" + answers_section()
+WRITTEN = chat_shared.SYSTEM_PROMPT + "\n\n" + answers_section()
 
 
 def test_system_prompt_has_no_premium_tier_promise():

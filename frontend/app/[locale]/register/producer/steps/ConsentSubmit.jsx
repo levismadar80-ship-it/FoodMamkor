@@ -8,7 +8,7 @@
  * Every value arrives as a prop from RegisterProducerClient.jsx; only «was the
  * button pressed here» lives in this file.
  */
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
@@ -16,7 +16,7 @@ import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
+import { CROSS_STEP_REQUIRED } from "@/lib/register-producer-shared";
 import Checkbox from "@/components/ui/Checkbox";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";

@@ -20,7 +20,7 @@
  * Does NOT manage another admin's passkeys — the routes act on the session.
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";

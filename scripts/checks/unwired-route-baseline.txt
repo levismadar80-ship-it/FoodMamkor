@@ -99,8 +99,8 @@ PUT	/producers/me/option-groups/{_}/products	scanner-miss	frontend/lib/option-gr
 # --- the owners' passkeys: the server ships first, off by OWNER_PASSKEYS_ON; the settings card and login button wire them
 #
 # --- the site calls these, by a path the scanner cannot read (built from a variable)
-POST	/producers/me/locations	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx
-DELETE	/producers/me/locations/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx
+POST	/producers/me/locations	scanner-miss	frontend/components/dashboard/edit/LocationsEditor.jsx
+DELETE	/producers/me/locations/{_}	scanner-miss	frontend/components/dashboard/edit/LocationsEditor.jsx
 GET	/producers/me/recipes	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/page.js
 DELETE	/producers/me/recipes/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/page.js
 GET	/producers/me/recipes/{_}	scanner-miss	frontend/app/[locale]/producer/dashboard/recipes/[id]/edit/page.js

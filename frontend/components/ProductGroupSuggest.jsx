@@ -13,7 +13,7 @@
  *           the suggestion is shown by name, not as a field.
  * History:  MEH-3478 (creation)
  */
-import { RowAction } from "@/components/ActionButton";
+import { RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import api from "@/lib/api";

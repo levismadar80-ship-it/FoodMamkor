@@ -16,7 +16,7 @@
  *           place), components/ProductsSection.jsx (the host)
  * History:  MEH-4467 (creation; Sapir chose the place 30/12/2026).
  */
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 

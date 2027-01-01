@@ -13,7 +13,7 @@
  * History:  MEH-3616 (creation)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 
 import { buildSlotIcs, downloadIcsText } from "@/lib/event-ics";

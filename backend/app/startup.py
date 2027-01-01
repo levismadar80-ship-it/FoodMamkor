@@ -900,7 +900,7 @@ def _register_weekly_owner_summary(scheduler: Any, now: datetime | None = None) 
         coalesce=True,
         misfire_grace_time=int(LATE_RUN_WINDOW.total_seconds()),
     )
-    log.info("[WEEKLY-SUMMARY] job registered — Sunday 08:00 Asia/Jerusalem")
+    log.info("[WEEKLY-SUMMARY] job registered — Sunday 08:00 %s", MARKET.time_zone)
     now = now or datetime.now(timezone.utc)
     if catchup_due(now):
         scheduler.add_job(

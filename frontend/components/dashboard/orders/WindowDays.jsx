@@ -15,7 +15,7 @@
  *           row made a week a wall of selects at 390)
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";

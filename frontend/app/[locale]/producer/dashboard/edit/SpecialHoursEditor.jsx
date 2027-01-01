@@ -22,7 +22,7 @@
  * History:  MEH-2264 (MEH-1889 chunk B) — creation.
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useState, useEffect, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Warning, CheckCircle, X } from "@phosphor-icons/react";

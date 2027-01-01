@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";

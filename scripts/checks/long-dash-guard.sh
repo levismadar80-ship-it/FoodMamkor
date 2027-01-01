@@ -31,7 +31,7 @@ import ast, pathlib, re, sys
 root, mode = pathlib.Path(sys.argv[1]), sys.argv[2]
 HEB = re.compile("[\u0590-\u05FF]")
 PROMPTS = {f"backend/app/{p}" for p in (
-    "routers/chat.py", "services/review_public_writes.py", "services/approved_edit_moderation.py",
+    "routers/chat.py", "services/chat_shared.py", "services/review_public_writes.py", "services/approved_edit_moderation.py",
     "services/experience_moderation.py", "services/moderation_prompt.py",
     "services/owner_assistant.py", "services/producer_recipe_moderation.py")}
 

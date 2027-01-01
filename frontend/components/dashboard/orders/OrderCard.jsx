@@ -26,7 +26,7 @@
  *           MEH-4858 (a pending card on screen tells the buyer it was seen)
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { RowAction } from "@/components/ui/ActionButton";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";

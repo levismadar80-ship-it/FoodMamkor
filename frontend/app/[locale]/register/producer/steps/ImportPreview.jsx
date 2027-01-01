@@ -17,7 +17,7 @@
  * History:  MEH-297 + MEH-3457 (creation, 21/12/2026).
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { MapPin } from "@phosphor-icons/react";
 import { formatPrice, formatPriceRange } from "@/lib/utils";

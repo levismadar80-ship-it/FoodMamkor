@@ -23,7 +23,7 @@ import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import WritingHelp from "@/components/dashboard/WritingHelp";

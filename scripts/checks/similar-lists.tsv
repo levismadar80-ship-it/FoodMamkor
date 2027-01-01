@@ -26,9 +26,7 @@ same	backend/app/models/product_orders.py PRODUCT_ORDER_STATUSES	1	stood before 
 same	backend/app/models/rescue.py RESCUE_ORDER_STATUSES	1	stood before the check
 near	backend/app/models/social_posts.py SOCIAL_POST_STATUSES	1	stood before the check
 same	backend/app/rate_limit.py _TRUTHY	1	stood before the check
-near	backend/app/routers/admin_decisions.py PRODUCER_REJECTION_PRESETS	1	stood before the check
 near	backend/app/routers/admin_emails.py _REFUSALS	1	stood before the check
-same	backend/app/routers/producer_recipes.py _CONTENT_FIELDS	1	stood before the check
 near	backend/app/routers/producers.py _VALID_CONTACT_METHODS	1	stood before the check
 same	backend/app/routers/product_order_business.py StatusFilter	1	stood before the check
 same	backend/app/routers/whatsapp_webhook.py _OPTOUT_KEYWORDS	1	stood before the check
@@ -106,9 +104,11 @@ near	backend/app/services/natural_search.py _ALLERGEN_WORDS	1	gluten is a diet t
 same	backend/app/services/oauth_server.py _TRUTHY	1	stood before the check
 near	backend/app/services/owner_assistant.py _STATUS	1	stood before the check
 near	backend/app/services/producer_insights.py COMPARED_METRICS	1	stood before the check
+near	backend/app/services/producer_rejection_presets.py PRODUCER_REJECTION_PRESETS	1	stood before the check
 near	backend/app/services/producer_video.py _IG_NOT_CODE	1	stood before the check
 same	backend/app/services/product_options.py (no name)	1	stood before the check
 near	backend/app/services/product_order_customer_messages.py WHATSAPP_KINDS	1	stood before the check
+same	backend/app/services/recipe_writes.py _CONTENT_FIELDS	1	stood before the check
 same	backend/app/services/review_photos.py _FORMATS	1	stood before the check
 near	backend/app/services/social_post_queue.py _BLOCKING	1	stood before the check
 same	backend/app/services/user_phone_verify.py OPTOUT_KEYWORDS	1	stood before the check
@@ -133,12 +133,10 @@ near	frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx
 same	frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx PRIMARY_METHODS	1	stood before the check
 near	frontend/app/[locale]/producer/dashboard/edit/page.js DIRTY_CARD_NAMES	1	stood before the check
 near	frontend/app/[locale]/producer/dashboard/edit/page.js DIRTY_ORDER	1	stood before the check
-near	frontend/app/[locale]/producer/dashboard/events/page.js NOT_LIVE_NOTE_KEY	1	stood before the check
 near	frontend/app/[locale]/producer/dashboard/experiences/page.js KNOWN_STATUSES	1	stood before the check
 near	frontend/app/[locale]/producer/dashboard/experiences/page.js STATUS_TONE	1	stood before the check
 near	frontend/app/[locale]/producer/dashboard/tools/page.js LOCKED_LINE_KEY	1	stood before the check
 near	frontend/components/AlertPrefsPanel.jsx DEFAULT_PREFS	1	stood before the check
-near	frontend/components/CategoryIcons.jsx CATEGORY_GLYPHS	1	stood before the check
 same	frontend/components/ChipScrollRow.jsx events	1	stood before the check
 near	frontend/components/ContactCtaVariants.jsx ICONS	1	stood before the check
 near	frontend/components/EventForm.jsx DEFAULTS	1	stood before the check
@@ -150,8 +148,10 @@ near	frontend/components/RecipeStatusBadge.jsx STATUS_TONE	1	stood before the ch
 near	frontend/components/admin/BillingSignals.jsx COUNTS	1	called-off items have a line of their own in the card, with the sign-ups
 near	frontend/components/admin/ModerationStatusChip.jsx TONE	1	stood before the check
 near	frontend/components/dashboard/CoverSuggestion.jsx FLAWS	1	stood before the check
+near	frontend/components/dashboard/NotLiveNote.jsx KEY_OF_STATUS	1	stood before the check
 same	frontend/components/dashboard/ProductMoreFields.jsx DIET_DEFINITION_KEYS	1	stood before the check
 near	frontend/components/dashboard/orders/OrderSettingsCard.jsx ADVANCED_DRAFT_KEYS	1	stood before the check
+near	frontend/components/icons/CategoryIcons.jsx CATEGORY_GLYPHS	1	stood before the check
 near	frontend/components/producer/DashboardSearch.jsx EDIT_CARDS[0]	1	stood before the check
 near	frontend/lib/allergen-icons.jsx ALLERGEN_ICONS	1	one picture per code, and one for none
 same	frontend/lib/business-find-keywords.js DIET_WORDS[0]	1	the words a customer types for each tag, not the list of tags

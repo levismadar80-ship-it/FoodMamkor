@@ -18,7 +18,7 @@
  *           address on /mcp).
  */
 import useCopied from "@/lib/use-copied";
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CopyLabel from "@/components/ui/CopyLabel";

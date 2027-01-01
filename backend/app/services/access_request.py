@@ -36,16 +36,12 @@ import logging
 from datetime import date, timedelta
 from typing import Any, Literal, cast
 
-from fastapi import HTTPException
-from sqlalchemy import func
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-
 from app.config import settings
 from app.models import AdminSetting, Producer, User
-from app.services.auth_notifications import _sanitize_wa_param
 from app.services.auth_emails import send_ownership_link_email
+from app.services.auth_notifications import _sanitize_wa_param
 from app.services.business_identity import IdentityMatch, email_key, real_phone
+from app.services.business_owner import has_owner
 from app.services.claim_phone_code import (
     codes_sent_today,
     issue_claim_code,
@@ -53,12 +49,15 @@ from app.services.claim_phone_code import (
 )
 from app.services.email import send_email_result
 from app.services.invite_gate import assert_invitable_content
-from app.services.business_owner import has_owner
 from app.services.producer_listing import is_business_row
 from app.services.product_order_menu import is_test_run
 from app.services.signup_race import canonical_email
 from app.utils.clock import israel_today, utc_now
 from app.utils.phone import canonical_il_msisdn
+from fastapi import HTTPException
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
@@ -349,7 +348,7 @@ def _contact_of_two(db: Session, producer: Producer) -> tuple[bool, bool]:
 
 
 def _can_get_a_code(producer: Producer) -> bool:
-    from app.routers.producer_me_review import _otp_test_code_for
+    from app.services.phone_code_send import _otp_test_code_for
 
     # A landline has no WhatsApp; a dummy number is nobody's.
     if not real_phone(producer.phone) or not canonical_il_msisdn(producer.phone):  # type: ignore[arg-type]
@@ -370,7 +369,7 @@ def _send_code(db: Session, producer: Producer) -> bool:
 
 
 def _send_link(db: Session, producer: Producer) -> bool:
-    from app.routers.producer_owner_invite import _invite_url, _mint
+    from app.services.owner_invite_link import _invite_url, _mint
 
     expires = producer.owner_invite_expires_at
     # DO NOT mint over a live invite: that kills the link its holder has, and
@@ -402,7 +401,7 @@ def start_handover(db: Session, producer: Producer) -> Step | None:
     """Send the code or the link and say which, or None when a person has to
     handle the request: the caller then mails the admin as before. The caller
     has checked that the page offers the request at all."""
-    from app.routers.producer_owner_invite import _load_invitable
+    from app.services.owner_invite_link import _load_invitable
 
     if not handover_enabled(producer):
         return None
@@ -435,7 +434,7 @@ def finish_handover(
 ) -> str | None:
     """The invite token for whoever typed the code, or None for a wrong or
     dead code. An older live invite dies here, and may: she proved the phone."""
-    from app.routers.producer_owner_invite import _load_invitable, _mint
+    from app.services.owner_invite_link import _load_invitable, _mint
 
     if not handover_enabled(producer):
         return None

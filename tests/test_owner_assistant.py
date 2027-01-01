@@ -6,7 +6,7 @@ data; a screen path not on the list never reaches the model; every dashboard
 page is on the list or excluded with a reason, and the widget's copy of the
 list is the same; the fill reads only her own words and saves nothing.
 
-The model is never called: chat._get_client is a recording stub.
+The model is never called: chat_shared._get_client is a recording stub.
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ from conftest import auth_header, make_producer, make_submit_ready_producer, mak
 
 from app import owner_sections
 from app.routers import chat, chat_owner
+from app.services import owner_chat_gate
+from app.services import chat_shared
 from app.schemas.menu_import import MenuRow
 from app.schemas.owner_chat import OwnerChatRequest
 from app.schemas.page_fill import PageDraft
@@ -54,7 +56,7 @@ def _stub(monkeypatch, content=None):
         def with_options(self, **_options):
             return self
 
-    monkeypatch.setattr(chat, "_get_client", lambda: _Client())
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls
 
@@ -97,8 +99,8 @@ def test_an_owner_gets_an_answer(client, db, monkeypatch):
 
 def test_without_a_key_the_owner_gets_the_offline_line(db, monkeypatch):
     user, _ = _owner(db)
-    monkeypatch.setattr(chat, "_get_client", lambda: None)
-    assert _ask(db, user).reply == chat.OFFLINE_REPLY
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: None)
+    assert _ask(db, user).reply == chat_shared.OFFLINE_REPLY
 
 
 # ---------- what the model is told ----------
@@ -150,7 +152,7 @@ def test_a_path_not_on_the_list_never_reaches_the_model(db, monkeypatch):
 def test_every_screen_is_in_the_prompt(db, monkeypatch):
     user, _ = _owner(db)
     calls = _stub(monkeypatch)
-    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: "סלי הפתעה")
+    monkeypatch.setattr(chat_shared, "_rescue_knowledge", lambda: "סלי הפתעה")
     _ask(db, user)
     system = _system(calls)
     for _, path, name, _ in owner_sections.SECTIONS:
@@ -160,7 +162,7 @@ def test_every_screen_is_in_the_prompt(db, monkeypatch):
 def test_the_rescue_screen_is_left_out_while_the_pilot_is_off(db, monkeypatch):
     user, _ = _owner(db)
     calls = _stub(monkeypatch)
-    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: None)
+    monkeypatch.setattr(chat_shared, "_rescue_knowledge", lambda: None)
     _ask(db, user)
     assert "/producer/dashboard/rescue — " not in _system(calls)
 
@@ -256,7 +258,7 @@ def test_fills_and_product_reads_have_their_own_daily_cap(db, monkeypatch):
     user, _ = _owner(db)
     _stub(monkeypatch, content=_tool_use("products_from_chat"))
     reads: list[str] = []
-    monkeypatch.setattr(chat_owner, "HEAVY_DAILY", 1)
+    monkeypatch.setattr(owner_chat_gate, "HEAVY_DAILY", 1)
     monkeypatch.setattr(
         chat_owner.menu_reader, "read_menu_text", lambda t: reads.append(t) or [MenuRow(name="פיתה", price_min=5)]
     )

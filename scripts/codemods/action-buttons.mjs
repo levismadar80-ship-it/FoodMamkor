@@ -1,5 +1,5 @@
 /**
- * Moves hand-drawn action buttons to components/ActionButton.jsx (MEH-4821).
+ * Moves hand-drawn action buttons to components/ui/ActionButton.jsx (MEH-4821).
  * Run from frontend/: node ../scripts/codemods/action-buttons.mjs [--write]
  * A file:line it cannot read is printed and left as it is.
  */
@@ -87,7 +87,7 @@ for (const file of [...walk("app"), ...walk("components")]) {
     return d || ns.length ? `import ${[d, ns.length ? `{ ${ns.join(", ")} }` : ""].filter(Boolean).join(", ")} from ${from}\n` : "";
   });
   const named = [...used].filter((u) => u !== "ActionButton");
-  const line = `import ${[used.has("ActionButton") ? "ActionButton" : "", named.length ? `{ ${named.join(", ")} }` : ""].filter(Boolean).join(", ")} from "@/components/ActionButton";\n`;
+  const line = `import ${[used.has("ActionButton") ? "ActionButton" : "", named.length ? `{ ${named.join(", ")} }` : ""].filter(Boolean).join(", ")} from "@/components/ui/ActionButton";\n`;
   const at = src.search(/^import /m);
   src = src.slice(0, at) + line + src.slice(at);
   fs.writeFileSync(file, src);

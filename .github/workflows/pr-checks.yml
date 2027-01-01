@@ -362,7 +362,7 @@ jobs:
               - 'frontend/app/**/page.js*'              # test_site_pages_registry (backend page list = page files), test_owner_assistant (dashboard pages), test_privacy_column_ledger (privacy/page.js), test_public_cache_and_gzip (producers/page.jsx)
               - 'frontend/app/sitemap.js'               # test_indexnow
               - 'frontend/app/**/AdminDraftLinkAge.jsx'   # test_meh2496_claim_link_sent_at
-              - 'frontend/app/**/ImagesCard.jsx'          # test_meh2911_last_photo_guard
+              - 'frontend/components/**/ImagesCard.jsx'   # test_meh2911_last_photo_guard
               - 'frontend/lib/badges.js'                # test_meh4354_badge_registry
               - 'frontend/lib/brand-profiles.js'        # test_meh297_admin_scan
               - 'frontend/lib/business-features.js'     # test_meh3012_chat_feature_coverage, test_action_map_complete

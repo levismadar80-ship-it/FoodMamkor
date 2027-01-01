@@ -24,7 +24,7 @@ const EXEMPT = {
   'app/[locale]/recommend/RecommendClient.jsx t("field_reason_label")': "stands under the heading «לא חובה»",
   'app/[locale]/recommend/RecommendClient.jsx t("field_suggester_name_label")': "stands under the heading «לא חובה»",
   'app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx t("unit_label")': "no visible label",
-  'app/[locale]/register/producer/steps/MarketStandsField.jsx t("market_stands.hours")': "the words say it; `t` comes in as a prop, so this check cannot read them",
+  'components/producer/MarketStandsField.jsx t("market_stands.hours")': "the words say it; `t` comes in as a prop, so this check cannot read them",
   'components/ExperienceForm.jsx t("is_recurring")': "no visible label",
   // A scanned menu is a long list of these small rows; only the name has a star.
   'components/MenuReviewRow.jsx <>{t("price_min_label")}<CheckFlag flag={row.uncertain.includes("price")} /></>': "one small row of many",

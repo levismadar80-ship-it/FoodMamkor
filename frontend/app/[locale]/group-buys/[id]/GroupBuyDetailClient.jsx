@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { distinctFrom } from "@/lib/distinct-text";
 import CollectionNotice from "@/components/CollectionNotice";
 import SeedBurst from "@/components/brand/SeedBurst";

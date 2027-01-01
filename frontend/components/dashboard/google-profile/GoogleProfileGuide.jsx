@@ -12,7 +12,7 @@
  * History:  MEH-3641 (creation)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 

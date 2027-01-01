@@ -12,7 +12,7 @@ import pytest
 
 from app.models.catalog import Product, ProductVariant
 from app.services.product_price_order import compare_agorot_sql
-from app.services.product_sale import public_sale
+from app.models.product_prices import public_sale
 from app.utils.clock import utc_now
 from tests.conftest import make_producer
 

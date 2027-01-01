@@ -16,7 +16,7 @@
  *           MEH-4467 (27/12/2026: the list reads itself again while it is open)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LinkBreak, Phone } from "@phosphor-icons/react";

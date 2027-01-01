@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
+import OrderWindowEditor from "@/components/dashboard/edit/OrderWindowEditor";
 import api from "@/lib/api";
 import { getTimeField, queryTimeField, setTime } from "./helpers/time-of-day";
 

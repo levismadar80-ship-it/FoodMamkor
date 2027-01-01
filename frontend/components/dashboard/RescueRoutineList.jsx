@@ -9,7 +9,7 @@
  * Related:  components/dashboard/RescueScheduleForm.jsx (the host)
  * History:  MEH-4480 (creation; Sapir picked the mockup 23/12).
  */
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import Badge from "@/components/ui/Badge";

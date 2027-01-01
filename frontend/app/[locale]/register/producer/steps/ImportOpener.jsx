@@ -32,7 +32,7 @@
  *           the one opening screen, with «אמלא בעצמי» as a row).
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp, Globe, HandHeart, NotePencil, Storefront } from "@phosphor-icons/react";

@@ -15,7 +15,7 @@
  * History:  MEH-4467 (creation)
  */
 
-import { ACTION_PAD, ActionIcon } from "@/components/ActionButton";
+import { ACTION_PAD, ActionIcon } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";

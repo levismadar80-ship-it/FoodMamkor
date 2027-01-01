@@ -12,11 +12,76 @@ verbatim. Tests that replace a mail sender or a token verifier for these
 two routes patch THIS module, because that is where the names resolve.
 """
 
-from typing import Any, cast
 import asyncio
 import logging
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Any, cast
+
+from app.auth import (
+    account_under_lock,
+    end_presented_session,
+    get_current_user_optional,
+    hash_password,
+    signed_in_at,
+)
+from app.config import settings
+from app.constants import CONTACT_METHODS, TERMS_VERSION
+from app.database import get_db
+from app.models import User
+from app.rate_limit import email_from_body, limiter
+from app.schemas.schemas import (
+    ProducerOAuthSignupRequest,
+    ProducerOAuthSignupResponse,
+    ProducerRegister,
+    ProducerRegistrationResponse,
+    RegisterAck,
+)
+from app.services import one_time_secret  # stored tokens are hashes
+from app.services import signup_race  # MEH-4104, MEH-4467
+from app.services.auth_emails import (
+    send_duplicate_attempt_email as _send_duplicate_attempt_email,
+)
+from app.services.auth_emails import (
+    send_verify_email as _send_verify_email,
+)
+from app.services.auth_emails import (
+    send_welcome_email as _send_welcome_email,
+)
+from app.services.auth_notifications import (
+    notify_producer_registered,
+)
+from app.services.business_identity import (  # MEH-3884
+    AlertContext,
+    queue_identity_alerts,
+)
+from app.services.farmer_declaration import farmer_declaration_stamp
+from app.services.human_check import require_human  # MEH-4467
+from app.services.license_validation import ensure_license_for_categories
+from app.services.login_session import _REGISTER_ACK_DETAIL, issue_session
+from app.services.oauth_verifiers import (
+    # Same underscore aliases as routers/auth.py, so the moved code is
+    # byte-identical. Tests that patch these for the two business-signup
+    # routes patch THIS module (MEH-3293).
+    upload_google_avatar_or_none as _upload_google_avatar_or_none,
+)
+from app.services.oauth_verifiers import (
+    verify_apple_token as _verify_apple_token,
+)
+from app.services.oauth_verifiers import (
+    verify_google_token as _verify_google_token,
+)
+from app.services.outreach_lead_registration import mark_lead_registered  # MEH-3026
+from app.services.password_policy import validate_password
+from app.services.producer_queries import market_stand_centroids
+from app.services.producer_risk import score_producer
+from app.services.producer_signup import create_registered_producer
+from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
+from app.services.sanitization import person_name
+from app.services.staff_membership import end_staff_membership
+from app.services.verify_session import set_signup_marker
+from app.utils.clock import utc_now
+from app.utils.db_worker import run_db_worker_for_session
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -26,71 +91,6 @@ from fastapi import (
     Response,
 )
 from sqlalchemy.orm import Session
-from app.auth import (
-    account_under_lock,
-    end_presented_session,
-    get_current_user_optional,
-    hash_password,
-    signed_in_at,
-)
-from app.config import settings
-from app.services.auth_emails import (
-    send_duplicate_attempt_email as _send_duplicate_attempt_email,
-    send_verify_email as _send_verify_email,
-    send_welcome_email as _send_welcome_email,
-)
-from app.services.auth_notifications import (
-    notify_producer_registered,
-)
-from app.services.signup_race import (  # MEH-4104
-    commit_new_oauth_user,
-    commit_new_signup,
-    drop_orphan_avatar,
-    email_taken_error,  # MEH-4467
-    user_by_email,  # Refs MEH-4259: one address, any letter case
-)
-from app.services import one_time_secret  # stored tokens are hashes
-from app.services.verify_session import set_signup_marker
-from app.services.producer_risk import score_producer
-from app.services.business_identity import (  # MEH-3884
-    AlertContext,
-    queue_identity_alerts,
-)
-from app.services.oauth_verifiers import (
-    # Same underscore aliases as routers/auth.py, so the moved code is
-    # byte-identical. Tests that patch these for the two business-signup
-    # routes patch THIS module (MEH-3293).
-    upload_google_avatar_or_none as _upload_google_avatar_or_none,
-    verify_apple_token as _verify_apple_token,
-    verify_google_token as _verify_google_token,
-)
-from app.constants import CONTACT_METHODS, TERMS_VERSION
-from app.services.license_validation import ensure_license_for_categories
-from app.services.producer_queries import market_stand_centroids
-from app.services.producer_signup import create_registered_producer
-from app.services.human_check import require_human  # MEH-4467
-from app.services.password_policy import validate_password
-from app.services.sanitization import person_name
-from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
-from app.services.outreach_lead_registration import mark_lead_registered  # MEH-3026
-from app.database import get_db
-from app.models import User
-from app.services.farmer_declaration import farmer_declaration_stamp
-from app.rate_limit import email_from_body, limiter
-from app.schemas.schemas import (
-    ProducerOAuthSignupRequest,
-    ProducerOAuthSignupResponse,
-    ProducerRegister,
-    ProducerRegistrationResponse,
-    RegisterAck,
-)
-from app.utils.clock import utc_now
-from app.utils.db_worker import run_db_worker_for_session
-from app.routers.auth import (
-    _REGISTER_ACK_DETAIL,
-    issue_session,
-)
-from app.services.staff_membership import end_staff_membership
 
 logger = logging.getLogger(__name__)
 
@@ -472,7 +472,7 @@ def _new_account_rows(
     method, farmer_stamp, pwd_hash = signup
     response, background_tasks = reply
 
-    existing_user = user_by_email(db, data.email)
+    existing_user = signup_race.user_by_email(db, data.email)
     if existing_user is None:
         # New email — create producer + user. Producer-side rows (Producer,
         # ProducerCategory, DeliveryArea) and producer-specific notifications
@@ -512,7 +512,9 @@ def _new_account_rows(
         # MEH-4104: a parallel signup with this email may have committed
         # since the lookup above. The rollback inside also drops the flushed
         # producer, so no ownerless business is left; same ack, not a 500.
-        if not commit_new_signup(db, cast(str, data.email)):  # route 422s a missing one
+        if not signup_race.commit_new_signup(
+            db, cast(str, data.email)
+        ):  # route 422s a missing one
             set_signup_marker(response, None)
             return RegisterAck(detail=_REGISTER_ACK_DETAIL)
         db.refresh(user)
@@ -664,11 +666,13 @@ def _create_oauth_user(
     # MEH-3883 audit: a parallel signup with this email (or a second
     # tab of this step) may have committed first; its row takes the
     # takeover guard in the caller instead of a 500.
-    winner = commit_new_oauth_user(db, email, getattr(User, sub_field), oauth_sub)
+    winner = signup_race.commit_new_oauth_user(
+        db, email, getattr(User, sub_field), oauth_sub
+    )
     if winner is None:
         db.refresh(new_user)
         return new_user, True
-    drop_orphan_avatar(kwargs.get("avatar_url"), db)
+    signup_race.drop_orphan_avatar(kwargs.get("avatar_url"), db)
     return winner, False
 
 
@@ -687,7 +691,7 @@ def _oauth_account(
 
     # 2. Fall back to email lookup — MEH-166 takeover guard.
     is_new = False
-    user = user_by_email(db, user_info.get("email", ""))
+    user = signup_race.user_by_email(db, user_info.get("email", ""))
     if not user:
         user, is_new = _create_oauth_user(db, data, sub_field, user_info)
     # Email registered via password or the *other* OAuth provider.
@@ -696,7 +700,7 @@ def _oauth_account(
     # two siblings). `if not getattr(...)` let an account linked to a
     # DIFFERENT Google/Apple identity through with a full session.
     if not is_new and getattr(user, sub_field) != oauth_sub:
-        raise email_taken_error(user, data.provider)
+        raise signup_race.email_taken_error(user, data.provider)
     return user, is_new
 
 

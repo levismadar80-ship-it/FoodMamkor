@@ -15,7 +15,7 @@ import pytest
 
 from app.constants import UNPAID_SETTLE_DAYS
 from app.pricing import SUBSCRIPTION_BLOCKERS, current_price_list
-from app.routers import chat
+from app.services import chat_shared
 from app.services.chat_site_knowledge import price_section
 
 ODD = replace(
@@ -114,7 +114,7 @@ def test_a_subscription_nobody_can_buy_yet_is_not_offered(sold: bool) -> None:
 
 
 def test_the_prompt_carries_todays_prices_and_no_rule_against_them() -> None:
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     assert (
         price_section(
             current_price_list(),
@@ -131,5 +131,5 @@ def test_the_prompt_carries_todays_prices_and_no_rule_against_them() -> None:
 def test_the_prompt_names_bag_fees_only_while_bags_are_open(
     monkeypatch: pytest.MonkeyPatch, bags: str | None
 ) -> None:
-    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: bags)
-    assert ("לסל הפתעה שנאסף" in chat._base_system_prompt()) is (bags is not None)
+    monkeypatch.setattr(chat_shared, "_rescue_knowledge", lambda: bags)
+    assert ("לסל הפתעה שנאסף" in chat_shared._base_system_prompt()) is (bags is not None)

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import ActionButton, { ACTION_TILE, ActionIcon } from "@/components/ActionButton";
+import ActionButton, { ACTION_TILE, ActionIcon } from "@/components/ui/ActionButton";
 import { useLocale, useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import { showToast } from "@/lib/toast";

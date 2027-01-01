@@ -34,12 +34,11 @@ from sqlalchemy.orm import Query, Session, joinedload, lazyload, selectinload
 from app.models import Producer, Product, ProductVariant
 from app.models.product_orders import WEIGHED_PRICE_UNITS
 from app.services import (
-    product_multi_buy,
     product_options,
-    product_sale,
     product_variants,
 )
 from app.services.kashrut_claim_words import public_product_name  # MEH-2572
+from app.models import product_prices
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
@@ -277,8 +276,8 @@ def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
         and not product.contains_alcohol
         and product.price_unit not in WEIGHED_PRICE_UNITS
         and product_variants.has_stock(product)
-        and not product_variants.variants_of(product)
-        and not product_options.dish_groups(product)
+        and not product_prices.variants_of(product)
+        and not product_prices.dish_groups(product)
     )
 
 
@@ -343,10 +342,10 @@ def product_cards(
                 "producer_city": producer.city if producer else None,
                 "can_add": can_add_as_is(product, product.producer_id in takes),
                 # A one-tap add is charged the sale price: the card shows it.
-                "sale": product_sale.public_sale(product, now),
+                "sale": product_prices.public_sale(product, now),
                 # «3 ב-100»: the cart and the order apply it, so the card says it.
-                "multi_buy": product_multi_buy.public_deal(product, now),
-                "qty_discounts": product_multi_buy.public_steps(product, now),
+                "multi_buy": product_prices.public_deal(product, now),
+                "qty_discounts": product_prices.public_steps(product, now),
                 "in_stock": product_options.is_in_stock(product),
             }
         )
@@ -370,7 +369,7 @@ def _photo_product(product: Product, now: datetime) -> dict[str, Any]:
         "price_max": product.price_max,  # guard-ok: the sale is beside it
         "price_unit": product.price_unit,
         "variants": product.variants,
-        "sale": product_sale.public_sale(product, now),
+        "sale": product_prices.public_sale(product, now),
     }
 
 

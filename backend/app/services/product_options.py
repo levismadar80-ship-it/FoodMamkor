@@ -47,6 +47,7 @@ from app.services.edit_conflict import (  # MEH-3625
     OPTION_GROUP_LINKED,
     merge_with_newer,
 )
+from app.models.product_prices import _options, dish_groups, group_dict
 
 # Hebrew for the buyer and the owner (routers/CLAUDE.md: detail= in Hebrew).
 OPTION_REQUIRED_DETAIL = api_error_detail(
@@ -84,44 +85,6 @@ class OptionChoice:
 
 def _size_key(name: str | None) -> str:
     return " ".join((name or "").split()).casefold()
-
-
-def _options(group: ProductOptionGroup) -> list[dict[str, Any]]:
-    return list(group.options or [])
-
-
-def _picked_in_advance(option: dict[str, Any]) -> bool:
-    """Only a free option (MEH-4467). A paid one ticked before that rule reads
-    as not ticked everywhere: the dish, the owner's form, an AI assistant."""
-    paid = option.get("price_agorot") or any((option.get("size_prices") or {}).values())
-    return bool(option.get("is_default")) and not paid
-
-
-def group_dict(group: ProductOptionGroup) -> dict[str, Any]:
-    """A group as a dish shows it."""
-    return {
-        "id": str(group.id),
-        "name": group.name,
-        "min_select": int(group.min_select),
-        "max_select": int(group.max_select),
-        "max_per_option": int(group.max_per_option),
-        "options": [
-            {
-                "id": o["id"],
-                "name": o["name"],
-                "price_agorot": int(o.get("price_agorot", 0)),
-                "in_stock": bool(o.get("in_stock", True)),
-                "is_default": _picked_in_advance(o),
-                "size_prices": dict(o.get("size_prices") or {}),
-            }
-            for o in _options(group)
-        ],
-    }
-
-
-def dish_groups(product: Product) -> list[dict[str, Any]]:
-    """The groups a dish uses, in its order."""
-    return [group_dict(link.group) for link in product.option_links or [] if link.group]
 
 
 def option_price(option: dict[str, Any], size_name: str | None) -> int:

@@ -13,6 +13,7 @@ import pytest
 from app.limits import BUSINESS_DESCRIPTION_MAX
 from app.models.rescue import RESCUE_MAX_QTY_PER_ORDER
 from app.routers import chat
+from app.services import chat_shared
 from app.services import onboarding_followup, owner_assistant, retention_purge
 from app.services.chat_site_knowledge import answers_section, faq_section
 from app.services import submission_gate as gate
@@ -62,7 +63,7 @@ def test_owner_assistant_explains_every_requirement() -> None:
 def test_bag_limit_is_the_enforced_one() -> None:
     assert (
         f"עד {WORDS[RESCUE_MAX_QTY_PER_ORDER]} מאותה הצעה"
-        in chat.RESCUE_KNOWLEDGE_TEMPLATE
+        in chat_shared.RESCUE_KNOWLEDGE_TEMPLATE
     )
 
 

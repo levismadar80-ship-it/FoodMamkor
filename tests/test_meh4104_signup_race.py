@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models import Producer, User
-from app.routers.auth import _REGISTER_ACK_DETAIL
+from app.services.login_session import _REGISTER_ACK_DETAIL
 from conftest import valid_producer_register_payload
 
 EMAIL = "race-meh4104@example.com"

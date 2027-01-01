@@ -26,11 +26,12 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Need | Owner | Guard |
 |---|---|---|
 | Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill) |
+| Print, download, copy, share, calendar, refresh, back; add; edit or delete a row | `ui/ActionButton.jsx` (`ActionButton`, `AddButton`, `RowAction`) | `ActionButtonOwner` |
 | A field with its button inside; no second field or tick box | `ui/FieldAction.jsx` | `FieldAction` |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else's details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
 | Email, phone, current/repeated password (NEW one: `PasswordInput.jsx`) | `ui/EmailField.jsx`, `ui/PhoneField.jsx`, `ui/PasswordField.jsx` | `FieldTypeOwner` |
-| The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |
+| The save button of an owner's edit card | `dashboard/edit/cards/CardSaveButton.jsx` | — |
 | Dropdown · multi-line text (counts near its limit); `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx`, `ui/TextCount.jsx` | `FieldLookGuard` (look) |
 | «מיון» beside a list's view button | `DiscoverySort.jsx` (`ui/SortSelect.jsx`) | `ListPages` |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |

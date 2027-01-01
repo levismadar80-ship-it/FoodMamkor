@@ -24,9 +24,9 @@
  *           structured 3-question assist replaces the Instagram scrape.
  */
 
-export { ViewOnPageLink } from "./cards/ViewOnPageLink";
+export { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 export { CategoriesCard } from "./cards/CategoriesCard";
-export { ImagesCard } from "./cards/ImagesCard";
+export { ImagesCard } from "@/components/dashboard/edit/cards/ImagesCard";
 export { LogoCard } from "./cards/LogoCard";
 export { VideoCard } from "./cards/VideoCard"; // MEH-339
 export { DescriptionCard } from "./cards/DescriptionCard";
@@ -35,6 +35,6 @@ export { PricingCard } from "./cards/PricingCard";
 export { LicenseCard } from "./cards/LicenseCard";
 export { KashrutCard } from "./cards/KashrutCard";
 export { CertBadgesCard, SupervisorCard } from "./cards/CertBadgesCard"; // MEH-4159, MEH-4467
-export { DeliveryCard } from "./cards/DeliveryCard";
+export { DeliveryCard } from "@/components/dashboard/edit/cards/DeliveryCard";
 export { OffersCard } from "./cards/OffersCard";
 export { BusinessNameCard } from "./cards/BusinessNameCard";

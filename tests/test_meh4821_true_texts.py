@@ -16,8 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from app.routers import chat, reviews
+from app.routers import reviews
 from app.services import (
+    chat_shared,
     mcp_customer_orders,
     mcp_owner_group_buys,
     mcp_owner_rescue,
@@ -53,7 +54,7 @@ def test_a_full_list_of_reviewers_names_events_and_workshops(
 
 
 def test_the_assistant_names_every_reviewer_and_both_kinds_of_confirmation() -> None:
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     assert "מארבעה מקרים" in prompt
     assert "מאושרת מיד" in prompt
 

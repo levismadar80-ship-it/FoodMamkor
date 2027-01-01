@@ -102,3 +102,4 @@ part	ui/ProgressBar	look	2	unchecked
 part	ui/ButtonSpinner	look	2	unchecked					
 part	ui/DiscoveryActionPill	look	2	unchecked					
 part	ui/use-ask-first	look	2	unchecked					
+part	ui/ActionButton	look	2	unchecked					

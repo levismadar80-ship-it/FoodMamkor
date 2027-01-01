@@ -16,7 +16,7 @@
  * History:  Refs MEH-3962 (creation, 26/12/2026)
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 

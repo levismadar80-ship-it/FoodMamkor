@@ -24,18 +24,6 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    HTTPException,
-    Request,
-    Response,
-)
-from sqlalchemy import update
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-
 from app.auth import (
     account_under_lock,
     get_current_user,
@@ -49,8 +37,7 @@ from app.limits import MAX_STAFF, enforce_cap
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.rate_limit import TOO_MANY_TODAY, limiter, within_budget
-from app.routers.producer_owner_invite import _hash_token
-from app.services.product_order_guards import NO_BUSINESS_DETAIL
+from app.schemas.order_destinations import OrdersScopeChange
 from app.schemas.producer_staff import (
     StaffAcceptIn,
     StaffInviteIn,
@@ -62,14 +49,25 @@ from app.schemas.producer_staff import (
 from app.services import change_notices  # MEH-4467
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
-from app.services.business_owner import has_owner
+from app.services.business_owner import has_owner, lock_as_owner
 from app.services.order_access import active_staff_row
-from app.services.business_owner import lock_as_owner
+from app.services.order_scope import set_scope
+from app.services.owner_invite_link import _hash_token
+from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-4900
 from app.services.staff_emails import send_staff_invite_email
-from app.schemas.order_destinations import OrdersScopeChange
-from app.services.order_scope import set_scope
 from app.utils.clock import utc_now
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+)
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger(__name__)
 

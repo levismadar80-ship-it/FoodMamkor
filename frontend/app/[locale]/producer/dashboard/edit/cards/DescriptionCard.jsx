@@ -21,10 +21,10 @@ import { showToast } from "@/lib/toast";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import TextOffers from "@/components/dashboard/TextOffers"; // MEH-2572
 import InlineMessage from "@/components/ui/InlineMessage";
-import { ViewOnPageLink } from "./ViewOnPageLink";
+import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";

@@ -8,27 +8,22 @@
 # kind	key	count	reason
 block	app/[locale]/admin/billing/page.js = app/[locale]/admin/group-buys/page.js	1	stood before the check
 block	app/[locale]/admin/producers/page.js = app/[locale]/admin/users/page.js	1	stood before the check
-block	app/[locale]/admin/settings/page.js = app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx	3	stood before the check
+block	app/[locale]/admin/settings/page.js = components/dashboard/edit/PaymentInfoEditor.jsx	3	stood before the check
 block	app/[locale]/events/[id]/EventDetailClient.jsx = app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	1	stood before the check
 block	app/[locale]/home/HomeHolidayShelf.jsx = app/[locale]/home/HomeProducersGrid.jsx	1	stood before the check
 block	app/[locale]/home/HomeHolidayShelf.jsx = components/ProducersFilterEmptyState.jsx	1	stood before the check
 block	app/[locale]/home/HomeProducersGrid.jsx = components/ProducersFilterEmptyState.jsx	1	stood before the check
 block	app/[locale]/map/components/MapPane.jsx = components/HomepageMiniMap.jsx	1	stood before the check
 block	app/[locale]/map/components/MapPane.jsx = components/HomepageMiniMapSkeleton.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/LocationHoursField.jsx = app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/LocationHoursField.jsx = app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx = app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/PickupScheduleField.jsx = app/[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/PickupScheduleField.jsx = app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor.jsx	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = app/[locale]/producer/dashboard/recipes/page.js	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = components/ProductsSection.jsx	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = components/dashboard/CoverageCtaToggle.jsx	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
+block	app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx = components/dashboard/edit/LocationHoursField.jsx	1	stood before the check
+block	app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx = components/dashboard/edit/OrderWindowEditor.jsx	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx = components/ConnectedAiAppsCard.jsx	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx = components/SocialConsentToggle.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx = app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx = components/admin/ProducerForm.jsx	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx = app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx	2	stood before the check
 block	app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx = app/[locale]/producer/dashboard/recipes/page.js	1	stood before the check
 block	app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx = components/ProductsSection.jsx	1	stood before the check
@@ -57,7 +52,7 @@ block	components/ConnectedAiAppsCard.jsx = components/SocialConsentToggle.jsx	1	
 block	components/EventForm.jsx = components/ExperienceForm.jsx	1	stood before the check
 block	components/EventPlaceField.jsx = components/ExperienceForm.jsx	1	stood before the check
 block	components/ExperienceMoreFields.jsx = components/group-buy/GroupBuySafetyFields.jsx	1	stood before the check
-block	components/HandoverChooser.jsx = components/ImportWay.jsx	1	a row that hands the business over, in a list inside a card; the other is a card of its own
+block	components/HandoverChooser.jsx = components/ImportWay.jsx	1	stood before the check
 block	components/HomepageMiniMap.jsx = components/HomepageMiniMapSkeleton.jsx	2	stood before the check
 block	components/MenuReviewRow.jsx = components/MenuRowAllergens.jsx	1	stood before the check
 block	components/ProducersClient.jsx = components/public/CustomRequestRow.jsx	1	stood before the check
@@ -68,11 +63,16 @@ block	components/ProductsSection.jsx = components/group-buy/GroupBuyOutsideCount
 block	components/admin/AdminBusinessEventsPanel.jsx = components/admin/AdminBusinessExperiencesPanel.jsx	1	stood before the check
 block	components/admin/AdminProductDiscounts.jsx = components/admin/AdminSiteOrders.jsx	1	stood before the check
 block	components/admin/AdminSocialConsentToggle.jsx = components/admin/TestBusinessToggle.jsx	1	stood before the check
+block	components/admin/ProducerForm.jsx = components/dashboard/edit/cards/DeliveryCard.jsx	1	stood before the check
 block	components/dashboard/AvailabilityStatusCard.jsx = components/dashboard/OpeningDateField.jsx	1	stood before the check
 block	components/dashboard/CoverageCtaToggle.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
 block	components/dashboard/RescueDayHoursRows.jsx = components/dashboard/RescueRoutinePoints.jsx	1	stood before the check
 block	components/dashboard/RescueDisclosure.jsx = components/dashboard/RescueSettings.jsx	1	stood before the check
 block	components/dashboard/RescuePublishForm.jsx = components/dashboard/RescueRoutineEditor.jsx	1	stood before the check
+block	components/dashboard/edit/LocationHoursField.jsx = components/dashboard/edit/OrderWindowEditor.jsx	1	stood before the check
+block	components/dashboard/edit/PickupScheduleField.jsx = components/dashboard/edit/cards/DeliveryBulkDay.jsx	1	stood before the check
+block	components/dashboard/edit/PickupScheduleField.jsx = components/dashboard/edit/cards/DeliveryZonesEditor.jsx	1	stood before the check
+block	components/dashboard/edit/cards/DeliveryBulkDay.jsx = components/dashboard/edit/cards/DeliveryZonesEditor.jsx	1	stood before the check
 block	components/dashboard/orders/FreeLines.jsx = components/public/OrderPairs.jsx	1	stood before the check
 block	components/dashboard/orders/OrderPaidControl.jsx = components/dashboard/orders/OrderPunchGift.jsx	1	stood before the check
 block	components/dashboard/orders/OrdersBulkSelect.jsx = components/dashboard/orders/ProductsBulkBar.jsx	1	stood before the check
@@ -93,7 +93,7 @@ heading	ביטול = ביטול התג	1	stood before the check
 heading	בינתיים, בתי עסק שמגיעים לאזור {region}: = עוד בתי עסק באזור	1	stood before the check
 heading	בית העסק מתעכב. השעה החדשה: {now}, במקום {was}. = השעה החדשה: {now}, במקום {was}	1	stood before the check
 heading	בלי תעודת כשרות = תעודת כשרות	1	stood before the check
-heading	בקשה = דחיית בקשה	1	a person's request; the window that turns one down
+heading	בקשה = דחיית בקשה	1	stood before the check
 heading	בתי עסק על המפה = כל בית עסק על המפה	1	stood before the check
 heading	בתיאום מראש = מועד בתיאום מראש	1	stood before the check
 heading	דירוגי הסלים = לפרסם סלים	1	stood before the check
@@ -103,10 +103,10 @@ heading	הכרטיסייה פעילה = הכרטיסייה שלכם אצל {name
 heading	המחיר הקבוצתי בתוקף = חיסכון של {discount}% במחיר קבוצתי	1	stood before the check
 heading	הסרטון החדש = סרטון	1	stood before the check
 heading	הצטרפו מחוץ לאתר = נרשמו מחוץ לאתר	1	stood before the check
-heading	הרשימה בדרך = הרשימה נקראה	1	a page with no business yet; a price list that was read
+heading	הרשימה בדרך = הרשימה נקראה	1	stood before the check
 heading	השם הנוכחי = שם נוכחי	1	stood before the check
 heading	טוב שנשאר = טוב שנשאר ב{city}	1	stood before the check
-heading	ייבוא מוצרים = ייבוא מוצרים מחנות קיימת	1	the owner's list; the admin's import from a shop's address
+heading	ייבוא מוצרים = ייבוא מוצרים מחנות קיימת	1	stood before the check
 heading	יש כבר מוצר בשם הזה. להמשיך? = כבר יש חנות בשם הזה במהמקור	1	stood before the check
 heading	כדאי לבדוק = מה כדאי לבדוק	1	stood before the check
 heading	כך הלקוחות רואים את זה = מה רואים במפה?	1	stood before the check
@@ -126,12 +126,12 @@ heading	מה מוצג עכשיו בחנות שלכם = מוצג עכשיו: רק
 heading	מה ממתין לטיפול = מחכות לטיפול	1	stood before the check
 heading	מה ממתין לטיפול = ממתין 7+ ימים	1	stood before the check
 heading	מה ממתין לטיפול = רישיון ממתין	1	stood before the check
-heading	מה מתאים לכם? = מתאים גם	1	what the visitor eats; products that go with the order
+heading	מה מתאים לכם? = מתאים גם	1	stood before the check
 heading	מחכה לבעלים = מחכה למחיר שלכם	1	stood before the check
 heading	ממתין 7+ ימים = רישיון ממתין	1	stood before the check
 heading	מרכיבים: = רכיבים	1	stood before the check
 heading	מתאים גם = מתאים לכם	1	stood before the check
-heading	נושאים שהעוזרת לא ידעה לענות עליהם = שאלות שהעוזרת לא ידעה לענות עליהן	1	the owner sees subjects of one shop; the admin sees the questions themselves
+heading	נושאים שהעוזרת לא ידעה לענות עליהם = שאלות שהעוזרת לא ידעה לענות עליהן	1	stood before the check
 heading	נרשמו באתר ({count}) = נרשמו מחוץ לאתר	1	stood before the check
 heading	סימוני תזונה = תזונה	1	stood before the check
 heading	קבוצות = קבוצות הרכישה שלי	1	stood before the check
@@ -155,7 +155,7 @@ look	הגדרות (text)	3	stood before the check
 look	הוסיפו (text)	3	stood before the check
 look	הוספה (default)	4	stood before the check
 look	הוספה (outlined)	2	stood before the check
-look	הוספה (text)	2	to a calendar; from the menu
+look	הוספה (text)	2	stood before the check
 look	הוספת (default)	2	stood before the check
 look	הוספת (primary)	2	stood before the check
 look	הוספת (text)	6	stood before the check
@@ -203,7 +203,7 @@ look	מה (text)	2	stood before the check
 look	מחיקה (text)	5	stood before the check
 look	מחיקת (text)	2	stood before the check
 look	מעבר (text)	3	stood before the check
-look	ניקוי (text)	4	stood before the check
+look	ניקוי (text)	5	four stood before the check; the one of the search list is 14px since the small-text fix, the home one still 12px
 look	נסו (default)	2	stood before the check
 look	נסו (outlined)	2	stood before the check
 look	נסו (primary)	3	stood before the check
@@ -229,7 +229,7 @@ look	שאלו (text)	2	stood before the check
 look	שינוי (text)	5	stood before the check
 look	שיתוף (default)	2	stood before the check
 look	שיתוף (text)	2	stood before the check
-look	שכחתם (text)	3	stood before the check
+look	שכחתם (text)	2	stood before the check
 look	שלחו (text)	2	stood before the check
 look	שליחה (default)	3	stood before the check
 look	שליחה (outlined)	2	stood before the check

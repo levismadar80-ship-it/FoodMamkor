@@ -18,7 +18,7 @@ import {
 } from "@/lib/extra-hours";
 import ExtraHoursEditor, {
   extraHoursSummary,
-} from "@/app/[locale]/producer/dashboard/edit/ExtraHoursEditor";
+} from "@/components/dashboard/edit/ExtraHoursEditor";
 import { ExtraHoursSets } from "@/app/[locale]/producer/[id]/components/OrderWindowStrip";
 import api from "@/lib/api";
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
-import { AXIS_FIELD } from "@/app/[locale]/register/producer/registerProducerShared";
+import { AXIS_FIELD } from "@/lib/register-producer-shared";
 import api from "@/lib/api";
 import SHARED from "@/lib/server-constants.json";
 import he from "../messages/he.json";

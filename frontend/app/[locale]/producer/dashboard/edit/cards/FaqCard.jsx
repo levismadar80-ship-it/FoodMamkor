@@ -28,7 +28,7 @@
  * before a delete.
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";

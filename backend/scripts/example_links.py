@@ -157,7 +157,7 @@ def _claim(db: Any) -> str:
 
 
 def _owner_invite(db: Any) -> str:
-    from app.routers.producer_owner_invite import _mint
+    from app.services.owner_invite_link import _mint
 
     biz = _draft(db, "invite")
     biz.status = "inactive"  # an invite opens only for a hidden or live page
@@ -312,9 +312,8 @@ def order_in_every_status(db: Any) -> int:
 
 
 def _buyer_order(db: Any) -> str:
-    from app.services.product_order_facts import buyer_link
-
     from app.services.one_time_secret import token_hash
+    from app.services.product_order_facts import buyer_link
 
     order = _order(db)
     link = str(buyer_link(order))

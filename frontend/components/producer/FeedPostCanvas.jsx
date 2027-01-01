@@ -18,7 +18,7 @@
  * History:  MEH-3330 (creation).
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";

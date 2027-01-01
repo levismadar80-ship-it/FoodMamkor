@@ -8,7 +8,7 @@
  *           copies through rankGallery.
  * Does NOT: move a photo itself (ImagesCard.makeMain does, on her tap), score
  *           photos (lib/photo-rank.js) or show anything with fewer than two.
- * Related:  app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx;
+ * Related:  components/dashboard/edit/cards/ImagesCard.jsx;
  *           lib/photo-rank-browser.js.
  * History:  MEH-4818 (creation, 25/12/2026; placement and copy decided by a
  *           Fable reviewer on Sapir's word «מאשרת מה שתחליט»). Review: ranks

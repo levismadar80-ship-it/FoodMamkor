@@ -1,7 +1,7 @@
 /**
  * MEH-4821 (Sapir 1/1/2027: one improved look for print, share, add, edit and
  * every other action button). An action's icon is drawn on a button only by
- * components/ActionButton.jsx, so the same action looks the same on each screen.
+ * components/ui/ActionButton.jsx, so the same action looks the same on each screen.
  *
  * Red here: use ActionButton, AddButton or RowAction. A new row in OTHER_LOOK
  * needs the reason this button is not one of them.
@@ -71,7 +71,7 @@ describe("an action's icon is drawn on a button in one place", () => {
 
   const byFile = Object.fromEntries(["app", "components"].flatMap((d) => walk(path.join(ROOT, d)))
     .map((f) => [path.relative(ROOT, f).split(path.sep).join("/"), drawnByHand(fs.readFileSync(f, "utf8"))])
-    .filter(([file, hits]) => hits.length && file !== "components/ActionButton.jsx"));
+    .filter(([file, hits]) => hits.length && file !== "components/ui/ActionButton.jsx"));
 
   it("no other file draws one", () => {
     expect(Object.fromEntries(Object.entries(byFile).filter(([file]) => !OTHER_LOOK[file]))).toEqual({});

@@ -18,7 +18,7 @@
  *           OrderDestinationForm.jsx).
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 

@@ -19,7 +19,8 @@ from app.schemas.producer_video import OwnerVideoOut, VideoOut
 from app.services import admin_digest
 from app.services.auth_notifications import _sanitize_wa_param
 from app.services.producer_queries import get_producer_or_404
-from app.services.producer_video import ParsedVideo, parse_video_url, video_dict
+from app.services.producer_video import ParsedVideo, parse_video_url
+from app.utils.video_link import video_dict
 from app.utils.clock import utc_now
 
 

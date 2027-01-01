@@ -10,7 +10,7 @@
  * Related:  producer/dashboard/qr-card, rescue/counter-card, orders/day.
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 
 /** @param {{ disabled?: boolean, className?: string, "data-testid"?: string }} props */

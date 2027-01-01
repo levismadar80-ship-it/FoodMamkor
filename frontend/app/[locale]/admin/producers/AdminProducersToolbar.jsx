@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Star, Warning } from "@phosphor-icons/react";

@@ -34,7 +34,7 @@
  * card prints no URL at all. The brand lockup is this card's attribution.)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import ListLoadError from "@/components/ui/ListLoadError";

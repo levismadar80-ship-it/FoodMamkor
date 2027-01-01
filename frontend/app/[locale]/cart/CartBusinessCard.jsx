@@ -31,7 +31,7 @@
  *           design pass 22/12/2026
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { RowAction } from "@/components/ui/ActionButton";
 import { CaretLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";

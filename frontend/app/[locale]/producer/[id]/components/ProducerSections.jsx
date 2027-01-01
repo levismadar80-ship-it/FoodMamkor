@@ -8,8 +8,8 @@ import { Link as LocaleLink, usePathname } from "@/i18n/navigation"; // MEH-3691
 import { Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import LeadMark from "@/components/public/LeadMark";
-import ProductListRow from "./ProductListRow";
-import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
+import ProductListRow from "@/components/business/ProductListRow";
+import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "@/components/business/ProductPhotoGrid";
 import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { hasNumericPrice } from "@/lib/product-price";

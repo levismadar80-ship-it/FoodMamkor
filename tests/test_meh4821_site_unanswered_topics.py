@@ -12,14 +12,15 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from conftest import auth_header, make_producer, make_user
 
 from app.models.unanswered_topics import ProducerUnansweredTopicMonthly
 from app.models.unanswered_topics import SiteUnansweredTopicMonthly as Row
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
+from app.services import chat_shared
 from app.services import unanswered_topics as topics
 from app.utils.clock import israel_today
-from conftest import auth_header, make_producer, make_user
 
 NO_INFO = "אין לי מידע על זה. אפשר לכתוב לנו."
 
@@ -47,7 +48,7 @@ def answer(monkeypatch):
             return SimpleNamespace(content=[SimpleNamespace(type="text", text=text)])
 
         fake = SimpleNamespace(messages=SimpleNamespace(create=create))
-        monkeypatch.setattr(chat, "_get_client", lambda: fake)
+        monkeypatch.setattr(chat_shared, "_get_client", lambda: fake)
         monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
         monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
         return calls

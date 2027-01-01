@@ -20,7 +20,7 @@
  *     on as an Instagram link sticker in the empty band under the city line.
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { Camera, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";

@@ -13,7 +13,7 @@
  *           the screen to right under the code box: it is the last thing the
  *           business does in the day).
  */
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";

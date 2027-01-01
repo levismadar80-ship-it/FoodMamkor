@@ -23,7 +23,7 @@ import PhoneField from "@/components/ui/PhoneField";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import { detailToMessage } from "@/lib/errors";
 import { ViewOnPageLink } from "../cards";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import SHARED from "@/lib/server-form-constants.json";

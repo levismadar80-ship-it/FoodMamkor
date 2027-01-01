@@ -4,7 +4,7 @@
  * Purpose:  The list of places could not be read (MEH-4467): the line that says
  *           so with its retry, and the word of it to the page, whose hours card
  *           waits for the same list.
- * Related:  app/[locale]/producer/dashboard/edit/LocationsEditor.jsx (its only caller),
+ * Related:  components/dashboard/edit/LocationsEditor.jsx (its only caller),
  *           HoursCard.jsx beside it.
  */
 

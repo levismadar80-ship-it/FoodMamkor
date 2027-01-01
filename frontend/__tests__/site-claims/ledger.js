@@ -801,7 +801,7 @@ export const SITE_CLAIMS = {
       {
         says: "fruit, vegetables and oils are kinds of food the site sorts by",
         check: () => {
-          const src = readFileSync(path.join(REPO, "backend/app/services/category_slug.py"), "utf8");
+          const src = readFileSync(path.join(REPO, "backend/app/utils/hebrew_slug.py"), "utf8");
           return ["פירות", "ירקות", "שמנים"].every((name) => src.includes(`"${name}":`));
         },
       },

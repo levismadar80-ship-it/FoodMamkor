@@ -20,7 +20,7 @@
  *           the tabs and the team in «צריכים עזרה?» at the end of the home).
  */
 
-import { ActionIcon, ACTION_PAD } from "@/components/ActionButton";
+import { ActionIcon, ACTION_PAD } from "@/components/ui/ActionButton";
 import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";

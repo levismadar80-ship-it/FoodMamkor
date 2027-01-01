@@ -16,7 +16,7 @@
  * History:  MEH-3704 (creation); MEH-4467 (moved here from rescue/ for orders)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 
 import { tryNativeShare } from "@/lib/share-link";

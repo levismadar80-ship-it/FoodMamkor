@@ -60,7 +60,8 @@ def lists() -> dict[str, tuple[str, list[str]]]:
     from app.models import ai_visibility as ai_visibility_model
     from app.models import engagement, rescue
     from app.models import product_orders as orders
-    from app.routers import admin_outreach, reports
+    from app.routers import reports
+    from app.services import outreach_leads
     from app.schemas import (
         admin_approvals,
         admin_review,
@@ -280,7 +281,7 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         "EMAIL_STOP_KINDS": ("emails nobody waits for", email_stops.KINDS),
         "OUTREACH_STATUSES": (
             "every status of a lead",
-            admin_outreach.VALID_STATUSES,
+            outreach_leads.VALID_STATUSES,
         ),
         "APPROVAL_KINDS": (
             "what waits for the admin's approval",
@@ -341,7 +342,7 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         ),
         "OUTREACH_OPEN_STATUSES": (
             "a lead still worth matching",
-            admin_outreach.OPEN_STATUSES,
+            outreach_leads.OPEN_STATUSES,
         ),
     }
     return {name: (what, list(values)) for name, (what, values) in found.items()}  # type: ignore[call-overload]

@@ -16,7 +16,7 @@
  * History:  MEH-4572 (creation)
  */
 
-import { AddButton, RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";

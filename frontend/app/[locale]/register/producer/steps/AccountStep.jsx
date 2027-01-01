@@ -16,7 +16,7 @@ import { passwordValid, validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
-import { STEP } from "../registerProducerShared";
+import { STEP } from "@/lib/register-producer-shared";
 import { typedDir } from "@/lib/typed-dir";
 import MissingCount from "./MissingCount";
 import SHARED from "@/lib/server-constants.json";

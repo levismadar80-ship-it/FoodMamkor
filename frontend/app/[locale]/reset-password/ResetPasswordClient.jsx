@@ -197,7 +197,7 @@ function ResetPasswordForm() {
             {isLinkError && (
               <Link
                 href="/forgot-password"
-                className="tap-area text-primary text-link text-xs mt-1 block"
+                className="tap-area text-primary text-link text-sm mt-1 block"
               >
                 {t("auth.passwordRecovery.reset.request_new_link")}
               </Link>

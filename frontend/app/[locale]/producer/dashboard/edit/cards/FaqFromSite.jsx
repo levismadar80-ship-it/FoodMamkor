@@ -17,7 +17,7 @@
  * all of them are here already · the site could not be read.
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";

@@ -26,7 +26,7 @@
  * is local state plus one save, not a per-row API call.
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";

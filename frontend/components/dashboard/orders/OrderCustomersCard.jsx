@@ -19,7 +19,7 @@
  *           Refs MEH-3962 («לא הזמינו מזמן», 26/12/2026)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 

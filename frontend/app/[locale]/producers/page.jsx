@@ -9,7 +9,7 @@ import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { slimCardList } from "@/lib/delivery-fee";
 import { fetchChipGate } from "@/lib/chip-gate-ssr";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { brandNameFor } from "@/lib/constants";
 import { CATALOG_REVALIDATE_SECONDS, fetchRatingSortEnabled } from "@/lib/rating-sort-source";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -17,6 +17,9 @@ import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { redirect } from "@/i18n/navigation";
 import { resolveCategoryParams } from "@/lib/category-param";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
+import { buildItemListNode } from "@/lib/item-list-node";
+import { serializeJsonLd } from "@/lib/seo";
+import { producerPath } from "@/lib/producer-path";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -184,8 +187,13 @@ export default async function ProducersIndexPage(props) {
     const qs = query.toString();
     redirect({ href: qs ? `/producers?${qs}` : "/producers", locale });
   }
+  const { locale: pageLocale } = await props.params;
+  const t = await getTranslations({ locale: pageLocale, namespace: "producers" });
+  const listUrl = urlForLocalePath("/producers", pageLocale);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = clampPage(requestedPage, totalPages);
+  // The filters run in the browser, so with one the list below is not `items`.
+  const filtered = Object.keys(searchParams ?? {}).some((key) => key !== "page");
 
   // Phone: the sticky search and category rail (ProducersClient's
   // producers-sticky-controls) has the div below as its containing block. With
@@ -194,6 +202,16 @@ export default async function ProducersIndexPage(props) {
   // max-md:min-h-svh keeps the rail pinned until <main> itself ends.
   return (
     <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8 max-md:min-h-svh">
+      {items.length > 0 && !filtered ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+          "@context": "https://schema.org",
+          ...buildItemListNode({
+            name: t("title.all"),
+            pageUrl: page > 1 ? `${listUrl}?page=${page}` : listUrl,
+            items: items.map((p) => ({ name: p.name, url: urlForLocalePath(producerPath(p), pageLocale) })),
+          }),
+        }) }} />
+      ) : null}
       {/* data-route-loader: no footer until the list is in (globals.css). The
           placeholder is shorter than the list, so the footer sat on screen for
           a reader who had scrolled, and the cards pushed it away. */}

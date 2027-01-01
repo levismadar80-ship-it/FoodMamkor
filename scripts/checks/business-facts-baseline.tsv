@@ -128,7 +128,6 @@ backend/app/services/product_order_menu_view.py	price	1
 backend/app/services/product_order_shipping.py	delivery	2
 backend/app/services/product_order_sold_out.py	stock	1
 backend/app/services/product_price_order.py	stock	2
-backend/app/services/product_sale.py	stock	1
 backend/app/services/product_search.py	price	6
 backend/app/services/rescue_items.py	price	3
 backend/app/services/rescue_reads.py	kashrut	2
@@ -156,10 +155,7 @@ frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	kashrut	4
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	order-hours	1
 frontend/app/[locale]/producer/[id]/lib/info-rows.js	delivery	5
 frontend/app/[locale]/producer/[id]/lib/info-rows.js	order-hours	5
-frontend/lib/producer-format.js	away	3
-frontend/app/[locale]/register/producer/registerProducerShared.js	shop-hours	1
 frontend/app/[locale]/register/producer/steps/ImportPreview.jsx	price	2
-frontend/app/[locale]/register/producer/steps/MarketStandsField.jsx	shop-hours	3
 frontend/components/BadgeRow.jsx	kashrut	1
 frontend/components/CardFulfillmentLine.jsx	delivery	1
 frontend/components/DeliveryBlock.jsx	order-hours	1
@@ -183,6 +179,7 @@ frontend/components/ProductsSection.jsx	price	25
 frontend/components/SearchProductCard.jsx	stock	1
 frontend/components/owner-assistant/OwnerAssistantPhotoCard.jsx	price	2
 frontend/components/producer/FeedPostCanvas.jsx	stock	1
+frontend/components/producer/MarketStandsField.jsx	shop-hours	3
 frontend/components/public/DishChoiceBlock.jsx	stock	11
 frontend/components/public/NameUnitPrice.jsx	price	1
 frontend/components/public/OrderSheet.jsx	delivery	4
@@ -231,9 +228,11 @@ frontend/lib/producer-completeness.js	delivery	2
 frontend/lib/producer-filters.js	delivery	1
 frontend/lib/producer-filters.js	kashrut	1
 frontend/lib/producer-filters.js	order-hours	2
+frontend/lib/producer-format.js	away	3
 frontend/lib/product-form.js	price	2
 frontend/lib/product-pairs.js	stock	1
 frontend/lib/quick-answers.js	delivery	4
+frontend/lib/register-producer-shared.js	shop-hours	1
 frontend/lib/seo.js	by-arrangement	2
 frontend/lib/seo.js	delivery	4
 frontend/lib/seo.js	price	2

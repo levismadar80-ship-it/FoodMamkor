@@ -20,7 +20,7 @@
  * History:  MEH-4467 (creation; mockup approved by Sapir 24/12/2026).
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";

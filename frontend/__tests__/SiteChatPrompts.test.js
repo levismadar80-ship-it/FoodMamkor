@@ -7,7 +7,7 @@ import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 
 const read = (file) => readFileSync(join(process.cwd(), "../backend/app", file), "utf8");
-const knowledge = ["routers/chat.py", "services/chat_site_knowledge.py"].map(read).join("\n");
+const knowledge = ["services/chat_shared.py", "services/chat_site_knowledge.py"].map(read).join("\n");
 // MEH-4821: the written answers and the help page's are data files.
 const answers = ["chat_answers.json", "chat_faq.json"].flatMap((file) => JSON.parse(read(`data/${file}`)).items);
 // Answered by a question of the help page that is worded another way.

@@ -13,12 +13,12 @@ import re
 from typing import Any
 
 import pytest
+from tests.test_meh2109_mcp_server import _call
 
 from app.config import settings
 from app.pricing import SUBSCRIPTION_BLOCKERS, current_price_list
-from app.routers import chat
+from app.services import chat_shared
 from app.services import chat_site_knowledge as knowledge
-from tests.test_meh2109_mcp_server import _call
 
 GUIDES = knowledge._load("chat_guides.json")["guides"]
 
@@ -60,7 +60,7 @@ def test_every_guide_offered_can_be_read(client: Any, bags: bool) -> None:
 
 
 def test_the_prompt_and_the_tool_say_the_same(client: Any, bags: bool) -> None:
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     lines = knowledge.price_lines(
         current_price_list(),
         bags_on=bags,

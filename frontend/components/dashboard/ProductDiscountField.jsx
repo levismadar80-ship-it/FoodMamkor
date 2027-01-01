@@ -14,7 +14,7 @@
  *           components/dashboard/DiscountLeft.jsx (what is left per unit).
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 

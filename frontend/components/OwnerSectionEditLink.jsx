@@ -18,7 +18,7 @@
  * History:  MEH-1306 (creation).
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { RowAction } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/lib/auth-context";

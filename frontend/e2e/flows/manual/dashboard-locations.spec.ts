@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
  *           server picks the successor; backend/tests own it), the admin dedup
  *           badge (MT:MEH-1421:12 — /admin), or geocoding (the address field is
  *           left empty; city alone is a valid location).
- * Related:  app/[locale]/producer/dashboard/edit/LocationsEditor.jsx ·
+ * Related:  components/dashboard/edit/LocationsEditor.jsx ·
  *           lib/errors.js sameCityLabelParams · lib/schemas.js
  *           LocationInputSchema · components/CitySearch.jsx
  * History:  MEH-1249 chunk 11f.

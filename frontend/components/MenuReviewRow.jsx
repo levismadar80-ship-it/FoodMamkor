@@ -17,7 +17,7 @@
  *           page already has, a photo and suggested allergens per row).
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import SHARED from "@/lib/server-constants.json";
 import { useTranslations } from "next-intl";

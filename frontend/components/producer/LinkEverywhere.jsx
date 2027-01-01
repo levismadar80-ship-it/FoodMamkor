@@ -19,7 +19,7 @@
  *           (ten wide buttons became a checklist, Sapir 26/12/2026).
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";

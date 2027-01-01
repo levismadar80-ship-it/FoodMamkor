@@ -61,7 +61,7 @@ window	components/public/OrderSheet	look	2	unchecked
 window	components/public/ProductSheet	look	2	unchecked					
 window	app/[locale]/admin/group-buys/page	look	2	unchecked					
 window	app/[locale]/admin/settings/page	look	2	unchecked					
-window	app/[locale]/producer/dashboard/edit/LocationsEditor	look	2	unchecked					
+window	components/dashboard/edit/LocationsEditor	look	2	unchecked					
 window	app/[locale]/producer/dashboard/events/page	look	2	unchecked					
 window	app/[locale]/producer/dashboard/experiences/page	look	2	unchecked					
 window	components/ProducerCard	look	2	unchecked					

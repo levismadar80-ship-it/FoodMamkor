@@ -40,6 +40,7 @@ import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
 // Review #3726: deadlines are naive UTC — parse as UTC, never as local time.
 import { parseNaiveUtc } from "./dates";
+import { buildItemListNode } from "./item-list-node.js";
 import { israelDay } from "./order-basics";
 import { groupBuyJoinState } from "./group-buy-join";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -1395,21 +1396,8 @@ export function buildDietPageJsonLd({
   // `.map` on a string and throw at render time. Coerce non-arrays to empty;
   // the copy-contract test is what keeps a locale from silently losing it.
   const questions = Array.isArray(faq) ? faq : [];
-  const entries = Array.isArray(items) ? items : [];
 
-  const itemList = {
-    "@type": "ItemList",
-    "@id": `${pageUrl}#itemlist`,
-    name: label,
-    description: intro || undefined,
-    numberOfItems: entries.length,
-    itemListElement: entries.map((it, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: it.name,
-      url: it.url,
-    })),
-  };
+  const itemList = buildItemListNode({ name: label, pageUrl, items, description: intro || undefined });
 
   // Google requires every FAQPage to carry at least one question; emitting an
   // empty mainEntity is an invalid-structured-data error, so drop the entity

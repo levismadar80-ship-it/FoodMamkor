@@ -2149,7 +2149,7 @@ files in `__tests__/helpers/few-or-many-not-drawn.js`, which nobody has drawn ye
 
 ## Back links (MEH-3085, 13/11/2026)
 
-**One look per action (Sapir 1/1/2027, MEH-4821).** `components/ActionButton.jsx` owns
+**One look per action (Sapir 1/1/2027, MEH-4821).** `components/ui/ActionButton.jsx` owns
 the buttons that repeat: print, download, copy, share, calendar, refresh and a step back
 (a pill with the icon in a light circle), `AddButton` (a dashed row under a list, or a plus
 beside a field) and `RowAction` (edit and delete, round). `ActionButtonOwner.test.js` fails

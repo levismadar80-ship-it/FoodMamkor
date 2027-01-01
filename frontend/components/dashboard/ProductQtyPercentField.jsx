@@ -10,7 +10,7 @@
  *           backend services/product_multi_buy.py).
  */
 
-import { AddButton, RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 

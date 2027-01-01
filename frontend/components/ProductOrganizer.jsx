@@ -21,7 +21,7 @@
  *           group); MEH-3478 («הצעת קבוצות», ProductGroupSuggest.jsx);
  *           an icon per group (28/12, ProductGroupIconPicker.jsx)
  */
-import { RowAction } from "@/components/ActionButton";
+import { RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useRef, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";

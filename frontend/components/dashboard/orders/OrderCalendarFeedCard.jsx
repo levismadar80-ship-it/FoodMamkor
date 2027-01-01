@@ -16,7 +16,7 @@
  *           in iCal format»)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarBlank } from "@phosphor-icons/react";

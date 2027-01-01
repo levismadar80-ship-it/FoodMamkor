@@ -41,6 +41,46 @@ from datetime import datetime, timezone
 from typing import Any
 
 import structlog
+from app.api_errors import api_error_detail
+from app.auth import (
+    _EMAIL_UNVERIFIED_DETAIL,
+    account_under_lock,
+    require_verified_email,
+    signed_in_at,
+)
+from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
+from app.database import get_db
+from app.models import User
+from app.rate_limit import limiter
+from app.schemas.owner_invite_existing import (
+    OwnerInviteExistingAccept,
+    OwnerInviteExistingCodeRequest,
+)
+from app.schemas.schemas import Token
+from app.services import billing_track, indexnow
+from app.services import owner_invite_link as link
+from app.services.account_guards import is_super_admin
+from app.services.admin_producer_emails import (  # moved out of routers.admin (MEH-3267)
+    _producer_approved_body,
+    _producer_approved_html,
+)
+from app.services.auth_emails import send_owner_invite_code_email
+from app.services.auth_notifications import (
+    notify_admin_owner_invite_accepted,
+    notify_admin_shop_connected,
+)
+from app.services.booking_still_true import cause_ref
+from app.services.business_owner import has_owner
+from app.services.email import send_email
+from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
+from app.services.login_session import issue_session
+from app.services.owner_invite_google import (  # MEH-3675
+    fresh_google_signin_matches,
+    lock_invite_row,
+)
+from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
+from app.services.social_post_queue import queue_social_post_after_commit
+from app.services.staff_membership import end_staff_membership
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -50,57 +90,6 @@ from fastapi import (
     Response,
 )
 from sqlalchemy.orm import Session
-
-from app.api_errors import api_error_detail
-from app.auth import (
-    account_under_lock,
-    _EMAIL_UNVERIFIED_DETAIL,
-    require_verified_email,
-    signed_in_at,
-)
-from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
-from app.database import get_db
-from app.models import User
-from app.rate_limit import limiter
-from app.services.admin_producer_emails import (  # moved out of routers.admin (MEH-3267)
-    _producer_approved_body,
-    _producer_approved_html,
-)
-from app.services.account_guards import is_super_admin
-from app.routers.auth import issue_session
-from app.routers.producer_owner_invite import (
-    _ALREADY_OWNED,
-    _LINK_INVALID,
-    _LIVE_STATUS,
-    _NO_CODE,
-    _accept_plan,
-    _claim_invite,
-    _live_invite,
-    _mint_code,
-    _verify_email_code,
-)
-from app.schemas.owner_invite_existing import (
-    OwnerInviteExistingAccept,
-    OwnerInviteExistingCodeRequest,
-)
-from app.schemas.schemas import Token
-from app.services import billing_track, indexnow
-from app.services.auth_emails import send_owner_invite_code_email
-from app.services.auth_notifications import (
-    notify_admin_owner_invite_accepted,
-    notify_admin_shop_connected,
-)
-from app.services.booking_still_true import cause_ref
-from app.services.business_owner import has_owner
-from app.services.email import send_email
-from app.services.owner_invite_google import (  # MEH-3675
-    fresh_google_signin_matches,
-    lock_invite_row,
-)
-from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
-from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
-from app.services.social_post_queue import queue_social_post_after_commit
-from app.services.staff_membership import end_staff_membership
 
 logger = structlog.get_logger(__name__)
 
@@ -161,17 +150,17 @@ def send_owner_invite_code_existing(
 ) -> dict[str, Any]:
     """Mail a code to the signed-in account's own address. The address is
     not an input, so there is no existence oracle to keep closed here."""
-    producer = _live_invite(db, body.token)
+    producer = link._live_invite(db, body.token)
     if producer is None:
-        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+        raise HTTPException(status_code=404, detail=link._LINK_INVALID)
     _refuse_account(user)
 
     email = _account_email(user)
-    # The row records the address the code went to; `_verify_email_code`
+    # The row records the address the code went to; `link._verify_email_code`
     # compares against it, so a code minted for one account cannot be spent
     # by another account holding the same link.
     producer.owner_invite_email = email  # type: ignore[assignment]
-    code = _mint_code(producer)
+    code = link._mint_code(producer)
     business, test_cause, p_id = producer.name, bool(producer.is_test), producer.id
     db.commit()
 
@@ -197,9 +186,9 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> Token:
-    producer = _live_invite(db, body.token)
+    producer = link._live_invite(db, body.token)
     if producer is None:
-        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+        raise HTTPException(status_code=404, detail=link._LINK_INVALID)
     _refuse_account(user)
     # MEH-3137: the same grower-line gate as `/accept`, checked before the
     # code is spent so a 422 leaves both the link and the code live.
@@ -222,13 +211,13 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
             # A code of its own: the page goes back to the code step on it.
             raise HTTPException(
                 status_code=422,
-                detail=api_error_detail("owner_invite_code_required", _NO_CODE),
+                detail=api_error_detail("owner_invite_code_required", link._NO_CODE),
             )
         lock_invite_row(db, producer)
     elif body.code:
-        _verify_email_code(db, producer, _account_email(user), body.code, now)
+        link._verify_email_code(db, producer, _account_email(user), body.code, now)
     else:
-        raise HTTPException(status_code=422, detail=_NO_CODE)
+        raise HTTPException(status_code=422, detail=link._NO_CODE)
 
     # The code check above already holds the PRODUCER row (its attempts
     # UPDATE); the account is locked second. Two tabs accepting two
@@ -239,20 +228,20 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     _refuse_account(locked)
 
     if has_owner(db, producer.id):
-        raise HTTPException(status_code=409, detail=_ALREADY_OWNED)
+        raise HTTPException(status_code=409, detail=link._ALREADY_OWNED)
 
     # MEH-3268: a hidden page that lost its photo is held, not
     # published — the same rule as `/accept`, from the same helper.
-    published, held_gaps = _accept_plan(db, producer)
+    published, held_gaps = link._accept_plan(db, producer)
     p_id, p_name, p_slug = producer.id, producer.name, producer.slug
     p_test = bool(producer.is_test or locked.is_test)
     p_by_itself = producer.owner_invite_created_by is None  # MEH-4590
     p_urls = indexnow.producer_urls(producer)
 
-    stamp = farmer_stamp | ({"status": _LIVE_STATUS} if published else {})
-    if not _claim_invite(db, producer.id, body.token, now, stamp):  # type: ignore[arg-type]
+    stamp = farmer_stamp | ({"status": link._LIVE_STATUS} if published else {})
+    if not link._claim_invite(db, producer.id, body.token, now, stamp):  # type: ignore[arg-type]
         db.rollback()
-        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+        raise HTTPException(status_code=404, detail=link._LINK_INVALID)
 
     locked.role = "producer"  # type: ignore[assignment]
     billing_track.owner_linked(producer)  # MEH-3180

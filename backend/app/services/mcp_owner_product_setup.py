@@ -46,6 +46,7 @@ from app.schemas.product_options import (
 from app.schemas.product_order_offer import ProductsOrderingBulkIn, VariantLimitIn
 from app.schemas.product_variants import ProductVariantsIn
 from app.services import approved_edit_moderation, product_options, product_restock
+from app.models import product_prices
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import _READ, _require
@@ -313,7 +314,7 @@ def tool_get_product_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         "sizes": _sizes_view(product),
         "addon_groups": [
             {"group_id": g["id"], "name": g["name"]}
-            for g in product_options.dish_groups(product)
+            for g in product_prices.dish_groups(product)
         ],
         "dashboard_url": site_url(_PRODUCTS_URL),
     }
@@ -555,7 +556,7 @@ def _sizes_effect(
     names = {_size_key(s["name"]) for s in after}
     lost = {
         f"«{option['name']}» ({size})"
-        for group in product_options.dish_groups(product)
+        for group in product_prices.dish_groups(product)
         for option in group["options"]
         for size in option["size_prices"]
         if _size_key(size) not in names

@@ -26,7 +26,7 @@
  * History:  MEH-3447 (creation); MEH-3898 (course meetings).
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";

@@ -30,7 +30,7 @@ import {
   STEP_NAME,
   safeResumeStep,
   EMPTY_FORM,
-} from "./registerProducerShared";
+} from "@/lib/register-producer-shared";
 // MEH-4452: the MiniMap dynamic import that sat here was never rendered in
 // this file (the confirmation map is mounted elsewhere); removed rather than
 // moved to MiniMapLazy.
@@ -70,7 +70,7 @@ import { firstScreen } from "./openerStart";
 
 // MEH-297: set once the signup opener was answered in this tab.
 
-// MEH-3294: wizard constants and pure helpers live in ./registerProducerShared.
+// MEH-3294: wizard constants and pure helpers live in lib/register-producer-shared.js.
 
 /**
  * Start the robot check on the steps that can end with the send; the tick

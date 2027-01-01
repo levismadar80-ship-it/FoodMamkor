@@ -106,7 +106,10 @@ def _refund_body(
         if all_deposit:
             lines.append(f"• {who}")
         else:
-            lines.append(f"• {who}: {'מקדמה' if dep else shekels_text(agorot) + ' ₪'}")
+            paid = (
+                "מקדמה" if dep else f"{shekels_text(agorot)} {MARKET.currency_symbol}"
+            )
+            lines.append(f"• {who}: {paid}")
     return (
         "שלום,\n\n"
         f"{intro}\n{ask}\n\n"

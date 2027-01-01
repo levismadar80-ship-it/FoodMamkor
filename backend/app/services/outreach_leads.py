@@ -7,20 +7,25 @@ Related:  backend/app/routers/admin_outreach.py.
 History:  Moved out of routers/admin_outreach.py, unchanged, because other files use it too (MEH-4467).
 """
 
+import secrets
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func
-from sqlalchemy.orm import Session
-
+from app.api_errors import api_error_detail
 from app.models.models import OutreachLead, Producer
 from app.schemas.schemas import (
     OutreachLeadCreate,
     OutreachLeadOut,
+    OutreachLeadUpdate,
     OutreachMatchingPage,
 )
 from app.services.business_identity import identity_matches_many, identity_of
 from app.services.listing_delivery_filters import _city_matches
+from app.utils.clock import utc_now
+from fastapi import HTTPException
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 # In the order the admin page lists them (frontend/lib/server-lists.js).
 VALID_STATUSES = ("new", "contacted", "replied", "registered", "declined")
@@ -139,3 +144,66 @@ def lead_values(data: OutreachLeadCreate) -> dict[str, Any]:
         "category": (data.category or "").strip() or None,
         "notes": data.notes,
     }
+
+
+def add_lead(data: OutreachLeadCreate, db: Session) -> OutreachLeadOut | OutreachLead:
+    existing = existing_lead(db, data.name, data.city)
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": "duplicate_lead",
+                "existing_id": str(existing.id),
+                "message": "ליד עם שם + עיר זה כבר קיים",
+            },
+        )
+
+    lead = OutreachLead(**lead_values(data), source="manual", status="new")
+    db.add(lead)
+    db.commit()
+    db.refresh(lead)
+    return lead
+
+
+def change_lead(
+    lead_id: UUID, data: OutreachLeadUpdate, db: Session
+) -> OutreachLeadOut | OutreachLead:
+    lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
+        )
+
+    if data.status is not None:
+        if data.status not in VALID_STATUSES:
+            raise HTTPException(
+                status_code=400,
+                detail=api_error_detail("lead_status_invalid", "סטטוס לא תקין"),
+            )
+
+    payload = data.model_dump(exclude_unset=True)
+    # MEH-2638: stamp the move itself, not the edit. Setting the same status
+    # again, or editing a phone, leaves the 180-day suggester clock alone.
+    if payload.get("status") is not None and payload["status"] != lead.status:
+        lead.status_changed_at = utc_now()  # type: ignore[assignment]
+    for field, value in payload.items():
+        setattr(lead, field, value)
+
+    db.commit()
+    db.refresh(lead)
+    return lead
+
+
+def new_prefill_token(lead_id: UUID, db: Session) -> OutreachLeadOut | OutreachLead:
+    lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
+        )
+
+    # secrets.token_urlsafe(32) → ~43 chars URL-safe base64.
+    lead.prefill_token = secrets.token_urlsafe(32)  # type: ignore[assignment]
+    lead.prefill_token_expires_at = utc_now() + timedelta(days=PREFILL_TTL_DAYS)  # type: ignore[assignment]
+    db.commit()
+    db.refresh(lead)
+    return lead

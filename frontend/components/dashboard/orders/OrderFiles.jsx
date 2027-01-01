@@ -16,7 +16,7 @@
  *           bags in the same file (25/12/2026)
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";

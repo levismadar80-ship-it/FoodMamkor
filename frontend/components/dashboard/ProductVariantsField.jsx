@@ -15,7 +15,7 @@
  * History:  MEH-3617 (creation)
  */
 
-import { AddButton, RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { ArrowDown, ArrowUp } from "@phosphor-icons/react";

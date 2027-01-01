@@ -16,7 +16,7 @@
  *           actions one width through ui/ActionRow)
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 

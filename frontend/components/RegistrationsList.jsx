@@ -29,7 +29,7 @@
  * History:  MEH-2766 (creation); MEH-3447 (grouped by date); MEH-4020; MEH-3576.
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useState, useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import DisclosureRow from "@/components/ui/DisclosureRow";

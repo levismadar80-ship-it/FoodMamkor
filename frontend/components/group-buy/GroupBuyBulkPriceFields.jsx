@@ -10,7 +10,7 @@
  *          (_bulk_price_whole: the rules the server checks, Hebrew 422),
  *          components/group-buy/GroupBuyPriceTiersFields.jsx (same layout).
  */
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
 import { X } from "@phosphor-icons/react";

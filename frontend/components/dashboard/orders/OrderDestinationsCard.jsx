@@ -18,7 +18,7 @@
  *           unanswered, 26/12)
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { UsersThree } from "@phosphor-icons/react";

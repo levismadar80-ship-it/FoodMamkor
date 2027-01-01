@@ -24,7 +24,7 @@
  *           per day)
  */
 
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";

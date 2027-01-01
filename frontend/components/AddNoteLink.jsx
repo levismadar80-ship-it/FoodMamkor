@@ -8,7 +8,7 @@
  *           components/public/OrderSheetLines.jsx
  * History:  MEH-4821 (Sapir 1/1/2027: three notes, three sizes)
  */
-import { AddButton } from "@/components/ActionButton";
+import { AddButton } from "@/components/ui/ActionButton";
 
 /** @param {{ children: import("react").ReactNode, onClick: () => void, testId: string, className?: string }} props
  *   children: the words; the plus is drawn here. */

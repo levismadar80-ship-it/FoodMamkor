@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 import { registerApiErrorResolver } from "@/lib/errors";
 import { confirmAsked } from "./helpers/ask-first";
 

@@ -18,7 +18,7 @@
  *           without https://, copied whole).
  */
 
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";

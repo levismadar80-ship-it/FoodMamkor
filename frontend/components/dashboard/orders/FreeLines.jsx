@@ -16,7 +16,7 @@
  * History:  MEH-4518 (creation, stage B)
  */
 
-import { RowAction, AddButton } from "@/components/ActionButton";
+import { RowAction, AddButton } from "@/components/ui/ActionButton";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 

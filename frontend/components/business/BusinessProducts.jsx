@@ -6,8 +6,8 @@
  *           by the business page's own two shapes: photos when every product
  *           has one, rows otherwise. Shows, never orders.
  */
-import ProductPhotoGrid, { photoGridFits } from "@/app/[locale]/producer/[id]/components/ProductPhotoGrid";
-import ProductListRow from "@/app/[locale]/producer/[id]/components/ProductListRow";
+import ProductPhotoGrid, { photoGridFits } from "@/components/business/ProductPhotoGrid";
+import ProductListRow from "@/components/business/ProductListRow";
 
 const NONE = new Set();
 

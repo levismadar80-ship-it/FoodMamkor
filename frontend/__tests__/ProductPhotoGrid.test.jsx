@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 import { lineKey } from "@/lib/product-variants";
-import ProductPhotoGrid, { photoGridFits } from "@/app/[locale]/producer/[id]/components/ProductPhotoGrid";
+import ProductPhotoGrid, { photoGridFits } from "@/components/business/ProductPhotoGrid";
 
 const PHOTO = "https://res.cloudinary.com/mehamakor/image/upload/v1/a.jpg";
 const product = (id, over = {}) => ({ id, name: `מוצר ${id}`, image_url: PHOTO, price_min: 25, price_max: 25, ...over });

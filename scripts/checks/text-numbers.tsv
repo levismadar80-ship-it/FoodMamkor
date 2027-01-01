@@ -79,7 +79,7 @@ dashboard.producer.analytics.page_payoffs.rate	100 כניסות	note: the unit o
 dashboard.producer.analytics.page_payoffs.gallery.*	3 תמונות	backend/app/services/page_payoffs.py::GALLERY_MIN
 dashboard.producer.analytics.busy_times.intro	4 השבועות	backend/app/services/busy_times.py::WINDOW_DAYS
 dashboard.producer.analytics.item_interest.intro	30 הימים	backend/app/services/item_interest.py::WINDOW_DAYS
-dashboard.producer.analytics.coverage_requests.scope	30 הימים	backend/app/routers/producer_me_analytics.py::/clicked_at >= utc_now\(\) - timedelta\(days=(\d+)/
+dashboard.producer.analytics.coverage_requests.scope	30 הימים	backend/app/services/business_analytics.py::/clicked_at >= utc_now\(\) - timedelta\(days=(\d+)/
 dashboard.producer.analytics.*	30 הימים	note: the window this screen offers, named by its own key
 dashboard.producer.analytics.*	7 הימים	note: the window this screen offers, named by its own key
 dashboard.producer.insights_period.*	7 ימים	note: the window this screen offers, named by its own key
@@ -109,9 +109,9 @@ sweep_tail.alert_prefs.whatsapp_verify_description	6 ספרות	backend/app/serv
 phone_verify.description	6 ספרות	backend/app/services/one_time_secret.py::CODE_DIGITS
 settings.products.sale.percent_invalid	90 אחוזים	backend/app/schemas/product_sale.py::/percent: int = Field\(\.\.\., ge=1, le=(\d+)/
 settings.products.multi_buy.percent_invalid	90 אחוזים	backend/app/schemas/product_sale.py::/percent: int \| None = Field\(None, ge=1, le=(\d+)/
-settings.products.sale.*	30 יום	backend/app/services/product_sale.py::REGULAR_DAYS
-settings.products.bulk_price.ends_sale	30 יום	backend/app/services/product_sale.py::REGULAR_DAYS
-settings.products.discount.sale_wait	30 יום	backend/app/services/product_sale.py::REGULAR_DAYS
+settings.products.sale.*	30 יום	backend/app/models/product_prices.py::REGULAR_DAYS
+settings.products.bulk_price.ends_sale	30 יום	backend/app/models/product_prices.py::REGULAR_DAYS
+settings.products.discount.sale_wait	30 יום	backend/app/models/product_prices.py::REGULAR_DAYS
 settings.products.multi_buy.percent_helper	10%	note: an example or advice, not a rule
 settings.products.discount.*	10%	note: an example or advice, not a rule
 settings.products.empty.description	3 מוצרים	note: an example or advice, not a rule
@@ -142,9 +142,9 @@ mcp_docs.sections.technical.limits	60 בקשות	backend/app/routers/mcp.py::/li
 mcp_docs.sections.technical.limits	20 תוצאות	backend/app/services/mcp_directory.py::SEARCH_MAX_LIMIT
 presence_check.lead	14 שאלות	frontend/lib/presence-check.js::count /^    category: /
 presence_check.q.maps.a.*	20 ביקורות	note: the label of a choice; the value sits beside it in the form
-backend/app/body_limit.py	5MB	backend/app/routers/upload.py::MAX_FILE_SIZE
+backend/app/body_limit.py	5MB	backend/app/services/image_upload.py::MAX_FILE_SIZE
 backend/app/routers/admin_emails.py	30 הימים	backend/app/services/retention_purge.py::EMAIL_LOG_RETENTION_DAYS
-backend/app/routers/admin_passkey.py	10 מפתחות	backend/app/services/admin_passkey.py::MAX_PASSKEYS
+backend/app/services/passkey_answers.py	10 מפתחות	backend/app/services/admin_passkey.py::MAX_PASSKEYS
 backend/app/services/catalog_source_errors.py	5MB	backend/app/services/catalog_sources.py::MAX_SOURCE_BYTES
 backend/app/routers/reviews.py	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS
 backend/app/routers/reviews.py	3 תמונות	backend/app/limits.py::MAX_REVIEW_PHOTOS
@@ -167,8 +167,8 @@ backend/app/schemas/schemas.py	3 תווים	backend/app/schemas/schemas.py::/def
 backend/app/services/admin_digest.py	24 השעות	note: the digest goes out once a day
 backend/app/services/auth_email_copy.py	24 שעות	backend/app/routers/auth.py::/verify_expires = utc_now\(\) \+ timedelta\(hours=(\d+)/ ; backend/app/routers/auth_register_producer.py::/verify_expires = utc_now\(\) \+ timedelta\(hours=(\d+)/ ; backend/app/services/email_change.py::LINK_LIFE
 backend/app/services/auth_email_copy.py	30 יום	backend/app/services/retention_purge.py::REGISTRATION_RETENTION_DAYS
-backend/app/services/auth_emails.py	10 דקות	backend/app/routers/producer_owner_invite.py::OWNER_INVITE_CODE_TTL_MINUTES
-backend/app/services/auth_emails.py	7 ימים	backend/app/routers/producer_owner_invite.py::INVITE_TTL_DAYS
+backend/app/services/auth_emails.py	10 דקות	backend/app/services/owner_invite_link.py::OWNER_INVITE_CODE_TTL_MINUTES
+backend/app/services/auth_emails.py	7 ימים	backend/app/services/owner_invite_link.py::INVITE_TTL_DAYS
 backend/app/services/bio_generator.py	3 מוצרים	note: an instruction to the model that writes a draft
 backend/app/services/booking_copy.py	30 הימים	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
 backend/app/services/booking_copy.py	30 יום	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
@@ -192,7 +192,7 @@ backend/app/services/producer_approval.py	40 תווים	backend/app/slug_utils.p
 backend/app/services/product_lead_days.py	יומיים	note: a word of the count, chosen by the code
 backend/app/services/product_order_copy.py	שבועיים	note: a word of the count, chosen by the code
 backend/app/services/product_order_copy.py	14 יום	note: the Consumer Protection Law, distance-sale cancellation
-backend/app/services/product_sale.py	30 יום	backend/app/services/product_sale.py::MAX_SALE_DAYS ; backend/app/services/product_sale.py::REGULAR_DAYS
+backend/app/services/product_sale.py	30 יום	backend/app/services/product_sale.py::MAX_SALE_DAYS ; backend/app/models/product_prices.py::REGULAR_DAYS
 backend/app/services/staff_emails.py	7 ימים	backend/app/routers/producer_staff.py::INVITE_TTL
 backend/app/services/staff_invite_expiry.py	7 ימים	backend/app/routers/producer_staff.py::INVITE_TTL
 backend/app/services/weekly_owner_summary.py	7 הימים	backend/app/services/weekly_owner_summary.py::/day - timedelta\(days=(\d+)\), FIRE_TIME/

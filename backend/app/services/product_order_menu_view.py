@@ -27,10 +27,10 @@ from app.services import (
     product_group_hours,
     product_lead_days,
     product_options,
-    product_multi_buy,
     product_sale,
     product_variants,
 )
+from app.models import product_prices
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.product_order_clock import business_rest_end
@@ -51,7 +51,7 @@ def menu_product(
     low, high = product_sale.price_agorot_now(product, now)  # a running sale
     weighed = product.price_unit in WEIGHED_PRICE_UNITS
     sizes = product_variants.menu_variants(product, low, high, weighed)
-    on_sale = product_sale.sizes_now(product, now)
+    on_sale = product_prices.sizes_now(product, now)
     if on_sale is not None:  # a percent off every size: both prices of each
         for row in sizes:
             row["regular_agorot"] = row["price_agorot"]
@@ -86,12 +86,12 @@ def menu_product(
         if product.group_id
         else None,
         "variants": sizes,
-        "option_groups": product_options.dish_groups(product),  # MEH-4572
+        "option_groups": product_prices.dish_groups(product),  # MEH-4572
         "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
         # The running sale, so the menu shows «במקום X»; None otherwise.
-        "sale": product_sale.public_sale(product, now),
-        "multi_buy": product_multi_buy.public_deal(product, now),  # «3 ב-100»
-        "qty_discounts": product_multi_buy.public_steps(product, now),
+        "sale": product_prices.public_sale(product, now),
+        "multi_buy": product_prices.public_deal(product, now),  # «3 ב-100»
+        "qty_discounts": product_prices.public_steps(product, now),
     }
 
 

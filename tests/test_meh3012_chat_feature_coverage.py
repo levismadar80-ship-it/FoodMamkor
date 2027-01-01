@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from app.routers import chat
+from app.services import chat_shared
 from app.services.chat_site_knowledge import answers_section, faq_section
 from app.services import chat_feature_coverage as cov
 
@@ -63,10 +64,10 @@ def test_every_reason_is_written():
 def test_covered_anchors_are_in_the_chat_knowledge():
     knowledge = "\n".join(
         (
-            chat.SYSTEM_PROMPT,
+            chat_shared.SYSTEM_PROMPT,
             answers_section(),
             faq_section(lambda _flag: True),
-            chat.RESCUE_KNOWLEDGE_TEMPLATE,
+            chat_shared.RESCUE_KNOWLEDGE_TEMPLATE,
         )
     )
     absent = {t: a for t, a in cov.COVERED.items() if a not in knowledge}

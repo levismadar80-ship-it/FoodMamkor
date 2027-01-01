@@ -57,7 +57,7 @@ import DashboardLayout from "@/app/[locale]/producer/dashboard/DashboardLayoutCl
 import ToolsPage from "@/app/[locale]/producer/dashboard/tools/page";
 import InsightsPage from "@/app/[locale]/producer/dashboard/insights/page";
 import OverviewPage from "@/app/[locale]/producer/dashboard/page";
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 
 const nav = he.dashboard.producer.nav;
 const zero = { last_7d: 0, last_30d: 0, total: 0 };

@@ -4,13 +4,13 @@ itself once a day, under the rules of a press on «עדכון עכשיו»."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from conftest import make_producer
 
 from app.models.catalog import Product
 from app.models.catalog_sync import CatalogConnection
 from app.services import catalog_daily, catalog_ingest, product_restock
 from app.services.catalog_ingest import SourceItem, ingest_snapshot
 from app.services.catalog_sources import ParsedSource, SourceError
-from conftest import make_producer
 
 MONDAY = datetime(2027, 2, 1, 7, 50, tzinfo=timezone.utc)
 SATURDAY = datetime(2027, 2, 6, 7, 50, tzinfo=timezone.utc)

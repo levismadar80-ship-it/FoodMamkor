@@ -14,6 +14,7 @@
         "frontend/lib/product-variants.js",
         "frontend/lib/product-price-order.js",
         "backend/app/services/product_sale.py",
+        "backend/app/models/product_prices.py",
         "backend/app/services/product_variants.py",
         "backend/app/services/product_price_order.py"
       ],
@@ -79,7 +80,8 @@
         "frontend/lib/product-menu-filter.js",
         "frontend/lib/daily-stock.js",
         "backend/app/services/product_variants.py",
-        "backend/app/services/product_options.py"
+        "backend/app/services/product_options.py",
+        "backend/app/models/product_prices.py"
       ],
       "why": "A product can be marked in stock while every one of its sizes is gone, or a choice it requires is.",
       "site": "`sold_out` of the page's product, or `in_stock` of the order menu's: both are the whole answer.",

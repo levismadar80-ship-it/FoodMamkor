@@ -5,7 +5,7 @@
  * reads from the wizard arrives as a prop of the same name. The form lives in
  * RegisterProducerClient.jsx.
  */
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useRef } from "react";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
@@ -19,8 +19,8 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import PlaceWhenField from "@/components/PlaceWhenField";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-4467
-import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, partnerStoresProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
-import MarketStandsField from "./MarketStandsField"; // MEH-4423
+import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, partnerStoresProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "@/lib/register-producer-shared";
+import MarketStandsField from "@/components/producer/MarketStandsField"; // MEH-4423
 import MissingCount from "./MissingCount";
 import Pressable from "@/components/ui/Pressable";
 import { typedDir } from "@/lib/typed-dir";
@@ -199,7 +199,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                   Stored value and testids are as before: the place box is
                   register-fulfilment-onsite, a tick on it means fixed hours
                   until «בתיאום מראש» is picked (EXCLUSIVE in
-                  registerProducerShared.js swaps the two). */}
+                  lib/register-producer-shared.js swaps the two). */}
               <PlaceWhenField
                 testIdPrefix="register-fulfilment"
                 hasPlace={fulfilmentHasPlace(fulfilment)}

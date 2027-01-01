@@ -41,9 +41,6 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy.orm import Session, joinedload, selectinload
-
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -54,15 +51,15 @@ from app.schemas.registration import (
     DraftConsentPublishOut,
     DraftPreviewLinkOut,
 )
-from app.services.event_views import _serialize_many
 from app.schemas.schemas import EventOut, KashrutCertRef, ProducerDetailOut
 from app.services import indexnow
-from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services.cert_badges import attach_page_badges
 from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
+from app.services.event_views import _serialize_many
 from app.services.kashrut_cert_proxy import (  # MEH-3559: moved from routers/producers.py
     servable_kashrut_certs as _servable_kashrut_certs,
 )
+from app.services.ownerless_draft import _ownerless_draft
 from app.services.producer_approval import (
     ApprovalOverrides,
     _apply_approval_state,
@@ -75,8 +72,10 @@ from app.services.producer_queries import (
     attach_favorites_count,
 )
 from app.services.share_links import mint_share_code, resolve_share_code
+from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.utils.clock import israel_today
-from app.services.business_owner import has_owner
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 logger = structlog.get_logger("producer_draft_preview")
 
@@ -87,17 +86,6 @@ _NOT_FOUND = "בית העסק לא נמצא"
 # nothing about why it stopped working (expired, published, deleted, claimed).
 _LINK_INVALID = "הקישור לא תקף או שפג תוקפו"
 _NOT_OWNERLESS_DRAFT = "אפשר רק לטיוטה שעוד אין לה בעלים"
-
-
-def _ownerless_draft(db: Session, producer: Producer) -> bool:
-    # A draft with an owner is hers: she sees it in her dashboard preview and
-    # she is the one who submits it. Neither route here is for that row.
-    # `kind` mirrors the live page's own gate (producers.get_producer): an
-    # organizer row has no business page, so it has no preview of one and is
-    # not published as one.
-    if producer.status != "draft" or producer.kind != "producer":
-        return False
-    return not has_owner(db, producer.id)
 
 
 @router.post(

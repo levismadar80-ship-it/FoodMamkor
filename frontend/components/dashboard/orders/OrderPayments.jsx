@@ -15,7 +15,7 @@
  *           MEH-4467 (27/12/2026: a payment sent again after a lost answer is one)
  */
 
-import { AddButton, RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 

@@ -116,7 +116,7 @@ OWNER_CREATES = {
 @pytest.fixture
 def no_ai(monkeypatch):
     for name in (
-        "app.routers.producer_recipes.validate_producer_recipe",
+        "app.services.recipe_writes.validate_producer_recipe",
         "app.services.experience_writes.validate_experience",
     ):
         monkeypatch.setattr(name, lambda _: REAL_APPROVED)

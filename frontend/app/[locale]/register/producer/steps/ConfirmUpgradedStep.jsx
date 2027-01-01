@@ -5,7 +5,7 @@
  * reads from the wizard arrives as a prop of the same name. State lives in
  * RegisterProducerClient.jsx — this file holds no hooks.
  */
-import { ActionIcon } from "@/components/ActionButton";
+import { ActionIcon } from "@/components/ui/ActionButton";
 import DoneMessage from "@/components/ui/DoneMessage";
 
 /** @param {Record<string, any>} props */

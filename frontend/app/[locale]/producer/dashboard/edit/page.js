@@ -55,6 +55,8 @@ import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header preview
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
+import { infoRowsOf } from "@/app/[locale]/producer/[id]/lib/info-rows";
+import useIsraelToday from "@/lib/use-israel-today";
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
@@ -67,7 +69,7 @@ import Heading from "@/components/ui/Heading";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
-import LocationsEditor from "./LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
 import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, SupervisorCard, CertBadgesCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
@@ -82,7 +84,7 @@ import ReservistOwnedCard from "./ReservistOwnedCard";
 import HoursCard from "./HoursCard";
 // MEH-2264: per-date overrides above the weekly window (own file, same reason).
 // MEH-3035 chunk 2: «איך משלמים לעסק?» (producers.payment_info).
-import PaymentInfoEditor from "./PaymentInfoEditor";
+import PaymentInfoEditor from "@/components/dashboard/edit/PaymentInfoEditor";
 import { paymentAnswer } from "@/lib/payment-info";
 import { upcomingSpecialCount } from "@/lib/special-hours";
 import { hasLiveKashrutBadge, kashrutLapsed } from "@/lib/kashrut-lapsed"; // MEH-2572
@@ -229,6 +231,7 @@ function EditPageInner() {
   const tName = useTranslations("dashboard.producer.name_change");
   const tProducts = useTranslations("settings.products");
   const tLoc = useTranslations("settings.locations");
+  const today = useIsraelToday();
   const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
@@ -488,6 +491,8 @@ function EditPageInner() {
   // MEH-2937: the live list from LocationsEditor, else the mount-time profile.
   const currentLocations = liveLocations ?? profile.locations ?? [];
   const locationCount = currentLocations.length;
+  // The page's own gate: a link to a part the page does not draw leads nowhere.
+  const onPage = new Set(infoRowsOf({ ...profile, locations: currentLocations }, today).map((row) => row.id));
   const nextStepKey =
     (profile.images?.length ?? 0) === 0
       ? "images"
@@ -959,7 +964,7 @@ function EditPageInner() {
         >
           {/* MEH-1306: back-link to the public products section — lives in the
               expanded body (the header is a <button>; no nested interactives). */}
-          <ViewOnPageLink producerId={profile.id} status={profile.status} anchor="section-products" />
+          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" />
           {/* MEH-2094: the top-product choice lives in the product row now.
               Same onSave patch shape every other card here uses, so the
               pricing completeness check (:627) and the accordion summary
@@ -999,6 +1004,8 @@ function EditPageInner() {
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >
+          {/* MEH-4467: the page has no such part while it is empty, so there is nothing to look at. */}
+          {(profile.top_product_name || profile.price_range || productsForMarker > 0) ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" testId="view-on-page-pricing" /> : null}
           <PricingCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
@@ -1083,6 +1090,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
+          {onPage.has("section-location") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" /> : null}
           <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
@@ -1109,6 +1117,7 @@ function EditPageInner() {
           open={openKey === "delivery"}
           onToggle={() => toggleKey("delivery")}
         >
+          {onPage.has("section-delivery") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" /> : null}
           <DeliveryCard
             profile={profile}
             catalog={catalogDelivery}

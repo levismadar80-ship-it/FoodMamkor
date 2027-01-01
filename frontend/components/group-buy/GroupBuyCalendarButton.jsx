@@ -8,7 +8,7 @@
  * with a pickup window; the place is the line the page shows: the branch the business
  * chose and its own pickup note («בכניסה»).
  */
-import ActionButton from "@/components/ActionButton";
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { downloadIcs } from "@/lib/event-ics";
 import { pickupWindowFields } from "@/lib/group-buy-pickup";
