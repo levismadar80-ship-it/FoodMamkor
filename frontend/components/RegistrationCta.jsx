@@ -126,8 +126,9 @@ function PartySizeSelect({ t, interest, max, value, onChange }) {
 
 /** A note to the business: most people have none, so it is one line until she
  * asks for it (MEH-4821). Once opened it stays open.
- * @param {{ t: (key: string) => string, label: string, value: string, onChange: (e: any) => void }} props */
-function NoteField({ t, label, value, onChange }) {
+ * @param {{ t: (key: string) => string, value: string, onChange: (e: any) => void }} props */
+function NoteField({ t, value, onChange }) {
+  const tShared = useTranslations("common");
   const [asked, setAsked] = useState(false);
   if (!asked && !value) {
     return (
@@ -136,7 +137,7 @@ function NoteField({ t, label, value, onChange }) {
       </Button>
     );
   }
-  return <Textarea id="signup-note" autoFocus={asked} label={label} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={value} onChange={onChange} data-testid="registration-note" />;
+  return <Textarea id="signup-note" autoFocus={asked} label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={value} onChange={onChange} data-testid="registration-note" />;
 }
 
 /** What she is signing up to, above the form in the phone's window: the page
@@ -159,7 +160,6 @@ function SignupSummary({ title, host, date }) {
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tEvents = useTranslations("events");
-  const tShared = useTranslations("common");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const isPreview = usePreviewMode();
@@ -306,7 +306,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       <PartySizeSelect t={t} interest={interest} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
-      <NoteField t={t} label={tShared("signup_note")} value={form.note} onChange={set("note")} />
+      <NoteField t={t} value={form.note} onChange={set("note")} />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">

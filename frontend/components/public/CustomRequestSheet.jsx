@@ -22,7 +22,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import DialogFooter from "@/components/ui/DialogFooter";
 import WindowHead from "@/components/ui/WindowHead";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
@@ -177,7 +176,9 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         </FormPart>
       </div>
       {error && <InlineMessage ref={revealOnMount} tone="error" className="mt-3">{error}</InlineMessage>}
-      <DialogFooter>
+      {/* At the end of the form, not stuck to the window: with the two lines
+          under it, it held a quarter of a phone's screen (MEH-4821). */}
+      <div className="mt-5 border-t border-border-subtle pt-4">
         <Button type="submit" disabled={busy || photoBusy} data-testid="custom-request-send" className="w-full">
           {busy && <><ButtonSpinner /><SlowLoadingWatch kind="action" /></>}
           {ts("send")}
@@ -185,7 +186,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         <p className="mt-3 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
         {/* MEH-4232: whoever hands the order over may be someone else. */}
         <CollectionNotice message={ts("privacy_line")} linkLabel={tp("privacy_link")} className="mt-1" testId="custom-request-privacy" />
-      </DialogFooter>
+      </div>
     </Dialog>
   );
 }

@@ -116,7 +116,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                 primary={{ label: t("success_close"), onClick: close }}
               />
             ) : (
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={handleSubmit} noValidate>
                 <WindowHead id="report-dialog-title" title={label} onClose={close} closeLabel={t("success_close")} closeTestId="report-item-close" className="mb-4" />
                 <fieldset className="mb-4 space-y-2">
                   <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
@@ -124,16 +124,18 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                     <RadioCard key={value} id={`item-report-${value}`} name="item-report-category" value={value} label={t(key)} checked={category === value} onPick={setCategory} />
                   ))}
                 </fieldset>
+                <div className="mb-3 space-y-3">
                 <Textarea size="sm" rows={3}
                   id="item-report-reason"
                   label={t("details_label")}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="mb-3 resize-none"
+                  className="resize-none"
                   {...serverTextLimit(SHARED.field_max.ReportCreate.reason)}
                   required
                 />
-                {error && <InlineMessage className="mb-3">{error}</InlineMessage>}
+                {error && <InlineMessage>{error}</InlineMessage>}
+                </div>
                 <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} />
               </form>
             )}

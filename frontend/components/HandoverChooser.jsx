@@ -213,7 +213,7 @@ function OptionRow({ option, date, bare, onPick }) {
         <span className="font-semibold text-text">{name}</span>
         {date && <span className="text-sm text-fg-muted">{date}</span>}
       </span>
-      <CaretLeft size={18} className="shrink-0 text-fg-muted ltr:-scale-x-100" aria-hidden="true" />
+      <CaretLeft size={18} className="shrink-0 text-fg-muted ltr:rotate-180" aria-hidden="true" />
     </Pressable>
   );
 }
