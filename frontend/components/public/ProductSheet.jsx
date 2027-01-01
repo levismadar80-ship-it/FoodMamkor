@@ -169,6 +169,26 @@ function SheetOrderRow({ order, producer, href, method, external, footerOrder, a
   );
 }
 
+/** A question about the product, by its price: the WhatsApp link of a product
+ *  that is ordered here and is not in the cart yet (MEH-4821). */
+function AskAboutProduct({ show, href, method, producerId }) {
+  const t = useTranslations();
+  if (!show) return null;
+  return (
+    <ExternalLink
+      href={href}
+      newTab
+      data-testid="product-sheet-contact-secondary"
+      data-method={method}
+      onClick={() => trackPrimaryCtaClick(producerId, method)}
+      className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-visible:ring-2 focus-visible:ring-primary/40"
+    >
+      <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+      {t("producer.detail.sections.products.sheet_ask_wa")}
+    </ExternalLink>
+  );
+}
+
 /** MEH-3622: this page's address with `?product=<id>` — the route, the slug
  *  and the locale prefix stay whatever the visitor is on. */
 export function productShareUrl(productId) {
@@ -468,7 +488,6 @@ export default function ProductSheet({
     !addedInSheet(order.orderable);
   // In the cart the contact is a circle beside «להזמנה» (SheetOrderRow): not twice.
   const asksByPrice = Boolean(footerOrder && waIsPrimary && primaryHref);
-  const askHere = asksByPrice && !(inCart && order.onOpenOrder);
   const rowAbove = !primaryHref || asksByPrice;
   const orderRow = inCart && order.onOpenOrder && (
     <SheetOrderRow
@@ -775,19 +794,7 @@ export default function ProductSheet({
             />
             {/* A question about the product, where its price is read and not
                 under «הוספה» (Sapir 1/1/2027, MEH-4821). */}
-            {askHere && (
-              <ExternalLink
-                href={primaryFinalHref}
-                newTab
-                data-testid="product-sheet-contact-secondary"
-                data-method={primaryMethod}
-                onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-                className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-visible:ring-2 focus-visible:ring-primary/40"
-              >
-                <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
-                {t("producer.detail.sections.products.sheet_ask_wa")}
-              </ExternalLink>
-            )}
+            <AskAboutProduct show={asksByPrice && !orderRow} href={primaryFinalHref} method={primaryMethod} producerId={producer?.id} />
             {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
                 product the owner marked out. */}
             {order?.orderable && !order.orderable.in_stock && !footerOrder && (
@@ -819,7 +826,7 @@ export default function ProductSheet({
               </div>
             )}
             {!rowAbove && orderRow}
-            {primaryHref && !orderRow && !askHere && (
+            {primaryHref && !orderRow && !asksByPrice && (
               <ExternalLink
                 href={primaryFinalHref}
                 {...(opensAway

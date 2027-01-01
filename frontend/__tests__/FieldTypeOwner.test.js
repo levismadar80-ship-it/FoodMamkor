@@ -42,7 +42,7 @@ describe("email, phone and number fields", () => {
   const HAND_MADE = /\btype=(?:"password"|\{[^}]*["']password["'])/;
   it("a password field is not made by hand", () => {
     const owners = ["components/PasswordInput.jsx", "components/ui/PasswordField.jsx"];
-    const code = (src) => src.replace(/^\s*\*.*$/gm, "");
+    const code = (src) => src.split("\n").filter((line) => !line.trimStart().startsWith("*")).join("\n");
     const bad = sourceFiles().filter(({ file, src }) => !owners.includes(file) && !GALLERY.test(file) && HAND_MADE.test(code(src)));
     expect(bad.map(({ file }) => file)).toEqual([]);
     expect('<input type={shown ? "text" : "password"} />').toMatch(HAND_MADE);

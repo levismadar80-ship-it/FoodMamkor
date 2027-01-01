@@ -130,6 +130,7 @@ function PartySizeSelect({ t, interest, max, value, onChange }) {
 function SignupNote({ t, value, onChange }) {
   const tShared = useTranslations("common");
   const [asked, setAsked] = useState(false);
+  useEffect(() => { if (asked) document.getElementById("signup-note")?.focus(); }, [asked]);
   if (!asked && !value) {
     return (
       <Button type="button" variant="text" leadingIcon={<Plus size={18} aria-hidden="true" />} onClick={() => setAsked(true)} className="text-start text-link" data-testid="registration-note-open">
@@ -137,7 +138,7 @@ function SignupNote({ t, value, onChange }) {
       </Button>
     );
   }
-  return <Textarea id="signup-note" autoFocus={asked} label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={value} onChange={onChange} data-testid="registration-note" />;
+  return <Textarea id="signup-note" label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={value} onChange={onChange} data-testid="registration-note" />;
 }
 
 /** What she is signing up to, above the form in the phone's window: the page
@@ -170,7 +171,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: onlySession, note: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
-  const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
+  const [errors, setErrors] = useState(/** @type {{ session?: string, name?: string, party?: string, note?: string, phone?: boolean, email?: boolean }} */ ({}));
   const [banner, setBanner] = useState("");
   const [sending, setSending] = useState(false);
   // MEH-3315: places are left, but fewer than her party — the waitlist is
@@ -191,7 +192,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const set = fieldSetter(setForm, setErrors);
 
   const validate = () => {
-    /** @type {Record<string, string>} */
+    /** @type {{ session?: string, name?: string, party?: string, note?: string, phone?: boolean, email?: boolean }} */
     const errs = {};
     if (hasSessions && !chosen) errs.session = t("session_required");
     if (!form.name.trim()) errs.name = t("required");

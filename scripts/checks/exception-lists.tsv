@@ -63,7 +63,6 @@ frontend/__tests__/DoneMessageGuard.test.js::ALLOWED	test	frontend/__tests__/Don
 frontend/__tests__/E2EClickPreconditionGuard.test.js::SAVE_EXEMPT	note	nothing fails on a stale line yet; holds: Cards that do not report dirty to the page: no banner, nothing to wait for.		
 frontend/__tests__/FactLineIconGuard.test.js::RAW_ALLOWED	test	frontend/__tests__/FactLineIconGuard.test.js	exact counts: a stale entry is red	-
 frontend/__tests__/FontWeightCeiling.test.js::ALLOW	note	nothing fails on a stale line yet; holds: the logo lockup may use a heavier weight		
-frontend/__tests__/HomeSectionHeadingGuard.test.js::BAND_EXCEPTIONS	test	frontend/__tests__/HomeSectionHeadingGuard.test.js	every band exception must still exist	-
 frontend/__tests__/IconMeanings.test.js::ALLOWED	note	not an exception list: a map of each symbol to the only files that may import it		
 frontend/__tests__/IconMeanings.test.js::KNOWN	test	frontend/__tests__/IconMeanings.test.js	a name no longer drawn is red	-
 frontend/__tests__/InlineMessageGuard.test.js::ALLOWED	test	frontend/__tests__/InlineMessageGuard.test.js	a count above the real one is red	-
