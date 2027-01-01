@@ -277,7 +277,9 @@ describe("MenuImport — a product list (MEH-4821)", () => {
     );
     fireEvent.click(screen.getByTestId("menu-entry"));
   }
+  const openLink = () => { if (!screen.queryByTestId("list-sheet-url")) fireEvent.click(screen.getByTestId("list-link-open")); };
   const readSheet = async (data) => {
+    openLink();
     fireEvent.change(screen.getByTestId("list-sheet-url"), { target: { value: ` ${SHEET} ` } });
     api.post.mockResolvedValueOnce({ data });
     fireEvent.click(screen.getByTestId("list-sheet-read"));
@@ -290,8 +292,17 @@ describe("MenuImport — a product list (MEH-4821)", () => {
     expect(screen.queryByTestId("list-sources")).toBeNull();
   });
 
+  it("the link field waits behind one press, and then has the focus", () => {
+    mountSheets();
+    expect(screen.queryByTestId("list-sheet-url")).toBeNull();
+    openLink();
+    expect(screen.queryByTestId("list-link-open")).toBeNull();
+    expect(screen.getByTestId("list-sheet-url")).toHaveFocus();
+  });
+
   it("no link: the field says so, takes the focus, and nothing is sent", () => {
     mountSheets();
+    openLink();
     fireEvent.click(screen.getByTestId("list-sheet-read"));
     expect(screen.getByText(L.list_link_missing)).toBeInTheDocument();
     expect(screen.getByTestId("list-sheet-url")).toHaveFocus();
@@ -309,8 +320,12 @@ describe("MenuImport — a product list (MEH-4821)", () => {
     fireEvent.click(screen.getByRole("button", { name: icu("publish", 2) }));
     const offer = await screen.findByTestId("menu-connect-sheet");
     expect(api.post.mock.calls[1][1].products.map((p) => p.in_stock)).toEqual([false, undefined]);
-    fireEvent.click(within(offer).queryByRole("button") ?? offer);
+    expect(screen.getByTestId("menu-done")).toHaveTextContent(M.sheet_offer_note);
+    connect.mockResolvedValueOnce("הגיליון לא משותף");
+    fireEvent.click(offer);
     expect(connect).toHaveBeenCalledWith(SHEET);
+    expect(await screen.findByText("הגיליון לא משותף")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-connect-sheet")).toBeEnabled();
   });
 
   it("a sheet with no products: the list's own line, and the field stays", async () => {

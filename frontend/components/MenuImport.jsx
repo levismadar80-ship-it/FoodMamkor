@@ -178,7 +178,7 @@ async function readSheet(url) {
  * `initialReadInfo` how that read went (MEH-4590).
  * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, folded?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null,
  *   initialReadInfo?: { merged: number, failed: boolean, capped: boolean, rowsCapped?: boolean } | null,
- *   initialSheetUrl?: string | null, onConnectSheet?: ((url: string) => void) | null,
+ *   initialSheetUrl?: string | null, onConnectSheet?: ((url: string) => Promise<string>) | null,
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null, onClosed?: () => void, beforeWrite?: () => Promise<void> | null }} props
  */
@@ -227,7 +227,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     /** @type {import("@/lib/menu-delivery").DeliveryRow[]} */
     const seen = [];
     let rowsCapped = false;
-    const out = await readMenuInBatches(sheetUrl ? [sheetUrl] : files, async (batch) => {
+    const out = await readMenuInBatches(/** @type {any[]} */ (sheetUrl ? [sheetUrl] : files), async (batch) => {
       const got = sheetUrl ? await readSheet(sheetUrl) : await readBatch(/** @type {File[]} */ (batch), source, tp("errors.upload_size"));
       rowsCapped = rowsCapped || got.rows_capped === true;
       seen.push(...(got.delivery ?? []));

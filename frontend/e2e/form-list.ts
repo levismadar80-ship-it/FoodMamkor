@@ -291,7 +291,7 @@ export const NOT_FORMS: Record<string, string> = {
   "app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx": FILE,
   "app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx": FILE,
   "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx": FILE,
-  "components/CatalogSync.jsx": "its one box is drawn only after products came from a Google sheet and were published; __tests__/CatalogSync.test.jsx sends it with the box and without",
+  "components/CatalogSync.jsx": "it has no field: one press connects a sheet, runs it again or disconnects it (CatalogSync.test.jsx, MenuImport.test.jsx)",
   "components/ListSources.jsx": "a file or a link that the server reads; nothing is saved (MenuImport.test.jsx, SignupImportOpener.test.jsx)",
   "components/dashboard/ProductPhotosPanel.jsx": FILE,
   "components/producer/TestimonialsCard.jsx": FILE,

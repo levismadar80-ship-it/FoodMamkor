@@ -62,7 +62,6 @@ duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
-duplicate	2	בחירת קובץ
 duplicate	2	בחירת תאריך
 duplicate	2	בחרו עיר
 duplicate	2	ביטול שינויים

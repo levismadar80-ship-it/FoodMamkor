@@ -11957,15 +11957,14 @@
         "delivery_where": "The catalog also had delivery or pickup prices. You can set them under \"Delivery and pickup\".",
         "delivery_cta": "Go to delivery settings",
         "rows_capped": "We read only the first 100 products in the list.",
-        "sheet_offer": "Prices changed in the sheet? Once it is connected to your shop, you update from it in one click.",
+        "sheet_offer": "When a price or stock changes in the sheet, you can update your shop in one click.",
+        "sheet_offer_note": "By pressing it you let Mehamakor read the sheet and update your products.",
         "sold_out_row": "The list says this product is sold out."
       },
       "catalog_sync": {
-        "how": "A new product from the list appears after we review it. For products that came from the list, price and stock are updated, except what you changed in the shop. A product already in the shop with the same name isn't added again. One removed from the list is marked «Sold out for now», not deleted.",
         "source_sheet": "Google Sheet",
-        "consent": "I allow Mehamakor to read the list and update my shop's products from it",
-        "consent_required": "To continue, tick the box.",
         "submit_sheet": "Connect the sheet",
+        "connecting": "Connecting the sheet…",
         "connected_title": "Your product list is connected",
         "kind_csv": "File: {name}",
         "last_ok": "Last updated: {when}",
@@ -11995,7 +11994,7 @@
           "other": "The row couldn't be read"
         },
         "rows_more": "There are more rows like this. Worth checking the sheet.",
-        "hint_sheet": "When the sheet changes, tap «Update now».",
+        "hint_sheet": "When the sheet changes, press \"Update now\". A product removed from the sheet is marked \"Sold out for now\".",
         "hint_csv": "When the list changes, upload a new file.",
         "not_primary": "This list doesn't update your shop, because another list is already connected.",
         "paused_csv": "Updating stopped because the file had far fewer products than last time. Check the file and upload it again.",
@@ -12295,10 +12294,11 @@
       "whatsapp_title": "I have a WhatsApp catalog",
       "whatsapp_body": "Screenshots of the catalog, and we fill in the products"
     },
-    "list_file_cta": "Choose a file",
-    "list_link_label": "Or a link to a Google Sheet",
+    "list_file_cta": "Choose a photo or file",
+    "list_link_open": "I have a Google Sheets link",
+    "list_link_label": "The Google Sheets link",
     "list_link_help": "In the sheet, tap \"Share\", choose \"Anyone with the link\" and copy the link.",
-    "list_link_cta": "Read the sheet",
+    "list_link_cta": "Import the products",
     "list_link_missing": "Paste the link to the sheet",
     "list_reading": "Reading the list…",
     "list_failed": "We found no products in the list. Check that it has a product name column and a price column."

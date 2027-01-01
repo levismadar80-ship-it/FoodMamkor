@@ -13,7 +13,7 @@
  *           (a file of its own).
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 
@@ -39,19 +39,17 @@ export function ImportToggle({ open, onToggle }) {
 /** @param {any} props `signup`: the rows a new owner imported at signup (MEH-297), what they came from, and whether there were any on the way in. */
 export default function ProductImports({ products, loadError, hidden, folded, signup, beforeWrite, onChanged, onDelivery, onOpenDelivery }) {
   const shown = products && !loadError;
-  // MEH-4821: the sheet she has just imported, when she asks to connect it.
-  const [sheet, setSheet] = useState(/** @type {string | null} */ (null));
+  const sync = useRef(/** @type {{ connect: (url: string) => Promise<string> } | null} */ (null));
   const [connected, setConnected] = useState(true);
   return (
     <div id="products-import">
       {/* MEH-4425: the connected list. MEH-4821: a new one is connected from
-          the offer after an import, not from a row of its own. It comes first:
-          under the rows the panel opened a screen away from its button. */}
+          the offer after an import, not from a row of its own. It comes first,
+          next to that offer. */}
       {shown && (
         <CatalogSync
           hidden={hidden}
-          offered={sheet}
-          onOfferClosed={() => setSheet(null)}
+          connectRef={sync}
           onConnected={setConnected}
           beforeWrite={beforeWrite}
           onSynced={onChanged}
@@ -75,8 +73,7 @@ export default function ProductImports({ products, loadError, hidden, folded, si
           initialReadInfo={signup.from?.readInfo ?? null}
           initialSheetUrl={signup.from?.sheetUrl ?? null}
           // A shop follows one list: with one connected there is nothing to offer.
-          // While the panel is open its button steps aside.
-          onConnectSheet={connected || sheet ? null : setSheet}
+          onConnectSheet={connected ? null : (/** @type {string} */ url) => sync.current?.connect(url) ?? Promise.resolve("")}
           onClosed={signup.rows ? clearPendingImport : undefined}
           beforeWrite={beforeWrite}
           onPublished={onChanged}

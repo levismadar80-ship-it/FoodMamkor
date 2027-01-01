@@ -1,13 +1,13 @@
 /**
  * MEH-4425, MEH-4821 — the connected product list of catalog sync. The matrix
- * (5-state rule): connections 0 (nothing offered / a sheet offered) / 1 sheet / 1 CSV / many;
+ * (5-state rule): connections 0 (nothing connected / a sheet being connected) / 1 sheet / 1 CSV / many;
  * a read with 0 / 1 / many skipped rows; a shorter list → confirm; a failed
  * read; disconnect with its inline confirm. Rendered with the real he.json so
  * the approved strings are read, not keys.
  */
-import { useState } from "react";
+import { createRef } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -30,16 +30,17 @@ const run = (extra = {}) => ({
 
 const SHEET = "https://docs.google.com/spreadsheets/d/x";
 
-/** `offered`: the sheet she has just imported and asked to connect. */
-function mount(connections = [], hidden = false, offered = null) {
+/** `onSynced.connect(url)`: the press on the offer after an import (MenuImportResult). */
+function mount(connections = [], hidden = false) {
   api.get.mockResolvedValue({ data: connections });
   const onSynced = vi.fn();
   onSynced.connected = vi.fn();
+  const sync = createRef();
+  onSynced.connect = (url) => act(() => sync.current.connect(url));
   function Host({ h }) {
-    const [sheet, setSheet] = useState(offered);
     return (
       <NextIntlClientProvider locale="he" messages={he}>
-        <CatalogSync hidden={h} offered={sheet} onOfferClosed={() => setSheet(null)} onConnected={onSynced.connected} onSynced={onSynced} />
+        <CatalogSync hidden={h} connectRef={sync} onConnected={onSynced.connected} onSynced={onSynced} />
       </NextIntlClientProvider>
     );
   }
@@ -48,42 +49,22 @@ function mount(connections = [], hidden = false, offered = null) {
   return onSynced;
 }
 
-const openPanel = () => screen.findByTestId("catalog-panel");
-
 beforeEach(() => vi.clearAllMocks());
 
 describe("CatalogSync — not connected", () => {
-  it("nothing offered: no panel and no button, and the host hears none is connected", async () => {
+  it("nothing connected: no button, and the host hears none is connected", async () => {
     const onSynced = mount([]);
     await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
-    expect(screen.queryByTestId("catalog-panel")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("offered: explains, and cancel closes it", async () => {
-    mount([], false, SHEET);
-    const panel = await openPanel();
-    expect(panel).toHaveTextContent(C.how);
-    fireEvent.click(within(panel).getByRole("button", { name: P.cancel_edit_cta }));
-    expect(screen.queryByTestId("catalog-panel")).toBeNull();
-  });
-
-  it("without consent nothing is sent", async () => {
-    mount([], false, SHEET);
-    await openPanel();
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    expect(await screen.findByText(C.consent_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
-  });
-
-  it("connects a sheet: sends the link with consent, closes, reloads the products", async () => {
-    const onSynced = mount([], false, SHEET);
-    await openPanel();
-    fireEvent.click(screen.getByTestId("catalog-consent"));
+  it("connects a sheet in one press: sends the link with consent, reloads the products, and takes the focus", async () => {
+    const onSynced = mount([]);
+    await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
     api.post.mockResolvedValueOnce({ data: run() });
     api.get.mockResolvedValue({ data: [conn()] });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    await waitFor(() => expect(onSynced).toHaveBeenCalledTimes(1));
+    expect(await onSynced.connect(SHEET)).toBe("");
+    expect(onSynced).toHaveBeenCalledTimes(1);
     expect(api.post).toHaveBeenCalledWith("/producers/me/catalog-connections/sheet",
       { url: SHEET, consent: true, adopt: true });
     const result = await screen.findByTestId("catalog-result");
@@ -92,28 +73,26 @@ describe("CatalogSync — not connected", () => {
     expect(result).toHaveTextContent(fill(C.result_updated, { count: 1 }));
     expect(result).not.toHaveTextContent(fill(C.result_skipped, { count: 0 }));
     expect(screen.getByTestId("catalog-connected")).toHaveTextContent(C.connected_title);
+    expect(screen.getByText(C.connected_title)).toHaveFocus();
   });
 
-  it("a failed read shows the server's error and keeps the panel", async () => {
-    mount([], false, SHEET);
-    await openPanel();
-    fireEvent.click(screen.getByTestId("catalog-consent"));
+  it("a failed read answers with the sentence to show by the button, and nothing is connected", async () => {
+    const onSynced = mount([]);
+    await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
     api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: { code: "catalog_too_big" } } } });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    await waitFor(() => expect(screen.getByTestId("catalog-panel").textContent).not.toContain(he.screenshot_import.list_reading));
-    expect(screen.getByTestId("catalog-panel")).toBeInTheDocument();
+    expect(await onSynced.connect(SHEET)).toBe(he.error.api.catalog_too_big);
     expect(screen.queryByTestId("catalog-result")).toBeNull();
+    expect(onSynced).not.toHaveBeenCalled();
   });
 });
 
 describe("CatalogSync — a read's result", () => {
   async function connectWith(r) {
-    const onSynced = mount([], false, SHEET);
-    await openPanel();
-    fireEvent.click(screen.getByTestId("catalog-consent"));
+    const onSynced = mount([]);
+    await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
     api.post.mockResolvedValueOnce({ data: r });
     api.get.mockResolvedValue({ data: [conn(r.outcome === "aborted" ? { status: "paused" } : {})] });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
+    await onSynced.connect(SHEET);
     await screen.findByTestId("catalog-result");
     return onSynced;
   }
@@ -164,7 +143,6 @@ describe("CatalogSync — CSV and failures", () => {
     api.get.mockResolvedValue({ data: [csvConn] });
     fireEvent.change(screen.getByTestId("catalog-file-input"), { target: { files: [file] } });
     expect(await screen.findByTestId("catalog-confirm-shrink")).toBeInTheDocument();
-    expect(screen.queryByTestId("catalog-panel")).toBeNull();
     // The paused note is not repeated under the abort sentence.
     expect(screen.getByTestId("catalog-connection")).not.toHaveTextContent(C.paused_csv);
     api.post.mockResolvedValueOnce({ data: run({ connection: conn({ kind: "csv", source_url: "products.csv" }) }) });
@@ -176,7 +154,7 @@ describe("CatalogSync — CSV and failures", () => {
     expect(body.get("confirm_shrink")).toBe("true");
   });
 
-  it("connected CSV: a new file is sent at once, without the panel", async () => {
+  it("connected CSV: a new file is sent at once", async () => {
     mount([conn({ kind: "csv", source_url: "list.csv" })]);
     await screen.findByTestId("catalog-upload-new");
     api.post.mockResolvedValueOnce({ data: run({ connection: conn({ kind: "csv", source_url: "new.csv" }) }) });
@@ -186,15 +164,14 @@ describe("CatalogSync — CSV and failures", () => {
     expect(api.post.mock.calls[0][0]).toBe("/producers/me/catalog-connections/csv");
   });
 
-  it("the list of connections fails to load: an error, and no connect button", async () => {
+  it("the list of connections fails to load: an error", async () => {
     api.get.mockRejectedValue(new Error("network"));
     render(
       <NextIntlClientProvider locale="he" messages={he}>
-        <CatalogSync offered={SHEET} onSynced={vi.fn()} />
+        <CatalogSync onSynced={vi.fn()} />
       </NextIntlClientProvider>,
     );
     expect(await screen.findByText(C.load_error)).toBeInTheDocument();
-    expect(screen.queryByTestId("catalog-panel")).toBeNull();
   });
 });
 
