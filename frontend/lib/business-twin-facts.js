@@ -9,16 +9,18 @@
  * Does NOT: fetch the business (lib/agent-md-twin.js) or show what an agent is
  *           not shown (email, second phone, owner's name, self-declared
  *           organic: services/mcp_business_out.py BUSINESS_FIELDS_NOT_SHOWN).
- *           Kashrut stays with the MCP server, which reads the certificates.
  * Related:  lib/agent-twins.js buildBusinessMd; components/DeliveryBlock.jsx,
  *           OrderWindowStrip.jsx, ProductPrice.jsx (the same facts, on the page).
- * History:  MEH-4735 (creation, 22/12/2026).
+ * History:  MEH-4735 (creation, 22/12/2026). MEH-4821: kashrut, the same
+ *           three answers as the MCP server (services/kashrut_status.py); it
+ *           used to be left to the server.
  */
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
 import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
+import { CODE_TO_KEY } from "./badges.js";
 import { contactHref } from "./contact-method.js";
 import { resolveDeliveryFee } from "./delivery-fee.js";
 import { areWeekDays, deliveryDayText } from "./delivery-days.js";
@@ -93,6 +95,23 @@ export function contactLines(p, locale) {
     [t(`${aria}.reservation`), contactHref("reservation", p)],
   ];
   return rows.filter(([, value]) => oneLine(value)).map(([label, value]) => `- ${label}: ${oneLine(value)}`);
+}
+
+/**
+ * A certificate the site checked and that is in force, or the owner's word
+ * that there is none. Nobody said: no line.
+ * @param {any} p @param {"he" | "en"} locale
+ */
+export function kashrutLines(p, locale) {
+  const t = translator(locale);
+  if (p.has_current_kashrut) {
+    const names = (p.kashrut_badges ?? [])
+      .map((/** @type {keyof typeof CODE_TO_KEY} */ code) => CODE_TO_KEY[code])
+      .filter(Boolean)
+      .map((/** @type {string} */ key) => t(`kashrut.badges.${key}.label`));
+    return [`- ${joined([t("filter_axes.kosher.label"), names.join(", ")], ": ")}`];
+  }
+  return p.no_kashrut_certificate ? [`- ${t("filter_axes.no_kashrut_certificate.label")}`] : [];
 }
 
 /** @param {any} entry @param {T} t */

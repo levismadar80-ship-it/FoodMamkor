@@ -18,7 +18,7 @@ from app.models import Product, ProducerLocation
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
 from app.services import chat_business_context as ctx
-from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 PRIVATE = {
     "phone": "0501234567",
@@ -144,6 +144,7 @@ def test_the_keys_are_the_whitelist(db):
         "reviews",  # MEH-3510: review text the page shows, no names
         "activities",  # MEH-3510: the public events / workshops / group buys lists
         "questions_and_answers",  # MEH-3506: public, on the page under «שאלות נפוצות»
+        "also_on_page",  # MEH-4821: public; chat_business_extras lists what stays out
         "asked_city",
         "delivers_to_asked_city",
     }
@@ -311,6 +312,16 @@ def test_naming_a_business_puts_its_facts_in_the_prompt_fenced(db, monkeypatch):
     assert "<b>" not in system  # business text cannot open or close a tag
     for value in PRIVATE.values():
         assert value not in system, value
+
+
+def test_a_question_about_one_business_carries_its_kashrut_certificate(db, monkeypatch):
+    # MEH-4821: the MCP server said it, the site's own assistant did not.
+    _business(db, kashrut_verified_at=utc_now(), kashrut_badges=["rabanut"])
+    calls = _stub_client(monkeypatch)
+    _ask(db, "מאפיית הדגמה כשרה?")
+    system = "\n".join(b["text"] for b in calls[0]["system"])
+    assert '"kashrut_certificate": "yes"' in system
+    assert '"kosher_certificates": ["כשר מרבנות"]' in system
 
 
 def test_a_question_naming_no_business_changes_nothing(db, monkeypatch):

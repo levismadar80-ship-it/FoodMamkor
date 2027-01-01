@@ -30,6 +30,22 @@ describe("a business that stated nothing more", () => {
   });
 });
 
+describe("kashrut (MEH-4821)", () => {
+  it("names a certificate in force, one or many", () => {
+    expect(md({ has_current_kashrut: true, kashrut_badges: ["rabanut"] })).toContain("- כשרות מאומתת: כשר מרבנות\n");
+    expect(md({ has_current_kashrut: true, kashrut_badges: ["rabanut", "chalak"] })).toContain(
+      "- כשרות מאומתת: כשר מרבנות, בשר חלק (גלאט)\n",
+    );
+  });
+  it("does not name a certificate that lapsed", () => {
+    expect(md({ has_current_kashrut: false, kashrut_badges: ["rabanut"] })).not.toMatch(/כשר/);
+  });
+  it("says there is none only when the owner said so", () => {
+    expect(md({ no_kashrut_certificate: true })).toContain("- בלי תעודת כשרות\n");
+    expect(md({})).not.toMatch(/כשר/);
+  });
+});
+
 describe("status and contact", () => {
   it("a vacation is said first, with its return date", () => {
     const body = md({ availability_state: "on_vacation", vacation_until: "2027-01-05" });
