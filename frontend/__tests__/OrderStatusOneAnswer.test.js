@@ -37,6 +37,6 @@ describe("one answer for every order status", () => {
 
   it("a status added after this tab was opened is still running, not cancelled", () => {
     expect(running("on_the_way")).toEqual(same(true));
-    expect(statusView(order("on_the_way")).headline).toBe("sent");
+    expect(statusView(order("on_the_way")).headline).toBe("title");
   });
 });

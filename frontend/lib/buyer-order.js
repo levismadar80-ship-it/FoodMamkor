@@ -142,7 +142,7 @@ function headlineOf(order) {
     // on this page (MEH-3180) it does not send her to the business.
     no_show: order.answer_options?.length && order.fulfilment !== "delivery" ? "no_show_ask" : "no_show",
     handed: "handed",
-  }[/** @type {string} */ (order.status)] ?? "sent"; // true of every order, whatever came after
+  }[/** @type {string} */ (order.status)] ?? "title"; // «ההזמנה שלכם»: true of every order
   if (order.cancelled_by_business && headline === "cancelled") return "cancelled_by_business";
   // MEH-4389: a custom request waits for a price, not for a yes.
   if (order.is_custom && headline === "sent") return "sent_custom";
