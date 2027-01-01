@@ -45,6 +45,7 @@ import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builde
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { SIGNUP_STATUSES } from "@/lib/server-lists";
 
 /**
  * @param {object} props
@@ -132,7 +133,7 @@ export default function RegistrationsList({ kind, itemId, count = 0, waiting = 0
 
 /** The server's statuses (RegistrationOwnerOut), beside «בוטלה», which the list
  * already words; a new one prints as it came. */
-const CSV_STATUSES = new Set(["registered", "waitlisted", "interested"]);
+const CSV_STATUSES = new Set(SIGNUP_STATUSES);
 
 /** MEH-3576: the list as a file the owner opens in Excel or Google Sheets. */
 function ExportButton({ rows, fileName }) {

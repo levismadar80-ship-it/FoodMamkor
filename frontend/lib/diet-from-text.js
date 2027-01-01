@@ -16,6 +16,7 @@
  * History:  MEH-4237 (creation, Sapir 30/12/2026).
  */
 import { notifyClientStore } from "@/lib/use-client-store";
+import { MEDICAL_DIET_CODES } from "@/lib/server-lists";
 
 /**
  * «ללא סוכר» alone is not offered: such a product can hold maple syrup or
@@ -37,7 +38,7 @@ const SWEETENED = /מייפל|סילאן|דבש|סירופ|אגבה|maple|honey|
  * out (the business can still tick it in the product form), and what is
  * offered shows the full description, not only the words that matched.
  */
-const MEDICAL = new Set(["gluten_free", "lactose_free", "no_added_sugar"]);
+const MEDICAL = new Set(MEDICAL_DIET_CODES);
 /** A warning of traces or a shared kitchen, about any allergen. */
 const WARNED =
   /סטרילי|עקבות|שאריות|(?:עלול|עשוי)(?:ה|ים|ות)? להכיל|(?:בסביבה|במטבח|במפעל|בקו ייצור) (?:עם|שיש|שעובד|שמכיל|המכיל|שמעבד|שמייצר)|may contain|traces of|shared (?:kitchen|facility|equipment)|cross[ -]conta/i;

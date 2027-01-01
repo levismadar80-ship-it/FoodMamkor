@@ -42,6 +42,9 @@ from app.schemas.schemas import (
 from app.schemas.events import EventOut
 from app.schemas.experiences import ExperienceListOut
 
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+SearchOfferKind = Literal["event", "experience", "group_buy", "rescue"]
+
 
 class StoryCardUploadRequest(BaseModel):
     image_data: str  # base64-encoded JPEG data URI: "data:image/jpeg;base64,..."
@@ -269,7 +272,7 @@ class OfferHit(BaseModel):
     bag); `date` is null when there is no one day to show.
     """
 
-    kind: Literal["event", "experience", "group_buy", "rescue"]
+    kind: SearchOfferKind
     id: UUID
     title: str | None = None
     producer_name: str | None = None

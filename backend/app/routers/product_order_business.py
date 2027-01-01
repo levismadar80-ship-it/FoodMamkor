@@ -33,7 +33,12 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import require_producer
 from app.database import get_db
 from app.models.models import User
-from app.models.product_orders import ProductOrder, ProductOrderItem
+from app.models.product_orders import (
+    PRODUCT_ORDER_CLOSED_STATUSES,
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProductOrder,
+    ProductOrderItem,
+)
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -108,8 +113,6 @@ _ACTION_LIMIT = "240/hour"
 # MEH-4518: what the board shows, as frontend/lib/product-orders.js read it
 # with one request per status: every open order (up to 10 pages of 50 each),
 # the latest page of each closed status, and every order still owed.
-BOARD_OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
-BOARD_DONE_STATUSES = ("handed", "declined", "cancelled", "expired", "no_show")
 BOARD_OPEN_CAP = 10 * MAX_PAGE
 
 
@@ -259,14 +262,14 @@ def order_board(
     latest = (ProductOrder.slot_start.desc(), ProductOrder.created_at.desc())
     base = visible_orders(db.query(ProductOrder), access)
     picked: list[ProductOrder] = []
-    for open_status in BOARD_OPEN_STATUSES:
+    for open_status in PRODUCT_ORDER_OPEN_STATUSES:
         picked += (
             _with_lines(base.filter(ProductOrder.status == open_status))
             .order_by(*soonest)
             .limit(BOARD_OPEN_CAP)
             .all()
         )
-    for done_status in BOARD_DONE_STATUSES:
+    for done_status in PRODUCT_ORDER_CLOSED_STATUSES:
         tail = (
             _with_lines(base.filter(ProductOrder.status == done_status))
             .order_by(*latest)

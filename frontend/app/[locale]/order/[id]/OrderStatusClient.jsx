@@ -94,6 +94,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Notice from "@/components/ui/Notice";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
+import { ORDER_TAKEN_STATUSES } from "@/lib/server-lists";
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
  *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only.
@@ -601,7 +602,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         />
         {/* MEH-4467: how to cancel after receiving, in writing (Consumer Protection Law s.14ג(ב)).
             Once the business took the order; the confirmation email says the same words. */}
-        {["confirmed", "ready", "handed"].includes(order.status) && (
+        {ORDER_TAKEN_STATUSES.includes(order.status) && (
           <p className="text-sm text-fg-muted" data-testid="order-return-terms">{t("return_terms")}</p>
         )}
         {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}

@@ -1,5 +1,6 @@
 // @ts-check
 import { z } from "zod";
+import { HOLIDAY_SEASONS, LOCATION_KINDS, VERIFICATION_DOC_TYPES } from "@/lib/server-lists";
 
 // Producer from API — lat/lng can be null in the DB (producers registered
 // without geocoding). Marked optional/nullable so the schema doesn't reject
@@ -73,7 +74,7 @@ export const ProducerListSchema = z.object({
   // verification_doc_type:86 tooltip variant). verified_at is a date-only
   // string (backend _verified_at_date_only collapses to YYYY-MM-DD).
   verified_at: z.string().nullable().optional(),
-  verification_doc_type: z.enum(["license", "exemption", "cosmetics"]).nullable().optional(),
+  verification_doc_type: z.enum(VERIFICATION_DOC_TYPES).nullable().optional(),
   plan: z.string().optional(),
   // MEH-2459: 'producer' | 'organizer'. Public business feeds never carry an
   // organizer (is_business() filters it server-side); the dashboard and the
@@ -709,7 +710,7 @@ export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) =>
 // MEH-4568: GET /producers/me/holiday-hours — the dashboard row's question
 // (null when there is nothing to ask; the row parses and shows nothing then).
 export const HolidayHoursQuestion = z.object({
-  season: z.enum(["tishrei", "pesach", "shavuot"]),
+  season: z.enum(HOLIDAY_SEASONS),
   days: z.array(z.object({ date: z.string(), holiday: z.string() })),
 });
 
@@ -847,7 +848,7 @@ export const CoordSchema = z.object({
 export const LOCATION_INPUT_ERROR_KEYS = Object.freeze(["kind_required", "lat_invalid", "lng_invalid"]);
 
 export const LocationInputSchema = z.object({
-  kind: z.enum(["branch", "pickup", "market_stand"], {
+  kind: z.enum(LOCATION_KINDS, {
     error: "kind_required",
   }),
   label: z.string().trim().max(200).nullable().optional(),

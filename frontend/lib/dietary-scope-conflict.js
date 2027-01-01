@@ -6,20 +6,12 @@
  *           eggs, meat and fish are animal products. A soft warning only.
  * Does NOT: block a save, change a stored answer, or hide a badge — a vegan
  *           cheese maker can sit under «חלב וגבינות», so the owner decides.
- * Related:  backend/app/services/dietary_scope_conflict.py (the same two slug
- *           lists, held equal by tests/test_meh3982_dietary_scope_conflict.py);
+ * Related:  backend/app/services/dietary_scope_conflict.py (owns the slug
+ *           lists; generated into lib/server-lists.js, MEH-4821);
  *           TagsCard.jsx and admin ProducerForm.jsx (the two forms).
  * History:  MEH-3982 (creation) — «דבש הרמה» answered «טבעוני: כן».
  */
-
-/** Category slugs whose products are animal-source, so never vegan. */
-const NON_VEGAN_CATEGORY_SLUGS = ["meat", "fish", "dairy", "eggs", "honey"];
-
-/** Category slugs whose products are never vegetarian. */
-const NON_VEGETARIAN_CATEGORY_SLUGS = ["meat", "fish"];
-
-/** Category slugs whose products almost always contain gluten. */
-const GLUTEN_CATEGORY_SLUGS = ["bread"];
+import { GLUTEN_CATEGORY_SLUGS, NON_VEGAN_CATEGORY_SLUGS, NON_VEGETARIAN_CATEGORY_SLUGS } from "@/lib/server-lists";
 
 /** Grass-fed only means something for an animal that grazes. */
 const GRASS_FED_CATEGORY_SLUGS = ["meat", "dairy", "eggs"];

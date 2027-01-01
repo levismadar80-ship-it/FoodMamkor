@@ -89,12 +89,11 @@ import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
 import { usePinTown } from "@/lib/use-pin-town";
 import { sameTown } from "@/lib/city-key";
+import { LOCATION_KINDS } from "@/lib/server-lists";
 
 // AddressSearch's own minimum query length (AddressSearch.jsx:79). Below it no
 // lookup has been issued, so nothing has failed yet.
 const ADDRESS_QUERY_FLOOR = 3;
-
-const KINDS = ["branch", "pickup", "market_stand"];
 
 /**
  * MEH-2944: the town's centre, or null while it loads, when the town is
@@ -328,7 +327,7 @@ export default function LocationsEditor({
         head = t("errors.same_city.many", { count, city });
       } else if (params?.existing_label) {
         head = t("errors.same_city.labelled", { label: params.existing_label, city });
-      } else if (KINDS.includes(kind)) {
+      } else if (LOCATION_KINDS.includes(kind)) {
         head = t("errors.same_city.unlabelled", { kind: tKind(kind), city });
       } else {
         // An unrecognised kind must not throw inside a catch branch and lose the
@@ -1017,7 +1016,7 @@ function LocationForm({
             className="w-full"
             data-testid="location-kind"
           >
-            {KINDS.map((k) => (
+            {LOCATION_KINDS.map((k) => (
               <option key={k} value={k}>
                 {tKind(k)}
               </option>
