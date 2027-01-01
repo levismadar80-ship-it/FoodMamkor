@@ -79,6 +79,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Whole shell of a dashboard page: width by template (list · form · settings · day · overview) + PageHeader | `ui/DashboardPage.jsx` | ESLint `design-system/dashboard-page-template` |
 | "Back to X" link (dashboard); `variant="overlay"`: an arrow on a photo's start corner, bare below lg («חזרה למפה» on the business page) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
+| «איך זה עובד?»: a dashboard screen's one link to its guide (pass no `label`); `label` only for one article or another page. «מה זה?» (`WhatsThis.jsx`) is a short text opened in place beside a field or card | `join/ToolGuideLink.jsx` | `GuideLinkOneLook` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
 | Data in rows and columns: `columns` (the names), a `<tbody>` as children, `compact` for long lists on a phone, `framed={false}` inside a box; cells need no spacing, line or hover classes | `ui/DataTable.jsx` | `design-system/no-html-table`, `AdminTablesStackGuard` |
 | Steps in order on one vertical line, a dot each (an order's messages, after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |

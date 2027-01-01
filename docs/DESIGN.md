@@ -1889,6 +1889,8 @@ icons doing the same job look the same anywhere on the site.
   | Something that opens or arrives in WhatsApp | `WhatsappLogo`, never a chat bubble (the test lists the files that may draw one) |
   | A price on a detail page | none: the number stands alone (never a coin with a dollar on it) |
   | How many people take part | `Users` (three people are a group buy) |
+  | The business's own staff | `UsersFour` |
+  | The month's numbers of a business | `ChartLineUp` |
   | A favourite | `HeartStraight` |
   | Email | `EnvelopeSimple` |
   | Editing | `PencilSimple` |

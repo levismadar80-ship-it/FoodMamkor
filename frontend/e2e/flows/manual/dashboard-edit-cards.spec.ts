@@ -380,14 +380,6 @@ test.describe("edit tab — what's-this explainers", () => {
     await toggles(page, "whats-this-order-form");
   });
 
-  // MT:MEH-1115:3 — a different page, so its own reads.
-  test("group-buys page — opens and closes", async ({ page }) => {
-    await stubEdit(page);
-    await page.route("**/api/group-buys**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
-    await page.goto("/producer/dashboard/group-buys");
-    await toggles(page, "whats-this-group-buy");
-  });
-
   // MT:MEH-1115:5
   test("/en — the trigger reads «What's this?»", async ({ page }) => {
     await stubEdit(page);

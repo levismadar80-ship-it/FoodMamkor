@@ -24,7 +24,6 @@ duplicate	16	טלפון
 duplicate	16	נשמר
 duplicate	17	בשליחה…
 duplicate	2	(חובה)
-duplicate	2	7 הימים האחרונים
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
@@ -330,7 +329,6 @@ duplicate	2	פניות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות
-duplicate	2	פעילות אחרונה
 duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטי קשר
@@ -341,7 +339,6 @@ duplicate	2	פתיחת חשבון
 duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
-duplicate	2	צפייה בחנות שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה לא נמצאה
 duplicate	2	קבוצת וואטסאפ

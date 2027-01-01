@@ -27,7 +27,6 @@ import Input from "@/components/ui/Input";
 import DateTimeField from "@/components/ui/DateTimeField";
 import CitySearch from "@/components/CitySearch";
 import InfoTooltip from "@/components/InfoTooltip";
-import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import ToolGuideLink from "@/components/join/ToolGuideLink";
@@ -539,8 +538,6 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
 export default function ProducerGroupBuysPage() {
   const t = useTranslations("group_buys.dashboard");
   // MEH-1115: point-of-decision explainer (top-level whats_this namespace).
-  const tWhat = useTranslations("whats_this");
-  const tJoin = useTranslations("join");
   const locale = useLocale();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -863,17 +860,9 @@ export default function ProducerGroupBuysPage() {
           </Button>
         ) : null
       }
-      // MEH-1115: what a group buy is. Beside it, MEH-4316: how to open one,
-      // in plain words (/join/group-buys).
-      links={
-        <div className="w-full">
-          <WhatsThis
-            content={tWhat("group_buy")}
-            testId="whats-this-group-buy"
-            beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
-          />
-        </div>
-      }
+      // One help link, to the guide that says what a group buy is and how to
+      // open one (MEH-4821; it replaced «מה זה?» beside a second link).
+      links={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} testId="group-buys-guide-link" />}
     >
 
       {/* MEH-1165: why-locked hint (availability-card idiom,

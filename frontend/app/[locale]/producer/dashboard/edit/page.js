@@ -1019,7 +1019,7 @@ function EditPageInner() {
         </EditAccordionCard>
 
         {/* MEH-3785: «הטבה» moved to its own page, /producer/dashboard/offer,
-            reached from «כלים» › «להציע ללקוחות» (Shopify keeps discounts apart
+            reached from «כלים» › «מבצעים והטבות» (Shopify keeps discounts apart
             from products). */}
 
 

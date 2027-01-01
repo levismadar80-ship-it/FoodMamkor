@@ -180,7 +180,7 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
     return (
       <span ref={here} className="shrink-0">
       <Button type="button" variant="text" size="sm" onClick={() => setStage("ask")} aria-label={t("button_label", { name })} data-testid="sold-out-open">
-        {t("button")}
+        {tOrders("products.bulk_sold_out")}
       </Button>
       </span>
     );

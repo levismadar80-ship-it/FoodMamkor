@@ -66,7 +66,7 @@ describe("«נגמר» in «מה להכין»", () => {
     ]);
     const buttons = await screen.findAllByTestId("sold-out-open");
     expect(buttons).toHaveLength(2);
-    expect(buttons[0].getAttribute("aria-label")).toBe("לסמן שנגמר: חלה");
+    expect(buttons[0].getAttribute("aria-label")).toBe("לסמן שאזל: חלה");
   });
 
   it("asks first, and «ביטול» sends nothing", async () => {

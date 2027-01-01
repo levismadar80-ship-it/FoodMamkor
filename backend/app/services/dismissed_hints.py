@@ -8,7 +8,8 @@ Read by: services/customer_questions.py (card + monthly email), the
 «לשפר את העמוד» checklist (frontend/components/ProfileCompletenessCard.jsx,
 recommended items only) and the suggestion rows of «מה ממתין לטיפול»
 (frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu,
-allergens, photos and contradiction rows, never orders or reviews), the topics the chat could not
+allergens, photos and contradiction rows, never orders or reviews), «הצעות
+בשבילכם» (frontend/components/producer/SuggestionsCard.jsx, MEH-4821), the topics the chat could not
 answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506), the
 offers after saving the description (dashboard/TextOffers.jsx, MEH-2572) and the
 updates-group row (frontend/components/producer/CommunityRow.jsx).
@@ -39,6 +40,14 @@ _COUNTED_RE = re.compile(r"^(attention:(?:allergens|photos):)[1-9][0-9]{0,4}$")
 # the words and numbers, so the row returns when one of them changes.
 _CHECK_RE = re.compile(
     r"^(attention:check:(?:price|delivery_on|delivery_off|pickup):)[0-9a-f]{8}$"
+)
+
+# MEH-4821: a suggestion of «הצעות בשבילכם» on the insights page, with the
+# number that brought it up when hidden. It returns once that number doubled
+# (frontend/lib/insight-suggestions.js holds the ids and the rule).
+_INSIGHT_RE = re.compile(
+    r"^(insight:(?:no_contacts|search_few_clicks|ai_not_opened|share_link|ask_reviews):)"
+    r"[1-9][0-9]{0,6}$"
 )
 
 # MEH-3506: a topic the chat could not answer, in the card where the answers
@@ -91,7 +100,7 @@ def is_allowed_hint(key: str) -> bool:
 
 def _one_at_a_time(key: str) -> str | None:
     """The prefix of a key whose newest hide replaces the older one."""
-    row = _COUNTED_RE.fullmatch(key) or _CHECK_RE.match(key)
+    row = _COUNTED_RE.fullmatch(key) or _CHECK_RE.match(key) or _INSIGHT_RE.fullmatch(key)
     return row[1] if row else None
 
 
@@ -110,6 +119,11 @@ def set_dismissed(producer: Any, key: str, dismissed: bool) -> list[str]:
         prefix = _one_at_a_time(key)
         if prefix:
             current = {k for k in current if not k.startswith(prefix)}
+        # Full list: an older hidden insight gives way. It is advice that comes
+        # back by itself, and past the cap the DB refuses the save.
+        for old in sorted(k for k in current if _INSIGHT_RE.fullmatch(k)):
+            if len(current) >= MAX_DISMISSED:
+                current.discard(old)
         current.add(key)
     else:
         current.discard(key)

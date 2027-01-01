@@ -40,7 +40,7 @@ async function openRows(page: Page) {
   return rows;
 }
 
-/** «מה להכין»: a product's words beside its «לסמן שנגמר» button. */
+/** «מה להכין»: a product's words beside its «לסמן שאזל» button. */
 function prepList() {
   const line = (n: number, name: string, over: object) => ({
     product_id: `b1b2c3d4-0000-4000-8000-00000000000${n}`, variant_id: null, name, variant_name: null,

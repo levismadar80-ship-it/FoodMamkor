@@ -39,7 +39,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Eye, Plus, Question } from "@phosphor-icons/react";
+import { Eye, Plus } from "@phosphor-icons/react";
 
 import Button, { buttonLook } from "@/components/ui/Button";
 import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded"; // MEH-4200
@@ -124,7 +124,6 @@ async function loadAll() {
 
 export default function OrdersPage() {
   const t = useTranslations("dashboard.producer.orders");
-  const tGuide = useTranslations("join");
   const tGuard = useTranslations("dashboard.producer.unsaved_guard");
   // MEH-4467: the settings and the hours warn before she leaves unsaved
   // edits, as the edit tab does.
@@ -265,24 +264,17 @@ export default function OrdersPage() {
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {/* Dashboard redesign (MEH-4467): two text links, not two outlined
-            pills that competed with the tab pills below. */}
-        {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
-        {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
-        <ToolGuideLink
-          href="/producer/dashboard/orders/preview"
-          label={<><Eye size={16} aria-hidden="true" />{t("preview_link")}</>}
-          testId="orders-preview-link"
-          className="gap-1.5"
-        />
-        {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
-        <ToolGuideLink
-          href={ORDERS_GUIDE_PATH}
-          label={<><Question size={16} aria-hidden="true" />{tGuide("guide_link")}</>}
-          testId="orders-guide-link"
-          className="gap-1.5"
-        />
-        </div>}
+        {/* Sapir 01/01/2027: the page's one action in its title row, as on the
+            other tool screens. MEH-4200: an order she took by phone, WhatsApp
+            or at the stall goes on the same list; before ordering is set up
+            the form has no slot to offer. Outlined while an order waits, so
+            «לאשר» is the one filled button on the screen. */}
+        {!staffOf && setUp && (
+          <Link href="/producer/dashboard/orders/new" className={buttonLook(waits ? "outlined" : "primary", "sm")} data-testid="manual-order-add">
+            <Plus size={18} aria-hidden="true" />
+            {t("manual_add")}
+          </Link>
+        )}
       </div>
       {/* MEH-3816 (design sweep #27): the owner's two alert switches live in
           «הגדרות», as Shopify and Wolt Merchant keep alerts out of the order
@@ -329,19 +321,6 @@ export default function OrdersPage() {
                 waiting orders too: it answers what she just did. */}
             <ManualOrderAdded orders={data.orders} />
             <OrdersWaiting orders={data.orders} onChanged={replace} payLink={data.payLink}>
-              {/* MEH-4200: an order she took by phone, WhatsApp or at the stall
-                  goes on the same list. Once ordering is set up: before that
-                  the form has no slot to offer. Outlined while an order waits,
-                  so «לאשר» is the one filled button on the screen. */}
-              {setUp && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
-                  <Link href="/producer/dashboard/orders/new" className={buttonLook(waits ? "outlined" : "primary", "md")} data-testid="manual-order-add">
-                    <Plus size={18} aria-hidden="true" />
-                    {t("manual_add")}
-                  </Link>
-                  <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
-                </div>
-              )}
               {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
               <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
               {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
@@ -359,6 +338,16 @@ export default function OrdersPage() {
             {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
           </SectionPanel>
           <SectionPanel value="settings" current={tabs.section}>
+            <div className="flex flex-wrap items-center gap-x-5" data-testid="orders-settings-links">
+              {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
+              <ToolGuideLink
+                href="/producer/dashboard/orders/preview"
+                label={<><Eye size={16} aria-hidden="true" />{t("preview_link")}</>}
+                testId="orders-preview-link"
+              />
+              {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
+              <ToolGuideLink href={ORDERS_GUIDE_PATH} testId="orders-guide-link" />
+            </div>
             {!staffOf && alertSwitches}
             {setupCards}
             {/* Refs MEH-3962: her orders in her own calendar app; owner only. */}

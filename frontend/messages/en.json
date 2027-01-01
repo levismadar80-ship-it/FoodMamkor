@@ -8219,7 +8219,7 @@
       "preview": "Why your first reviews matter most, when to ask for a review, how to send the link on WhatsApp, and a sample message.",
       "body": {
         "s0": {
-          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask customers for a review» card.",
+          "i0": "In your dashboard, on the «Tools» tab, open «Reviews» and tap «Copy link» on the «Ask customers for a review» card.",
           "i1": "Send the link on WhatsApp a day or two after the customer got the order. After a workshop, send it that evening or the next day.",
           "i2": "Ask everyone who bought, not only those sure to praise you. No discount or gift in return, and don't ask for five stars.",
           "i3": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
@@ -8340,7 +8340,7 @@
         "s13": "How zones and delivery days work together",
         "s14": "A town that belongs to no zone keeps its own settings. A zone's days show in your shop, and in the order form customers see only times that reach their town: the «Delivery» hours of «When orders are handed over», on the days you set for the town or the zone. A zone that gets deliveries at other hours? Below the days, open «Hours by delivery zone», tick «Other hours for this zone» next to it and set the hours. Customers in that zone see only those hours.",
         "s15": "4. What customers see",
-        "s16": "Tap «How customers see it» in the «Orders» tab to preview the order form. You can't send an order from there.",
+        "s16": "In the «Orders» tab, under «Settings», tap «How customers see it» to preview the order form. You can't send an order from there.",
         "s17": "What customers see, step by step",
         "s18": {
           "i0": "**In your shop:** each point with its days, when orders close, and when the next pickup is.",
@@ -8965,7 +8965,8 @@
         "check_hidden": "We hid this row. If these details change, we’ll check again.",
         "kashrut": "Your kashrut certificate is valid until {date}. Without a new one, the badge comes off your shop.",
         "kashrut_cta": "Upload a certificate",
-        "seller_number": "Your business or ID number is missing. The law asks you to show it to buyers."
+        "seller_number": "Your business or ID number is missing. The law asks you to show it to buyers.",
+        "show_more": "{count, plural, one {Show 1 more} other {Show # more}}"
       },
       "status": {
         "pending": {
@@ -9044,11 +9045,10 @@
         "locked_rejected": "Opens once you fix and resubmit, and your business is approved",
         "locked_inactive": "Closed while your business is inactive",
         "groups": {
-          "offer_heading": "Offer to customers",
-          "reviews_heading": "Customer reviews",
           "reach_heading": "Bring in customers",
           "staff_heading": "Team",
-          "events_sub": "A one-time event, or workshops and experiences people sign up for"
+          "events_sub": "A one-time event, or workshops and experiences people sign up for",
+          "promos_heading": "Offers and perks"
         },
         "group_buys": {
           "title": "Manage group buys",
@@ -9060,7 +9060,7 @@
         },
         "reviews": {
           "title": "Reviews",
-          "sub": "View reviews and reply to customers"
+          "sub": "Read reviews, reply, and ask customers for one"
         },
         "manage_events": {
           "title": "My events",
@@ -9078,17 +9078,6 @@
           "title": "Google profile",
           "sub": "Link your profile and check the details match"
         }
-      },
-      "pulse": {
-        "section_aria": "Recent activity",
-        "window_7d": "Last 7 days",
-        "hero": "There were new clicks on the WhatsApp button. Worth checking for messages.",
-        "rows": {
-          "whatsapp": "WhatsApp button click",
-          "view": "Shop view"
-        },
-        "cta": "Open WhatsApp",
-        "title": "Recent activity"
       },
       "analytics": {
         "kpi": {
@@ -9164,7 +9153,8 @@
           "ask_reviews": {
             "text": "{contacts, plural, one {One person} other {# people}} contacted you this month, and you have no reviews yet. You can ask them to write a few words.",
             "action": "Ask for a review"
-          }
+          },
+          "hidden": "We hid this suggestion. It will come back if the numbers change."
         },
         "traffic_sources": {
           "title": "Where your visitors came from",
@@ -10476,7 +10466,6 @@
         },
         "sections": {
           "aria": "Orders page sections",
-          "messages": "Customer messages",
           "customers": "Customers"
         },
         "empty_title": "No orders yet",
@@ -10646,7 +10635,6 @@
           "codes_link": "Pickup codes"
         },
         "sold_out": {
-          "button": "Mark sold out",
           "button_label": "Mark sold out: {name}",
           "confirm": "Remove {name} from every open order for {day}? Each order's total is updated. An order with only {name} in it is cancelled, and a customer who ordered on the site gets a message about it.",
           "confirm_menu": "The product is also marked «sold out» on the site, for every day, until you mark it available again.",
@@ -10754,7 +10742,6 @@
           "sync_note": "The calendar updates by itself, but not right away: every few hours on Google, and on an iPhone you can choose how often."
         },
         "month": {
-          "title": "This month",
           "previous": "Previous month",
           "next": "Next month",
           "orders": "Orders: {count}",
@@ -10799,7 +10786,9 @@
             "customer": "Customer name",
             "order_day": "Order date",
             "method": "Payment method"
-          }
+          },
+          "fold_title": "Monthly summary and downloads",
+          "fold_sub": "{month} · {count, plural, one {1 order} other {# orders}} · ₪{total}"
         },
         "fill": {
           "title": "Tell us how you take orders",
@@ -11018,7 +11007,6 @@
           "amount_invalid": "Enter an amount above zero"
         },
         "manual_add": "Add an order",
-        "manual_add_hint": "An order you took by phone, on WhatsApp or at your stall",
         "manual_banner": "Add an order you took by phone, on WhatsApp or at your stall. Pick the products as on a site order, and it goes on your list as confirmed.",
         "manual_added": "The order was added to your list.",
         "manual_link_text": "Hi {name}, we've noted your order. All the details are here:\n{link}",
@@ -11375,7 +11363,8 @@
           "line": "{date}, for {month}",
           "open": "View and download",
           "load_error": "We couldn't load the receipts."
-        }
+        },
+        "how_counted": "How the commission is calculated"
       },
       "opening_question": {
         "question": "What was hard or unclear about opening the shop?",
@@ -12459,7 +12448,6 @@
     "trigger": "What's this?",
     "primary_channel": "The primary channel is the big contact button in your shop. You can change it anytime.",
     "order_form": "A link to an external form (e.g. Google Forms) where customers leave a structured order instead of a free-text message.",
-    "group_buy": "A pooled order: several customers order together until a preset deadline, and everything is delivered at once: fewer trips, more certainty.",
     "order_window": "Like opening hours, but for orders. The schedule repeats every week, applies to the whole business and shows in your shop as a status and a day strip. Opening hours of a branch or pickup point are set separately, in the location editor.",
     "prep_list": "For each day, how much of everything to prepare: site orders, group buys and surprise bags. Tap a group buy or bag line to open it; the pickup codes are there."
   },

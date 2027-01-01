@@ -1016,7 +1016,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.asking_for_reviews.body.s0.i0": {
-    sha: "ae49130cd701",
+    sha: "40e687081564",
     claims: [
       {
         says: "the card and its button carry the names the guide quotes",
@@ -1026,7 +1026,15 @@ export const GUIDE_CLAIMS = {
           return quoted.includes(`«${card.title}»`) && quoted.includes(`«${card.cta}»`);
         },
       },
-      { says: "the card is on the tools tab", check: "vitest:__tests__/RequestReviewCard.test.jsx::approved business → the card is on the tools tab" },
+      { says: "«ביקורות» is a row of the tools tab", check: "vitest:__tests__/ToolsGroups.test.jsx::«להביא לקוחות» holds reviews, the share tile and recipes (many)" },
+      { says: "the card is on the reviews page", check: "vitest:__tests__/DashboardReviewsRequestCard.test.jsx::approved, 0 reviews: the card sits above the empty state" },
+    ],
+  },
+  "guides.delivery_days.body.s16": {
+    sha: "fbf56457db17",
+    claims: [
+      { says: "the link is under «הגדרות» of the orders tab", check: "vitest:__tests__/OrdersPageTabs.test.jsx::«איך זה נראה ללקוחות» and «איך זה עובד?» open the settings tab" },
+      { says: "nothing is sent from the preview", check: "vitest:__tests__/OrderMenuPreview.test.jsx::a submit of the form (Enter in a field) posts no order" },
     ],
   },
   // moved here for room: the tool list and the shared favorites list
