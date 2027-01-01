@@ -1370,7 +1370,8 @@ export async function repeatedFactChecks(page) {
  * is under 24px away AND nearer than the content below by a step (8px). One short line right
  * over the heading (an eyebrow) counts as part of it.
  *
- * Skipped: a photo above (it belongs to its heading), the name on a business
+ * Skipped: a heading for screen readers only (a clipped 1px box: nothing is
+ * painted), a photo above (it belongs to its heading), the name on a business
  * or product card (article, li), blocks outside the heading's own card, sticky and fixed bars, a closed <details>.
  * Not covered: a heading too close to plain text above it.
  * @param {import("@playwright/test").Page} page
@@ -1428,6 +1429,8 @@ export async function headingSpaceChecks(page) {
     let headings = 0;
     main.querySelectorAll("h2,h3").forEach((h) => {
       if (!visible(h) || floats(h) || h.closest('article,li,[role="listitem"]')) return;
+      const box = h.getBoundingClientRect();
+      if (box.width <= 1 && box.height <= 1) return;
       const ink = inkOf(h);
       if (ink.width < 2 || ink.height < 2) return;
       headings += 1;

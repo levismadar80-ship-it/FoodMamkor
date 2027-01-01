@@ -81,8 +81,10 @@ export default function BusinessListBar({ children, sort, className = "", mapHre
   useEffect(() => (ownMap ? offerListMap(ownMap) : undefined), [ownMap]);
   return (
     <>
-      <div data-testid={testId} {...attrs} className={`flex items-center gap-x-3 ${className}`}>
-        <div className="min-w-0 flex-1">{children}</div>
+      {/* When large text leaves the count no room it takes a line of its own, under
+          the controls: the map's closed sheet shows only the first line. */}
+      <div data-testid={testId} {...attrs} className={`flex flex-wrap-reverse items-center gap-x-3 ${className}`}>
+        <div className="min-w-24 flex-1">{children}</div>
         {/* On a phone the order and the view are one white pill. A border,
             as on the category chips, and no shadow: that is for what floats
             over the list (Sapir 31/12). */}

@@ -1424,8 +1424,8 @@ export default function ProducersClient({
               {/* Sapir 31/12: the quiz is a tool, not a category, so it left the chip row for a
                   place of its own after the first whole rows of cards: four cards, or six where a row holds three. */}
               {matchOn && !match.profile && (i === 3 || i === 5) && (
-                <Card className={`${i === 3 ? "flex lg:max-xl:hidden" : "hidden lg:max-xl:flex"} col-span-full my-1 items-center gap-3`} data-testid="personal-match-offer">
-                  <div className="min-w-0 flex-1">
+                <Card className={`${i === 3 ? "flex lg:max-xl:hidden" : "hidden lg:max-xl:flex"} col-span-full my-1 flex-wrap items-center gap-3`} data-testid="personal-match-offer">
+                  <div className="min-w-32 flex-1">
                     <p className="font-semibold text-text">{t("personal_match.title")}</p>
                     <p className="mt-0.5 text-sm text-fg-muted">{t("personal_match.offer")}</p>
                   </div>

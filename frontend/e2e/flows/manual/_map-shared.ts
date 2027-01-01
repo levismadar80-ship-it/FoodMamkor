@@ -819,6 +819,8 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-mobile-bar": { shell: "phone", why: "the phone's top bar container" },
   "map-bottom-sheet": { shell: "phone", why: "the phone's card list container" },
   "list-view-switch": { shell: "phone", why: "one or two cards in a row, or the map (BusinessListBar.jsx); desktop has room for one layout and links with map-matching-list" },
+  "list-view-toggle": { shell: "phone", why: "the one button inside list-view-switch" },
+  "map-sort-select-sheet": { shell: "phone", why: "per-shell twin of map-sort-select (the same DiscoverySort)" },
   "map-sheet-content": { shell: "phone", why: "inside map-bottom-sheet" },
   "map-sheet-handle": { shell: "phone", why: "the bottom sheet's handle (click toggles it, MEH-3119); desktop has no sheet" },
   "sheet-count": { shell: "phone", why: "phone count; desktop shows map-list-count" },
