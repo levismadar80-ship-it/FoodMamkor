@@ -11,8 +11,8 @@
 # Why the branch is overwritten: like Renovate and Dependabot, the bot owns it
 #           and every run starts from the newest staging. A branch whose last
 #           commit is not the bot's is left alone, and the run fails saying so.
-# Why two pushes: a PR opened with GITHUB_TOKEN starts no checks. The second
-#           push, with the App token, does.
+# Why the App token (PR_TOKEN): GitHub refuses a PR by GITHUB_TOKEN in this
+#           repo, and one it does allow starts no checks.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -70,11 +70,11 @@ push --force-with-lease="refs/heads/$BRANCH:$old" "$url" "HEAD:refs/heads/$BRANC
 
 body > "$DIR/body.md"
 owner="${GITHUB_REPOSITORY%%/*}"
-pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=staging&head=$owner:$BRANCH" --jq '.[0].number // empty')"
+pr="$(GH_TOKEN="$PR_TOKEN" gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=staging&head=$owner:$BRANCH" --jq '.[0].number // empty')"
 if [ -n "$pr" ]; then
-  gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -F "body=@$DIR/body.md" --jq '"refreshed " + .html_url'
-elif ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=staging -f "head=$BRANCH" -f "title=$TITLE" -F "body=@$DIR/body.md" --jq '"opened " + .html_url'; then
-  # «Allow GitHub Actions to create pull requests» is off: ask for one tap instead.
+  GH_TOKEN="$PR_TOKEN" gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -F "body=@$DIR/body.md" --jq '"refreshed " + .html_url'
+elif ! GH_TOKEN="$PR_TOKEN" gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=staging -f "head=$BRANCH" -f "title=$TITLE" -F "body=@$DIR/body.md" --jq '"opened " + .html_url'; then
+  # The App is missing or lost its right to open PRs: ask for one tap instead.
   link="https://github.com/$GITHUB_REPOSITORY/compare/staging...$BRANCH?expand=1"
   text="The pictures are ready on their branch, and GitHub did not let the bot open the PR. Open it here: $link"
   asked="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")"

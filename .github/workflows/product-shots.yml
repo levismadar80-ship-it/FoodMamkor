@@ -15,7 +15,7 @@ name: Product pictures
 #
 # No secret and no real data: the database, its passwords and its businesses are
 # made for the run. The bot token is minted after the site's code has run, and
-# only the push sees it.
+# only the step that pushes and opens the PR sees it.
 "on":
   schedule:
     - cron: "23 0 * * *"
@@ -109,11 +109,14 @@ jobs:
           app-id: ${{ secrets.VRT_BOT_APP_ID }}
           private-key: ${{ secrets.VRT_BOT_PRIVATE_KEY }}
           permission-contents: write
+          # A PR by GITHUB_TOKEN is refused here (403, every night from 29/12/2026).
+          permission-pull-requests: write
 
       - name: Open or refresh the PR with the changed pictures
         env:
           PUSH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
-          GH_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }} # the issue, when no PR could be opened
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash scripts/product-shots/open-pr.sh
 
