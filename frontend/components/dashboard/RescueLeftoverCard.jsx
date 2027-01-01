@@ -5,19 +5,22 @@
  * Purpose:  What was not collected once a window closed (MEH-2703): give it
  *           away (share, the town's food-rescue group) and report how many
  *           were given.
+ * States:   closed (how many, and that they can be given away) · open · given
+ *           away (the closed row says so too).
  * Does NOT: store who received it: the business picks the contact or group on
  *           its own phone.
  * Related:  components/dashboard/RescueTab.jsx (the totals and the PUT) ·
  *           lib/share-link.js (one share sequence, MEH-2996)
  * History:  MEH-4480 (taken out of RescueTab.jsx, and moved from the bottom of
  *           the screen to right under the code box: it is the last thing the
- *           business does in the day).
+ *           business does in the day) · MEH-4821 (one closed row under today's
+ *           bags: it pushed the orders still waiting down, Sapir 01/01/2027).
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button, { buttonLook } from "@/components/ui/Button";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
@@ -49,11 +52,14 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
   }
 
   return (
-    <section className={`${RESCUE_CARD} space-y-3`} data-testid="rescue-leftover" data-notice-scope="leftover">
-      <Heading level={2} size={3} data-testid="rescue-leftover-count">
-        {t("leftover_title", { count: total })}
-      </Heading>
-      <p className="text-sm text-fg-muted">{t("leftover_hint")}</p>
+    <section className="bg-surface-card border border-border rounded-md px-4" data-testid="rescue-leftover" data-notice-scope="leftover">
+      <DisclosureRow
+        className="!border-t-0"
+        summaryTestId="rescue-leftover-toggle"
+        label={<Heading level={3} size={4} data-testid="rescue-leftover-count">{t("leftover_title", { count: total })}</Heading>}
+        sub={donated > 0 ? t("leftover_done", { count: donated }) : t("leftover_hint", { count: total })}
+      >
+      <div className="space-y-3 pb-4 pt-1">
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
         {/* Without the business name the text would carry an empty slot. */}
         {businessName && (
@@ -89,6 +95,8 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
         )}
         <RescueNotice notice={notice} at="leftover" />
       </div>
+      </div>
+      </DisclosureRow>
     </section>
   );
 }

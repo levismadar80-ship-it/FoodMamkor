@@ -123,19 +123,55 @@ beforeEach(() => {
   put.mockResolvedValue({ data: { items: [] } });
 });
 
-describe("the three counters", () => {
-  it("count the list they are shown beside, so they cannot disagree with it", async () => {
+// MEH-4821 (Sapir 01/01/2027): what is done folds into one closed row.
+describe("orders already dealt with", () => {
+  const rowCodes = (el) => within(el).queryAllByTestId("rescue-order-code").map((c) => c.textContent);
+
+  it("fold under the ones still waiting, closed, and say how many", async () => {
     mockOrders([
-      order({ id: "a", status: "reserved" }),
+      order({ id: "a", pickup_code: "0001" }),
       order({ id: "b", status: "handed", pickup_code: "0002" }),
-      order({ id: "c", status: "handed", pickup_code: "0003" }),
-      order({ id: "d", status: "no_show", pickup_code: "0004" }),
+      order({ id: "c", status: "no_show", pickup_code: "0003" }),
+      order({ id: "d", status: "cancelled", pickup_code: "0004" }),
     ]);
     render(<RescueTab />);
-    await waitFor(() => expect(screen.getByTestId("rescue-counter-reserved").textContent).toBe("1"));
-    expect(screen.getByTestId("rescue-counter-handed").textContent).toBe("2");
-    expect(screen.getByTestId("rescue-counter-no_show").textContent).toBe("1");
-    expect(await screen.findAllByTestId("rescue-order-row")).toHaveLength(4);
+    const done = await screen.findByTestId("rescue-orders-done");
+    expect(done.open).toBe(false);
+    expect(done.querySelector("summary").textContent).toBe(lookup("rescue.dashboard.orders_done_more"));
+    expect(rowCodes(done)).toEqual(["0002", "0003", "0004"]);
+    expect(screen.queryByTestId("rescue-counters")).toBeNull();
+  });
+
+  it("with none waiting the row is not «עוד…»", async () => {
+    mockOrders([order({ id: "b", status: "handed", pickup_code: "0002" })]);
+    render(<RescueTab />);
+    const done = await screen.findByTestId("rescue-orders-done");
+    expect(done.querySelector("summary").textContent).toBe(lookup("rescue.dashboard.orders_done"));
+  });
+
+  it("none dealt with: no row at all", async () => {
+    mockOrders([order({ id: "a" })]);
+    render(<RescueTab />);
+    await screen.findByTestId("rescue-order-hand");
+    expect(screen.queryByTestId("rescue-orders-done")).toBeNull();
+  });
+
+  it("one handed over now stays in its place and says so", async () => {
+    mockOrders([order({ id: "a", pickup_code: "0001" }), order({ id: "b", status: "handed", pickup_code: "0002" })]);
+    render(<RescueTab />);
+    await screen.findByTestId("rescue-order-hand");
+    mockOrders([order({ id: "a", status: "handed", handed_at: "2026-11-04T16:42:00+00:00", pickup_code: "0001" }), order({ id: "b", status: "handed", pickup_code: "0002" })]);
+    fireEvent.click(screen.getByTestId("rescue-order-hand"));
+    await waitFor(() => expect(screen.queryByTestId("rescue-order-hand")).toBeNull());
+    expect(rowCodes(screen.getByTestId("rescue-orders-done"))).toEqual(["0002"]);
+    expect(rowCodes(screen.getByTestId("rescue-today-card"))).toEqual(["0001", "0002"]);
+  });
+
+  it("one handed over whose payment was not marked is not done", async () => {
+    mockOrders([order({ id: "b", status: "handed", prepay: true, pickup_code: "0002" })]);
+    render(<RescueTab />);
+    await screen.findByTestId("rescue-order-handed");
+    expect(screen.queryByTestId("rescue-orders-done")).toBeNull();
   });
 });
 
@@ -555,7 +591,7 @@ describe("the empty day", () => {
     mockOrders([]);
     render(<RescueTab />);
     expect(await screen.findByTestId("rescue-publish-today")).toBeTruthy();
-    for (const id of ["rescue-counters", "rescue-code-box", "rescue-today-card", "rescue-publish-open"]) {
+    for (const id of ["rescue-today-title", "rescue-code-box", "rescue-today-card", "rescue-publish-open"]) {
       expect(screen.queryByTestId(id)).toBeNull();
     }
   });
@@ -564,7 +600,7 @@ describe("the empty day", () => {
     mockDay({ offers: [bag({ leftover: 0, pickup_start: new Date(Date.now()).toISOString(), pickup_end: new Date(Date.now() + HOUR).toISOString() })] });
     render(<RescueTab />);
     expect((await screen.findByTestId("rescue-orders-empty")).textContent).toBe(lookup("rescue.dashboard.orders_empty"));
-    expect(screen.getByTestId("rescue-counter-reserved").textContent).toBe("0");
+    expect(screen.queryByTestId("rescue-orders-done")).toBeNull();
   });
 });
 
@@ -599,15 +635,24 @@ describe("what was not collected", () => {
     expect(screen.queryByTestId("rescue-leftover")).toBeNull();
   });
 
+  it("a bag that ended with no order is in the leftover row alone, with no card of its own", async () => {
+    mockDay({ offers: [bag({ leftover: 3, pickup_start: new Date(Date.now() - 2 * HOUR).toISOString(), pickup_end: new Date(Date.now() - HOUR).toISOString() })], points: ZICHRON });
+    render(<RescueTab />);
+    await screen.findByTestId("rescue-leftover");
+    expect(screen.queryByTestId("rescue-today-card")).toBeNull();
+    expect(screen.getByTestId("rescue-today-title")).toBeInTheDocument();
+  });
+
   it("offers «שתפו», the rescue group and «נמסרו בחינם» once bags were left", async () => {
     mockDay({ offers: [bag({ leftover: 3 })], points: ZICHRON });
     const shareSpy = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "share", { configurable: true, value: shareSpy });
     render(<RescueTab />);
     expect(await screen.findByTestId("rescue-leftover")).toBeTruthy();
-    expect(screen.getByTestId("rescue-leftover").textContent).toContain(
-      lookup("rescue.dashboard.leftover_hint"),
-    );
+    // One closed row that says how many, until it is opened (MEH-4821).
+    const row = screen.getByTestId("rescue-leftover-toggle");
+    expect(row.closest("details").open).toBe(false);
+    expect(row.textContent).toBe(lookup("rescue.dashboard.leftover_title") + lookup("rescue.dashboard.leftover_hint"));
     // MEH-2827 PR 8: the phone's own share sheet, not a wa.me link. Still no
     // recipient — the business picks the group or story there.
     const share = await screen.findByTestId("rescue-leftover-share");

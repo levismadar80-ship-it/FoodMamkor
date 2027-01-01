@@ -16,6 +16,9 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 
+// Its words come from a client hook; the link itself is checked here.
+vi.mock("@/components/join/ToolGuideLink", () => ({ default: ({ href, testId }) => <a href={href} data-testid={testId}>?</a> }));
+
 import RescueDashboardPage from "@/app/[locale]/producer/dashboard/rescue/page";
 
 describe("MEH-2728 rescue dashboard back link", () => {
@@ -23,6 +26,11 @@ describe("MEH-2728 rescue dashboard back link", () => {
     render(await RescueDashboardPage({ params: Promise.resolve({ locale: "he" }) }));
     const back = screen.getByRole("link", { name: "rescue.dashboard.back" });
     expect(back.getAttribute("href")).toBe("/producer/dashboard/tools");
+  });
+
+  it("has its one help link under the title, to the guide (MEH-4821)", async () => {
+    render(await RescueDashboardPage({ params: Promise.resolve({ locale: "he" }) }));
+    expect(screen.getByTestId("rescue-guide-link").getAttribute("href")).toBe("/join/rescue");
   });
 });
 

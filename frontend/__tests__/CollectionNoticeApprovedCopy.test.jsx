@@ -103,8 +103,8 @@ import ContactClient from "@/app/[locale]/contact/ContactClient";
 const APPROVED = {
   chat: "מה שנכתב כאן נשלח לבינה מלאכותית של Anthropic כדי לנסח את התשובה.",
   password_reset: "המייל משמש לשליחת קישור האיפוס בלבד.",
-  experience: "מה שנשלח כאן מיועד לפרסום באתר, ונבדק גם בבינה מלאכותית (Anthropic).",
-  event: "מה שנשלח כאן מיועד לפרסום באתר, ונבדק גם בבינה מלאכותית (Anthropic).",
+  experience: "לפני הפרסום, בינה מלאכותית (Anthropic) בודקת שאין תוכן אסור, כמו תוכן פוגעני.",
+  event: "לפני הפרסום, בינה מלאכותית (Anthropic) בודקת שאין תוכן אסור, כמו תוכן פוגעני.",
   category_request: "הבקשה נשלחת אלינו לעיון ואינה מתפרסמת באתר.",
   newsletter:
     "כולל פרסומת. אפשר לבטל בכל עת.",

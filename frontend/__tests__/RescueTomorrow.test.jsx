@@ -11,7 +11,7 @@
  * Shown red against a broken build (PR body):
  *   - bagDay always "today"            -> every «מחר» case below
  *   - the home block's filter removed  -> "the home block shows today's bags only"
- *   - tomorrow counted at the counter  -> "the counters and the code box are today's"
+ *   - tomorrow handed over today       -> "the code box is today's"
  *   - the deadline without its day     -> "says «מחר ב-» when the deadline…"
  *   - no useIsraelToday in the screen  -> "«איסוף מחר» turns into today's window…" (MEH-3805)
  */
@@ -254,7 +254,7 @@ describe("the business dashboard", () => {
     });
   }
 
-  it("the counters and the code box are today's; tomorrow's codes sit in the «מחר» card", async () => {
+  it("the code box is today's; tomorrow's codes sit in the «מחר» card", async () => {
     mockDashboard({
       orders: [order({ id: "a" }), order({ id: "t", date: TOMORROW, offer_id: "o2", pickup_code: "9999" })],
       offers: [offer(), offer({ id: "o2", date: TOMORROW })],
@@ -265,16 +265,15 @@ describe("the business dashboard", () => {
     expect(within(tomorrow).getByTestId("rescue-order-code").textContent).toBe("9999");
     // Handed over on its own day: no buttons on tomorrow's row.
     expect(within(tomorrow).queryByTestId("rescue-order-hand")).toBeNull();
-    expect(screen.getByTestId("rescue-counter-reserved").textContent).toBe("1");
     expect(screen.getAllByTestId("rescue-order-hand")).toHaveLength(1);
   });
 
-  it("only a bag for tomorrow: its line, and no code box or counters", async () => {
+  it("only a bag for tomorrow: its line, and no code box or «היום»", async () => {
     mockDashboard({ offers: [offer({ id: "o2", date: TOMORROW, qty_left: 4 })] });
     render(<RescueTab />);
     expect((await screen.findByTestId("rescue-tomorrow-line")).textContent).toContain("שוריינו 0 מתוך 4");
     expect(screen.queryByTestId("rescue-code-box")).toBeNull();
-    expect(screen.queryByTestId("rescue-counters")).toBeNull();
+    expect(screen.queryByTestId("rescue-today-title")).toBeNull();
   });
 
   it("no bag for tomorrow: no tomorrow card at all", async () => {

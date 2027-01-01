@@ -50,8 +50,6 @@ const LAST_RANK = 9;
 /** @param {any[]} rows */
 const byRank = (rows) => [...rows].sort((a, b) => (ORDER_RANK[a.status] ?? LAST_RANK) - (ORDER_RANK[b.status] ?? LAST_RANK));
 
-/** @param {any[]} rows @param {string} status */
-const countOf = (rows, status) => rows.filter((o) => o.status === status).length;
 /** @param {any[]} rows @param {(row: any) => number} pick */
 const sum = (rows, pick) => rows.reduce((n, row) => n + pick(row), 0);
 /** @param {{ pickup_end: string }} row @param {number} now */
@@ -165,8 +163,6 @@ export function rescueDay({ offers, orders, schedules, now, today }) {
     cards,
     // Newest last: the server's order.
     earlier: cardsOf([], (orders ?? []).filter(past), now).map((c) => ({ ...c, date: c.orders[0].date })),
-    ordersRead: orders !== null,
-    counters: { reserved: countOf(todayOrders, "reserved"), handed: countOf(todayOrders, "handed"), no_show: countOf(todayOrders, "no_show") },
     // Someone may still come with a code: an open order, or a window that is
     // not over.
     handingOver: cards.some((c) => c.cancellable || c.orders.some((o) => o.status === "reserved")),

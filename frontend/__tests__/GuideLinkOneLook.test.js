@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 
 // MEH-4821: a guide link on a dashboard screen has one look. Six screens had
 // four of them (underlined or not, with an arrow or not), because each drew its
-// own <Link>. They go through components/join/ToolGuideLink.jsx. A row of a
-// settings list (LinkRow, the surprise bags) is a different thing and stays.
+// own <Link>. They go through components/join/ToolGuideLink.jsx.
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DIRS = ["app/[locale]/producer/dashboard", "components/dashboard", "components/producer"];
 const RAW_GUIDE_LINK = /<(?:Link|a)\b(?:=>|[^>])*href=\{[^>]*GUIDE_PATH/;

@@ -3,10 +3,10 @@
 /**
  * Module:   RescueSettings
  * Purpose:  The rows at the end of the surprise bags screen: what is usually
- *           in the bag, the weekly schedule, the printable till card and the
- *           guide. Things a business sets once, after today's work.
- * Does NOT: hold the labels of the schedule tool and the guide: the page reads
- *           them where they already live (business_features, join).
+ *           in the bag, the weekly schedule and the printable till card.
+ *           Things a business sets once, after today's work.
+ * Does NOT: hold the label of the schedule tool: the page reads it where it
+ *           already lives (business_features). The guide is under the title.
  * Related:  components/dashboard/RescueTab.jsx · app/[locale]/producer/dashboard/rescue/page.js
  * History:  MEH-4480 (creation; the till card link, MEH-2733, and the guide
  *           link, MEH-4316, came from the top of the page).
@@ -20,7 +20,6 @@ import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 
 /** @param {{ href: string, title: string, sub?: string, testId: string, onLeave: () => void }} props */
 function LinkRow({ href, title, sub, testId, onLeave }) {
@@ -45,11 +44,10 @@ function LinkRow({ href, title, sub, testId, onLeave }) {
  *   onLeave: () => void,
  *   schedules: any[] | null,
  *   scheduleLabel: string,
- *   guideLabel: string,
  *   notice: import("./RescueNotice").Notice,
  * }} props contents: null hides the first row (the publish form shows it, or it was not read); savedItems: what buyers read now; onLeave: a link here leaves the screen
  */
-export default function RescueSettings({ contents, savedItems, onSave, onLeave, schedules, scheduleLabel, guideLabel, notice }) {
+export default function RescueSettings({ contents, savedItems, onSave, onLeave, schedules, scheduleLabel, notice }) {
   const t = useTranslations("rescue.dashboard");
   const tShared = useTranslations();
   const [open, setOpen] = useState(false);
@@ -83,7 +81,6 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
         )}
         <LinkRow href="/producer/dashboard/rescue/schedule" title={scheduleLabel} sub={scheduleSub} testId="rescue-schedule-edit-link" onLeave={onLeave} />
         <LinkRow href="/producer/dashboard/rescue/counter-card" title={t("counter_card_link")} testId="rescue-counter-card-link" onLeave={onLeave} />
-        <LinkRow href={RESCUE_GUIDE_PATH} title={guideLabel} testId="rescue-guide-link" onLeave={onLeave} />
       </ul>
     </section>
   );

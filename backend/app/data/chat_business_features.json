@@ -249,7 +249,7 @@
         },
         {
           "id": "rescue_schedule",
-          "label": "לוח קבוע לסלי הפתעה",
+          "label": "לוח שבועי לסלי הפתעה",
           "flag": "rescue_schedule"
         }
       ]

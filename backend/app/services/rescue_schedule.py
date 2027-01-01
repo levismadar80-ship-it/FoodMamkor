@@ -317,7 +317,7 @@ def set_skip(
     point with no routine."""
     routine = stored(location)
     if routine is None:
-        raise ValueError("אין לוח קבוע בנקודה הזאת")
+        raise ValueError("אין לוח שבועי בנקודה הזאת")
     if not today <= day <= today + timedelta(days=SKIP_DAYS_AHEAD):
         raise ValueError("אפשר לדלג רק על יום בשבועיים הקרובים")
     skips = {d for d in routine.skip_dates if d >= today}

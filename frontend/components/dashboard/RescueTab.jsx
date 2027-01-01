@@ -4,8 +4,8 @@
 /**
  * Module:   RescueTab
  * Purpose:  The owner's surprise bags screen, in the order of the day: the
- *           pickup code, what was not collected, today's bags with their
- *           orders, tomorrow, publishing, and last what is set once. With
+ *           pickup code, today's bags with the orders still waiting, what was
+ *           not collected (one closed row), tomorrow, publishing, and last what is set once. With
  *           nothing out, publishing comes first and is already open.
  * Does NOT: take money or show who the buyer is. Handing a bag over needs
  *           four digits; the API deliberately returns no buyer identity.
@@ -16,7 +16,8 @@
  * History:  MEH-2649 (creation, chunk 5 of the rescue-bags pilot MEH-2643)
  *           · MEH-3823 (allergens folded, «שווי הסל», publish first, 24-hour
  *           times) · MEH-4480 (23/12: today first, one card per bag, tomorrow
- *           as one summary, settings last; split into files)
+ *           as one summary, settings last; split into files) · MEH-4821 (the
+ *           counters line went, what is done folds, the guide is under the title)
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -66,8 +67,8 @@ const contentsKey = (items, allergens) => JSON.stringify([items.trim(), [...alle
 /** What the loader stands for: the cards, or what is still missing below them. @param {{ loaded: boolean }} lists @param {{ quiet: boolean }} day */
 const loaderFor = (lists, day) => (lists.loaded && !day.quiet ? "rest" : "cards");
 
-/** @param {{ scheduleLabel?: string, guideLabel?: string }} props labels that live in namespaces the page reads */
-export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
+/** @param {{ scheduleLabel?: string }} props a label that lives in a namespace the page reads */
+export default function RescueTab({ scheduleLabel = "" }) {
   const today = useIsraelToday(); // MEH-3805: «מחר» becomes «היום» at midnight without a reload
   const now = useNow().getTime();
   const t = useTranslations("rescue.dashboard");
@@ -78,6 +79,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const tSection = useTranslations("dashboard.producer.section_errors");
   const tLocations = useTranslations("settings.locations");
   const tAsk = useTranslations("ask_first");
+  const tDays = useTranslations("dashboard.producer.orders.tabs"); // «היום», as on the orders screen
   const { ask, question } = useAskFirst();
   const emailUnverified = useOptionalAuth()?.user?.email_verified === false; // MEH-2918
   const [unverifiedHits, setUnverifiedHits] = useState(0);
@@ -525,6 +527,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const tomorrowBlock = settled && (
     <RescueScheduleStrip tomorrow={day.tomorrow} today={today} pointName={pointName} onChanged={load} actions={actions} cancel={cancel} notice={notice} />
   );
+  // A bag whose hours are over and nobody reserved has nothing left to do in a
+  // card: «לא נאספו היום» counts it (MEH-4821).
+  const todayCards = day.cards.filter((card) => !(card.closed && card.ordersRead && card.orders.length === 0 && day.leftoverTotal > 0));
   // Nothing of today's to show: what is next takes the wide column.
   const nothingToday = lists.loaded && !lists.failed && !lists.retrying && !day.quiet && day.cards.length === 0 && day.leftoverTotal === 0;
 
@@ -578,17 +583,10 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
               <RescueNotice notice={notice} at={AT.code} />
             </form>
           )}
-          {day.cards.length > 0 && day.ordersRead && (
-            <p className="!mt-2 text-sm text-text" data-testid="rescue-counters">
-              {/* Whole keys, so the unused-key scan can read them. */}
-              {[["reserved", "counter.reserved"], ["handed", "counter.handed"], ["no_show", "counter.no_show"]].map(([k, key], i) => (
-                <span key={k}>
-                  {i > 0 && " · "}
-                  <b data-testid={`rescue-counter-${k}`}>{day.counters[/** @type {"reserved" | "handed" | "no_show"} */ (k)]}</b> {t(key, { count: day.counters[/** @type {"reserved" | "handed" | "no_show"} */ (k)] })}
-                </span>
-              ))}
-            </p>
-          )}
+          {(todayCards.length > 0 || day.leftoverTotal > 0) && <Heading level={2} size={3} data-testid="rescue-today-title">{tDays("today")}</Heading>}
+          {todayCards.map((card) => (
+            <RescueTodayCard key={card.id} card={card} place={pointName(card.offer?.producer_location_id)} actions={actions} cancel={cancel} notice={notice} />
+          ))}
           {/* MEH-2703: only once a window closed and something was not
               collected; before that a bag may still be reserved or picked up. */}
           {day.leftoverTotal > 0 && (
@@ -603,9 +601,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
               notice={notice}
             />
           )}
-          {day.cards.map((card) => (
-            <RescueTodayCard key={card.id} card={card} place={pointName(card.offer?.producer_location_id)} actions={actions} cancel={cancel} notice={notice} />
-          ))}
+          {day.earlier.length > 0 && <Heading level={2} size={3}>{t("earlier_title")}</Heading>}
           {/* MEH-3180: past bags still waiting for «אשר מסירה» or «לא הגיע». */}
           {day.earlier.map((card) => (
             <RescueTodayCard key={card.id} card={card} place="" actions={actions} cancel={cancel} notice={notice} />
@@ -633,7 +629,6 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
               onLeave={keepContents}
               schedules={lists.schedules}
               scheduleLabel={scheduleLabel}
-              guideLabel={guideLabel}
               notice={notice}
             />
           )}

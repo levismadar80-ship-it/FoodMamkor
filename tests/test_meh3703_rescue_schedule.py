@@ -539,7 +539,7 @@ class TestRoutes:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
-        assert detail_text(r.json()["detail"]) == "אין לוח קבוע בנקודה הזאת"
+        assert detail_text(r.json()["detail"]) == "אין לוח שבועי בנקודה הזאת"
 
     def test_delete_stops_the_routine_and_keeps_the_bags(
         self, client, db, shop, rescue_on

@@ -7531,8 +7531,8 @@
     "collection_notice": {
       "chat": "What you write here is sent to Anthropic's AI to draft the reply.",
       "password_reset": "Your email is used only to send the reset link.",
-      "experience": "What you submit here is intended for publication on the site, and is also checked by AI (Anthropic).",
-      "event": "What you submit here is intended for publication on the site, and is also checked by AI (Anthropic).",
+      "experience": "Before it is published, AI (Anthropic) checks that there is no prohibited content, such as offensive content.",
+      "event": "Before it is published, AI (Anthropic) checks that there is no prohibited content, such as offensive content.",
       "category_request": "The request is sent to us for review and is not published on the site.",
       "report": "The report is sent to us for review and is not published on the site.",
       "newsletter": "Includes advertising. You can cancel at any time.",
@@ -8791,7 +8791,7 @@
             "i4": "The card for asking customers for a review now also appears on the «Reviews» page.",
             "i5": "The link to your shop and your QR code are now in one place, «Share», in the «Tools» tab.",
             "i6": "New category: «Cooked to order», for platters, salads and Shabbat meals.",
-            "i7": "A fixed schedule for surprise bags: choose the days and times once, and the bag goes up on the site by itself. On a day with no food left over, skip it with one tap."
+            "i7": "A weekly schedule for surprise bags: choose the days and times once, and the bag goes up on the site by itself. On a day with no food left over, skip it with one tap."
           },
           "v1_5_11": {
             "i0": "Deliveries: say how many business days a delivery takes, set one minimum order for all deliveries, and set an order cutoff for each zone.",
@@ -12937,11 +12937,6 @@
       "not_approved": "Only an approved business can publish a surprise bag",
       "loading": "Loading…",
       "failed": "Something got stuck. Try again.",
-      "counter": {
-        "reserved": "{count, plural, one {Reserved} other {Reserved}}",
-        "handed": "{count, plural, one {Handed over} other {Handed over}}",
-        "no_show": "{count, plural, one {No-show} other {No-shows}}"
-      },
       "load_failed": "We couldn't load your bags.",
       "code_label": "Pickup code",
       "code_placeholder": "0000",
@@ -13018,12 +13013,12 @@
       "items_help": "Separate with commas. This is what customers see before they reserve a bag.",
       "items_save": "Save",
       "items_saved": "Saved.",
-      "leftover_hint": "Instead of throwing them away, you can give them away free.",
+      "leftover_hint": "{count, plural, one {You can give it away free} other {You can give them away free}}",
       "leftover_link": "Facebook group",
       "needs_address": "To publish bags you need an exact pickup address. In the location editor, open «More details» and choose «Precision: exact».",
       "needs_address_privacy": "The address shows on the bag, so customers know where to come.",
       "needs_address_cta": "Edit the location",
-      "leftover_title": "{count, plural, one {Not collected today: one bag} other {Not collected today: # bags}}",
+      "leftover_title": "{count, plural, one {One bag was not collected today} other {# bags were not collected today}}",
       "leftover_donated": "Given away free",
       "leftover_done": "{count, plural, one {One bag given away free} other {# bags given away free}}",
       "leftover_share_text": "{count, plural, one {We have one bag left today} other {We have # bags left today}} from {name} in {city}, free to give away. If you want it, message us.",
@@ -13050,6 +13045,9 @@
       "card_line": "Pickup {window} · {n} of {total} reserved",
       "card_window": "Pickup {window}",
       "tomorrow_title": "Tomorrow",
+      "earlier_title": "From earlier days",
+      "orders_done": "{count, plural, one {One order already dealt with} other {# orders already dealt with}}",
+      "orders_done_more": "{count, plural, one {One more order already dealt with} other {# more orders already dealt with}}",
       "by_point": "By pickup point",
       "points_count": "{count, plural, one {one point} other {# points}}",
       "items_count": "{count, plural, one {one item} other {# items}}",

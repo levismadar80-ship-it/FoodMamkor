@@ -259,7 +259,6 @@ describe("the publish card's place", () => {
     await loaded();
     expect(screen.getByTestId("rescue-load-failed")).toBeTruthy();
     expect(screen.queryAllByTestId("rescue-orders-empty")).toHaveLength(cancels);
-    expect(screen.queryAllByTestId("rescue-counters")).toHaveLength(cancels);
     expect(screen.queryAllByTestId("rescue-offer-cancel")).toHaveLength(cancels);
   });
 
@@ -273,16 +272,19 @@ describe("the publish card's place", () => {
     fireEvent.click(screen.getByTestId("rescue-offer-cancel"));
     fireEvent.click(screen.getByTestId("rescue-offer-cancel-yes"));
     await screen.findByTestId("rescue-load-failed");
-    expect(screen.getByTestId("rescue-counters").textContent).toContain("1 משוריין");
+    expect(screen.getByTestId("rescue-order-code").textContent).toBe("4821");
   });
 
-  it("the counters agree with their number: «1 נמסר», «2 משוריינים», «0 לא הגיעו»", async () => {
+  it.each([
+    [["reserved", "handed"], "עוד הזמנה אחת שכבר טופלה"],
+    [["reserved", "handed", "no_show", "cancelled"], "עוד 3 הזמנות שכבר טופלו"],
+    [["handed", "no_show"], "שתי הזמנות שכבר טופלו"],
+  ])("what was dealt with is one row that says how many: %s", async (statuses, text) => {
     const bag = liveBag();
-    const row = (id, status) => ({ ...bag, id, offer_id: bag.id, qty: 1, status, handed_at: status === "handed" ? bag.date : null, pickup_code: `000${id}` });
-    mockDay({ offers: [bag], orders: [row("1", "reserved"), row("2", "reserved"), row("3", "handed")] });
+    mockDay({ offers: [bag], orders: statuses.map((status, i) => ({ ...bag, id: String(i), offer_id: bag.id, qty: 1, status, handed_at: status === "handed" ? bag.date : null, pickup_code: `000${i}` })) });
     wrap(<RescueTab />);
     await loaded();
-    expect(screen.getByTestId("rescue-counters").textContent).toBe("2 משוריינים · 1 נמסר · 0 לא הגיעו");
+    expect(screen.getByTestId("rescue-orders-done").querySelector("summary").textContent).toBe(text);
   });
 
   it("after a publish the form closes, the new bag is there and the message has the focus", async () => {
