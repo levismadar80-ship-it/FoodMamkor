@@ -24,7 +24,7 @@ History:  MEH-3481 (creation); MEH-3489 (the business page the chat
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -56,6 +56,8 @@ from app.services.mcp_business_out import price_span, sale_by_size
 from app.services.order_places import ORDER_POINT_KINDS, DeliveryHours  # MEH-4206
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import closed_days
+from app.services.product_search import mark_sold_out
+from app.services.store_condition import visits_by_arrangement
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -255,18 +257,27 @@ def open_now(raw: str | None, now: datetime) -> bool | None:
 _DAY_NAMES_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
 
 
-def next_opening(raw: str | None, now: datetime) -> str | None:
+def next_opening(
+    raw: str | None, now: datetime, closed: frozenset[date] = frozenset()
+) -> str | None:
     """MEH-3504: the next opening from now, e.g. «ראשון 07:00» (or «היום 07:00»),
     computed here so the model never works out the week itself. None when the
-    hours cannot be read, or when the business is open now."""
+    hours cannot be read, or when the business is open now. `closed` are the
+    dates the owner marked closed (MEH-4821): none of them opens."""
     hours = _parse_hours(raw)
     if hours is None:
         return None
     today = (now.weekday() + 1) % 7  # Python Mon=0 → Sun=0
     minute = now.hour * 60 + now.minute
-    if any(o <= minute < c for o, c in hours.get(today, [])):
+    if now.date() not in closed and any(
+        o <= minute < c for o, c in hours.get(today, [])
+    ):
         return None
-    for ahead in range(8):
+    # Two weeks: a shop open one day a week whose next day is marked closed.
+    for ahead in range(14):
+        date_then = now.date() + timedelta(days=ahead)
+        if date_then in closed:
+            continue
         day = (today + ahead) % 7
         starts = [o for o, _ in hours.get(day, []) if ahead > 0 or o > minute]
         if starts:
@@ -276,8 +287,22 @@ def next_opening(raw: str | None, now: datetime) -> str | None:
             )
             if ahead == 7:
                 when += " הבא"  # same weekday as today, a week on
+            elif ahead > 7:
+                when += f" {date_then.day}.{date_then.month}"
             return f"{when} {o // 60:02d}:{o % 60:02d}"
     return None
+
+
+def shop_closed_dates(producer: Any) -> frozenset[date]:
+    """The dates marked closed («סגורים בחג»). One «שעות רגילות בחג» that takes
+    no orders is not among them: the shop keeps the hours of its week. Site
+    twin: closedDates in frontend/lib/extra-hours.js."""
+    special = producer.special_hours or {}  # guard-ok: only which dates are as usual
+    return frozenset(
+        day
+        for day in closed_days(producer).dates
+        if not special.get(day.isoformat(), {}).get("as_usual")
+    )
 
 
 # ---------- the asked city ----------
@@ -438,10 +463,14 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
     }
 
 
-def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
+def _product(
+    row: Any, groups: dict[str, str] | None = None, on_menu: bool = False
+) -> dict[str, Any]:
     """Through ProductOut, the page's own schema, so a field the page does not
-    send can never reach the chat."""
+    send can never reach the chat. `on_menu`: the business takes site orders."""
     p = ProductOut.model_validate(row)
+    if on_menu:
+        mark_sold_out([p], [row])
     p.name = public_product_name(row)  # MEH-2572
     p.description = public_product_description(row)
     item: dict[str, Any] = {"name": p.name}
@@ -542,14 +571,13 @@ def _cutoff(day: Any, time: Any) -> str | None:
 def extra_open_now(producer: Any, state: str | None, now: datetime) -> list[str]:
     """MEH-4563: the kinds of «שעות נוספות» open at `now` (Israel time). The
     site's rule (frontend/lib/extra-hours.js extraOpenAt): vacation or pause,
-    or a date marked closed in special_hours, closes every service; other
+    a business not open yet, or a date marked closed, closes every service; other
     special hours are the business's, not the service's."""
     if state not in (None, "accepting_orders") or not isinstance(
         producer.extra_hours, list
     ):
         return []
-    today = (producer.special_hours or {}).get(now.date().isoformat())
-    if isinstance(today, dict) and today.get("ranges") == []:
+    if opening_soon(producer) or now.date() in shop_closed_dates(producer):
         return []
     clock, day = now.strftime("%H:%M"), now.strftime("%A").lower()
     return [
@@ -648,7 +676,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     opens_on = producer.opening_date if opening_soon(producer) else None
     # On vacation, paused or not open yet: closed, whatever the hours say.
     works_now = state in (None, "accepting_orders") and not opens_on
-    is_open = open_now(hours, now) if works_now else False
+    # MEH-4821: nor on a date marked closed («סגורים בחג»).
+    closed = shop_closed_dates(producer)
+    works_today = works_now and now.date() not in closed
+    is_open = open_now(hours, now) if works_today else False
     gated = kashrut_gated(producer)  # MEH-2572: the public page's rule
     data: dict[str, Any] = {
         "business": producer.name,
@@ -664,12 +695,12 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "opening_hours": hours,
         # MEH-2447: the owner said «בתיאום מראש» — visits are arranged first,
         # whatever the hours say.
-        "visits_by_arrangement": bool(
-            producer.by_arrangement and producer.has_physical_location
-        ),
+        "visits_by_arrangement": visits_by_arrangement(producer),
         "open_now": is_open,
         # MEH-3504: None while open, on vacation or paused (no promise to make).
-        "next_opening": next_opening(hours, now) if works_now and not is_open else None,
+        "next_opening": next_opening(hours, now, closed)
+        if works_now and not is_open
+        else None,
         # MEH-4571: the day a «נפתח בקרוב» business opens; null once open.
         "opens_on": opens_on.isoformat() if opens_on else None,
         "special_hours": producer.special_hours,
@@ -702,7 +733,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
             "gluten_free": producer.gluten_free_facility,
             "lactose_free": producer.lactose_free_facility,
         },
-        "products": [_product(p, groups) for p in producer.products][:MAX_PRODUCTS],
+        "products": [
+            _product(p, groups, takes_site_orders)
+            for p in producer.products[:MAX_PRODUCTS]
+        ],
         # MEH-3510: events, workshops and open group buys on the page.
         "activities": extras.activities(producer),
         # MEH-3510: what customers wrote, as the page shows it; no names.

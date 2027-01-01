@@ -429,6 +429,7 @@ CARD_ANSWERED_ELSEWHERE: dict[str, str] = {
     "order_hours": "order_window",
     "order_days_ahead": "how_to_order.days_ahead_to_order",
     "special_hours": "special_hours",
+    "visits_by_arrangement": "visits_by_arrangement",
     "more_hours": "extra_hours",
     "payment": "payment: the methods; a note can hold a phone number",
     "places": "pickup_points; a place's note can hold an address",
@@ -438,7 +439,7 @@ CARD_ANSWERED_ELSEWHERE: dict[str, str] = {
     "products": "products",
 }
 PRODUCT_SAID: frozenset[str] = frozenset(
-    {"made_by", "kosher_stamp", "sale", "deal", "quantity_discounts"}
+    {"made_by", "kosher_stamp", "sale", "deal", "quantity_discounts", "sold_out"}
 )
 PRODUCT_ANSWERED_ELSEWHERE: dict[str, str] = {
     "diet": "tags_on_page",

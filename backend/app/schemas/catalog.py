@@ -1271,6 +1271,9 @@ class ProductOut(BaseModel):
     variants: list[ProductVariantOut] = []
     # MEH-4572: add-on and removal groups, in the owner's order. Empty = none.
     option_groups: list[ProductOptionGroupOut] = []
+    # MEH-4821: «אזל», as the order menu shows it. Set for a business that takes
+    # orders on the site (services/product_search.py mark_sold_out); else False.
+    sold_out: bool = False
 
     @field_validator("option_groups", mode="before")
     @classmethod

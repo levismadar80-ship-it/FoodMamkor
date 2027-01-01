@@ -42,6 +42,7 @@ from app.owner_sections import (
 )
 from app.services import owner_guides
 from app.services import submission_gate as gate
+from app.services.store_condition import visits_by_arrangement
 
 TAG = "owner_business"
 FILL_TOOL_NAME = "fill_page_from_chat"
@@ -285,8 +286,7 @@ def _empty_fields(producer: Producer) -> list[str]:
         # MEH-2447: an owner who answered «בתיאום מראש» owes no hours.
         (
             "שעות פתיחה",
-            _has_hours(producer)
-            or bool(producer.by_arrangement and producer.has_physical_location),
+            _has_hours(producer) or visits_by_arrangement(producer),
         ),
         (
             "אינסטגרם / פייסבוק / טיקטוק / אתר",

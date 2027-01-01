@@ -19,7 +19,7 @@ import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
 import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
-import { isOnVacation } from "./availability.js";
+import { isOnVacation, visitsByArrangement } from "./availability.js";
 import { CODE_TO_KEY } from "./badges.js";
 import { contactHref } from "./contact-method.js";
 import { resolveDeliveryFee } from "./delivery-fee.js";
@@ -27,6 +27,7 @@ import { areWeekDays, deliveryDayText } from "./delivery-days.js";
 import { deliveryTimeMessage } from "./delivery-time.js";
 import { extraHoursOf } from "./extra-hours.js";
 import { DAY_KEYS, parseHours, resolveStoreHours, sameWeeklyHours } from "./hours.js";
+import { formatDate } from "./format-date.js";
 import { israelToday } from "./israel-date.js";
 import { oneLine } from "./llms-txt.js";
 import { agorotToShekels } from "./money.js";
@@ -35,11 +36,11 @@ import { getUpcomingSpecialDates, ORDER_DAY_KEYS } from "./order-window-status.j
 import { paymentAnswer } from "./payment-info.js";
 import { pickupNoteText } from "./pickup-note-link.js";
 import { productDietKeys } from "./product-diet-keys.js";
-import { productNumericPrice, productUnitLabel } from "./product-price.js";
-import { variantPrice, variantsOf } from "./product-variants.js";
+import { priceNow, productUnitLabel } from "./product-price.js";
+import { sizeAgorotNow, variantsOf } from "./product-variants.js";
 import { availabilityLine } from "./product-weekdays.js";
 import { hasDeliverySection } from "./quick-answers.js";
-import { formatPrice, formatPriceRange, priceLabelText } from "./utils.js";
+import { formatPrice, priceLabelText } from "./utils.js";
 import { rangesText, weekHoursText, weekWindowText } from "./week-hours-text.js";
 import { MESSAGES } from "../i18n/messages.js";
 
@@ -130,7 +131,7 @@ function twinHoursLines(p, t, now) {
   const stored = resolveStoreHours(p);
   const visit = stored ? weekHoursText(oneLine(stored), t) : "";
   const special = getUpcomingSpecialDates(p.special_hours, now);
-  const arranged = Boolean(p.by_arrangement) && p.has_physical_location !== false;
+  const arranged = visitsByArrangement(p);
   const visitLabel = t(`${HOURS}.${arranged ? "label_visit_arranged" : "label_visit"}`);
   const orderMap = Object.fromEntries(
     ORDER_DAY_KEYS.map((key, i) => [i, p.order_window?.[key]]).filter(([, day]) => Array.isArray(day) && day.length),
@@ -263,13 +264,15 @@ function paymentLines(p, t) {
   ];
 }
 
-/** The price as the product row prints it; none at all is «מחיר בפנייה». @param {any} product @param {T} t */
-function twinPriceText(product, t) {
-  const variant = variantPrice(product);
-  const price = variant ? formatPriceRange(variant.shekels, variant.shekels) : productNumericPrice(product);
+/** The price as the product row prints it, with the last day of a running sale;
+ *  none at all is «מחיר בפנייה». @param {any} product @param {T} t @param {Date} now @param {"he" | "en"} locale */
+function twinPriceText(product, t, now, locale) {
+  const price = priceNow(product, now);
   if (!price) return oneLine(priceLabelText(product.price_range)) || t("product_price.varies");
   const unit = productUnitLabel(product, (key) => t(`price_unit.${key}`));
-  return `${variant?.from ? t("product_variants.from") : ""}${joined([price, unit], " ")}`;
+  const text = `${price.from ? t("product_variants.from") : ""}${joined([price.text, unit], " ")}`;
+  if (!price.sale?.ends_at) return text;
+  return `${text} (${t("product_variants.sale_until", { date: formatDate(price.sale.ends_at, locale, "dayMonthShort") })})`;
 }
 
 /** What the owner declared, with her detail in brackets («גלוטן (כוסמין)»). @param {any} product @param {T} t */
@@ -290,20 +293,23 @@ function allergenTerms(product, t) {
   ];
 }
 
-/** A size with its price (the product's when it has none of its own), or «אזל כרגע». @param {any} v @param {any} product @param {T} t */
-const variantText = (v, product, t) =>
-  joined([
+/** A size with its price now (the product's when it has none of its own), or «אזל כרגע». @param {any} v @param {any} product @param {T} t @param {Date} now */
+const variantText = (v, product, t, now) => {
+  const agorot = sizeAgorotNow(product, v, now);
+  return joined([
     oneLine(v.name),
-    typeof v.price_agorot === "number" ? formatPrice(agorotToShekels(v.price_agorot)) : productNumericPrice(product),
+    agorot === null ? priceNow({ ...product, variants: [] }, now)?.text : formatPrice(agorotToShekels(agorot)),
     v.in_stock === false && `(${t("producer.detail.order_cart.sold_out")})`,
   ], " ");
+};
 
-/** @param {any} product @param {T} t @param {"he" | "en"} locale */
-function productLine(product, t, locale) {
+/** @param {any} product @param {T} t @param {"he" | "en"} locale @param {Date} now */
+function productLine(product, t, locale, now) {
   const variants = variantsOf(product);
   return `- ${joined([
-    `${oneLine(product.name)}: ${twinPriceText(product, t)}`,
-    variants.length > 1 && variants.map((v) => variantText(v, product, t)).join(", "),
+    `${oneLine(product.name)}: ${twinPriceText(product, t, now, locale)}`,
+    product.sold_out && t("producer.detail.order_cart.sold_out"),
+    variants.length > 1 && variants.map((v) => variantText(v, product, t, now)).join(", "),
     oneLine(product.description),
     availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values), locale),
     productDietKeys(product).map((key) => t(`${PRODUCTS}.diet.${key}`)).join(", "),
@@ -319,13 +325,13 @@ const glutenFacilityLine = (p, t) =>
     ? t(`producer.detail.header.gluten_facility.${p.gluten_free_facility}`)
     : null;
 
-/** @param {any} p @param {T} t @param {"he" | "en"} locale */
-function productLines(p, t, locale) {
+/** @param {any} p @param {T} t @param {"he" | "en"} locale @param {Date} now */
+function productLines(p, t, locale, now) {
   const rows = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name));
   // As on the page: the question to ask, only while a product has no allergen answer.
   const askAllergens = rows.some((/** @type {any} */ x) => !allergensDeclared(x));
   const notes = [askAllergens && t(`${PRODUCTS}.allergens_note`), glutenFacilityLine(p, t)].filter(Boolean);
-  const lines = rows.map((/** @type {any} */ x) => productLine(x, t, locale));
+  const lines = rows.map((/** @type {any} */ x) => productLine(x, t, locale, now));
   return [...lines, ...(lines.length && notes.length ? [""] : []), ...notes.flatMap((n, i) => (i ? ["", n] : [n]))];
 }
 
@@ -342,7 +348,7 @@ export function businessSections(p, locale, now) {
     ...section(t(`${HOURS}.heading`), twinHoursLines(p, t, now)),
     ...section(t(`${DELIVERY}.heading`), deliveryLines(p, t, locale)),
     ...section(t("whatsapp.question_chips.payment_q"), paymentLines(p, t)),
-    ...section(t(`${PRODUCTS}.heading`), productLines(p, t, locale)),
+    ...section(t(`${PRODUCTS}.heading`), productLines(p, t, locale, now)),
   ];
 }
 
@@ -361,7 +367,7 @@ export function factsToConfirm(p, locale, now) {
   const t = translator(locale);
   const prices = (p.products || [])
     .filter((/** @type {any} */ x) => oneLine(x?.name))
-    .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t)}`);
+    .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t, now, locale)}`);
   const status = twinStatusLine(p, locale, now);
   const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
   // Nine pickup places say «איסוף עצמי» once, as their heading.

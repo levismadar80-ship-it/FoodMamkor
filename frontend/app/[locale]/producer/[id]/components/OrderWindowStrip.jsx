@@ -75,6 +75,7 @@
  *           above it and is gone. Rendering inside each set is unchanged.
  */
 
+import { visitsByArrangement } from "@/lib/availability";
 import { Fragment, useMemo, useState } from "react";
 import { CalendarCheck, Clock, Storefront } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -645,7 +646,7 @@ export function ProducerHoursSection({ producer }) {
   if (!hasOrders && !storeHours && !hasExtra) return null;
   // MEH-2447: «פתוח למבקרים» would contradict her «בתיאום מראש» answer.
   const visitLabel =
-    producer.by_arrangement && producer.has_physical_location !== false
+    visitsByArrangement(producer)
       ? t("label_visit_arranged")
       : t("label_visit");
   const merged =

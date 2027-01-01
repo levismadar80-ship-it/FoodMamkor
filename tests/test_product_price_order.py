@@ -67,7 +67,9 @@ def test_the_price_a_product_is_compared_by(db, case):
     product = _stored(
         db,
         sizes=[(size["price"], size["in_stock"]) for size in case.get("sizes", [])],
-        sale=(case["sale"], None) if "sale" in case else None,
+        sale=(case.get("sale"), case.get("sale_percent"))
+        if "sale" in case or "sale_percent" in case
+        else None,
         price_min=_decimal(case["price_min"]),
         price_max=_decimal(case.get("price_max")),
         price_unit=case.get("price_unit"),

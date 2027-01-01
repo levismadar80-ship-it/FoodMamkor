@@ -68,7 +68,7 @@ from app.services.product_order_menu import (
     on_break_with_no_dates,
     takes_site_orders,
 )
-from app.services.product_variants import has_stock
+from app.services.product_options import is_in_stock
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -365,7 +365,7 @@ def orderable_lines(
             menu_product_clause(alcohol),
         )
         .all()
-        if has_stock(p)
+        if is_in_stock(p)
     }
     lines = []
     for key, qty in picks.items():

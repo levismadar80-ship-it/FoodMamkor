@@ -215,7 +215,6 @@ TWIN_LEFT_TO_GET_BUSINESS = {
         ),
     },
     "PRODUCT": {
-        "ends at an hour; the twin gives the regular price": "sale",
         "detail kept to the full answer": (
             "ingredients min_order_qty multi_buy order_qty_step packaging_stamp "
             "qty_discounts source_producer storage_info"
@@ -230,6 +229,8 @@ TWIN_LEFT_TO_GET_BUSINESS = {
 def test_every_field_an_agent_may_see_is_in_the_twin_or_left_out_by_name(kind):
     source = "".join((LIB / name).read_text("utf-8") for name in TWIN_SOURCES)
     source += (LIB / "next-delivery.js").read_text("utf-8") if kind == "AREA" else ""
+    # Read through its one owner, lib/availability.js.
+    source = source.replace("visitsByArrangement(", "by_arrangement (")
     shown = set(getattr(out, f"{kind}_FIELDS_SHOWN"))
     left = set(" ".join(TWIN_LEFT_TO_GET_BUSINESS[kind].values()).split())
     read = {f for f in shown if re.search(rf"\b{f}\b", source)}

@@ -66,3 +66,12 @@ export function isOpeningSoon(producer, todayIso) {
 export function isOnVacation(producer) {
   return deriveAvailability(producer) === AVAILABILITY_STATES.ON_VACATION;
 }
+
+/**
+ * «איסוף או ביקור בתיאום מראש» counts only for a business with a place to
+ * visit. Mirrors backend services/store_condition.py visits_by_arrangement.
+ * @param {{ by_arrangement?: boolean | null, has_physical_location?: boolean | null } | null | undefined} producer
+ */
+export function visitsByArrangement(producer) {
+  return Boolean(producer?.by_arrangement) && producer?.has_physical_location !== false;
+}
