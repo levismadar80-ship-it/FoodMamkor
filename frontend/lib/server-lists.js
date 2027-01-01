@@ -4,7 +4,7 @@
  * backend owner of each list). Do not edit: change the backend, then run
  * `python scripts/shared_constants.py`. Import a list; never type it again.
  */
-// sha256: ed1ba94e3bf1d20f3f9dfc50ea4b9da7cc27905681dc323a41d8397f77a84bfb
+// sha256: 46386174bca14400252f28b695d9b9b3f24c27730927588620804507497219db
 
 /** What an assistant could not find on a page. */
 export const AGENT_GAP_KEYS = /** @type {readonly string[]} */ (["hours", "delivery", "products", "prices", "kashrut", "story"]);
@@ -26,6 +26,9 @@ export const CONTACT_METHODS = /** @type {readonly string[]} */ (["whatsapp", "p
 
 /** What customers ask that a page can answer. */
 export const CUSTOMER_QUESTION_KEYS = /** @type {readonly string[]} */ (["kosher", "prices", "delivery_fee", "delivery_day", "pickup_day", "payment", "allergens", "vegan", "ingredients", "storage"]);
+
+/** The days as a delivery row stores them, Sunday first. */
+export const DELIVERY_DAYS = /** @type {readonly string[]} */ (["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]);
 
 /** Delivery fields saved together. */
 export const DELIVERY_LINKED_FIELDS = /** @type {readonly string[]} */ (["offers_delivery", "delivery_nationwide", "delivery_area_cities", "delivery_areas", "delivery_zones", "delivery_excluded_cities"]);
@@ -155,6 +158,9 @@ export const UNORDERED_FIELDS = /** @type {readonly string[]} */ (["category_ids
 
 /** The papers that earn the verified badge. */
 export const VERIFICATION_DOC_TYPES = /** @type {const} */ (["license", "exemption", "cosmetics"]);
+
+/** The days as order_window and the opening hours are keyed, Sunday first. */
+export const WEEKDAYS = /** @type {readonly string[]} */ (["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]);
 
 /** The date shortcuts. */
 export const WHEN_KEYS = /** @type {const} */ (["today", "tomorrow", "weekend"]);

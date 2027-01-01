@@ -43,9 +43,10 @@ from app.services.product_order_slots import ClosedDays, israel_weekday
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.utils.phone import split_number  # MEH-4465
 from app.models.utc_datetime import as_utc
+from app.utils.weekdays import DAY_NAMES_HE
 
 # frontend/lib/delivery-days.js DELIVERY_DAYS (Sunday = 0).
-DAYS_HE = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
+DAYS_HE = DAY_NAMES_HE
 # messages/he.json price_unit — the words the page shows next to a price.
 PRICE_UNIT_HE = {
     "unit": "ליחידה",

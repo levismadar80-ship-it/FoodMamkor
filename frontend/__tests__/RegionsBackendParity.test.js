@@ -6,8 +6,9 @@ import { REGIONS } from "@/data/regions";
 
 /**
  * MEH-4095 — the backend's copy of REGIONS (backend/app/data/regions.py,
- * read by the search to answer «נגב», «הצפון», «השרון») equals
- * frontend/data/regions.js, the source of truth (MEH-1256). Same shape as
+ * read by the search to answer «נגב», «הצפון», «השרון») equals what
+ * frontend/data/regions.js shows; the towns are generated from the backend's
+ * (MEH-4467). Same shape as
  * IsraelCitiesParity.test.js (MEH-3337): read the PYTHON source and compare.
  *
  * DISCRIMINATION — each case fails against a plausible wrong change:

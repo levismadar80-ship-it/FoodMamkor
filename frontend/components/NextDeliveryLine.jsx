@@ -19,8 +19,8 @@ import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 import { useCityLabel } from "@/lib/place-names-context";
 import { isDefaultLocale } from "@/i18n/languages";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
-const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
  * next-intl's locale, so the server and the browser print the same date
@@ -39,7 +39,7 @@ function usePageLocale() {
 /** «יום שלישי» for a day index, Sunday = 0. */
 export function useWeekdayName() {
   const tWeekdays = useTranslations("opening_hours.weekdays");
-  return (/** @type {number} */ dayIndex) => tWeekdays(WEEKDAY_KEYS[dayIndex]);
+  return (/** @type {number} */ dayIndex) => tWeekdays(DAY_KEYS[dayIndex]);
 }
 
 /**

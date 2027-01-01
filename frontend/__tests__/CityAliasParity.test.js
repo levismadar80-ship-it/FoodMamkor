@@ -46,8 +46,8 @@ function backendAliases() {
   // pass vacuously — "0 differences" also meaning "nothing was read".
   expect(block, "CITY_ALIASES not found in cities.py — the parse broke").toBeTruthy();
   const out = {};
-  for (const m of block[1].matchAll(/^\s*(?:"([^"]+)"|'([^']+)'):\s*"([^"]+)",/gm)) {
-    out[m[1] ?? m[2]] = m[3];
+  for (const m of block[1].matchAll(/^\s*(?:"([^"]+)"|'([^']+)'):\s*(?:"([^"]+)"|'([^']+)'),/gm)) {
+    out[m[1] ?? m[2]] = m[3] ?? m[4];
   }
   expect(Object.keys(out).length, "parsed no aliases at all").toBeGreaterThan(5);
   return out;
@@ -59,7 +59,7 @@ describe("CITY_ALIASES parity with the backend", () => {
     const missing = Object.entries(backend)
       .filter(([alias, canon]) => CITY_ALIASES[alias] !== canon)
       .map(([alias, canon]) => `${alias} → ${canon} (frontend: ${CITY_ALIASES[alias] ?? "absent"})`);
-    expect(missing, "add these to frontend/data/cities.js").toEqual([]);
+    expect(missing, "run python scripts/shared_constants.py").toEqual([]);
   });
 
   it("no frontend-only alias — the backend stays the source of truth", () => {

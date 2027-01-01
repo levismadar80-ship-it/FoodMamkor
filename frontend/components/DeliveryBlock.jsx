@@ -33,6 +33,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { pickupPointsOf } from "@/lib/producer-points";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
 // MEH-4467: every row list in the block (areas and pickup) is plain rows with a
 // line between them (AreaTermsRow's LIST_ROWS), no frame.
@@ -42,7 +43,6 @@ const NAV_CIRCLE =
 
 // Index-aligned with lib/order-window-status.js ORDER_DAY_KEYS — resolves a cutoff
 // dayIndex to the opening_hours.weekdays.* label ("יום רביעי" / "Wednesday").
-const WEEKDAY_SHORT_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
  * MEH-213 / MEH-1146 chunk B: editorial delivery section shown on
@@ -565,7 +565,7 @@ export default function DeliveryBlock({
   // MEH-1646 (a): non-null ONLY when order_window has exactly one open day —
   // the one unambiguous "מקבלים הזמנות עד" case. Clock-free → SSR-safe.
   const cutoff = getSingleOrderCutoff(producer?.order_window);
-  const cutoffDayLabel = cutoff ? tWeekdays(WEEKDAY_SHORT_KEYS[cutoff.dayIndex]) : null;
+  const cutoffDayLabel = cutoff ? tWeekdays(DAY_KEYS[cutoff.dayIndex]) : null;
   // MEH-1772 chunk 3: per-area fee override with producer-level fallback.
   //
   // The API serializes delivery_fee per area WITHOUT coalescing it (schemas.py:

@@ -12,15 +12,11 @@
  */
 import { normalizeBusinessText as normalize } from "./business-find-keywords";
 import { withoutPrefix, wordForms } from "./hebrew-search";
+import SHARED from "./server-constants.json";
 
 /** Words that name the kind itself: true of every row, written in none of them.
- * The server's KIND_WORDS (offer_search.py); the same fixture tests both. */
-export const KIND_WORDS = {
-  event: ["אירוע", "אירועים"],
-  experience: ["חוויה", "חוויות", "סדנה", "סדנת", "סדנאות"],
-  group_buy: ["קבוצה", "קבוצת", "קבוצות", "רכישה"],
-  rescue: ["סל", "סלי", "סלים", "הפתעה"],
-};
+ * The server's KIND_WORDS (offer_search.py). */
+export const KIND_WORDS = SHARED.offer_kind_words;
 
 /**
  * @param {any[]} rows @param {string} query @param {(row: any) => unknown[]} fields

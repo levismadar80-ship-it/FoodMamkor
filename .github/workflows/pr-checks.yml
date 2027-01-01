@@ -368,6 +368,9 @@ jobs:
               - 'frontend/lib/business-features.js'     # test_meh3012_chat_feature_coverage, test_action_map_complete
               - 'frontend/lib/dashboard-edit-anchors.js'  # test_owner_assistant
               - 'frontend/lib/dietary-scope-conflict.js'  # test_meh3982_dietary_scope_conflict
+              - 'frontend/data/place-names-en.json'       # test_english_places
+              - 'frontend/lib/towns-holding-a-town.json'  # test_meh3959_address_line
+              - 'frontend/data/*-from-server.js'          # generated from the backend's towns (test_shared_constants)
               - 'frontend/lib/server-lists.js'            # generated from the backend's lists (2936, 3474, 3982, 4423, 4821)
               - 'frontend/lib/owner-pages.js'           # test_owner_assistant
               - 'frontend/lib/pricing.js'               # test_meh3179_pricing_mirror

@@ -3916,8 +3916,8 @@ MEH-4095 also the other grammatical number, «ביצה» ↔ «ביצים»). Un
 **A query is read as words with a meaning (MEH-4095, `services/natural_search.py`).**
 A city span («אשדוד», «בתל אביב», «תל-אביב», «ת"א», `data/cities.py`) = located in
 or delivering to it, nationwide included (the map's `_near_city_condition`); a region
-word («נגב», «הגליל», «השרון», «מרכז», `data/regions.py`, a copy of
-`frontend/data/regions.js` held by `RegionsBackendParity.test.js`) = any of its cities
+word («נגב», «הגליל», «השרון», «מרכז», `data/regions.py`, from which
+`scripts/shared_constants.py` writes the site's copy) = any of its cities
 the same way; «משלוח» / «עד הבית» = delivers (`_has_delivery_condition`); «איסוף
 עצמי» = a pickup point, in the named place when there is one; filler words («ליד»,
 «קרוב», «אליי», «איפה») are dropped; a short list of English words («honey», «olive

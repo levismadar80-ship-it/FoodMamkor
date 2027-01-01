@@ -73,6 +73,7 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         site,
     )
     from app.schemas import producer as producer_schema
+    from app.utils import weekdays
     from app.services import (
         agent_gaps,
         ai_visibility,
@@ -267,6 +268,14 @@ def lists() -> dict[str, tuple[str, list[str]]]:
         "CUSTOMER_QUESTION_KEYS": (
             "what customers ask that a page can answer",
             list(customer_questions._ANSWERED),
+        ),
+        "WEEKDAYS": (
+            "the days as order_window and the opening hours are keyed, Sunday first",
+            weekdays.DAY_KEYS,
+        ),
+        "DELIVERY_DAYS": (
+            "the days as a delivery row stores them, Sunday first",
+            schemas.DELIVERY_DAYS,
         ),
         "OUTREACH_OPEN_STATUSES": (
             "a lead still worth matching",

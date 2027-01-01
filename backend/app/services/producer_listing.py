@@ -74,6 +74,7 @@ from app.utils.clock import israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, sign_spellings, token_patterns
 from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
+from app.utils.weekdays import DAY_KEYS
 
 logger = structlog.get_logger(__name__)
 
@@ -573,19 +574,6 @@ def _kosher_condition(kosher: bool) -> ColumnElement[bool]:
     )
 
 
-# MEH-1881: the Israel weekday names `order_window` is keyed by. Index-aligned
-# with schemas._ORDER_WINDOW_DAYS and with lib/order-window-status.js ORDER_DAY_KEYS, so
-# index 0 means Sunday on every axis in the codebase.
-_ORDER_DAY_KEYS = (
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-)
-
 # MEH-1881: "is this business inside a declared ordering range right now?".
 #
 # `[*]` is what makes this work against BOTH stored shapes. `order_window[day]`
@@ -645,7 +633,7 @@ def _open_for_orders_now_condition(open_now: bool) -> ColumnElement[bool]:
     now = israel_now()
     now_vars = func.jsonb_build_object("now", now.strftime("%H:%M"))
     # weekday() is Monday=0; order_window is keyed Sunday-first.
-    day_key = _ORDER_DAY_KEYS[(now.weekday() + 1) % 7]
+    day_key = DAY_KEYS[(now.weekday() + 1) % 7]
     weekly = func.jsonb_path_exists(
         Producer.order_window,
         cast(_OPEN_NOW_JSONPATH % day_key, JSONPATH),

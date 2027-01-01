@@ -20,12 +20,14 @@
  */
 
 import { israelNowParts } from "@/lib/order-window-status";
+import { DAY_KEYS } from "@/lib/weekday-keys";
+
+export { DAY_KEYS };
 
 // Day name constants. DAY_ABBR (English) is the API axis — used to parse
-// backend strings like "Sun-Thu 09:00-18:00". DAY_KEYS maps each index to
-// its translation key so display labels follow the active locale.
+// backend strings like "Sun-Thu 09:00-18:00". DAY_KEYS (lib/weekday-keys.js) maps
+// each index to its translation key so display labels follow the active locale.
 export const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-export const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 // MEH-1870: within a day group, extra ranges are separated by a SPACE:
 //   "Sun-Thu 09:00-18:00, Fri 09:00-13:00 16:00-19:00"

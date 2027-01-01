@@ -56,6 +56,7 @@ from app.services.producer_listing import is_business
 from app.services.product_order_delivery import area_of
 from app.services.product_order_menu import closed_days
 from app.utils.clock import israel_now, israel_today
+from app.utils.weekdays import DAY_NAMES_HE
 from app.utils.weekdays import days_of  # MEH-3618
 
 # MEH-3505: every product the business may hold (limits.MAX_PRODUCTS), not a
@@ -251,9 +252,6 @@ def open_now(raw: str | None, now: datetime) -> bool | None:
     return any(o <= minute < c for o, c in hours.get(weekday, []))
 
 
-_DAY_NAMES_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
-
-
 def next_opening(raw: str | None, now: datetime) -> str | None:
     """MEH-3504: the next opening from now, e.g. «ראשון 07:00» (or «היום 07:00»),
     computed here so the model never works out the week itself. None when the
@@ -271,7 +269,7 @@ def next_opening(raw: str | None, now: datetime) -> str | None:
         if starts:
             o = min(starts)
             when = (
-                "היום" if ahead == 0 else ("מחר" if ahead == 1 else _DAY_NAMES_HE[day])
+                "היום" if ahead == 0 else ("מחר" if ahead == 1 else DAY_NAMES_HE[day])
             )
             if ahead == 7:
                 when += " הבא"  # same weekday as today, a week on

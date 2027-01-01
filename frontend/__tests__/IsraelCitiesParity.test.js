@@ -44,7 +44,7 @@ describe("ISRAEL_CITIES parity with the backend", () => {
   it("every backend city is on the frontend", () => {
     const front = new Set(ISRAEL_CITIES);
     const missing = backendCities().filter((c) => !front.has(c));
-    expect(missing, "add these to frontend/data/cities.js").toEqual([]);
+    expect(missing, "run python scripts/shared_constants.py").toEqual([]);
   });
 
   it("no frontend-only city", () => {

@@ -19,6 +19,7 @@ from typing import Any
 
 from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
+from app.utils.weekdays import DAY_KEYS
 
 
 # MEH-2109 (14/12): the category words come from the site's list, so a renamed
@@ -499,15 +500,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         ),
         **{
             f"more_hours[].hours.{d}{tail}": text
-            for d in (
-                "sunday",
-                "monday",
-                "tuesday",
-                "wednesday",
-                "thursday",
-                "friday",
-                "saturday",
-            )
+            for d in DAY_KEYS
             for tail, text in (
                 ("", f"{d.capitalize()}'s time ranges."),
                 ("[].open", "Opens, HH:MM 24h, Israel time."),

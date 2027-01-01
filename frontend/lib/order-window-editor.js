@@ -18,20 +18,12 @@
 import { dayRangeRules } from "@/lib/day-ranges";
 import SHARED from "@/lib/server-constants.json";
 
+import { WEEKDAYS } from "@/lib/server-lists";
+
 // Storage keys, index-aligned with lib/hours.js DAY_KEYS (sun…sat) so a row
 // index means the same weekday on both axes. The backend accepts any subset of
 // these seven; a day absent = orders closed that day.
-// REUSES: backend/app/schemas/schemas.py:22 (_ORDER_WINDOW_DAYS) — same order.
-
-export const ORDER_WINDOW_DAYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-];
+export const ORDER_WINDOW_DAYS = WEEKDAYS;
 
 const DEFAULT_ORDER_OPEN = "09:00";
 const DEFAULT_ORDER_CLOSE = "14:00";
