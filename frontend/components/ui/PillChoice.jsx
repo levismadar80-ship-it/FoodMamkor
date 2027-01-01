@@ -106,7 +106,8 @@ function runs(options) {
  * Options that carry a `group` are shown under that group's heading, once
  * per run of the same group (MEH-4004: the day above its times); they stay
  * one radiogroup, so the arrow keys still walk every option.
- * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" | "tiles" | "pictures" }} props
+ * @template {string} [V=string]
+ * @param {{ label: string, value: V, options: PillOption[], onChange: (v: V) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" | "tiles" | "pictures" }} props
  *   layout "strip": tiles in one row, each `top` (small) above its `label`.
  *   layout "grid": equal-width pills in equal columns, digits in tabular figures.
  *   layout "tiles": three equal tiles a row, an optional glyph above the label.
@@ -139,7 +140,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
     if (!step) return;
     event.preventDefault();
     const to = (at + step + options.length) % options.length;
-    onChange(options[to].value);
+    onChange(/** @type {V} */ (options[to].value));
     /** @type {HTMLElement | undefined} */ (group.current?.querySelectorAll("[role=radio]")[to])?.focus();
   };
   return (
@@ -162,7 +163,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     aria-label={option.ariaLabel ?? (pictures ? option.label : undefined)}
                     tabIndex={at === stop ? 0 : -1}
                     data-value={option.value}
-                    onClick={() => onChange(option.value)}
+                    onClick={() => onChange(/** @type {V} */ (option.value))}
                     onKeyDown={(event) => onKey(event, at)}
                     className={`${look.button} ${on ? (look.on ?? PILL_ON) : option.muted ? MUTED : (look.off ?? PILL_OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
                   >

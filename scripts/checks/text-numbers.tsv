@@ -45,7 +45,6 @@ experiences.new.error_description_short	20 תווים	backend/app/schemas/experi
 about.consumer.community_leader.body_1	10 ביקורות	backend/app/services/trust_tier.py::/"reviews_count", 0\) or 0\) >= (\d+)/
 reviews.error_body_too_short	10 תווים	backend/app/schemas/reviews.py::/body: str = Field\(\.\.\., min_length=(\d+)/
 reviews.contact_first_toast	90 יום	backend/app/services/analytics_rollup.py::RAW_RETENTION_DAYS
-about_business.showcase.nudge	100%	note: the whole of the meter
 privacy.sections.data.items.registrations.value	30 יום	backend/app/services/retention_purge.py::REGISTRATION_RETENTION_DAYS
 privacy.sections.data.items.registrations.value	180 יום	backend/app/services/retention_purge.py::INTEREST_RETENTION_DAYS
 privacy.sections.data.items.orders.value	24 שעות	backend/app/services/order_handover.py::LIVE_AFTER_LAST_HANDOVER
@@ -128,6 +127,7 @@ registration.signup.interest_privacy	180 יום	backend/app/services/retention_p
 registration.signup.name_short	2 אותיות	backend/app/schemas/experiences.py::/_LETTER_REGEX\.sub\("", cleaned\)\) < (\d+)/
 filter_axes.well_rated.subtext	3 ביקורות	backend/app/services/listing_extra_filters.py::RATING_MIN_REVIEWS
 orders_guide.faq_friday_a	יומיים	note: an example or advice, not a rule
+orders_guide.setup_2_body	3 ימים	note: an example or advice, not a rule
 rescue_guide.*	4 ספרות	backend/app/constants.py::PICKUP_CODE_DIGITS
 group_buys_guide.customer_3_body	4 ספרות	backend/app/constants.py::PICKUP_CODE_DIGITS
 rescue_guide.customer_2_body	2 סלים	backend/app/models/rescue.py::RESCUE_MAX_QTY_PER_ORDER

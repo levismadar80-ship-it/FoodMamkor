@@ -474,7 +474,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(groupA).toContainText(PROCESS_HE.matrix.groupA_title);
     // Said once for all of them (Sapir 29/12), not on every row.
     await expect(groupA.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
-    await expect(groupA.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(0);
+    await expect(groupA.getByText("מוצהר", { exact: true })).toHaveCount(0);
     await expect(groupA.getByText(PROCESS_HE.matrix.groupA_doc, { exact: true })).toHaveCount(1);
     const rows = groupA.getByTestId("process-matrix-row");
     const expectedLabels = Object.values(CAT_A_HE);

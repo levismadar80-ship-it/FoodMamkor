@@ -14500,7 +14500,6 @@
     "sent_to": "Your request went straight to {name}",
     "sent_to_business": "Your request went straight to the business",
     "whatsapp_off": "You turned off our WhatsApp messages, so updates on this order will show here.",
-    "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "waiting": "You'll get a message when there's an answer. If there's none by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
     "when_pickup_no_address": "Pickup on {day}, {from}–{until}",

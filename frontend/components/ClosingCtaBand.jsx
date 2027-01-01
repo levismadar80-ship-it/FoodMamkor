@@ -62,6 +62,7 @@ function ContactLine() {
  * @param {string} props.ctaLabel  the guest/consumer label
  * @param {string} [props.meta]  small line under the button
  * @param {boolean} [props.contact]  adds «שאלה לפני? כתבו לנו» → /contact
+ * @param {import("react").ReactNode} [props.login]  the line for an owner who already has a page
  * @param {string} [props.ctaTestId]  data-testid on the guest button
  * @param {string} [props.ctaPlacement]  join_cta_clicked placement slug (MEH-4406)
  * @param {string} [props.className]  extra classes on the <section> (e.g. scroll-mt-24)

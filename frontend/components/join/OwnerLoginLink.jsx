@@ -17,7 +17,7 @@ import { loginLinkFor } from "@/lib/safe-redirect";
 import { localePrefix } from "@/i18n/languages";
 
 /**
- * @param {{ children: import("react").ReactNode }} props The label, from the
+ * @param {{ children: import("react").ReactNode, onDark?: boolean }} props The label, from the
  *   server page: its namespace (events) is not shipped to the browser on /join.
  */
 export default function OwnerLoginLink({ children, onDark = false }) {

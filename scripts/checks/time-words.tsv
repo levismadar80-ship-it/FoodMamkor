@@ -67,3 +67,4 @@ backend/app/services/product_order_repeat.py#מעכשיו	said at the moment of 
 backend/app/services/resend_verify_cap.py#לאחרונה	said right after the emails were sent
 backend/app/services/submission_gate.py#בקרוב	the default description, which the gate does not accept
 backend/app/services/weekly_owner_summary.py#השבוע	the week the email sums up
+backend/app/services/whatsapp_template_bodies.py#השבוע	the week the message is sent in; what it lists was added then
