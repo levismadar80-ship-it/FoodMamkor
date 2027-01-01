@@ -8,6 +8,7 @@
  *
  * Cells: he · en · still noindex. Real messages (next-intl createTranslator).
  */
+import { runInNewContext } from "node:vm";
 import { describe, it, expect, vi } from "vitest";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
@@ -52,5 +53,26 @@ describe("MEH-4605 — the global 404's title", () => {
     const { generateMetadata } = await load();
     const meta = await generateMetadata();
     expect(meta.robots).toEqual({ index: false, follow: false });
+  });
+});
+
+describe("404 locale before hydration", () => {
+  it.each([
+    ["/en", "en", "ltr"],
+    ["/en/missing", "en", "ltr"],
+    ["/english", "he", "rtl"],
+    ["/constructor", "he", "rtl"],
+    ["/", "he", "rtl"],
+  ])("%s", async (pathname, lang, dir) => {
+    const { default: Page } = await load();
+    const html = Page();
+    const head = html.props.children[0];
+    const script = head.props.children.find((child) => child.props["data-directions"]);
+    const documentElement = { lang: html.props.lang, dir: html.props.dir };
+    const currentScript = { dataset: { directions: script.props["data-directions"] } };
+    runInNewContext(script.props.dangerouslySetInnerHTML.__html, {
+      document: { documentElement, currentScript }, location: { pathname },
+    });
+    expect(documentElement).toEqual({ lang, dir });
   });
 });
