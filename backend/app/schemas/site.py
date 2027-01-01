@@ -402,6 +402,21 @@ class ChatMessage(BaseModel):
         return self
 
 
+class ChatSubject(BaseModel):
+    """MEH-4821: the page the chat was opened on, when it is about one thing.
+    The id only: the server reads the facts (services/chat_page_subject.py)."""
+
+    kind: Literal["event", "experience", "group_buy", "rescue_bag", "organizer"]
+    id: UUID
+
+
+class ChatGuide(BaseModel):
+    """MEH-4821: a guide for businesses, by its key in chat_guides.json."""
+
+    kind: Literal["guide"]
+    key: str = Field(pattern=r"^[a-z_]{1,40}$")
+
+
 class ChatRequest(BaseModel):
     # Full conversation history. Client tracks the state and re-sends
     # each turn — the API is stateless. We trim server-side as a backstop.
@@ -411,6 +426,11 @@ class ChatRequest(BaseModel):
     producer_id: UUID | None = None
     # MEH-4821: the language of the page the chat is open on.
     locale: Literal["he", "en"] = "he"
+    # MEH-4821: a page about one event, bag, guide… Its business is found from
+    # it, so it wins over producer_id.
+    subject: Annotated[ChatSubject | ChatGuide, Field(discriminator="kind")] | None = (
+        None
+    )
 
 
 class ChatLink(BaseModel):
