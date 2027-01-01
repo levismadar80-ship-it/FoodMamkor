@@ -18,6 +18,9 @@ Two checks, both over every test file:
    stubbed the Google/Apple verifiers on auth.py only and still passed against
    the split code, because the real verifier also rejects a junk token.
 
+The second check also follows a called route into the services it calls
+(MEH-4467: the route's work moved there), one service deep.
+
 Granularity is one test function plus the same-file fixtures and helpers it
 reaches. Out of reach (stated, not hidden): fixtures in conftest.py; autouse
 fixtures, even in the same file (no test names them, so they are not
@@ -254,11 +257,11 @@ def test_no_test_patches_a_name_where_no_code_reads_it():
 # but stubs the name only on module A runs B's real copy — and stays green
 # when the stub only silenced a side effect. That is the silent case.
 
-_ROUTES: list[tuple[re.Pattern[str], str]] = []
+_ROUTES: list[tuple[str, re.Pattern[str], str, str]] = []
 
 
-def _route_modules() -> list[tuple[re.Pattern[str], str]]:
-    """(path regex, module of the endpoint) for every route the app serves."""
+def _route_modules() -> list[tuple[str, re.Pattern[str], str, str]]:
+    """(method, path regex, module, function) of the endpoint of every route."""
     if not _ROUTES:
         # app.routes is filled lazily in this app, so read each router module's
         # own APIRouter (its route paths already carry the prefix).
@@ -271,14 +274,24 @@ def _route_modules() -> list[tuple[re.Pattern[str], str]]:
                 if endpoint is None:
                     continue
                 pattern = re.sub(r"\{[^}]+\}", "[^/]+", route.path)
-                _ROUTES.append((re.compile(f"^{pattern}$"), endpoint.__module__))
+                _ROUTES.extend(
+                    (
+                        method.lower(),
+                        re.compile(f"^{pattern}$"),
+                        endpoint.__module__,
+                        endpoint.__name__,
+                    )
+                    for method in route.methods
+                )
     return _ROUTES
 
 
 _VERBS = {"get", "post", "put", "patch", "delete"}
 
 
-def _paths_called(scope: ast.AST) -> set[str]:
+def _paths_called(scope: ast.AST) -> set[tuple[str, str]]:
+    """(method, path): `/experiences/validate` is a POST, so it is not a call
+    of `PUT /experiences/{experience_id}`."""
     out = set()
     for node in ast.walk(scope):
         if (
@@ -290,12 +303,105 @@ def _paths_called(scope: ast.AST) -> set[str]:
             and isinstance(node.args[0].value, str)
             and node.args[0].value.startswith("/")
         ):
-            out.add(node.args[0].value.split("?", 1)[0])
+            out.add((node.func.attr, node.args[0].value.split("?", 1)[0]))
     return out
 
 
-def _modules_for(paths: set[str]) -> set[str]:
-    return {mod for p in paths for rx, mod in _route_modules() if rx.match(p)}
+def _endpoints_for(calls: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    return {
+        (mod, fn)
+        for verb, path in calls
+        for method, rx, mod, fn in _route_modules()
+        if method == verb and rx.match(path)
+    }
+
+
+# --- the same split one step down: a route's work moved to a service ------
+#
+# MEH-4467 moved functions from the routers to services/. The test still calls
+# the route and still stubs the name on the router; the moved function reads
+# the service's own copy. Followed per function, not per file: a service that
+# holds a copy the route never reaches is not a miss. Not counted:
+# `settings` and app/utils (a clock, a phone formatter), which a test may set
+# for the route's own check alone; what stays silent is a sender left real.
+
+_VALUES = ("app.config", "app.utils")
+
+
+def _app_functions(module: str) -> set[str]:
+    """Names a module imports from the app, `_VALUES` left out."""
+    path = _module_file(module)
+    assert path is not None, module
+    return {
+        a.asname or a.name
+        for node in _module_level(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.ImportFrom)
+        and (node.module or "").startswith("app.")
+        and not node.module.startswith(_VALUES)
+        for a in node.names
+    }
+
+
+_CALLS: dict[str, dict[str, tuple[set[str], set[tuple[str, str]]]]] = {}
+
+
+def _functions(module: str) -> dict[str, tuple[set[str], set[tuple[str, str]]]]:
+    """Per module-level function: (names it reads, service functions it names)."""
+    if module not in _CALLS:
+        path = _module_file(module)
+        assert path is not None, module
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        aliases = _module_aliases(tree)
+        named = {
+            a.asname or a.name: (node.module, a.name)
+            for node in _module_level(tree)
+            if isinstance(node, ast.ImportFrom)
+            and (node.module or "").startswith("app.services.")
+            for a in node.names
+        }
+        out = {}
+        for fn in tree.body:
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            read = {
+                n.id for n in ast.walk(fn)
+                if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+            }
+            calls = {named[n] for n in read if n in named} | {
+                (aliases[n.value.id], n.attr)
+                for n in ast.walk(fn)
+                if isinstance(n, ast.Attribute)
+                and isinstance(n.value, ast.Name)
+                and aliases.get(n.value.id, "").startswith("app.services.")
+            }
+            out[fn.name] = (read, calls)
+        _CALLS[module] = out
+    return _CALLS[module]
+
+
+def _reads_in_services(module: str, function: str) -> dict[str, set[str]]:
+    """{service: names read there} by the work of one route: the service
+    functions its own module's code calls, and their same-file helpers."""
+    out: dict[str, set[str]] = {}
+    seen: set[tuple[str, str]] = set()
+    todo = [(module, function)]
+    while todo:
+        mod, name = todo.pop()
+        facts = _functions(mod).get(name)
+        if facts is None or (mod, name) in seen:
+            continue
+        seen.add((mod, name))
+        read, calls = facts
+        todo += [(mod, n) for n in read]
+        if mod == module:
+            todo += sorted(calls)
+        else:
+            out.setdefault(mod, set()).update(read)
+    return out
+
+
+def _modules_for(calls: set[tuple[str, str]]) -> set[str]:
+    return {mod for mod, _fn in _endpoints_for(calls)}
 
 
 def _helper_names(func: ast.AST) -> set[str]:
@@ -317,8 +423,8 @@ def _helper_names(func: ast.AST) -> set[str]:
     return names
 
 
-def per_test(source: str) -> list[tuple[str, list[tuple[int, str, str]], set[str]]]:
-    """(test name, patch sites, router modules called) for each test function,
+def per_test(source: str) -> list[tuple[str, list[tuple[int, str, str]], set[tuple[str, str]]]]:
+    """(test name, patch sites, endpoints called) for each test function,
     following same-file fixtures and helpers (transitively)."""
     tree = ast.parse(source)
     aliases = _module_aliases(tree)
@@ -348,7 +454,7 @@ def per_test(source: str) -> list[tuple[str, list[tuple[int, str, str]], set[str
             for s in _sites_in(sc, aliases | _module_aliases(sc))
         ]
         paths = set().union(*(_paths_called(sc) for sc in scopes))
-        out.append((name, sites, _modules_for(paths)))
+        out.append((name, sites, _endpoints_for(paths)))
     return out
 
 
@@ -359,7 +465,8 @@ def called_modules(source: str) -> set[str]:
 
 def half_patched(source: str) -> list[str]:
     out = []
-    for test, sites, called in per_test(source):
+    for test, sites, endpoints in per_test(source):
+        called = {mod for mod, _fn in endpoints}
         patched = {(m, n) for _, m, n in sites}
         for line, module, name in sites:
             if not module.startswith("app.routers."):
@@ -372,6 +479,19 @@ def half_patched(source: str) -> list[str]:
                         f"test calls routes in {other}, which reads its own "
                         f"copy — patch {other}.{name} too"
                     )
+            for route in sorted(e for e in endpoints if e[0] == module):
+                for service, read in sorted(_reads_in_services(*route).items()):
+                    if (
+                        name in read
+                        and name in _facts(service)[2]
+                        and name in _app_functions(module)
+                        and (service, name) not in patched
+                    ):
+                        out.append(
+                            f"{test} line {line}: patches {module}.{name}, but "
+                            f"{route[1]} works through {service}, which reads "
+                            f"its own copy — patch {service}.{name} too"
+                        )
     return sorted(set(out))
 
 
@@ -396,6 +516,51 @@ def test_half_patch_classifier_on_the_real_split():
         "_verify_google_token', lambda t: None)\n    client.post",
     )
     assert half_patched(both) == []
+
+
+def test_half_patch_classifier_follows_a_route_into_its_service(monkeypatch):
+    # The MEH-4467 shape on a made-up pair: the route calls save_thing, which
+    # reads the service's own delete_user_and_data; other_thing's copy is not reached.
+    service = ast.parse(
+        "from app.services.user_deletion import delete_user_and_data\n"
+        "def _tell(): delete_user_and_data()\n"
+        "def save_thing(): _tell()\n"
+    )
+    router, moved = "app.routers.auth", "app.services.producer_risk"
+    monkeypatch.setitem(_FACTS, moved, _facts_of(service))
+    monkeypatch.setitem(
+        _CALLS,
+        moved,
+        {"_tell": ({"delete_user_and_data"}, set()), "save_thing": ({"_tell"}, set())},
+    )
+    monkeypatch.setitem(
+        _CALLS,
+        router,
+        {
+            "save": ({"save_thing"}, {(moved, "save_thing")}),
+            "other": ({"delete_user_and_data"}, set()),
+        },
+    )
+    monkeypatch.setitem(
+        globals(),
+        "_ROUTES",
+        [
+            ("post", re.compile("^/save$"), router, "save"),
+            ("post", re.compile("^/other$"), router, "other"),
+        ],
+    )
+    src = (
+        "import app.routers.auth as a\n"
+        "def test_t(client, monkeypatch):\n"
+        "    monkeypatch.setattr(a, 'delete_user_and_data', lambda: None)\n"
+        "    client.post('/save')\n"
+    )
+    assert half_patched(src) == [
+        "test_t line 3: patches app.routers.auth.delete_user_and_data, but save works "
+        "through app.services.producer_risk, which reads its own copy — patch "
+        "app.services.producer_risk.delete_user_and_data too"
+    ]
+    assert half_patched(src.replace("/save", "/other")) == []
 
 
 def test_no_test_stubs_only_one_copy_of_a_shared_name():
