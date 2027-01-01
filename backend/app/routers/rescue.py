@@ -144,7 +144,6 @@ from app.services.seller_details import (  # MEH-4467
 )
 from app.utils.clock import israel_today, utc_now
 from app.services.image_ownership import (  # MEH-3247
-    assert_own_new_images,
     assert_own_person_photo,
 )
 from app.services.people_photos import REVIEWS  # MEH-4839
