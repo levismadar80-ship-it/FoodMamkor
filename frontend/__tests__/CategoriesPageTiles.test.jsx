@@ -21,7 +21,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/use-intent-prefetch", () => ({ useIntentPrefetch: () => () => ({}) }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
-vi.mock("@/components/ui/BackLink", () => ({ default: ({ href }) => <a data-testid="back-link" href={href}>back</a> }));
+vi.mock("@/components/ui/BackLink", () => ({ default: ({ href }) => <span data-testid="back-link" data-href={href} /> }));
 
 import CategoriesPage from "@/app/[locale]/categories/page";
 
@@ -73,6 +73,6 @@ describe("/categories", () => {
     await renderPage({});
     expect(screen.getByTestId("categories-empty")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByTestId("back-link").getAttribute("href")).toBe("/producers");
+    expect(screen.getByTestId("back-link")).toHaveAttribute("data-href", "/producers");
   });
 });

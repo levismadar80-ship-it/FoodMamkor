@@ -109,6 +109,9 @@ function EmptyWayOut({ t, byCategory, onAllCategories, onAllDays }) {
   );
 }
 
+/** One business, or none, has no order. @param {number} total @param {boolean} failed */
+const hasHomeOrder = (total, failed) => total > 1 && !failed;
+
 /**
  * Producers grid section — heading + map link,
  * sticky filter bar (categories since MEH-3080), "showing X of Y" counter,
@@ -431,7 +434,7 @@ export function HomeProducersGrid({
   // loads over the dimmed results. Drawing the row only when the set arrived
   // pushed every card below it down by one row under a reader who had already
   // scrolled to them (CLS 0.43 at 320px, spec 58's fulfillment-picker test).
-  const canSort = producersTotal > 1 && !feedFailed;
+  const canSort = hasHomeOrder(producersTotal, feedFailed);
   const holdResultCount = !showSkeleton && !feedFailed && !unfiltered && producers.length > 0;
   // MEH-3080: a new result set is new cards, not the old cards moved. Keyed by
   // the filters the shown set answers (updated when its load ends, so the

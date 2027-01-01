@@ -309,6 +309,35 @@ function OrderAgain({ order, primary }) {
 }
 
 /**
+ * What she can do next, right under the status: say thank you, review, order
+ * again, or find another business. While she can still send a thank-you, the
+ * review and the second order stand beside it.
+ * @param {{ order: any, review: React.ReactNode, busy: boolean, error: string | null, onThank: () => Promise<boolean> }} props
+ */
+function OrderNext({ order, review, busy, error, onThank }) {
+  const t = useTranslations("order_status");
+  const again = canOrderAgain(order);
+  const besideThanks = Boolean(review && order.can_thank);
+  const ownReview = order.can_thank ? null : review;
+  const ownAgain = again && !besideThanks;
+  // Not a proposal the buyer left unanswered: there the business did reply.
+  const unanswered = order.status === "declined" || (order.status === "expired" && !order.lapsed_proposal);
+  return (
+    <>
+      <OrderThanks order={order} busy={busy} error={error} review={review} again={besideThanks && again ? <OrderAgain order={order} primary={false} /> : null} onThank={onThank} />
+      {(unanswered || ownReview || ownAgain) && (
+        <ActionRow data-testid="order-next">
+          {ownReview}
+          {ownAgain && <OrderAgain order={order} primary={!review} />}
+          {/* MEH-4821 (Sapir 31/12): the same business first, another one second. */}
+          {unanswered && <Link href="/producers" className={buttonLook(again ? "outlined" : "primary", "md")} data-testid="order-others">{t("other_businesses")}</Link>}
+        </ActionRow>
+      )}
+    </>
+  );
+}
+
+/**
  * MEH-4125: «לשנות את ההזמנה» — the order is cancelled and the business page
  * opens with the same lines in the cart, where she fixes it and sends again.
  * `onlyStop`: the cancel went through and stopping the weekly repeat failed.
@@ -453,8 +482,6 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
     if (!state.busy) setState({});
   };
   // Under the buttons that were pressed: at the foot of the page nobody saw it.
-  // Not a proposal the buyer left unanswered: there the business did reply.
-  const unanswered = order.status === "declined" || (order.status === "expired" && !order.lapsed_proposal);
   const refused = state.error && !state.asking && !state.changing && !state.atThanks && <InlineMessage tone="error">{state.error}</InlineMessage>;
   const deadline = order.expires_at ? t("day_at", { day: dayLabel(order.expires_at, locale), time: hhmm(order.expires_at) }) : null;
   return (
@@ -494,15 +521,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           MEH-4467: right under the status, not below the business and the seller.
           MEH-4867: beside the thank-you while she can still send one. */}
       {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
-      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} review={reviewButton} again={canReview && canOrderAgain(order) ? <OrderAgain order={order} primary={false} /> : null} onThank={() => run(thankBusiness, { atThanks: true })} />
-      {(unanswered || (reviewButton && !order.can_thank) || (canOrderAgain(order) && !(canReview && order.can_thank))) && (
-        <ActionRow data-testid="order-next">
-          {!order.can_thank && reviewButton}
-          {canOrderAgain(order) && !(canReview && order.can_thank) && <OrderAgain order={order} primary={!canReview} />}
-          {/* MEH-4821 (Sapir 31/12): the same business first, another one second. */}
-          {unanswered && <Link href="/producers" className={buttonLook(canOrderAgain(order) ? "outlined" : "primary", "md")} data-testid="order-others">{t("other_businesses")}</Link>}
-        </ActionRow>
-      )}
+      <OrderNext order={order} review={reviewButton} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} onThank={() => run(thankBusiness, { atThanks: true })} />
       {order.gift_recipient_name && <p className="text-text" data-testid="order-gift-for">{t("gift.for", { name: isolate(order.gift_recipient_name) })}</p>}
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />

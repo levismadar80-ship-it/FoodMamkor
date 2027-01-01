@@ -19,7 +19,7 @@ const { push, toast, menuRead, track } = vi.hoisted(() => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push }),
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href, children }) => <span data-href={href}>{children}</span>,
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
