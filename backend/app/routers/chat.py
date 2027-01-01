@@ -453,6 +453,16 @@ class _BusinessContext(NamedTuple):
     prompt: str
 
 
+def _card_facts(db: Session, producer: Any) -> dict[str, Any] | None:
+    """MEH-4821: a failure here costs these facts only, never the whole page's."""
+    try:
+        return chat_business_extras.from_card(db, producer)
+    except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
+        logger.warning("chat business card failed: %s", type(e).__name__)
+        db.rollback()
+        return None
+
+
 def _business_context(
     db: Session,
     api_messages: list[dict[str, Any]],
@@ -474,6 +484,7 @@ def _business_context(
         if producer is None:
             return None
         producer_id: UUID = producer.id  # type: ignore[assignment]
+        also_on_page = _card_facts(db, producer)
         takes = product_order_menu.takes_site_orders(db, producer)
         data = chat_business_context.facts(
             producer,
@@ -483,7 +494,7 @@ def _business_context(
             **(site_order_page(db, producer.id) if takes else {}),
             faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
             # MEH-4821: the same card outside assistants read.
-            also_on_page=chat_business_extras.from_card(db, producer),
+            also_on_page=also_on_page,
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
             on_its_page=page_producer_id is not None

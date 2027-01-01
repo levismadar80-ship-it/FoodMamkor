@@ -4,13 +4,14 @@ did not reach the chat; a kashrut certificate was one of them.
 """
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from app.models import Product
+from app.routers import chat
 from app.schemas.schemas import ProductOut
 from app.services import chat_business_context as ctx
 from app.services import chat_business_extras as extras
@@ -62,7 +63,7 @@ def test_every_fact_of_the_card_reaches_the_chat_or_is_left_out_by_name(db):
     producer = _business(db, established_year=1998, partner_stores=["מכולת הדגמה"])
     card = business_card(db, producer)
     reached = extras.from_card(db, producer)
-    stated = {k for k, v in card.items() if v}
+    stated = {k for k, v in card.items() if v} - {"description"}
     assert stated - set(extras.CARD_ANSWERED_ELSEWHERE) == set(reached)
     assert reached["established_year"] == 1998
     assert reached["sold_in_stores"] == ["מכולת הדגמה"]
@@ -107,6 +108,55 @@ def test_contact_details_and_links_never_come_with_the_card(db):
     text = str(_also(db, producer))
     for private in ("0501234567", "secret", producer.slug or "no-slug"):
         assert private not in text
+
+
+def test_one_gluten_free_product_never_reads_as_a_gluten_free_business(db):
+    producer = _business(db)
+    producer.products[0].is_gluten_free = True
+    db.commit()
+    assert business_card(db, producer)["diet"]  # control: the card says it
+    assert "gluten" not in str(extras.from_card(db, producer))
+
+
+def test_the_long_text_comes_only_beside_a_short_one(db):
+    producer = _business(db, description="סיפור ארוך על הלחם", short_description=None)
+    assert "description" not in extras.from_card(db, producer)
+    producer.short_description = "לחם מחמצת"
+    db.commit()
+    assert extras.from_card(db, producer)["description"] == "סיפור ארוך על הלחם"
+
+
+def test_a_table_reservation_is_said_without_its_link(db):
+    producer = _business(db, reservation_url="https://secret-book.example")
+    assert extras.from_card(db, producer)["takes_table_reservations"] is True
+
+
+def test_a_sale_ends_at_an_israel_hour(db):
+    sale = SimpleNamespace(
+        price_agorot=1000,
+        regular_agorot=2000,
+        ends_at=datetime(2027, 1, 4, 22, 0),
+        percent=50,
+        sizes=[],
+    )
+    row = ProductOut.model_validate(_business(db).products[0])
+    fields = {name: getattr(row, name) for name in ProductOut.model_fields}
+    fields["sale"] = sale
+    ends_at = product_extra(SimpleNamespace(**fields))["sale"]["ends_at"]
+    assert ends_at == "2027-01-05T00:00:00+02:00"
+
+
+def test_a_failing_card_costs_only_its_own_facts(db, monkeypatch):
+    def broken(_db, _producer):
+        raise ValueError("a row the card cannot read")
+
+    monkeypatch.setattr(chat.chat_business_extras, "from_card", broken)
+    _business(db)
+    context = chat._business_context(
+        db, [{"role": "user", "content": "מה יש במאפיית מקור אחד?"}]
+    )
+    assert context is not None
+    assert "לחם" in context.prompt
 
 
 def test_an_expired_certificate_is_not_called_verified_in_the_answers_check():

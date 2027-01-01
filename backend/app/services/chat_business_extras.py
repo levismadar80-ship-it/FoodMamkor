@@ -379,11 +379,11 @@ CARD_ANSWERED_ELSEWHERE: dict[str, str] = {
     "slug": "no path to the page (MEH-3584)",
     "url": "no path to the page (MEH-3584)",
     "city": "city",
-    "description": "about",
     "short_description": "about",
+    # «at least one product», which reads as the whole kitchen: an allergy risk.
+    "diet": "each product's tags_on_page, and whole_kitchen",
     "categories": "categories",
     "delivers": "delivery.offers_delivery",
-    "offers_pickup": "pickup_points",
     "open_saturday": "opening_hours",
     "sells_on_site": "the old name of walk_in_store",
     "takes_orders": "how_to_order.orders_on_the_site",
@@ -404,10 +404,10 @@ CARD_ANSWERED_ELSEWHERE: dict[str, str] = {
     "order_days_ahead": "how_to_order.days_ahead_to_order",
     "special_hours": "special_hours",
     "more_hours": "extra_hours",
-    "payment": "payment",
+    "payment": "payment: the methods; a note can hold a phone number",
     "places": "pickup_points; a place's note can hold an address",
     "external_order_form": "how_to_order.has_order_form; no link",
-    "reservation_url": "how_to_order.contact_by; no link",
+    "reservation_url": "takes_table_reservations; no link",
     "video": "a link",
     "products": "products",
 }
@@ -436,7 +436,12 @@ def _rest(card: dict[str, Any], elsewhere: dict[str, str]) -> dict[str, Any]:
 
 def from_card(db: Session, producer: Any) -> dict[str, Any]:
     """Kashrut, certificates, licence check and the rest of the page's facts."""
-    facts = _rest(business_card(db, producer), CARD_ANSWERED_ELSEWHERE)
+    card = business_card(db, producer)
+    facts = _rest(card, CARD_ANSWERED_ELSEWHERE)
+    if not card.get("short_description"):
+        facts.pop("description", None)  # then `about` is this text
+    if card.get("reservation_url"):
+        facts["takes_table_reservations"] = True
     for key in ("kosher_certificates", "certificates"):
         if key in facts:  # the page's words, not «rabanut»
             facts[key] = [BADGE_LABELS.get(code, code) for code in facts[key]]
