@@ -4,13 +4,13 @@
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations, useFormatter } from "next-intl";
-import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
+import { Certificate, StarOfDavid } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
-import IconButton from "@/components/ui/IconButton";
+import WindowHead from "@/components/ui/WindowHead";
 import { CODE_TO_KEY } from "@/lib/badges";
 
 function daysUntil(dateStr, now) {
@@ -40,33 +40,13 @@ function CertModal({ src, expiryText, onClose, t }) {
   // from ui/Dialog. Initial focus is the close button (data-autofocus) — once
   // per open, which is what MEH-2129's mount-only effect protected.
   return (
-    <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal" className="relative">
-        <IconButton
-          data-autofocus
-          type="button"
-          onClick={onClose}
-          label={t("cert.close")}
-          data-testid="kashrut-cert-close"
-          className="absolute top-3 end-3 w-11 h-11 rounded-full hover:bg-green-50 flex items-center justify-center text-fg-muted"
-        >
-          <X size={16} weight="bold" aria-hidden="true" />
-        </IconButton>
+    <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal">
+        <WindowHead title={t("cert.dialog_label")} onClose={onClose} closeLabel={t("cert.close")} closeTestId="kashrut-cert-close" autofocusClose className="mb-4" />
         {/* raw img: src is our own /kashrut-cert proxy route, not a Cloudinary
             URL — lib/cloudinary.js has nothing to transform, and the host is
             not in next.config.js images.remotePatterns (frozen this ticket). */}
-        {/* MEH-3096: Dialog's p-6 panel → mt-9: top-3 + h-11 = 56px, content
-            starts at 24px, 32px needed, 36px given (the same 4px slack).
-            MEH-2038: the top margin is STILL REQUIRED and had to grow 6→11. The
-            image is w-full, so moving the close button to end-3 does not clear
-            it horizontally — only vertical separation works. Button: top-3
-            (12px) + h-11 (44px) = 56px from the card top; the p-4 content box
-            starts at 16px, so 40px (mt-10) is the EXACT clearance and mt-11
-            (44px) buys a 4px gap. Exact was measured working, but a 0px
-            knife-edge overlaps on any sub-pixel rounding or future type change,
-            so the margin carries the slack. At the old w-8/mt-6 the numbers
-            were 44px vs 40px and the image already tucked 4px under. */}
         {failedSrc === src ? (
-          <p data-testid="kashrut-cert-image-unavailable" className="mt-9 text-sm text-fg-muted">
+          <p data-testid="kashrut-cert-image-unavailable" className="text-sm text-fg-muted">
             {t("cert.image_unavailable")}
           </p>
         ) : (
@@ -75,7 +55,7 @@ function CertModal({ src, expiryText, onClose, t }) {
             alt={t("cert.image_alt")}
             data-testid="kashrut-cert-image"
             onError={() => setFailedSrc(src)}
-            className="w-full max-h-[70vh] object-contain rounded mt-9"
+            className="w-full max-h-[70vh] object-contain rounded"
           />
         )}
         <div className="mt-3 space-y-1 text-sm">

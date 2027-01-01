@@ -18,8 +18,8 @@ import { GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Heading from "@/components/ui/Heading";
 import IconButton from "@/components/ui/IconButton";
+import WindowHead from "@/components/ui/WindowHead";
 import Link from "@/components/ui/Link";
 import StepNumber from "@/components/ui/StepNumber";
 import { trackEvent } from "@/lib/analytics";
@@ -102,13 +102,9 @@ export default function VisitRouteDialog({ stops, onClose }) {
       className="p-5"
       fallbackFocus={() => document.getElementById("main-content")}
     >
-      <div className="flex items-center justify-between gap-3">
-        <Heading level={2} id={titleId} tabIndex={-1} className="focus:outline-none">{t("title")}</Heading>
-        <IconButton label={tCommon("aria.close")} onClick={onClose} className="w-11 h-11 -me-2 grid place-items-center rounded-full text-text hover:bg-green-50 focus-ring">
-          <X size={20} aria-hidden="true" />
-        </IconButton>
-      </div>
-      <p className="mt-1 text-sm text-fg-muted">{t(stops.length > 1 ? "intro_many" : "intro_one")}</p>
+      <WindowHead size={2} id={titleId} title={t("title")} onClose={onClose} closeLabel={tCommon("aria.close")}>
+        {t(stops.length > 1 ? "intro_many" : "intro_one")}
+      </WindowHead>
       <ol className="mt-3 divide-y divide-border border-y border-border">
         {stops.map((stop, i) => (
           <li key={stop.key} data-testid="map-route-stop" className="flex items-center gap-3 py-2">

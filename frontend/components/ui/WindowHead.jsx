@@ -24,7 +24,8 @@ export default function WindowHead({ id, title, onClose, closeLabel, closeTestId
   return (
     <div data-window-head={centered ? "centre" : "start"} className={`${centered ? "text-center" : ""} ${className}`.trim()}>
       <div className={`relative flex items-start gap-3 ${centered ? "px-8" : ""}`}>
-        <Heading level={2} size={size} id={id} className="m-0 min-w-0 flex-1 text-balance">{title}</Heading>
+        {/* Focusable by code: a pressed button that left with its row sends focus here. */}
+        <Heading level={2} size={size} id={id} tabIndex={-1} className="m-0 min-w-0 flex-1 text-balance focus:outline-none">{title}</Heading>
         {/* 44px to the finger, the drawn X on the text's own edge. */}
         <IconButton label={closeLabel} onClick={onClose} data-testid={closeTestId} data-autofocus={autofocusClose || undefined}
           className={`${centered ? "absolute -top-2 -end-3" : "-my-2 -me-3"} flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50`}>
