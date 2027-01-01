@@ -38,9 +38,11 @@ import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
  *   code: string,
  *   verified?: boolean,
  *   onChange: (change: { phone?: string, code?: string }) => void,
+ *   help?: string,
  * }} props
+ *   help: what the number is for, where it is not an order (a custom request gets a price first).
  */
-export default function OrderSheetPhone({ producerId, phone, code, verified = false, onChange }) {
+export default function OrderSheetPhone({ producerId, phone, code, verified = false, onChange, help }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
   const apiError = useTranslations("error.api");
@@ -106,7 +108,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
         </Button>}
       </div>
       {/* MEH-3658: the label says what the field is; this says what it is for. */}
-      {!badNumber && !sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{t("phone_help")}</p>}
+      {!badNumber && !sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{help ?? t("phone_help")}</p>}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       {sentTo && !verified && (
         <OneTimeCodeInput

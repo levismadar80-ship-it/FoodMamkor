@@ -20,12 +20,12 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import CollectionNotice from "@/components/CollectionNotice";
 import Dialog from "@/components/ui/Dialog";
-import ExternalLink from "@/components/ui/ExternalLink";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import DoneMessage from "@/components/ui/DoneMessage";
 import EmailField from "@/components/ui/EmailField";
 import Textarea from "@/components/ui/Textarea";
+import WindowHead from "@/components/ui/WindowHead";
+import FoodSafetyNote from "@/components/FoodSafetyNote";
 import RadioCard from "@/components/ui/RadioCard";
 import ModalSendRow from "@/components/ModalSendRow";
 import api from "@/lib/api";
@@ -41,10 +41,6 @@ import SHARED from "@/lib/server-form-constants.json";
 const categoryId = (/** @type {string} */ c) => `business-report-${c}`;
 const FIRST_ID = categoryId(REPORT_CATEGORIES[0]);
 const LIMITS = SHARED.field_max.BusinessReportCreate;
-
-const phone = (/** @type {import("react").ReactNode} */ chunks) => (
-  <ExternalLink href="tel:*5400" dir="ltr" className="text-link whitespace-nowrap">{chunks}</ExternalLink>
-);
 
 /** @param {{ producerId: string, onClose: () => void }} props */
 export default function BusinessReportDialog({ producerId, onClose }) {
@@ -91,15 +87,6 @@ export default function BusinessReportDialog({ producerId, onClose }) {
     }
   };
 
-  const cancel = () => {
-    forgetForm();
-    onClose();
-  };
-
-  const safetyNote = category === "food_safety" && (
-    <p className="text-sm text-text" data-testid="food-safety-note">{t.rich("food_safety_note", { phone })}</p>
-  );
-
   return (
     <Dialog labelledBy="report-dialog-title" size="sm" mobileSheet onClose={onClose}>
       {sent ? (
@@ -111,7 +98,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
         />
       ) : (
         <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
-          <Heading level={2} size={3} id="report-dialog-title">{t("form_heading")}</Heading>
+          <WindowHead id="report-dialog-title" title={t("form_heading")} onClose={onClose} closeLabel={t("success_close")} closeTestId="business-report-close" />
           <fieldset className="space-y-2" aria-describedby={missing.of(FIRST_ID) ? "business-report-category-error" : undefined}>
             <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
             {REPORT_CATEGORIES.map((c) => (
@@ -129,7 +116,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
               <InlineMessage size="xs" id="business-report-category-error">{missing.of(FIRST_ID)}</InlineMessage>
             )}
           </fieldset>
-          <div aria-live="polite">{safetyNote}</div>
+          <FoodSafetyNote category={category} />
           <Textarea
             id="business-report-reason"
             error={missing.of("business-report-reason")}
@@ -153,7 +140,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           />
           <CollectionNotice message={tNotice("report")} linkLabel={tPrivacyLink("privacy_link")} testId="business-report-collection-notice" />
           {error && <InlineMessage>{error}</InlineMessage>}
-          <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} onClose={cancel} />
+          <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} />
         </form>
       )}
     </Dialog>

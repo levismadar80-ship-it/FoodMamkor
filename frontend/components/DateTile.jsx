@@ -8,9 +8,20 @@
  * Does NOT: format the date — callers pass the localised month and day.
  * Related:  app/[locale]/events/[id]/EventDetailClient.jsx ·
  *           app/[locale]/experiences/[id]/ExperienceDetailClient.jsx
- * History:  MEH-2989 (creation)
+ *           components/RegistrationCta.jsx (`soft`)
+ * History:  MEH-2989 (creation); `soft` (MEH-4821)
  */
-export default function DateTile({ month, day, bandClass = "bg-primary", testId }) {
+/** @param {{ month: string, day: string, bandClass?: string, soft?: boolean, testId?: string }} props
+ *   soft: a light green tile, the day above the month (the sign-up window). */
+export default function DateTile({ month, day, bandClass = "bg-primary", soft = false, testId }) {
+  if (soft) {
+    return (
+      <span aria-hidden="true" data-testid={testId} className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-green-50 text-primary">
+        <span className="text-xl font-bold leading-6 numeric">{day}</span>
+        <span className="text-xs leading-4">{month}</span>
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"

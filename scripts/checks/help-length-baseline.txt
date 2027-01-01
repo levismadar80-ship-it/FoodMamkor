@@ -149,7 +149,7 @@ events.form.fill.intro	17
 experiences.detail.cancel_law	44
 experiences.new.by_arrangement_hint	18
 experiences.new.subtitle	32
-favorites.share.intro	17
+favorites.share.intro	22
 favorites.share.intro_live	15
 forms.category_selector.dietary_hint	16
 google_profile.fix_hint	15
@@ -192,6 +192,7 @@ page_fill.intro	19
 phone_verify.description	21
 producer.detail.header.gluten_facility.shared	18
 producer.detail.order_sheet.cart_reminder_hint	19
+producer.detail.order_sheet.privacy_line	17
 producer.detail.order_sheet.refund_line	18
 producer.posts.closed_hint	19
 producers.product_results.cart_full	17

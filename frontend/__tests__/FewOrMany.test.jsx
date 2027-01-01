@@ -20,12 +20,12 @@ import { all, loneChoices } from "./helpers/lone-choices";
 import { HeIntl } from "./helpers/render-with-he";
 import { TopBar } from "./helpers/top-bar";
 
-const net = vi.hoisted(() => ({ answer: (_url) => [], offers: [] }));
+const net = vi.hoisted(() => ({ answer: (_url) => [], offers: [], auth: null }));
 vi.mock("@/lib/api", () => ({
   default: { get: (url) => Promise.resolve({ data: net.answer(url), headers: {} }), post: () => {}, put: () => {} },
 }));
 vi.mock("@/lib/rescue", async (original) => ({ ...(await original()), rescueBagsEnabled: () => true, fetchOffers: async () => net.offers }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => null }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => net.auth }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({}), usePathname: () => "/", notFound: () => {} }));
 vi.mock("@/i18n/navigation", async () => ({
   Link: (await import("./helpers/plain-link")).PlainLink,
@@ -44,6 +44,7 @@ const { SlotChoice } = await import("@/components/public/OrderSheetSlots");
 const { default: RegistrationCta } = await import("@/components/RegistrationCta");
 const { default: LandingListingPage } = await import("@/components/landing/LandingListingPage");
 const { default: RescueList } = await import("@/components/rescue/RescueList");
+const { default: ReportButton } = await import("@/components/ReportButton");
 const { default: OrdersBoard } = await import("@/components/dashboard/orders/OrdersBoard");
 const { default: ProducerSections } = await import("@/app/[locale]/producer/[id]/components/ProducerSections");
 const { default: EventsClient } = await import("@/app/[locale]/events/EventsClient");
@@ -207,6 +208,13 @@ const LISTS = {
     empty: "body", // no products, no section
     controls: { [id("product-group-chips")]: 4 },
   },
+  "why an item is reported": {
+    files: ["components/ReportButton.jsx"],
+    counts: [3], // a fixed set
+    draw: () => { net.auth = { user: { name: "דנה" } }; show(<ReportButton kind="recipe" itemId="r1" />); press("report-recipe"); },
+    items: () => all("input[name='item-report-category']"),
+    controls: {},
+  },
   "orders board": {
     files: ["components/dashboard/orders/OrdersBoard.jsx"],
     draw: (n) => show(<OrdersBoard onChanged={noop} orders={some(n, (i) => ({
@@ -240,7 +248,7 @@ const KNOWN = new Set([
   'dish choice, required × 1: fieldset input[type=radio] with 1, needs 2',
 ]);
 
-afterEach(() => { net.answer = () => []; });
+afterEach(() => { net.answer = () => []; net.auth = null; });
 
 describe.each(Object.entries(LISTS))("%s", (name, list) => {
   it.each(list.counts ?? [0, 1, 3, 10])("with %i", async (n) => {

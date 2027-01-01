@@ -142,6 +142,14 @@ describe("OrderSheet for a signed-in buyer", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
   });
 
+  // MEH-4821: with no code step there is no line under the phone, so who confirms is said by the button.
+  it("says by the button that the business confirms, when nothing under the phone does", () => {
+    auth.value = user();
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-phone-help")).toBeNull();
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe("לא משלמים עכשיו. בית העסק מאשר, ותקבלו הודעה בוואטסאפ.");
+  });
+
   // MEH-4467: she typed the code in her dashboard after this page had loaded,
   // so the account in memory still reads «not verified».
   it("re-reads an unverified account once on opening, and a phone proved elsewhere then needs no code", async () => {

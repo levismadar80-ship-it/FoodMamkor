@@ -16,31 +16,25 @@ const ROOT = path.resolve(__dirname, "..");
 const WINDOW = /role="dialog"|<Dialog[\s>]/;
 const OWN_X = /<X[\s/>]/;
 
-// Full screens whose X stands alone on a dark ground, with no title beside it.
-const NO_TITLE = ["components/Lightbox.jsx", "components/VideoChip.jsx"];
+// An X that stands on a picture, with no title beside it: two full screens on a
+// dark ground, and the product window, which opens with the product's photo.
+const NO_TITLE = ["components/Lightbox.jsx", "components/VideoChip.jsx", "components/public/ProductSheet.jsx"];
 
 // Each moves to WindowHead once Sapir has seen how it will look.
 const STILL_OWN = [
   "app/[locale]/admin/AdminLayoutClient.jsx",
-  "app/[locale]/favorites/FavoritesShare.jsx",
   "app/[locale]/map/components/MapPickedCardPanel.jsx",
   "app/[locale]/map/components/VisitRouteDialog.jsx",
-  "components/AccountSheet.jsx",
   "components/CategoryDirectoryDialog.jsx",
   "components/ChatWidget.jsx",
   "components/ExperienceSessionsField.jsx",
   "components/FilterSheet.jsx",
-  "components/HandoverChooser.jsx",
   "components/HeaderSearchSheet.jsx",
   "components/KashrutBadgeStrip.jsx",
   "components/LoginPromptModal.jsx",
   "components/MiniMap.jsx",
   "components/ProductsSection.jsx",
-  "components/RegistrationOverlays.jsx",
   "components/owner-assistant/OwnerAssistantPanel.jsx",
-  "components/public/CustomRequestSheet.jsx",
-  "components/public/OrderSheet.jsx",
-  "components/public/ProductSheet.jsx",
 ];
 
 function walk(dir, out = []) {

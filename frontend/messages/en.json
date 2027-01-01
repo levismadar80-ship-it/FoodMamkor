@@ -501,8 +501,8 @@
     },
     "again": {
       "title": "Please sign in again",
-      "body": "What you wrote is still here. Sign in with <email></email>. If you use a different account, what you wrote will be deleted.",
-      "leave": "Leave and delete what I wrote"
+      "body": "You were signed out, but what you wrote is saved here. Sign in with <email></email> to continue. If you use a different account, what you wrote will be deleted.",
+      "leave": "Leave without saving"
     },
     "passkey": {
       "title": "One more step",
@@ -1673,7 +1673,8 @@
           "sheet_secondary_wa": "Or ask about this product on WhatsApp",
           "sheet_wa_prefill": "Hi, I saw “{name}” on your Mehamakor page and would love to hear more",
           "made_by": "Made by",
-          "search_all": "All products"
+          "search_all": "All products",
+          "sheet_ask_wa": "A question about this product? Message the business on WhatsApp"
         },
         "recipes": {
           "cta": "Our recipes"
@@ -1798,12 +1799,12 @@
         "guests": "Number of guests",
         "text": "What would you like to order?",
         "text_placeholder": "For example: a chocolate birthday cake that says “Happy birthday Noa”",
-        "photo": "Example photo (optional)",
-        "photo_add": "Add a photo",
+        "photo": "Easier to show in a photo? (optional)",
         "photo_remove": "Remove the photo",
-        "photo_login": "Sign in to add an example photo",
+        "photo_login": "Easier to show in a photo? Sign in to add it",
         "photo_failed": "The photo did not upload. Please try again.",
-        "after_send": "The business sends an offer. The order is set only if you accept."
+        "after_send": "The business sends a price on WhatsApp. Nothing is set until you accept.",
+        "phone_help": "The code comes on WhatsApp"
       },
       "order_cart": {
         "min_short": "{sum} more to reach the minimum order",
@@ -1923,6 +1924,8 @@
         "cancel_line": "You can cancel until {cutoff}.",
         "menu_failed": "We couldn't load ordering.",
         "cancel_passed_line": "Once confirmed, it can be cancelled or changed only with the business.",
+        "fresh_line": "Fresh food cannot be returned after you get it.",
+        "fine_print": "Returns and seller details",
         "refund_line": "Once received, fresh or made-for-you food can't be returned. A packaged product that keeps can be cancelled under the law.",
         "wrong_item_line": "Damaged or wrong? Contact the business.",
         "send": "Send the request",
@@ -1966,10 +1969,10 @@
         "cart_reminder_label": "Email me a reminder if I didn't finish my order (advertisement)",
         "cart_reminder_hint": "An email from Mehamakor with a link to the order. Your consent covers every business on the site, up to one email a week. You can cancel in any email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
-        "site_terms": "Under the <terms>Terms of Use</terms>",
+        "site_terms": "The order is subject to the <terms>Terms of Use</terms>.",
         "receipt_line": "The business gives you the receipt.",
         "name_short": "Write a name with at least two letters.",
-        "privacy_line": "The order needs your details. They go to the business and whoever hands it over. We keep them too.",
+        "privacy_line": "Your order details go to the business and whoever delivers it. We keep them for orders and updates.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "runs_out": {
           "default": "If something runs out, it comes off the order and the total",
@@ -6761,7 +6764,7 @@
     },
     "share": {
       "title": "Share your favorites",
-      "intro": "Anyone with the link sees the businesses you saved, without your name. You can stop at any time.",
+      "intro": "Anyone with the link sees the businesses you saved. Your name isn't shown. You can stop sharing here at any time.",
       "intro_live": "The link is on. Anyone with it sees the businesses you saved, without your name.",
       "scope": "Businesses you add or remove are updated in the link too.",
       "create": "Create a link to the list",
@@ -6792,7 +6795,6 @@
   "report": {
     "trigger": "Report business",
     "form_heading": "Report business",
-    "reason_placeholder": "Tell us what the issue is…",
     "submit": "Send report",
     "cancel": "Cancel",
     "error_generic": "We could not send the report. Try again.",
@@ -6809,7 +6811,8 @@
     "trigger_recipe": "Report this recipe",
     "trigger_experience": "Report this experience",
     "trigger_event": "Report this event",
-    "trigger_group_buy": "Report this group buy"
+    "trigger_group_buy": "Report this group buy",
+    "category_item_wrong": "The information is wrong or misleading"
   },
   "share": {
     "trigger": "Share",
@@ -13542,7 +13545,8 @@
       "interest_success_bare": "We sent them to the business to arrange a date.",
       "cancel_terms": "You can cancel with the link in the confirmation email. Refunds are between you and the business, under the Consumer Protection Law.",
       "preview_submit": "Preview only",
-      "note_help": "For example an allergy. Only the business sees it."
+      "note_help": "For example an allergy. Only the business sees it.",
+      "note_open": "A note to the business, such as an allergy"
     },
     "cancel": {
       "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",

@@ -154,7 +154,7 @@ describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
     expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
-    const cancel = await screen.findByText("סגרו");
+    const cancel = await screen.findByTestId("business-report-close");
     await act(async () => { fireEvent.click(cancel); });
 
     expect(trigger).toHaveFocus();
