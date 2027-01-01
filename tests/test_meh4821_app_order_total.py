@@ -13,7 +13,7 @@ from app.services.product_order_payments import to_pay_agorot
 from test_meh3263_order_route import Shop
 from test_owner_mcp_oauth import _call
 import test_owner_mcp_orders as owner_orders
-from test_owner_mcp_orders import _ok, _shop_and_token
+from test_owner_mcp_orders import _error, _ok, _shop_and_token
 
 flag_on = owner_orders.flag_on
 
@@ -98,3 +98,12 @@ def test_the_preview_of_a_new_price_says_what_the_customer_will_pay(
     plain = stored_order(db, shop, idempotency_key="0" * 32)
     shown = _ok(_call(client, token, "confirm_order", {"order_id": str(plain.id)}))
     assert "customer_pays" not in shown
+
+
+def test_a_price_the_confirmation_would_refuse_is_refused_at_the_preview(
+    client, db, flag_on
+):
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop)  # a fixed price, so none may be set
+    args = {"order_id": str(order.id), "final_total_agorot": 5000}
+    _error(_call(client, token, "confirm_order", args))

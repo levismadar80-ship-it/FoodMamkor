@@ -378,6 +378,12 @@ def _pays_after(order: ProductOrder, args: dict[str, Any]) -> dict[str, Any]:
     goods = args.get("final_total_agorot", args.get("total_agorot"))
     if goods is None:
         return {}
+    if "final_total_agorot" in args and order.status == "pending":
+        estimate = any(line.price_is_estimate for line in order.items)
+        try:
+            actions.check_final_total(order, estimate, int(goods))
+        except HTTPException as exc:
+            raise ToolInputError(detail_text(exc.detail)) from None
     pays = int(goods) + int(order.delivery_fee_agorot or 0)
     return {"customer_pays": _shekels(pays), "customer_pays_agorot": pays}
 
