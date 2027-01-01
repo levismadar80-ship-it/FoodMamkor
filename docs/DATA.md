@@ -2302,7 +2302,9 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > admin marks attendance; nothing reads it to block a visitor. A cancel offers
 > the freed places, in list order, to every waiting party that fits
 > (`registration_waitlist.offer_places`): a party too big for what is free is
-> skipped, not spent. The owner's «הרשמה חדשה» email adds «כמה אנשים» above 1.
+> skipped, not spent. The owner's «הרשמה חדשה» email and the
+> visitor's confirmation, waitlist, offer and reminder emails add «כמה אנשים»
+> above 1.
 >
 > **MEH-3310 — the same two PUTs, for places and the sign-up method.** A
 > `max_participants` below the item's active on-site sign-ups → **422**

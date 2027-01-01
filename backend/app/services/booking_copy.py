@@ -253,6 +253,8 @@ BAG_NO_SHOW_AGAIN = "אפשר יהיה לשריין שוב מ{day}."
 WHEN = "מתי"
 PLACE = "איפה"
 HOST = "בית העסק"
+# The label of the form (he.json registration.signup.party_size).
+PARTY_SIZE = "כמה אנשים"
 # The words the cancel page uses (he.json registration.cancel.back_*).
 TO_EVENT = "לדף האירוע"
 TO_WORKSHOP = "לדף הסדנה"

@@ -336,6 +336,7 @@ def sign_up_for_event(
             price=price_each(event, language),
             locale=language,
             about=cause_ref("registration", reg.id),
+            party_size=int(reg.party_size or 1),
         ),
         # MEH-2952: caused by the business that runs the event.
         test_cause=bool(producer and producer.is_test),
@@ -436,6 +437,7 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
             price=price_each(ex, locale),
             locale=locale,
             about=cause_ref("registration", reg.id),
+            party_size=int(reg.party_size or 1),
         ),
         # MEH-2952: caused by the host (or her business).
         test_cause=host_test_cause(host),
