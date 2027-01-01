@@ -150,16 +150,12 @@ function BulkSwitch({ list, orders, on, setOn }) {
   const t = useTranslations("dashboard.producer.orders");
   const tOrganize = useTranslations("settings.products.organize");
   if (!on && movableOrders(list, orders).length < 2) return null;
-  return (
-    <Button
-      size="sm"
-      variant={on ? "primary" : "text"}
-      leadingIcon={on ? undefined : <ListChecks size={18} aria-hidden="true" />}
-      onClick={() => setOn(!on)}
-      data-testid="orders-bulk-mode"
-    >
-      {on ? tOrganize("done_cta") : t("bulk.select_many")}
-    </Button>
+  // «סיום» is words alone; only the way in has an icon (docs/DESIGN.md «Icons»)
+  const look = { size: "sm", onClick: () => setOn(!on), "data-testid": "orders-bulk-mode" };
+  return on ? (
+    <Button {...look} variant="primary">{tOrganize("done_cta")}</Button>
+  ) : (
+    <Button {...look} variant="text" leadingIcon={<ListChecks size={18} aria-hidden="true" />}>{t("bulk.select_many")}</Button>
   );
 }
 

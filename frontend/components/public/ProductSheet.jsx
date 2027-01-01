@@ -181,7 +181,7 @@ function AskAboutProduct({ show, href, method, producerId }) {
       data-testid="product-sheet-contact-secondary"
       data-method={method}
       onClick={() => trackPrimaryCtaClick(producerId, method)}
-      className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-ring"
     >
       <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
       {t("producer.detail.sections.products.sheet_ask_wa")}

@@ -17,12 +17,10 @@
  *           MEH-4056 (nationwide: owner-language title and example, its own
  *           empty line; an empty name is filled from the zone's cities).
  */
-import { RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
-import { Plus } from "@phosphor-icons/react";
 import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
-import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import OrderCutoffPicker from "../OrderCutoffPicker";
@@ -270,16 +268,13 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
         ))}
       </ul>
       <RemovedRow name={zones.length < MAX_DELIVERY_ZONES ? goneName : null} row={removed.gone} onUndo={removed.putBack} />
-      <Button
-        size="sm"
-        variant="outlined"
+      <AddButton
         className="mt-3"
         onClick={add}
-        disabled={zones.length >= MAX_DELIVERY_ZONES}
-        leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="delivery-zone-add"
+        disabled={zones.length >= MAX_DELIVERY_ZONES} data-testid="delivery-zone-add"
       >
         {t("zone_add")}
-      </Button>
+      </AddButton>
     </section>
   );
 }

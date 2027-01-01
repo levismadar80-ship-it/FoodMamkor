@@ -15,10 +15,10 @@
  * History:  MEH-3617 (creation)
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -209,11 +209,10 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       {rows.length >= MAX_VARIANTS && (
         <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
       )}
-      {/* MEH-4606: one width for both actions; the cap line is not an action, so it sits above the row. */}
+      {rows.length < MAX_VARIANTS && (
+        <AddButton onClick={add} data-testid="product-variant-add">{t("add")}</AddButton>
+      )}
       <ActionRow>
-        {rows.length < MAX_VARIANTS && (
-          <Button type="button" variant="outlined" size="sm" onClick={add} leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="product-variant-add">{t("add")}</Button>
-        )}
         <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-variant-save">{t("save")}</Button>
       </ActionRow>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}

@@ -46,6 +46,9 @@ const NEVER = /^(שמירה|שמירת .+|שמרו|שמרו שינויים|בי�
 // «שמירה» on a heart is a favourite, not a form; «ביטול» on a phone is the X of a wide screen.
 const FREE = ["HeartStraight", "X"];
 
+/** What `<ActionIcon action="…">` draws, as ICONS in components/ActionButton.jsx says. @type {Record<string, string>} */
+const ACTION_ICONS = { print: "Printer", download: "DownloadSimple", copy: "Copy", share: "ShareNetwork", calendar: "CalendarPlus", refresh: "ArrowsClockwise", email: "EnvelopeSimple", back: "ArrowRight" };
+
 /** @type {Record<string, string>} */
 const REPEATED = {
   "app/[locale]/home/HomeOrderAgain.jsx": "one card per past order; the shelf's title says it once",
@@ -101,6 +104,11 @@ export function buttonsOf(source, file = "x.jsx") {
     visit([n.children, slots], (m) => {
       if (m.type === "JSXText" && m.value.trim()) words.add(m.value.trim());
       if (m.type === "JSXOpeningElement" && icons.has(m.name.name)) drawn.add(m.name.name);
+      // components/ActionButton.jsx draws the icon of a named action
+      if (m.type === "JSXOpeningElement" && m.name.name === "ActionIcon") {
+        const drawnFor = ACTION_ICONS[m.attributes.find((x) => x.name?.name === "action")?.value?.value];
+        if (drawnFor) drawn.add(drawnFor);
+      }
       if (m.type === "Identifier" && Object.hasOwn(kept, m.name)) drawn.add(kept[m.name]);
       const from = m.type === "CallExpression" && spaces[m.callee.name ?? m.callee.object?.name];
       if (!from || !m.arguments[0]) return;

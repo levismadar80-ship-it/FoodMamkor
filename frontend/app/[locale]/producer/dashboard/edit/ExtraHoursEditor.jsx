@@ -17,9 +17,10 @@
  * History:  MEH-4563 (creation).
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle, Warning, Plus } from "@phosphor-icons/react";
+import { CheckCircle, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { rangePair } from "@/lib/bidi";
@@ -257,18 +258,16 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
       )}
       {editing === -1 && formFor(-1)}
       {editing === null && freeKinds.length > 0 && (
-        <Pressable
-          type="button"
+        <AddButton
+          size="small"
           onClick={() => {
             setSaved(false);
             setEditing(-1);
           }}
-          className={LINK_CLASS}
           data-testid="extra-hours-add"
         >
-          <Plus size={14} aria-hidden="true" />
           {t("add_link")}
-        </Pressable>
+        </AddButton>
       )}
       {error && (
         <InlineMessage size="xs" className="flex items-center gap-1.5">

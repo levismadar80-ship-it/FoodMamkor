@@ -10,10 +10,9 @@
  *           backend services/product_multi_buy.py).
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -132,7 +131,7 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
         </div>
       ))}
       {rows.length < MAX_STEPS && (
-        <Button type="button" variant="text" size="sm" onClick={add} leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="product-percent-add">{t("percent_add")}</Button>
+        <AddButton onClick={add} data-testid="product-percent-add">{t("percent_add")}</AddButton>
       )}
       {margin.sizes
         ? <SizesAfter margin={margin} percent={deepest} priceAfter={afterPercent} />

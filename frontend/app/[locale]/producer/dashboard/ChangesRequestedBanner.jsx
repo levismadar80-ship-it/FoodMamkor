@@ -21,7 +21,7 @@
 import { useState } from "react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { PaperPlaneTilt, ClipboardText, CheckCircle, Warning } from "@phosphor-icons/react";
+import { ClipboardText, CheckCircle, Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
@@ -104,7 +104,7 @@ export default function ChangesRequestedBanner({ profile }) {
           </LocaleLink>
           {/* MEH-1236: she tells the team to look again. Notification only; on
               success the whole card becomes the confirmation above (MEH-1270). */}
-          <Button variant="outlined" onClick={resubmit} loading={status === "sending"} leadingIcon={<PaperPlaneTilt size={18} weight="bold" aria-hidden="true" />} data-testid="resubmit-button">
+          <Button variant="outlined" onClick={resubmit} loading={status === "sending"} data-testid="resubmit-button">
             {t("resubmit_cta")}
           </Button>
         </>

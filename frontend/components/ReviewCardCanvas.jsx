@@ -36,7 +36,6 @@
 
 import ActionButton from "@/components/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
@@ -57,7 +56,6 @@ import { saveCanvasImage } from "@/lib/canvas-image";
 import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
 import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
 
 const W = 1080;
 const H = 1920;
@@ -486,14 +484,11 @@ export default function ReviewCardCanvas({ producer }) {
             <ActionButton action="download" onClick={download} disabled={!rendered} data-testid="review-card-download">
               {t("owner.download_review")}
             </ActionButton>
-            <Button
-              type="button"
-              onClick={copyCaption}
-              leadingIcon={<Copy size={16} aria-hidden="true" />} data-testid="review-card-copy-caption"
-              variant="outlined" size="sm"
+            <ActionButton action="copy" done={captionCopied}
+              onClick={copyCaption} data-testid="review-card-copy-caption"
             >
               {captionCopied ? t("owner.copied") : t("owner.copy_caption")}
-            </Button>
+            </ActionButton>
           </ActionRow>
         </div>
       )}

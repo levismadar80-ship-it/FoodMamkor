@@ -15,12 +15,10 @@
  *           MEH-4467 (27/12/2026: a payment sent again after a lost answer is one)
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ActionButton";
 import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid } from "@/lib/order-paid";
@@ -168,9 +166,9 @@ export default function OrderPayments({ order, onChanged }) {
         />
       )}
       {!open && !order.paid_at && canMarkPaid(order) && (
-        <Button variant="text" size="sm" onClick={() => setOpen(true)} leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="order-payment-add">
+        <AddButton size="small" onClick={() => setOpen(true)} data-testid="order-payment-add">
           {t("add")}
-        </Button>
+        </AddButton>
       )}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

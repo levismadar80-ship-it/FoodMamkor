@@ -20,9 +20,9 @@
  * History:  MEH-4467 (creation; mockup approved by Sapir 24/12/2026).
  */
 
+import { AddButton } from "@/components/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -246,18 +246,15 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
   let body;
   if (!open) {
     body = (
-      <Button
-        variant="outlined"
-        size="sm"
-        aria-expanded={false}
-        leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="owner-passkey-add"
+      <AddButton
+        aria-expanded={false} data-testid="owner-passkey-add"
         onClick={() => {
           onOpen();
           setOpen(true);
         }}
       >
         {t("add")}
-      </Button>
+      </AddButton>
     );
   } else if (ceremony) {
     // The device's window closed, or a Google / Apple popup came first: the

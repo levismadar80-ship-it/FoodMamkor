@@ -20,6 +20,7 @@
  *           the tabs and the team in «צריכים עזרה?» at the end of the home).
  */
 
+import { ActionIcon, ACTION_PAD } from "@/components/ActionButton";
 import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -27,7 +28,6 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/button-look";
 import Notice from "@/components/ui/Notice";
-import { ShareNetwork } from "@phosphor-icons/react";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
@@ -96,8 +96,8 @@ export default function OwnerWelcomeCard({ onClose, ready = false, stage = null,
         </p>
         {children}
         <div className="flex items-center gap-3 mt-3">
-          <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={OUTLINED}>
-            <ShareNetwork size={16} aria-hidden="true" />
+          <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={`${OUTLINED} ${ACTION_PAD}`}>
+            <ActionIcon action="share" />
             {t("share")}
           </Link>
           {close}

@@ -16,9 +16,9 @@
  * History:  MEH-4572 (creation)
  */
 
-import { RowAction } from "@/components/ActionButton";
+import { AddButton, RowAction } from "@/components/ActionButton";
 import { useId, useState } from "react";
-import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -192,10 +192,10 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           ))}
           <RemovedRow name={draft.rows.length < MAX_OPTIONS ? removed.gone?.name.trim() : null} row={removed.gone} onUndo={removed.putBack} />
           {draft.rows.length < MAX_OPTIONS ? (
-            <Button type="button" variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="option-add"
+            <AddButton data-testid="option-add"
               onClick={() => patch({ rows: [...draft.rows, blankRow(draft.rows.length)] })}>
               {t("add_option")}
-            </Button>
+            </AddButton>
           ) : (
             <p className="text-xs text-fg-muted" data-testid="option-cap">{t("options_cap", { max: MAX_OPTIONS })}</p>
           )}

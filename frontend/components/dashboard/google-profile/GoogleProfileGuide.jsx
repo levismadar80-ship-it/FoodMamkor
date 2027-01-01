@@ -12,10 +12,10 @@
  * History:  MEH-3641 (creation)
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
-import { ArrowSquareOut, Copy } from "@phosphor-icons/react";
+import { ArrowSquareOut } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -53,14 +53,11 @@ export default function GoogleProfileGuide({ pageUrl, takesOrders = false }) {
           <ArrowSquareOut size={16} aria-hidden="true" />
         </ExternalLink>
         {pageUrl ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            leadingIcon={<Copy size={16} aria-hidden="true" />} data-testid="google-profile-copy-link"
+          <ActionButton action="copy" data-testid="google-profile-copy-link"
             onClick={() => copy(pageUrl)}
           >
             {t("copy_link")}
-          </Button>
+          </ActionButton>
         ) : pageUrl === null ? (
           <p className="text-sm text-fg-muted">{t("link_after_approval")}</p>
         ) : null}

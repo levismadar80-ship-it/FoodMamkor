@@ -1,15 +1,14 @@
 // @ts-check
 "use client";
 
+import ActionButton from "@/components/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
 import { showToast } from "@/lib/toast";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName, renderQrSvg } from "@/lib/qr";
 import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import Card from "@/components/ui/Card";
@@ -128,12 +127,12 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
           </LocaleLink>
           <DisclosureRow look="inline" label={t("more_formats")} testId="business-qr-formats">
             <ActionRow className="pt-1">
-              <Button variant="outlined" size="sm" onClick={downloadSvg} disabled={!svg} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} data-testid="business-qr-download-svg">
+              <ActionButton action="download" onClick={downloadSvg} disabled={!svg} data-testid="business-qr-download-svg">
                 {t("download_svg")}
-              </Button>
-              <Button variant="outlined" size="sm" onClick={downloadPng} disabled={!svg} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} data-testid="business-qr-download-png">
+              </ActionButton>
+              <ActionButton action="download" onClick={downloadPng} disabled={!svg} data-testid="business-qr-download-png">
                 {t("download_png")}
-              </Button>
+              </ActionButton>
             </ActionRow>
           </DisclosureRow>
         </div>

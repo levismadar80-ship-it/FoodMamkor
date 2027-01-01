@@ -12,9 +12,9 @@
  *           (deliveryDraftPatch, the same merge) · components/MenuImport.jsx.
  * History:  MEH-4590 (creation).
  */
+import { AddButton } from "@/components/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -51,15 +51,15 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
           </li>
         ))}
       </ul>
+      {canAdd && (
+        <AddButton onClick={() => {
+          set(deliveryDraftPatch(catalogDraft(plan), form, suggest));
+          setState("added");
+        }}>
+          {t("catalog_add")}
+        </AddButton>
+      )}
       <ActionRow>
-        {canAdd && (
-          <Button type="button" variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => {
-            set(deliveryDraftPatch(catalogDraft(plan), form, suggest));
-            setState("added");
-          }}>
-            {t("catalog_add")}
-          </Button>
-        )}
         <Button type="button" variant="outlined" size="sm" onClick={() => setState("closed")}>{tCommon("date_field.cancel")}</Button>
       </ActionRow>
     </section>

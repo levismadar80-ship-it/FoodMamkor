@@ -18,19 +18,19 @@
  *           without https://, copied whole).
  */
 
+import ActionButton from "@/components/ActionButton";
 import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyText } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
-import { Question, ShareNetwork } from "@phosphor-icons/react";
+import { Question } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
 import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
 import IconButton from "@/components/ui/IconButton";
 import CopyButton from "@/components/ui/CopyButton";
 import { LinkText } from "@/components/ui/CopyLine";
-import Button from "@/components/ui/Button";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
@@ -79,9 +79,9 @@ export default function VanityLinkCard({ slug }) {
           labels={{ copy: t("copy_cta"), copied: t("copied"), copyFailed: tFollowers("share_error") }}
         />
       </div>
-      <Button type="button" onClick={share} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} data-testid="vanity-share" size="sm">
+      <ActionButton action="share" variant="primary" onClick={share} data-testid="vanity-share">
         {tShare("trigger")}
-      </Button>
+      </ActionButton>
     </Card>
   );
 }

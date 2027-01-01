@@ -13,9 +13,9 @@
  *           the screen to right under the code box: it is the last thing the
  *           business does in the day).
  */
+import ActionButton from "@/components/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ShareNetwork } from "@phosphor-icons/react";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button, { buttonLook } from "@/components/ui/Button";
@@ -58,9 +58,9 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
         {/* Without the business name the text would carry an empty slot. */}
         {businessName && (
-          <Button onClick={share} leadingIcon={<ShareNetwork size={18} aria-hidden="true" />} data-testid="rescue-leftover-share" className="w-full">
+          <ActionButton action="share" variant="primary" size="md" onClick={share} data-testid="rescue-leftover-share" className="w-full">
             {tShare("trigger")}
-          </Button>
+          </ActionButton>
         )}
         <ExternalLink href={leftoverGroupUrl(city)} newTab data-testid="rescue-leftover-link" className={`${buttonLook("outlined")} ${businessName ? "" : "col-span-2"}`}>
           {t("leftover_link")}
