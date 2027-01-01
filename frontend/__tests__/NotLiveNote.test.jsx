@@ -6,7 +6,7 @@
  * History:  MEH-4467 (creation).
  */
 import { render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
 import he from "../messages/he.json";
@@ -14,15 +14,17 @@ import NotLiveNote from "@/components/dashboard/NotLiveNote";
 
 const auth = vi.hoisted(() => ({ user: null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default }));
+
+function Page({ namespace }) {
+  return <NotLiveNote t={useTranslations(namespace)} testId="note" />;
+}
 
 const draw = (status, namespace, messages = he) => {
   auth.user = status === null ? null : { producer_status: status };
   render(
     <NextIntlClientProvider locale={messages === he ? "he" : "en"} messages={messages}>
-      <NotLiveNote namespace={namespace} testId="note" />
+      <Page namespace={namespace} />
     </NextIntlClientProvider>,
   );
 };

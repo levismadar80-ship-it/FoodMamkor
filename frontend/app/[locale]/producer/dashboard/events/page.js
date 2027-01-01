@@ -230,7 +230,7 @@ export default function ManageEventsPage() {
       {/* MEH-3753: every status but approved is hidden, each with the note
           that is true for it (a rejected or paused business is not waiting
           for an approval). */}
-      <NotLiveNote namespace="dashboard.producer.manage_events" testId="events-pending-note" />
+      <NotLiveNote t={t} testId="events-pending-note" />
       <ToolGuideLink href={guidePath("events-workshops")} label={tGuides("rows.events_workshops")} testId="events-guide-link" className="mb-3" />
       {loadFailed ? (
         <ListLoadError message={tList("load_error")} onRetry={retry} testId="manage-events-error" />

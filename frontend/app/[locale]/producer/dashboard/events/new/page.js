@@ -105,7 +105,7 @@ export default function NewEventPage() {
       })}
     >
       {/* Said before she fills the form, not only after she sends it. */}
-      <NotLiveNote namespace="dashboard.producer.manage_events" testId="new-event-pending-note" />
+      <NotLiveNote t={tDup} testId="new-event-pending-note" />
       {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 36px h1). */}
 
       {dup.source && (

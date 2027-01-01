@@ -14,7 +14,6 @@
  *           new-event form added).
  */
 
-import { useTranslations } from "next-intl";
 import Link from "@/components/ui/Link";
 import Notice from "@/components/ui/Notice";
 import { useAuth } from "@/lib/auth-context";
@@ -27,9 +26,8 @@ const KEY_OF_STATUS = {
   inactive: "inactive_note",
 };
 
-/** @param {{ namespace: string, testId: string }} props  `namespace` holds the three sentences */
-export default function NotLiveNote({ namespace, testId }) {
-  const t = useTranslations(namespace);
+/** @param {{ t: any, testId: string }} props  `t`: the texts of the page, which hold the three sentences */
+export default function NotLiveNote({ t, testId }) {
   const { user } = useAuth();
   const key = KEY_OF_STATUS[user?.producer_status ?? ""];
   if (!key) return null;

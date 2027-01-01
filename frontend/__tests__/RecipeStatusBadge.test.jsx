@@ -7,7 +7,7 @@ vi.mock("next-intl", () => ({
     const flat = {
       pending: "ממתין לאישור",
       approved: "אושר ופורסם",
-      approved_not_live: "אושר",
+      approved_not_live: "אושר, לא באתר",
       rejected: "נדחה",
       needs_revision: "צריך תיקון",
     };
@@ -30,7 +30,7 @@ describe("RecipeStatusBadge", () => {
 
   it("does not say published while the business is not on the site", () => {
     render(<RecipeStatusBadge status="approved" live={false} />);
-    expect(screen.getByText("אושר")).toBeInTheDocument();
+    expect(screen.getByText("אושר, לא באתר")).toBeInTheDocument();
   });
 
   it("renders the Hebrew label for `rejected`", () => {

@@ -91,7 +91,7 @@ export default function ProducerRecipesPage() {
           button unmounts. */}
       {/* MEH-999: entered from the Tools tab, so back goes to Tools. */}
 
-      <NotLiveNote namespace="recipes.dashboard" testId="recipes-pending-note" />
+      <NotLiveNote t={t} testId="recipes-pending-note" />
       {showForm && (
         <div className="mb-8">
           <RecipeForm
