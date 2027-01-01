@@ -149,6 +149,7 @@ class VisitorEmail:
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
     about: str | None = None  # MEH-4467: the sign-up, for a late send
+    party_size: int = 1  # MEH-3315: the places she asked for
 
 
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
@@ -366,6 +367,7 @@ class RegistrantEmail:
     about: str | None = None  # MEH-4467: the sign-up, for a late send
     price: str = ""  # MEH-4467: per person, on a paid sign-up only
     may_have_paid: bool = False  # MEH-4467: a paid place, now cancelled
+    party_size: int = 1  # MEH-3315: the places she asked for
 
 
 def _paid_line(m: RegistrantEmail) -> str:
@@ -769,6 +771,8 @@ def _rows(
     rows = [(words.WHEN, _event_when(m)), (words.PLACE, m.place)]
     if host:
         rows.append((words.HOST, _one_line(m.host_name)))
+    if m.party_size > 1:  # MEH-3315: as in the business's email
+        rows.append((words.PARTY_SIZE, str(m.party_size)))
     return [(k, v) for k, v in rows if v]
 
 

@@ -150,6 +150,7 @@ def _message(
         host_url=_host_url(item, site),
         locale=locale,
         about=cause_ref("registration", reg.id),
+        party_size=int(reg.party_size or 1),
         price=price_each(item, locale),
         # Not the waiting list: nobody pays for a place she does not have.
         may_have_paid=bool(reg.status == "registered") and costs_money(item),

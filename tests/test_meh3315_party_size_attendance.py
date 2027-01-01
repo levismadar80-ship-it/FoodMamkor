@@ -28,9 +28,11 @@ def _no_mail(monkeypatch):
     monkeypatch.setattr(r, "send_waitlist_offer", lambda *a, **k: None)
 
 
-def _post(client, item, email, party, path="events", **extra):
+def _post(client, item, email, party, path="events", locale="he", **extra):
     body = {**_signup(email=email), "party_size": party, **extra}
-    return client.post(f"/{path}/{item.id}/registrations", json=body)
+    return client.post(
+        f"/{path}/{item.id}/registrations", params={"locale": locale}, json=body
+    )
 
 
 def test_ten_places_eight_taken_three_refused_two_allowed(client, db):
@@ -199,6 +201,47 @@ def test_the_owner_email_says_how_many_people(monkeypatch):
     em.send_owner_new_registration("o@example.com", em.OwnerNewEmail(**base))
     assert "כמה אנשים: 4" in sent[0]
     assert "כמה אנשים" not in sent[1]
+
+
+@pytest.mark.parametrize("locale, label", [("he", "כמה אנשים"), ("en", "How many people")])
+@pytest.mark.parametrize("path, make", [("events", _event), ("experiences", _experience)])
+def test_every_email_to_her_says_how_many_people_she_wrote(
+    client, db, monkeypatch, path, make, locale, label
+):
+    """Every email to her repeats the number from the form above 1, in the
+    words of the form; for one person there is no such line."""
+    from app.services import registration_emails as em
+    from app.services.booking_cancellations import registrant_message
+
+    told = []
+    for name in ("send_visitor_confirmation", "send_waitlist_confirmation"):
+        monkeypatch.setattr(r, name, lambda to, m, *a, **k: told.append(m))
+    monkeypatch.setattr(
+        em, "send_email", lambda to, subject, body, html="", **k: told.append(body + html)
+    )
+    item = make(db, _owner(db), max_participants=3)
+    for who, party, waitlist in (("a", 3, False), ("b", 2, True)):
+        sent = _post(
+            client, item, f"{who}@example.com", party, path=path,
+            waitlist=waitlist, locale=locale,
+        )
+        assert sent.status_code == 201
+    confirmed = em.compose_visitor_confirmation(told[0])
+    waiting = em.compose_waitlist_confirmation(told[1])
+    assert f"{label}: 3" in confirmed.body and f"<b>{label}:</b> 3" in confirmed.html
+    assert f"{label}: 2" in waiting.body and f"<b>{label}:</b> 2" in waiting.html
+
+    told.clear()
+    reg = db.query(Registration).filter_by(email="a@example.com").one()
+    message = registrant_message(reg, item)
+    em.send_registration_reminder("a@example.com", message)
+    em.send_waitlist_offer("a@example.com", message, "https://x")
+    assert len(told) == 2
+    assert all(f"{label}: 3" in text and f"<b>{label}:</b> 3" in text for text in told)
+
+    reg.party_size = 1
+    em.send_registration_reminder("a@example.com", registrant_message(reg, item))
+    assert label not in told[-1]
 
 
 def test_every_button_in_an_event_email_says_what_it_opens(monkeypatch):
