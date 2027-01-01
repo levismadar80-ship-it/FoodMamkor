@@ -189,8 +189,6 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["pricing.page.table_fee_sub", ["subPercent"]],
     ["pricing.page.table_bag_plain", ["bagFee"]],
     ["pricing.page.table_bag_sub", ["subBagFee"]],
-    ["pricing.page.table_fit_plain", ["breakEven"]],
-    ["pricing.page.table_fit_sub", ["breakEven"]],
     ["pricing.page.early_body", ["earlyMonths", "minCharge", "noticeDays", "subBagFee", "subPercent"]],
     ["pricing.page.early_body_no_rescue", ["earlyMonths", "minCharge", "noticeDays", "subPercent"]],
     ["pricing.page.dispute_body", ["disputeDays"]],

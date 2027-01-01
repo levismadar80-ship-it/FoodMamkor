@@ -457,7 +457,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.table_bag": { sha: "916f5385f6d2", noClaim: "a row heading" },
-  "pricing.page.table_fit": { sha: "126a7278322c", noClaim: "a row heading; product orders only, a bag has a fee of its own" },
+  "pricing.page.table_fit": { sha: "fbeb2158e377", noClaim: "a row heading" },
   "pricing.page.table_none": { sha: "a959e5128c18", noClaim: "the cell of the plan without a subscription: no subscription, no monthly fee" },
   "pricing.page.table_sub_price": {
     sha: "769113cc47e9",
@@ -489,11 +489,13 @@ export const SITE_CLAIMS = {
       { says: "{subBagFee} is the price list's number", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.subBagFee === String(l.subscriberCommission.rescueBagFee); } },
     ],
   },
-  "pricing.page.table_fit_plain": { sha: "6ef02a3d08f4", noClaim: "advice on who the plan fits" },
-  "pricing.page.table_fit_sub": {
-    sha: "0258f7222862",
+  "pricing.page.table_fit_plain": { sha: "c1a8f394e2c4", noClaim: "advice on who the plan fits" },
+  "pricing.page.table_fit_sub": { sha: "9e763be252e2", noClaim: "advice on who the plan fits; the amount is in sub_example" },
+  "pricing.page.compare_body": {
+    sha: "7b0b61c83537",
     claims: [
-      { says: "from {breakEven} a month the subscription costs no more", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); const from = Number(v.breakEven.replace(/,/g, "")); const part = from - l.thresholdPaidBookingsPerMonth; return l.subscription.monthly + (part * l.subscriberCommission.paidBookingPercent) / 100 <= (part * l.commission.paidBookingPercent) / 100; } },
+      { says: "a contact goes to the business's own channel, outside anything billed", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
+      { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
   "pricing.page.sub_always": {
