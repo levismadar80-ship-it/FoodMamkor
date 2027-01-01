@@ -7,7 +7,7 @@ import pytest
 
 from app.models.catalog import Product
 from app.models.catalog_sync import CatalogConnection
-from app.services import catalog_daily, catalog_ingest
+from app.services import catalog_daily, catalog_ingest, product_restock
 from app.services.catalog_ingest import SourceItem, ingest_snapshot
 from app.services.catalog_sources import ParsedSource, SourceError
 from conftest import make_producer
@@ -111,16 +111,16 @@ def test_one_sheet_that_fails_never_stops_the_next(db, sheets, broken):
     sheets[bad.source_url] = broken
     assert catalog_daily.update_connected_sheets(db, MONDAY) == 1
     assert (_price(db, bad), _price(db, good)) == (30, 33)
-    if isinstance(broken, SourceError):
-        assert bad.failure_count == 1
+    assert bad.failure_count == 1
 
 
-def test_a_broken_sheet_heals_by_itself_within_30_days_only(db, sheets):
+def test_a_broken_sheet_heals_by_itself_until_30_failures_in_a_row(db, sheets):
     conn = _sheet(db, sheets, "a")
-    conn.status, conn.failure_count = "error", 3
+    conn.status, conn.failure_count = "error", catalog_daily.MAX_FAILURES
     db.commit()
-    late = MONDAY + timedelta(days=catalog_daily.RETRY_DAYS)
-    assert catalog_daily.update_connected_sheets(db, late) == 0
+    assert catalog_daily.update_connected_sheets(db, MONDAY) == 0
+    conn.failure_count = catalog_daily.MAX_FAILURES - 1
+    db.commit()
     assert catalog_daily.update_connected_sheets(db, MONDAY) == 1
     assert (_price(db, conn), conn.status, conn.failure_count) == (33, "active", 0)
 
@@ -150,3 +150,47 @@ def test_a_sheet_disconnected_while_it_is_read_changes_nothing(db, sheets, monke
     monkeypatch.setattr(catalog_daily, "read_sheet", read)
     assert catalog_daily.update_connected_sheets(db, MONDAY) == 0
     assert (_price(db, conn), conn.status) == (30, "revoked")
+
+
+def test_a_press_while_the_sheet_is_read_wins_over_the_older_read(
+    db, sheets, monkeypatch
+):
+    conn = _sheet(db, sheets, "a")
+
+    def read(url):
+        ingest_snapshot(db, conn, _items("35"), MONDAY + timedelta(seconds=5))
+        return ParsedSource(items=_items("33"))
+
+    monkeypatch.setattr(catalog_daily, "read_sheet", read)
+    assert catalog_daily.update_connected_sheets(db, MONDAY) == 0
+    assert _price(db, conn) == 35
+
+
+def test_a_source_that_is_not_the_primary_one_is_not_read(db, sheets):
+    conn = _sheet(db, sheets, "a")
+    conn.is_primary = False
+    db.commit()
+    assert catalog_daily.update_connected_sheets(db, MONDAY) == 0
+    assert _price(db, conn) == 30
+
+
+@pytest.mark.parametrize(
+    ("now", "quiet"),
+    [
+        (MONDAY, False),
+        (SATURDAY, True),
+        (datetime(2027, 2, 6, 22, 2, tzinfo=timezone.utc), True),  # Sunday 00:02
+        (datetime(2027, 2, 7, 7, 2, tzinfo=timezone.utc), False),  # Sunday 09:02
+    ],
+    ids=["monday", "saturday", "sunday-midnight", "sunday-morning"],
+)
+def test_the_two_minute_tick_keeps_what_the_rest_day_run_held(
+    db, monkeypatch, now, quiet
+):
+    """Without this the tick emails the buyers two minutes after the run."""
+    swept = []
+    monkeypatch.setattr(product_restock, "utc_now", lambda: now)
+    monkeypatch.setattr(product_restock, "scheduled_send_blocked", lambda: None)
+    monkeypatch.setattr(product_restock, "_take_each", lambda *_: swept.append(1) or 0)
+    product_restock.take_due_all(db)
+    assert swept == ([] if quiet else [1])

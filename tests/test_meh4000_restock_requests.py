@@ -393,6 +393,12 @@ def _on_vacation(db, shop, days):
     db.commit()
 
 
+@pytest.fixture(autouse=True)
+def _daytime(monkeypatch):
+    """The tick's emails wait for a weekday morning: these tests are at one."""
+    monkeypatch.setattr(product_restock, "_quiet_now", lambda: False)
+
+
 @pytest.mark.parametrize("days", [None, 90], ids=["no-return-date", "no-date-to-order"])
 def test_no_email_while_a_vacation_leaves_nothing_to_order(
     client, db, flag_on, mails, days

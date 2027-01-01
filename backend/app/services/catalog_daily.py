@@ -15,11 +15,11 @@ History:  MEH-4821 (creation, 01/01/2027).
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer
@@ -43,15 +43,15 @@ from app.utils.clock import ISRAEL_TZ, utc_now
 
 logger = logging.getLogger(__name__)
 
-# A sheet that cannot be read is tried again every day for this long after it
-# last worked, so a few bad days at Google heal on their own.
-RETRY_DAYS = 30
+# A sheet that cannot be read is tried again every day until this many reads
+# in a row failed, so a few bad days at Google heal on their own.
+MAX_FAILURES = 30
 
 
-def _sheets_to_read(db: Session, now: datetime) -> list[UUID]:
+def _sheets_to_read(db: Session) -> list[UUID]:
     """Live sheets that write products, of a business whose page is live or
     paused. Oldest read first."""
-    worked = func.coalesce(CatalogConnection.last_ok_at, CatalogConnection.created_at)
+    failures = func.coalesce(CatalogConnection.failure_count, 0)
     rows = (
         db.query(CatalogConnection.id)
         .join(Producer, Producer.id == CatalogConnection.producer_id)
@@ -60,8 +60,7 @@ def _sheets_to_read(db: Session, now: datetime) -> list[UUID]:
             CatalogConnection.is_primary.is_(True),
             or_(
                 CatalogConnection.status == "active",
-                (CatalogConnection.status == "error")
-                & (worked >= now - timedelta(days=RETRY_DAYS)),
+                and_(CatalogConnection.status == "error", failures < MAX_FAILURES),
             ),
             Producer.status.in_(("approved", "inactive")),
         )
@@ -82,7 +81,7 @@ def _update_one(db: Session, connection_id: UUID, now: datetime) -> bool:
     conn = _still_connected(db, connection_id)
     if conn is None:
         return False
-    url = str(conn.source_url)
+    url, read_before = str(conn.source_url), conn.last_run_at
     db.rollback()  # the fetch takes seconds: hold no database connection
     try:
         parsed = read_sheet(url)
@@ -91,10 +90,10 @@ def _update_one(db: Session, connection_id: UUID, now: datetime) -> bool:
         if conn is not None:
             record_failure(db, conn, f"{exc.code}: {exc}", now)
         return False
-    conn = _still_connected(
-        db, connection_id
-    )  # it may have been disconnected meanwhile
-    if conn is None:
+    # Meanwhile she may have disconnected it, or pressed «עדכון עכשיו»: then
+    # what was read here is older than what the shop already shows.
+    conn = _still_connected(db, connection_id)
+    if conn is None or conn.last_run_at != read_before:
         return False
     conn.status = "active"  # type: ignore[assignment]  # status is a Column() string on the model; a read that worked makes the source active
     try:
@@ -116,21 +115,35 @@ def _update_one(db: Session, connection_id: UUID, now: datetime) -> bool:
     return True
 
 
+def _count_failure(
+    db: Session, connection_id: UUID, exc: Exception, at: datetime
+) -> None:
+    """A sheet that raises every day must show as broken, not as active."""
+    try:
+        conn = _still_connected(db, connection_id)
+        if conn is not None:
+            record_failure(db, conn, type(exc).__name__, at)
+    except Exception:  # noqa: BLE001 — the run goes on to the next sheet
+        db.rollback()
+        logger.exception("[SHEET-DAILY] a failure was not recorded")
+
+
 def update_connected_sheets(db: Session, now: datetime | None = None) -> int:
     """Read every due sheet, one after another. One that raises never stops
     the rest. Returns how many were applied."""
     from app.sentry import capture_background_exception
 
-    now = now or utc_now()
-    due = _sheets_to_read(db, now)
+    due = _sheets_to_read(db)
     done = 0
     for connection_id in due:
+        at = now or utc_now()
         try:
-            done += _update_one(db, connection_id, now)
+            done += _update_one(db, connection_id, at)
         except Exception as exc:  # noqa: BLE001 — one sheet never stops the rest
             db.rollback()
             capture_background_exception(exc, task="catalog_daily")
             logger.exception("[SHEET-DAILY] one sheet raised")
+            _count_failure(db, connection_id, exc, at)
     logger.info("[SHEET-DAILY] %d of %d sheet(s) applied", done, len(due))
     return done
 
@@ -158,7 +171,8 @@ def run_sheet_daily_job() -> None:
 
 def register_sheet_daily(scheduler: Any) -> None:
     """Daily at 09:50 Israel: an hour at which a «back in stock» email may
-    reach a buyer. A server that was down then still runs it until noon."""
+    reach a buyer. The schedule lives in memory: a deploy at that very minute
+    skips the day, and the next day catches up."""
     from apscheduler.triggers.cron import CronTrigger
 
     scheduler.add_job(
