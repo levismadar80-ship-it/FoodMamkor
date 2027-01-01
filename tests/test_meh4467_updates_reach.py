@@ -162,7 +162,13 @@ def test_nobody_signed_up(client, shop):
     assert _reach(client, shop[1]) == (0, 0)
 
 
-def test_the_number_now_is_who_the_fan_out_sends_to(client, db, shop, sent):
+def test_the_number_now_is_who_the_fan_out_sends_to(
+    client, db, shop, sent, monkeypatch
+):
+    # The send below goes out this minute. Over a weekend the owner's number is
+    # for the morning the update waits for, when this morning's product message
+    # no longer caps anyone: 5, not 4, every Friday afternoon (MEH-4467).
+    monkeypatch.setattr(posts_svc, "alert_hold_until", lambda now: None)
     producer, headers = shop
     other = make_producer(db, name="עסק אחר", status="approved")
     day, week = timedelta(days=1), timedelta(days=7)
