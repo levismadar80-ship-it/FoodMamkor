@@ -11,6 +11,14 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
 
+const W = he.screenshot_import.ways;
+
+/** The file field of the menu row, which opens first (MEH-4821). */
+function menuFile() {
+  if (!screen.queryByTestId("menu-panel")) fireEvent.click(screen.getByTestId("menu-entry"));
+  return screen.getByTestId("menu-file-input");
+}
+
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 // jsdom has no canvas: the helper returns the file untouched, as on a browser
 // that cannot decode it.
@@ -41,19 +49,23 @@ function mount(productCount = 0, hidden = false) {
 async function upload(rows) {
   api.post.mockResolvedValueOnce({ data: { rows } });
   const file = new File(["x"], "menu.jpg", { type: "image/jpeg" });
-  fireEvent.change(screen.getByTestId("menu-file-input"), { target: { files: [file] } });
+  fireEvent.change(menuFile(), { target: { files: [file] } });
   if (rows.length) await screen.findByTestId("menu-review");
 }
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("MenuImport — where it shows (MEH-3430)", () => {
-  it("0 products: the strip with its title, explanation and button", () => {
+  it("0 products: the strip with its title, and the menu row closed", () => {
     mount(0);
     const strip = screen.getByTestId("menu-strip");
-    expect(strip).toHaveTextContent(M.strip_title);
-    expect(strip).toHaveTextContent(M.strip_body);
-    expect(within(strip).getByRole("button", { name: M.button })).toBeInTheDocument();
+    expect(strip).toHaveTextContent(P.import_cta);
+    // MEH-4821: one row for a photo, a PDF, an Excel file and a Google sheet.
+    const entry = within(strip).getByTestId("menu-entry");
+    expect(entry).toHaveTextContent(W.menu_title);
+    expect(entry).toHaveTextContent(W.menu_body);
+    expect(entry).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("list-sources")).toBeNull();
   });
 
   it("says where a file is sent above the buttons, since a picked file is sent at once", () => {
@@ -67,11 +79,10 @@ describe("MenuImport — where it shows (MEH-3430)", () => {
     expect(screen.getByTestId("menu-strip")).toBeInTheDocument();
   });
 
-  it("3 products: one button, no explanation", () => {
+  it("3 products: the rows without the strip title", () => {
     mount(3);
     expect(screen.queryByTestId("menu-strip")).toBeNull();
-    expect(screen.getByTestId("menu-button")).toHaveTextContent(M.button);
-    expect(screen.queryByText(M.strip_body)).toBeNull();
+    expect(screen.getByTestId("menu-button")).toHaveTextContent(W.menu_title);
   });
 });
 
@@ -164,7 +175,7 @@ describe("MenuImport — a read that fails", () => {
   it("503 (no AI, or the model failed): the approved fallback line", async () => {
     mount(0);
     api.post.mockRejectedValueOnce({ response: { status: 503, data: { detail: "x" } } });
-    fireEvent.change(screen.getByTestId("menu-file-input"), {
+    fireEvent.change(menuFile(), {
       target: { files: [new File(["x"], "m.jpg", { type: "image/jpeg" })] },
     });
     expect(await screen.findByText(M.failed)).toBeInTheDocument();
@@ -180,7 +191,7 @@ describe("MenuImport — a read that fails", () => {
   it("an answer of an unknown shape: the fallback, not a crash", async () => {
     mount(0);
     api.post.mockResolvedValueOnce({ data: { rows: [{ price_min: 5 }] } });
-    fireEvent.change(screen.getByTestId("menu-file-input"), {
+    fireEvent.change(menuFile(), {
       target: { files: [new File(["x"], "m.jpg", { type: "image/jpeg" })] },
     });
     expect(await screen.findByText(M.failed)).toBeInTheDocument();
@@ -190,7 +201,7 @@ describe("MenuImport — a read that fails", () => {
     mount(3);
     const detail = "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF";
     api.post.mockRejectedValueOnce({ response: { status: 415, data: { detail } } });
-    fireEvent.change(screen.getByTestId("menu-file-input"), {
+    fireEvent.change(menuFile(), {
       target: { files: [new File(["x"], "m.heic", { type: "image/heic" })] },
     });
     expect(await screen.findByText(detail)).toBeInTheDocument();
@@ -202,7 +213,7 @@ describe("MenuImport — review findings (18/11)", () => {
     mount(0);
     let finish;
     api.post.mockReturnValueOnce(new Promise((r) => { finish = r; }));
-    fireEvent.change(screen.getByTestId("menu-file-input"), {
+    fireEvent.change(menuFile(), {
       target: { files: [new File(["x"], "m.jpg", { type: "image/jpeg" })] },
     });
     const busy = await screen.findByRole("button", { name: new RegExp(M.reading) });
@@ -251,5 +262,70 @@ describe("MenuImport — review findings (18/11)", () => {
     await upload([row("א")]);
     ctl.setHidden(true);
     expect(screen.getByTestId("menu-review")).toBeInTheDocument();
+  });
+});
+
+describe("MenuImport — a product list (MEH-4821)", () => {
+  const L = he.screenshot_import;
+  const SHEET = "https://docs.google.com/spreadsheets/d/x";
+  const connect = vi.fn();
+  function mountSheets() {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <MenuImport productCount={0} onPublished={vi.fn()} onConnectSheet={connect} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByTestId("menu-entry"));
+  }
+  const readSheet = async (data) => {
+    fireEvent.change(screen.getByTestId("list-sheet-url"), { target: { value: ` ${SHEET} ` } });
+    api.post.mockResolvedValueOnce({ data });
+    fireEvent.click(screen.getByTestId("list-sheet-read"));
+  };
+
+  it("open → closed; the file button takes Excel and CSV too", () => {
+    mountSheets();
+    expect(screen.getByTestId("menu-file-input").accept).toMatch(/\.xlsx.*\.csv/);
+    fireEvent.click(screen.getByTestId("menu-entry"));
+    expect(screen.queryByTestId("list-sources")).toBeNull();
+  });
+
+  it("no link: the field says so, takes the focus, and nothing is sent", () => {
+    mountSheets();
+    fireEvent.click(screen.getByTestId("list-sheet-read"));
+    expect(screen.getByText(L.list_link_missing)).toBeInTheDocument();
+    expect(screen.getByTestId("list-sheet-url")).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("a sheet: its trimmed link is sent, a sold-out row and the 100 cap are said, and connecting is offered after", async () => {
+    mountSheets();
+    await readSheet({ rows: [row("לחם", "30.00", { in_stock: false }), row("חלה")], rows_capped: true });
+    await screen.findByTestId("menu-review");
+    expect(api.post.mock.calls[0][1].get("sheet_url")).toBe(SHEET);
+    expect(screen.getByTestId("menu-rows-capped")).toHaveTextContent(M.rows_capped);
+    expect(screen.getAllByTestId("menu-row-sold-out")).toHaveLength(1);
+    api.post.mockResolvedValueOnce({ data: { created: 2, updated: 0, skipped_duplicates: [] } });
+    fireEvent.click(screen.getByRole("button", { name: icu("publish", 2) }));
+    const offer = await screen.findByTestId("menu-connect-sheet");
+    expect(api.post.mock.calls[1][1].products.map((p) => p.in_stock)).toEqual([false, undefined]);
+    fireEvent.click(within(offer).queryByRole("button") ?? offer);
+    expect(connect).toHaveBeenCalledWith(SHEET);
+  });
+
+  it("a sheet with no products: the list's own line, and the field stays", async () => {
+    mountSheets();
+    await readSheet({ rows: [] });
+    expect(await screen.findByText(L.list_failed)).toBeInTheDocument();
+    expect(screen.getByTestId("list-sheet-url")).toHaveValue(SHEET);
+  });
+
+  it("a file: no offer to connect a sheet after publishing", async () => {
+    mountSheets();
+    await upload([row("לחם")]);
+    api.post.mockResolvedValueOnce({ data: { created: 1, updated: 0, skipped_duplicates: [] } });
+    fireEvent.click(screen.getByRole("button", { name: icu("publish", 1) }));
+    await screen.findByTestId("menu-done");
+    expect(screen.queryByTestId("menu-connect-sheet")).toBeNull();
   });
 });

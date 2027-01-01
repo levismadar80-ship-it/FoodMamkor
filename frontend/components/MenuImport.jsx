@@ -301,7 +301,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       {open && (
         <div id={panelId} data-testid="menu-panel" className="rounded-lg bg-primary/5 p-3">
           <ListSources busy={phase === "reading" ? reading.from : null} busyText={readingText}
-            onFiles={(list) => onFiles(list)} onSheet={(url) => onFiles(null, "menu", url)} />
+            fileTestId="menu-file-input" onFiles={(list) => onFiles(list)} onSheet={(url) => onFiles(null, "menu", url)} />
         </div>
       )}
       <ScreenshotEntries busy={phase === "reading"} busyText={readingText} onFiles={onFiles} />

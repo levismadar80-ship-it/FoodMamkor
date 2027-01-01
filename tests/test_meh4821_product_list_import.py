@@ -46,7 +46,9 @@ def _xlsx(rows):
 
 
 def _read(client, user, **kw):
-    return client.post("/producers/me/menu-import/read", headers=auth_header(user), **kw)
+    return client.post(
+        "/producers/me/menu-import/read", headers=auth_header(user), **kw
+    )
 
 
 # ---------- the dashboard ----------
@@ -57,8 +59,16 @@ def test_a_list_with_known_columns_is_read_without_ai(client, db, no_ai):
     r = _read(client, user, files=_csv(LIST))
     assert r.status_code == 200, r.text
     bread, hala, olives = r.json()["rows"]
-    assert (bread["name"], float(bread["price_min"]), bread["description"]) == ("לחם שאור", 32, "קמח מלא")
-    assert (bread["in_stock"], hala["in_stock"], float(hala["price_min"])) == (True, False, 25)
+    assert (bread["name"], float(bread["price_min"]), bread["description"]) == (
+        "לחם שאור",
+        32,
+        "קמח מלא",
+    )
+    assert (bread["in_stock"], hala["in_stock"], float(hala["price_min"])) == (
+        True,
+        False,
+        25,
+    )
     assert olives["price_min"] is None and "price" in olives["uncertain"]
     assert db.query(Product).count() == 0
 
@@ -68,13 +78,18 @@ def test_an_excel_file_is_read_by_its_content_not_its_name(client, db, no_ai):
     data = _xlsx([["שם", "מחיר"], ["לחם שאור", 32], ["חלה", 25.5]])
     r = _read(client, user, files=[("files", ("photo.jpg", data, "image/jpeg"))])
     assert r.status_code == 200, r.text
-    assert [(x["name"], float(x["price_min"])) for x in r.json()["rows"]] == [("לחם שאור", 32), ("חלה", 25.5)]
+    assert [(x["name"], float(x["price_min"])) for x in r.json()["rows"]] == [
+        ("לחם שאור", 32),
+        ("חלה", 25.5),
+    ]
 
 
 def test_columns_we_do_not_know_go_to_the_model_as_text(client, db, monkeypatch):
     user, _ = _owner(db)
     seen = []
-    monkeypatch.setattr(route, "read_menu", lambda files, source: seen.extend(files) or [])
+    monkeypatch.setattr(
+        route, "read_menu", lambda files, source: seen.extend(files) or []
+    )
     assert _read(client, user, files=_csv(OTHER)).status_code == 200
     assert seen == [("text/csv", OTHER.decode().strip().encode())]
 
@@ -97,7 +112,10 @@ def test_a_link_that_is_not_a_google_sheet_is_never_fetched(client, db, no_ai, g
 
 def test_a_list_is_refused_as_screenshots_of_an_app(client, db, no_ai):
     user, _ = _owner(db)
-    assert _read(client, user, files=_csv(LIST), data={"source": "wolt"}).status_code == 415
+    assert (
+        _read(client, user, files=_csv(LIST), data={"source": "wolt"}).status_code
+        == 415
+    )
 
 
 def test_text_that_is_not_called_csv_and_nothing_at_all_are_refused(client, db, no_ai):
@@ -115,10 +133,20 @@ def test_a_long_list_says_it_was_cut(client, db, no_ai):
 
 def test_an_out_of_stock_row_is_published_out_of_stock(client, db):
     user, _ = _owner(db)
-    body = {"products": [{"name": "חלה", "price_min": 25, "in_stock": False}, {"name": "לחם", "price_min": 30}]}
-    r = client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user))
+    body = {
+        "products": [
+            {"name": "חלה", "price_min": 25, "in_stock": False},
+            {"name": "לחם", "price_min": 30},
+        ]
+    }
+    r = client.post(
+        "/producers/me/menu-import/publish", json=body, headers=auth_header(user)
+    )
     assert r.status_code == 201, r.text
-    assert {p.name: p.in_stock for p in db.query(Product)} == {"חלה": False, "לחם": True}
+    assert {p.name: p.in_stock for p in db.query(Product)} == {
+        "חלה": False,
+        "לחם": True,
+    }
 
 
 # ---------- a stranger's file ----------
@@ -141,9 +169,24 @@ def test_a_zip_bomb_is_refused_before_it_is_opened():
     assert e.value.code == "too_big"
 
 
-def test_xml_that_declares_entities_is_refused():
+_DTD = '<!DOCTYPE x [<!ENTITY a "b">]><workbook/>'
+
+
+@pytest.mark.parametrize(
+    "workbook",
+    [
+        _DTD,
+        # Past the first bytes, and across two reads of 64 KB.
+        f"<!--{'x' * 200_000}-->{_DTD}",
+        "<!--" + "x" * (64 * 1024 - 12) + "-->" + _DTD,
+        # An encoding in which the search finds nothing.
+        _DTD.encode("utf-16"),
+        _DTD.encode("utf-16-be"),
+    ],
+)
+def test_xml_that_declares_entities_is_refused(workbook):
     with pytest.raises(SourceError) as e:
-        menu_table._check_unpacked(_zip(workbook='<!DOCTYPE x [<!ENTITY a "b">]><workbook/>'))
+        menu_table._check_unpacked(_zip(workbook=workbook))
     assert e.value.code == "bad_file"
 
 
@@ -194,8 +237,17 @@ def test_signup_never_logs_the_sheet_link(client, db, no_ai, google, caplog):  #
 
 def _import_and_connect(client, user, products, **extra):
     h = auth_header(user)
-    assert client.post("/producers/me/menu-import/publish", json={"products": products}, headers=h).status_code == 201
-    r = client.post("/producers/me/catalog-connections/sheet", json={"url": SHEET_URL, "consent": True, **extra}, headers=h)
+    assert (
+        client.post(
+            "/producers/me/menu-import/publish", json={"products": products}, headers=h
+        ).status_code
+        == 201
+    )
+    r = client.post(
+        "/producers/me/catalog-connections/sheet",
+        json={"url": SHEET_URL, "consent": True, **extra},
+        headers=h,
+    )
     assert r.status_code == 200, r.text
     return r.json()["connection"]["id"]
 
@@ -207,9 +259,13 @@ def _sheet(google, price):  # noqa: F811
 def test_products_imported_from_the_sheet_follow_it_once_connected(client, db, google):  # noqa: F811
     user, _ = _owner(db)
     _sheet(google, 32)
-    conn = _import_and_connect(client, user, [{"name": "לחם שאור", "price_min": 32}], adopt=True)
+    conn = _import_and_connect(
+        client, user, [{"name": "לחם שאור", "price_min": 32}], adopt=True
+    )
     _sheet(google, 36)
-    r = client.post(f"/producers/me/catalog-connections/{conn}/run", headers=auth_header(user))
+    r = client.post(
+        f"/producers/me/catalog-connections/{conn}/run", headers=auth_header(user)
+    )
     assert r.json()["items_updated"] == 1
     db.expire_all()
     assert [float(p.price_min) for p in db.query(Product)] == [36]
@@ -218,9 +274,13 @@ def test_products_imported_from_the_sheet_follow_it_once_connected(client, db, g
 def test_a_price_she_changed_in_the_review_stays_hers(client, db, google):  # noqa: F811
     user, _ = _owner(db)
     _sheet(google, 32)
-    conn = _import_and_connect(client, user, [{"name": "לחם שאור", "price_min": 40}], adopt=True)
+    conn = _import_and_connect(
+        client, user, [{"name": "לחם שאור", "price_min": 40}], adopt=True
+    )
     _sheet(google, 36)
-    client.post(f"/producers/me/catalog-connections/{conn}/run", headers=auth_header(user))
+    client.post(
+        f"/producers/me/catalog-connections/{conn}/run", headers=auth_header(user)
+    )
     db.expire_all()
     assert [float(p.price_min) for p in db.query(Product)] == [40]
 

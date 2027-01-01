@@ -26,9 +26,9 @@ export const isTableFile = (file) => /\.(xlsx|csv)$/i.test(file.name);
 /**
  * `allowed`: asked before anything is picked or sent (sign-up's ownership box).
  * @param {{ busy: "file" | "sheet" | null, busyText: string, onFiles: (files: FileList | null) => void,
- *   onSheet: (url: string) => void, allowed?: () => boolean }} props
+ *   onSheet: (url: string) => void, allowed?: () => boolean, fileTestId?: string, pickTestId?: string }} props
  */
-export default function ListSources({ busy, busyText, onFiles, onSheet, allowed = () => true }) {
+export default function ListSources({ busy, busyText, onFiles, onSheet, allowed = () => true, fileTestId = "list-file", pickTestId = "list-pick" }) {
   const t = useTranslations("screenshot_import");
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [url, setUrl] = useState("");
@@ -46,8 +46,8 @@ export default function ListSources({ busy, busyText, onFiles, onSheet, allowed 
   return (
     <div className="space-y-4" data-testid="list-sources">
       <input ref={fileRef} type="file" accept={ACCEPT_LIST} multiple className="sr-only" tabIndex={-1}
-        aria-hidden="true" data-testid="list-file" onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
-      <Button type="button" loading={busy === "file"} loadingText={busyText} disabled={busy === "sheet"} data-testid="list-pick"
+        aria-hidden="true" data-testid={fileTestId} onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+      <Button type="button" loading={busy === "file"} loadingText={busyText} disabled={busy === "sheet"} data-testid={pickTestId}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
         onClick={() => { if (allowed()) fileRef.current?.click(); }}>
         {t("list_file_cta")}

@@ -1403,6 +1403,15 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Cost**: 10/hour + 30/day per IP (decorator) and 30/day per business (`READS_PER_BUSINESS`, on the limiter's storage), so a new IP is not a new budget. The PDF page count (`backend/app/services/pdf_pages.py`) also opens compressed object streams; a file whose count is not certain (a stream that does not open to its end, no page found, fewer pages than its own page tree declares) is refused before the read. It is not a PDF library: the per-business budget still bounds the cost of a file built to mislead it.
 - **Publish takes the menu fields only** (`MENU_FIELDS`): a photo URL or ingredients in the body are a 422, so neither the MEH-3247 image-ownership check nor the batch text check can be skipped.
 
+### A product list on the same route, and at sign-up (MEH-4821)
+
+`/producers/me/menu-import/read` and the public sign-up read also take an Excel file (.xlsx), a CSV or a Google Sheets link (`backend/app/services/menu_table.py`). What holds it:
+- **Type by content** (a ZIP that holds a workbook), never by name. An old `.xls`, a macro file's code and formulas are not run: only saved cell values are read.
+- **A ZIP bomb**: at most 500 entries and 30 MB unpacked, counted before the workbook is opened; the sheet is read row by row, at most 2,001 rows and 40 columns.
+- **XML entities**: a part that declares a DOCTYPE or an ENTITY is refused.
+- **The link** goes through the sheet door (`catalog_sources`): Google's hosts only, every redirect checked, 5 MB, 20 seconds. It is not logged.
+- **Cost**: a list with known columns is read without the model; any other list counts on the same daily budget as a menu photo.
+
 ## 17b-3. A product photo in the owner's assistant → an upload and a paid model call (MEH-4013)
 
 `POST /chat/owner/product-photo` (`backend/app/routers/chat_owner_photo.py`) takes one photo from a signed-in business owner. What holds it:

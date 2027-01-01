@@ -350,7 +350,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {aiNotice}
         {message}
         <ListSources busy={!busy ? null : readingSheet ? "sheet" : "file"} busyText={readingList ? ts("list_reading") : t("reading")}
-          allowed={() => !needOwner()} onFiles={(list) => readMenu(list)} onSheet={(link) => readMenu(null, link)} />
+          fileTestId="import-file" pickTestId="import-pick" allowed={() => !needOwner()} onFiles={(list) => readMenu(list)} onSheet={(link) => readMenu(null, link)} />
         <ActionRow>
           <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
         </ActionRow>
