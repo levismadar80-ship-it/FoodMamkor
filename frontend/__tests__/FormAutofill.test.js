@@ -41,7 +41,13 @@ const CASES = [
 describe("form fields open the right keyboard and offer saved details (MEH-3127)", () => {
   it.each(CASES)("%s", (_name, file, anchor, want) => {
     const el = element(file, anchor);
+    // EmailField and PhoneField carry the type themselves (FieldTypeOwner.test.js).
+    const owned = { EmailField: "email", PhoneField: "tel" }[el.match(/^<(\w+)/)[1]];
     for (const [attr, value] of Object.entries(want)) {
+      if (attr === "type" && owned) {
+        expect(owned).toBe(value);
+        continue;
+      }
       expect(el, `${attr}="${value}"`).toMatch(new RegExp(`\\s${attr}="${value}"`));
     }
   });
@@ -58,6 +64,7 @@ describe("form fields open the right keyboard and offer saved details (MEH-3127)
 // Read as text on purpose: this is a register of files, and what each form does
 // is held by its own test. It does not see a field with no autoComplete.
 const FILLED_FROM = {
+  "components/producer/BillingReceiptDetails.jsx": "none: the address for receipts, kept with the receipt details and shown again on edit",
   "app/[locale]/contact/ContactClient.jsx": "account",
   "app/[locale]/forgot-password/ForgotPasswordClient.jsx": "carried",
   "app/[locale]/login/LoginClient.jsx": "none: nobody is signed in yet",
@@ -90,7 +97,7 @@ function filesAskingForOwnDetails() {
   const root = path.join(__dirname, "..");
   return ["app", "components"]
     .flatMap((dir) => readdirSync(path.join(root, dir), { recursive: true }).map((f) => `${dir}/${String(f).split(path.sep).join("/")}`))
-    .filter((f) => f.endsWith(".jsx") && !f.startsWith("app/[locale]/dev/"))
+    .filter((f) => f.endsWith(".jsx") && !f.startsWith("app/[locale]/dev/") && !/^components\/ui\/(Email|Phone)Field\.jsx$/.test(f)) // the fields themselves, not a form
     .filter((f) => OWN_FIELD.test(readFileSync(path.join(root, f), "utf8")))
     .sort();
 }

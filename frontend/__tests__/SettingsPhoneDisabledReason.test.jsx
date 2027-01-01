@@ -68,7 +68,7 @@ describe("Settings phone — disabled Save always shows why (MEH-1261 F4)", () =
   it("a saved-invalid phone surfaces the field error on mount", () => {
     renderTab({ phone: "12345" });
 
-    expect(screen.getByText(S.profile.field_phone_error)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.phone)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: S.common.save_cta }),
     ).toBeDisabled();
@@ -76,13 +76,13 @@ describe("Settings phone — disabled Save always shows why (MEH-1261 F4)", () =
 
   it("pasting an invalid phone surfaces the error without blur", () => {
     renderTab({ phone: "" });
-    const input = screen.getByPlaceholderText("050-1234567");
+    const input = document.getElementById("profile-phone");
 
     // Paste = completed entry: paste event + the change it produces.
     fireEvent.paste(input, { clipboardData: { getData: () => "12345" } });
     fireEvent.change(input, { target: { value: "12345" } });
 
-    expect(screen.getByText(S.profile.field_phone_error)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.phone)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: S.common.save_cta }),
     ).toBeDisabled();
@@ -90,13 +90,13 @@ describe("Settings phone — disabled Save always shows why (MEH-1261 F4)", () =
 
   it("typing an invalid phone shows no error until blur (MEH-1190 UX kept)", () => {
     renderTab({ phone: "" });
-    const input = screen.getByPlaceholderText("050-1234567");
+    const input = document.getElementById("profile-phone");
 
     fireEvent.change(input, { target: { value: "05" } });
 
-    expect(screen.queryByText(S.profile.field_phone_error)).not.toBeInTheDocument();
+    expect(screen.queryByText(he.forms.missing.phone)).not.toBeInTheDocument();
 
     fireEvent.blur(input);
-    expect(screen.getByText(S.profile.field_phone_error)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.phone)).toBeInTheDocument();
   });
 });

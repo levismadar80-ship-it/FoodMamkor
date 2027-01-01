@@ -16,6 +16,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 
+import EmailField from "@/components/ui/EmailField";
 import ContactClient from "@/app/[locale]/contact/ContactClient";
 import EmptyState from "@/components/ui/EmptyState";
 import { dashboardTitle, useDashboardTitle } from "@/lib/use-dashboard-title";
@@ -40,7 +41,8 @@ describe("/contact — our own Hebrew field errors, not the browser's bubbles", 
     }
     expect(document.activeElement.id).toBe("contact-name");
     expect(post).not.toHaveBeenCalled();
-    expect(screen.getAllByText(he.registration.signup.required).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText(he.registration.signup.required)).toHaveLength(2);
+    expect(screen.getByText(he.forms.missing.email)).toBeInTheDocument();
   });
 
   it("a malformed email gets the email-invalid message, tied to the field", () => {
@@ -54,7 +56,7 @@ describe("/contact — our own Hebrew field errors, not the browser's bubbles", 
     const described = email.getAttribute("aria-describedby");
     expect(described).toBeTruthy();
     expect(described.split(" ").map((id) => document.getElementById(id)?.textContent).join(" ")).toContain(
-      he.registration.signup.email_invalid,
+      he.forms.missing.email_invalid,
     );
     expect(post).not.toHaveBeenCalled();
   });
@@ -73,9 +75,14 @@ describe("/contact — our own Hebrew field errors, not the browser's bubbles", 
 
 describe("/login — the field error is linked to its field", () => {
   const src = read("app/[locale]/login/LoginClient.jsx");
-  it("email field points at login-email-error, and that id exists", () => {
-    expect(src).toContain('aria-describedby={emailInvalid ? "login-email-error" : undefined}');
-    expect(src).toContain('id="login-email-error"');
+  it("the email is the shared field, which ties its own error to itself", () => {
+    expect(src).toMatch(/<EmailField[^>]*id="login-email"/);
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <EmailField id="login-email" value="dana@" onChange={() => {}} invalid />
+      </NextIntlClientProvider>,
+    );
+    expect(document.getElementById("login-email")).toHaveAccessibleDescription(he.forms.missing.email_invalid);
   });
   it("password field points at login-password-error, and that id exists", () => {
     expect(src).toMatch(/aria-describedby=\{[^}]*"login-password-error"/);

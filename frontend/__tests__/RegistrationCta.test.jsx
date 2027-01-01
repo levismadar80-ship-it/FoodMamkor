@@ -20,7 +20,8 @@ let mockAuth = null;
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => mockAuth }));
 
 const C = he.registration.cta;
-const S = he.registration.signup;
+// Email and phone carry the shared fields' own labels.
+const S = { ...he.registration.signup, phone: he.forms.phone_label, email: he.forms.email_label };
 
 function cta(props) {
   return render(
@@ -369,7 +370,7 @@ describe("RegistrationCta — the on-site form", () => {
     expect(link).toHaveTextContent(he.auth.register.consumer.terms.privacy_link);
     // MEH-1981 a11y: underlined at rest, not on hover — the link sits inside a
     // block of body copy and does not carry 3:1 against it.
-    expect(link.className).toContain("underline");
+    expect(link.className).toContain("text-link");
   });
 
   it("the notice carries a REAL colour token", () => {
@@ -396,7 +397,7 @@ describe("RegistrationCta — the on-site form", () => {
   it("empty submit → every field says so, nothing sent", () => {
     openForm();
     send();
-    expect(screen.getAllByText(S.required)).toHaveLength(3);
+    for (const text of [S.required, he.forms.missing.phone, he.forms.missing.email]) expect(screen.getByText(text)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -404,7 +405,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@");
     send();
-    expect(screen.getByText(S.email_invalid)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.email_invalid)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -445,7 +446,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@example.com");
     send();
-    expect(await screen.findByText(S.phone_invalid)).toBeInTheDocument();
+    expect(await screen.findByText(he.forms.missing.phone)).toBeInTheDocument();
     expect(screen.queryByText(/SERVER-TEXT/)).toBeNull();
   });
 
