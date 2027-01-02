@@ -49,7 +49,7 @@ export const WIDE_PICTURE = "overflow-hidden bg-background-alt md:rounded-xl";
 
 /** The three sizes of a small label. With `surfaceLook(tone, "round")`. */
 export const LABEL = {
-  xs: "inline-flex items-center px-1.5 py-0.5 text-2xs font-medium",
+  xs: "inline-flex items-center px-1.5 py-0.5 text-compact font-medium",
   sm: "inline-flex items-center px-2.5 py-0.5 text-compact font-medium",
   md: "inline-flex items-center px-3 py-1 text-sm font-medium",
 };

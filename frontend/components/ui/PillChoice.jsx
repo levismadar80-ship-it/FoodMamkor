@@ -52,7 +52,7 @@ export const EQUAL_TILE =
 // Pictures: the options are what they look like, in one row that scrolls
 // sideways on a phone; a ring marks the picked one (MEH-4467, the story designs).
 const PICTURE = "shrink-0 snap-start rounded-md border-2 p-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
-export const EQUAL_TILE_OFF = "text-text border-border hover:border-primary/40";
+export const EQUAL_TILE_OFF = "bg-surface text-text border-border hover:border-primary/40";
 export const EQUAL_ROW = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5";
 /** The row and the button of each layout. */
 const LAYOUT = {

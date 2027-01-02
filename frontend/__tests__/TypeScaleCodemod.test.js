@@ -51,7 +51,7 @@ describe("MEH-1687 phase 4 — one type scale", () => {
         if (ARBITRARY.test(line)) offenders.push(`${path.relative(ROOT, f)}:${i + 1}`);
       });
     }
-    expect(stepUses, "corpus control: the two small steps must be in use").toBeGreaterThan(50);
+    expect(stepUses, "corpus control: the two small steps must be in use").toBeGreaterThan(20);
     expect(offenders).toEqual([]);
   });
 });

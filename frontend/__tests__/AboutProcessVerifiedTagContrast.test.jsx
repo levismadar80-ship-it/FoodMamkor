@@ -36,19 +36,19 @@ vi.mock("@/components/BusinessCtaLink", () => ({
 }));
 
 describe("AboutProcessClient VerifiedTag contrast (MEH-2069)", () => {
-  it("uses the AA-passing bg-surface-card, not bg-accent/10", () => {
+  it("uses the AA-passing bg-surface, not bg-accent/10", () => {
     render(<AboutProcessClient />);
     // "process.tier.verified" also renders inside an unrelated illustrative
     // badge preview earlier on the page (bg-background, never had the bug) —
     // filter to the VerifiedTag chip specifically via its distinguishing
-    // classes (text-compact + text-accent), not just the label text.
+    // classes, not just the label text.
     const chips = screen
       .getAllByText("process.tier.verified")
       .map((label) => label.closest("span.rounded-full"))
-      .filter((el) => el?.className.includes("text-compact") && el?.className.includes("text-accent"));
+      .filter((el) => el?.className.includes("text-accent") && !el.className.includes("bg-background"));
     expect(chips.length).toBeGreaterThan(0);
     for (const chip of chips) {
-      expect(chip.className).toContain("bg-surface-card");
+      expect(chip.className).toContain("bg-surface");
       expect(chip.className).not.toContain("bg-accent/10");
     }
   });

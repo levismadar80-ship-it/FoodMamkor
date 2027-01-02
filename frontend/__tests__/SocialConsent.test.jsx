@@ -64,7 +64,7 @@ describe("SocialConsentToggle (dashboard)", () => {
     api.get.mockReturnValue(new Promise((r) => (resolve = r)));
     wrap(<SocialConsentToggle />);
     // jsdom cannot measure height; the class is what reserves the 44px row.
-    expect(screen.getByTestId("social-consent-toggle-row")).toHaveClass("min-h-11");
+    expect(screen.getByTestId("social-consent-toggle-row")).toHaveClass("min-h-touch");
     expect(screen.queryByRole("switch")).toBeNull();
     resolve({ data: { on: true, source: "claim", at: "2026-12-09T10:00:00Z", queued_post: false } });
     const sw = await screen.findByRole("switch", { name: TOGGLE });

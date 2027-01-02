@@ -42,6 +42,7 @@ import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
 import { contactPageHref } from "@/lib/contact-topics";
 import { uiNames } from "@/components/ui/UiNames";
+import { trustLook } from "@/components/TrustBadge";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -375,9 +376,9 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                   </span>
                 </li>
                 <li>
-                  <StatePill tone="warning" testId="community-chip">
+                  <span data-testid="community-chip" className={trustLook(4)}>
                     {tTrust("tier_4.label")}
-                  </StatePill>
+                  </span>
                 </li>
               </ul>
               <p>{uiNames(t("values.licence"))}</p>

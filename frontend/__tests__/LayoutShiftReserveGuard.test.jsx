@@ -35,9 +35,9 @@ describe("MEH-3343 layout-shift reservations", () => {
 
   // MEH-3690: our own button is drawn with the page at its full 44px (a full
   // tap target), so nothing arrives later to push the form down.
-  it("the Google button is 44px tall from the first render", async () => {
+  it("the Google button is 48px tall from the first render", async () => {
     const { default: GoogleAuthButton } = await import("@/components/GoogleAuthButton");
     render(<GoogleAuthButton />);
-    expect(screen.getByTestId("google-auth-button").className.split(/\s+/)).toContain("h-11");
+    expect(screen.getByTestId("google-auth-button").className.split(/\s+/)).toContain("min-h-[48px]");
   });
 });

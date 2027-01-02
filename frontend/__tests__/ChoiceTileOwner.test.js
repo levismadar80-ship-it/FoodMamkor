@@ -152,6 +152,7 @@ const OWN_OPTIONS = {
   "components/dashboard/orders/OrderLate.jsx": "how late an order is, with the new hour of this order under each",
   "components/join/PresenceOpening.jsx": "where a business is found today, asked once",
   "components/mcp/McpGuide.jsx": "the AI assistants, by name only",
+  "components/menu/FoundChoices.jsx": "draws what it is given; its two callers take the options from lib/choice-lists",
 };
 
 const PICKED = /aria-pressed=|aria-checked=|type="(?:radio|checkbox)"/g;

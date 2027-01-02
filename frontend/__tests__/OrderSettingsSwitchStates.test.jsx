@@ -49,7 +49,7 @@ describe("order settings switches say what they mean (MEH-4467)", () => {
     const sw = screen.getByTestId(id);
     const line = screen.getByTestId(`${id}-state`);
     expect(line).toHaveTextContent(S[off]);
-    expect(sw.getAttribute("aria-describedby")).toBe(line.id);
+    expect(document.getElementById(sw.getAttribute("aria-describedby"))).toContainElement(line);
     fireEvent.click(sw);
     const want = heFmt(S[on], vars ?? {});
     expect(screen.getByTestId(`${id}-state`)).toHaveTextContent(want);

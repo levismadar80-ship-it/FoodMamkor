@@ -168,7 +168,7 @@ describe("OrderSheet", () => {
   // MEH-4821: beside a long business name the 44px close shrank to 30px.
   it("the close button keeps its width beside a long title", async () => {
     renderSheet();
-    expect(await screen.findByTestId("order-sheet-x")).toHaveClass("w-11", "shrink-0");
+    expect(await screen.findByTestId("order-sheet-x")).toHaveClass("size-touch", "shrink-0");
   });
 
   // MEH-4467, on a real iPhone: with the words loose in the grey button Safari

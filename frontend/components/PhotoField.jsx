@@ -76,7 +76,9 @@ function stateWords(words, busy, url) {
 function EmptyFace({ busy, cover }) {
   if (busy) return <ButtonSpinner size={28} />;
   return (
-    <IconCircle tone="brand" size={cover ? "md" : "sm"}>\1</IconCircle>
+    <IconCircle tone="brand" size={cover ? "md" : "sm"}>
+      <ImageSquare size={cover ? 24 : 20} aria-hidden="true" />
+    </IconCircle>
   );
 }
 

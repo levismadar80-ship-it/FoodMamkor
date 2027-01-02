@@ -433,7 +433,7 @@ describe("swipe follows, on settle (phone shelf)", () => {
     fireEvent.scroll(shelf());
     const card = cards().find((c) => c.dataset.group === "contact");
     expect(within(card).getAllByRole("button")[0].className, "the header did not follow the finger").toContain(
-      "bg-state-selected",
+      "bg-primary",
     );
     expect(screen.getAllByTestId("join-shelf-dot").map((d) => d.dataset.active)).toEqual(
       BUSINESS_FEATURE_GROUPS.map((g) => (g === "contact" ? "true" : "false")),

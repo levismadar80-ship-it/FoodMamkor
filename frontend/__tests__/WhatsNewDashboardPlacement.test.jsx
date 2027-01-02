@@ -285,7 +285,7 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     profileState.value = profile({ created_at: new Date(Date.now() - 400 * DAY).toISOString() });
     render(<ProducerDashboardPage />);
     expect(await screen.findByTestId("whats-new-card")).toBeInTheDocument();
-    const retry = screen.getAllByRole("button", { name: "section_errors.retry_cta" });
+    const retry = screen.getAllByRole("button", { name: "retry" });
     await act(async () => { retry[retry.length - 1].click(); await new Promise((r) => setTimeout(r, 30)); });
     expect(api.get.mock.calls.filter(([u]) => u === "/producers/me/analytics").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByTestId("first-moment")).toBeNull();

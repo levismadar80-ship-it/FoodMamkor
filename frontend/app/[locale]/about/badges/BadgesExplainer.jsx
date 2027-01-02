@@ -26,6 +26,7 @@ import Dot from "@/components/ui/Dot";
 import PageTitle from "@/components/ui/PageTitle";
 import { contactPageHref } from "@/lib/contact-topics";
 import { uiNames } from "@/components/ui/UiNames";
+import { trustLook } from "@/components/TrustBadge";
 
 // Target of the <link> tag inside a group's intro, when it has one. The link
 // text lives inside the sentence (t.rich), so no locale is left with a
@@ -108,12 +109,9 @@ function CommunityLeaderItem() {
       {/* TrustBadge's tier-4 face, without its tooltip wrapper (a role-less
           span with aria-label; the text below is the tooltip anyway). Parity
           with the real TrustBadge: AboutTrustCards.test.jsx. */}
-      <StatePill tone="warning"
-        testId="community-chip"
-        className="justify-self-start"
-      >
+      <span data-testid="community-chip" className={`justify-self-start ${trustLook(4)}`}>
         {tTrust("tier_4.label")}
-      </StatePill>
+      </span>
       {/* MEH-3667: the full /about text replaces the tooltip line. */}
       <p className={ITEM_TEXT_CLASS}>{uiNames(t("body_1"))}</p>
       <p className={ITEM_TEXT_CLASS}>{t("body_2")}</p>

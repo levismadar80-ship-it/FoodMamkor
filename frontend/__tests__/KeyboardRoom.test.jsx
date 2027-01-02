@@ -89,7 +89,7 @@ describe("every full-screen window", () => {
     "components/MiniMap.jsx": "a map, with its own box",
   };
   const files = ["components", "app"].flatMap((dir) => fs.readdirSync(dir, { recursive: true, encoding: "utf8" }).map((f) => path.posix.join(dir, f)))
-    .filter((f) => /\.jsx?$/.test(f) && fs.readFileSync(f, "utf8").split("\n").some((line) => !/^(\/\/|\*)/.test(line.trim()) && line.includes("fixed inset-0 ")));
+    .filter((f) => /\.jsx?$/.test(f) && fs.readFileSync(f, "utf8").split("\n").some((line) => !/^(\/\/|\*)/.test(line.trim()) && /fixed inset-0 |\$\{SCRIM\}/.test(line) && !/export const SCRIM/.test(line)));
 
   it("finds the windows", () => expect(files).toContain("components/ui/Dialog.jsx"));
   it.each(files.filter((f) => !(f in NOTHING_TO_TYPE)))("%s makes room for the keyboard", (file) => {

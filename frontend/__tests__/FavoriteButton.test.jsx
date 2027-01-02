@@ -190,7 +190,7 @@ describe("FavoriteButton", () => {
     render(<FavoriteButton producerId={1} variant="action" />);
     const btn = screen.getByRole("button", { name: "שמירה, הוסף למועדפים" });
     expect(btn).toHaveAttribute("aria-pressed", "false");
-    expect(btn.querySelector(".bg-green-50.w-11")).not.toBeNull();
+    expect(btn.querySelector(".bg-green-50.size-touch")).not.toBeNull();
     expect(btn.textContent).toBe("שמירה");
     expect(screen.getAllByTestId("heart-icon").length).toBeGreaterThan(0);
   });
@@ -336,7 +336,7 @@ describe("FavoriteButton", () => {
       // The saved className lives on the button (inline) or the heart icon.
       const heart = screen.getByTestId("heart-icon");
       const savedMarkup = `${btn.className} ${heart.getAttribute("class") ?? ""}`;
-      expect(savedMarkup).toContain("text-primary"); // green ink
+      expect(savedMarkup).toMatch(/\b(text|bg)-primary\b/); // green, as the ink or as the ground
       expect(savedMarkup).not.toContain("red");
       unmount();
     }

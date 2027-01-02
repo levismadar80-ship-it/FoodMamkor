@@ -51,8 +51,8 @@ describe("MobileSheetSelectedCard — floating card (MEH-3119)", () => {
     expect(close.className).toMatch(/\babsolute\b/);
     expect(close.className).toMatch(/\btop-0\b/);
     expect(close.className).toMatch(/\bend-0\b/);
-    expect(close.className).toMatch(/\bw-11\b/);
-    expect(close.className).toMatch(/\bh-11\b/);
+    expect(close.className).toMatch(/\bsize-touch\b/);
+    expect(close.className).toMatch(/\bsize-touch\b/);
     // Without a location label nothing renders above the card: the row is gone.
     expect(screen.getByTestId("map-selected-card").firstElementChild).toBe(close.parentElement);
   });

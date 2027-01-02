@@ -14,12 +14,12 @@ describe("the empty box of an admin list", () => {
     expect(handWritten('<div className="py-10 text-center text-fg-muted">')).toBe(0);
   });
 
-  it("is written in AdminEmpty only", () => {
+  it("is written nowhere: AdminEmpty takes it from ui/Box", () => {
     const files = ["app/[locale]/admin", "components/admin"].flatMap((d) =>
       fs.readdirSync(path.join(ROOT, d), { recursive: true }).map((f) => path.join(d, String(f))),
     ).filter((f) => /\.jsx?$/.test(f));
     expect(files.length, "corpus control").toBeGreaterThan(60);
     const hits = files.filter((f) => handWritten(fs.readFileSync(path.join(ROOT, f), "utf8")));
-    expect(hits).toEqual(["components/admin/AdminEmpty.jsx"]);
+    expect(hits).toEqual([]);
   });
 });

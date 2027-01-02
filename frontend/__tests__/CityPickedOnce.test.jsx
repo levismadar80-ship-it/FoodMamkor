@@ -31,7 +31,7 @@ const enter = () => { fireEvent.keyDown(field(), { key: "Enter" }); };
 const realMatchMedia = window.matchMedia;
 /** Answers `max-width` queries for a screen this wide. */
 const screenWidth = (px) => {
-  window.matchMedia = (query) => ({ matches: px <= Number(/max-width: (-?\d+)px/.exec(query)?.[1] ?? -1) });
+  window.matchMedia = (query) => ({ matches: px <= Number(/max-width: (-?[\d.]+)px/.exec(query)?.[1] ?? -1) });
 };
 
 beforeEach(() => {

@@ -223,7 +223,8 @@ describe("comparison table — the Mehamakor column stands out", () => {
     expect(cols).toEqual(["58%", "42%"]);
     const heads = table.querySelectorAll("thead th");
     for (const th of heads) expect(classes(th)).toContain("border-b-accent/35");
-    expect(classes(heads[0])).toContain("bg-surface-card");
+    // One card stands behind the whole column (MEH-4821), so its cells draw no ground.
+    expect(table.previousElementSibling.className).toMatch(/\bbg-surface\b.*\bw-\[58%\]/);
     const seed = heads[0].querySelector("img");
     expect(seed.getAttribute("src")).toContain("logo.svg");
     expect(seed.getAttribute("aria-hidden")).toBe("true");
@@ -231,7 +232,6 @@ describe("comparison table — the Mehamakor column stands out", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const tr of rows) {
       const brand = tr.querySelector("th[scope=row]");
-      expect(classes(brand)).toContain("bg-surface-card");
       expect(brand.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
       expect(tr.querySelector('td svg[aria-hidden="true"]')).not.toBeNull();
     }

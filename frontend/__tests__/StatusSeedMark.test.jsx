@@ -65,10 +65,9 @@ describe("the Leaf is retired as the brand mark", () => {
 
   it("the event / experience «not found» states render the bloom at 76px in place of the Leaf", () => {
     for (const f of ["app/[locale]/events/[id]/EventDetailClient.jsx", "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx"]) {
-      const s = read(f);
-      expect(s).toContain('import SeedMark from "@/components/brand/SeedMark";');
-      expect(s).toContain("<SeedMark size={76} />");
+      expect(read(f)).toContain("<ItemGone ");
     }
+    expect(read("components/ItemGone.jsx")).toContain("<SeedMark size={76} />");
   });
 });
 

@@ -12,7 +12,6 @@ const ROOT = path.resolve(__dirname, "..");
 // file → why its floating box has a look of its own. Exact: it only gets shorter.
 const OWN_LOOK = {
   "components/ui/floating-panel.js": "the look itself",
-  "components/pricing/PricingResultBar.jsx": "a bar that stays at the bottom of its page, a card with a green top",
 };
 
 /** Lines that write the look out. @param {string} src */

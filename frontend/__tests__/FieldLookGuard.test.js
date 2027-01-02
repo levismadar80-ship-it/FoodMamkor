@@ -98,7 +98,8 @@ describe("MEH-3092 — form field look", () => {
     // were left after MEH-3146), and the look then has one owner to check.
     // 13 after MEH-4467's select/textarea codemod moved most of the rest into
     // ui/Select and ui/Textarea; the self-test above proves the detector.
-    expect(seen.fields, "corpus control: the walker sees bordered fields").toBeGreaterThan(5);
+    // 1 since fieldFrame() (MEH-4821).
+    expect(seen.fields, "corpus control: the walker sees bordered fields").toBeGreaterThan(0);
     expect(offenders).toEqual([]);
   }, 60_000); // walks every file in app/ + components/; timed out at 5 s on a loaded CI shard
 });

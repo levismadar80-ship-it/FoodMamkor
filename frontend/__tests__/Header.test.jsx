@@ -465,7 +465,7 @@ describe("Header", () => {
         expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "lg:inline-flex");
         // Home draws its own bar (HomeHero); every other page has one, 44px high.
         const phoneSearches = screen.queryAllByTestId("header-search-mobile");
-        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/admin"].includes(path) ? [] : [true]);
+        expect(phoneSearches.map((el) => el.classList.contains("min-h-touch"))).toEqual(["/", "/admin"].includes(path) ? [] : [true]);
       },
     );
 

@@ -141,7 +141,7 @@ describe("dashboard reviews page (MEH-3107)", () => {
     failRef.current = true;
     reviewsRef.current = [review("a")];
     renderPage();
-    const retry = within(await screen.findByTestId("owner-reviews-error")).getByText("section_errors.retry_cta");
+    const retry = within(await screen.findByTestId("owner-reviews-error")).getByText("retry");
     failRef.current = false;
     fireEvent.click(retry);
     expect(await screen.findAllByTestId("owner-review")).toHaveLength(1);

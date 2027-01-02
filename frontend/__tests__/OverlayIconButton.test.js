@@ -28,7 +28,7 @@ const OWNERS = [
   "components/ProducerUpdatesButton.jsx",
   "components/SaveButton.jsx",
 ];
-const OLD_CIRCLE = /bg-surface\/95 hover:bg-surface rounded-full w-11 h-11[^"`]*shadow-lg/;
+const OLD_CIRCLE = /bg-surface\/95 hover:bg-surface rounded-full size-touch[^"`]*shadow-lg/;
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -41,7 +41,7 @@ function walk(dir, out = []) {
 
 describe("MEH-3115 · overlay icon anatomy", () => {
   it("button is the 44px hit area, face is the 32px circle", () => {
-    expect(OVERLAY_ICON_BUTTON).toMatch(/\bw-11 h-11\b/);
+    expect(OVERLAY_ICON_BUTTON).toMatch(/\bsize-touch\b/);
     expect(OVERLAY_ICON_FACE).toMatch(/\bw-8 h-8\b/);
     expect(OVERLAY_ICON_FACE).toMatch(/\brounded-full\b/);
     expect(OVERLAY_ICON_FACE).not.toMatch(/shadow-lg/);

@@ -169,9 +169,9 @@ export default async function RegionLandingPage({ params }) {
         ))}
       </BusinessCardGrid>
 
-      <LandingChipNav testId="region-chips-same-category" heading={t("chips_same_category", { category: categoryName })} links={siblings.sameCategory.map((key) => ({ key, href: regionPagePath(categorySlug, key), label: t("h1", { category: categoryName, region_in: t(`regions.${key}`) }) }))} />
+      {siblings.sameCategory.length > 0 && <LandingChipNav testId="region-chips-same-category" heading={t("chips_same_category", { category: categoryName })} links={siblings.sameCategory.map((key) => ({ key, href: regionPagePath(categorySlug, key), label: t("h1", { category: categoryName, region_in: t(`regions.${key}`) }) }))} />}
 
-      <LandingChipNav testId="region-chips-same-region" heading={t("chips_same_region", { region_in: regionIn })} links={siblings.sameRegion.map((cat) => ({ key: cat.id, href: regionPagePath(cat.slug, regionKey), label: t("h1", { category: categoryLabel(tRoot, cat), region_in: regionIn }) }))} />
+      {siblings.sameRegion.length > 0 && <LandingChipNav testId="region-chips-same-region" heading={t("chips_same_region", { region_in: regionIn })} links={siblings.sameRegion.map((cat) => ({ key: cat.id, href: regionPagePath(cat.slug, regionKey), label: t("h1", { category: categoryLabel(tRoot, cat), region_in: regionIn }) }))} />}
 
       <p className="mt-10">
         <BackLink href="/producers" label={t("back_to_hub")} />

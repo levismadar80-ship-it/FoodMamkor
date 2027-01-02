@@ -592,7 +592,7 @@ describe("FilterSheet visible close (MEH-3271)", () => {
     const close = screen.getByTestId("filter-sheet-close");
     expect(close).toHaveAttribute("aria-label", "filters.sheet.close_aria");
     expect(close.className).toContain("end-1"); // the drawn X on the edge of the boxes (WindowHead)
-    expect(close.className).toContain("w-11 h-11");
+    expect(close.className).toContain("size-touch");
     fireEvent.click(close);
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
@@ -748,7 +748,7 @@ describe("MEH-3080 — no choice twice: the phone row's chips leave the sheet", 
   const atWidth = (width, fn) => {
     const prev = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((query) => {
-      const max = /max-width: (\d+)px/.exec(query);
+      const max = /max-width: ([\d.]+)px/.exec(query);
       const min = /min-width: (\d+)px/.exec(query);
       return {
         matches: max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false,

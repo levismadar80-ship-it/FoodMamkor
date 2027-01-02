@@ -30,10 +30,7 @@ const ROOT = path.resolve(__dirname, "..");
 const BACK_KEY = /(?:^|\.)back(?:_[a-z_]+)?$/;
 
 // Owned by #4422 (event/experience back row) on 13/11 — lift when it lands.
-const EXEMPT_FILES = new Set([
-  "app/[locale]/events/[id]/EventDetailClient.jsx",
-  "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx",
-]);
+const EXEMPT_FILES = new Set([]);
 const EXEMPT_KEYS = new Set([
 ]);
 

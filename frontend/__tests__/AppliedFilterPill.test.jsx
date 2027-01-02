@@ -38,11 +38,11 @@ describe("applied filters", () => {
     const looks = ["origin", "service"].map((id) => {
       const button = screen.getByTestId(id);
       const visual = screen.getByTestId(`${id}-visual`);
-      expect(button.className).toContain("min-h-11");
+      expect(button.className).toContain("min-h-touch");
       expect(button.className).not.toContain("border");
       return visual.className;
     });
     expect(looks[0]).toBe(looks[1]);
-    expect(looks[0]).toContain("bg-primary/10");
+    expect(looks[0]).toContain("bg-primary/5");
   });
 });

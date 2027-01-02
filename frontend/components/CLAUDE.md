@@ -48,7 +48,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Small square tile | `ui/tile-look.js` | — |
 | Top of a window (title, X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
 | Send row of a form Dialog: sticky, static on a low screen or over half the panel | `ui/DialogFooter.jsx` | — |
-| 2+ actions under a panel or form, one width: stacked on a phone, equal columns from `sm`, dialogs included, "ביטול" last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor `SubmitCancelRow` | `ui/ActionRow.jsx` | `ActionRow` |
+| 2+ actions under a panel or form, one width: stacked on a phone, equal columns from `sm`, dialogs included, "ביטול" last and outlined (`ButtonRowGuard.test.js`); not a list row's tools | `ui/ActionRow.jsx` | `ActionRow` |
 | Submit + cancel pair of the event, experience and recipe forms, side by side on a phone | `SubmitCancelRow.jsx` | — |
 | Row taken off an unsaved list | `ui/RemovedRow.jsx` | `ButtonPlacement` |
 | A card that is one row until tapped, opened also by a `#hash` link; native `<details>`, the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
@@ -69,7 +69,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Icon-only button (close "×", kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | "Can customers come to you?" box + "מתי אפשר להגיע?" (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
-| One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots; `layout="strip"` = a row of two-line tiles (its days); `"pictures"` = images | `ui/PillChoice.jsx` | — |
+| One choice among a few as pill buttons (ARIA radio), optional group headings; `layout="strip"` = a row of two-line tiles; `"pictures"` = images | `ui/PillChoice.jsx` | — |
 | One choice among a few, each with a line of explanation: bordered radio rows inside a `<fieldset>`, all of them staying on screen (the billing track) | `ui/RadioCard.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place), folded to the picked one, opened by a tap | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
@@ -93,7 +93,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Card rating "★ 4.8 (12)"; by a name | `ui/RatingCompact.jsx`, `ui/BusinessRating.jsx` | `RatingCompactGuard` |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
 | Old price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
-| A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
+| A fact with its details behind a tap on a phone, open from lg; no `children` = no toggle (the business page's delivery, hours) | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
 | Detail one tap away on the /join pages: a green text row with a caret over a native `<details>` | `join/MoreDetails.jsx` | `JoinStepNumerals`, `JoinFeatures` |
 | The state of one thing in a word (approved, waiting, failed), as a coloured pill: pass a `tone`, never a colour | `ui/StatePill.jsx` (colours: `lib/dashboard-status-classes.js`) | ESLint `design-system/no-html-status-pill` |
 | Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
@@ -126,6 +126,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Type the six digits we sent | `ui/OneTimeCodeInput.jsx` | `OneTimeCodeInput` |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
 | Any other ground, frame and corner: pick a tone | `ui/Box.jsx`, `ui/surface-look.js` | `DrawnByHand` |
+| Small marks: dot, count, tick, icon in a circle, chat bubble, "name · where it shows" | `ui/Dot.jsx`, `ui/CountBadge.jsx`, `ui/CheckMark.jsx`, `ui/IconCircle.jsx`, `ui/ChatBubble.jsx`, `ui/LabelWithPlace.jsx` | `StoriesRender` |
+| Apple / Google button; "?" mark; a control over the map | `ui/AppleButton.jsx`, `ui/provider-button.js`; `ui/help-mark.js`; `ui/map-control.js` | — |
 | A setting's switch · from–to hours · ticks · a link with its arrow | `ui/Switch.jsx` (`SwitchRow`) · `ui/HoursRange.jsx` · `ui/CheckGroup.jsx` · `ui/ArrowLink.jsx` | `ScreenTwins` |
 | White box around one subject; `tone="highlight"` = the one to act on. Not a business or product card (`ui/cardSurface.js`) or a list row | `ui/Card.jsx` (codemod `scripts/codemods/card.mjs`) | eslint `design-system/no-html-card`, `CardRadiusGuard` |
 | Title of a card or form step: `size` 3 = 18px, 4 = 16px (small card), 5 = 14px (group label) | `ui/Heading.jsx` | eslint `design-system/no-html-heading`, `SectionHeadingRatchet` |
@@ -143,7 +145,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | "ניווט" (Waze, Google Maps) · button with short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
 | "כתבו לנו" on a public page, to /contact (`useContactUs` gives { href, label }); in the owner dashboard: `dashboard/ContactUsButton.jsx`, a window | `ContactUsLink.jsx` | `ContactUsWording` |
 | End of a hub list: "add yours" | `HostAddCta.jsx` | — |
-| A page's contact channels (primary button + named circles; a business that takes site orders leads with "להזמנה" and its contact as a round icon) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
+| A page's contact channels (primary button + named circles; site orders lead with "להזמנה") — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a "מה קורה" hub tab | `HubShell.jsx` | `HubShellGuard` |
 | "שאלות נפוצות" under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
@@ -151,7 +153,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Caret (`trailingIcon`) of a text button that opens a part under it | `ui/OpenCaret.jsx` | — |
 | Link to it, under hub tabs | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
-| Where a page sits on the site: the trail "בית › …" on a computer (the current page is for screen readers only; nothing on a phone, no "→ חזרה" button) | `Breadcrumb.jsx` | `Breadcrumb` |
+| Where a page sits on the site: the trail "בית › …" on a computer (nothing on a phone, no "→ חזרה" button) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
 | City, search, "סינון" in one box: lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `ui/DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
@@ -170,12 +172,12 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Popular-city buttons in a city picker | `PopularCityChips.jsx` | `PopularCityChips` |
 | Up to N photos as 64px tiles with a "+" tile, uploaded one by one (`kind`, `max`, `hint`): a review, the "הכינו לי אתר" request | `ReviewPhotoPicker.jsx` | — |
 | A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, TikTok, order form) (`fields` picks a subset; `after` puts a caller's row under one) | `ContactChannelFields.jsx` | — |
-| Consent to a post about the business on Mehamakor's Instagram and Facebook: box, owner's switch, admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
+| Consent to a post about the business on Mehamakor's Instagram and Facebook: box, owner's and admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
 | Several cities as chips (paste a whole list too) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
 | The site logo in the page's language (seeds + "מהמקור" in Rubik on /he, seeds + "Mehamakor" on /en; live text) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
 | Background of a react-leaflet map: our own quiet tiles, OpenStreetMap when they do not load (/map uses `lib/basemap.js` directly) | `BasemapTiles.jsx` | `basemap`, `scripts/checks/one-owner-per-job.sh` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
-| A product's photo (square, or the `ratio` you pass), or its initial on a light tint when there is no photo or it fails (product row and product photo on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
+| A product's photo (square, or the `ratio` you pass), or its initial on a light tint when there is no photo or it fails | `ui/ProductThumb.jsx` | — |
 | Landing for an email "unsubscribe" link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |
 | Admin line about another business with the same phone / email / site / social (create and edit) | `admin/AdminMatchLine.jsx` | — |
 | Admin panel that mints + copies a signed 14-day link for a draft | `admin/AdminLinkPanel.jsx` | `AdminClaimLink` (+ `scripts/checks/clone-ratchet.sh` for copies) |

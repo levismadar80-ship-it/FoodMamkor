@@ -187,7 +187,7 @@ describe("SaveButton — variants", () => {
   it('"row": a 44px tap target holding a 32px white face', () => {
     render(<SaveButton itemType="event" itemId={RID} variant="row" />);
     const btn = screen.getByTestId("save-event");
-    expect(btn.className).toContain("w-11 h-11");
+    expect(btn.className).toContain("size-touch");
     const face = btn.querySelector(".w-8");
     expect(face).toBeTruthy();
     expect(face.className).toContain("w-8 h-8");
@@ -199,7 +199,7 @@ describe("SaveButton — variants", () => {
   it('"overlay" (default): same 44px tap target + 32px face as the row', () => {
     render(<SaveButton itemType="recipe" itemId={RID} />);
     const btn = screen.getByTestId("save-recipe");
-    expect(btn.className).toContain("w-11 h-11");
+    expect(btn.className).toContain("size-touch");
     expect(btn.className).not.toContain("shadow-lg");
     const face = btn.querySelector(".w-8");
     expect(face).toBeTruthy();

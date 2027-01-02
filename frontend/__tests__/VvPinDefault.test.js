@@ -67,7 +67,7 @@ describe("vv-pin is the default for bottom-anchored fixed layers", () => {
   it("the two layers that must stay put carry the opt-out (real files)", () => {
     const root = path.resolve(__dirname, "..");
     for (const f of ["components/MapBottomSheet.jsx", "app/[locale]/dev/viewport/ViewportProbe.jsx"]) {
-      expect(fs.readFileSync(path.join(root, f), "utf8")).toMatch(/className="vv-pin-exempt [^"]*\bfixed\b/);
+      expect(fs.readFileSync(path.join(root, f), "utf8")).toMatch(/className=(?:"|\{`)vv-pin-exempt [^"`]*\bfixed\b/);
     }
   });
 });

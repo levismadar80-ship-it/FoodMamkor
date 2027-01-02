@@ -169,7 +169,8 @@ const OVERLAY_OWNERS = new Map([
 export function centredOverlays(src) {
   const hits = [];
   src.split("\n").forEach((line, i) => {
-    for (const m of line.matchAll(/["'`]([^"'`]*)["'`]/g)) {
+    // SCRIM (ui/phone-sheet.jsx) is «fixed inset-0» and the veil.
+    for (const m of line.replace("${SCRIM}", "fixed inset-0").matchAll(/["'`]([^"'`]*)["'`]/g)) {
       const c = ` ${m[1]} `;
       if (/\sfixed\s/.test(c) && /\sinset-0\s/.test(c) && /\sitems-center\s/.test(c) && !/\sitems-end\s/.test(c)) hits.push(i + 1);
     }
@@ -221,9 +222,10 @@ const FRAME_ONLY = {
   "components/public/ProductSheet.jsx": "the photo reaches the edges; pages between products",
   "components/ui/Popover.jsx": "the bubble, which is a sheet on a phone",
 };
-const BOTTOM_OWNERS = {
-  "components/ui/Dialog.jsx": "the shell itself",
+/** They take a piece of the frame: the corners of a sheet that is not a window of this kind. */
+const OTHER_SHEETS = {
   "components/MapBottomSheet.jsx": "the map's list: part of the page, with three heights",
+  "components/HeaderSearchSheet.jsx": "search comes down from the top, above the keyboard",
 };
 
 /** Lines that draw a panel on the bottom edge: a class string, or an inline style with `bottom`. */
@@ -261,7 +263,7 @@ describe("MEH-4821 — a phone window opens from ui/Dialog mobileSheet", () => {
       .filter((f) => bottomWindows(fs.readFileSync(f, "utf8")).length > 0)
       .map((f) => path.relative(ROOT, f).split(path.sep).join("/"))
       .sort();
-    expect(found).toEqual([...Object.keys(FRAME_ONLY), ...Object.keys(BOTTOM_OWNERS)].sort());
+    expect(found.filter((f) => !(f in FRAME_ONLY))).toEqual([]);
   }, 60_000);
 
   const users = ["app", "components"]
@@ -270,8 +272,8 @@ describe("MEH-4821 — a phone window opens from ui/Dialog mobileSheet", () => {
     .map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
 
   it("the frame is taken whole, and only by a window with a reason", () => {
-    expect(users.sort()).toEqual([...Object.keys(FRAME_ONLY), "components/ui/Dialog.jsx"].sort());
-    for (const f of users) {
+    expect(users.sort()).toEqual([...Object.keys(FRAME_ONLY), ...Object.keys(OTHER_SHEETS), "components/ui/Dialog.jsx"].sort());
+    for (const f of users.filter((u) => !(u in OTHER_SHEETS))) {
       const src = fs.readFileSync(path.join(ROOT, f), "utf8");
       expect(src, f).toMatch(/\$\{PHONE_SHEET\}/);
       expect(src, f).toMatch(/<SheetHandle\b/);

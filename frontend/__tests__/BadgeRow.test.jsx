@@ -267,11 +267,11 @@ describe("BadgeRow", () => {
     // (MEH-2025/#2825). Asserts the FIXED class is present and the FAILING one
     // is gone — a presence-only check on bg-surface-card alone couldn't
     // distinguish "fixed" from "never had the bug", so both sides are pinned.
-    it("hero-surface textual chip uses the AA-passing bg-surface-card, not bg-accent/10", () => {
+    it("hero-surface textual chip uses the AA-passing bg-surface, not bg-accent/10", () => {
       render(<BadgeRow producer={VERIFIED_LICENSE} />);
       const btn = screen.getByRole("button", { name: /מאומת/ });
       const pill = btn.querySelector("span");
-      expect(pill.className).toContain("bg-surface-card");
+      expect(pill.className).toMatch(/\bbg-surface\b/);
       expect(pill.className).not.toContain("bg-accent/10");
     });
 

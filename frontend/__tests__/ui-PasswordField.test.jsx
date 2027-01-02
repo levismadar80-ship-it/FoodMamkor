@@ -28,8 +28,8 @@ describe("ui/PasswordField", () => {
     render(<PasswordField label="סיסמה" {...labels} />);
     const toggle = screen.getByRole("button", { name: "הצגת הסיסמה" });
     expect(toggle).toHaveAttribute("type", "button");
-    expect(toggle.className).toMatch(/\bh-11\b/);
-    expect(toggle.className).toMatch(/\bw-11\b/);
+    expect(toggle.className).toMatch(/\bsize-touch\b/);
+    expect(toggle.className).toMatch(/\bsize-touch\b/);
   });
 
   it("required shows the marker and sets the native attribute", () => {

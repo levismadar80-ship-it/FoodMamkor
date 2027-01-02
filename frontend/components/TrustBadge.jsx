@@ -26,6 +26,9 @@ const TIER_CLASSNAME = {
   4: `text-warning-700 ${surfaceLook("warning", "round")}`,
 };
 
+/** The face of a tier, for a page that explains the badge. @param {string | number} tier @param {boolean} [compact] */
+export const trustLook = (tier, compact = false) => `${compact ? LABEL.xs : LABEL.sm} ${/** @type {Record<string, string>} */ (TIER_CLASSNAME)[tier]}`;
+
 export default function TrustBadge({ tier, compact = false, avoidRef = null }) {
   const t = useTranslations("trust");
   // Only known recognition tiers render (today: 4). Tiers 2/3 verification
@@ -53,7 +56,7 @@ export default function TrustBadge({ tier, compact = false, avoidRef = null }) {
     // which are unchanged.
     <Tooltip content={tooltip} position="bottom-start" overlay={Boolean(avoidRef)} avoidRef={avoidRef}>
       <span
-        className={`${compact ? LABEL.xs : LABEL.sm} ${TIER_CLASSNAME[tierKey]}`}
+        className={trustLook(tierKey, compact)}
         data-testid="trust-badge"
       >
         {t(`tier_${tierKey}.label`)}

@@ -186,7 +186,7 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(pill.className).not.toContain("rounded-2xl");
     const submit = screen.getByTestId("hero-search-submit");
     expect(submit.className).toContain("rounded-full");
-    expect(submit.className).toContain("bg-action-primary");
+    expect(submit.className).toMatch(/\bbg-primary\b/);
   });
 });
 

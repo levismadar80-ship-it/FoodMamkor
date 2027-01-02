@@ -423,7 +423,7 @@ describe("MEH-2562 · variants", () => {
     expect(button()).toHaveAccessibleName("קבלת עדכונים");
     expect(button()).toHaveAttribute("aria-label", "קבלת עדכונים");
     expect(button().textContent).toBe("");
-    expect(button().className).toMatch(/w-11 h-11/);
+    expect(button().className).toMatch(/size-touch/);
     expect(button().className).toMatch(/rounded-full/);
   });
 

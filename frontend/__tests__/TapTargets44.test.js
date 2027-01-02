@@ -65,8 +65,7 @@ describe("small controls get a 44px hit area", () => {
 describe("a text link alone on its line has a 44px hit area", () => {
   it.each([
     ["app/[locale]/home/HomeOrderAgain.jsx", /const LINK = "([^"]+)"/],
-    ["app/[locale]/events/[id]/EventDetailClient.jsx", /<Link href="\/events" className="([^"]+)"/],
-    ["app/[locale]/experiences/[id]/ExperienceDetailClient.jsx", /<Link href="\/experiences" className="([^"]+)"/],
+    ["components/ItemGone.jsx", /<Link href=\{href\} className="([^"]+)"/],
     ["app/[locale]/rescue/[offerId]/RescueOfferAction.jsx", /<Link href="\/rescue" className="([^"]+)">\{t/],
     ["app/[locale]/rescue/[offerId]/RescueOfferPage.jsx", /<Link href="\/rescue" className="([^"]+)"/],
   ])("%s", (file, link) => {
