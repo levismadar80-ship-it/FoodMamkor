@@ -118,6 +118,16 @@ describe("orders by date", () => {
     expect(screen.getByTestId("calendar-stat-to-collect")).toHaveTextContent("820");
   });
 
+  it("an order whose customer asks to move it says so in its row (MEH-4467)", async () => {
+    const change_request = { asked_at: "2026-12-08T10:00:00Z", slot_start: null, slot_end: null, address: "הרצל 5" };
+    answer([order({ change_request }), order({ slot_start: "2026-12-11T09:00:00Z" })]);
+    await openCalendar();
+    const [asked, plain] = await screen.findAllByTestId("calendar-day");
+    const mark = he.dashboard.producer.orders.change_request.mark;
+    expect(within(asked).getByText(mark)).toBeInTheDocument();
+    expect(within(plain).queryByText(mark)).toBeNull();
+  });
+
   it("a day from today on links to its day sheet; a past day does not", async () => {
     answer([order({ slot_start: "2026-12-07T08:00:00Z" }), order({ slot_start: "2026-12-10T08:00:00Z" })]);
     await openCalendar();

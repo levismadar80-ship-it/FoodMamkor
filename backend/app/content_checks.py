@@ -717,6 +717,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "the buyer's own upload, private to the business",
         ),
     ),
+    # MEH-4467: another address for a confirmed order; only the business reads it.
+    "POST /product-orders/status/ask-change": (
+        d("private", "delivery_address", ORDER_NOTE),
+    ),
     "POST /product-orders/quote": (
         d("private", "delivery_city items.note", ORDER_NOTE),
     ),

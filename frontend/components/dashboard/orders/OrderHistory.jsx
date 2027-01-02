@@ -33,6 +33,7 @@ function who(event, t) {
 /** A change of the products keeps the status, so the step is named for what it is.
  * @param {any} event @param {(key: string) => string} t @param {(status: string) => string} tStatus */
 function stepTitle(event, t, tStatus) {
+  if (event.moved) return t("moved");
   if (event.edit_note) return t(event.late ? "late" : "edited");
   return event.to_status === "pending" ? t("created") : tStatus(event.to_status);
 }

@@ -799,6 +799,10 @@
       "order_late_no_hour": "No time was set for this order, so there is no time to move",
       "order_late_not_later": "The new time has to be later than the set time",
       "order_late_other_day": "The new time has to be on the same day",
+      "order_ask_not_possible": "You can't ask to change this order right now. You can contact the business directly",
+      "order_ask_nothing": "You have not filled in what to change in the order",
+      "order_request_gone": "This request is no longer open. Refresh the page",
+      "order_request_passed": "The requested time has passed, so it can't be accepted",
       "order_tracking_not_sent": "A tracking number can only be added to a nationwide delivery, after you marked it as sent",
       "order_tracking_invalid": "Write at least 4 characters, only English letters, digits or dashes",
       "order_edit_closed": "The items in this order can't be changed right now",
@@ -4303,6 +4307,7 @@
         "product_order_change_waiting": "Reminder to answer a change to an order",
         "product_order_closed": "Order cancelled",
         "product_order_updated": "Update to a confirmed order, to the customer",
+        "product_order_change_request": "Customer asks for another time or address, to the business",
         "product_order_declined": "Order not approved",
         "product_order_tomorrow": "Reminder of tomorrow's order",
         "product_order_confirmed_prepay": "Order confirmed, payment asked in advance",
@@ -4494,6 +4499,8 @@
         "order_items_removed": "Part of an order sold out and was removed",
         "order_late": "A confirmed order got a later time, to the customer",
         "order_edited": "The products or price of a confirmed order changed, to the customer",
+        "order_change_asked": "Customer asks for another time or address, to the business",
+        "order_answered": "The business answered a request to change the time or address, to the customer",
         "order_shipped": "The parcel is on its way, to the customer",
         "order_sample": "Sample order, to the business's extra address",
         "review_request": "Review request after an order",
@@ -10896,6 +10903,7 @@
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
           "failed": "We couldn't load the history.",
+          "moved": "Changed at the customer's request",
           "edited": "Items changed",
           "late": "Time updated"
         },
@@ -11039,6 +11047,18 @@
           "customer_label": "Note about the customer (only you see it)",
           "placeholder": "For example: nut allergy, regular customer",
           "saved": "Note saved"
+        },
+        "change_request": {
+          "title": "The customer asks for another time or address",
+          "time": "Requested time: {when}",
+          "address": "Requested address: {address}",
+          "accept": "Approve the change",
+          "decline": "Keep it as it was",
+          "tells": "The customer gets a message with your answer.",
+          "filter": "Change requests ({count})",
+          "mark": "Change requested",
+          "accepted": "Change approved. The customer gets a message",
+          "declined": "The order stays as it was. The customer gets a message"
         },
         "past_due": {
           "filter": "Past due ({count})",
@@ -14731,7 +14751,23 @@
     "cancelled_by_business": "The business cancelled the order",
     "day_at": "{day} at {time}",
     "cant_come": "You wrote that you can't come, and we told the business. You can contact it to arrange another time.",
-    "return_terms": "Even after you receive the order, you can cancel the purchase of a packaged product that keeps, by writing to the business, up to 14 days after you receive the product or the written order details, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if the purchase included a conversation with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered."
+    "return_terms": "Even after you receive the order, you can cancel the purchase of a packaged product that keeps, by writing to the business, up to 14 days after you receive the product or the written order details, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if the purchase included a conversation with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered.",
+    "ask_change": {
+      "both": "Ask for another time or address",
+      "only_time": "Ask for another time",
+      "only_address": "Ask for another address",
+      "lead": "The request goes to the business. Until they answer, your order stays as it is.",
+      "time": "Another time",
+      "address": "Another address",
+      "hour_kept": "The hour you agreed on stays.",
+      "same_city": "The address has to be in {city}. For another town, contact the business.",
+      "send": "Send request",
+      "waiting": "Your request was sent to the business. Your order stays as it is until they answer.",
+      "asked_time": "You asked for: {when}",
+      "asked_address": "You asked for another address",
+      "accepted": "The business approved the change you asked for.",
+      "declined": "The business can't change the order. It stays as it was."
+    }
   },
   "order_again": {
     "button": "Order again",

@@ -193,6 +193,19 @@ MESSAGES: dict[str, Message] = {
         {"why": "רשימת המוצרים", "money": "הסכום החדש", "next": No("nothing to do; she can cancel " + ON_PAGE),
          "until": "תאריך", "details": LINK},
     ),
+    "her request was answered": Message(
+        "change_answered", "whatsapp", "buyer", "confirmed",
+        {"why": "אישר את השינוי שביקשתם", "money": No("same products and same city, so the sum did not move"),
+         "next": No("nothing to do; she can cancel " + ON_PAGE),
+         "until": No("the new time is " + ON_PAGE), "details": LINK},
+        order={"answered": True},
+    ),
+    "her request was answered, by email": Message(
+        "answered_email", "email", "buyer", "confirmed",
+        {"why": "אישר את השינוי שביקשתם", "money": "לתשלום",
+         "next": No("nothing to do; she can cancel " + ON_PAGE), "until": "תאריך", "details": LINK},
+        order={"answered": True},
+    ),
     "the parcel left": Message(
         "shipped", "whatsapp", "buyer", "handed",
         {"why": "יצאה לדרך", "money": NOT_LOST, "next": No("nothing to do"),
@@ -262,6 +275,18 @@ MESSAGES: dict[str, Message] = {
         "buyer_cant_come", "email", "business", "confirmed",
         {"why": "לא מסתדר להגיע", "money": No("nothing about the money changed"), "next": "צרו קשר", "until": "לאיסוף ב", "details": OWNER_LINK},
     ),
+    "the buyer asks for another time": Message(
+        "change_asked", "whatsapp", "business", "confirmed",
+        {"why": "בקשה לשנות הזמנה", "money": No("same products and same city, so the sum does not move"),
+         "next": "עד שתענו", "until": "לעבור ל", "details": OWNER_LINK},
+        order={"asked": True},
+    ),
+    "the buyer asks for another time, by email": Message(
+        "change_asked", "email", "business", "confirmed",
+        {"why": "בקשה לשנות הזמנה", "money": No("same products and same city, so the sum does not move"),
+         "next": "עד שתענו", "until": "לעבור ל", "details": OWNER_LINK},
+        order={"asked": True},
+    ),
     "the change was accepted": Message(
         "change_accepted", "email", "business", "confirmed",
         {"why": "אושר", "money": No("the sum the business itself proposed"),
@@ -312,12 +337,15 @@ _UPDATES_OFF = (
 _SHIPPED_OFF = (
     "written and switched off (product_order_handed_message.SHIPPED_MESSAGES_LIVE)"
 )
+_MOVES_OFF = "written and switched off (product_order_moved.MOVE_REQUESTS_LIVE)"
 
 ROUTES: dict[str, Moves | Says | No | Gap] = {
     "POST /product-orders": Moves(),
     "POST /product-orders/custom": Moves(),
     "POST /product-orders/status/cancel": Moves(),
     "POST /product-orders/status/accept-change": Moves(),
+    "POST /product-orders/status/change-options": _READS,
+    "POST /product-orders/status/ask-change": Gap("change_asked_on", _MOVES_OFF),
     "POST /product-orders/status/thank": Says(("buyer_thanks",)),
     "POST /product-orders/status/repeat/stop": No(
         "the business hears by email, outside the outbox (product_order_repeat)"
@@ -345,6 +373,9 @@ ROUTES: dict[str, Moves | Says | No | Gap] = {
     "POST /producers/me/product-orders/{order_id}/late": Says(("late", "late_email")),
     "PUT /producers/me/product-orders/{order_id}/lines": Gap(
         "edited_on", _UPDATES_OFF
+    ),
+    "POST /producers/me/product-orders/{order_id}/change-request/answer": Gap(
+        "change_answered_on", _MOVES_OFF
     ),
     "PUT /producers/me/product-orders/{order_id}/tracking": No(
         "the number shows " + ON_PAGE + ", which «shipped» links to"
@@ -460,6 +491,10 @@ OWED_ON: dict[str, tuple[str, ...]] = {
     "late_email": ("email", "instead"),
     "edited_email": ("instead",),
     "shipped": ("email", "whatsapp"),
+    # All three are off (_MOVES_OFF).
+    "change_asked": ("email", "whatsapp"),
+    "change_answered": ("whatsapp",),
+    "answered_email": ("instead",),
     "no_show_email": ("email",),
     # «whatsapp»: off too (product_order_handed_message.REVIEW_WHATSAPP_LIVE).
     "review_request": ("email", "whatsapp"),
@@ -493,6 +528,7 @@ WRITERS: dict[str, str] = {
     "product_order_update_message": "late, edited, a product came off",
     "product_order_handed_message": "handed over: «shipped» and «איך היה?»",
     "product_order_edit": "the business edited the order",
+    "product_order_move_request": "another time or address: asked, answered",
 }
 
 # Messages with an order in them that do not go through the order outbox, by
@@ -531,6 +567,8 @@ URGENT: dict[str, str | Gap] = {
     "late": "late; " + _UPDATES_OFF,
     "items_removed": "items_removed; " + _UPDATES_OFF,
     "edited": "edited; " + _UPDATES_OFF,
+    "change_asked": "change_asked; " + _MOVES_OFF,
+    "change_answered": "change_answered; " + _MOVES_OFF,
 }  # fmt: skip
 NOT_URGENT: dict[str, str] = {
     "business_reminder": "goes by WhatsApp too",
@@ -547,6 +585,7 @@ NOT_URGENT: dict[str, str] = {
     "change_email": "stands in for the WhatsApp",
     "late_email": "stands in for the WhatsApp; alone until that one is on",
     "edited_email": "stands in for the WhatsApp",
+    "answered_email": "stands in for the WhatsApp",
     "shipped": "nothing to do; goes by WhatsApp too",
     "no_show_email": "the order is over",
 }
@@ -574,6 +613,9 @@ STILL_TRUE: dict[str, tuple[str, ...] | str] = {
     "edited": _OPEN,
     "edited_email": _OPEN,
     "shipped": ("handed",),
+    "change_asked": ("confirmed",),
+    "change_answered": _OPEN,
+    "answered_email": _OPEN,
     "ready": ("ready",),
     "ready_email": ("ready",),
     "no_show_email": ("no_show",),
@@ -697,7 +739,8 @@ BY_HAND: dict[str, str | No | Gap] = {
         "one WhatsApp template; both are on the order page it links to"
     ),
     "a buyer wants another day, address or product after the approval": Gap(
-        "a request the business answers", "she can only cancel or phone"
+        "a request the business answers",
+        "a time or an address: " + _MOVES_OFF + ". A product: cancel or phone",
     ),
     "a weekly order is made, skipped or stopped": "product_order_repeat's emails",
     "the business holds Shabbat": No("held until it ends (held_for_rest)"),

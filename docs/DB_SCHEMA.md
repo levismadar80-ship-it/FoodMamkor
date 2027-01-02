@@ -2419,7 +2419,7 @@
 
 **CHECK**
 
-- `product_order_destination_deliveries_kind_check`: `kind IN ('new_order', 'buyer_cancelled', 'change_accepted', 'expired', 'change_unanswered')`
+- `product_order_destination_deliveries_kind_check`: `kind IN ('new_order', 'buyer_cancelled', 'change_accepted', 'expired', 'change_unanswered', 'change_asked')`
 - `product_order_destination_deliveries_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2525,7 +2525,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email', 'items_removed', 'change_waiting', 'shipped', 'late', 'edited', 'edited_email')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email', 'items_removed', 'change_waiting', 'shipped', 'late', 'edited', 'edited_email', 'change_asked', 'change_answered', 'answered_email')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2697,6 +2697,12 @@
 | `removed_items` | `JSONB` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `asked_slot_start` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `asked_slot_end` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `asked_address` | `VARCHAR(300)` | yes |  |  | orders |
+| `change_asked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `change_accepted` | `BOOLEAN` | yes |  |  | orders |
+| `change_asks` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
 | `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |

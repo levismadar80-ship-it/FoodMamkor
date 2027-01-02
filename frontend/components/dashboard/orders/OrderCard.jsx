@@ -65,6 +65,7 @@ import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { isParcel, statusWord } from "@/lib/parcel";  // MEH-4467
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
+import OrderChangeRequest from "./OrderChangeRequest";  // MEH-4467
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
 import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
 import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
@@ -125,7 +126,7 @@ function OrderLines({ order, onChanged }) {
 }
 
 /** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
-const historyKey = (order) => [order.status, order.handover_start, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
+const historyKey = (order) => [order.status, order.slot_start, order.handover_start, order.delivery_address, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
 
 /** Whether any line has a product photo: a text-only order gets no empty boxes. @param {any[]} items */
 const anyPhoto = (items) => items.some((item) => HTTPS.test(item?.image_url ?? ""));
@@ -521,6 +522,7 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       {...(inWaiting ? { tabIndex: -1, "data-open": "" } : {})}
     >
       <OrderHead order={order} hideStatus={inWaiting || order.status === listStatus} onChanged={onChanged} />
+      {!practice && <OrderChangeRequest order={order} onChanged={onChanged} />}
       <OrderLines order={order} onChanged={onChanged} />
       <OrderFacts order={order} />
       {!practice && <OrderTracking order={order} onChanged={onChanged} />}

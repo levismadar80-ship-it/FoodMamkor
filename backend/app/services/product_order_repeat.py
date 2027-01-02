@@ -775,7 +775,7 @@ def _reason(exc: HTTPException) -> str:
 def _moved_onto(db: Session, repeat: ProductOrderRepeat, start: datetime) -> str | None:
     """An earlier week's order that the two sides moved onto the day of `start`
     is that week's order (MEH-4467). "made" when there is one; "waiting" while
-    a proposal to move one there is still open; None when there is neither."""
+    a proposal or a request to move one there is open; None when neither."""
     day = start.astimezone(ISRAEL_TZ).date()
     lo = datetime.combine(day, time(0), ISRAEL_TZ).astimezone(UTC)
     hi = datetime.combine(day + timedelta(days=1), time(0), ISRAEL_TZ).astimezone(UTC)
@@ -787,12 +787,16 @@ def _moved_onto(db: Session, repeat: ProductOrderRepeat, start: datetime) -> str
     )
     if on_day.first() is not None:
         return "made"
-    proposed = mine.filter(
-        ProductOrder.status == "change_proposed",
-        ProductOrder.proposed_slot_start >= lo,
-        ProductOrder.proposed_slot_start < hi,
+    asked, proposed = ProductOrder.asked_slot_start, ProductOrder.proposed_slot_start
+    open_move = mine.filter(
+        or_(
+            and_(
+                ProductOrder.status == "change_proposed", proposed >= lo, proposed < hi
+            ),
+            and_(ProductOrder.status == "confirmed", asked >= lo, asked < hi),
+        )
     )
-    return "waiting" if proposed.first() is not None else None
+    return "waiting" if open_move.first() is not None else None
 
 
 def _make_week(db: Session, repeat_id: Any, start: datetime) -> str:

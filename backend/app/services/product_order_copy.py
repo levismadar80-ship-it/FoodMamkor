@@ -480,6 +480,10 @@ ORDER_UPDATE_LATE = (
 ORDER_UPDATE_REMOVED = "אזל והוסר מההזמנה: {items}"
 ORDER_UPDATE_ITEMS = "רשימת המוצרים השתנתה"
 ORDER_UPDATE_PRICE = "המחיר הסופי השתנה"
+ORDER_UPDATE_ANSWERED = {
+    True: "בית העסק אישר את השינוי שביקשתם",
+    False: "בית העסק לא יכול לשנות את ההזמנה. היא נשארת כמו שהייתה",
+}
 # «הסכום החדש», never «לתשלום»: part of it may have been paid already.
 ORDER_UPDATE_TOTAL = ". הסכום החדש: {approx}{total}" + _SUM
 EDITED_TOTAL_LINE = "הסכום החדש: {total} " + MARKET.currency_symbol + "\n"
@@ -495,6 +499,28 @@ EDITED_BODY = {
         "{facts}{cancel}לפרטי ההזמנה: {link}"
     ),
 }
+# MEH-4467 (Sapir 29/12/2026): the buyer asked to move an order the business had
+# confirmed. The parts of the request, for the WhatsApp and the email.
+ASKED_DAY = "לעבור ל{day}"
+ASKED_ADDRESS = "למסור בכתובת אחרת באותו יישוב"
+ASKED_SHIP_ADDRESS = "לשלוח לכתובת אחרת באותו יישוב"
+CHANGE_ASKED_SUBJECT = "בקשה לשנות הזמנה"
+CHANGE_ASKED_BODY = (
+    "התקבלה בקשה לשנות הזמנה שכבר אישרתם.\n"
+    "שם הלקוח: {customer}\n"
+    "ההזמנה: {order}\n"
+    "הבקשה: {request}\n"
+    "{address}"
+    "ההזמנה נשארת כמו שהיא עד שתענו.\n"
+    "לפרטי ההזמנה: {link}"
+)
+CHANGE_ASKED_ADDRESS_LINE = "הכתובת החדשה: {address}\n"
+# And the answer by email, when the WhatsApp cannot reach the buyer.
+ANSWERED_SUBJECT = {
+    True: "השינוי בהזמנה שלכם מ{business_name} אושר",
+    False: "ההזמנה שלכם מ{business_name} נשארת כמו שהייתה",
+}
+ANSWERED_BODY = "{update}.\n{facts}{cancel}לפרטי ההזמנה: {link}"
 # MEH-4467 (Sapir 29/12/2026): the business sent the parcel.
 SHIPPED_SUBJECT = "החבילה מ{business_name} יצאה לדרך"
 SHIPPED_BODY = (

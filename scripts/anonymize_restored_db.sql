@@ -128,6 +128,7 @@ UPDATE product_orders SET
     customer_name = 'לקוח ' || left(id::text, 8),
     customer_phone = '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0'),
     delivery_address = NULL,
+    asked_address = NULL,
     note = NULL,
     owner_note = NULL,
     gift_recipient_name = NULL,

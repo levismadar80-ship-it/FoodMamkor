@@ -55,6 +55,7 @@ ORDER_DESTINATION_DELIVERY_KINDS = (
     "change_accepted",
     "expired",
     "change_unanswered",
+    "change_asked",  # MEH-4467: the buyer asked to move a confirmed order
 )
 ORDER_DESTINATION_DELIVERY_OUTCOMES = ("pending", "sent", "failed", "skipped")
 # A destination is paused after this many deliveries in a row failed for a

@@ -219,6 +219,7 @@ BODIES = {
     "lines": {"seen": [], "keep": []},
     "late": {"starts": "23:55"},
     "tracking": {"tracking_number": None},
+    "answer": {"accept": True, "asked_at": "2026-11-18T10:00:00Z"},
 }
 
 

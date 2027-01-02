@@ -165,7 +165,12 @@ def test_a_parcel_that_leaves_also_says_so(db, order_messages_on, src, account):
 
 # A change to a confirmed order moves no status, so it is not in the table
 # above: {kind: the email a buyer with an account gets if the WhatsApp fails}.
-CHANGES = {"late": "late_email", "items_removed": "items_removed", "edited": "edited_email"}
+CHANGES = {
+    "late": "late_email",
+    "items_removed": "items_removed",
+    "edited": "edited_email",
+    "change_answered": "answered_email",
+}
 
 
 @pytest.mark.parametrize("account", [False, True], ids=["guest", "account"])
