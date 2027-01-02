@@ -202,6 +202,7 @@ def queue_reservation_email(
             producer_id=str(producer.id),
             pickup_code=order.pickup_code,  # type: ignore[arg-type]
             total_agorot=offer.price_agorot * order.qty,  # type: ignore[arg-type]
+            qty=order.qty,  # type: ignore[arg-type]
             pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
             pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
             address=address,

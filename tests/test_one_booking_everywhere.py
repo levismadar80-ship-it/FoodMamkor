@@ -316,6 +316,7 @@ def test_a_bag_says_one_price_one_window_and_one_count(site, db, rescue_on, shop
         text = site.mail(kind)
         assert "30 ₪" in text, kind
         assert window[0][-5:] in text and window[1][-5:] in text, kind
+    assert "כמות: 2" in site.mail("rescue_reserved")
 
 
 # --- a group buy --------------------------------------------------------------------

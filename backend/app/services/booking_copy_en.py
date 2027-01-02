@@ -190,6 +190,7 @@ BAG_TOMORROW_SUBJECT = "Pick up your bag from {business} tomorrow"
 BAG_CODE = "Your code:"
 BAG_SAY_AND_PAY = "Say it at pickup and pay {price}."
 BAG_PICKUP = "Pickup {day} {start}–{end}"
+BAG_QUANTITY = "Quantity: {count}"  # from two on
 BAG_CANCEL_UNTIL = "Free cancellation until {at}."
 BAG_CANCEL_LINK = "Cancel the reservation"
 

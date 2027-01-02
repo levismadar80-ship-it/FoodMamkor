@@ -85,6 +85,8 @@ class ReservationEmail:
     # None = reserved after the free-cancel cutoff: no cancel line, no button
     # (MEH-2737, approved 6/11).
     cancel_until: str | None
+    # MEH-4821: how many she reserved; the sum is for all of them.
+    qty: int = 1
     # MEH-3593: the business's «הוראות איסוף»; None = no line.
     pickup_note: str | None = None
     # MEH-3702: day_word() of the pickup day, as the buyer reads it on the day
@@ -140,6 +142,7 @@ def render_reservation_email(
     pickup = words.BAG_PICKUP.format(
         day=m.pickup_day or words.TODAY, start=m.pickup_from, end=m.pickup_until
     )
+    count = words.BAG_QUANTITY.format(count=m.qty) if m.qty > 1 else ""
     where = f", {m.address}" if m.address else ""
     note = words.PICKUP_NOTE.strip().format(note=m.pickup_note) if m.pickup_note else ""
     sum_text = shekels_text(m.total_agorot)
@@ -175,7 +178,8 @@ def render_reservation_email(
     body = (
         f"{subject}\n\n{words.GREETING}\n"
         f"{pay_text}"
-        f"{pickup}{where}.\n"
+        + (f"{count}\n" if count else "")
+        + f"{pickup}{where}.\n"
         + (f"{note}\n" if note else "")
         + cancel_text
         + (f"{m.seller}\n\n" if m.seller else "")
@@ -230,7 +234,7 @@ def render_reservation_email(
           <tr><td style="padding:16px 22px 4px;">
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{SURFACE};border:1px solid {CARD_BORDER};border-radius:10px;">
               <tr><td style="padding:12px 14px;text-align:right;font-size:16px;color:{TEXT};line-height:1.7;">
-                {e(pickup)}{address_html}
+                {f"{e(count)}<br>" if count else ""}{e(pickup)}{address_html}
               </td></tr>
             </table>
           </td></tr>
