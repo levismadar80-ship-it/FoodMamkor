@@ -36,13 +36,13 @@ def queue_draft_claimed(
     # is a draft SHE prepared and is waiting on.
     background_tasks.add_task(
         notify_admin_draft_claimed,
-        producer.name,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
-        user.email,  # type: ignore[arg-type]
-        producer.city,  # type: ignore[arg-type]
+        producer.name,  # type: ignore[arg-type]  # Column typed, a plain value at run time
+        user.name,  # type: ignore[arg-type]  # Column typed, a plain value at run time
+        user.email,  # type: ignore[arg-type]  # Column typed, a plain value at run time
+        producer.city,  # type: ignore[arg-type]  # Column typed, a plain value at run time
         test_cause=test,
     )
-    background_tasks.add_task(score_producer, producer.id)  # type: ignore[arg-type]
+    background_tasks.add_task(score_producer, producer.id)  # type: ignore[arg-type]  # Column typed, a plain value at run time
     if producer.status != "draft":
         return
     # An account opened from the link carries the business's name, not hers:
@@ -50,14 +50,14 @@ def queue_draft_claimed(
     greet = "" if user.name == producer.name else user.name
     background_tasks.add_task(
         notify_producer_registered,
-        producer.name,  # type: ignore[arg-type]
-        producer.phone,  # type: ignore[arg-type]
+        producer.name,  # type: ignore[arg-type]  # Column typed, a plain value at run time
+        producer.phone,  # type: ignore[arg-type]  # Column typed, a plain value at run time
         test_cause=test,
     )
     background_tasks.add_task(
         send_welcome_email,
-        user.email,  # type: ignore[arg-type]
-        greet,  # type: ignore[arg-type]
+        user.email,  # type: ignore[arg-type]  # Column typed, a plain value at run time
+        greet,  # type: ignore[arg-type]  # Column typed, a plain value at run time
         "producer",
         test_cause=test,
     )

@@ -92,7 +92,7 @@ def claimable(db: Session, producer: Producer) -> bool:
     # page published with the owner's consent, is `claim_link_usable`
     # (MEH-3945). The admin's product editing has its own, wider rule:
     # producer_claim._admin_products_editable (MEH-4286).
-    return producer.status == "draft" and not has_owner(db, producer.id)  # type: ignore[return-value]
+    return producer.status == "draft" and not has_owner(db, producer.id)  # type: ignore[return-value]  # Column typed, a plain value at run time
 
 
 def claim_link_usable(db: Session, producer: Producer) -> bool:
@@ -140,9 +140,9 @@ def clear_email_code(producer: Producer) -> None:
     leave `owner_invite_code_attempts` to carry into the next code and expire
     it early.
     """
-    producer.owner_invite_code_hash = None  # type: ignore[assignment]
-    producer.owner_invite_code_expires_at = None  # type: ignore[assignment]
-    producer.owner_invite_code_attempts = None  # type: ignore[assignment]
+    producer.owner_invite_code_hash = None  # type: ignore[assignment]  # Column typed, a plain value at run time
+    producer.owner_invite_code_expires_at = None  # type: ignore[assignment]  # Column typed, a plain value at run time
+    producer.owner_invite_code_attempts = None  # type: ignore[assignment]  # Column typed, a plain value at run time
 
 
 def spend_hand_over_links(producer: Producer, now: datetime, *, live: bool) -> None:
@@ -159,7 +159,7 @@ def spend_hand_over_links(producer: Producer, now: datetime, *, live: bool) -> N
       and makes the row read «already handed over». detach_owner clears it.
     """
     # REUSES: backend/app/routers/producer_owner_invite.py cancel_owner_invite
-    producer.claim_link_sent_at = None  # type: ignore[assignment]
+    producer.claim_link_sent_at = None  # type: ignore[assignment]  # Column typed, a plain value at run time
     for col in (
         "owner_invite_token_hash",
         "owner_invite_expires_at",
@@ -170,7 +170,7 @@ def spend_hand_over_links(producer: Producer, now: datetime, *, live: bool) -> N
         setattr(producer, col, None)
     clear_email_code(producer)
     if live:
-        producer.owner_invite_accepted_at = now  # type: ignore[assignment]
+        producer.owner_invite_accepted_at = now  # type: ignore[assignment]  # Column typed, a plain value at run time
 
 
 def end_claim_link(db: Session, producer: Producer) -> int:
@@ -179,7 +179,7 @@ def end_claim_link(db: Session, producer: Producer) -> int:
     it. Returns how many were alive: an invite the site sent by itself
     (access_request) leaves one, and a resend meets it. Expired, not forgotten:
     its page still offers «שלחו לי קישור חדש»."""
-    return revoke_share_codes(db, producer_id=producer.id, scope=_CLAIM_SCOPE)  # type: ignore[arg-type]
+    return revoke_share_codes(db, producer_id=producer.id, scope=_CLAIM_SCOPE)  # type: ignore[arg-type]  # Column typed, a plain value at run time
 
 
 def lapsed_invite_page(db: Session, token: str) -> Producer | None:
@@ -235,7 +235,7 @@ def claim_by_link(
         return False
     for column, value in stamp.items():
         setattr(producer, column, value)
-    producer.declared_at = now  # type: ignore[assignment]
-    producer.declaration_version = DECLARATION_VERSION  # type: ignore[assignment]
+    producer.declared_at = now  # type: ignore[assignment]  # Column typed, a plain value at run time
+    producer.declaration_version = DECLARATION_VERSION  # type: ignore[assignment]  # Column typed, a plain value at run time
     spend_hand_over_links(producer, now, live=page_state(producer) == "live")
     return True
