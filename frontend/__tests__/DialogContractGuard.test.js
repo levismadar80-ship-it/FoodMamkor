@@ -169,7 +169,7 @@ const OVERLAY_OWNERS = new Map([
 export function centredOverlays(src) {
   const hits = [];
   src.split("\n").forEach((line, i) => {
-    // SCRIM (ui/phone-sheet.jsx) is «fixed inset-0» and the veil.
+    // SCRIM (ui/surface-look.js) is «fixed inset-0» and the veil.
     for (const m of line.replace("${SCRIM}", "fixed inset-0").matchAll(/["'`]([^"'`]*)["'`]/g)) {
       const c = ` ${m[1]} `;
       if (/\sfixed\s/.test(c) && /\sinset-0\s/.test(c) && /\sitems-center\s/.test(c) && !/\sitems-end\s/.test(c)) hits.push(i + 1);
@@ -268,7 +268,7 @@ describe("MEH-4821 — a phone window opens from ui/Dialog mobileSheet", () => {
 
   const users = ["app", "components"]
     .flatMap((d) => walk(path.join(ROOT, d)))
-    .filter((f) => /from "@\/components\/ui\/phone-sheet"/.test(fs.readFileSync(f, "utf8")))
+    .filter((f) => /from "@\/components\/ui\/phone-sheet"|import \{[^}]*\bPHONE_SHEET_TOP\b/.test(fs.readFileSync(f, "utf8")))
     .map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
 
   it("the frame is taken whole, and only by a window with a reason", () => {

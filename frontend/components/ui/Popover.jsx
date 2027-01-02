@@ -18,7 +18,8 @@ import { keepTabInside } from "@/lib/tab-stops";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { FLOATING_PANEL } from "@/components/ui/floating-panel";
-import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
+import { SCRIM } from "@/components/ui/surface-look";
 import { useDismiss } from "@/lib/use-dismiss";
 
 /**

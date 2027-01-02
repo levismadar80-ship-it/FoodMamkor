@@ -2,7 +2,8 @@
 "use client";
 
 import { narrowerThan, SCREEN, wideFrom } from "@/lib/screen-widths";
-import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
+import { SCRIM } from "@/components/ui/surface-look";
 import { FLOATING_PANEL_LG } from "@/components/ui/floating-panel";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";

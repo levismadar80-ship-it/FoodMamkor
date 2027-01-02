@@ -1121,5 +1121,5 @@ const BAR_ROW_IF_BIG_TEXT = "[@container_(max-width:47.9rem)]:col-span-full";
 // MEH-3080 (Sapir 11/12): the desktop field in the middle of the bar — wider
 // and a touch taller than the phone pill, label start, magnifier end.
 const DESKTOP_SEARCH_CLASS =
-  `${surfaceLook("white", "round")} w-full min-w-0 items-center justify-between gap-3 h-12` +
+  `${surfaceLook("white", "round")} w-full min-w-0 items-center justify-between gap-3 h-12 ` +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";

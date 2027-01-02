@@ -47,6 +47,12 @@ export const WIDE_PANEL = "md:rounded-lg md:border md:border-border md:bg-surfac
 /** A photo at the head of a page: edge to edge on a phone, with corners beside the page's margins. */
 export const WIDE_PICTURE = "overflow-hidden bg-background-alt md:rounded-xl";
 
+/** The veil behind a window, on the whole screen. */
+export const SCRIM = "fixed inset-0 bg-black/40 enter-scrim";
+
+/** A sheet that comes down from the top of a phone (search). */
+export const PHONE_SHEET_TOP = "rounded-b-xl shadow-xl";
+
 /** The three sizes of a small label. With `surfaceLook(tone, "round")`. */
 export const LABEL = {
   xs: "inline-flex items-center px-1.5 py-0.5 text-compact font-medium",

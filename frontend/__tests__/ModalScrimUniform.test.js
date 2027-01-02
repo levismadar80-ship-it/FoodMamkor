@@ -83,7 +83,7 @@ describe("MEH-1687 D — every modal scrim is bg-black/40", () => {
     // MEH-4821: one lower for each phone sheet that moved onto the shell.
     // It is written once since then, as SCRIM, and ui/Dialog takes it.
     expect(scrims, "corpus control: scrims must be found").toBeGreaterThanOrEqual(1);
-    expect(scrimFiles.has("components/ui/phone-sheet.jsx"), "anchor: the shared scrim is walked").toBe(true);
+    expect(scrimFiles.has("components/ui/surface-look.js"), "anchor: the shared scrim is walked").toBe(true);
     expect(fs.readFileSync(path.join(ROOT, "components/ui/Dialog.jsx"), "utf8")).toContain("${SCRIM}");
     expect([...exemptSeen].sort(), "positive control: every exempt surface seen").toEqual(Object.keys(EXEMPT).sort());
     expect(offenders).toEqual([]);

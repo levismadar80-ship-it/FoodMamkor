@@ -5,7 +5,6 @@
 // @ts-check
 "use client";
 
-import { PHONE_SHEET_TOP } from "@/components/ui/phone-sheet";
 import { FLOATING_PANEL_MD } from "@/components/ui/floating-panel";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
@@ -19,7 +18,7 @@ import { useSearchExamples } from "@/lib/use-search-examples";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import Pressable from "@/components/ui/Pressable";
-import { surfaceLook } from "@/components/ui/surface-look";
+import { PHONE_SHEET_TOP, surfaceLook } from "@/components/ui/surface-look";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useRouter } from "@/i18n/navigation";

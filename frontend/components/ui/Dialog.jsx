@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
-import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
+import { SCRIM } from "@/components/ui/surface-look";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 

@@ -40,7 +40,7 @@ const RULES = [
     bad: 'className="text-primary text-link focus-ring rounded-sm"', good: 'className="text-primary text-link"',
   },
   {
-    rule: "the veil behind a window", owner: ["components/ui/phone-sheet.jsx"],
+    rule: "the veil behind a window", owner: ["components/ui/surface-look.js"],
     copy: /bg-black\/40[^"`]*enter-scrim|enter-scrim[^"`]*bg-black\/40/, bad: 'className="fixed inset-0 bg-black/40 enter-scrim"', good: "className={SCRIM}",
   },
 ];
