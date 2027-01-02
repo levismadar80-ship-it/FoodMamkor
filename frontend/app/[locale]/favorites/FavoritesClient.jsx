@@ -15,7 +15,7 @@ import {
 } from "@/lib/favorites-cache";
 import { isSaved, setSavedLocal, subscribeSaved } from "@/lib/saved-cache";
 import ProducerCard from "@/components/ProducerCard";
-import AlertPrefsPanel from "@/components/AlertPrefsPanel";
+import AlertPrefsWindow from "@/components/AlertPrefsWindow";
 import Breadcrumb from "@/components/Breadcrumb";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate";
@@ -33,10 +33,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
-import { useBackClosesBelow } from "@/lib/use-back-closes";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
-import { useDismiss } from "@/lib/use-dismiss";
 
 // MEH-2560: the chips, in order. "all" mixes every type in sections headed by
 // the same labels; the others show one type.
@@ -45,19 +43,6 @@ const FILTERS = ["all", "businesses", "events", "experiences", "recipes"];
 function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
   const t = useTranslations("favorites");
   const bellRef = useRef(null);
-  const panelRef = useRef(null);
-
-  // MEH-1359: reuse the Popover dismissal contract (Esc + outside-click) so the
-  // floating panel closes like every other overlay. Esc returns focus to the
-  // bell; outside-click deliberately excludes the bell (its own onClick owns the
-  // toggle) so a tap on the bell doesn't close-then-reopen.
-  useDismiss(open, [panelRef, bellRef], (why) => {
-    onClose();
-    if (why === "escape") bellRef.current?.focus();
-  });
-  // MEH-4467: below sm the panel is a sheet over the page, so the phone's Back
-  // closes it. From sm it is a menu under its bell.
-  useBackClosesBelow(640, open, onClose);
 
   return (
     // The cell shares its rows with the card (globals.css «Align within each
@@ -110,30 +95,16 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         </span>
       </Pressable>
       {open && (
-        // MEH-1359: out of flow. Mobile → fixed bottom-sheet above BottomNav
-        // (z clears BottomNav:1000 + cookie:1100, below filter-sheet:1200).
-        // sm+ → absolute, dropping from just below the bell (top-14 = the bell's
-        // bottom edge). Either way the grid cell height is unaffected.
-        // MEH-2148: the mobile sheet cleared a 64px nav band that no longer
-        // exists at that height. Derived from the published clearance now.
-        //
-        // As a CLASS, not an inline style, and that is load-bearing rather than
-        // stylistic: an inline `style={{ bottom }}` outranks every class, so
-        // `sm:bottom-auto` could not fire and at sm+ the panel stayed anchored
-        // at BOTH edges -- `top-14` and a live `bottom` -- stretching it past
-        // its content instead of sizing to it. Measured at 900px: 426px tall
-        // against 369px of content. Same arbitrary-value form as InstallPrompt
-        // below, and Tailwind arbitrary values take no spaces.
-        <div
-          ref={panelRef}
-          className="vv-pin enter-popover origin-bottom ltr:sm:origin-top-left rtl:sm:origin-top-right fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-14 sm:start-0 sm:w-72"
-        >
-          <AlertPrefsPanel
-            producerId={fav.producer_id}
-            producerName={fav.producer?.name || ""}
-            onClose={onClose}
-          />
-        </div>
+        // Out of flow either way, so opening it does not grow the grid row (MEH-1359).
+        <AlertPrefsWindow
+          from={640}
+          place="ltr:origin-top-left rtl:origin-top-right top-14 start-0 w-72"
+          bell={bellRef}
+          testId="favorites-alerts"
+          producerId={fav.producer_id}
+          producerName={fav.producer?.name || ""}
+          onClose={onClose}
+        />
       )}
     </div>
   );

@@ -19,6 +19,7 @@ import {
   Bread, CheckCircle, HourglassSimple, Package, Quotes, Seal, Storefront, Table, Tag, TextAa, Ticket, VideoCamera, Warning,
 } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import MenuRow from "@/components/ui/MenuRow";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { buttonLook } from "@/components/ui/button-look";
@@ -50,13 +51,13 @@ const NOT_DECISIONS = QUEUES.filter((q) => ["requests", "whatsapp_failures"].inc
 function KindRow({ href, Icon, name, count }) {
   return (
     <li>
-      <Link href={href} className="flex items-center justify-between gap-3 min-h-touch text-sm py-2.5 hover:text-primary transition">
-        <span className="flex items-center gap-2">
-          <Icon size={18} aria-hidden="true" className="text-primary" />
-          {name}
-        </span>
-        <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">{count}</span>
-      </Link>
+      <MenuRow
+        href={href}
+        icon={<Icon size={20} aria-hidden="true" />}
+        count={<span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">{count}</span>}
+      >
+        {name}
+      </MenuRow>
     </li>
   );
 }

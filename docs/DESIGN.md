@@ -979,7 +979,7 @@ dropdown, outside admin, that is not listed there with its reason.
 
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
-row is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
+row, and a box that opens over the page (`ui/floating-panel.js`, `FloatingPanelGuard`), is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
 large media are `rounded-xl`, and a bottom sheet rounds its top only
 (`rounded-t-xl`). ProducerCard and the listing cards are `rounded-xl`
 (`components/ui/cardSurface.js`, Sapir 15/12/2026). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
@@ -1887,14 +1887,17 @@ sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
 **A window on a phone opens from the bottom, in the same shell (Sapir 2/1/2027).**
 `<Dialog mobileSheet>`: on the bottom edge and the full width, `rounded-t-xl`,
 `bg-surface`, a handle that pulls it closed, and the X of `ui/WindowHead`. None
-floats, and none draws its own ground or corners. The guard fails on a new
-bottom panel drawn by hand; `MOVES_TO_DIALOG` lists the older ones and only gets
-shorter. The map's list is part of the page and stays as it is.
+floats, and none draws its own ground or corners. Five windows whose inside is
+their own (filters, product, the two assistants, the bubble) take the frame and
+the handle from `ui/phone-sheet.jsx` and nothing else. The guard fails on a new
+bottom panel drawn by hand. The map's list is part of the page and stays as it is.
 
-**Menu rows (Sapir 2/1/2027).** Every row of a menu is `ui/MenuRow` in a
-`MenuList`: 52px, 16px text, a green icon, a count when something waits, and a
-caret on a row that opens a page. The way to the business is such a row, first,
-and not a framed button among lines.
+**Menu rows (Sapir 2/1/2027).** Every row that opens the next screen is
+`ui/MenuRow`, in a menu, a window or a card: 52px, 16px text, a green icon, a
+quiet second line (`sub`), a count when something waits, and one caret. In a
+card that clips its corners: `place="card"`. The way to the business is such a
+row, first, and not a framed button among lines. `MenuRowGuard` fails a new row
+drawn by hand.
 
 **A dialog does not open a dialog (27/12/2026).** The smaller step happens inside
 the open one: a field, a row that opens, or a second view with a way back. Four

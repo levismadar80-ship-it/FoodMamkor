@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import * as Sentry from "@/lib/sentry-capture";
@@ -326,7 +327,7 @@ export default function AddressSearch({
           // 1010 clears panes:400, controls:1000 and the attribution:1001, and stays
           // BELOW the global header (Header.jsx:321, z-[1050]) so the header still
           // wins — matching the ledger in .claude/rules/rtl.md.
-          className="absolute z-autocomplete mt-1 w-full bg-surface border border-border rounded-sm shadow-lg max-h-72 overflow-auto"
+          className={`absolute z-autocomplete mt-1 w-full ${FLOATING_PANEL} max-h-72 overflow-auto`}
         >
           {suggestions.map((s, idx) => (
             <li

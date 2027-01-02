@@ -41,7 +41,7 @@ const DEFAULT_PREFS = {
   whatsapp_opt_in: false,
 };
 
-export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
+export default function AlertPrefsPanel({ producerId, producerName, onClose, inWindow = false }) {
   const t = useTranslations("sweep_tail.alert_prefs");
   const tError = useTranslations("error");
   const headingId = useId();
@@ -213,7 +213,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
 
   if (loading) {
     return (
-      <SkeletonRows count={4} rowClassName="py-2" className="rounded-md border border-border bg-surface p-4 shadow-sm" label={t("loading")} />
+      <SkeletonRows count={4} rowClassName="py-2" className={inWindow ? "" : "rounded-md border border-border bg-surface p-4 shadow-sm"} label={t("loading")} />
     );
   }
 
@@ -230,8 +230,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
     </label>
   );
 
+  // In a window (AlertPrefsWindow) the title, the X and the box are the window's.
+  const Box = inWindow ? "div" : Card;
   return (
-    <Card
+    <Box
       // MEH-2199: a labelled GROUP, which is what this is. The panel is inline
       // and always visible — no modal semantics, no focus trap, no way out,
       // because it needs none. It used to claim the dialog role, which tells a
@@ -241,10 +243,11 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       // The inverse of the rest of MEH-2199: the other five surfaces gained the
       // behaviour their role promised; this one sheds a role it never meant.
       role="group"
-      aria-labelledby={headingId}
-      className="space-y-3 shadow-sm max-h-[70vh] overflow-y-auto"
+      aria-labelledby={inWindow ? undefined : headingId}
+      aria-label={inWindow ? t("heading") : undefined}
+      className={inWindow ? "space-y-3" : "space-y-3 shadow-sm max-h-[70vh] overflow-y-auto"}
     >
-      <div className="flex items-center justify-between gap-2">
+      {!inWindow && <div className="flex items-center justify-between gap-2">
         {/* MEH-1359: the fixed "הודיעו לי כש…" label (+ bell) stays shrink-0 so it
             never truncates; only the business name ellipsizes, with a title
             attribute exposing the full name on hover. */}
@@ -269,7 +272,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
             ×
           </Pressable>
         )}
-      </div>
+      </div>}
 
       {loadError && <ListLoadError message={loadError} onRetry={retry} testId="alert-prefs-error" className="py-2" />}
 
@@ -391,6 +394,6 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         {saving ? t("saving") : t("save_cta")}
       </Button>
       </>)}
-    </Card>
+    </Box>
   );
 }

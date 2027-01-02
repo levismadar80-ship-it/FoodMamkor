@@ -19,7 +19,7 @@
  *           from the camera button (MEH-4013, lib/owner-photos.js).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkle, X, PaperPlaneTilt, ArrowCounterClockwise, Camera } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -34,6 +34,8 @@ import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText"
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import { trackEvent } from "@/lib/analytics";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
+import useDragToClose from "@/lib/use-drag-to-close";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { CHAT_INPUT_MAX } from "@/lib/business-chat"; // MEH-4443
 import { MAX_PHOTOS, photoReply, sendOwnerPhotos } from "@/lib/owner-photos";
@@ -99,6 +101,10 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   // MEH-4467: on a phone the panel covers the page, so Back closes it. From md
   // it sits beside the page, and Back stays the page's.
   useBackClosesBelow(768, true, onClose);
+  const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const dragHandle = useDragToClose({ panelRef: boxRef, onClose });
+  // The opener needs the box too; one node, two refs.
+  useImperativeHandle(panelRef, () => /** @type {HTMLDivElement} */ (boxRef.current), []);
 
   useEffect(() => {
     logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
@@ -243,15 +249,16 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
 
   return (
     <div
-      ref={panelRef}
+      ref={boxRef}
       role="dialog"
       aria-modal="false"
       aria-label={t("title")}
       data-testid="owner-assistant-panel"
       data-clarity-mask="true"
       style={keyboard?.panel}
-      className="vv-pin print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col bg-background border border-border shadow-lg rounded-t-lg md:rounded-lg overflow-hidden"
+      className={`${PHONE_SHEET} print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col md:bg-background md:border md:border-border md:shadow-lg md:rounded-lg overflow-hidden`}
     >
+      <SheetHandle drag={dragHandle} testId="owner-assistant-handle" className="pt-3 pb-3" />
       <div className="bg-primary text-white px-4 py-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Sparkle size={20} aria-hidden="true" className="shrink-0" />

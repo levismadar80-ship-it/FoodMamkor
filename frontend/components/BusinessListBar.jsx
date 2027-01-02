@@ -83,10 +83,11 @@ export default function BusinessListBar({ children, sort, className = "", mapHre
   return (
     <div data-testid={testId} {...attrs} className={`flex items-start gap-x-3 [container:list-bar/inline-size] ${className}`}>
       <div className="min-w-0 flex-1 self-center">{children}</div>
-      {/* On a phone the order and the view are one white pill. A border,
-          as on the category chips, and no shadow: that is for what floats
-          over the list (Sapir 31/12). */}
-      <div className={`flex shrink-0 items-center justify-center max-md:h-10 max-md:rounded-full max-md:border max-md:border-border max-md:bg-surface ${sort ? "max-md:ps-4" : ownMap ? "max-md:w-10" : ""}`}>
+      {/* On a phone the order and the view stand on the page with no frame of
+          their own (Sapir 02/01/2027; a white pill from 31/12 before it). The
+          last picture stands on the cards' edge, so its tap area reaches into
+          the page's margin. */}
+      <div className="flex shrink-0 items-center justify-center max-md:-me-3 max-md:h-10">
         {sort}
         {sort && <span aria-hidden="true" className="ms-3 h-5 w-px bg-border md:hidden" />}
         <ListViewSwitch listHref={listHref} />
