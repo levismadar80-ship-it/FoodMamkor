@@ -62,7 +62,7 @@
     {
       "id": "modal-overlay",
       "what": "a dimmed full-screen overlay for a dialog or sheet",
-      "owner": "frontend/components/ui/phone-sheet.jsx",
+      "owner": "frontend/components/ui/surface-look.js",
       "signal": "fixed inset-0[^\"`]*bg-(black|ink)/|bg-(black|ink)/\\d+[^\"`]*fixed inset-0",
       "known": [
         {
