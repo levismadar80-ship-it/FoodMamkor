@@ -43,7 +43,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Box of a discovery card (business, group buy, offer); not on /map | `ui/cardSurface.js` | — |
 | Window; on a phone `mobileSheet` | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Phone frame alone, 5 windows | `ui/phone-sheet.jsx` | `DialogContractGuard` |
-| Menu row (icon, count, caret), its list | `ui/MenuRow.jsx` | `AccountSheet` |
+| Row that opens a screen, its list | `ui/MenuRow.jsx` | `MenuRowGuard` |
 | Small square tile | `ui/tile-look.js` | — |
 | Top of a window (title, X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
 | Send row of a form Dialog: sticky, static on a low screen or over half the panel | `ui/DialogFooter.jsx` | — |

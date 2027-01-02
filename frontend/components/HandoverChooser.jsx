@@ -26,10 +26,9 @@
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { CaretLeft } from "@phosphor-icons/react";
 import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
+import MenuRow from "@/components/ui/MenuRow";
 import Dialog from "@/components/ui/Dialog";
-import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import WindowHead from "@/components/ui/WindowHead";
 import { handoverOptions } from "@/lib/handover-options";
@@ -202,18 +201,8 @@ function OptionRow({ option, date, bare, onPick }) {
           ? t("delivery_city", place)
           : tSheet("delivery");
   return (
-    <Pressable
-      type="button"
-      onClick={onPick}
-      className="flex min-h-touch w-full items-center gap-3 py-3 text-start hover:bg-background focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-      data-testid="handover-option"
-    >
-      <Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-semibold text-text">{name}</span>
-        {date && <span className="text-sm text-fg-muted">{date}</span>}
-      </span>
-      <CaretLeft size={18} className="shrink-0 text-fg-muted ltr:rotate-180" aria-hidden="true" />
-    </Pressable>
+    <MenuRow icon={<Icon size={20} aria-hidden="true" />} sub={date} onClick={onPick} caret data-testid="handover-option">
+      {name}
+    </MenuRow>
   );
 }

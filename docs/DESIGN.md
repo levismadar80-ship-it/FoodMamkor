@@ -1884,10 +1884,12 @@ their own (filters, product, the two assistants, the bubble) take the frame and
 the handle from `ui/phone-sheet.jsx` and nothing else. The guard fails on a new
 bottom panel drawn by hand. The map's list is part of the page and stays as it is.
 
-**Menu rows (Sapir 2/1/2027).** Every row of a menu is `ui/MenuRow` in a
-`MenuList`: 52px, 16px text, a green icon, a count when something waits, and a
-caret on a row that opens a page. The way to the business is such a row, first,
-and not a framed button among lines.
+**Menu rows (Sapir 2/1/2027).** Every row that opens the next screen is
+`ui/MenuRow`, in a menu, a window or a card: 52px, 16px text, a green icon, a
+quiet second line (`sub`), a count when something waits, and one caret. In a
+card that clips its corners: `place="card"`. The way to the business is such a
+row, first, and not a framed button among lines. `MenuRowGuard` fails a new row
+drawn by hand.
 
 **A dialog does not open a dialog (27/12/2026).** The smaller step happens inside
 the open one: a field, a row that opens, or a second view with a way back. Four
