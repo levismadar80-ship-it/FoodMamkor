@@ -2796,6 +2796,7 @@
       "closed_opens_day": "סגור · נפתח ב{day} ב־{time}",
       "deal_group_buy": "קבוצת רכישה · אפשר להצטרף",
       "deal_event": "אירוע בקרוב",
+      "pickup_details": "הוראות איסוף",
       "closed_opens_next_week": "סגור · נפתח ב{day} בשבוע הבא ב־{time}",
       "contact_whatsapp_aria": "שליחת הודעה בוואטסאפ ל{name}",
       "contact_phone_aria": "חיוג ל{name}",

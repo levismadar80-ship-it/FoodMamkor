@@ -22,8 +22,8 @@ vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 // MEH-4622: the open-now / offers / contact / heart row has its own test.
 vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({ default: () => null, MapPickedCardActions: () => null }));
 vi.mock("@/components/MapProducerCard", () => ({
-  default: ({ producer, active }) => (
-    <a data-testid="map-producer-card" data-active={String(active)}>{producer.name}</a>
+  default: ({ producer, active, framed }) => (
+    <a data-testid="map-producer-card" data-active={String(active)} data-framed={String(framed)}>{producer.name}</a>
   ),
 }));
 
@@ -63,6 +63,14 @@ describe("MobileSheetSelectedCard — floating card (MEH-3119)", () => {
     expect(screen.getByTestId("map-producer-card").dataset.active).toBe("true");
     fireEvent.click(screen.getByTestId("map-selected-card-close"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("one frame goes around the business and its panel together (Sapir 2/1/2027)", () => {
+    render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
+    const box = screen.getByTestId("map-selected-card-close").parentElement;
+    expect(box).toContainElement(screen.getByTestId("map-producer-card"));
+    expect(box.style.outline).toMatch(/^2px solid/);
+    expect(screen.getByTestId("map-producer-card").dataset.framed).toBe("false");
   });
 
   it("sits on the sheet's OWN top edge, not on the edge it raises itself", () => {

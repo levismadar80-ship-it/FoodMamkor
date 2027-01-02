@@ -306,6 +306,16 @@ describe("MapProducerCard — Pin-Echo selected state (🔒 §1)", () => {
     expect(article.style.backgroundColor).toMatch(/rgba\(0, ?0, ?0, ?0\.06\)/);
   });
 
+  it("the top of a bigger picked card draws no line or wash of its own, and keeps its size", () => {
+    render(<MapProducerCard producer={producer} active framed={false} />);
+    const article = screen.getByRole("article");
+    expect(article.style.borderColor).toBe("transparent");
+    expect(article.style.backgroundColor).toBe("transparent");
+    expect(article.style.borderWidth).toBe("2px");
+    expect(article.style.padding).toBe("7px");
+    expect(screen.getByTestId("map-chevron").className).not.toMatch(/\bborder-s\b/);
+  });
+
   it("unselected card carries no inline pin-echo border/padding overrides", () => {
     const { container } = render(<MapProducerCard producer={producer} active={false} />);
     const article = container.querySelector("article");
