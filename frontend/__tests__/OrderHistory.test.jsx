@@ -63,6 +63,14 @@ describe("OrderHistory", () => {
     expect(screen.queryByText(H.edited)).toBeNull();
   });
 
+  it("a move the customer asked for is named as one (MEH-4467)", async () => {
+    api.get.mockResolvedValue({ data: { events: [{ ...ev("confirmed", "business"), edit_note: "המועד החדש 10:00–11:00, במקום 8:00–9:00", moved: true }] } });
+    renderIt();
+    openIt();
+    expect(await screen.findByText(H.moved)).toBeTruthy();
+    expect(screen.queryByText(H.edited)).toBeNull();
+  });
+
   it("a change of the products is named as one, with what changed", async () => {
     api.get.mockResolvedValue({ data: { events: [ev("confirmed", "business"), { ...ev("confirmed", "business"), edit_note: "חלה: כמות 3 במקום 1" }] } });
     renderIt();

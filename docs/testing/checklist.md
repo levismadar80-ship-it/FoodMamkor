@@ -13,7 +13,7 @@ rule-5a reviewer answer them for every new or changed test.
 |---|---|---|
 | 1 | Was it seen failing? Break the code it guards, see red, restore, see green | PR line; `mutation-guard.sh` on the money and permissions files; reviewer |
 | 2 | Does it assert something, and can that assert fail? | `test-honesty-guard.sh`; `expect.requireAssertions` |
-| 3 | Does it name the one answer expected, not «200 or 422»? | `test-honesty-guard.sh` (`mixed-status`) |
+| 3 | Does it name the one answer expected, not "200 or 422"? | `test-honesty-guard.sh` (`mixed-status`) |
 | 4 | When it says something is absent, does it also show the page rendered? | reviewer |
 | 5 | If the thing it looks for were missing, would it fail and not skip? | `e2e-self-skip-ratchet.mjs` |
 | 6 | Does it run the code, and not read it as text? | reviewer |
@@ -25,11 +25,11 @@ rule-5a reviewer answer them for every new or changed test.
 |---|---|---|
 | 8 | Would it pass at 00:10 in Israel, at 23:50, on Friday, on the last day of a month? | `test-clock-guard.sh`, `real-clock-test-guard.sh`, `e2e-order-day-guard.sh` |
 | 9 | Are its dates read inside the test, not when the file loads? | `test-honesty-guard.sh` (`clock-at-import`) |
-| 10 | Does it pick its business by what it needs, not «the first one»? The order of the list is random in every CI run | reviewer |
+| 10 | Does it pick its business by what it needs, not "the first one"? The order of the list is random in every CI run | reviewer |
 | 11 | Does it make its own rows, so that another test running beside it changes nothing? | `e2e-seeded-id-guard.sh` (ids); reviewer |
 | 12 | Does it wait for the result, and never for a number of milliseconds? | `e2e-playwright-lint-ratchet.mjs`, `prose-rules-guard.sh` |
 | 13 | Does it look at what was sent only after a screen that only the answer can bring? | reviewer |
-| 14 | Would it pass on a machine three times slower? No «within N ms»; a limit per minute is not counted against the real minute | `e2e-burn-in`; reviewer |
+| 14 | Would it pass on a machine three times slower? No "within N ms"; a limit per minute is not counted against the real minute | `e2e-burn-in`; reviewer |
 
 ## Is it worth keeping?
 
@@ -45,6 +45,6 @@ rule-5a reviewer answer them for every new or changed test.
   list (about 10), not waiting for the effect (about 6), and a limit or a slow
   machine (about 6).
 - Anthropic, [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices):
-  a failing test first, evidence instead of «tests pass», a reviewer who did
+  a failing test first, evidence instead of "tests pass", a reviewer who did
   not write the code.
 - Playwright's best practices, as `eslint-plugin-playwright` checks them.

@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import PriceJumpAsk from "@/components/dashboard/PriceJumpAsk";
 import DiscountLeft from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { agorotToShekels, formatAgorot } from "@/lib/money";
@@ -70,34 +71,36 @@ function unitInSet(qty, price) {
 
 /**
  * The form's two values, the request and what to say when it fails.
- * @param {string} productId @param {(product: any) => void} onSaved
+ * @param {string} productId @param {import("@/components/dashboard/DiscountLeft").Margin} margin @param {(product: any) => void} onSaved
  */
-function useDealForm(productId, onSaved) {
+function useDealForm(productId, margin, onSaved) {
   const t = useTranslations("settings.products.multi_buy");
+  const tPrice = useTranslations("product_variants");
   const [qty, setQty] = useState(DEFAULT_QTY);
   const [price, setPrice] = useState("");
-  const { busy, error, setError, send } = useDiscountRequest(onSaved);
+  const { busy, error, setError, send, ask } = useDiscountRequest(onSaved);
   const save = async () => {
     const count = Number(qty.trim());
     const agorot = agorotFromInput(price, MAX_SHEKELS);
     const countOk = Number.isInteger(count) && count >= MIN_QTY && count <= MAX_QTY;
     if (!countOk) return setError(t("qty_invalid"));
     if (agorot === null || !(agorot >= 1)) return setError(t("invalid"));
-    await send(() => api.put(`/producers/me/products/${productId}/multi-buy`, { qty: count, price_agorot: agorot }), t("save_failed"));
+    await send(() => api.put(`/producers/me/products/${productId}/multi-buy`, { qty: count, price_agorot: agorot }), t("save_failed"),
+      [{ name: tPrice("multi_buy", { qty: count, price: formatAgorot(agorot) ?? "" }), before: agorotToShekels(margin.regular * count), after: agorotToShekels(agorot) }]);
   };
   /** A corrected value takes the old error away. @param {(value: string) => void} set @param {string} value */
   const edit = (set, value) => {
     set(value);
     setError("");
   };
-  return { qty, setQty, price, setPrice, edit, busy, error, save };
+  return { qty, setQty, price, setPrice, edit, busy, error, save, ask };
 }
 
 /** @param {{ productId: string, margin: import("@/components/dashboard/DiscountLeft").Margin, onSaved: (product: any) => void, onClose: () => void, onBusy: (busy: boolean) => void }} props */
 export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
   const t = useTranslations("settings.products.multi_buy");
   const tCommon = useTranslations("common");
-  const { qty, setQty, price, setPrice, edit, busy, error, save } = useDealForm(productId, onSaved);
+  const { qty, setQty, price, setPrice, edit, busy, error, save, ask } = useDealForm(productId, margin, onSaved);
   useEffect(() => onBusy(busy), [busy, onBusy]);
   // Enter saves the deal, not the product form around it.
   const onEnter = (/** @type {import("react").KeyboardEvent} */ e) => {
@@ -117,6 +120,7 @@ export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
         <Button type="button" variant="text" size="sm" busy={busy} onClick={onClose} data-testid="product-multi-buy-cancel">{tCommon("undo")}</Button>
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      <PriceJumpAsk ask={ask} />
     </div>
   );
 }

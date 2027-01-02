@@ -138,6 +138,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param",
     ),
+    ("services/registration_repeat.py", "send_personal_link", "enqueue_email"): (
+        1,
+        CON,
+        "is_test_item(item)",
+    ),
     ("services/registration_repeat.py", "tell_already_signed_up", "enqueue_email"): (
         1,
         CON,
@@ -147,12 +152,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ("services/experience_interest.py", "sign_up", "enqueue_email"): (
         1,
         CON,
-        "host_test_cause(host) (owner «מתעניין חדש»)",
+        "host_test_cause(host) (owner \"מתעניין חדש\")",
     ),
     ("services/experience_interest.py", "notify_date_opened", "enqueue_email"): (
         1,
         CON,
-        "host_test_cause(host) (each interested visitor «נפתח מועד»)",
+        "host_test_cause(host) (each interested visitor \"נפתח מועד\")",
     ),
     ("services/email_outbox.py", "_handle", "send_email_result"): (
         1,
@@ -212,6 +217,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     # --- Refs MEH-4467 (23/12): a new order nobody at the business heard about ---
     ("services/product_order_unreached_alert.py", "_alert_one", "enqueue_email"): (
+        1,
+        BUS,
+        "order_people(): producer.is_test or owner.is_test or buyer.is_test",
+    ),
+    # --- MEH-4821: two orders in a row that a business did not answer, to the admin ---
+    ("services/product_order_silent_alert.py", "_alert_business", "enqueue_email"): (
         1,
         BUS,
         "order_people(): producer.is_test or owner.is_test or buyer.is_test",
@@ -393,7 +404,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ("services/order_destination_verify.py", "match_inbound", "send_text"): (
         1,
         BUS,
-        "producer.is_test (the «confirmed» reply on the number that sent the code)",
+        "producer.is_test (the \"confirmed\" reply on the number that sent the code)",
     ),
     # MEH-2974 v3: the 6-digit code that proves the address typed on the
     # acceptance page. Same position as the invite itself — no account yet.
@@ -583,6 +594,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "ops alert to the admin; no business or user row behind it",
     ),
     ("services/cloudinary_usage_alert.py", "_send_jump_alert", "send_email"): (
+        1,
+        NONE,
+        "ops alert to the admin; no business or user row behind it",
+    ),
+    # MEH-4467: the number of people in the database, to the admin; no business or user row.
+    ("services/people_count_alert.py", "_email_admin", "send_email"): (
         1,
         NONE,
         "ops alert to the admin; no business or user row behind it",

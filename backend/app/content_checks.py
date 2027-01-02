@@ -54,6 +54,7 @@ NOT_CONTENT_FIELDS = frozenset(
         "recovery_code",
         "claim_code",
         "review_token",
+        "link_token",  # MEH-4821: the personal sign-up link
         "prefill_token",
         "push_subscription",
         "google_place_id",
@@ -103,6 +104,10 @@ PERSON_NAME = (
 )
 CITY_ETC = "a city from the list, a URL or a fixed value — not prose"
 ORDER_NOTE = "an order note, seen only by the buyer and the business"
+PRIVATE_PICKUP = (
+    "MEH-4467: a home address, seen only by a buyer the business confirmed "
+    "herself; kept away from the AI check on purpose"
+)
 SUGGEST = "the AI writes a suggestion; the owner's save is checked separately"
 PRODUCT_FIXED = "allergen codes (app/allergens.py) and the image URL"
 
@@ -215,6 +220,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
+        d("not_content", "private_pickup_address", PRIVATE_PICKUP),
     ),
     "PUT /producers/me/locations/{location_id}": (
         d(
@@ -228,6 +234,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
+        d("not_content", "private_pickup_address", PRIVATE_PICKUP),
     ),
     # ── products ───────────────────────────────────────────────────────
     "POST /producers/me/products": (
@@ -237,7 +244,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "packaging_stamp_url packaging_supervisor",
             "the kashrut stamp on the package (MEH-4254): public only once the "
-            "admin approved it; the supervisor text refuses the word «כשר»",
+            'admin approved it; the supervisor text refuses the word "כשר"',
         ),
     ),
     "PUT /producers/me/products/{product_id}": (
@@ -247,7 +254,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "packaging_stamp_url packaging_supervisor",
             "the kashrut stamp on the package (MEH-4254): public only once the "
-            "admin approved it; the supervisor text refuses the word «כשר»",
+            'admin approved it; the supervisor text refuses the word "כשר"',
         ),
     ),
     "POST /producers/me/menu-import/publish": (
@@ -280,7 +287,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "products.packaging_stamp_url products.packaging_supervisor",
             "the kashrut stamp on the package (MEH-4254): public only once the "
-            "admin approved it; the supervisor text refuses the word «כשר»",
+            'admin approved it; the supervisor text refuses the word "כשר"',
         ),
     ),
     "POST /producers/me/menu-import/read": (
@@ -344,7 +351,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "ai_text",
             "seller_address",
-            "the address shown in «פרטי המוכר» and in the email after a sale",
+            'the address shown in "פרטי המוכר" and in the email after a sale',
             SELLER_CHECK,
         ),
     ),
@@ -367,7 +374,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
     ),
     "PUT /producers/me/rescue/typical-items": (
-        d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
+        d("ai_text", "items", '"בדרך כלל: …" on the public bag page', LIST_CHECK),
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
     # Refs MEH-4069: the buyer's own cart, kept for the reminder email.
@@ -717,6 +724,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "the buyer's own upload, private to the business",
         ),
     ),
+    # MEH-4467: another address for a confirmed order; only the business reads it.
+    "POST /product-orders/status/ask-change": (
+        d("private", "delivery_address", ORDER_NOTE),
+    ),
     "POST /product-orders/quote": (
         d("private", "delivery_city items.note", ORDER_NOTE),
     ),
@@ -749,7 +760,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "order.customer_name order.delivery_address order.delivery_city "
             "order.delivery_zone_name order.gift.message "
             "order.gift.recipient_name order.gift.recipient_phone "
-            "order.items.note order.note steps.note",
+            "order.items.note order.note steps.note steps.tracking_number",
             ORDER_NOTE,
         ),
         d(
@@ -769,6 +780,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/me/product-orders/{order_id}/propose-change": (
         d("private", "note", ORDER_NOTE),
+    ),
+    # MEH-4467: letters, digits and dashes only (TRACKING_NUMBER_PATTERN), so no
+    # words and no link; only the buyer of the order reads it.
+    "POST /producers/me/product-orders/{order_id}/handed": (
+        d("private", "tracking_number", ORDER_NOTE),
+    ),
+    "PUT /producers/me/product-orders/{order_id}/tracking": (
+        d("private", "tracking_number", ORDER_NOTE),
     ),
     "POST /producers/me/product-orders/{order_id}/ready": (
         d("private", "note", ORDER_NOTE),

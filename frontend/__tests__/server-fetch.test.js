@@ -153,8 +153,32 @@ describe("serverFetch reports a read that failed for good", () => {
 
     await expect(serverFetch("http://api/producer-preview/SECRET-CODE", {}, { retries: 0 })).rejects.toBe(err);
 
-    expect(captureException).toHaveBeenCalledWith(err, { tags: { server_fetch: "/producer-preview" } });
+    expect(captureException).toHaveBeenCalledWith(err, expect.objectContaining({ tags: { server_fetch: "/producer-preview" } }));
     expect(JSON.stringify(vi.mocked(captureException).mock.calls)).not.toContain("SECRET-CODE");
+  });
+
+  // MEH-4467: an AbortError alone could not say whether the backend was slow,
+  // the page queued behind itself, or the function had been frozen.
+  it("says how long it waited, how many reads ran beside it, and the names of the filters, never their values", async () => {
+    const { captureException } = await import("@/lib/sentry-capture");
+    vi.mocked(captureException).mockClear();
+    vi.stubGlobal("fetch", vi.fn((_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+    })));
+    const slow = () => serverFetch("http://api/producers?q=SECRET&category=7&cities=a&cities=b", {}, { retries: 0, timeoutMs: 20 });
+
+    await Promise.allSettled([slow(), slow(), slow()]);
+
+    const reports = vi.mocked(captureException).mock.calls.map(([, hint]) => hint.contexts.server_fetch);
+    expect(reports.map((report) => report.in_flight)).toEqual([1, 2, 3]);
+    expect(reports[0]).toMatchObject({ timeout_ms: 20, attempt: 1, params: "category,cities,q" });
+    expect(reports[0].elapsed_ms).toBeGreaterThanOrEqual(19);
+    expect(JSON.stringify(reports)).not.toContain("SECRET");
+
+    // Settled reads are no longer counted.
+    vi.mocked(captureException).mockClear();
+    await slow().catch(() => {});
+    expect(vi.mocked(captureException).mock.calls[0][1].contexts.server_fetch.in_flight).toBe(1);
   });
 
   it("does not report a read its caller cancelled", async () => {

@@ -486,7 +486,7 @@ describe("MEH-3820 — the phone map does not wait for a measured bar height", (
 describe("which map lists get numbers in the filter panel", () => {
   it.each([
     ["the whole map", { activeCategoryNames: null, committedBounds: null }, "yes"],
-    ["«this area»", { activeCategoryNames: null, committedBounds: { north: 1 } }, "no"],
+    ["\"this area\"", { activeCategoryNames: null, committedBounds: { north: 1 } }, "no"],
     ["a category switched off in the legend", { activeCategoryNames: ["לחם"], committedBounds: null }, "no"],
   ])("%s", async (_name, state, counted) => {
     filterState = state;

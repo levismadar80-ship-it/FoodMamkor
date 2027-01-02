@@ -27,7 +27,7 @@ function* strings(node, key = "") {
 export function unlinkedPageMentions(messages) {
   const label = (key) => sitePageLabel(key).split(".").reduce((o, k) => o?.[k], messages);
   const names = new Set([...Object.values(SITE_PAGES).map(label), ...ALIASES]);
-  const re = /(?:עמוד|דף|לעמוד|בעמוד|בדף|לדף)\s+[«"]([^»"]+)[»"]/g;
+  const re = /(?:עמוד|דף|לעמוד|בעמוד|בדף|לדף)\s+["]([^"]+)["]/g;
   const hits = [];
   for (const [key, value] of strings(messages)) {
     for (const m of value.matchAll(re)) {
@@ -46,7 +46,7 @@ describe("page mentions carry a link", () => {
   });
 
   it("control: the check catches the 20/11 sentence", () => {
-    const probe = { chat: { pages: { pricing: "המחירון לבתי עסק" } }, x: { y: "המחירון המלא מופיע בעמוד «מחירון» באתר." } };
+    const probe = { chat: { pages: { pricing: "המחירון לבתי עסק" } }, x: { y: "המחירון המלא מופיע בעמוד \"מחירון\" באתר." } };
     expect(unlinkedPageMentions(probe)).toEqual(["x.y"]);
   });
 

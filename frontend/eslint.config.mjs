@@ -454,6 +454,7 @@ export default [
       "lib/contact-method.js",    // MEH-1617 §2ג
       "lib/attribute-labels.js",  // MEH-1507 label registry (scope+evidence)
       "app/\\[locale\\]/dev/**",  // internal showcase, never user-facing
+      "stories/**",               // the shared parts in every state, for developers
       "**/__tests__/**",          // fixtures, not shipped copy
       "**/*.test.{js,jsx}",
       "messages/**",              // the message files themselves

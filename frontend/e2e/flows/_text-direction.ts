@@ -27,7 +27,7 @@ function readDirections(): string[] {
     return el.tagName.toLowerCase() + (id ? `@${id}` : "");
   };
   const add = (what: string, el: Element, text: string) =>
-    found.push(`${what}: ${where(el)} «${text.replace(/\s+/g, " ").trim().slice(0, 60)}»`);
+    found.push(`${what}: ${where(el)} "${text.replace(/\s+/g, " ").trim().slice(0, 60)}"`);
   const shown = (el: Element) =>
     el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length > 0;
 

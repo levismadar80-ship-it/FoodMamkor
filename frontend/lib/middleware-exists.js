@@ -156,16 +156,21 @@ async function categoryBySlug(apiUrl, categorySlug, report) {
   return categories.find((c) => c && c.slug === categorySlug) ?? null;
 }
 
-/** true when the filtered listing has >= REGION_PAGE_MIN, or when unknown. */
+/**
+ * true when the filtered listing has >= REGION_PAGE_MIN, or when unknown.
+ * MEH-4467: an answered count is reused for 60 s like the lookups below; every
+ * view and every bot hit asked the server for a list. Unknown is never kept.
+ */
 async function listingReachesMin(apiUrl, query, report) {
   const url = `${apiUrl}/producers?${query}&limit=1&offset=0`;
-  const res = await get(url, report);
-  if (!res || !res.ok) return true;
-  const raw = res.headers?.get?.("x-total-count") ?? null;
-  const total = Number(raw);
-  // Number("") is 0: a blank header is "unknown", never "zero" (MEH-1754).
-  if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return true;
-  return total >= REGION_PAGE_MIN;
+  return cachedLookup(url, async () => {
+    const res = await get(url, report);
+    const raw = res?.ok ? (res.headers?.get?.("x-total-count") ?? null) : null;
+    const total = Number(raw);
+    // Number("") is 0: a blank header is "unknown", never "zero" (MEH-1754).
+    if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return { value: true, keep: false };
+    return { value: total >= REGION_PAGE_MIN, keep: true };
+  });
 }
 
 /**

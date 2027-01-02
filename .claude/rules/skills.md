@@ -14,7 +14,7 @@ paths:
 
 How Mehamakor sandboxes the third-party skills under `.agents/skills/` and
 `.claude/skills/`: five layers, fail-closed. Threat model:
-[docs/SECURITY.md](../../docs/SECURITY.md) «Skills supply chain (MEH-397)».
+[docs/SECURITY.md](../../docs/SECURITY.md) "Skills supply chain (MEH-397)".
 Measurements, past states and why each layer exists:
 [history](../../docs/rules-history/2026-12-24/skills.md).
 
@@ -39,8 +39,8 @@ Claude Code loads none of these skills, with no error; CI (Linux) cannot see it.
 `scripts/checks/skill-links-guard.sh` tests it.
 
 **No repo skill has a copy in the claude.ai account (Sapir, 24/12/2026).** A
-cloud session loads both copies, and they drifted apart. See «Mehamakor's own
-skills» below.
+cloud session loads both copies, and they drifted apart. See "Mehamakor's own
+skills" below.
 
 **Editing implication:** symlinks in `.claude/skills/` resolve to the same
 inode as the corresponding file in `.agents/skills/`, so editing either

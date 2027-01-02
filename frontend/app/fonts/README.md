@@ -88,7 +88,7 @@ with `preload: false`:
 | `heeboLatin` | DM Sans comes first in every body stack and covers the Latin glyphs, so this face is rarely reached: on `/` it is never requested (measured on the PR preview 08/11). Dropping the preload saves 31KB on every page. |
 
 **`cormorantGaramond` stays preloaded, on purpose.** Taking it off saves 78KB on
-`/`, but Cormorant text is drawn there: the event times in «אירועים קרובים»
+`/`, but Cormorant text is drawn there: the event times in "אירועים קרובים"
 (`EventEntryRow`), the rescue-bag prices (`BagRow`), and the language toggle in
 the account sheet (`AccountSheet`). Without the preload that text shows in the
 Times fallback until the face arrives (measured: the italic face at ~3.8s on a

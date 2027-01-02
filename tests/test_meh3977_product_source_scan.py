@@ -72,7 +72,7 @@ def test_a_product_naming_a_live_business_is_one_line(db, outbox, ilan):
     assert line.startswith(
         "כדאי לבדוק אם פרי טבע מוכר מוצרים של משק בורוכוב – אילן הלולן: "
     )
-    assert "המוצר «ביצי חופש» מזכיר את" in line and "(בשם)" in line
+    assert "המוצר \"ביצי חופש\" מזכיר את" in line and "(בשם)" in line
     assert "בעמוד העריכה של פרי טבע" in line
 
 
@@ -82,7 +82,7 @@ def test_many_products_and_the_description_are_one_line_per_pair(db, outbox, ila
         _product(db, shop, name, "מאילן הלולן")
     assert scan.run_product_source_scan(db) == 1
     [line] = outbox()
-    assert line.count("«ביצי") == 3 and "» ועוד 1 מזכירים" in line
+    assert line.count("\"ביצי") == 3 and "\" ועוד 1 מזכירים" in line
     assert "התיאור של פרי טבע מזכיר" in line
 
 
@@ -116,7 +116,7 @@ def test_a_partner_list_names_the_store_as_the_seller(db, outbox, ilan):
     assert scan.run_product_source_scan(db) == 1
     [line] = outbox()
     assert line.startswith("כדאי לבדוק אם מעדניית הכפר מוכר מוצרים של משק בורוכוב")
-    assert "כתב ב«נמכר גם דרך» את מעדניית הכפר" in line
+    assert "כתב ב\"נמכר גם דרך\" את מעדניית הכפר" in line
 
 
 def test_a_draft_shop_is_scanned_but_a_hidden_source_is_not(db, outbox, ilan):

@@ -52,7 +52,7 @@ async function offPaper(page: Page, paper: Paper, { oneSheet }: { oneSheet: bool
         range.selectNodeContents(node);
         const box = range.getBoundingClientRect();
         if (box.width < 2 || box.height < 2) continue;
-        const say = (what: string) => out.push(`${what}: «${text.slice(0, 40)}»`);
+        const say = (what: string) => out.push(`${what}: "${text.slice(0, 40)}"`);
         seen.push(text);
         if (el.closest("header, footer, nav")) say("site chrome on the paper");
         const top = box.top + window.scrollY;

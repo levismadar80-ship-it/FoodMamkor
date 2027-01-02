@@ -139,7 +139,7 @@ describe("the coming holiday emails", () => {
     const box = await card();
     fireEvent.click(button(box, he.admin.common.edit));
     expect(box.textContent).not.toContain("המייל ייצא ביום"); // it leaves on the day it is planned for
-    expect(box.textContent).toContain("ובנושא עדיין כתוב «בעוד שבוע»");
+    expect(box.textContent).toContain("ובנושא עדיין כתוב \"בעוד שבוע\"");
     fireEvent.change(within(box).getByLabelText(new RegExp(M.fields.subject)), { target: { value: "ט״ו בשבט מתקרב" } });
     expect(box.textContent).not.toContain("המועד השתנה");
   });

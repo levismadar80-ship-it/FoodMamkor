@@ -18,7 +18,7 @@ export const CANCEL_CLAIMS = {
   "help.cancel.order_account_where": {
     sha: "081b872f7a2e",
     claims: [
-      { says: "«ההזמנות שלי» is a page of the site", check: () => he.my_orders.title === "ההזמנות שלי" && existsSync(path.join(FRONTEND, "app/[locale]/my-orders/page.js")) },
+      { says: "\"ההזמנות שלי\" is a page of the site", check: () => he.my_orders.title === "ההזמנות שלי" && existsSync(path.join(FRONTEND, "app/[locale]/my-orders/page.js")) },
       { says: "a running order there opens its own page, where it is cancelled", check: "vitest:__tests__/MyOrdersPage.test.jsx::1 running order: one «פעילות» row with its tag and its pickup day, opening its status page; no «קודמות»" },
     ],
   },

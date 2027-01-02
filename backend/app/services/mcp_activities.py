@@ -19,6 +19,7 @@ History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -45,6 +46,7 @@ from app.listing_filters import (
 )
 from app.services import mcp_apps, product_weekdays
 from app.services.kashrut_claim_words import public_product_name
+from app.services.capabilities import stopped_among
 from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
@@ -441,12 +443,16 @@ def _amount(value: Any) -> float | None:
     return float(value) if value is not None else None
 
 
-def _group_buy_row(gb: Any) -> dict[str, Any]:
+def _group_buy_row(gb: Any, stopped: Collection[Any]) -> dict[str, Any]:
     from app.services.group_buy_views import _enrich
 
     data = _enrich(gb)
     # A funded one takes joins until its deadline; a fulfilled one is done.
-    closed = gb.status not in GROUP_BUY_LIVE_STATUSES or gb.deadline < utc_now()
+    closed = (
+        gb.status not in GROUP_BUY_LIVE_STATUSES
+        or gb.deadline < utc_now()
+        or gb.producer_id in stopped  # MEH-3180: as group_buy_views.close_stopped
+    )
     return {
         "title": gb.title,
         "status": gb.status,
@@ -558,7 +564,9 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         limit,
         offset,
     )
-    return _envelope(total, [_group_buy_row(gb) for gb in rows], "group-buys", offset)
+    stopped = stopped_among(db, [gb.producer_id for gb in rows])
+    results = [_group_buy_row(gb, stopped) for gb in rows]
+    return _envelope(total, results, "group-buys", offset)
 
 
 # ---------- rescue bags ----------
@@ -594,7 +602,10 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
         "lat": _coord(row.get("lat")),
         "lng": _coord(row.get("lng")),
         "typical_items": row["typical_items"],
-        "allergens": row["allergens"],
+        "allergens": row["allergens"] or ([] if row["no_allergens"] else None),
+        "may_contain": row["may_contain"],
+        "gluten_detail": row["gluten_detail"],
+        "nuts_detail": row["nuts_detail"],
         # MEH-2109 (14/12): as the bag's page shows them. A single item (MEH-4421)
         # has a name; a surprise bag has typical_items instead.
         "item": {
@@ -1059,6 +1070,10 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "pickup_end": "pickup.end",
             "typical_items": "typical_items",
             "allergens": "allergens",
+            "no_allergens": "allergens",
+            "may_contain": "may_contain",
+            "gluten_detail": "gluten_detail",
+            "nuts_detail": "nuts_detail",
             "item_name": "item.name",
             "item_description": "item.description",
             "reason": "why_left",

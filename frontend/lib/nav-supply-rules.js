@@ -30,7 +30,7 @@ const ONE = 1;
  * decides, as before MEH-4060. With an answer the browser still reads, to
  * confirm or correct it.
  * `opportunitiesTab` is no hub's supply: it says whether «הזדמנויות» has joined the
- * phone's bottom bar for good (lib/use-opportunities-tab.js).
+ * phone's bottom bar and the computer's header for good (lib/use-opportunities-tab.js).
  */
 
 /** @type {NavSupply} */

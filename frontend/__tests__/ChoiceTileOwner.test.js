@@ -67,7 +67,7 @@ const WORDS_ONLY = {
   "app/[locale]/admin/requests/page.js": [1, "admin: waiting or answered, a view of the list"],
   "app/[locale]/admin/testimonials/page.js": [1, "admin: waiting or approved, a view of the list"],
   "app/[locale]/order/[id]/OrderShabbatReminder.jsx": [1, "the days of the week"],
-  "components/dashboard/edit/LocationsEditor.jsx": [1, "an exact pin or only the area"],
+  "components/dashboard/edit/AddressAudienceField.jsx": [1, "who sees the address: everyone, or buyers after a confirmed order"],
   "components/dashboard/edit/PaymentInfoEditor.jsx": [1, "when one pays, a time (how one pays has its icons)"],
   "app/[locale]/producer/dashboard/edit/TagsCard.jsx": [3, "yes, no or unknown about the whole business"],
   "app/[locale]/producer/dashboard/edit/cards/CuisineStylesField.jsx": [1, "cuisine styles, which have no icon on the site"],
@@ -103,7 +103,6 @@ const WORDS_ONLY = {
 /** @type {Record<string, [number, string]>} */
 const DROPDOWNS = {
   "app/[locale]/contact/ContactClient.jsx": [1, "what the message is about, a long list"],
-  "app/[locale]/dev/components/page.jsx": [3, "the page that shows the parts themselves"],
   "components/dashboard/edit/ExtraHoursEditor.jsx": [1, "the kind of extra hours, repeated on each row"],
   "components/dashboard/edit/OrderCutoffPicker.jsx": [1, "a day of the week, beside its hour"],
   "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx": [1, "the certificates left to ask for, by their long names"],
@@ -148,8 +147,8 @@ const DROPDOWNS = {
 // A question with tiles that does not take its options from lib/choice-lists.js.
 /** @type {Record<string, string>} */
 const OWN_OPTIONS = {
-  "components/HomeFulfillmentChoice.jsx": "a filter: «delivery only» are its own words; the icons are wayIcon's",
-  "components/PersonalMatchSheet.jsx": "a customer's own needs, with «none» and «does not matter»; the icons are the shared ones",
+  "components/HomeFulfillmentChoice.jsx": "a filter: \"delivery only\" are its own words; the icons are wayIcon's",
+  "components/PersonalMatchSheet.jsx": "a customer's own needs, with \"none\" and \"does not matter\"; the icons are the shared ones",
   "components/dashboard/orders/OrderLate.jsx": "how late an order is, with the new hour of this order under each",
   "components/join/PresenceOpening.jsx": "where a business is found today, asked once",
   "components/mcp/McpGuide.jsx": "the AI assistants, by name only",

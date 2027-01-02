@@ -23,8 +23,8 @@ A Cloudflare cron does not queue.
 - **Status page:** `status.mehamakor.co.il` (Hebrew) and `/en`, served by the
   same Worker, so it still answers when the site, Vercel or Railway do not.
   It shows six parts in plain words, when they were last checked, and the
-  problems of the last 90 days. One failing tick reads «בודקים שוב», two read
-  «תקלה», and a result older than 75 minutes reads «לא ידוע», never «בסדר».
+  problems of the last 90 days. One failing tick reads "בודקים שוב", two read
+  "תקלה", and a result older than 75 minutes reads "לא ידוע", never "בסדר".
   After a gap of more than 75 minutes the watch starts again, so nothing is said
   about hours nobody checked. The error text itself is not shown. State: one KV
   key, `status`; if it is ever unreadable (`"page":"not saved: …"` in every log
@@ -64,8 +64,8 @@ folder, then `npx wrangler secret put GITHUB_TOKEN`.
 
 Workers & Pages → `uptime-probe` → Logs, after the next :15 or :45: one line
 `{"outcome":"ok","failures":[],"page":"saved"}`; `"page":"no-kv"` means step 6
-is missing. Until that first tick `status.mehamakor.co.il` says «אין כרגע מידע
-עדכני». Settings → Trigger events shows the cron
+is missing. Until that first tick `status.mehamakor.co.il` says "אין כרגע מידע
+עדכני". Settings → Trigger events shows the cron
 with its last run. A wrong or expired token shows as `GitHub GET … -> 401`
 in the same log. The tick then stops, and no issue is written: nothing alerts
 on a dead token, so its expiry is in `docs/ACCESS.md` (expiry register), and

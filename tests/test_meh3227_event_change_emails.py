@@ -253,7 +253,7 @@ PLACE = (("איפה", "הגפן 12, חדרה (במקום הרצל 5, חדרה)")
 
 def test_words_for_both(monkeypatch):
     subject, body = _words(monkeypatch, was="16.11.2026, 10:00", changes=PLACE)
-    assert subject == "המועד של «יום פתוח» השתנה"
+    assert subject == "המועד של \"יום פתוח\" השתנה"
     assert "המועד החדש: 17.11.2026, 10:00 (במקום 16.11.2026, 10:00)" in body
     assert "איפה: הגפן 12, חדרה (במקום הרצל 5, חדרה)" in body
     assert body.count("איפה:") == 1

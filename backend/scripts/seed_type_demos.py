@@ -103,7 +103,7 @@ def _producer(spec: dict[str, Any]) -> Producer:
 
 def _locations(db, producer: Producer, spec: dict[str, Any]) -> None:
     if producer.has_physical_location:
-        primary = create_primary_branch_location(db, producer)
+        primary = create_primary_branch_location(db, producer, exact=True)
         if primary is not None:
             primary.location_precision = spec.get("precision", "exact")
             primary.opening_hours = producer.opening_hours

@@ -304,7 +304,7 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
     const line = document.querySelector(LINE_SELECTOR);
     expect(line.className.split(/\s+/)).toContain("flex-nowrap");
     expect(line.className.split(/\s+/)).not.toContain("flex-wrap");
-    expect(line.contains(plusN()), "«+N» is on the same line as the pills").toBe(true);
+    expect(line.contains(plusN()), "\"+N\" is on the same line as the pills").toBe(true);
     const list = line.querySelector('[role="list"]');
     expect(list.className).toContain("flex-nowrap");
     expect(list.className).toContain("[&>*]:shrink-0");

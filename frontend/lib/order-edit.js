@@ -14,7 +14,7 @@
 
 import api from "@/lib/api";
 import { reachedPercent } from "@/lib/order-cart";
-import { loadMenuForOwner } from "@/lib/product-orders";
+import { loadMenuForOwner, toPayAgorot } from "@/lib/product-orders";
 import { lineKey, variantsOf } from "@/lib/product-variants";
 import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
 
@@ -155,6 +155,20 @@ export function changeAgorot(order, draft, products = []) {
 }
 
 /**
+ * What the buyer pays after the change. An order that grows to the sum delivery
+ * is free from stops paying it, and one that shrinks keeps its fee. The
+ * server's rule: product_order_edit.py _free_the_delivery.
+ * @param {any} order @param {Draft} draft @param {any[]} products
+ * @param {number | null} freeAbove from loadFreeAbove
+ */
+export function totalAfter(order, draft, products, freeAbove) {
+  const change = changeAgorot(order, draft, products);
+  const before = order.items.reduce((/** @type {number} */ sum, /** @type {any} */ l) => sum + l.qty * l.unit_price_agorot - (l.discount_agorot ?? 0), 0);
+  const freed = change > 0 && freeAbove !== null && before + change >= freeAbove;
+  return toPayAgorot(order) + change - (freed ? order.delivery_fee_agorot : 0);
+}
+
+/**
  * The final price was set and a line priced as an estimate changed: only the
  * business knows what it costs now, and the server asks for it.
  * @param {any} order @param {Draft} draft
@@ -182,6 +196,13 @@ export function editBody(order, draft, finalAgorot) {
 export async function editOrderLines(orderId, body) {
   const { data } = await api.put(`/producers/me/product-orders/${orderId}/lines`, body);
   return data;
+}
+
+/** The products' sum that frees this order's delivery, or null. @param {any} order @returns {Promise<number | null>} */
+export async function loadFreeAbove(order) {
+  if (!order.delivery_fee_agorot) return null;
+  const { data } = await api.get(`/producers/me/product-orders/${order.id}/free-delivery`);
+  return data.free_above_agorot ?? null;
 }
 
 /** The business's products as its order menu lists them. @param {string} producerId */

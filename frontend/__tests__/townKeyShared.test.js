@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { TOWN_OF_PART } from "@/data/cities";
 // Renamed: the lint rule takes any findBy… for a screen query.
-import { findByTown as rowOfTown, townKey, townKeys } from "@/lib/town-key";
+import { findByTown as rowOfTown, isInTown, townKey, townKeys } from "@/lib/town-key";
 
 // A fixture, not source text: the same cases the backend test reads.
 const cases = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/town_key_cases.json"), "utf8"));
@@ -29,6 +29,10 @@ describe("a neighbourhood and the town it is part of", () => {
   });
   it.each(cases.not_part_of)("«%s» does not answer to «%s»", (name, other) => {
     expect(townKeys(name)).not.toContain(townKey(other));
+  });
+  it.each(cases.part_of)("a shop in «%s» is in «%s», not the other way round", (part, town) => {
+    expect(isInTown(part, town)).toBe(true);
+    expect(isInTown(town, part)).toBe(false);
   });
   it("every neighbourhood is in the shared cases, so the server knows it too", () => {
     expect(Object.keys(TOWN_OF_PART).sort()).toEqual(cases.part_of.map(([part]) => part).sort());

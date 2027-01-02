@@ -28,6 +28,7 @@ import { useUserApi } from "@/lib/use-api";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 300;
@@ -103,7 +104,7 @@ export default function AdminProductSourcePicker({ producerId, productId, initia
       )}
       {error && (
         <InlineMessage tone="error" data-testid="admin-product-source-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

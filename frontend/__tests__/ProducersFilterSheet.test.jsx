@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { withTopBar } from "./helpers/top-bar";
+import { HeaderLinks, mapLink } from "./helpers/header-links";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
 import { israelToday } from "@/lib/israel-date";
@@ -44,7 +45,7 @@ let params = {};
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
 
-const show = withTopBar("/producers");
+const show = withTopBar("/producers", HeaderLinks("/producers"));
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
@@ -98,7 +99,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
-  MapTrifold: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />, House: (p) => <span {...p} />, Tag: (p) => <span {...p} />, // lib/use-main-links.js
   SquaresFour: (p) => <span {...p} />,
   Rows: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
@@ -396,11 +397,11 @@ describe("MEH-1862 — the /map surface is not disturbed", () => {
 // two rows; they are one row now, as on home (MEH-2537). Order is the
 // contract: the trigger leads (inline-start), then city, then day.
 describe("MEH-4088 — the map link loads /map on intent, not on render", () => {
-  it("rendering prefetches nothing; a touch on «הצגה במפה» prefetches /map", () => {
+  it("rendering prefetches nothing; a touch on «מפה» prefetches /map", () => {
     router.prefetch.mockClear();
     show(<ProducersClient {...props(items(3))} />);
     expect(router.prefetch).not.toHaveBeenCalled();
-    fireEvent.touchStart(screen.getByTestId("producers-map-link"));
+    fireEvent.touchStart(mapLink());
     expect(router.prefetch).toHaveBeenCalledTimes(1);
     expect(String(router.prefetch.mock.calls[0][0])).toMatch(/\/map/);
   });
@@ -451,9 +452,7 @@ describe("MEH-2598 — the shared promoted service trio (one row on all three su
   });
 });
 
-describe("MEH-2598 — «הצגה במפה» carries the active filters", () => {
-  const mapLink = () => screen.getByTestId("producers-map-link");
-
+describe("MEH-2598 — «מפה» carries the active filters", () => {
   it("is a bare /map link when no filter is on", () => {
     show(<ProducersClient {...props(items(3))} />);
     expect(mapLink().getAttribute("href")).toBe("/map");
@@ -513,21 +512,19 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(pinned.className).not.toMatch(/(max-)?(md|lg):(sticky|contents)/);
   });
 
-  it("«הצגה במפה» carries the category group, and the city as a delivery question", async () => {
+  it("«מפה» carries the category group, and the city as a delivery question", async () => {
     await serveCategories();
     params = { category: "7", city: "חדרה" };
     show(<ProducersClient {...props(withDairy(3))} />);
     await screen.findByTestId("producers-category-row");
-    const href = screen.getByTestId("producers-map-link").getAttribute("href");
+    const href = mapLink().getAttribute("href");
     const sp = new URLSearchParams(href.split("?")[1]);
     expect(sp.getAll("category_group")).toEqual(["dairy"]);
     expect(sp.get("city")).toBe("חדרה");
     expect(sp.get("city_intent")).toBe("delivery");
     expect(sp.getAll("category")).toEqual(["7"]);
-    // Sapir 15/12: the map floats at the bottom centre, not in the results row.
-    const results = screen.getByTestId("producers-results-toolbar");
-    expect(results).not.toContainElement(screen.getByTestId("producers-map-link"));
-    expect(screen.getByTestId("producers-map-link")).toHaveAttribute("data-floating-map");
+    // Sapir 02/01/2027: the page draws no map button of its own.
+    expect(screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/map"))).toEqual([mapLink()]);
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-md:sr-only");
   });
 
@@ -541,7 +538,6 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     // Sapir 22/12: the count line scrolls with the cards; only the rows above it stay pinned.
     expect(stack).not.toContainElement(toolbar);
     expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));
-    expect(toolbar).not.toContainElement(screen.getByTestId("producers-map-link"));
     expect(screen.getByTestId("producers-control-line")).toContainElement(screen.getByTestId("producers-sort"));
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
     expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
@@ -550,7 +546,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
   it("carries committed text to the map and keeps the search heading", () => {
     params = { q: "גבינה" };
     show(<ProducersClient {...props(items(3))} />);
-    const link = screen.getByTestId("producers-map-link");
+    const link = mapLink();
     expect(new URL(link.href).searchParams.get("q")).toBe("גבינה");
     // 15/12 (Baymard): the query is shown once, in the search field; the
     // heading says these are search results without repeating it.

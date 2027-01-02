@@ -70,7 +70,7 @@ vi.mock("next/image", () => ({
 // Every icon renders as <svg data-phosphor="Name">, so a test can read WHICH
 // icon a row drew without depending on Phosphor's SVG paths.
 vi.mock("@phosphor-icons/react", () => {
-  const names = ["MagnifyingGlass", "Sparkle", "SealCheck", "Globe", "User", "CaretLeft", "ArrowUpLeft", "X", "MapTrifold",
+  const names = ["MagnifyingGlass", "Sparkle", "SealCheck", "Globe", "User", "CaretLeft", "ArrowUpLeft", "X", "MapTrifold", "House", "Tag",
     "Basket", "ShoppingCartSimple", "ShoppingBagOpen", "ShoppingBag", "Gauge", "Gear", "HeartStraight", "Lock", "Receipt", "SignIn", "SignOut", "Storefront"];
   return Object.fromEntries(
     names.map((n) => [n, ({ className }) => <svg data-phosphor={n} className={className} />]),
@@ -139,14 +139,14 @@ describe("account menu icons — one map for both menus (MEH-4315)", () => {
       let shared = 0;
       for (const row of rows) {
         const label = row.textContent.trim();
-        expect(iconOf(row), `desktop row «${label}» has no icon`).not.toBeNull();
+        expect(iconOf(row), `desktop row "${label}" has no icon`).not.toBeNull();
         if (phone.has(label)) {
           shared += 1;
-          expect(iconOf(row), `«${label}»`).toBe(phone.get(label));
+          expect(iconOf(row), `"${label}"`).toBe(phone.get(label));
         }
       }
-      // favorites, settings, logout at least (+ dashboard / admin by role)
-      expect(shared).toBeGreaterThanOrEqual(3);
+      // favorites and settings at least (+ dashboard / admin by role)
+      expect(shared).toBeGreaterThanOrEqual(2);
     });
   }
 

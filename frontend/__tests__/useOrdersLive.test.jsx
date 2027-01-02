@@ -62,6 +62,22 @@ describe("useOrdersLive", () => {
     expect(onFresh).toHaveBeenCalledWith(fresh);
   });
 
+  it.each([
+    ["a first request on an approved order", null, true],
+    ["another request on the same order", "2030-01-01T08:00:00Z", true],
+    ["the request she already sees", "2030-01-02T08:00:00Z", false],
+  ])("%s (MEH-4467)", async (_name, seen, reloads) => {
+    /** @param {string | null} at */
+    const moved = (at) => ({ ...order(1, "confirmed"), change_request: at && { asked_at: at } });
+    pendingPage.mockResolvedValue({ total: 1, orders: [moved("2030-01-02T08:00:00Z")] });
+    loadOrders.mockResolvedValue([moved("2030-01-02T08:00:00Z")]);
+    render(<Probe orders={[moved(seen)]} onFresh={vi.fn()} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(loadOrders).toHaveBeenCalledTimes(reloads ? 1 : 0);
+  });
+
   it("nothing new: one light check, no full reload", async () => {
     const onFresh = vi.fn();
     pendingPage.mockResolvedValue({ total: 1, orders: [order(1)] });

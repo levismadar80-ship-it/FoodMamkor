@@ -21,6 +21,7 @@ import {
   AVAILABILITY_STATES,
   deriveAvailability,
   isOnVacation,
+  visitsByArrangement,
 } from "@/lib/availability";
 
 describe("deriveAvailability — enum-only", () => {
@@ -101,5 +102,18 @@ describe("predicates", () => {
 describe("the enum is pause-only (MEH-2782)", () => {
   it("has exactly accepting_orders and on_vacation", () => {
     expect(Object.values(AVAILABILITY_STATES)).toEqual(["accepting_orders", "on_vacation"]);
+  });
+});
+
+describe("visitsByArrangement", () => {
+  it.each([
+    [{ by_arrangement: true, has_physical_location: true }, true],
+    [{ by_arrangement: true }, true],
+    // A business that only delivers has no place to arrange a visit to.
+    [{ by_arrangement: true, has_physical_location: false }, false],
+    [{ by_arrangement: false, has_physical_location: true }, false],
+    [null, false],
+  ])("%o: %s", (producer, answer) => {
+    expect(visitsByArrangement(producer)).toBe(answer);
   });
 });

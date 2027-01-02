@@ -210,9 +210,15 @@ class TestEventSignup:
         # who is signed up (adversarial review, PR #4078).
         ev = _event(db, _owner(db), max_participants=1)
         client.post(f"/events/{ev.id}/registrations", json=_signup())
-        listed = client.post(f"/events/{ev.id}/registrations", json=_signup())
+        # MEH-4821: a stranger has another phone. With the phone of the sign-up
+        # too, she is answered about her own place (test_meh3315_…).
+        stranger = {"phone": "053-9998877"}
+        listed = client.post(
+            f"/events/{ev.id}/registrations", json=_signup(**stranger)
+        )
         new = client.post(
-            f"/events/{ev.id}/registrations", json=_signup(email="noa@example.com")
+            f"/events/{ev.id}/registrations",
+            json=_signup(email="noa@example.com", **stranger),
         )
         assert (listed.status_code, new.status_code) == (409, 409)
         assert listed.json() == new.json()
@@ -313,7 +319,10 @@ class TestExperienceSignup:
     ):
         ex = _experience(db, _owner(db), max_participants=1)
         client.post(f"/experiences/{ex.id}/registrations", json=_signup())
-        r = client.post(f"/experiences/{ex.id}/registrations", json=_signup())
+        r = client.post(
+            f"/experiences/{ex.id}/registrations",
+            json=_signup(phone="053-9998877"),  # MEH-4821: as for events above
+        )
         assert r.status_code == 409
         assert r.json()["detail"]["code"] == "registration_full"
 

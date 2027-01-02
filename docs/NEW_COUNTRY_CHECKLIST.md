@@ -2,13 +2,13 @@
 
 Everything that is Israel-specific today, and what has to happen to each before
 the site runs in another country. Written 08/12/2026 for MEH-4443, after
-Sapir asked for one file «so we don't forget anything». Keep it current: a PR
+Sapir asked for one file "so we don't forget anything". Keep it current: a PR
 that adds something Israel-only adds a line here.
 
 **How a new country runs** (MEH-4443, the Shopify Markets / Airbnb pattern): a
 separate deployment with its own database and domain, on the same code. The
 code reads the country's settings from one table, so most items below become
-«fill in a row», not «change the code».
+"fill in a row", not "change the code".
 
 Counts are from the 08/12 audit; re-measure before relying on them.
 
@@ -31,7 +31,7 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
 
 ### To add to the table (cheap, same pattern)
 
-- [ ] **Work week and weekend.** «Business days» assume Sunday–Thursday with
+- [ ] **Work week and weekend.** "Business days" assume Sunday–Thursday with
       Friday–Saturday closed (~20 files, e.g. `frontend/lib/friday-mode.js`,
       `backend/app/utils/clock.py`). In the US the weekend is Saturday–Sunday.
 - [ ] **Date format.** Day/month is written into format strings (~12 files);
@@ -68,7 +68,7 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
         search tags and the language buttons read that table;
         `frontend/__tests__/AddALanguage.test.jsx` proves it with a made-up
         language, and `language-table/no-two-languages` (eslint) reports code
-        that asks «is it English?».
+        that asks "is it English?".
       - **Files that cannot read the table:** `frontend/public/robots.txt`,
         the manifest and preview picture in `frontend/public/`,
         `frontend/public/sw.js` (the offline page), the patterns in
@@ -81,7 +81,7 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
 - [ ] **3.2 Kashrut.** Badges, certificate reading
       (`backend/app/services/kashrut_cert_reader.py`) and the dairy/meat
       fields. Keep, change or hide per country.
-- [ ] **3.3 The «מאומת» (verified) badge.** It rests on an Israeli licence
+- [ ] **3.3 The "מאומת" (verified) badge.** It rests on an Israeli licence
       (Ministry of Health). Decide what is checked elsewhere.
 - [ ] **3.4 AI instructions.** Moderation, the site assistant and the
       certificate reader are written in Hebrew and assume Israeli law and
@@ -97,7 +97,7 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       `frontend/app/[locale]/accessibility/page.js`) follow Israeli law
       (Privacy Protection Law + Amendment 13, IS 5568, Consumer Protection
       Law). A new country needs its own (e.g. US: CCPA / state laws, ADA).
-- [ ] **Tax.** VAT and «עוסק פטור» logic (`backend/app/pricing.py`). Sales tax
+- [ ] **Tax.** VAT and "עוסק פטור" logic (`backend/app/pricing.py`). Sales tax
       in the US works per state.
 - [ ] **Legal entity, bank account, payment provider** for fees on baskets,
       group buys, events and workshops.
@@ -123,7 +123,7 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       made-up language that way and reads every message. The site's screens
       need `frontend/messages/<code>.json`, `frontend/i18n/routing.js`, a
       language menu instead of the two-way switch (`LanguageToggle.jsx`), and
-      the places that ask «is it `en`?»: 44 in 36 files on 27/12 (`grep -rnE
+      the places that ask "is it `en`?": 44 in 36 files on 27/12 (`grep -rnE
       "locale *[!=]== *[\"'](en|he)" frontend/{app,components,lib}`).
 - [ ] **Email sender domain, support hours, outreach send hours** (outreach
       starts at 09:00 Israel time).

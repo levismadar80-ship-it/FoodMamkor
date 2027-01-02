@@ -30,6 +30,7 @@ import en from "../messages/en.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 import { openMoreDetails } from "./helpers/product-more";
+import { shown, shownText } from "./helpers/shown-text";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -107,7 +108,7 @@ describe.each([
     expect(document.getElementById(trigger().getAttribute("aria-controls"))).toBeNull();
     // ...and neither does any definition body.
     for (const key of DEFINED) {
-      expect(screen.queryByText(F[`diet_def_${key}`])).toBeNull();
+      expect(screen.queryByText(shownText(F[`diet_def_${key}`]))).toBeNull();
     }
   });
 
@@ -118,7 +119,7 @@ describe.each([
 
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
     for (const key of DEFINED) {
-      expect(screen.getByText(F[`diet_def_${key}`])).toBeInTheDocument();
+      expect(screen.getByText(shownText(F[`diet_def_${key}`]))).toBeInTheDocument();
     }
   });
 
@@ -134,7 +135,7 @@ describe.each([
         (el) => el.textContent.replace(/:$/, "") === F[`diet_${key}`],
       );
       expect(dt, `no <dt> for ${key}`).toBeTruthy();
-      expect(dt.nextElementSibling.textContent).toBe(F[`diet_def_${key}`]);
+      expect(dt.nextElementSibling.textContent).toBe(shown(F[`diet_def_${key}`]));
     }
     // The count is DERIVED from the panel, not restated: adding a sixth
     // definition without adding it to DEFINED moves this number and reds the

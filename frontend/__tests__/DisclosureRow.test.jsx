@@ -8,7 +8,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 
 describe("DisclosureRow", () => {
-  for (const look of ["list", "card", "inline"]) {
+  for (const look of ["list", "card", "inline", "row"]) {
     for (const count of [0, 1, 3]) {
       it(`${look}, ${count} paragraphs: closed first, a tap opens it`, () => {
         const texts = Array.from({ length: count }, (_, i) => `פסקה ${i}`);

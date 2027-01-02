@@ -384,7 +384,7 @@ NOT_EXPOSED: dict[str, str] = {
     "availability_state": "Businesses on a break stay hidden, as on the site's default list.",
     "available_on": "An agent asks when it wants to order: order_date answers that with a real slot. This one also keeps businesses that stated no day.",
     "low_carb": "Withdrawn as a claim (MEH-2047); not shown on the site either.",
-    "exclude": "Internal: the business page's «similar businesses».",
+    "exclude": 'Internal: the business page\'s "similar businesses".',
     "ids": "Internal: set by the meaning-based fallback, never by a request.",
     "updated_since": "For keeping a copy in sync through the API, not a question a person asks.",
 }

@@ -23,6 +23,8 @@ import { MARKET } from "../lib/site-region.js";
 /**
  * @typedef {object} Language
  * @property {string} name in its own script, as the language switch shows it
+ * @property {string} readHere in its own script: what LanguageOffer.jsx says to a reader of it
+ * @property {string} hide in its own script: the name of that line's X
  * @property {"rtl" | "ltr"} dir
  * @property {string} dateTag Intl tag for dates with the month in words, and for schema.org
  * @property {string} digitsTag Intl tag for dates in digits: day first, as Israel reads them
@@ -41,6 +43,8 @@ import { MARKET } from "../lib/site-region.js";
 export const LANGUAGES = {
   he: {
     name: "עברית",
+    readHere: "לצפייה בעמוד בעברית",
+    hide: "הסתרה",
     dir: "rtl",
     dateTag: MARKET.locale,
     digitsTag: MARKET.locale,
@@ -52,6 +56,8 @@ export const LANGUAGES = {
   },
   en: {
     name: "English",
+    readHere: "View this page in English",
+    hide: "Hide",
     dir: "ltr",
     dateTag: "en-US",
     // en-US printed 09/03/2026 for 9 March, which a reader here takes for 3 September.

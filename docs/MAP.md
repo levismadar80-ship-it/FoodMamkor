@@ -2,8 +2,8 @@
 
 **Last reviewed:** 2026-12-22 (MEH-4777)
 
-The first page to open when the question is «do we already have this, and
-where?». It holds no facts of its own: each row points to the one place that
+The first page to open when the question is "do we already have this, and
+where?". It holds no facts of its own: each row points to the one place that
 does ([ADR-035](./decisions/ADR-035-one-home-per-fact.md)). Big sites keep the
 same two lists: a catalog of what exists and who owns it
 ([Backstage, Spotify](https://backstage.spotify.com/learn/backstage-for-all/3-software-catalog)),
@@ -40,7 +40,7 @@ and a content inventory of every place a text appears
 
 When the definition changes, walk this table from top to bottom. Kept by hand:
 a new place that describes the site adds its row in the same PR. The full order
-of steps: [decisions/README.md](./decisions/README.md) «When a decision changes».
+of steps: [decisions/README.md](./decisions/README.md) "When a decision changes".
 A replaced sentence is blocked in every living file by
 `retired-wording-guard.sh`; history (old decisions, audits, the copy bank,
 the changelog) keeps the words of its time.
@@ -65,17 +65,17 @@ the changelog) keeps the words of its time.
 | Developers | MCP page | `mcp_docs.sections.about` | — |
 | AI models we call | prompts that say what the site is | `backend/app/services/`: `llm_query_fallback.py`, `producer_recipe_moderation.py`, `experience_moderation.py`, `approved_edit_moderation.py`, `producer_risk.py`, `review_photos.py`, `owner_assistant.py`; `backend/app/routers/reviews.py` | — |
 | Visitors | share images and logo lockups | image files that carry a slogan | — |
-| Visitors | home closing block, «why local» page | `home.cta.body_l1`, `about_why_local.start_body` | — |
+| Visitors | home closing block, "why local" page | `home.cta.body_l1`, `about_why_local.start_body` | — |
 | Visitors | site assistant | `backend/app/routers/chat.py`, `backend/app/services/chat_shared.py` (`SYSTEM_PROMPT`) | — |
 | Visitors | privacy policy | `privacy.sections.who.body` | — |
 | Subscribers | email footer | `backend/app/routers/marketing.py`, `backend/app/services/delivery_waitlist.py`, `backend/app/services/holiday_campaigns.py` | — |
 | New users | welcome email | `backend/app/services/auth_emails.py` | — |
 | Businesses | share message after sign-up | `auth.register.producer.success.share_msg` | — |
-| Businesses | draft page «what is Mehamakor» | `draft_preview.about` | — |
+| Businesses | draft page "what is Mehamakor" | `draft_preview.about` | — |
 | Businesses | outreach messages, call script | `.agents/skills/mehamakor-daily-outreach/references/messages.md`, [`outreach/call-script.md`](./outreach/call-script.md) | `outreach-wording-guard.sh` (skill only), `fee-promise-guard.sh`; banned phrases only |
 | Agents that write for us | internal context | [`CONTEXT.md`](./CONTEXT.md) §1, [`BRAND.md`](./BRAND.md) §1, [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), `.agents/product-marketing-context.md`, `.impeccable.md`, `README.md`, [`DESIGN.md`](./DESIGN.md) | `doc-freshness-guard.sh` (review date of the first three) |
 
-No test sees these. «Last checked» is the month a person or a thread last read
+No test sees these. "Last checked" is the month a person or a thread last read
 the place against the definition.
 
 | Who reads it | Where outside the repo | Last checked |
@@ -95,9 +95,9 @@ the place against the definition.
 | Tasks | Linear, team Mehamakor | live state, never copied here |
 | Leads and outreach state | Google Sheet `mehamekor_producers` | [`outreach/README.md`](./outreach/README.md) |
 | Documents for Sapir | her Google Drive | working papers; a rule, a price or a product fact is a link to the repo, never a copy (ADR-035) |
-| Old brand files | Drive, «03-Brand-Hub» | archive; the repo decides |
+| Old brand files | Drive, "03-Brand-Hub" | archive; the repo decides |
 | QA screenshots | Drive, `QA-evidence` | [`STANDING_RULES.md`](./STANDING_RULES.md) |
-| Social plan | one board: https://claude.ai/artifact/JvjzeVxSGqE6zC2FRtuGb7 | every social update goes in it, never in a new document; later ideas: Linear, label «סושיאל» |
-| Conversations with businesses | one app, «שיחות מהמקור»: https://claude.ai/artifact/UVDpHtYNnFCSry5LZqdStQ | its wordings are copied from the skill `mehamakor-daily-outreach`: change the skill first, then the app |
+| Social plan | one board: https://claude.ai/artifact/JvjzeVxSGqE6zC2FRtuGb7 | every social update goes in it, never in a new document; later ideas: Linear, label "סושיאל" |
+| Conversations with businesses | one app, "שיחות מהמקור": https://claude.ai/artifact/UVDpHtYNnFCSry5LZqdStQ | its wordings are copied from the skill `mehamakor-daily-outreach`: change the skill first, then the app |
 | Business photos | Cloudinary | restore steps: [`runbooks/MEDIA-RESTORE.md`](./runbooks/MEDIA-RESTORE.md) |
 | Database copies | Cloudflare R2 | [`BACKUPS.md`](./BACKUPS.md) |

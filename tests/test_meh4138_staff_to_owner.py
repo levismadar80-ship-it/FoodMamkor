@@ -174,7 +174,7 @@ def test_claiming_a_page_ends_a_pending_invite(client, db, flag_on, mails, monke
         "notify_admin_draft_claimed",
         "send_welcome_email",
     ):
-        monkeypatch.setattr(f"app.routers.producer_claim.{name}", lambda *a, **k: None)
+        monkeypatch.setattr(f"app.services.draft_claimed_sends.{name}", lambda *a, **k: None)
     shop = Shop(db)
     _invite(client, shop, "claimer@example.com")
     admin = make_user(db, role="admin")

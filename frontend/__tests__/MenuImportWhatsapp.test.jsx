@@ -13,6 +13,7 @@ import MenuImport from "@/components/MenuImport";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import { suggestAllergens } from "@/lib/allergen-suggest";
 import { planDelivery, uniqueDelivery } from "@/lib/menu-delivery";
+import { shown } from "./helpers/shown-text";
 
 const W = he.screenshot_import.ways;
 
@@ -99,13 +100,25 @@ describe("a product the page already has", () => {
 
   it("the owner updates it: her page's name, the new price and update_id go out", async () => {
     mount();
-    await read([row("מארז אלי", "350.00", { existing: existing("מארז אלי", { same_name: true }), section: "מארזים", diet: ["vegan"] })]);
+    await read([row("מארז אלי", "350.00", { existing: existing("מארז אלי", { same_name: true, price_min: "320.00" }), section: "מארזים", diet: ["vegan"] })]);
     fireEvent.click(screen.getByRole("radio", { name: M.match_update }));
     expect(screen.queryByTestId("menu-already")).toBeNull();
     expect(screen.queryByTestId("menu-row-diet")).toBeNull(); // an update never sends labels, so none is offered
     const sent = await publish(t("publish_updates", { count: 1 }), { created: 0, updated: 1 });
     expect(sent).toEqual([{ name: "מארז אלי", description: null, price_min: 350, price_max: null, price_unit: "unit", update_id: ID }]);
     expect(screen.getByTestId("menu-done")).toHaveTextContent(t("done_updated", { count: 1 }));
+  });
+
+  it("a price far from today's is asked about, and «no» keeps the review open (MEH-4821)", async () => {
+    mount();
+    await read([row("מארז אלי", "35.00", { existing: existing("מארז אלי", { same_name: true, price_min: "350.00" }) })]);
+    fireEvent.click(screen.getByRole("radio", { name: M.match_update }));
+    fireEvent.click(button(t("publish_updates", { count: 1 })));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("מארז אלי");
+    fireEvent.click(screen.getByTestId("price-jump-no"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.post.mock.calls.filter(([url]) => url.endsWith("/publish"))).toEqual([]);
+    expect(screen.getByTestId("menu-row-match")).toBeInTheDocument();
   });
 
   it("a close name is added unless she says it is the same product", async () => {
@@ -168,7 +181,7 @@ describe("delivery rows", () => {
   it("with no delivery card on the screen, says where delivery is set", async () => {
     mount({ onDelivery: null, onOpenDelivery: null });
     await read([], [GEDERA]);
-    expect(screen.getByTestId("menu-done")).toHaveTextContent(M.delivery_where);
+    expect(screen.getByTestId("menu-done")).toHaveTextContent(shown(M.delivery_where));
     expect(screen.queryByRole("button", { name: M.delivery_cta })).toBeNull();
   });
 });
@@ -238,8 +251,8 @@ describe("the delivery card takes the catalog's rows", () => {
   it("adds each new area with its fee to the form, and saves only on «שמירה»", async () => {
     card([{ name: "משלוח לרחובות / יבנה", fee: "60", cities: ["רחובות", "יבנה"] }, GEDERA, PICKUP, { name: "משלוח ישובי גדרות", fee: "50", cities: [] }]);
     const box = screen.getByTestId("delivery-catalog");
-    expect(box).toHaveTextContent(D.catalog_pickup);
-    expect(box).toHaveTextContent(D.catalog_unknown);
+    expect(box).toHaveTextContent(shown(D.catalog_pickup));
+    expect(box).toHaveTextContent(shown(D.catalog_unknown));
     fireEvent.click(within(box).getByRole("button", { name: D.catalog_add }));
     expect(screen.getByTestId("delivery-catalog-added")).toBeInTheDocument();
     expect(api.put).not.toHaveBeenCalled();

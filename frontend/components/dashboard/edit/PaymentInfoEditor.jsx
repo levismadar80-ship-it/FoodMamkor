@@ -44,6 +44,7 @@ import ToggleChips from "@/components/ui/ToggleChips";
 import { useChoices } from "@/lib/choice-lists";
 import { PAYMENT } from "@/lib/owner-choice-lists";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { uiNames } from "@/components/ui/UiNames";
 
 function SelectAllSwitch({ on, label, onToggle }) {
   return (
@@ -205,7 +206,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
       {errorMsg && (
         <InlineMessage size="xs" className="flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

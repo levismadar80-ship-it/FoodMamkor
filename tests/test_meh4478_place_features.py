@@ -61,7 +61,12 @@ def test_an_empty_list_clears_and_a_put_without_the_field_keeps(client, db):
 
 def test_the_public_page_reads_the_features(client, db):
     user, producer = _owner(db)
-    _create(client, user, place_features=["outdoor_seating", "dogs_allowed"])
+    _create(
+        client,
+        user,
+        place_features=["outdoor_seating", "dogs_allowed"],
+        location_precision="exact",
+    )
     db.query(Producer).filter(Producer.id == producer.id).update({"status": "approved"})
     db.commit()
     resp = client.get(f"/producers/{producer.id}")

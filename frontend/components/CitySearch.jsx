@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ISRAEL_CITIES } from "@/data/cities";
 import api from "@/lib/api";
 import { useCombobox } from "@/lib/use-combobox";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import Pressable from "@/components/ui/Pressable";
 import { collator } from "@/lib/intl-cache";
 // eslint-disable-next-line structural/saved-city-render -- offered in the list of a focused empty field, never painted before the tap
@@ -418,7 +419,7 @@ export default function CitySearch({
           // 1010 clears panes:400, controls:1000 and the attribution:1001, and
           // stays BELOW the global header (Header.jsx:321, z-[1050]) so the header
           // still wins — matching the ledger in .claude/rules/rtl.md.
-          className={`${inlineSuggestions ? "relative max-h-40" : "absolute max-h-72"} z-autocomplete mt-1 w-full bg-surface border border-border rounded-md shadow-lg overflow-auto`}
+          className={`${inlineSuggestions ? "relative max-h-40" : "absolute max-h-72"} z-autocomplete mt-1 w-full ${FLOATING_PANEL} overflow-auto`}
         >
           {matches.map((city, idx) => (
             <li

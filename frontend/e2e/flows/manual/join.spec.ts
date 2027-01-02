@@ -4,6 +4,7 @@ import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import PRODUCT_SHOTS from "../../../lib/product-shots.json";
 import { pricingCopyValues } from "../../../lib/pricing";
+import { asShown } from "../_as-shown";
 
 /**
  * Spec:     manual/join
@@ -184,7 +185,7 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(titles).toHaveCount(3);
     for (const n of ["1", "2", "3"] as const) {
       await expect(titles.nth(Number(n) - 1)).toHaveText(COPY.how[`step${n}_title`]);
-      await expect(how).toContainText(COPY.how[`step${n}_text`]);
+      await expect(how).toContainText(asShown(COPY.how[`step${n}_text`]));
     }
 
     const processLink = how.getByRole("link");

@@ -22,6 +22,7 @@ import useImageUpload from "@/lib/image-upload";
 import { useSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhotoField from "@/components/PhotoField";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
@@ -76,7 +77,7 @@ export function LogoCard({ profile, onSave }) {
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

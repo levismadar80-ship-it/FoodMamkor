@@ -20,6 +20,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import DraftProductsPanel from "@/components/admin/DraftProductsPanel";
 import EditProducerPage from "@/app/[locale]/admin/producers/[id]/edit/page";
+import { shownText } from "./helpers/shown-text";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -109,7 +110,7 @@ describe("DraftProductsPanel — add", () => {
     fireEvent.click(screen.getByTestId("draft-product-add"));
     expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByText(P.errors.name_required)).toBeInTheDocument();
-    expect(screen.getByText(P.errors.price_required)).toBeInTheDocument();
+    expect(screen.getByText(shownText(P.errors.price_required))).toBeInTheDocument();
   });
 
   it("MEH-3973: a product with no price posts price_min null («מחיר בפנייה»)", async () => {
@@ -121,7 +122,7 @@ describe("DraftProductsPanel — add", () => {
     const [, body] = api.post.mock.calls[0];
     expect(body.price_min).toBeNull();
     expect(body.price_max).toBeNull();
-    expect(screen.queryByText(P.errors.price_required)).not.toBeInTheDocument();
+    expect(screen.queryByText(shownText(P.errors.price_required))).not.toBeInTheDocument();
   });
 
   it("shows the server's 409 verbatim and adds no row", async () => {

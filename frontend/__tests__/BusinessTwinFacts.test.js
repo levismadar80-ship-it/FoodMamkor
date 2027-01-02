@@ -98,6 +98,12 @@ describe("hours", () => {
 });
 
 describe("delivery and pickup", () => {
+  it("aliases share a line only when the delivery terms agree", () => {
+    const body = md({ offers_delivery: true, delivery_fee: 30, delivery_areas: [
+      area("הרצליה"), area("הרצלייה"), area("הרצלייה", { delivery_fee: 0 }),
+    ] });
+    expect(body).toContain("- הרצליה: משלוח: 30 ₪\n- הרצלייה: משלוח חינם\n");
+  });
   it("one fee: said once, the towns on one line", () => {
     const body = md({ offers_delivery: true, delivery_fee: 29, free_delivery_above: 250, delivery_areas: [area("חיפה"), area("עין הוד")] });
     expect(body).toContain("## משלוחים\n\n- משלוח: 29 ₪ · מעל 250 ₪: חינם\n- חיפה, עין הוד\n");

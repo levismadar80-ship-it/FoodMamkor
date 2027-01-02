@@ -235,7 +235,7 @@ test.describe("manual › /privacy (LEGAL)", () => {
       const expected = stripTags(
         (PRIVACY_HE.sections.third_parties.items as Record<string, string>)[key],
       );
-      expect(rendered.map((s) => s.trim()), `third-party entry «${key}» must render`).toContain(expected);
+      expect(rendered.map((s) => s.trim()), `third-party entry "${key}" must render`).toContain(expected);
     }
     // The rights section's h2 and the minors clause (18+), both verbatim.
     await expect(root.locator("section#rights").getByRole("heading", { level: 2 })).toHaveText(
@@ -421,7 +421,7 @@ test.describe("manual › footer legal links (LEGAL)", () => {
     for (const { key, href } of FOOTER_UTILITY) {
       const label = (FOOTER_HE as Record<string, string>)[key];
       const link = list.getByRole("link", { name: label, exact: true });
-      await expect(link, `footer link «${key}»`).toHaveCount(1);
+      await expect(link, `footer link "${key}"`).toHaveCount(1);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("href", href);
     }
@@ -488,7 +488,7 @@ test.describe("manual › cookie banner (LEGAL)", () => {
     // page's own traffic, or its empty analytics list below is worthless.
     expect(requests.length, "request recorder saw no traffic — every null below is void").toBeGreaterThan(0);
     const analytics = requests.filter((u) => /clarity\.ms|posthog\.com/i.test(u));
-    expect(analytics, "no analytics request may fire under «essential»").toEqual([]);
+    expect(analytics, "no analytics request may fire under \"essential\"").toEqual([]);
     await expect(page.locator("script#ms-clarity")).toHaveCount(0);
   });
 });

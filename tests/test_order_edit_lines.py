@@ -25,6 +25,7 @@ from app.models.product_orders import (
 )
 from app.services import product_multi_buy, product_order_edit
 from app.utils.clock import israel_today, utc_now
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     Shop,
     flag_on,
@@ -364,6 +365,9 @@ def test_a_price_alone_says_so_in_the_history(client, db, flag_on):
     body = {"keep": _keep(order), "final_total_agorot": 3000}
     assert _send(client, order, body, shop.headers).status_code == 200
     assert "30" in _edits(db, order)[0].note
+    # The same price again changes nothing, so nobody is told (MEH-4467).
+    assert _send(client, order, body, shop.headers).status_code == 200
+    assert len(_edits(db, order)) == 1
 
 
 def _deal_order(db, shop, qty, saving):
@@ -450,3 +454,16 @@ def test_a_free_line_leaves_the_saving_of_a_deleted_product(client, db, flag_on)
     assert res.status_code == 200, res.text
     assert _fresh(db, order).items[0].discount_agorot == 3 * BREAD - 7000
     assert _fresh(db, order).estimated_total_agorot == 7000 + 500
+
+
+def test_once_it_is_on_an_edit_owes_the_buyer_one_whatsapp(
+    client, db, flag_on, order_messages_on  # noqa: F811
+):
+    """ORDER_UPDATES_LIVE (MEH-4467, Sapir 29/12/2026)."""
+    shop = Shop(db)
+    lines = [_line(shop.bread, BREAD)]
+    order = _order(db, shop, "confirmed", lines, final_total_agorot=BREAD)
+    body = {"keep": _keep(order), "final_total_agorot": 3000}
+    assert _send(client, order, body, shop.headers).status_code == 200
+    [owed] = db.query(ProductOrderNotification).filter_by(order_id=order.id)
+    assert (owed.kind, owed.channel) == ("edited", "whatsapp")

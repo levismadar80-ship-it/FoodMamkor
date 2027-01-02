@@ -21,6 +21,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
+import { statusWord } from "@/lib/parcel";
 import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {any} event @param {(key: string) => string} t */
@@ -30,16 +31,18 @@ function who(event, t) {
 }
 
 /** A change of the products keeps the status, so the step is named for what it is.
- * @param {any} event @param {(key: string) => string} t @param {(key: string) => string} tStatus */
+ * @param {any} event @param {(key: string) => string} t @param {(status: string) => string} tStatus */
 function stepTitle(event, t, tStatus) {
+  if (event.moved) return t("moved");
   if (event.edit_note) return t(event.late ? "late" : "edited");
   return event.to_status === "pending" ? t("created") : tStatus(event.to_status);
 }
 
-/** @param {{ events: any[] }} props */
-function HistoryRows({ events }) {
+/** @param {{ events: any[], parcel: boolean }} props */
+function HistoryRows({ events, parcel }) {
   const t = useTranslations("dashboard.producer.orders.history");
   const tStatus = useTranslations("dashboard.producer.orders.status");
+  const word = (/** @type {string} */ status) => tStatus(statusWord({ status, fulfilment: parcel ? "shipping" : null }));
   const locale = useLocale();
   if (events.length === 0) {
     return <p className="text-sm text-fg-muted" data-testid="order-history-empty">{t("empty")}</p>;
@@ -51,7 +54,7 @@ function HistoryRows({ events }) {
       {events.map((event, index) => (
         <TimelineStep
           key={`${event.at}-${index}`}
-          title={stepTitle(event, t, tStatus)}
+          title={stepTitle(event, t, word)}
         >
           {event.edit_note && <p data-testid="order-history-edit">{isolate(event.edit_note)}</p>}
           <p className="text-xs text-fg-muted" data-testid="order-history-meta">
@@ -64,11 +67,11 @@ function HistoryRows({ events }) {
 }
 
 /**
- * @param {{ orderId: string, open: boolean, panelId: string }} props The
+ * @param {{ orderId: string, open: boolean, panelId: string, parcel?: boolean }} props The
  *   toggle is the caller's (the order card's footer bar), and its
  *   aria-controls names `panelId`.
  */
-export default function OrderHistory({ orderId, open, panelId }) {
+export default function OrderHistory({ orderId, open, panelId, parcel = false }) {
   const t = useTranslations("dashboard.producer.orders.history");
   const tA11y = useTranslations("a11y");
   const [state, setState] = useState(/** @type {{ events?: any[], failed?: boolean }} */ ({}));
@@ -98,7 +101,7 @@ export default function OrderHistory({ orderId, open, panelId }) {
         {open && !state.failed && !state.events && (
           <SkeletonRows count={2} lines={2} rowClassName="py-1" className="" label={tA11y("loading")} />
         )}
-        {open && state.events && <HistoryRows events={state.events} />}
+        {open && state.events && <HistoryRows events={state.events} parcel={parcel} />}
       </div>
     </div>
   );

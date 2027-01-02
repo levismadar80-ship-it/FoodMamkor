@@ -45,14 +45,14 @@ export default function OrderBusinessUpdates({ producer }) {
     <div data-testid="order-business-updates">
       <ProducerUpdatesButton
         producerId={producer.id}
-        variant="quiet"
+        variant="row"
         onOpenAlerts={() => setAlertsOpen(true)}
         onChanged={() => setPanelKey((k) => k + 1)}
         refreshSignal={alertsOpen}
         returnPath={back}
       />
       {alertsOpen && (
-        <div className="pt-3" data-testid="order-alerts-panel">
+        <div className="pb-3" data-testid="order-alerts-panel">
           <AlertPrefsPanel key={panelKey} producerId={producer.id} producerName={producer.name} onClose={() => setAlertsOpen(false)} />
         </div>
       )}

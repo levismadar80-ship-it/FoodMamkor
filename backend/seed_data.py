@@ -457,7 +457,7 @@ def _seed_demo_producers(db: Session) -> None:
         # Producer.lat/lng fallbacks; a fixture without this row would then
         # vanish from the map and from "near me".
         # REUSES: the same helper registration and admin.py use.
-        create_primary_branch_location(db, producer)
+        create_primary_branch_location(db, producer, exact=True)
 
         # MEH-2081: name → id, resolved above from the DB. Never a literal.
         for cname in p_data["category_names"]:

@@ -119,7 +119,7 @@ def video_removed(name: str) -> OwnerMail:
 def kashrut_removed(
     name: str, badge_code: str, any_left: bool, notes: str | None
 ) -> OwnerMail:
-    badge = f"התג «{BADGE_LABELS[badge_code]}»" if any_left else "תג הכשרות"
+    badge = f'התג "{BADGE_LABELS[badge_code]}"' if any_left else "תג הכשרות"
     return _letter(
         "kashrut_removed",
         "עדכון לגבי תעודת הכשרות",
@@ -135,7 +135,7 @@ def certificate_approved(
     """`path` is None while the badge does not show: a business that is not
     public, or the olive board's badge beside a valid lab test."""
     label = BADGE_LABELS[badge_code]
-    showing = f", והתג «{label}» מופיע עכשיו בחנות שלכם" if path else ""
+    showing = f', והתג "{label}" מופיע עכשיו בחנות שלכם' if path else ""
     return _letter(
         "certificate_approved",
         "התעודה אושרה",
@@ -154,7 +154,7 @@ def certificate_rejected(name: str, badge_code: str, notes: str | None) -> Owner
         "certificate_rejected",
         "עדכון לגבי התעודה",
         f'לא יכולנו לאשר את התעודה שהועלתה עבור "{_one_line(name)}" '
-        f"לתג «{BADGE_LABELS[badge_code]}».",
+        f'לתג "{BADGE_LABELS[badge_code]}".',
         _notes(notes),
         _UPLOAD_CERTIFICATE.format(link=_link(_EDIT + "#certificates")),
     )
@@ -164,7 +164,7 @@ def certificate_removed(name: str, badge_code: str, notes: str | None) -> OwnerM
     return _letter(
         "certificate_removed",
         "עדכון לגבי התעודה",
-        f'התג «{BADGE_LABELS[badge_code]}» של "{_one_line(name)}" '
+        f'התג "{BADGE_LABELS[badge_code]}" של "{_one_line(name)}" '
         f"כבר לא מופיע בחנות שלכם.",
         _notes(notes),
         _UPLOAD_CERTIFICATE.format(link=_link(_EDIT + "#certificates")),
@@ -219,7 +219,7 @@ def supervisor_removed(name: str, body: str, notes: str | None) -> OwnerMail:
 def stamp_approved(product: str, supervisor: str, path: str | None) -> OwnerMail:
     """`path` is None while customers cannot see the product."""
     line = f"כשרות: {_one_line(supervisor)}"
-    showing = f", והשורה «{line}» מופיעה עכשיו במוצר" if path else ""
+    showing = f', והשורה "{line}" מופיעה עכשיו במוצר' if path else ""
     return _letter(
         "stamp_approved",
         "החותמת אושרה",
@@ -243,7 +243,7 @@ def post_removed(body: str, published: datetime) -> OwnerMail:
         "post_removed",
         "עדכון שפרסמתם הוסר",
         f"הסרנו מהחנות שלכם את העדכון שפרסמתם ב-{israel_date(published):%d.%m.%Y}: "
-        f"«{_post_start(body)}».",
+        f'"{_post_start(body)}".',
         f"אפשר לפרסם עדכון חדש מלוח הבקרה: {_link('/producer/dashboard/offer')}",
         _REPLY,
     )
@@ -253,8 +253,8 @@ def verified_given(name: str, path: str | None) -> OwnerMail:
     showing = ", והוא מופיע עכשיו בחנות שלכם" if path else ""
     return _letter(
         "verified_given",
-        "קיבלתם את התג «מאומת»",
-        f'התג «מאומת» ניתן ל"{_one_line(name)}"{showing}.',
+        'קיבלתם את התג "מאומת"',
+        f'התג "מאומת" ניתן ל"{_one_line(name)}"{showing}.',
         _where_to_look(path),
     )
 
@@ -262,8 +262,8 @@ def verified_given(name: str, path: str | None) -> OwnerMail:
 def verified_removed(name: str) -> OwnerMail:
     return _letter(
         "verified_removed",
-        "עדכון לגבי התג «מאומת»",
-        f'התג «מאומת» של "{_one_line(name)}" כבר לא מופיע בחנות שלכם.',
+        'עדכון לגבי התג "מאומת"',
+        f'התג "מאומת" של "{_one_line(name)}" כבר לא מופיע בחנות שלכם.',
         _REPLY,
     )
 
@@ -278,7 +278,7 @@ def order_copies_stopped(
     if destination.channel == "whatsapp":
         address = local_digits(f"+{address}") or address
     label = _one_line(destination.label)  # type: ignore[arg-type]  # _one_line takes None for an empty label; mypy sees Column[str]
-    who = f"«{label or address}»"
+    who = f'"{label or address}"'
     settings_link = _link("/producer/dashboard/orders?tab=settings")
     still = "ההזמנות עצמן ממשיכות להישלח אליכם כרגיל."
     if opted_out:

@@ -23,11 +23,11 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpenText, MagnifyingGlass, CaretLeft, Sparkle } from "@phosphor-icons/react";
-import { Link, usePathname } from "@/i18n/navigation";
+import { BookOpenText, MagnifyingGlass, Sparkle } from "@phosphor-icons/react";
+import { usePathname } from "@/i18n/navigation";
+import MenuRow from "@/components/ui/MenuRow";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
 import { GUIDES_INDEX_PATH, dashboardGuideRows } from "@/lib/owner-guides";
 import { readGuides, suggestedGuides, SUGGESTED_GUIDES } from "@/lib/guide-suggestions";
 import { useUserApi } from "@/lib/use-api";
@@ -160,8 +160,6 @@ function useSearchItems(ordersTab) {
   }, [tItem, tTab, tAll, ordersTab]);
 }
 
-const ROW = "flex w-full items-center justify-between gap-3 min-h-touch py-2 text-start text-base text-text hover:text-primary focus-ring";
-
 /**
  * Before she types: up to three guides that fit her shop and the screen she is
  * on, none she already opened. With none left the section goes; «all guides» stays.
@@ -185,14 +183,11 @@ function SuggestedGuides({ close }) {
         {ready
           ? guides.map((guide) => (
             <li key={guide.key}>
-              <Link href={guide.href} onClick={close} data-testid="dashboard-search-suggestion" className={ROW}>
-                {tGuide(guide.key)}
-                <CaretLeft size={16} aria-hidden="true" className="ltr:rotate-180 text-fg-muted shrink-0" />
-              </Link>
+              <MenuRow href={guide.href} onClick={close} data-testid="dashboard-search-suggestion">{tGuide(guide.key)}</MenuRow>
             </li>
           ))
           : Array.from({ length: SUGGESTED_GUIDES }, (_, row) => (
-            <li key={row} className="flex min-h-touch items-center" aria-hidden="true"><SkeletonBlock watch={row === 0} className="h-4 w-40 rounded-sm" /></li>
+            <li key={row} className="flex min-h-[52px] items-center" aria-hidden="true"><SkeletonBlock watch={row === 0} className="h-4 w-40 rounded-sm" /></li>
           ))}
       </ul>
     </section>
@@ -271,31 +266,23 @@ export default function DashboardSearch({ label, canAsk = false, ordersTab = fal
           <ul data-testid="dashboard-search-results" className="divide-y divide-border">
             {found.map((item) => (
               <li key={item.key}>
-                <Link href={item.href} onClick={(event) => follow(event, item.href)} data-testid="dashboard-search-result" className={ROW}>
-                  <span className="min-w-0">
-                    <span className="block">{item.label}</span>
-                    {item.guide && <span className="block text-sm text-fg-muted">{t("guide")}</span>}
-                  </span>
-                  <CaretLeft size={16} aria-hidden="true" className="ltr:rotate-180 text-fg-muted shrink-0" />
-                </Link>
+                <MenuRow href={item.href} onClick={(/** @type {any} */ event) => follow(event, item.href)} data-testid="dashboard-search-result" sub={item.guide && t("guide")}>
+                  {item.label}
+                </MenuRow>
               </li>
             ))}
           </ul>
         )}
         {!typed && canAsk && <SuggestedGuides close={close} />}
         {!typed && (
-          <Link href={GUIDES_INDEX_PATH} onClick={close} data-testid="dashboard-search-guides" className={ROW}>
-            <span className="flex items-center gap-2"><BookOpenText size={20} aria-hidden="true" className="text-primary shrink-0" />{t("all_guides")}</span>
-            <CaretLeft size={16} aria-hidden="true" className="ltr:rotate-180 text-fg-muted shrink-0" />
-          </Link>
+          <MenuRow href={GUIDES_INDEX_PATH} onClick={close} data-testid="dashboard-search-guides" icon={<BookOpenText size={20} aria-hidden="true" />}>
+            {t("all_guides")}
+          </MenuRow>
         )}
         {canAsk && (
-          <Pressable type="button" onClick={ask} data-testid="dashboard-search-ask" className={ROW}>
-            <span className="flex min-w-0 items-center gap-2">
-              <Sparkle size={20} aria-hidden="true" className="text-primary shrink-0" />
-              <span className="min-w-0 break-words">{typed ? t("ask_query", { query: typed }) : t("ask")}</span>
-            </span>
-          </Pressable>
+          <MenuRow onClick={ask} data-testid="dashboard-search-ask" icon={<Sparkle size={20} aria-hidden="true" />}>
+            <span className="break-words">{typed ? t("ask_query", { query: typed }) : t("ask")}</span>
+          </MenuRow>
         )}
       </div>
       <Button variant="text" className="-ms-4 text-link" onClick={() => { countMiss(); searchSite(typed); }}>{tScope("site_wide")}</Button>

@@ -7,9 +7,9 @@
 
 **מה כאן ומה לא (MEH-4234):** כאן ספק, חשבון, פרויקט בקונסול ואיך מחליפים.
 באיזה שירות וסביבה כל משתנה מוגדר, למה הוא משמש והאם הוא סוד: רק
-[env-registry.toml](./env-registry.toml). עמודת «איפה» למטה היא רמז, והמרשם קובע.
+[env-registry.toml](./env-registry.toml). עמודת "איפה" למטה היא רמז, והמרשם קובע.
 
-«נבדק» = מישהו פתח את הקונסול של הספק ובדק בתאריך הזה. «לא נבדק» = ידוע רק
+"נבדק" = מישהו פתח את הקונסול של הספק ובדק בתאריך הזה. "לא נבדק" = ידוע רק
 מהקוד ומ-`.env.example`, והשורה מחכה לבדיקה.
 
 ---
@@ -18,8 +18,8 @@
 
 1. פותחים את הפרויקט או החשבון של המפתח, ובודקים שהוא זה שבטבלה למטה.
 2. בגוגל: *Billing* של אותו פרויקט מחובר לחשבון חיוב פעיל, לא trial שנגמר.
-3. מחליפים ב-Railway (production ו-staging) או ב-Vercel, לפי העמודה «איפה».
-4. אחרי ה-redeploy מריצים את בדיקת הבריאות של אותו שירות (עמודה «בדיקה»).
+3. מחליפים ב-Railway (production ו-staging) או ב-Vercel, לפי העמודה "איפה".
+4. אחרי ה-redeploy מריצים את בדיקת הבריאות של אותו שירות (עמודה "בדיקה").
    אדום → מחזירים את הערך הקודם קודם, ואז חוקרים.
 5. מעדכנים את השורה כאן (תאריך, שם המפתח בקונסול).
 
@@ -28,18 +28,18 @@
 ## Google Cloud
 
 חשבון Google של ספיר (בכרום: `authuser=2`). **פרויקט אחד: `mehamakor`**
-(מספר 591935721343), מחובר לחשבון החיוב «Mehamkor». נבדק 20/11/2026.
+(מספר 591935721343), מחובר לחשבון החיוב "Mehamkor". נבדק 20/11/2026.
 
 | משתנה | איפה | המפתח בקונסול | הגבלות | בדיקה |
 |---|---|---|---|---|
-| `GOOGLE_PLACES_API_KEY` | Railway production + staging | «mehamakor server places» (נוצר 20/11/2026) | API: Places API (New) בלבד · אפליקציה: None (השרת קורא, אין Referer) | `GET /api/health/places` → `{"status":"ok"}` |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Vercel | «Maps Platform API Key» | HTTP referrers · 35 APIs. ציבורי מעצם הגדרתו (נשלח לדפדפן) | המפה בעמוד בית עסק נטענת |
-| `GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Railway + Vercel | OAuth client «מהמקור» (591935721343-jjrc…) | Web application | כניסה עם Google ב-`/login` |
-| `GOOGLE_CLIENT_SECRET` | Railway production + staging (נוסף 24/11/2026) | סוד של אותו client «מהמקור» (Client secrets) | — (צד שרת בלבד) | כניסה עם Google: בלעדיו `POST /api/auth/google/code` עונה 503. החלפה: «Add secret» בקונסול, הדבקה בשתי הסביבות, ורק אז מחיקת הישן (MEH-3690) |
+| `GOOGLE_PLACES_API_KEY` | Railway production + staging | "mehamakor server places" (נוצר 20/11/2026) | API: Places API (New) בלבד · אפליקציה: None (השרת קורא, אין Referer) | `GET /api/health/places` → `{"status":"ok"}` |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Vercel | "Maps Platform API Key" | HTTP referrers · 35 APIs. ציבורי מעצם הגדרתו (נשלח לדפדפן) | המפה בעמוד בית עסק נטענת |
+| `GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Railway + Vercel | OAuth client "מהמקור" (591935721343-jjrc…) | Web application | כניסה עם Google ב-`/login` |
+| `GOOGLE_CLIENT_SECRET` | Railway production + staging (נוסף 24/11/2026) | סוד של אותו client "מהמקור" (Client secrets) | — (צד שרת בלבד) | כניסה עם Google: בלעדיו `POST /api/auth/google/code` עונה 503. החלפה: "Add secret" בקונסול, הדבקה בשתי הסביבות, ורק אז מחיקת הישן (MEH-3690) |
 
-**לא להשתמש:** הפרויקט `project-cddabfa3-9d77-4d7a-862` («My First Project»,
+**לא להשתמש:** הפרויקט `project-cddabfa3-9d77-4d7a-862` ("My First Project",
 ארגון levismadar80-org) יושב על חשבון חיוב trial שנגמר. כל מפתח ממנו מחזיר 403
-מ-Places. מפתח השרת שנוצר שם נמחק ב-20/11; עדיין יש בו «Maps Platform API Key»
+מ-Places. מפתח השרת שנוצר שם נמחק ב-20/11; עדיין יש בו "Maps Platform API Key"
 שאף אחד לא משתמש בו (מועמד למחיקה, באישור ספיר). בחשבון `authuser=0` יש עוד
 שישה פרויקטים לא קשורים, גם הם על trial.
 
@@ -87,7 +87,7 @@
 
 ## מה עוד לא נבדק
 
-כל שורה עם «לא נבדק» בעמודת החשבון. הבדיקה לכל אחת: לפתוח את הקונסול של
+כל שורה עם "לא נבדק" בעמודת החשבון. הבדיקה לכל אחת: לפתוח את הקונסול של
 הספק, לרשום איזה חשבון ואיזה פרויקט, ומתי המפתח נוצר. Claude יכולה לנווט
 בכרום ולקרוא את הקונסול, אבל לא מעתיקה ולא כותבת ערכים: את ההעתקה וההדבקה
 עושה ספיר.

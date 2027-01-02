@@ -12,6 +12,7 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
   Link: ({ children, href, ...props }) => (
     <a href={href} {...props}>
       {children}

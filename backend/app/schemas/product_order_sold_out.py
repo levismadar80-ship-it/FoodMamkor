@@ -30,8 +30,8 @@ class SoldOutOut(BaseModel):
     """changed: orders the product came off (they stay open, total lowered).
     closed: orders that held only it (declined or cancelled, buyer told).
     skipped: orders left for her card (a proposal waiting, a weighed line
-    already priced). emailed: how many of `changed` the site emails the buyer of
-    (MEH-4467). asked: orders whose buyer asked for a replacement or a word
+    already priced). emailed: how many of `changed` the site tells the buyer of,
+    by WhatsApp or by email (MEH-4467). asked: orders whose buyer asked for a replacement or a word
     first, left as they were (MEH-4875). marked: the product is now
     «אזל כרגע» (owner only)."""
 

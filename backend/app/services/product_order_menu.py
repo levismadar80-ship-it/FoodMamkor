@@ -100,8 +100,9 @@ def _without_zone(window: ProducerOrderWindow) -> SimpleNamespace:
 
 
 def closed_days(producer: Producer) -> ClosedDays:
-    """The owner's closed dates and vacation, read from where she already
-    keeps them (producers.special_hours / availability_state / vacation_until)."""
+    """The owner's closed dates, vacation and opening day, read from where she
+    already keeps them (producers.special_hours / availability_state /
+    vacation_until / opening_date)."""
     dates = set()
     for key, entry in (producer.special_hours or {}).items():
         if isinstance(entry, dict) and not entry.get("ranges"):
@@ -115,6 +116,7 @@ def closed_days(producer: Producer) -> ClosedDays:
         dates=frozenset(dates),
         until=until,  # type: ignore[arg-type]
         open_ended=bool(on_vacation and until is None),
+        opens=producer.opening_date,  # type: ignore[arg-type]  # an untyped Column
     )
 
 
@@ -465,6 +467,7 @@ def attach_takes_site_orders(
     result.takes_site_orders = takes_site_orders(db, producer, viewer)
     row = order_settings(db, producer.id) if result.takes_site_orders else None
     result.order_cancel_cutoff_hours = row.cancel_cutoff_hours if row else None
+    result.site_order_minimum_agorot = row.min_order_agorot if row else None
 
 
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:

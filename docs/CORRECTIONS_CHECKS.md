@@ -4,13 +4,13 @@
 > than once, mapped to the mechanical check that catches it now. The point is
 > that none of these should ever reach her eyes again.
 >
-> **How to read a row.** «מי אוכף» names the one owner of that fact. If two
+> **How to read a row.** "מי אוכף" names the one owner of that fact. If two
 > rows ever name the same owner for the same fact, one of them is wrong — that
 > is Smell #1 in [`.claude/rules/workflow.md`](../.claude/rules/workflow.md).
 >
 > Created under MEH-3351. The brand half of it is what
 > [`docs/BRAND.md`](./BRAND.md) §7 has been asking for since MEH-1652
-> («האכיפה מתוכננת כ-lexicon check ב-CI»).
+> ("האכיפה מתוכננת כ-lexicon check ב-CI").
 
 ---
 
@@ -18,7 +18,7 @@
 
 | # | מה ספיר תיקנה ביד | מי אוכף את זה עכשיו | איפה זה רץ | היה קיים לפני MEH-3351? |
 |---|---|---|---|---|
-| 1 | «יצרן» / «יצרנית» בממשק, במקום «בית עסק» | `scripts/checks/brand-lexicon-guard.sh`, כלל `yatzran` | `Repo guards` ← `run-all.sh` | **לא** |
+| 1 | "יצרן" / "יצרנית" בממשק, במקום "בית עסק" | `scripts/checks/brand-lexicon-guard.sh`, כלל `yatzran` | `Repo guards` ← `run-all.sh` | **לא** |
 | 2 | אימוג'י בממשק | `frontend/__tests__/NoEmojiInComponents.test.js` · `NoEmojiInMessages.test.js` | `CI gate` ← vitest | **כן** |
 | 3 | `left-*` / `ml-*` / `pl-*` במקום `start-*` / `ms-*` / `ps-*` | `scripts/checks/rtl-logical-props-guard.sh` | `Repo guards` ← `run-all.sh` | **חלקית** — ראו למטה |
 | 4 | צבעים מחוץ לפלטה | `scripts/checks/raw-color-tokens.sh` (+ `z-index-tokens.sh` לשכבות) | `Repo guards` ← `run-all.sh` | **כן** |
@@ -29,17 +29,17 @@
 
 `frontend/messages/*.json` · `frontend/{app,components,lib,hooks}` · `backend/app/**/*.py`.
 
-ה-backend בהיקף **מפני שקופי משתמש נמצא שם**: גוף מיילים, טקסט וואטסאפ, ומחרוזות `detail=` ש-`backend/app/routers/CLAUDE.md` מחייב שיהיו בעברית. הסוקר העצמאי של PR #4686 מצא שם «וקניות קבוצתיות פתוחות בוטלו» במייל ביטול אמיתי (`backend/app/services/booking_cancellations.py:258`) — היקף frontend-only לא היה יכול לראות את זה לעולם.
+ה-backend בהיקף **מפני שקופי משתמש נמצא שם**: גוף מיילים, טקסט וואטסאפ, ומחרוזות `detail=` ש-`backend/app/routers/CLAUDE.md` מחייב שיהיו בעברית. הסוקר העצמאי של PR #4686 מצא שם "וקניות קבוצתיות פתוחות בוטלו" במייל ביטול אמיתי (`backend/app/services/booking_cancellations.py:258`) — היקף frontend-only לא היה יכול לראות את זה לעולם.
 
 ### מה הבדיקה לא רואה (נמדד, לא משוער)
 
-* **ביטוי שנשבר בין שתי שורות.** Prettier מפצל טקסט JSX, ואז «קנייה» בשורה אחת ו«קבוצתית» בשנייה. ב-JSON — שהוא עיקר הקורפוס — ערך הוא תמיד שורה אחת, ולכן החור הזה קיים רק ב-JSX.
+* **ביטוי שנשבר בין שתי שורות.** Prettier מפצל טקסט JSX, ואז "קנייה" בשורה אחת ו"קבוצתית" בשנייה. ב-JSON — שהוא עיקר הקורפוס — ערך הוא תמיד שורה אחת, ולכן החור הזה קיים רק ב-JSX.
 * **`//` בתוך string literal.** `const s = "// "` עדיין מרוקן את שאר השורה. `//` אחרי `:` (סכמת URL) כבר **לא** מרוקן — זה היה ממצא אמיתי, ומקרה 9 ב-self-test נועל אותו.
 * **פרוזה בשורת המשך של הערת בלוק** נתפסה נכון. זה בדיוק מה ש-`raw-color-tokens.sh` ו-`z-index-tokens.sh` מצהירים כנקודה עיוורת אצלם, ושם זה 3 false positives על הקורפוס הזה.
 
-כל שלושת הפריטים מופיעים כאן ולא נשארו בהערות בקוד, כי «הפריט שמצהיר על כיסוי הוא הפריט שהכי פחות ייבדק» (`.claude/rules/testing.md`).
+כל שלושת הפריטים מופיעים כאן ולא נשארו בהערות בקוד, כי "הפריט שמצהיר על כיסוי הוא הפריט שהכי פחות ייבדק" (`.claude/rules/testing.md`).
 
-### על שורה 3 — למה «חלקית» ולא «כן»
+### על שורה 3 — למה "חלקית" ולא "כן"
 
 הכלל היה ממוכן, אבל לא בשום מקום שמצביע על PR:
 
@@ -55,7 +55,7 @@ hooks כבויים, merge, `git apply` — נחת בלי שום אדום. הבד
 **הכלל עצמו לא השתנה.** התבנית
 (`\b(left-|right-|ml-|mr-|pl-|pr-)[0-9a-z]`) ושני מסלולי החריגה (`rtl-ok` בחלון
 ±1, ו-PATH EXCEPTIONS) **מועתקים מה-hook**, וה-allowlist נקרא מהקובץ של ה-hook
-עצמו. בעלות אחת לעובדה «מה נחשב הפרה», ובעלות אחת ל«מה פטור». הרחבת התבנית
+עצמו. בעלות אחת לעובדה "מה נחשב הפרה", ובעלות אחת ל"מה פטור". הרחבת התבנית
 (ל-`text-left`, `border-l`) היא שינוי כלל ומקומה ב-hook, שהוא קובץ של ספיר
 (כלל 32).
 
@@ -79,12 +79,12 @@ hooks כבויים, merge, `git apply` — נחת בלי שום אדום. הבד
 
 | מה | איפה | מה נעשה |
 |---|---|---|
-| «קנייה קבוצתית» · «קניות קבוצתיות» | `he.json` ×4 (`business_warning`, `fee_item_group`, `counted_body`, `counted_body_no_rescue`) | **תוקן.** הוחלף במונח הנעול «קבוצת רכישה» (BRAND.md §7, ספיר 08/11/2026, MEH-2827). החלפת מונח בתוך משפט מאושר, לא קופי חדש. |
-| «קניות קבוצתיות» במייל ביטול | `backend/app/services/booking_cancellations.py:258` | **תוקן.** מייל אמיתי ללקוחות. נמצא ע"י הסוקר העצמאי של PR #4686, אחרי שההיקף הורחב ל-`backend/app`. |
-| «מורשים» בקופי צרכני | `he.json`, תיאור ה-meta של `/experiences` | **ב-baseline.** הפרה אמיתית של ADR-022 (שפת שכבות = מאומת/מוצהר), אבל הניסוח המחליף הוא קופי חדש ודורש אישור מילה-במילה (כלל 22). **מחכה לספיר.** |
-| «marketplace» · «פלטפורמת מסחר» | `he.json` ×2, `en.json` ×1 | **ב-baseline.** שלושתן אומרות «מהמקור **לא** בנוי כמו marketplace» — המונח מופיע כדי לשלול אותו. BRAND.md §7 אוסר את המילה ולא מחריג שימוש שולל. שינוי = קופי חדש. **מחכה לספיר.** |
-| «marketplace» ב-prompt של ה-AI | `backend/app/services/producer_risk.py` | **תוקן (MEH-4467, 25/12/2026).** ה-prompt תיאר את האתר כ-marketplace, בניגוד ל-ADR-047. עכשיו הוא אומר מה האתר היום, והשורה ירדה מה-baseline. |
-| «יצרן» | 4 מופעים, כולם בהערות ובתוך «רישיון יצרן» | **אין הפרה.** החריג של MEH-1264 (שם הרישיון הרשמי) מכוסה בבדיקה. |
+| "קנייה קבוצתית" · "קניות קבוצתיות" | `he.json` ×4 (`business_warning`, `fee_item_group`, `counted_body`, `counted_body_no_rescue`) | **תוקן.** הוחלף במונח הנעול "קבוצת רכישה" (BRAND.md §7, ספיר 08/11/2026, MEH-2827). החלפת מונח בתוך משפט מאושר, לא קופי חדש. |
+| "קניות קבוצתיות" במייל ביטול | `backend/app/services/booking_cancellations.py:258` | **תוקן.** מייל אמיתי ללקוחות. נמצא ע"י הסוקר העצמאי של PR #4686, אחרי שההיקף הורחב ל-`backend/app`. |
+| "מורשים" בקופי צרכני | `he.json`, תיאור ה-meta של `/experiences` | **ב-baseline.** הפרה אמיתית של ADR-022 (שפת שכבות = מאומת/מוצהר), אבל הניסוח המחליף הוא קופי חדש ודורש אישור מילה-במילה (כלל 22). **מחכה לספיר.** |
+| "marketplace" · "פלטפורמת מסחר" | `he.json` ×2, `en.json` ×1 | **ב-baseline.** שלושתן אומרות "מהמקור **לא** בנוי כמו marketplace" — המונח מופיע כדי לשלול אותו. BRAND.md §7 אוסר את המילה ולא מחריג שימוש שולל. שינוי = קופי חדש. **מחכה לספיר.** |
+| "marketplace" ב-prompt של ה-AI | `backend/app/services/producer_risk.py` | **תוקן (MEH-4467, 25/12/2026).** ה-prompt תיאר את האתר כ-marketplace, בניגוד ל-ADR-047. עכשיו הוא אומר מה האתר היום, והשורה ירדה מה-baseline. |
+| "יצרן" | 4 מופעים, כולם בהערות ובתוך "רישיון יצרן" | **אין הפרה.** החריג של MEH-1264 (שם הרישיון הרשמי) מכוסה בבדיקה. |
 
 ---
 
@@ -109,6 +109,6 @@ hooks כבויים, merge, `git apply` — נחת בלי שום אדום. הבד
 
 ## מה ה-baseline-ים לא עושים
 
-אף אחד מהם לא מחליט אם ניסוח הוא **טוב**. הם מחליטים דבר אחד: «נכנס ביטוי שכבר
-הוחלט עליו, ואף אחד לא רשם את זה». החלטות ניסוח הן של ספיר — כלל 22 ב-
+אף אחד מהם לא מחליט אם ניסוח הוא **טוב**. הם מחליטים דבר אחד: "נכנס ביטוי שכבר
+הוחלט עליו, ואף אחד לא רשם את זה". החלטות ניסוח הן של ספיר — כלל 22 ב-
 [`.claude/rules/workflow.md`](../.claude/rules/workflow.md).

@@ -134,8 +134,8 @@ export function wrongWith({ words, icons, link, submit }) {
   if (link) return null;
   for (const w of words) {
     const need = NEEDS.find(([re]) => re.test(w))?.[1];
-    if (need && !submit && !need.some((i) => icons.includes(i))) return `«${w}» needs ${need.join(" or ")}`;
-    if (!need && NEVER.test(w) && icons.some((i) => !FREE.includes(i))) return `«${w}» takes no icon, it has ${icons.join(", ")}`;
+    if (need && !submit && !need.some((i) => icons.includes(i))) return `"${w}" needs ${need.join(" or ")}`;
+    if (!need && NEVER.test(w) && icons.some((i) => !FREE.includes(i))) return `"${w}" takes no icon, it has ${icons.join(", ")}`;
   }
   return null;
 }

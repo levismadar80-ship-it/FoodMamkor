@@ -9,11 +9,11 @@ Touches:  product_orders / product_order_items (rows locked), products.in_stock;
           the closing moves go through product_order_state, which owes the
           buyer's message (product_order_outbox). An order that only lost a
           line keeps what came off in product_orders.removed_items, which the
-          buyer's page shows; once it was confirmed, a buyer with an account is
-          owed an email too (product_order_items_removed_email).
-Does NOT: send that news by WhatsApp: there is no approved template for it
-          (Sapir 16/12, no Meta template); the owner's screen offers a ready
-          WhatsApp text instead, which is all a guest gets. Does NOT
+          buyer's page shows; once it was confirmed, the buyer is owed
+          a message (product_order_update_message: while its switch is off, an
+          email to a buyer with an account).
+Does NOT: tell the buyer of an order the business added itself: the owner's
+          screen offers a ready WhatsApp text for her. Does NOT
           touch, and counts as skipped for her to handle on the order's own
           card: an order waiting for the buyer's answer to a proposed change
           (its proposed total was priced with the line), a weighed line whose
@@ -57,7 +57,7 @@ from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import product_order_actions as actions
-from app.services import product_order_items_removed_email as removed_email
+from app.services import product_order_update_message as update_message
 from app.services.owner_products import mark_owner_edits
 from app.services.product_daily_stock import _utc_bounds, israel_day
 from app.services.product_order_state import Actor
@@ -94,7 +94,7 @@ class SoldOutResult:
     closed: list[ProductOrder] = field(default_factory=list)
     skipped: int = 0
     asked: list[ProductOrder] = field(default_factory=list)  # MEH-4875
-    emailed: int = 0  # of `changed`: buyers the site emails about it
+    emailed: int = 0  # of `changed`: buyers the site tells about it
 
 
 def _orders_with(  # noqa: PLR0913 — which orders, one part each
@@ -280,7 +280,10 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
         if order is None:  # it was just locked in this session
             continue
         getattr(out, verdict).append(order)  # changed, closed or asked
-        if verdict == "changed" and removed_email.owe_items_removed(db, order):
+        # An order still waiting is not told: its «אושרה» lists what is left.
+        if verdict == "changed" and update_message.owe_update(
+            db, order, "items_removed"
+        ):
             out.emailed += 1
     # The menu is the owner's: a staff member's «נגמר» clears the orders but
     # leaves the switch, the same as a staff decline (MEH-4572 chunk E).

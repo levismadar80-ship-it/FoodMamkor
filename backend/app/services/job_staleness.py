@@ -19,6 +19,9 @@ Does NOT: replace Sentry for the scheduler as a whole — `auto-reply-watchdog`
           see a run that "succeeded" while failing inside: a job that swallows
           its own exceptions returns normally and is recorded (same limit as
           the Sentry check-in). It catches jobs that stop running or hang.
+          For those it looks at the work itself (`late_work`): a message
+          still unsent, or an unanswered order still open, two hours after
+          its time. Does NOT say which row, only the table.
           Does NOT confirm delivery: send_email is fail-open, so a failed send
           still marks the day alerted and the next email is tomorrow's.
 Related:  app/services/job_heartbeat.py (`heartbeat` calls `record_ok`);
@@ -28,7 +31,7 @@ History:  MEH-3332 (creation, 18/11/2026 — Sentry Developer plan: 1 cron
           monitor, 8 jobs; seven ran with no monitoring at all); MEH-3705
           (Sentry instead of the admin's inbox; email kept as fallback);
           14/12/2026 a day-of-month cron gets a monthly max age; MEH-3533
-          (the nightly backup joins, 22/12/2026).
+          (the nightly backup joins, 22/12/2026); MEH-4821 (`late_work`).
 """
 
 from __future__ import annotations
@@ -61,6 +64,9 @@ _MONTHLY = timedelta(days=31, hours=2)
 # An interval job: six missed ticks, never under 30 minutes.
 _INTERVAL_TICKS = 6
 _INTERVAL_FLOOR = timedelta(minutes=30)
+# Work left behind: its own time passed this long ago. The email retries end
+# after a few hours but each one moves the row's time, so two hours is late.
+LATE_WORK_AFTER = timedelta(hours=2)
 _CRON_FIELDS = 5
 _DOM_FIELD = 2
 _DOW_FIELD = 4
@@ -181,6 +187,34 @@ def overdue_outside_slugs(db: Any, *, now: datetime) -> list[str]:
     return late
 
 
+def late_work(db: Any, *, booted_at: datetime, now: datetime) -> list[str]:
+    """The tables holding work whose time passed LATE_WORK_AFTER ago (MEH-4821).
+
+    A job can run on time and still leave a row behind on every tick. Every
+    table with `outcome` and `send_after` is a list of messages owed, so a new
+    one is watched with no list to update. A rest day and a used-up email
+    allowance move `send_after`, so neither reads as late.
+    """
+    from app.database import Base
+    from app.models.product_orders import PRODUCT_ORDER_WAITING_STATUSES, ProductOrder
+
+    if now - booted_at < LATE_WORK_AFTER:  # after an outage the jobs catch up first
+        return []
+    before = now - LATE_WORK_AFTER
+    overdue = {
+        mapper.class_.__tablename__: db.query(mapper.class_.id).filter(
+            mapper.class_.outcome == "pending", mapper.class_.send_after < before
+        )
+        for mapper in Base.registry.mappers
+        if {"outcome", "send_after"} <= set(mapper.columns.keys())
+    }
+    overdue["product_orders"] = db.query(ProductOrder.id).filter(
+        ProductOrder.status.in_(PRODUCT_ORDER_WAITING_STATUSES),
+        ProductOrder.expires_at < before,
+    )
+    return [f"late-{table}" for table, rows in sorted(overdue.items()) if rows.first()]
+
+
 def _alert(db: Any, slug: str, today: str, last_ok: str | None) -> None:
     from app.services.email import send_email
 
@@ -221,7 +255,7 @@ def check_jobs(
     booted_at: datetime,
     now: datetime | None = None,
 ) -> list[str]:
-    """Report each overdue job once per Israel day (Sentry, or an email to
+    """Report each overdue job, and work left behind, once per Israel day (Sentry, or an email to
     the admin when Sentry is off, MEH-3705). Returns the overdue slugs."""
     from app.database import SessionLocal
     from app.utils.clock import israel_today
@@ -231,6 +265,7 @@ def check_jobs(
     try:
         late = overdue_slugs(db, jobs, booted_at=booted_at, now=now)
         late += overdue_outside_slugs(db, now=now)
+        late += late_work(db, booted_at=booted_at, now=now)
         today = israel_today().isoformat()
         for slug in late:
             try:

@@ -89,12 +89,12 @@ KEPT = dict.fromkeys(
         "billing_statements",
         "billing_tracks",
     ),
-    "bookkeeping records, seven years (docs/data/retention.tsv; privacy page, «retention.billing»)",
+    "bookkeeping records, seven years (docs/data/retention.tsv; privacy page, \"retention.billing\")",
 ) | {
     "category_requests": "which categories were asked for (docs/data/retention.tsv)",
     "contact_messages": "what another person wrote to us about the business: it loses "
     "the link and goes a year after it was sent (docs/data/retention.tsv; privacy "
-    "page, «retention.body»; revision e4a7c1d9b526). Her own go by her address",
+    "page, \"retention.body\"; revision e4a7c1d9b526). Her own go by her address",
     "email_events": "a delivery event with no address (docs/data/retention.tsv)",
     "email_outbox": "see KEPT_CONTACT",
     "holiday_campaigns": "the site's own mailings (docs/data/retention.tsv)",
@@ -106,11 +106,11 @@ KEPT = dict.fromkeys(
 # The same, for a column that still holds the contact.
 KEPT_CONTACT = {
     "email_outbox.to_email": "an unsent email keeps its address until it is sent or "
-    "dropped, two days at most (privacy page, «items.messages»; services/email_outbox.py)",
+    "dropped, two days at most (privacy page, \"items.messages\"; services/email_outbox.py)",
 } | dict.fromkeys(
     ("registrations.email", "registrations.phone"),
     "handed to the business for that date, deleted 30 days after it "
-    "(privacy page, «items.registrations»; user_deletion._erase_contact_trail)",
+    "(privacy page, \"items.registrations\"; user_deletion._erase_contact_trail)",
 )
 
 # What a deletion may change in a row that is not hers.
@@ -216,7 +216,7 @@ class Attached:
         return self.rows[key]
 
     def _cannot_fill(self, table, error):
-        pytest.fail(f"cannot fill «{table.name}»: add an override to VALUES. {error}")
+        pytest.fail(f"cannot fill \"{table.name}\": add an override to VALUES. {error}")
 
     def _values(self, table, person, business):
         given = VALUES.get(table.name, {})

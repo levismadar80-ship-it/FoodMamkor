@@ -167,7 +167,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one row, the
               status; the city is in the header's bar at every width. There is no «סינון» here: the status is the only
               filter and it is on the row, on a phone too (Sapir 26/12). */}
-          <DiscoveryBar phoneChips className="md:mb-1" testId="group-buys-bar"
+          <DiscoveryBar phoneChips className="md:mb-4" testId="group-buys-bar"
             slots={{ chipRow: "max-md:-mx-4 max-md:px-4 max-md:mb-1" }}
             chipRow={statusChips.length > 1 && <div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>

@@ -9,8 +9,11 @@ customer gets no message and the answer says so.
 
 import uuid
 
+import pytest
+
 from app.models.catalog import ProductVariant
 from app.models.product_orders import ProductOrder, ProductOrderEvent, ProductOrderNotification
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from _test_meh3263_order_route__common import Shop
 from test_order_edit_lines import BREAD, CAKE, _cake, _line, _order
 from test_owner_mcp_orders import _error, _ok, _shop_and_token, flag_on  # noqa: F401 — fixture
@@ -141,3 +144,24 @@ def test_a_size_is_added_by_the_id_the_product_list_gives(client, db, flag_on): 
     assert preview["order_after"]["total_agorot"] == BREAD * 2 + 12000
     _ok(_call(client, token, TOOL, _confirm(args, preview)))
     assert _held(db, order)[0] == {str(shop.bread.name): 2, "עוגת גבינה": 1}
+
+
+@pytest.mark.parametrize(("source", "told"), [("site", True), ("owner", False)])
+def test_once_it_is_on_the_answer_says_who_tells_the_customer(  # noqa: PLR0913
+    client, db, flag_on, order_messages_on, source, told  # noqa: F811
+):
+    """MEH-4467: the site messages the customer of its own order; an order the
+    business added itself is hers to tell about."""
+    shop, token = _shop_and_token(client, db)
+    order = _two_lines(db, shop)
+    order.source = source
+    db.commit()
+    args = {
+        "order_id": str(order.id),
+        "add_free_lines": [{"name": "קופסת מתנה", "unit_price_agorot": 500, "qty": 1}],
+    }
+    preview = _ok(_call(client, token, TOOL, args))
+    done = _ok(_call(client, token, TOOL, _confirm(args, preview)))
+    assert ("next_step" in done) is not told
+    owed = db.query(ProductOrderNotification).filter_by(order_id=order.id)
+    assert [row.kind for row in owed] == ["edited"] * told

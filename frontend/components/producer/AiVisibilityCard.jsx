@@ -130,7 +130,7 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
           <p className="text-xs text-fg-muted">{t("example_hit")}</p>
           <p className="text-sm font-semibold text-text">{hit.text}</p>
           {hit.said ? (
-            <p className="text-xs text-text mt-0.5">«{hit.said}»</p>
+            <p className="text-xs text-text mt-0.5">&quot;{hit.said}&quot;</p>
           ) : null}
         </div>
       ) : null}

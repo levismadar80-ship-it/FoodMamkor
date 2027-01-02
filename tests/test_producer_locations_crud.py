@@ -404,4 +404,4 @@ def test_omitting_kind_entirely_is_still_a_partial_update(client, db):
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["kind"] == "branch"
-    assert resp.json()["location_precision"] == "exact"
+    assert resp.json()["location_precision"] == primary["location_precision"]

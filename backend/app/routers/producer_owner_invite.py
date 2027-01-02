@@ -16,21 +16,27 @@ Does NOT: create a `users` row at invite time (closed decision 2 — that is wha
           accepts there; this module's `/accept` still 409s a taken address), publish anything (the business is already
           approved — that is the precondition, not the effect), verify a phone
           (`phone_verified` stays false; she can verify from the dashboard), or
-          touch the `/claim` flow for DRAFT businesses (routers/producer_claim.py
-          — a different precondition and a different mechanism; see below).
+          mint the link of a DRAFT (routers/producer_claim.py create_claim_link);
+          since MEH-4821 the routes here accept it, see below.
 Related:  backend/app/routers/producer_claim.py (the DRAFT sibling) ·
           backend/app/routers/auth.py `issue_session` / `reset_password` (the session and the
           password policy this reuses) ·
           backend/app/services/auth_emails.py `send_owner_invite_email` ·
           backend/app/services/onboarding_followup.py (reads
           `owner_invite_accepted_at` as the sequence clock).
-History:  MEH-2974 (creation).
+History:  MEH-2974 (creation); MEH-4821 (the /c/ link of a draft opens here too).
+
+ONE PAGE, TWO LINKS (Sapir 01/01/2027, MEH-4821). The owner sees one page
+with the same steps whichever link she got: the routes below resolve an invite
+token or the /c/ code of a draft (`_linked_page`), and the email code is bound
+to the business, not to the link. What stays apart is the MINTING and what each
+link may hand over, as follows.
 
 TWO MECHANISMS, ONE SHAPE — and why that is a decision rather than a
 duplication the next session should "clean up".
 
-`producer_claim.py` already hands a business to its owner. It is NOT this, and
-the three differences are each load-bearing:
+`producer_claim.py` mints the link of a draft. It is NOT this, and the
+differences are each load-bearing:
 
   * Its precondition is `status == "draft"` and its own comment forbids
     widening it ("DO NOT widen to approved / imported listings without a
@@ -51,15 +57,16 @@ the three differences are each load-bearing:
     address at the moment the account is created. A comment that promised
     binding was worse than the risk, because it is what a later session would
     cite while deciding the code step is optional.
-  * It requires the owner to ALREADY HAVE an account and sign in. Here there is
-    no account until she accepts; the link is what creates one.
-  * Its token is a stateless signed JWT, so it cannot be revoked. This one is a
-    random secret whose sha256 lives on the row, so a resend or a cancel kills
-    the outstanding link — the control that a live page demands.
+  * Its own accept route (`POST /producer-claim`, still used by /v/ links)
+    requires the owner to ALREADY HAVE an account and sign in. Here the link is
+    what creates one.
+  * Its link is a stored share code that its mint and a detach expire. This one
+    is a random secret whose sha256 lives on the row, so a resend or a cancel
+    kills the outstanding link — the control that a live page demands.
 
 Reported as an architectural smell in the PR body (workflow.md Smell #1) rather
-than merged, because merging them means giving the draft flow a revocable
-stateful token or giving this one a non-revocable one, and both are worse.
+than merged at the token: a draft's link is minted, re-sent and expired in the
+places that already handle share codes, and a live page keeps its own.
 """
 
 import asyncio
@@ -74,19 +81,18 @@ from app.auth import (
     require_admin,
 )
 from app.constants import (
-    FARMER_DECLARATION_CATEGORIES,
     TERMS_VERSION,
 )
 from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
+from app.schemas.owner_invite_existing import OwnerInviteExistingCodeRequest
 from app.schemas.schemas import (
     OwnerInviteAccept,
     OwnerInviteCreate,
     OwnerInviteCreatedOut,
     OwnerInviteEmailCodeRequest,
     OwnerInvitePublicOut,
-    ProducerClaimPreviewOut,
     Token,
 )
 from app.services import billing_track, indexnow  # MEH-3180, MEH-2852
@@ -104,6 +110,7 @@ from app.services.auth_notifications import (
 )
 from app.services.booking_still_true import cause_ref
 from app.services.business_owner import has_owner
+from app.services.draft_claimed_sends import queue_draft_claimed
 from app.services.email import send_email
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.invite_gate import (  # MEH-3246
@@ -116,18 +123,27 @@ from app.services.owner_invite_link import (
     _LIVE_STATUS,
     _accept_plan,
     _claim_invite,
-    _clear_code,
     _email_taken,
     _invite_url,
+    _linked_page,
     _live_invite,
     _load_invitable,
     _mint,
     _mint_code,
     _verify_email_code,
 )
+from app.services.owner_link import (  # MEH-4821
+    claim_by_link,
+    claim_link_page,
+    clear_email_code,
+    end_claim_link,
+    farmer_line_needed,
+    page_preview,
+    page_state,
+)
 from app.services.password_policy import validate_password
-from app.services.producer_images import first_image  # MEH-3894
 from app.services.sanitization import first_name_of
+from app.services.social_consent import consent_if_ticked
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.utils.db_worker import run_db_worker_for_session
@@ -147,42 +163,6 @@ logger = structlog.get_logger(__name__)
 
 _EMAIL_TAKEN = "המייל הזה כבר רשום במהמקור, ואי אפשר להזמין אותו."
 _NO_INVITE = "אין הזמנה פתוחה לעסק הזה."
-
-
-def _requires_farmer_declaration(producer: Producer) -> bool:
-    """Reads the categories already loaded on the row — no extra query, the
-    same membership-by-name test `license_pending` makes over
-    LICENSE_REQUIRED_CATEGORIES. MEH-3137: a business whose grower line is
-    already recorded is not asked again (the accept route ignores it then)."""
-    if producer.farmer_declared_at is not None:
-        return False
-    return any(
-        c.name in FARMER_DECLARATION_CATEGORIES for c in (producer.categories or [])
-    )
-
-
-def _preview(producer: Producer) -> ProducerClaimPreviewOut:
-    """What the page will look like, so she approves something she has seen.
-
-    The same public fields `ProducerClaimPreviewOut` carries for the claim
-    page, and every one of them is already on the business's own page — so a
-    holder of the link learns nothing they could not read there, once the page
-    is live.
-
-    Deliberately built HERE rather than by pointing the page at `/producers/*`:
-    a HIDDEN business must not become reachable through a public endpoint
-    before its owner accepts, and holding the invite link is the only way to
-    see it. `producer_listing` filters on `status == "approved"`, so the public
-    route would answer 404 for exactly the case v3 is about.
-    """
-    return ProducerClaimPreviewOut(
-        name=producer.name,
-        city=producer.city,
-        short_description=producer.short_description,
-        image=first_image(producer.images),  # MEH-3894
-        category_names=[c.name for c in producer.categories],
-        is_live=producer.status == "approved",  # MEH-3947
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -227,6 +207,7 @@ def create_owner_invite(  # noqa: PLR0913 — six FastAPI-injected parameters, n
     if body.email and _email_taken(db, body.email):
         raise HTTPException(status_code=409, detail=_EMAIL_TAKEN)
 
+    end_claim_link(db, producer)
     producer.owner_invite_email = body.email  # type: ignore[assignment]
     producer.owner_invite_name = body.name  # type: ignore[assignment]
     producer.owner_invite_consent_note = body.consent_note  # type: ignore[assignment]
@@ -310,6 +291,10 @@ def resend_owner_invite(
         )
         producer.owner_invite_email = None  # type: ignore[assignment]
 
+    # Its holder may have typed the address on the row: never mail it there.
+    if end_claim_link(db, producer):
+        producer.owner_invite_email = None  # type: ignore[assignment]
+
     token, expires_at = _mint(producer, user.id)  # type: ignore[arg-type]
     sent_at = producer.owner_invite_sent_at
     email, name, business = (
@@ -374,7 +359,7 @@ def cancel_owner_invite(
     producer.owner_invite_name = None  # type: ignore[assignment]
     # Including any live verification code: a cancelled invite that left one
     # behind would hand the next invite a code its holder never asked for.
-    _clear_code(producer)
+    clear_email_code(producer)
     db.commit()
     logger.info(
         "owner_invite.cancelled",
@@ -428,7 +413,7 @@ def send_owner_invite_email_code(
     An invalid link still 404s — that is a fact about the LINK, which the
     caller already holds, not about any address.
     """
-    producer = _live_invite(db, body.token)
+    producer = _linked_page(db, body.token)
     if producer is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
 
@@ -563,7 +548,7 @@ def _checks_before_password(
     the email code (MEH-4715: runs in a thread)."""
     # Read before the claim so the failure modes above cost nothing, and so a
     # dead token's 404 is reached by the same path whatever the body contained.
-    producer = _live_invite(db, body.token)
+    producer = _linked_page(db, body.token)
     if producer is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     # MEH-3137: the grower line is a consent, checked with the other consents —
@@ -598,7 +583,7 @@ def _claim_and_create(
 
     # The invite is for a business with no owner, and `_load_invitable` refuses
     # one that has an owner at create / resend / cancel time. This is the same
-    # check at ACCEPT time, which is what `producer_claim._claimable` does and
+    # check at ACCEPT time, which is what `owner_link.claimable` does and
     # what this endpoint was missing. It is not exploitable today — no route
     # attaches an owner to an APPROVED row — but `users.producer_id` has no
     # unique index (producer_claim.py records that), so the invariant has no
@@ -630,6 +615,9 @@ def _claim_and_create(
     # announces: an already-approved business's URL did not change, and pinging
     # it would claim a change that did not happen. MEH-3268: a hidden page
     # that lost its photo or licence is held, not published.
+    # The code check left the row locked; read it again, so an admin edit that
+    # landed just before it counts (MEH-4821).
+    db.refresh(producer)
     published, held_gaps = _accept_plan(db, producer)
     claimed = _claim_invite(
         db,
@@ -638,14 +626,20 @@ def _claim_and_create(
         now,
         farmer_stamp | ({"status": _LIVE_STATUS} if published else {}),
     )
-    if not claimed:
+    # MEH-4821: not an invite, so the /c/ link of a draft.
+    by_claim_link = not claimed and claim_by_link(
+        db, producer.id, body.token, now, farmer_stamp
+    )
+    if not claimed and not by_claim_link:
         db.rollback()
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
 
     billing_track.owner_linked(producer)  # MEH-3180
+    consent_if_ticked(db, producer, ticked=body.social_consent, source="claim")
     user = User(
         email=invited_email,
-        name=invited_name or invited_email,
+        # Nobody typed a name on a draft's link; its mail greets the business.
+        name=invited_name or (producer.name if by_claim_link else invited_email),
         password_hash=pwd_hash,
         # MEH-457: the iat anchor, so tokens issued before a future password
         # change can be invalidated.
@@ -676,7 +670,8 @@ def _claim_and_create(
     # `admin_id`.
     p_id, p_name, p_slug = producer.id, producer.name, producer.slug
     p_is_test = bool(producer.is_test)
-    p_by_itself = producer.owner_invite_created_by is None  # MEH-4590
+    # MEH-4590: minted by no admin. A /c/ link always is, by one.
+    p_by_itself = producer.owner_invite_created_by is None and not by_claim_link
     # Computed here for the same reason the three lines above are: after the
     # commit this row is expired, and `producer_urls` reads slug, kind and
     # is_test. It returns [] by itself for a test row (MEH-2952).
@@ -704,6 +699,14 @@ def _claim_and_create(
         user_id=str(user.id),
         published=published,
     )
+
+    if by_claim_link:
+        # The admin hears who took it and the risk score runs, as on /claim,
+        # also when she published the page while the link was out (MEH-3945).
+        queue_draft_claimed(background_tasks, producer, user)
+    if page_state(producer) == "draft":
+        # Still waits for the admin's approval, so no «approved» email.
+        return Token(access_token=issue_session(response, user))
 
     # MEH-2852: the page became public in this request, so the search engines
     # are told. After the commit, never before — a ping for a transaction that
@@ -755,6 +758,13 @@ def _claim_and_create(
     return Token(access_token=issue_session(response, user))
 
 
+def _page_or_404(page: Producer | None) -> Producer:
+    if page is None:
+        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+    return page
+
+
+# LEGACY(2027-02-28, MEH-4821): only tabs opened before POST /open read it.
 @public_router.get("/{token}", response_model=OwnerInvitePublicOut)
 # 30/hour, the same cap `admin_outreach.get_prefill` carries for the same
 # shape: an unauthenticated endpoint that returns a little PII to whoever holds
@@ -768,18 +778,46 @@ def get_owner_invite(
 
     `request` is required by slowapi, which reads it by introspection.
     """
-    producer = _live_invite(db, token)
-    # No email check any more: since v3 a live invite may legitimately carry
-    # none, and `email=None` is what tells the page to render an empty,
-    # editable field instead of a read-only address.
-    if producer is None:
-        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+    producer = _page_or_404(_live_invite(db, token))
+    # Since v3 a live invite may carry no address, and `email=None` is what
+    # tells the page to render an empty, editable field.
+    return _public_out(db, producer, email=producer.owner_invite_email)  # type: ignore[arg-type]
+
+
+def _public_out(
+    db: Session, producer: Producer, *, email: str | None
+) -> OwnerInvitePublicOut:
     return OwnerInvitePublicOut(
         producer_name=producer.name,
-        email=producer.owner_invite_email,
-        requires_farmer_declaration=_requires_farmer_declaration(producer),
+        email=email,
+        requires_farmer_declaration=farmer_line_needed(producer),
         # Accepting PUBLISHES a complete hidden business, and the page's button
         # says so. One that waits for a missing detail does not (MEH-4467).
         will_publish=_accept_plan(db, producer)[0],
-        preview=_preview(producer),
+        preview=page_preview(producer),
+        state=page_state(producer),
     )
+
+
+@public_router.post("/open", response_model=OwnerInvitePublicOut)
+# As /producer-claim/preview. An hourly cap is per address here (the path holds
+# no token), so an office behind one address would run out of it.
+@limiter.limit("30/minute")
+def open_owner_link(
+    request: Request,
+    body: OwnerInviteExistingCodeRequest,
+    db: Session = Depends(get_db),
+) -> OwnerInvitePublicOut:
+    """The page behind either kind of link (MEH-4821).
+
+    DO NOT turn this into a GET with the token in the address: a /c/ code is
+    the credential itself, and an address reaches access logs and Sentry
+    (producer_claim.py «The link travels in one URL»). The GET above stays for
+    tabs opened before this route existed.
+    """
+    invite = _live_invite(db, body.token)
+    producer = _page_or_404(invite or claim_link_page(db, body.token))
+    # On a draft the address is whatever an earlier visitor typed, not one the
+    # admin recorded, so it is not shown to the next holder of the link.
+    email = producer.owner_invite_email if invite else None
+    return _public_out(db, producer, email=email)  # type: ignore[arg-type]

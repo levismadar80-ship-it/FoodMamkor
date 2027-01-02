@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import UnsubscribeClient from "@/app/[locale]/unsubscribe/weekly/UnsubscribeClient";
+import { shownText } from "./helpers/shown-text";
 
 // MEH-3079: the «להפסקת הסיכום השבועי» landing. States — no token (invalid,
 // nothing posted) · valid token (success, posted once with the token) ·
@@ -47,7 +48,7 @@ describe("weekly summary unsubscribe page", () => {
     expect(await screen.findByRole("heading", { name: t.success_title })).toBeTruthy();
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith("/weekly-summary/unsubscribe", { token: "tok-123" });
-    expect(screen.getByText(t.success_body)).toBeTruthy();
+    expect(screen.getByText(shownText(t.success_body))).toBeTruthy();
     expect(screen.getByRole("link", { name: t.cta_insights }).getAttribute("href")).toBe(
       "/producer/dashboard/insights",
     );

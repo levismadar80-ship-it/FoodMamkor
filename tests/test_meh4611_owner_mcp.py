@@ -14,6 +14,7 @@ from pathlib import Path
 
 from app.models.product_orders import ProductOrder
 from app.services import mcp_owner_orders
+from app.services.product_order_parcel import PARCEL_LEFT_TEXT_OWNER
 from app.utils.clock import ISRAEL_TZ
 from _test_meh3263_order_route__common import stored_order
 from test_owner_mcp_oauth import _call
@@ -219,6 +220,8 @@ def test_status_words_are_the_dashboards(client, db):
     dashboard = json.loads(HE_JSON.read_text(encoding="utf-8"))["dashboard"][
         "producer"
     ]["orders"]["status"]
+    # MEH-4467: not a status: the word for a handed order that goes by parcel.
+    assert dashboard.pop("parcel_left") == PARCEL_LEFT_TEXT_OWNER
     assert mcp_owner_orders.STATUS_TEXT_HE == dashboard
     assert set(mcp_owner_orders.ALL_STATUSES) == set(dashboard)
 

@@ -69,6 +69,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import { GROUP_BUY_LIVE_STATUSES, GROUP_BUY_REACHED_STATUSES } from "@/lib/server-lists";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Textarea from "@/components/ui/Textarea";
+import { uiNames } from "@/components/ui/UiNames";
 
 const STATUS_TONE = {
   open: "info",
@@ -501,7 +502,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
         <p id="group-buy-action-title" className="font-medium text-base text-text">
           {t(`${action}_title`)}
         </p>
-        <p className="text-sm text-fg-muted">{t(`${action}_body`)}</p>
+        <p className="text-sm text-fg-muted">{uiNames(t(`${action}_body`))}</p>
         {action === "cancel" && gb.status === "funded" && (
           <p data-testid="group-buy-cancel-funded-note" className="text-sm font-medium text-text">
             {t("cancel_funded_note", { count: gb.commits_count })}

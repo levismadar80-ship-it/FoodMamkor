@@ -503,7 +503,11 @@ def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the mini
         city = canonical_city(body.delivery_city) or body.delivery_city
         if owner is None:
             shipping.hold_to_page(db, producer, city, subtotal)  # MEH-4467
-        return shipping.fee(row, subtotal), city, body.delivery_address
+        return (
+            shipping.fee(row, subtotal, producer),
+            city,
+            body.delivery_address,
+        )
     if body.fulfilment != "delivery":
         return 0, None, None
     try:

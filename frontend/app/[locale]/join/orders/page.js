@@ -2,6 +2,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import RememberGuide from "@/components/RememberGuide";
+import AssistantSubject from "@/components/AssistantSubject";
+import { guideSubject } from "@/lib/page-subject";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
@@ -20,6 +22,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import SHARED from "@/lib/server-constants.json";
 import PageTitle from "@/components/ui/PageTitle";
 import ContactUsLink from "@/components/ContactUsLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   join/orders/page
@@ -74,6 +77,8 @@ const ACTIONS = ["confirm", "propose", "decline"];
 // MEH-4432: staff with an account, a copy by WhatsApp or email, a courier.
 const MORE_WAYS = ["staff", "copy", "courier"];
 const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
+// MEH-4467: a guest is asked for a review by WhatsApp only once that is on.
+const bodyKey = (/** @type {string} */ step) => (step === "review" && SHARED.order_review_whatsapp_live ? "body_review_whatsapp" : "body");
 // Steps that happen only for some orders: the reminder (approved at least 26 h
 // before the slot, outbox DAY_BEFORE_MIN_NOTICE), «ready» (pickup only), the review email (customers with an account).
 const SOMETIMES = ["day_before", "ready", "review"];
@@ -127,19 +132,20 @@ export default async function OrdersGuidePage({ params }) {
       return <Link href={href} className={LINK} data-testid={testId}>{chunks}</Link>;
     });
   /** @param {import("react").ReactNode} chunks */
-  const bold = (chunks) => <b className="font-semibold text-text">{chunks}</b>;
+  const bold = (chunks) => <b className="font-semibold text-text">{uiNames(chunks)}</b>;
   /** @param {string} key */
   const see = (key) => (
     <p className="text-sm leading-relaxed text-text/85">
-      <b className="font-semibold text-text">{t("see")}</b> {t(key)}
+      <b className="font-semibold text-text">{t("see")}</b> {uiNames(t(key))}
     </p>
   );
   /** @param {string} key */
-  const after = (key) => <p className="text-sm leading-relaxed text-text/85">{t(key)}</p>;
+  const after = (key) => <p className="text-sm leading-relaxed text-text/85">{uiNames(t(key))}</p>;
 
   return (
     <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
       <RememberGuide href={ORDERS_GUIDE_PATH} />
+      <AssistantSubject subject={guideSubject("orders", t("h1"))} />
       <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 sm:text-center">
           <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
@@ -183,17 +189,17 @@ export default async function OrdersGuidePage({ params }) {
         <section aria-label={t("answers_label")} className={`${CARD} mb-12 flex flex-col gap-3 leading-relaxed`} data-testid="orders-guide-answers">
           <p><b className="font-semibold">{tFaq("q_cost")}</b> {t.rich("cost_body", { ...v, link: linkTo(PRICING_PATH, "orders-guide-pricing") })}</p>
           <p><b className="font-semibold">{t("late_title")}</b> {t("late_body", v)}</p>
-          <p><b className="font-semibold">{t("stop_title")}</b> {t("stop_body")}</p>
+          <p><b className="font-semibold">{t("stop_title")}</b> {uiNames(t("stop_body"))}</p>
         </section>
 
         <section id="styles" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-styles">
           <SectionHeading className="mb-2">{t("styles_title")}</SectionHeading>
-          <p className="mb-4 leading-relaxed text-text/85">{t("styles_lead")}</p>
+          <p className="mb-4 leading-relaxed text-text/85">{uiNames(t("styles_lead"))}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             {ORDER_STYLE_IDS.map((id) => (
               <div key={id} className={`${CARD} leading-relaxed`} data-testid="orders-guide-style" data-style={id}>
                 <p className="mb-1 font-semibold">{tStyle(id)}</p>
-                <p className="text-sm text-text/85">{tStyle(`${id}_hint`)}</p>
+                <p className="text-sm text-text/85">{uiNames(tStyle(`${id}_hint`))}</p>
               </div>
             ))}
           </div>
@@ -246,7 +252,7 @@ export default async function OrdersGuidePage({ params }) {
           <Timeline testId="orders-guide-after-steps">
             {AFTER_STEPS.map((key) => (
               <TimelineStep key={key} title={t(`after_steps.${key}.title`)} side={SOMETIMES.includes(key)} testId="orders-guide-after-step">
-                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.body`, { b: bold, ...labels, ...v })}</p>
+                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.${bodyKey(key)}`, { b: bold, ...labels, ...v })}</p>
                 {key === "approved" ? <Message text={t("after_wa")} testId="orders-guide-customer-message" /> : null}
               </TimelineStep>
             ))}
@@ -255,11 +261,11 @@ export default async function OrdersGuidePage({ params }) {
 
         <section id="setup" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-setup">
           <SectionHeading className="mb-2">{t("setup_title")}</SectionHeading>
-          <p className="mb-4 leading-relaxed text-text/85">{t("setup_lead")}</p>
+          <p className="mb-4 leading-relaxed text-text/85">{uiNames(t("setup_lead"))}</p>
           <ol className="flex flex-col gap-4">
             <Step n={1} title={t("setup_1")}>
               <OrdersShot id="setup_1" alt={t("setup_1_alt")} />
-              <p className="text-sm leading-relaxed text-text/85">{t.rich("setup_1_body", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid="orders-guide-contact-inline">{words}</ContactUsLink> })}</p>
+              <p className="text-sm leading-relaxed text-text/85">{uiNames(t.rich("setup_1_body", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid="orders-guide-contact-inline">{words}</ContactUsLink> }))}</p>
             </Step>
             <Step n={2} title={t("setup_2")}>
               <OrdersShot id="setup_2" alt={t("setup_2_alt")} />
@@ -292,7 +298,7 @@ export default async function OrdersGuidePage({ params }) {
             {MORE_WAYS.map((key) => (
               <div key={key} className={`${CARD} leading-relaxed`} data-testid="orders-guide-more-way">
                 <p className="mb-1 font-semibold">{t(`more_${key}_title`)}</p>
-                <p className="text-text/85">{t(`more_${key}_body`, v)}</p>
+                <p className="text-text/85">{uiNames(t(`more_${key}_body`, v))}</p>
               </div>
             ))}
           </div>
@@ -300,8 +306,8 @@ export default async function OrdersGuidePage({ params }) {
 
         <section className="mb-12" data-testid="orders-guide-share">
           <SectionHeading className="mb-2">{t("share_title")}</SectionHeading>
-          <p className="leading-relaxed text-text/85">{t("share_body")}</p>
-          <p className="mt-3 leading-relaxed text-text/85" data-testid="orders-guide-weekly">{t("share_repeat")}</p>
+          <p className="leading-relaxed text-text/85">{uiNames(t("share_body"))}</p>
+          <p className="mt-3 leading-relaxed text-text/85" data-testid="orders-guide-weekly">{uiNames(t("share_repeat"))}</p>
         </section>
 
         <section id="faq" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-faq">

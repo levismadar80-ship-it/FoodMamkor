@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -36,20 +37,41 @@ DRAWING = (
 )
 
 
-def _save_picture(store: Path) -> None:
-    """One current picture of the contact page on a phone, as `screens.mjs save` leaves it."""
-    head = subprocess.run(
-        ["git", "-C", str(REPO), "rev-parse", "HEAD"],
+def _git(*args: str, index: Path | None = None) -> str:
+    return subprocess.run(
+        ["git", "-C", str(REPO), *args],
         capture_output=True,
         text=True,
         check=True,
+        env={**os.environ, **({"GIT_INDEX_FILE": str(index)} if index else {})},
     ).stdout.strip()
+
+
+@pytest.fixture(scope="module")
+def checkout(tmp_path_factory):
+    """The checkout as it is now, open edits included, as a commit and its index.
+
+    A picture of HEAD is stale as soon as a shared file has an open edit, so these
+    tests failed on every machine in the middle of a change. The copy of the index
+    keeps the real one and the branch as they are.
+    """
+    index = tmp_path_factory.mktemp("git") / "index"
+    shutil.copy(REPO / _git("rev-parse", "--git-path", "index"), index)
+    _git("add", "-u", index=index)
+    _git("add", "-A", "frontend", index=index)
+    tree = _git("write-tree", index=index)
+    who = ["-c", "user.name=test", "-c", "user.email=test@example.test"]
+    return _git(*who, "commit-tree", tree, "-p", "HEAD", "-m", "open edits"), index
+
+
+def _save_picture(store: Path, commit: str) -> None:
+    """One current picture of the contact page on a phone, as `screens.mjs save` leaves it."""
     row = {
         "route": "/contact",
         "width": "390",
         "viewer": "guest",
         "data": "local demo",
-        "commit": head,
+        "commit": commit,
         "taken": datetime.now(timezone.utc).isoformat(),
         "file": "contact.jpg",
     }
@@ -62,7 +84,8 @@ def _save_picture(store: Path) -> None:
 
 
 @pytest.fixture
-def run(tmp_path):
+def run(tmp_path, checkout):
+    commit, index = checkout
     for name, code in {
         "shoot.mjs": SHOT,
         "shoot.py": PY_SHOT,
@@ -70,7 +93,7 @@ def run(tmp_path):
         "sums.mjs": "console.log(1 + 1)",
     }.items():
         (tmp_path / name).write_text(code)
-    _save_picture(tmp_path / "screens")
+    _save_picture(tmp_path / "screens", commit)
 
     def _run(command, session="s1", raw=None, **env):
         payload = {
@@ -90,6 +113,7 @@ def run(tmp_path):
                 "AGENT_GUARD_DIR": str(tmp_path / "guard"),
                 "SCREENS_DIR": str(tmp_path / "screens"),
                 "CLAUDE_PROJECT_DIR": str(REPO),
+                "GIT_INDEX_FILE": str(index),
                 **env,
             },
             check=False,

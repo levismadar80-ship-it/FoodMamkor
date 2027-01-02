@@ -163,6 +163,10 @@ test.describe("MEH-2824 · footer reaches the screen edge under the floating nav
     test(`${path}: no cream strip under the footer, last line above the nav`, async ({ page }) => {
       await settle(page, path, { phone: true });
       const m = await page.evaluate(() => {
+        // To the foot again, in the task that measures: a part of the page that
+        // arrives after settle() moved the footer 464px down (WebKit, 2/1/2027).
+        // A strip under the footer is static CSS, so it is still seen.
+        window.scrollTo(0, document.documentElement.scrollHeight);
         const footer = document.querySelector("footer[data-site-footer]")!;
         // The visible pill (BottomNav.jsx `data-testid="bottom-nav"`), not its
         // full-width pointer-events-none shell.

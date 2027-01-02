@@ -99,7 +99,7 @@ def test_a_first_branch_is_the_main_place(s):
     s.db.commit()
     preview, done = _do(s, SAVE, {"kind": "branch", "city": "חדרה"})
     assert preview["after"]["is_primary"] and done["location"]["is_primary"]
-    assert "own town becomes «חדרה»" in preview["effect"]
+    assert "own town becomes \"חדרה\"" in preview["effect"]
     assert s.db.get(Producer, s.shop.producer.id).city == "חדרה"
 
 
@@ -216,7 +216,7 @@ def test_another_branch_becomes_the_main_place(s):
     assert _error(s.call(DELETE, main))
     args = {"location_id": branch["location_id"], "make_primary": True}
     preview, _ = _do(s, SAVE, args)
-    assert "own town becomes «חדרה»" in preview["effect"]
+    assert "own town becomes \"חדרה\"" in preview["effect"]
     assert str(_places(s)[0].id) == branch["location_id"]
     _do(s, DELETE, main)
     assert len(_places(s)) == 1

@@ -40,6 +40,7 @@ from tests.joining_message_register import (
     APPROVED,
     ELSEWHERE,
     EVENTS,
+    IN_THE_CODE,
     JOB_STEPS,
     ROUTES,
     SILENCE,
@@ -244,6 +245,26 @@ def test_every_route_a_business_joins_through_says_who_hears():
     assert named | set(ACCOUNT_ROUTES) <= every
 
 
+def test_every_event_elsewhere_is_still_in_the_code():
+    routes = {k for k in ELSEWHERE if k.split(" ")[0] in WRITES | {"GET"}}
+    assert set(IN_THE_CODE) == set(ELSEWHERE) - routes
+    lines = {
+        file: {line.strip() for line in file.read_text(encoding="utf-8").splitlines()}
+        for file in BACKEND.rglob("*.py")
+    }
+    stale = [
+        f"{event}: no line starts with {start!r} in {files}"
+        for event, (files, start) in IN_THE_CODE.items()
+        if not any(
+            line.startswith(start)
+            for file, held in lines.items()
+            if file.match(files)
+            for line in held
+        )
+    ]
+    assert stale == []
+
+
 def _imported_by(path, function):
     """What a job imports, itself or through a `_run_…` step of its own file."""
     tree = ast.parse((BACKEND / path).read_text(encoding="utf-8"))
@@ -369,7 +390,7 @@ def test_the_reminder_of_changes_says_what_and_where(db, sent):
     assert (to, kind) == (owner.email, "changes_reminder")
     subject, body = words.split("\n", 1)
     assert subject == f'הבקשה של "{producer.name}" מחכה לכמה פרטים'
-    for part in (producer.requested_changes, "/producer/dashboard", "«שליחה לבדיקה»"):
+    for part in (producer.requested_changes, "/producer/dashboard", "\"שליחה לבדיקה\""):
         assert part in body
 
 

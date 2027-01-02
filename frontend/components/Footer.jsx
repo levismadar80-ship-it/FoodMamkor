@@ -47,6 +47,7 @@ import { optionalChunk } from "@/lib/optional-chunk";
 
 // Shown only after a sign-up to the newsletter, so it loads then (first-load budget, spec 60).
 const ShareSiteActions = dynamic(optionalChunk(() => import("@/components/ShareSiteActions"), "ShareSiteActions"), { ssr: false });
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
 const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
@@ -465,7 +466,7 @@ export default function Footer({ year }) {
                   aria-live="polite"
                   className={`text-sm mt-3 text-balance ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
                 >
-                  {message}
+                  {uiNames(message)}
                 </p>
               )}
               {/* MEH-2827 PR 5: right after joining is when a reader is most

@@ -11,7 +11,7 @@
  *           does both. Holds no copy of its own: every string is the
  *           business's data or BRAND_NAME.
  * Related:  lib/og-rtl.js (Hebrew in Satori), lib/seo.js buildProducerMetadata.
- * History:  MEH-3329 (creation).
+ * History:  MEH-3329 (creation); MEH-4821 (cardFacts).
  */
 import { rtlLine } from "./og-rtl";
 import { BRAND_NAME } from "./constants";
@@ -32,6 +32,16 @@ const LONG_NAME = 34;
  */
 export function markSrc(svg) {
   return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+/**
+ * What the card shows of a business: the route draws it and lib/seo.js puts a
+ * number of it in the address, so a changed card always has a new address
+ * (MEH-4821: a new category alone left updated_at, and so the address, as it was).
+ * @param {{ name?: string|null, city?: string|null, categories?: Array<{ name?: string }>|null }} producer
+ */
+export function cardFacts(producer) {
+  return { name: producer.name || "", type: producer.categories?.[0]?.name || "", city: producer.city || "" };
 }
 
 /** @param {{ type?: string, city?: string }} p */

@@ -18,6 +18,11 @@ from app.models import Producer, User
 from app.services import one_time_secret
 from app.services.business_owner import has_owner
 from app.services.invite_gate import content_gaps
+from app.services.owner_link import (  # MEH-4821
+    claim_link_page,
+    clear_email_code,
+    hand_over_open,
+)
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -176,21 +181,8 @@ def _mint(producer: Producer, admin_id: UUID | None) -> tuple[str, datetime]:
     # A new link means a new verification round. Leaving a live code behind
     # would let one sent to the PREVIOUS link's holder be used against this
     # one, which is the whole thing minting a fresh token is meant to stop.
-    _clear_code(producer)
+    clear_email_code(producer)
     return token, producer.owner_invite_expires_at  # type: ignore[return-value]
-
-
-def _clear_code(producer: Producer) -> None:
-    """Drop the email code and its counter. Always all three together.
-
-    Called on every event that ends the current verification round: a new
-    code, a resend, a cancel, an acceptance. Clearing the hash alone would
-    leave `owner_invite_code_attempts` to carry into the next code and expire
-    it early.
-    """
-    producer.owner_invite_code_hash = None  # type: ignore[assignment]
-    producer.owner_invite_code_expires_at = None  # type: ignore[assignment]
-    producer.owner_invite_code_attempts = None  # type: ignore[assignment]
 
 
 def _live_invite(db: Session, token: str) -> Producer | None:
@@ -213,6 +205,13 @@ def _live_invite(db: Session, token: str) -> Producer | None:
         )
         .first()
     )
+
+
+def _linked_page(db: Session, token: str) -> Producer | None:
+    """The page this link may hand over now: an invite, or the /c/ link of a
+    draft (MEH-4821). Every route an owner uses reads the link here, so both
+    kinds get the same steps and the same single 404."""
+    return _live_invite(db, token) or claim_link_page(db, token)
 
 
 def _mint_code(producer: Producer) -> str:
@@ -308,16 +307,7 @@ def _verify_email_code(
         # then the link itself is spent. The second keeps the answer a used
         # link always gets (404), not "ask for a code" on a link that can no
         # longer take one.
-        still_live = (
-            db.query(Producer.id)
-            .filter(
-                Producer.id == producer_id,
-                Producer.owner_invite_token_hash.isnot(None),
-                Producer.owner_invite_accepted_at.is_(None),
-            )
-            .first()
-        )
-        if still_live is None:
+        if not hand_over_open(db, producer_id):
             raise HTTPException(status_code=404, detail=_LINK_INVALID)
         raise HTTPException(status_code=422, detail=_NO_CODE)
 

@@ -34,7 +34,7 @@ describe("cancel page", () => {
     api.get.mockResolvedValue({ data: INFO });
     api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled" } });
     page();
-    await waitFor(() => expect(screen.getByRole("heading").textContent).toBe("ביטול ההרשמה לסדנה «סדנת מחמצת»"));
+    await waitFor(() => expect(screen.getByRole("heading").textContent).toBe("ביטול ההרשמה לסדנה \"סדנת מחמצת\""));
     expect(api.get).toHaveBeenCalledWith("/registrations/tok_abc");
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("registration-cancel-confirm"));
@@ -47,6 +47,25 @@ describe("cancel page", () => {
     expect(screen.getByText(X.back_experience).getAttribute("href")).toBe("/experiences/x1");
     // the layout owns the one <main> landmark
     expect(document.querySelector("main")).toBeNull();
+  });
+
+  it("a place that costs money: the page says whom to ask, as her email does", async () => {
+    api.get.mockResolvedValue({ data: INFO });
+    api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled", refund_from: "מאפיית הגליל" } });
+    page();
+    fireEvent.click(await screen.findByTestId("registration-cancel-confirm"));
+    expect((await screen.findByTestId("registration-refund-note")).textContent).toBe(
+      "אם כבר שילמתם, הכסף עבר ישירות אל מאפיית הגליל. פנו אליהם לגבי ההחזר.",
+    );
+  });
+
+  it("a free one says nothing about money", async () => {
+    api.get.mockResolvedValue({ data: INFO });
+    api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled", refund_from: null } });
+    page();
+    fireEvent.click(await screen.findByTestId("registration-cancel-confirm"));
+    await screen.findByTestId("registration-cancel-done");
+    expect(screen.queryByTestId("registration-refund-note")).toBeNull();
   });
 
   it("already cancelled → «ההרשמה בוטלה», no button", async () => {

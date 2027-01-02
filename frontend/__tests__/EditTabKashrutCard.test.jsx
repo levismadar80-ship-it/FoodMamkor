@@ -62,7 +62,7 @@ describe("Edit-tab KashrutCard (isolation)", () => {
   });
 
   it("renders an approved badge via KashrutBadgeStrip (zone 1)", async () => {
-    renderCard({ kashrut_badges: ["rabanut"] });
+    renderCard({ kashrut_badges: ["rabanut"], kashrut_verified_at: "2026-01-01T00:00:00" });
     expect(await screen.findByText(K.approved_heading)).toBeInTheDocument();
     // The label renders in BOTH the approved strip and a select option, so
     // ≥2 occurrences prove the strip added its pill on top of the option.

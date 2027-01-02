@@ -92,7 +92,7 @@ The reviewer is rule 5a.
    `go`. A card worked from the queue needs none: its description is the
    approved spec (ADR-032). **When Sapir is away (MEH-4378)** the thread decides
    itself (research, what big sites do), takes every step that can be undone
-   and reports what it did (STANDING_RULES «When she's asleep or away»); a step
+   and reports what it did (STANDING_RULES "When she's asleep or away"); a step
    that cannot be undone, and the HIGH-RISK chunk `go`, still wait for her.
    Ambiguous spec → 2–5 targeted questions first. Before a plan that references
    a Linear issue, fetch the live description and name every spec-vs-plan gap
@@ -105,13 +105,13 @@ The reviewer is rule 5a.
    HIGH-RISK work another model reads the answers first.
 5a. **Adversarial review before every merge to staging.** The rule (fresh
    reviewer subagent, Sonnet first on RED, round cap) lives in
-   [testing.md](./testing.md) «Rule 5a».
+   [testing.md](./testing.md) "Rule 5a".
 5. **Tests before implementation.** See [testing.md](./testing.md).
 6. **Commit per task with a clear message.** One logical change = one commit;
    the message states *why*.
 9. **After every PR — send the Vercel preview URL when one exists.** Previews
    need `[preview]` in a commit message. Keep pushes few (rule 25's staging merge is a
-   push). Mechanics: [deployment.md](./deployment.md) «PR approval flow».
+   push). Mechanics: [deployment.md](./deployment.md) "PR approval flow".
 10. **After every PR — a test, not a checklist line (MEH-2796).** New
     behaviour gets an automated test (pytest / vitest / Playwright). Only what
     CI cannot see (WebKit-only, a third-party console, a flag flipped by hand)
@@ -119,14 +119,14 @@ The reviewer is rule 5a.
     [docs/RELEASE_CHECKLIST.md](../../docs/RELEASE_CHECKLIST.md) § ד׳, cap 30.
     The thread performs it (WebKit simulation, a connector, Claude in Chrome),
     **never Sapir** (MEH-3151). What no tool can prove goes to that section's
-    «סיכון שנותר» list. Never add to `docs/MANUAL_TESTING.md` (archived).
+    "סיכון שנותר" list. Never add to `docs/MANUAL_TESTING.md` (archived).
 11. **After every PR — auto-update every doc your code touched**, same PR
     (CHANGELOG / HANDOFF via rule 31). The one table of which doc:
 
     | The PR… | Update | Checked by |
     |---|---|---|
     | adds/changes an endpoint, model or `auth.py` | `docs/DATA.md` + `.ai/diagrams/` (rule 12) | `api-docs-route-guard.sh` (DATA.md paths only) |
-    | adds a page | `docs/FEATURES.md` «route inventory»; `frontend/e2e/axe-routes.ts` (accessibility scan); a row in `docs/checks/rows/` | `features-route-guard.sh`, `AxeRouteCoverage.test.js`, `checks-tracker-guard.sh` |
+    | adds a page | `docs/FEATURES.md` "route inventory"; `frontend/e2e/axe-routes.ts` (accessibility scan); a row in `docs/checks/rows/` | `features-route-guard.sh`, `AxeRouteCoverage.test.js`, `checks-tracker-guard.sh` |
     | changes a feature's routes, key files, flags or guard test | `docs/features/<slug>.md` ([feature-docs.md](./feature-docs.md)) | `feature-docs-guard.sh` (paths only) |
     | adds a status, transition, service, store or load limit | STATE_MACHINES / SYSTEM_MAP ([system-map.md](./system-map.md)) | `test_state_machines_doc_sync.py` (status columns only) |
     | adds or removes an external service, account, token, app or other asset someone must own (Meta, Cloudflare, Railway, a SaaS) | `docs/ACCESS.md`: the row (owner, access, secret **name**, expiry), and its date in §9 | `expiry-register-check.sh` (dates only); the rule-5a reviewer |
@@ -210,7 +210,7 @@ Read [code-change.md](./code-change.md) before editing product code.
 3. **Add a regression rule** only when a test or a check cannot hold it. First
    choice is a test (step 4) or a guard in `scripts/checks/`; a written rule is
    the fallback, and it says why no machine can check it.
-4. **Add a test** that would have caught it; else (real device only) a «סיכון שנותר» line
+4. **Add a test** that would have caught it; else (real device only) a "סיכון שנותר" line
    in `docs/RELEASE_CHECKLIST.md` § ד׳ — run by the thread, never by Sapir (MEH-3151).
 5. **Update docs** if the fix reveals a non-obvious convention.
 6. **An anomaly seen during QA is explained or reported — never attributed to
@@ -249,7 +249,7 @@ Do not re-derive this per session.
 
 ## PR approval guide
 
-DoD (every PR): [testing.md](./testing.md) «Definition of Done». The check per
+DoD (every PR): [testing.md](./testing.md) "Definition of Done". The check per
 PR type (this table is its one home):
 
 | PR type | Check |
@@ -323,8 +323,8 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     goes into an issue (draft → explicit approval per string → then the issue).
     Exception (Sapir 09/12): generic UI copy in the wording big sites use
     (labels, buttons, empty states, field names, errors) is approved without
-    her, after the Hebrew skills and a cold read (STANDING_RULES «Generic UI
-    copy does not wait for her»).
+    her, after the Hebrew skills and a cold read (STANDING_RULES "Generic UI
+    copy does not wait for her").
 23. **`/goal` merge gate for UI work (MEH-571 + MEH-579 lessons, May 14 2026).**
     A `/goal` must never race a human confirmation against a mechanical
     auto-close.
@@ -334,8 +334,8 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     Never wait for or report "waiting on Sapir's mobile check". Before merging
     UI: both gates green on the head · phone, tablet, desktop screenshots (rule 38
     sizes), compressed, **read** by CC, linked with a `Screenshots:` line (the
-    `PR screenshots` artifact link counts) and never committed (testing.md «QA
-    screenshots live outside the repo») · VRT clean (`run-e2e` label to get the
+    `PR screenshots` artifact link counts) and never committed (testing.md "QA
+    screenshots live outside the repo") · VRT clean (`run-e2e` label to get the
     run) or each re-baselined PNG reviewed · say when only Chromium covered it.
     Rules 22 and 30 and the permission gates still apply.
 24. **Scope-creep prevention for copy changes (MEH-579 lesson).** Never touch
@@ -396,14 +396,14 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     `Closes` its sub-issue; the parent carries no `Closes` and is closed by
     Linear's auto-close-parent setting (MEH-2244).** Read [linear.md](./linear.md) before queue or card work.
 
-37. **Placement research before code for every new UI feature (MEH-2725).** Body in [frontend.md](./frontend.md), «Rules 37 and 44»; it loads when a frontend file is read or edited.
+37. **Placement research before code for every new UI feature (MEH-2725).** Body in [frontend.md](./frontend.md), "Rules 37 and 44"; it loads when a frontend file is read or edited.
 
     ### 37b — big-sites check before code: every page, block, behaviour (Sapir 14/11, MEH-3110)
 
-    Body in [frontend.md](./frontend.md), «Rules 37 and 44».
+    Body in [frontend.md](./frontend.md), "Rules 37 and 44".
 38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
-    «go merge» on staging merges).** Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
+    "go merge" on staging merges).** Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
 
 39. **A red E2E gate blocks a merge to staging unless all three hold, and the
     PR body says so, one line each (Sapir 11/11, every PR from then on).** Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
@@ -429,14 +429,14 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
       <why>`. `skills-line-guard.sh` fails a PR body without the line, and
       `.claude/hooks/pr_skills_gate.py` blocks a PR that names a skill not run.
     - A PR whose files need a skill listed in `.claude/required-skills.json`
-      must have run it; «not run» does not count there. Cloud threads may load
+      must have run it; "not run" does not count there. Cloud threads may load
       no hooks and `required-skills-guard.sh` only warns, so check it yourself.
     - Hebrew added to `frontend/messages/he.json` needs `hebrew-content-writer`,
-      `clarify` and a `Cold read:` line (testing.md «Rule 5a»;
+      `clarify` and a `Cold read:` line (testing.md "Rule 5a";
       `hebrew-copy-skills-guard.sh`).
     - A new component, hook or helper module needs a `Reuse:` line: what
       existing code was checked first (`reuse-line-guard.sh` warns), and a new test file
-      a `New tests:` line (testing-specs.md «Three questions»). A new
+      a `New tests:` line (testing-specs.md "Three questions"). A new
       primitive (overlay, positioning, form handling, date or calendar, email
       rendering, auth glue) also names the maintained open-source library it
       checked, with license, size and RTL support, or why none fits; when one
@@ -448,7 +448,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     | Any feature an owner fills or a customer sees on a business page, an email or a card | `business-type-check` — the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`) |
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
-    | Hebrew copy, labels, errors, emails, drafts too | `hebrew-content-writer`, `clarify`, `design:ux-copy` (Sapir's OK: rule 22); a string with a number in it also `hebrew-i18n` (ICU `one`/`two`/`other`, «שני ימים» not «2 יום»; `MessagesPluralForms.test.js`) |
+    | Hebrew copy, labels, errors, emails, drafts too | `hebrew-content-writer`, `clarify`, `design:ux-copy` (Sapir's OK: rule 22); a string with a number in it also `hebrew-i18n` (ICU `one`/`two`/`other`, "שני ימים" not "2 יום"; `MessagesPluralForms.test.js`) |
     | A new or changed business guide (`/about/for-businesses/guides`) | read `docs/guides/WRITING_GUIDES.md` first (shape, no second guide on one topic); `hebrew-content-writer`, `clarify` |
     | Accessibility, forms, modals | `israeli-accessibility-compliance`; Design plugin: `design:accessibility-review` on the screenshots |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
@@ -482,7 +482,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     access unapproved artifacts, or send analyzer output anywhere. If the
     approved isolated environment cannot run an analyzer, report the blocker;
     do not bypass it.
-44. **Three first-frame questions before code that changes a public page (MEH-4064).** Body in [frontend.md](./frontend.md), «Rules 37 and 44».
+44. **Three first-frame questions before code that changes a public page (MEH-4064).** Body in [frontend.md](./frontend.md), "Rules 37 and 44".
 45. **Look for an existing solution before writing code, in a fix as much
     as in a feature (Sapir 30/11, MEH-4064).** Read [code-change.md](./code-change.md) before editing product code.
 

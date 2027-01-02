@@ -28,7 +28,7 @@ const REFRESH = /רענ/;
 /** Files that show such a message with no retry of their own: file → why. */
 const NO_RETRY = {
   "components/Lightbox.jsx": "one photo that did not arrive, the next one is a tap away",
-  "app/[locale]/order/handover/HandoverListClient.jsx": "its button says «refresh», as on the list itself",
+  "app/[locale]/order/handover/HandoverListClient.jsx": "its button says \"refresh\", as on the list itself",
   "app/[locale]/admin/AdminLayoutClient.jsx": "a mark next to a count in the menu; the home screen under it has the retry",
   "app/[locale]/map/state/useProducersFeed.js": "a toast; the list beside the map has the retry",
 };

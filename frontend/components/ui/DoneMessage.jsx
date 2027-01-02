@@ -31,6 +31,7 @@ import { Link } from "@/i18n/navigation";
 import Button, { buttonLook } from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { uiNames } from "@/components/ui/UiNames";
 
 const SECTION_SIZE = { step: "page", section: "content", panel: "tool" };
 // Under this the title sits below the sticky site header.
@@ -92,7 +93,7 @@ export default function DoneMessage({ heading = "section", title, body, bodyTest
     <div ref={top} tabIndex={-1} role="group" aria-labelledby={titleId} className="grid gap-6 text-start outline-none scroll-mt-24" data-testid={testId} data-done-message="">
       <div className="grid gap-2">
         <Title heading={heading} id={titleId}>{title}</Title>
-        {body && <p className="text-fg-muted" data-testid={bodyTestId}>{body}</p>}
+        {body && <p className="text-fg-muted" data-testid={bodyTestId}>{uiNames(body)}</p>}
       </div>
       {children}
       {(primary || secondary) && (

@@ -157,6 +157,11 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_closed": True,
     "order_no_show": True,
     "order_items_removed": True,
+    "order_late": False,  # a time a later change may have replaced
+    "order_edited": False,
+    "order_change_asked": False,  # a request a later answer closes (MEH-4467)
+    "order_answered": False,
+    "order_shipped": False,
     "order_sample": False,
     "review_request": False,
     "order_repeat_skipped_business": True,
@@ -217,6 +222,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_review_request": False,
     "workshop_below_minimum": False,
     "registration_repeat": False,
+    "waitlist_personal_link": False,
     "owner_new_interest": True,
     "interest_date_opened": False,
     # delivery waitlist, suggestions, newsletter

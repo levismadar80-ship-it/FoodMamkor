@@ -15,12 +15,12 @@ model that does either review. Run only the part that changed. Not on a schedule
 1. `python3 scripts/evals/reviewer_eval.py prepare <new dir> code` (or `visual`, a
    set, or single ids). Each case gets a folder with the code as it was, the diff and
    `brief.md`. The brief is built from the files in your checkout, so your edit is
-   what is tested. From testing.md it takes the «One review, once, at the end» paragraph
+   what is tested. From testing.md it takes the "One review, once, at the end" paragraph
    only: an edit to the cold read or the RED-tier text is not tested here. The first
    reviewer's findings are cut from the PR text. Running it again rebuilds the briefs,
    except in a folder that already holds findings.
-2. One fresh subagent per folder, `model: sonnet`: «Read `<folder>/brief.md` and do
-   exactly what it says. Read only files inside that folder. Do not ask an advisor.»
+2. One fresh subagent per folder, `model: sonnet`: "Read `<folder>/brief.md` and do
+   exactly what it says. Read only files inside that folder. Do not ask an advisor."
 3. `python3 scripts/evals/reviewer_eval.py answers <ids>`, and compare. **Caught**
    means the same mechanism is named as a bug, not only the file. A finding on a
    `clean` case is checked against the code before it is called a false alarm.

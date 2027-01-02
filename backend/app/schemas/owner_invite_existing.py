@@ -35,6 +35,8 @@ class OwnerInviteExistingAccept(BaseModel):
     declaration_accepted: bool
     # MEH-3137: required only when a grower category needs the line.
     farmer_declaration_accepted: bool = False
+    # MEH-4821: the optional box for posts about the business.
+    social_consent: bool = False
 
     @field_validator("code", mode="before")
     @classmethod

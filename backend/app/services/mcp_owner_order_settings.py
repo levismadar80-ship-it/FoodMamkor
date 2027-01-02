@@ -166,7 +166,7 @@ def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> lis
     if orders_stopped(ctx.db, producer.id):
         reasons.append(
             "Paid orders are stopped until the owner approves the payment terms "
-            "in the dashboard, on the page «המסלול שלכם»."
+            'in the dashboard, on the page "המסלול שלכם".'
         )
     if not reasons and not takes_orders(producer, order_settings(ctx.db, producer.id)):
         reasons.append(
@@ -390,7 +390,7 @@ _SETTING_PROPS: dict[str, Any] = {
         "type": "string",
         "maxLength": SELLER_ADDRESS_MAX,
         "description": (
-            "The address customers see under «פרטי המוכר» before they buy, and "
+            'The address customers see under "פרטי המוכר" before they buy, and '
             "in the confirmation email. Anyone who opens it can read it, so send "
             "only an address she gave for this; never copy her saved business "
             "address. Without it, only the city is shown."

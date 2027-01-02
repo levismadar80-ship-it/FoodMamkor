@@ -45,7 +45,7 @@ Guardrail change:
 <!-- Changes a rule, a skill of ours, DESIGN / CONTEXT / BRAND / STANDING_RULES or a decision, or edits a text of
 the site whose old words are still elsewhere (`python3 scripts/checks/replaced_wording.py origin/staging`)?
 "Replaces: <row ids in scripts/checks/retired-wording.tsv>" or "Replaces: nothing — <why>"
-(docs/decisions/README.md «When a decision changes»). A row id also needs "Outside: <what was
+(docs/decisions/README.md "When a decision changes"). A row id also needs "Outside: <what was
 searched in Drive and project memory, and what changed>". Otherwise delete both lines. -->
 
 Replaces:
@@ -58,7 +58,7 @@ Search with python3 scripts/code_index.py <words> and the catalog in frontend/co
 "Reuse: <what you reused or extended>" or "Reuse: none fit — <what you searched>".
 scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612).
 Adds a test file? "New tests: <why no existing file fits> — <the real failure it catches>"
-(.claude/rules/testing-specs.md «Three questions before a new test file»). -->
+(.claude/rules/testing-specs.md "Three questions before a new test file"). -->
 
 Reuse:
 New tests:
@@ -100,12 +100,12 @@ remembering.
 
 - [ ] The rule-5a fresh reviewer ran on the diff — every finding fixed or answered (its brief carries `/adversarial-review` + the variant that fits)
 - [ ] `.claude/rules/` updated if this PR changed a dependency's behaviour or a build/test/deploy command (a stale rule line is injected into every session — see `.claude/rules/frontend.md` § Maintenance)
-- [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the «Shared components» table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
+- [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the "Shared components" table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
 - [ ] UI change: a `Screenshots:` link: the artifact link from the `PR screenshots` comment (390 WebKit + 1280 Chromium, captured by CI) (rules 23, 38). Skip for docs-only
-- [ ] A changed screen: `Screen order: <parts in order>; said twice: <what, or none>; removed: <what, or none>`, or `n/a — <reason>` (docs/DESIGN.md «Screen order», `whole-screen-guard.sh`)
+- [ ] A changed screen: `Screen order: <parts in order>; said twice: <what, or none>; removed: <what, or none>`, or `n/a — <reason>` (docs/DESIGN.md "Screen order", `whole-screen-guard.sh`)
 - [ ] Pictures CI did not take: `Own pictures: <what the CI pictures do not show>`
 - [ ] A changed look: `Screens: phone: …; tablet: …; computer: …`, or `Screens: n/a — <why>` (`three-screens-guard.sh`)
-- [ ] Anything a simulator cannot prove is listed under «סיכון שנותר» — never as a step for a person (MEH-3151)
+- [ ] Anything a simulator cannot prove is listed under "סיכון שנותר" — never as a step for a person (MEH-3151)
 - [ ] CHANGELOG.md updated (skip for docs-only PRs)
 - [ ] HANDOFF.md updated with session summary
 - [ ] Docs updated for changed surfaces:

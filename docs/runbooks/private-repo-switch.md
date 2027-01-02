@@ -32,7 +32,7 @@
   שמחכה בתור מאחורי ה-CI, או תלויה במחשב דלוק, לא מגלה תקלה. כ-1,440 דקות בחודש
   (אומדן, דקה לכל ריצה), בתוך 2,000 הדקות של ריפו פרטי ב-Free.
   ההתנהגות במצב פרטי (E2E רק עם `run-e2e`, shard אחד ל-pytest/vitest, WebKit
-  שבועי) מתוארת ב-[DEPLOYMENT.md](../DEPLOYMENT.md) «Two CI modes».
+  שבועי) מתוארת ב-[DEPLOYMENT.md](../DEPLOYMENT.md) "Two CI modes".
 - **PRs מ-fork.** בריפו פרטי אין forks זרים, וזה דווקא מקטין סיכון ל-runner
   במחשב. `staging-health.yml` (`pull_request`, דילוג על PR מ-fork או מ-Dependabot) ו-`vrt-update.yml` (בדיקת
   `head.repo.full_name`) לא משתנים.
@@ -51,7 +51,7 @@
    לחשבון — זה בהגדרות החיוב שלו.
    **החלטת ספיר, 21/11: לוקחת את הסיכון לבינתיים** (בלי Pro). מה שנשאר: הכללים
    (merge ל-staging רק אחרי `CI gate` + `Deploy gate` ירוקים, staging → main רק
-   ב-«go merge») נשמרים ע"י הסשנים עצמם, לא ע"י GitHub. ה-checks ממשיכים לרוץ
+   ב-"go merge") נשמרים ע"י הסשנים עצמם, לא ע"י GitHub. ה-checks ממשיכים לרוץ
    ולהופיע על כל PR — רק ש-GitHub לא יחסום merge אדום.
 2. **Vercel Hobby + ריפו פרטי.** Vercel בונה commit מריפו פרטי רק אם ה-author
    שלו הוא בעל חשבון ה-Hobby
@@ -79,7 +79,7 @@
    runner בתיקיית הבית במחשב (21/11) — לא ידוע איפה ואיך הוא מותקן.
 4. **המחשב הוא כל ה-CI.** כל ה-jobs רצים בתור על מכונה אחת. ה-nightly
    וה-WebKit השבועי לא ירוצו כשהמחשב כבוי (ה-uptime כן: הוא על `ubuntu-latest`, MEH-4071). איך להשאיר
-   אותו זמין — בסעיף «להשאיר את ה-runner דלוק» למטה.
+   אותו זמין — בסעיף "להשאיר את ה-runner דלוק" למטה.
 5. **אחסון artifacts.** ריפו פרטי ב-Free מקבל מכסת אחסון מוגבלת (500MB לפי
    דף התמחור — לא נבדק כאן), והיא נספרת גם עם runner עצמי. יש 10 `upload-artifact`
    עם retention של 1–30 יום. כשהמכסה מלאה, ה-upload נכשל.
@@ -147,7 +147,7 @@ Python 3.11/3.12 (`setup-python`) ו-Playwright 1.65 תומכים ב-Ubuntu 26.0
    השירות עולה לבד אחרי restart, בלי להתחבר.
 2. **WSL לא נכבה.** WSL מכבה את ה-VM כשאין בו תהליכים. ב-`/etc/wsl.conf`:
    `[boot]` + `systemd=true` (כדי שהשירות ירוץ), וב-`%UserProfile%\.wslconfig`:
-   `[wsl2]` + `vmIdleTimeout=-1`. ב-Task Scheduler: משימה «At startup» שמריצה
+   `[wsl2]` + `vmIdleTimeout=-1`. ב-Task Scheduler: משימה "At startup" שמריצה
    `wsl.exe -d Ubuntu --exec sleep infinity` בחלון מוסתר, בלי מגבלת זמן.
    **לא `/bin/true`:** נמדד ב-21/11 ש-WSL מכבה את Ubuntu שניות אחרי שהתהליך
    האחרון שהופעל מ-Windows נסגר, גם כשה-runner רץ בפנים ו-`vmIdleTimeout=-1`.
@@ -156,8 +156,8 @@ Python 3.11/3.12 (`setup-python`) ו-Playwright 1.65 תומכים ב-Ubuntu 26.0
    לא ייפול באמצע ריצה.
 4. **לדעת כשהוא נפל.** GitHub מסמן runner כבוי `Offline`, אבל לא שולח התראה.
    job שמחכה ל-runner נשאר `Queued` עד 24 שעות ואז נכשל. ה-uptime probe רץ על
-   `ubuntu-latest` (MEH-4071), אז הוא ממשיך לשמור על האתר, אבל הוא לא בודק את ה-runner. בדיקה ידנית: PR שתקוע ב-«Waiting for a
-   runner» = המחשב כבוי.
+   `ubuntu-latest` (MEH-4071), אז הוא ממשיך לשמור על האתר, אבל הוא לא בודק את ה-runner. בדיקה ידנית: PR שתקוע ב-"Waiting for a
+   runner" = המחשב כבוי.
 
 ## ניסיון בטוח, בשני שלבים
 

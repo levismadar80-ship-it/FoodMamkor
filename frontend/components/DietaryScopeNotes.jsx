@@ -17,6 +17,7 @@ import { Warning } from "@phosphor-icons/react";
 
 import InlineMessage from "@/components/ui/InlineMessage";
 import { conflictingCategoryNames } from "@/lib/dietary-scope-conflict";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ axis: "vegan" | "vegetarian" | "gluten", scope?: string | null, categories?: Array<{ slug?: string | null, name?: string }> | null, text?: string | null }} props
@@ -27,7 +28,7 @@ export default function DietaryScopeNotes({ axis, scope, categories, text }) {
   return (
     <>
       <p className="text-xs text-fg-muted" data-testid={`diet-definition-${axis}`}>
-        {t(`definition_${axis}`)}
+        {uiNames(t(`definition_${axis}`))}
       </p>
       {names.length > 0 && (
         <InlineMessage
@@ -38,7 +39,7 @@ export default function DietaryScopeNotes({ axis, scope, categories, text }) {
           data-testid={`diet-conflict-${axis}`}
         >
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-0.5" />
-          <span>{t(`conflict_${axis}`, { categories: names.join(", ") })}</span>
+          <span>{uiNames(t(`conflict_${axis}`, { categories: names.join(", ") }))}</span>
         </InlineMessage>
       )}
     </>

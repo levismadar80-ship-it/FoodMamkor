@@ -1,5 +1,5 @@
 // @ts-check
-import ClaimClient from "./ClaimClient";
+import OwnerLinkClient from "./OwnerLinkClient";
 import { claimMetadata } from "./claim-metadata";
 
 // MEH-2324: the owner lands here after /claim/[token] has moved the token into
@@ -10,5 +10,5 @@ export async function generateMetadata({ params }) {
 }
 
 export default function ClaimPage() {
-  return <ClaimClient />;
+  return <OwnerLinkClient />;
 }

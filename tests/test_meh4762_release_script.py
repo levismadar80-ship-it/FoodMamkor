@@ -71,10 +71,9 @@ def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, erro
     reads = []
 
     def api(path, *extra):
-        if path == "graphql" and case in {"same_tag", "tag_only", "draft"}:
-            assert "tag=v1.5.49" in extra
-            entry = None if case == "tag_only" else {"isDraft": case == "draft"}
-            return {"data": {"repository": {"release": entry}}}
+        if "/releases?" in path and case in {"same_tag", "tag_only", "draft"}:
+            other = {"tag_name": "v1.5.48", "draft": False}
+            return [other] if case == "tag_only" else [other, {"tag_name": "v1.5.49", "draft": case == "draft"}]
         if path.endswith("/releases") and case == "tag_only":
             body = Path(extra[-1].split("@", 1)[1]).read_text(encoding="utf-8")
             assert "עברית" in body and "Release PR: #7071" in body
@@ -194,6 +193,23 @@ def test_ready_needs_an_order_on_real_phones_since_the_last_release(runs, says):
 def test_the_phone_round_has_the_name_the_script_looks_for():
     flow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "iphone-real-device.yml"
     assert f"inputs.what == 'order' && '{release.PHONES}'" in flow.read_text(encoding="utf-8")
+
+
+def test_a_release_without_a_tag_is_said(monkeypatch):
+    """v1.5.53 to v1.5.55 went out with no tag."""
+    monkeypatch.setattr(release, "sh", lambda *args: "a\trefs/tags/v1.5.52\nb\trefs/tags/v1.5.55-rc1")
+    assert "v1.5.55 has no tag" in release.untagged("v1.5.55")
+    assert release.untagged("v1.5.52") is None
+
+
+@pytest.mark.parametrize(("number", "state"), [(None, "MISSING"), ("b" * 40, "MISSING"), ("a" * 40, "OK")])
+def test_release_pr_row(monkeypatch, number, state):
+    monkeypatch.setattr(release, "whats_new_has", lambda version: version == "v1.5.56")
+    pr = number and {"title": "Release v1.5.56 to production", "html_url": "u",
+                     "body": release.MARK + f"\nPromotes staging (`{number}`) to main."}
+    row, news = release.release_rows(pr, "a" * 40, "v1.5.55")
+    assert (row.state, news.state) == (state, "OK")
+    assert bool(row.problem()) is (state != "OK")
 
 
 def test_prepare_uses_main_when_release_tags_lag(monkeypatch):

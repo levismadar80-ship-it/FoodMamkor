@@ -46,7 +46,7 @@ const QUIET = {
 // The same for a spinner drawn outside ui/Button and ui/Pressable.
 const QUIET_SPINNER = {
   "components/PhotoField.jsx": "says the picture is uploading beside it",
-  "app/[locale]/login/LoginClient.jsx": "says «נכנסים» beside it",
+  "app/[locale]/login/LoginClient.jsx": "says \"נכנסים\" beside it",
   "app/[locale]/register/producer/steps/ConsentSubmit.jsx": "says what it does beside it",
   "app/[locale]/home/HomeLocationControl.jsx": "waits for the location permission",
   "components/LocationQuickActions.jsx": "waits for the location permission",
@@ -82,7 +82,7 @@ describe("LoadingGuard (MEH-3068)", () => {
     expect(byRel[SKELETON_OWNER]).toMatch(/skeleton-pulse/);
     expect(byRel[SPIN_OWNER]).toMatch(/SEED_PATH/);
     expect(byRel[SPIN_OWNER]).toMatch(/button-spinner/);
-    for (const f of Object.keys(EXEMPT_PULSE)) expect(byRel[f]).toMatch(/animate-pulse/);
+    for (const f of Object.keys(EXEMPT_PULSE)) expect(byRel[f], `stale EXEMPT_PULSE line: ${f}`).toMatch(/animate-pulse/);
   });
 
   it("skeleton-box / skeleton-pulse only in Skeleton.jsx", () => {

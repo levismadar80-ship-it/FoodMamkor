@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @typedef {{ key: string, id: string, label: string, hint?: string | null, disabled?: boolean, testId?: string }} ChoiceOption
@@ -120,7 +121,7 @@ export default function ChoiceDisclosure(props) {
             </span>
             {summary?.hint && !open && <span className="block text-xs text-fg-muted mt-0.5">{summary.hint}</span>}
           </span>
-          {summary && !open && <span className="shrink-0 text-sm font-medium text-primary text-link">{t("change")}</span>}
+          {summary && !open && <span className="shrink-0 max-w-full text-sm font-medium text-primary text-link">{t("change")}</span>}
           {(!summary || open) && (
             <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-primary transition-transform ${open ? "rotate-180" : ""}`} />
           )}
@@ -149,7 +150,7 @@ export default function ChoiceDisclosure(props) {
       </div>
       {error && (
         <span id={errorId} className="text-xs text-error mt-1 block">
-          {error}
+          {uiNames(error)}
         </span>
       )}
     </div>

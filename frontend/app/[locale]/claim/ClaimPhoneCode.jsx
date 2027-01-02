@@ -30,6 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import UiLink from "@/components/ui/Link";
 import ContactUsLink, { useContactUs } from "@/components/ContactUsLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 // REUSES: components/PhoneVerifyCard.jsx — its timing constants and its
 // `phone_verify.*` strings.
@@ -131,7 +132,7 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
       )}
       {error && (
         <InlineMessage size="xs" className="font-medium" data-testid="claim-phone-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

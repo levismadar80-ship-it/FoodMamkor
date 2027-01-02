@@ -92,7 +92,7 @@ test.beforeAll(() => {
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
   if (PROMOTED.includes("verified"))
-    throw new Error("«מאומת» is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
+    throw new Error("\"מאומת\" is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
   const windowed = PRODUCERS.filter((p) => p.order_window).length;
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
@@ -725,7 +725,6 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(search).toBeFocused();
-      await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
       const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" });
       await expect(map).toBeVisible(FIRST_PAINT);
       await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);

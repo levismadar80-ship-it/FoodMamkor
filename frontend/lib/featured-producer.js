@@ -5,6 +5,7 @@
 import { haversineKm } from "./distance";
 import { HOME_FIRST_PAGE } from "./home-feed-budget";
 import { sameTown } from "./city-key";
+import { isInTown } from "./town-key";
 import { producerPath } from "./producer-path";
 import { israelToday } from "./israel-date";
 
@@ -61,7 +62,7 @@ function newestPick(candidates) {
 const PICKUP_KINDS = new Set(["pickup", "market_stand"]);
 
 /** @param {any} source */
-const deliversEverywhere = (source) => source.delivery_nationwide && !source.delivery_excluded_cities?.length;
+export const deliversEverywhere = (source) => source.delivery_nationwide && !source.delivery_excluded_cities?.length;
 
 /** Two spellings of one city are one city. @param {any} a @param {any} b */
 const isSameTown = (a, b) => Boolean(a && b) && sameTown(a, b);
@@ -111,7 +112,7 @@ export function reachesPlace(row, { city = null, geo = null, radiusKm = 0 }) {
         l.lat != null && l.lng != null && haversineKm(geo.lat, geo.lng, l.lat, l.lng) <= radiusKm,
     );
   }
-  return Boolean(row.delivers || pickups.some((/** @type {any} */ l) => isSameTown(l.city, city)));
+  return Boolean(row.delivers || pickups.some((/** @type {any} */ l) => isInTown(l.city, city)));
 }
 
 /**

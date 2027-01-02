@@ -250,6 +250,18 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     expect(api.post.mock.calls[0][1].waitlist).toBe(true);
   });
 
+  it("no room to add people to her own sign-up → says how many, and offers no waitlist (MEH-4821)", async () => {
+    api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_change_no_room", message: "יש מקום רק לעוד אדם אחד. ההרשמה שלכם לא השתנתה." } } } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(/שם/), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    expect(await screen.findByText("יש מקום רק לעוד אדם אחד. ההרשמה שלכם לא השתנתה.")).toBeInTheDocument();
+    expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
+  });
+
   it("too many tries → says so in the banner", async () => {
     api.post.mockRejectedValue({ response: { status: 429, data: { error: "Rate limit exceeded: 5 per 1 minute", detail: { code: "rate_limited_day", message: "עברית מהשרת" } } } });
     registerApiErrorResolver((code) => (code === "rate_limited_day" ? "Try again tomorrow" : null));
@@ -498,6 +510,46 @@ describe("RegistrationCta — the on-site form", () => {
  * full-screen sheet with × on a phone, and a sticky phone bar while the
  * inline action is off screen.
  */
+describe("MEH-4821 — the personal link of a waitlist email", () => {
+  const LINK = "a".repeat(43);
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    sessionStorage.clear();
+  });
+
+  async function signUp() {
+    api.post.mockResolvedValueOnce({ data: { status: "registered" } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(/^שם/), { target: { value: "דנה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "0539998877" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "dana@example.com" } });
+    fireEvent.submit(screen.getByTestId("registration-form"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    return api.post.mock.calls[0][1];
+  }
+
+  it("goes with the sign-up and leaves the address bar", async () => {
+    window.history.replaceState(null, "", `/he/events/e1?from=x#t=${LINK}`);
+    const sent = await signUp();
+    expect(sent.link_token).toBe(LINK);
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/he/events/e1?from=x");
+  });
+
+  it("survives a reload of the page", async () => {
+    window.history.replaceState(null, "", `/he/events/e1#t=${LINK}`);
+    cta({ method: "site_form" }).unmount();
+    expect(window.location.hash).toBe("");
+    expect((await signUp()).link_token).toBe(LINK);
+  });
+
+  it("without one nothing is sent, and another hash stays", async () => {
+    window.history.replaceState(null, "", "/he/events/e1#about");
+    expect(await signUp()).not.toHaveProperty("link_token");
+    expect(window.location.hash).toBe("#about");
+  });
+});
+
 describe("MEH-3043 — open and close", () => {
   // The window width the sheet decision reads (matchMedia "(min-width: 1024px)").
   const realMm = window.matchMedia;

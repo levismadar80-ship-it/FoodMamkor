@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
@@ -19,9 +20,9 @@ import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
  *           (useDialogFocus), focus returns to the opener, Escape and a click
  *           on the overlay close it unless `dismissible` is false.
  * Does NOT: render a title, buttons or a close X — the caller owns its copy;
- *           pass the title's id as `labelledBy`. Bottom sheets, the lightbox,
- *           the filter sheet and popovers keep their own shells (different
- *           anatomy), and still meet the contract (DialogContractGuard).
+ *           pass the title's id as `labelledBy`. The lightbox keeps its own
+ *           shell; five windows whose inside is their own take the phone frame
+ *           alone, from ui/phone-sheet.jsx (DialogContractGuard names them).
  * Related:  hooks/useDialogFocus.js, __tests__/DialogContractGuard.test.js.
  * History:  MEH-3093 (the contract, per dialog); MEH-3096 (this shell —
  *           13/11/2026, 28 hand-built overlays before it).
@@ -126,20 +127,11 @@ export default function Dialog({
         data-clarity-mask="true" // a form or an order; see PrivateScreen.jsx
         onSubmit={onSubmit}
         noValidate={noValidate}
-        className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[min(90dvh,100%)] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl [--dialog-end:max(1.5rem,env(safe-area-inset-bottom))] pb-[var(--dialog-end)]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
+        className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[min(90dvh,100%)] overflow-y-auto ${mobileSheet ? `${PHONE_SHEET} md:enter-dialog md:rounded-xl [--dialog-end:max(1.5rem,env(safe-area-inset-bottom))] pb-[var(--dialog-end)]` : "enter-dialog rounded-xl bg-surface shadow-xl"} py-6 px-[min(1.5rem,7.5vw)] text-start ${className}`.trim()}
       >
         {mobileSheet && dismissible && (
           // MEH-4467: the phone sheet follows the finger, as FilterSheet does.
-          // The negative margin with the same padding gives the finger the top
-          // strip; touch-none keeps the browser from scrolling instead.
-          <div
-            className="flex justify-center -mx-[min(1.5rem,7.5vw)] -mt-6 pt-3 pb-4 cursor-grab touch-none md:hidden"
-            data-testid="dialog-sheet-handle"
-            {...dragHandle}
-            aria-hidden="true"
-          >
-            <div className="w-11 h-[5px] rounded-full bg-border" />
-          </div>
+          <SheetHandle drag={dragHandle} testId="dialog-sheet-handle" className="-mx-[min(1.5rem,7.5vw)] -mt-6 pt-3 pb-4" />
         )}
         {children}
       </Panel>

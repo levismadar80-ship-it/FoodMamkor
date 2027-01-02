@@ -21,6 +21,7 @@ import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import MoreDetails from "@/components/join/MoreDetails";
 import { useContactUs } from "@/components/ContactUsLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   DraftPreviewClient
@@ -164,7 +165,7 @@ function AboutMehamakor({ token }) {
       <p className="leading-relaxed">{t("body")}</p>
       {/* Stays in the open: it says the business can ask to delete the page. */}
       <p className="leading-relaxed mt-2">{t("built")}</p>
-      <p className="leading-relaxed mt-2 font-medium">{t("approve")}</p>
+      <p className="leading-relaxed mt-2 font-medium">{uiNames(t("approve"))}</p>
       {/* MEH-4370: only a short /v/ code claims; an old JWT link gets no button. */}
       {isClaimCode(token) && (
         <div className="mt-3" data-testid="draft-preview-claim">

@@ -26,6 +26,7 @@ import { useState } from "react";
 import { Check, Info } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The ⓘ of a filter panel: after an option's words, and after a topic's heading. */
 export const INFO_LOOK = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary";
@@ -99,7 +100,7 @@ export default function FilterOption({ label, active, onToggle, testId, inset = 
         )}
       </div>
       {/* Mounted while closed: it is the switch's description either way. */}
-      {note && <p id={noteId} data-testid={noteId} hidden={!noteOpen} className="m-0 px-3 pb-2.5 text-xs text-fg-muted">{note}</p>}
+      {note && <p id={noteId} data-testid={noteId} hidden={!noteOpen} className="m-0 px-3 pb-2.5 text-xs text-fg-muted">{uiNames(note)}</p>}
     </div>
   );
 }

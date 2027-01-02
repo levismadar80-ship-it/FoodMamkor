@@ -298,8 +298,9 @@ describe("sitemap", () => {
   it("lists a holiday page only at or above the threshold", async () => {
     serverFetch.mockImplementation(async (url) => {
       if (url.endsWith("/categories")) return { ok: true, status: 200, json: async () => CATEGORIES };
-      const total = url.includes("category=7") ? HOLIDAY_PAGE_MIN : url.includes("category=9") ? HOLIDAY_PAGE_MIN - 1 : 0;
-      return { ok: true, status: 200, headers: { get: (h) => (h.toLowerCase() === "x-total-count" ? String(total) : null) }, json: async () => [] };
+      const inCategory = (n, id) => Array.from({ length: n }, (_x, i) => ({ id: `${id}-${i}`, categories: [{ id }] }));
+      const catalog = url.includes("/producers?sort=newest") ? [...inCategory(HOLIDAY_PAGE_MIN, 7), ...inCategory(HOLIDAY_PAGE_MIN - 1, 9)] : [];
+      return { ok: true, status: 200, headers: { get: () => "0" }, json: async () => catalog };
     });
     const { default: sitemap } = await import("@/app/sitemap");
     const urls = (await sitemap()).map((e) => e.url).filter((u) => u.includes("/producers/holiday/"));

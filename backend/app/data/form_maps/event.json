@@ -9,7 +9,7 @@
     {"key": "category", "type": "enum", "values": ["שוק", "קטיף", "טעימות", "אחר"], "ai": true,
      "prompt": "one of: שוק (a market), קטיף (picking or harvest), טעימות (a tasting), אחר (anything else); null if unclear"},
     {"key": "event_date", "type": "date", "ai": true,
-     "prompt": "the day it takes place, YYYY-MM-DD; work out a weekday or «מחר» from today's date; null if the text gives no day"},
+     "prompt": "the day it takes place, YYYY-MM-DD; work out a weekday or \"מחר\" from today's date; null if the text gives no day"},
     {"key": "event_time", "type": "time", "ai": true,
      "prompt": "the start time, HH:MM in 24 hours; null if not given"},
     {"key": "end_time", "type": "time", "ai": true,

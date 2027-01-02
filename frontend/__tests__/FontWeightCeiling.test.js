@@ -38,8 +38,8 @@ describe("font weight ceiling under Rubik", () => {
     }
   });
 
-  it("the logo is the one allowed heavy text", () => {
-    const logo = join(__dirname, "..", "components", "brand", "LogoLockup.jsx");
-    expect(HEAVY.test(readFileSync(logo, "utf8"))).toBe(true);
+  it("every ALLOW file still uses the heavy weight (an entry that no longer does is stale)", () => {
+    const stale = [...ALLOW].filter((rel) => { try { return !HEAVY.test(readFileSync(join(__dirname, "..", rel), "utf8")); } catch { return true; } });
+    expect(stale, "delete these from ALLOW").toEqual([]);
   });
 });

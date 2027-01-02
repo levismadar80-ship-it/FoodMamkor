@@ -128,7 +128,7 @@ export const NAV_KINDS = Object.freeze(["link", "control"]);
 /**
  * The buttons every visitor has on every width, signed in or not (Sapir
  * 31/12/2026, after «גלו» and «מפה» left the desktop header unnoticed).
- * The header draws its page links from this list, and the checks read it:
+ * The checks read it:
  * NavCrossShellGuard.test.jsx (each id is in the header and in the bottom bar;
  * `only` + a note is no way out) and e2e 99-required-nav-buttons (seen, clear,
  * and leading to the right place in a real browser).
@@ -175,14 +175,14 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/experiences",
     surfaces: {
+      header: { labelKey: "nav.opportunities", audience: "all", row: true },
       bottomNav: { labelKey: "nav.opportunities", audience: "all" },
     },
     dataGate: "opportunities-tab",
-    only: "mobile",
     note:
       "`href` is the default: the tab opens the first of the four pages that has something " +
-      "(lib/hub-landing.js). Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
-      "its link row; on desktop, and on a phone until the tab joins, these pages are reached from the Footer and the home page.",
+      "(lib/hub-landing.js). In the desktop header too since 02/01/2027 (Sapir), from xl up; on a " +
+      "narrower one, and until the tab joins, these pages are reached from the Footer and the home page.",
   },
   {
     // MEH-4069 follow-up (Sapir 14/12): «העגלות שלי», the carts saved in this
@@ -226,7 +226,8 @@ export const NAV_ITEMS = Object.freeze([
       // menu, like the phone sheet's row — it left the header pill. A
       // signed-out desktop visitor switches from the footer link.
       headerMenu: { labelKey: null, audience: "auth", variant: "bare" },
-      accountSheet: { labelKey: null, audience: "all", variant: "bare" },
+      // Signed in it is in the settings (DisplaySettingsCard, Sapir 02/01/2027).
+      accountSheet: { labelKey: null, audience: "guest", variant: "tile" },
     },
     note:
       "The MEH-1698 incident: removed from the Header in b7919b39 (21/06) and " +
@@ -305,6 +306,7 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/producer/dashboard/orders",
     surfaces: {
+      header: { labelKey: "nav.to_dashboard", audience: "auth" },
       headerMenu: { labelKey: "account.menu.staff_orders", audience: "auth" },
       accountSheet: { labelKey: "account.menu.staff_orders", audience: "auth" },
     },
@@ -320,11 +322,12 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/producer/dashboard",
     surfaces: {
+      // The way back from the site, in the header from xl (Sapir 02/01/2027).
+      header: { labelKey: "nav.to_dashboard", audience: "producer" },
       headerMenu: { labelKey: "account.menu.dashboard", audience: "producer" },
       accountSheet: {
         labelKey: "account.menu.dashboard",
         pendingBusinessLabelKey: "account.sheet.join_status",
-        approvedBusinessLabelKey: "sweep_tail.event_new.crumb_dashboard",
         audience: "producer",
       },
     },
@@ -448,14 +451,13 @@ export function itemsForSurface(surface, state = {}) {
  * MEH-3691 (04/12): the label a surface shows this person. An account that
  * owns a business gets `businessLabelKey` where the item has one.
  *
- * @param {{ labelKey: string, businessLabelKey?: string, signedInLabelKey?: string, pendingBusinessLabelKey?: string, approvedBusinessLabelKey?: string }} surface
+ * @param {{ labelKey: string, businessLabelKey?: string, signedInLabelKey?: string, pendingBusinessLabelKey?: string }} surface
  * @param {{ producer_id?: string|null, producer_status?: string|null, producer_kind?: string|null } | null | undefined} user
  * @returns {string}
  */
 export function labelKeyFor(surface, user) {
   if (user?.producer_id && user.producer_kind !== "organizer") {
     if (user.producer_status === "pending" && surface.pendingBusinessLabelKey) return surface.pendingBusinessLabelKey;
-    if (user.producer_status === "approved" && surface.approvedBusinessLabelKey) return surface.approvedBusinessLabelKey;
   }
   if (user?.producer_id && surface.businessLabelKey) return surface.businessLabelKey;
   if (user && surface.signedInLabelKey) return surface.signedInLabelKey;

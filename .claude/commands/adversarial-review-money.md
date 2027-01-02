@@ -7,12 +7,12 @@ payment provider or changes how much someone pays. That guard asks for the
 answer in the PR body (`Money review:`).
 
 The owner does not read code or test lists. This review is the reading, so
-nothing here ends in «the owner should check». What goes to her is only a
+nothing here ends in "the owner should check". What goes to her is only a
 choice about who pays, how much, or when, in plain Hebrew.
 
 Read the tests too, and run the ones you cite. For each line below that fits the
 diff write: what the code does, `file:line`, and the test that goes red when it
-breaks. No such test is a finding. «Not checked» is an answer, a guess is not.
+breaks. No such test is a finding. "Not checked" is an answer, a guess is not.
 
 ## Every money change
 
@@ -40,7 +40,7 @@ breaks. No such test is a finding. «Not checked» is an answer, a guess is not.
 
 7. **Declined, expired or cancelled card.** Nothing is marked paid, the person
    is told, and the retry has a limit.
-8. **No answer** (time-out). It is «unknown», not «failed»: ask the provider
+8. **No answer** (time-out). It is "unknown", not "failed": ask the provider
    before charging again, with the same idempotency key.
 9. **The provider's message (webhook).** Signature checked on the raw body
    before anything is read; the same message twice changes nothing; a late or

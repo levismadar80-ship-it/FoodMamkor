@@ -11,6 +11,7 @@ import {
   MENU_PAD_PX,
 } from "@/lib/panel-position";
 import { DotsThreeVertical } from "@phosphor-icons/react";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 import { useDismiss } from "@/lib/use-dismiss";
@@ -275,7 +276,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, ariaLabelledBy, to
         top: coords?.top,
         insetInlineEnd: coords?.insetInlineEnd,
       }}
-      className="z-row-menu min-w-[10rem] bg-surface border border-border rounded-md shadow-lg py-1 text-start"
+      className={`z-row-menu min-w-[10rem] ${FLOATING_PANEL} py-1 text-start`}
     >
       {items.map((it) => (
         <Pressable

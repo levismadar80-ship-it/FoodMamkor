@@ -255,8 +255,10 @@ def test_no_one_to_many_can_null_a_not_null_fk_on_delete():
 
 def test_guard_sees_a_real_unsafe_relationship():
     """Control: the scan is alive — it reports the known-safe exception, which
-    is exactly the shape it exists to catch."""
-    assert "HomeProductWhatsAppClick.rating" in _unsafe_one_to_many()
+    is exactly the shape it exists to catch. An entry of _KNOWN_SAFE the scan
+    no longer reports is stale."""
+    stale = _KNOWN_SAFE - set(_unsafe_one_to_many())
+    assert not stale, f"_KNOWN_SAFE entries no longer unsafe, delete: {sorted(stale)}"
 
 
 def test_a_deleted_account_offers_its_place_to_the_waitlist(db, monkeypatch):

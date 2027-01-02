@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.orm import Session, object_session
@@ -40,11 +41,13 @@ from app.services.offer_supply import (
 )
 from app.services.mcp_business_out import product_extra
 from app.services.mcp_directory import business_card
+from app.services.mcp_listing_args import moved_to_day
 from app.services.next_handover import row_cutoff, upcoming_dates, window_cutoff
 from app.services.owner_notices import BADGE_LABELS
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
 from app.services.product_order_slots import ClosedDays, israel_weekday
 from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.money import agorot_from_shekels, shekels_text
 from app.utils.phone import split_number  # MEH-4465
 from app.models.utc_datetime import as_utc
 from app.utils.weekdays import DAY_NAMES_HE
@@ -118,7 +121,11 @@ def group_names(producer: Any) -> dict[str, str]:
 
 
 def _money(value: Any) -> str | None:
-    return None if value is None or value == 0 else f"{value} {MARKET.currency_symbol}"
+    """A price as the page writes it: 120 with the sign, where the database has 120.00."""
+    if value is None or value == 0:
+        return None
+    amount = shekels_text(agorot_from_shekels(Decimal(value)))
+    return f"{amount} {MARKET.currency_symbol}"
 
 
 def _israel_date(at: Any) -> str | None:
@@ -136,16 +143,26 @@ def _can_join(gb: Any) -> bool:
     return capacity.takes_joins(gb) and not capacity.is_full(gb, len(gb.commits), units)
 
 
-def _event_places(method: str | None, left: int | None) -> dict[str, int]:
+# MEH-4821: the page says «ההרשמה סגורה» (MEH-3180), so no places are named.
+_SIGN_UP_CLOSED: dict[str, Any] = {"sign_up": "closed"}
+
+
+def _event_places(
+    method: str | None, left: int | None, closed: bool | None = False
+) -> dict[str, Any]:
     """Places left, said only when the site counts them: a sign-up elsewhere
     or no limit leaves the line out. 0 is «full»."""
+    if closed:
+        return _SIGN_UP_CLOSED
     known = method == "site_form" and left is not None
     return {"places_left": left} if known and left is not None else {}
 
 
-def _workshop_places(shown: dict[str, Any]) -> dict[str, Any]:
+def _workshop_places(shown: dict[str, Any], closed: bool) -> dict[str, Any]:
     """The same for a workshop; one with dates has places per date."""
     method = shown["registration_method"]
+    if closed:
+        return _SIGN_UP_CLOSED
     if method == "site_form" and shown["sessions"]:
         return {
             "dates": [
@@ -154,6 +171,19 @@ def _workshop_places(shown: dict[str, Any]) -> dict[str, Any]:
             ]
         }
     return dict(_event_places(method, shown["spots_left"]))
+
+
+def _workshop_when(shown: dict[str, Any]) -> dict[str, str | None]:
+    """Its next day and hour, by the rule of the list and of the AI apps: a
+    regular one is never at its first date, long past, and one «by
+    arrangement» has no day."""
+    if (coming := moved_to_day(shown, None, None)) is None:
+        return {"date": None}
+    at = coming["event_time"]
+    return {
+        "date": coming["event_date"].isoformat(),
+        "time": at.strftime("%H:%M") if at else None,
+    }
 
 
 def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
@@ -170,6 +200,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
     from app.models.events import GroupBuy
     from app.services.event_views import _serialize_many
     from app.services.experience_views import _serialize_list
+    from app.services.registration_waitlist import paid_stopped_among
 
     today = israel_today()
     events = (
@@ -200,8 +231,11 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
         .all()
         if _can_join(g)
     ]
-    event_places: dict[Any, dict[str, int]] = {
-        shown.id: _event_places(shown.registration_method, shown.spots_left)
+    closed = paid_stopped_among(db, experiences)
+    event_places: dict[Any, dict[str, Any]] = {
+        shown.id: _event_places(
+            shown.registration_method, shown.spots_left, shown.signup_closed
+        )
         for shown in _serialize_many(db, events)
     }
     out = {
@@ -222,7 +256,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
         "workshops_and_experiences": [
             {
                 "title": x.title,
-                "date": None if x.is_recurring else x.event_date.isoformat(),
+                **_workshop_when(shown),
                 "recurring": x.recurring_schedule if x.is_recurring else None,
                 "city": x.city,
                 "price_per_person": (
@@ -230,9 +264,10 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                     if x.price_on_request
                     else _money(x.price_per_person) or "חינם"
                 ),
-                **_workshop_places(_serialize_list(x)),
+                **_workshop_places(shown, x.id in closed),
             }
             for x in experiences
+            for shown in (_serialize_list(x),)
         ],
         "open_group_buys": [
             {

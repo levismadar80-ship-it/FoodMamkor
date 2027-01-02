@@ -16,9 +16,10 @@ vi.mock("@/lib/product-orders", async (actual) => ({ ...(await actual()), loadMe
 
 import api from "@/lib/api";
 import { loadMenuForOwner } from "@/lib/product-orders";
-import { addableLines, changeAgorot, needsFinalPrice, startDraft } from "@/lib/order-edit";
+import { addableLines, changeAgorot, needsFinalPrice, startDraft, totalAfter } from "@/lib/order-edit";
 import { forgetKeptDrafts } from "@/lib/kept-drafts";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import { orderMessagesOn } from "./helpers/order-messages-on";
 
 const E = he.dashboard.producer.orders.edit;
 const line = (id, name, over = {}) => ({
@@ -73,6 +74,15 @@ describe("the form", () => {
     fireEvent.click(within(form).getAllByTestId("order-plus")[0]);
     expect(screen.getByTestId("order-edit-save").disabled).toBe(false);
     expect(screen.getByTestId("order-edit-total").textContent).toContain("80");
+  });
+
+  it("the sum shown drops the delivery once the server says it is free there", async () => {
+    api.get.mockResolvedValue({ data: { free_above_agorot: 8000 } });
+    show({ fulfilment: "delivery", delivery_fee_agorot: 3000 });
+    const form = openForm();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me/product-orders/o-1/free-delivery"));
+    fireEvent.click(within(form).getAllByTestId("order-plus")[0]);
+    await waitFor(() => expect(screen.getByTestId("order-edit-total").textContent).toMatch(/\b80\b/));
   });
 
   it("sends the lines that stay, without the one taken off", async () => {
@@ -186,6 +196,31 @@ describe("after the save", () => {
     expect(screen.queryByTestId("order-edit-result")).toBeNull();
   });
 
+  it("says before the save that the site tells nobody", () => {
+    show({ source: "site" });
+    expect(openForm().textContent).toContain(E.no_message);
+  });
+
+  describe("with the messages on (MEH-4467)", () => {
+    orderMessagesOn();
+
+    it("an order from the site: the site tells the customer, and there is nothing to send", async () => {
+      const result = await save({ source: "site" }, { source: "site", estimated_total_agorot: 8000 });
+      expect(result.textContent).toContain(he.dashboard.producer.orders.site_tells);
+      expect(within(result).queryByTestId("order-edit-tell-whatsapp")).toBeNull();
+    });
+
+    it("an order she added: the message is hers to send", async () => {
+      const result = await save({ source: "owner" }, { source: "owner", estimated_total_agorot: 8000 });
+      expect(within(result).getByTestId("order-edit-tell-whatsapp")).toBeTruthy();
+    });
+
+    it.each([["site", "will_tell"], ["owner", "no_message_own"]])("before the save, an order of the %s: %s", (source, key) => {
+      show({ source });
+      expect(openForm().textContent).toContain(E[key]);
+    });
+  });
+
   it("with no phone there is nobody to write to", async () => {
     const result = await save({ customer_phone: null }, { customer_phone: null, estimated_total_agorot: 8000 });
     expect(within(result).queryByTestId("order-edit-tell-whatsapp")).toBeNull();
@@ -251,6 +286,16 @@ describe("the rules", () => {
     // Three more at today's price are a set of their own.
     const more = { key: "s", productId: "p-bread", variantId: null, name: "לחם", priceAgorot: 2800, estimate: false, qty: 3 };
     expect(three(set, { qtys: { a: 2 }, added: [more] })).toBe(7000);
+  });
+
+  it("an order that grows to the free-delivery sum stops paying for it; one that shrinks keeps its fee", () => {
+    const sent = order({ fulfilment: "delivery", delivery_fee_agorot: 3000 }); // 2 + 1 at 20
+    const at = (/** @type {number} */ qty, /** @type {number | null} */ free) => totalAfter(sent, { ...startDraft(sent), qtys: { a: qty, b: 1 } }, [], free);
+    expect(at(3, 8000)).toBe(8000);
+    expect(at(3, 8001)).toBe(11_000);
+    expect(at(3, null)).toBe(11_000);
+    expect(at(2, 100)).toBe(9000);
+    expect(at(1, 100)).toBe(7000);
   });
 
   it("asks for a final price only when one was set and an estimate changed", () => {

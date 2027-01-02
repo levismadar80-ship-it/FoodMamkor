@@ -41,6 +41,7 @@ import CoverSuggestion, { MainPhotoMark } from "@/components/dashboard/CoverSugg
 import { showToast, dismissToast } from "@/lib/toast";
 import { UNDO_MS } from "@/lib/use-undo-delete";
 import { trackEvent } from "@/lib/analytics";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -143,7 +144,7 @@ function SaveStatus({ saved = false, error }) {
     return (
       <InlineMessage ref={revealOnMount} size="xs" className="mt-3 flex items-center gap-1.5">
         <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-        {error}
+        {uiNames(error)}
       </InlineMessage>
     );
   }

@@ -5,7 +5,7 @@ user-invocable: false
 disable-model-invocation: true
 ---
 
-- **Base is `staging`.** Never merge, approve, or push to `main`, and never merge `staging` into `main`: a release is Sapir's «go merge» only (CLAUDE.md, workflow rule 38).
+- **Base is `staging`.** Never merge, approve, or push to `main`, and never merge `staging` into `main`: a release is Sapir's "go merge" only (CLAUDE.md, workflow rule 38).
 - **Never add `merge-queue` and never remove `do-not-merge`.** Adding `merge-queue` is a merge (Mergify squash-merges it). Report when the PR meets rule 38's five-point self-check; the session or Sapir arms it.
 - **Before every push: `bash scripts/merge-staging.sh`.** Merge, never rebase, never force-push (rule 25). It settles message JSON and `openapi.json` itself; a real conflict is resolved by hand, and if it can't regenerate `openapi.json`, don't push.
 - **Regenerate generated files, never hand-edit or hand-merge them:** `openapi.json` (merge-staging.sh), `backend/uv.lock` (`uv lock`), `scripts/checks/eslint-ratchet-baseline.tsv` (`node scripts/checks/eslint-ratchet.mjs --update-baseline`, never `--allow-increase`). `skills-lock.json` is read-only: on a conflict keep staging's content and order.

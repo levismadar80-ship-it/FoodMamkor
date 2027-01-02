@@ -50,7 +50,7 @@ export default function LandingListingPage({ jsonLd, heading, countLine, hubLabe
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: hubLabel }, { label: heading }]} />
       {title && <PageTitle kind="tool">{title}</PageTitle>}
       {cityButton && <LandingCityButton {...cityButton} />}
-      <BusinessListBar mapHref={mapHref} noFloatingMap className="mt-3"
+      <BusinessListBar mapHref={mapHref} className="mt-3"
         sort={items.length > 1 && cityButton?.filterQuery !== undefined && <LandingSort filterQuery={cityButton.filterQuery} ratingEnabled={ratingEnabled} />}>
         {title ? (
           <p className="text-base text-fg-muted max-md:text-sm" data-testid="landing-count-line">{countLine}</p>

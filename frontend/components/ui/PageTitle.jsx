@@ -65,3 +65,6 @@ export default function PageTitle({ kind = "page", tone = "default", className =
     </h1>
   );
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { ROLE_CLASS as TITLE_KINDS, TONE_CLASS as TITLE_TONES };

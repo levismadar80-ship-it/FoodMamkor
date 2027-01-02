@@ -23,6 +23,7 @@ import { showToast } from "@/lib/toast";
 import { useAskFirst } from "@/components/ui/use-ask-first";
 import ExternalLink from "@/components/ui/ExternalLink";
 import CopyLabel from "@/components/ui/CopyLabel";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   OwnerInvitePanel
@@ -342,7 +343,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
 
       {error && (
         <InlineMessage className="mb-4" data-testid="owner-invite-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 

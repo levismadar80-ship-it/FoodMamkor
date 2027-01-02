@@ -274,7 +274,7 @@ class TestMerge:
         admin = make_user(db, role="admin")
         keep, _, other, _ = _pair(db)
         assert _merge(client, admin, keep, other).status_code == 200
-        assert calls == [[]], "unlinked before the delete: no «deleted» email"
+        assert calls == [[]], "unlinked before the delete: no \"deleted\" email"
 
     def test_another_shops_product_sourced_from_the_other_page_points_to_the_kept_one(
         self, client, db, emails

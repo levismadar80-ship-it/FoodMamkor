@@ -209,7 +209,7 @@ def test_approve_license_required_no_license_is_approved_without_badge(
     assert resp.status_code == 200, resp.text
     db.refresh(producer)
     assert producer.status == "approved"
-    assert producer.verified_at is None, "approval alone must not grant «מאומת»"
+    assert producer.verified_at is None, "approval alone must not grant \"מאומת\""
     assert len(calls) == 1, "approve must fire producer_approved_v2 once"
     assert "approved without a licence number" in caplog.text, (
         "a licence-less approval must leave an audit line"

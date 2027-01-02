@@ -19,6 +19,7 @@ from app.services import chat_business_context as chat
 from app.services import (
     mcp_business_out,
     mcp_directory,
+    mcp_orders,
     producer_detail,
     producer_listing,
     product_order_menu,
@@ -104,6 +105,9 @@ def test_the_price_in_every_place(db, case):
             (size["price_agorot"] for size in on_menu),
             default=menu["price_min_agorot"],
         )
+        told["the menu of an AI app (get_order_menu)"] = round(
+            mcp_orders._menu_product(menu)["price_ils"] * 100
+        )
         # The unit, the price before the sale and its last day go with it.
         assert menu["price_unit"] == outside["unit"] == shown.price_unit
         on_page = shown.sale.model_dump() if shown.sale else None
@@ -111,7 +115,7 @@ def test_the_price_in_every_place(db, case):
             key: (menu["sale"] or {}).get(key) for key in ("regular_agorot", "ends_at")
         } == {key: (on_page or {}).get(key) for key in ("regular_agorot", "ends_at")}
     sizes = mcp_business_out.product_extra(shown)["variants"]
-    if sizes and all(size["price_ils"] for size in sizes):
+    if sizes and want is not None:  # a size with no price costs the product's
         on_offer = [size for size in sizes if size["in_stock"]] or sizes
         told["the sizes, to an assistant"] = round(
             min(size["price_ils"] for size in on_offer) * 100
@@ -129,6 +133,27 @@ def test_the_price_in_every_place(db, case):
     else:
         assert found_up_to(case["want"] / 100)
         assert not found_up_to(case["want"] / 100 - 1)
+
+
+@pytest.mark.parametrize("sale", [None, (30, None)])
+def test_what_more_units_cost_in_every_place(db, sale):
+    """«3 ב-100» and the percent steps, silent while a sale runs."""
+    deal = _stored(db, sizes=[], sale=sale, price_min=40)
+    deal.multi_buy_qty, deal.multi_buy_price_agorot = 3, 10_000
+    steps = _stored(db, sizes=[], sale=sale, price_min=40)
+    steps.qty_discounts = [{"min_qty": 2, "percent": 5}]
+    db.commit()
+    for product, key, page, want in (
+        (deal, "deal", "multi_buy", {"qty": 3, "price_ils": 100}),
+        (steps, "quantity_discounts", "qty_discounts", [{"min_qty": 2, "percent": 5}]),
+    ):
+        shown = ProductOut.model_validate(product)
+        told = {
+            "the assistant": chat._product(product).get(key),
+            "the MCP server": mcp_business_out.product_extra(shown)[key],
+        }
+        assert told == dict.fromkeys(told, None if sale else want)
+        assert bool(getattr(shown, page)) is not bool(sale)
 
 
 _OPEN = [{"open": "08:00", "close": "20:00"}]
@@ -193,6 +218,18 @@ def test_what_a_business_is_now_in_every_place(client, db, monkeypatch, case):
     outside = mcp_directory.get_business(db, {"slug": producer.slug})
     assert outside["visits_by_arrangement"] is case.get("by_arrangement", False)
     assert bool(outside["opens_on"]) is (case.get("opening_in_days", 0) > 0)
+    # The list of businesses an AI app searches says the same as the page.
+    wanted = {"order_hours_open_now": True}
+    now_open = mcp_directory.search_businesses(db, wanted)["results"]
+    assert bool(now_open) is case["orders_open"]
+    rows = mcp_directory.search_businesses(db, {})["results"]
+    assert len(rows) == len(client.get("/producers").json())
+    page = client.get(f"/producers/{producer.id}").json()
+    soon = case.get("opening_in_days", 0) > 0
+    for listed in rows:
+        assert listed["opens_on"] == (page["opening_date"] if soon else None)
+        assert listed["on_break_until"] == page["vacation_until"]
+        assert listed["temporarily_closed"] is False
 
 
 def test_a_business_that_stopped_delivering_delivers_nowhere(client, db):

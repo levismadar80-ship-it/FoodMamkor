@@ -139,7 +139,7 @@ def tool_create_recipe(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     args = _json_ready(new)
     db: Session = ctx.db
     tool = "create_recipe"
-    action = f"Add the recipe «{new.title}» (no photo)"
+    action = f'Add the recipe "{new.title}" (no photo)'
 
     def held() -> dict[str, int]:
         return {"recipes": int(_her_recipes(ctx).count())}
@@ -182,7 +182,7 @@ def tool_update_recipe(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     changes = _json_ready(edit)
     tool = "update_recipe"
     args = {"recipe_id": str(recipe.id), **changes}
-    action = f"Change the recipe «{recipe.title}»"
+    action = f'Change the recipe "{recipe.title}"'
     if not _confirm_flag(arguments):
         seen = _recipe_view(recipe)
         preview = _page_preview(
@@ -219,7 +219,7 @@ def tool_delete_recipe(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     recipe = _own_recipe(ctx, arguments.get("recipe_id"))
     tool = "delete_recipe"
     args = {"recipe_id": str(recipe.id)}
-    action = f"Delete the recipe «{recipe.title}» for good (it cannot be undone)"
+    action = f'Delete the recipe "{recipe.title}" for good (it cannot be undone)'
     if not _confirm_flag(arguments):
         return _page_preview(
             ctx,

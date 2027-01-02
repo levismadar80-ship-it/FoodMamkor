@@ -13,26 +13,19 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretLeft } from "@phosphor-icons/react";
+import MenuRow from "@/components/ui/MenuRow";
 import { BagAllergensField, BagItemsField, PickupNotePointer } from "@/components/dashboard/RescueBagContents";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import { Link as LocaleLink } from "@/i18n/navigation";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 
 /** @param {{ href: string, title: string, sub?: string, testId: string, onLeave: () => void }} props */
 function LinkRow({ href, title, sub, testId, onLeave }) {
   return (
     <li>
-      <LocaleLink href={href} onClick={onLeave} data-testid={testId} className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 focus-ring rounded-sm">
-        <span className="min-w-0">
-          <span className="block text-sm font-medium text-text">{title}</span>
-          {sub && <span className="block text-sm text-fg-muted">{sub}</span>}
-        </span>
-        <CaretLeft size={18} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />
-      </LocaleLink>
+      <MenuRow place="card" href={href} onClick={onLeave} data-testid={testId} sub={sub}>{title}</MenuRow>
     </li>
   );
 }

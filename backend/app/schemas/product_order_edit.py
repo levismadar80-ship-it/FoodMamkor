@@ -68,6 +68,13 @@ class OrderEditIn(BaseModel):
         return self
 
 
+class OrderFreeDeliveryOut(BaseModel):
+    """The products' sum from which this order's delivery becomes free; None
+    when it pays no fee, or nothing makes it free."""
+
+    free_above_agorot: int | None
+
+
 class OrderLateIn(BaseModel):
     """MEH-4035 «מתעכבים?»: the new start, an Israel wall-clock hour on the
     order's own day. The end follows: the window keeps its length."""

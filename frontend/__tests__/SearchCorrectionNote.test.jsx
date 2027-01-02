@@ -21,7 +21,7 @@ describe("SearchCorrectionNote (real next-intl)", () => {
     const note = screen.getByTestId("hero-search-correction");
     expect(note.textContent).toContain("מציגים תוצאות עבור דבש");
     expect(note.textContent).toContain("הקלדתם sca. אולי המקלדת הייתה באנגלית.");
-    expect(screen.getByRole("button").textContent).toBe("לחפש בכל זאת «sca»");
+    expect(screen.getByRole("button").textContent).toBe("לחפש בכל זאת \"sca\"");
     expect(container.querySelector("strong bdi").textContent).toBe("דבש");
     expect(container.querySelectorAll("bdi").length).toBe(3);
     expect(note.getAttribute("aria-live")).toBe("polite");

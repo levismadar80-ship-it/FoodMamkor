@@ -229,7 +229,7 @@ def test_changes_about_to_be_saved_are_read_over_the_stored_ones():
 def test_the_admin_warning_names_both_sides():
     found = page_contradictions(_shop(price_range="מ-₪52", products=[_p("זעתר", 15.5)]))
     text = admin_warning(found)
-    assert "«מ-₪52»" in text and "«זעתר» costs 15.5 ₪" in text
+    assert "\"מ-₪52\"" in text and "\"זעתר\" costs 15.5 ₪" in text
     assert admin_warning([]) is None
 
 

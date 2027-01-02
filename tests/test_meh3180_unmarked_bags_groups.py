@@ -242,7 +242,7 @@ def test_one_email_names_all_three_and_how_to_mark_each(db, shop, run):
     (mail,) = db.query(EmailOutbox).all()
     assert "- 11.04.2027: הזמנת מוצרים אחת\n" in mail.body
     assert "- 11.04.2027: שני סלי הפתעה\n" in mail.body
-    assert "- קבוצת הרכישה «שמן זית מהבציר», ההצטרפות נסגרה ב-06.04.2027\n" in mail.body
+    assert "- קבוצת הרכישה \"שמן זית מהבציר\", ההצטרפות נסגרה ב-06.04.2027\n" in mail.body
     for path in ("orders", "rescue", "group-buys"):
         assert f"/he/producer/dashboard/{path}\n" in mail.body
     assert "עד 14.04.2027 בשעה 09:20" in mail.body

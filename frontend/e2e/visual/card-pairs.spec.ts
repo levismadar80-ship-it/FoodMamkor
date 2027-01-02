@@ -82,7 +82,7 @@ function faults({ selector, mayBeCut, oneLine }: { selector: string; mayBeCut: s
         range.setStart(node, i);
         range.setEnd(node, i + 1);
         const box = range.getBoundingClientRect();
-        if (lastDot && box.top > lastDot.bottom - 2) found.push(`${name}: «·» ends a line, before: ${text}`);
+        if (lastDot && box.top > lastDot.bottom - 2) found.push(`${name}: "·" ends a line, before: ${text}`);
         lastDot = node.data[i] === "·" ? box : null;
       }
       range.selectNodeContents(node);
@@ -96,7 +96,7 @@ function faults({ selector, mayBeCut, oneLine }: { selector: string; mayBeCut: s
     pieces.forEach((a, i) => {
       for (const b of pieces.slice(i + 1)) {
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        if (meet(a.box, b.box, 3, 6)) found.push(`${name}: «${a.text}» on «${b.text}»`);
+        if (meet(a.box, b.box, 3, 6)) found.push(`${name}: "${a.text}" on "${b.text}"`);
       }
     });
     const buttons = [...card.querySelectorAll("button")].filter(shown);

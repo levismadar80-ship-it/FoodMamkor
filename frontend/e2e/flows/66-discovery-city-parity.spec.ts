@@ -48,7 +48,7 @@ async function expectSheetWithoutCity(page: Page, info: TestInfo, route: string)
   // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
   if (NO_SHEET[isDesktop(info) ? "desktop" : "phone"].includes(route)) {
     // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
-    await expect(page.getByRole("button", { name: /^סינון/ }).locator("visible=true"), "no «סינון» button: read this page's sheet here once it has one").toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^סינון/ }).locator("visible=true"), "no \"סינון\" button: read this page's sheet here once it has one").toHaveCount(0);
     // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
     await expect(page.locator("main").getByRole("combobox").locator("visible=true"), "a city or search field on the page itself").toHaveCount(0);
     return;
@@ -64,8 +64,8 @@ async function expectSheetWithoutCity(page: Page, info: TestInfo, route: string)
   await expect(panel).toBeVisible();
   // Inputs only: the phone's sheet opens with the sort, a native <select>,
   // whose implicit role is combobox too.
-  await expect(panel.locator('input[role="combobox"], input[type="search"], input[type="text"]'), "a city or search field inside «סינון»").toHaveCount(0);
-  await expect(panel.getByText(/חיפוש לפי עיר/), "a city section inside «סינון»").toHaveCount(0);
+  await expect(panel.locator('input[role="combobox"], input[type="search"], input[type="text"]'), "a city or search field inside \"סינון\"").toHaveCount(0);
+  await expect(panel.getByText(/חיפוש לפי עיר/), "a city section inside \"סינון\"").toHaveCount(0);
 }
 
 test.describe("discovery pages: one city control, one dialog, at every width", () => {

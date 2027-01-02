@@ -67,13 +67,13 @@ test.describe("random taps: self-tests", () => {
   for (const [what, html, found] of [
     ["a crash in a tap handler", BUTTON("null.x"), /pageerror/],
     ["a blank page", BUTTON("document.body.replaceChildren()"), /blank page/],
-    ...ERROR_TITLES.map((title) => [`the error screen «${title}»`, BUTTON(`document.querySelector('h1').textContent='${title}'`), /error screen/] as const),
+    ...ERROR_TITLES.map((title) => [`the error screen "${title}"`, BUTTON(`document.querySelector('h1').textContent='${title}'`), /error screen/] as const),
     ["a frozen page", BUTTON("const t=Date.now();while(Date.now()-t<16000);"), /frozen/],
   ] as const) {
     test(`self-test: ${what} is found, with its seed`, async ({ page }) => {
       const walk = await walkOver(page, html);
       expect(walk.problems.join("\n")).toMatch(found);
-      expect(walk.problems.join("\n")).toContain("seed «self-test»");
+      expect(walk.problems.join("\n")).toContain("seed \"self-test\"");
     });
   }
 

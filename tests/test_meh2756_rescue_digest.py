@@ -14,10 +14,10 @@ There is no per-business cap on top of it (bug 8, 27/12): a second offer
 the same day, or the next day's offer, gets its own digest.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
-from conftest import make_producer, make_user
+from conftest import auth_header, make_producer, make_user
 
 from app.config import settings
 from app.models.models import AlertLog, ProducerLocation, RescueOffer, RescueOrder
@@ -28,7 +28,7 @@ from app.services.rescue_digest import (
     build_window_param,
     send_rescue_digests,
 )
-from app.utils.clock import israel_today, utc_now
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 
 class _Sent(list):
@@ -463,3 +463,37 @@ class TestTheCodesParam:
         assert len(param) < 400, len(param)
         assert param.startswith("0000 (1), 0001 (1)")
         assert "\n" not in param
+
+
+def test_the_list_of_codes_is_the_dashboards_list(client, db, shop, gates_on, sent):
+    """Cancelled and handed bags are on the screen as such, not on the list."""
+    offer = _offer(db, shop)
+    _order(db, offer, shop, code="0887", qty=1)
+    _order(db, offer, shop, code="0431", qty=2)
+    _order(db, offer, shop, code="0555", status="cancelled")
+    _order(db, offer, shop, code="0777", status="handed")
+
+    def screen(path):
+        answer = client.get(
+            f"/producers/me/rescue/{path}", headers=auth_header(shop["owner"])
+        )
+        assert answer.status_code == 200, answer.text
+        return answer.json()
+
+    assert send_rescue_digests(db)["sent"] == 1
+    (_, template), = sent
+    (row,) = screen("offers")
+    start, end = (
+        datetime.fromisoformat(row[key].replace("Z", "+00:00"))
+        .replace(tzinfo=timezone.utc)
+        .astimezone(ISRAEL_TZ)
+        for key in ("pickup_start", "pickup_end")
+    )
+    assert template.window == f"{start:%H:%M}-{end:%H:%M}"
+    waiting = sorted(
+        (o["pickup_code"], o["qty"])
+        for o in screen("orders")
+        if o["status"] == "reserved"
+    )
+    assert template.codes == ", ".join(f"{code} ({qty})" for code, qty in waiting)
+    assert template.producer_name == shop["producer"].name

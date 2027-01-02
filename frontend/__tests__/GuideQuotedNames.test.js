@@ -61,12 +61,12 @@ function unknownNames(messages) {
   const shown = shownTexts(messages);
   return strings(messages)
     .filter(([k]) => GUIDE.test(k) && !EXAMPLE_KEYS.test(k))
-    .flatMap(([k, v]) => [...v.matchAll(/«([^«»]+)»/g)].map((m) => [k, m[1]]))
+    .flatMap(([k, v]) => [...v.matchAll(/"([^"]+)"/g)].map((m) => [k, m[1]]))
     .filter(([, name]) => !name.startsWith("{") && !NOT_A_NAME_ON_THE_SITE.has(name) && !isShown(name, shown))
-    .map(([k, name]) => `${k}: «${name}»`);
+    .map(([k, name]) => `${k}: "${name}"`);
 }
 
-const BUTTON = /(?:לחצו על|כפתור) ['"«]([^'"»]+)['"»]/g;
+const BUTTON = /(?:לחצו על|כפתור) ['"]([^'"]+)['"]/g;
 
 describe("names quoted in the guides", () => {
   it("are names the site shows", () => {
@@ -82,12 +82,12 @@ describe("names quoted in the guides", () => {
       }
     };
     swap(renamed);
-    expect(unknownNames(renamed).join("\n")).toContain("orders_guide.setup_4: «לקבל הזמנות באתר»");
+    expect(unknownNames(renamed).join("\n")).toContain("orders_guide.setup_4: \"לקבל הזמנות באתר\"");
   });
 });
 
 /** In the helper's instructions, and not a name on the site: examples of what a business writes. */
-const HELPER_EXAMPLES = new Set(["כל שלישי 11:00–18:00"]);
+const HELPER_EXAMPLES = new Set(["כל שלישי 11:00–18:00", "העסק שלך"]);
 const ANSWERS = "backend/app/data/chat_answers.json";
 /** «בחופשה» is shown as «בחופשה · חוזרים ב…», which starts with the word. */
 describe("buttons the AI helper names", () => {
@@ -95,7 +95,7 @@ describe("buttons the AI helper names", () => {
   // The prompt is text inside Python, so it is read as text on purpose.
   const prompt = fs.readFileSync(path.resolve(__dirname, "../../backend/app/services/chat_shared.py"), "utf8");
   // The help page's own answers need no row here: the helper gets them from he.json.
-  const written = fs.readFileSync(path.resolve(__dirname, "../..", ANSWERS), "utf8");
+  const written = strings(JSON.parse(fs.readFileSync(path.resolve(__dirname, "../..", ANSWERS), "utf8"))).map(([, text]) => text).join("\n");
   const sources = { [`chat_shared.py and ${ANSWERS}`]: `${prompt}\n${written}`, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
 
   for (const [where, source] of Object.entries(sources)) {
@@ -109,7 +109,7 @@ describe("buttons the AI helper names", () => {
   it("every «name» in its facts is on the site", () => {
     // The facts only: the comments and the code around them quote other things.
     const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).concat(written).join("\n");
-    const names = [...facts.matchAll(/«([^«»]+)»/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
+    const names = [...facts.matchAll(/"([^"]+)"/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
     expect(names.length).toBeGreaterThan(10);
     expect(names.filter((n) => !isShown(n, shown))).toEqual([]);
   });

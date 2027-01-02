@@ -8,13 +8,13 @@ Touches:  product_orders / product_order_items (the order row locked, after the
           business row, the same order of locks as order creation);
           product_order_events (one row, the status unchanged).
 Does NOT: re-price a line that stays: it keeps the price the buyer was quoted.
-          Does NOT message the buyer: there is no approved WhatsApp template
-          for a changed order (the same as «נגמר», Sapir 16/12); the owner's
-          screen offers a ready WhatsApp text, and the buyer's order page
-          shows the new lines. Does NOT check the weekday, the lead time or
+          Does NOT write the buyer's message (product_order_update_message;
+          Sapir 29/12/2026: the site tells her). Does NOT check the weekday, the lead time or
           the serving hours of an added product: the business chose to add it
           (the same as an order it adds by hand); the daily stock IS checked.
-          Does NOT recompute the delivery fee or check the minimum order.
+          Does NOT check the minimum order, nor raise the delivery fee: an
+          order that shrinks keeps the fee it was sent with. One that grows
+          past the sum delivery is free from stops paying it (MEH-4821).
           Does NOT edit an order waiting for the buyer's answer to a proposed
           change (its proposed total was priced with these lines), nor one
           still waiting for the business («להציע שינוי» covers it), nor a
@@ -23,7 +23,8 @@ Related:  app/services/product_order_sold_out.py (a line off many orders at
           once, the same arithmetic), app/services/product_order_create.py
           order_lines (how an added menu line is priced),
           app/routers/product_order_edit.py
-History:  Created 26/12/2026 (Shopify ideas thread, Sapir's go 26/12 22:23 IL)
+History:  Created 26/12/2026 (Shopify ideas thread, Sapir's go 26/12 22:23 IL);
+          MEH-4467 (the buyer is told, 29/12/2026)
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -39,6 +40,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.market import MARKET
 from app.models.catalog import Product
+from app.models.models import Producer
 from app.models.product_orders import (
     PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_MAX_LINES,
@@ -50,14 +52,17 @@ from app.schemas.product_order_edit import OrderEditIn
 from app.services import product_daily_stock
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import product_order_actions as actions
+from app.services import product_order_delivery as delivery
 from app.services import product_order_payments as payments
 from app.services import product_order_shipping as shipping
+from app.services import product_order_update_message as update_message
 from app.services.product_order_create import (
     MAX_ORDER_TOTAL_AGOROT,
     TOO_LARGE_DETAIL,
     order_lines,
 )
 from app.services.product_order_free_lines import free_lines
+from app.services.product_order_copy import PRICE_CHANGED_NOTE
 from app.services.product_order_guards import order_settings
 from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import Actor
@@ -203,7 +208,7 @@ def _edit_note(plan: _Plan, order: ProductOrder) -> str:
 def _price_note(body: OrderEditIn) -> str:
     """The same products at another final price."""
     price = shekels_text(body.final_total_agorot or 0)
-    return f"המחיר הסופי שונה: {price} {MARKET.currency_symbol}"
+    return f"{PRICE_CHANGED_NOTE} {price} {MARKET.currency_symbol}"
 
 
 def _units(order: ProductOrder) -> Counter[Any]:
@@ -262,7 +267,21 @@ def _apply_plan(db: Session, order: ProductOrder, plan: _Plan) -> None:
         line.qty = plan.kept[str(line.id)]
     for line in plan.added:
         order.items.append(line)
+    _put_back(order, plan.added)
     _reprice_deals(db, order, changed)
+
+
+def _put_back(order: ProductOrder, added: list[ProductOrderItem]) -> None:
+    """A product that ran out and is in the order again did not «come off»:
+    the order page and the message about it stop naming it (MEH-4467)."""
+    names = {(line.name, line.variant_name) for line in added}
+    still_off: Any = [
+        item
+        for item in cast("list[dict[str, Any]]", order.removed_items or [])
+        if (item["name"], item.get("variant_name")) not in names
+    ]
+    if len(still_off) != len(order.removed_items or []):
+        order.removed_items = still_off or None  # type: ignore[assignment]  # legacy Column annotation
 
 
 def _reprice_deals(db: Session, order: ProductOrder, changed: set[Any]) -> None:
@@ -300,6 +319,30 @@ def _new_totals(
     order.final_total_agorot = final
 
 
+def free_delivery_from(db: Session, order: ProductOrder) -> int | None:
+    """Agorot: the products' sum from which this order's delivery or parcel is
+    free today; None when it pays no fee, or nothing makes it free."""
+    producer = db.get(Producer, order.producer_id)
+    if not order.delivery_fee_agorot or producer is None:
+        return None
+    if str(order.fulfilment) == "shipping":
+        row = order_settings(db, producer.id)
+        return shipping.free_shipping_from_agorot(row, producer) if row else None
+    facts = delivery.facts_for(db, producer, str(order.delivery_city))
+    return delivery.free_above_agorot(facts)
+
+
+def _free_the_delivery(
+    db: Session, order: ProductOrder, before: int, after: int
+) -> None:
+    """The order grew to the sum the page promises free delivery from."""
+    if after <= before:
+        return
+    free_from = free_delivery_from(db, order)
+    if free_from is not None and after >= free_from:
+        order.delivery_fee_agorot = 0  # type: ignore[assignment]  # an Integer Column() field mypy types as Column[int]
+
+
 def refuse_past_the_cap(db: Session, order: ProductOrder) -> None:
     edits = (
         db.query(ProductOrderEvent.id)
@@ -332,7 +375,11 @@ def edit_order(
     if current not in EDITABLE_STATUSES or order.is_custom:
         raise _edit_refused(CLOSED_DETAIL)
     plan = _plan(db, order, body)
-    if _changes_nothing(plan, order) and body.final_total_agorot is None:
+    # MEH-4467: the same price sent again is no change: the buyer is messaged on one.
+    same_price = body.final_total_agorot is None or (
+        order.final_total_agorot in (None, body.final_total_agorot)
+    )
+    if _changes_nothing(plan, order) and same_price:
         return order
     refuse_past_the_cap(db, order)
     note = _edit_note(plan, order) or _price_note(body)
@@ -345,6 +392,10 @@ def edit_order(
         raise _edit_refused(TOO_LARGE_DETAIL)
     _refuse_over_the_day(db, order, units_before)
     _new_totals(order, plan, body, subtotal - subtotal_before)
+    # A final price typed in this edit is what the products cost in the end.
+    final = body.final_total_agorot
+    reached = subtotal if final is None else min(subtotal, final)
+    _free_the_delivery(db, order, subtotal_before, reached)
     payments.settle_after_edit(db, order, owed_before)
     # A swap at the same price changes no column of the order itself, and an
     # app's confirm token is bound to this time (services/mcp_owner_orders.py).
@@ -360,4 +411,5 @@ def edit_order(
         )
     )
     db.flush()
+    update_message.owe_update(db, order, "edited")
     return order

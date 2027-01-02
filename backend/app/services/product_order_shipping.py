@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.data.cities import canonical_city
+from app.delivery_promises import free_from, offer_free_from
 from app.models.catalog import DeliveryArea
 from app.models.models import Producer, Product
 from app.models.product_orders import ProducerOrderSettings
@@ -111,16 +112,23 @@ def dispatch_slots(
     ]
 
 
-def fee(row: Any, subtotal_agorot: int) -> int:
+def _free_from(row: Any, producer: Any) -> int | None:
+    """Agorot. A «משלוח חינם» offer covers a parcel too (MEH-4821)."""
+    return free_from(
+        row.shipping_free_above_agorot, _agorot(offer_free_from(producer.active_offer))
+    )
+
+
+def fee(row: Any, subtotal_agorot: int, producer: Any) -> int:
     """The shipping fee in agorot: the business's fee, or 0 at or above her
-    free-shipping threshold."""
+    free-shipping threshold or her offer's."""
     if not offers_shipping(row):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("shipping_not_offered", NOT_OFFERED_DETAIL),
         )
-    free_above = row.shipping_free_above_agorot
-    if free_above is not None and subtotal_agorot >= int(free_above):
+    free_above = _free_from(row, producer)
+    if free_above is not None and subtotal_agorot >= free_above:
         return 0
     return int(row.shipping_fee_agorot)
 
@@ -162,12 +170,18 @@ def hold_to_page(
         ) from refused
 
 
-def free_shipping_from_agorot(row: Any) -> int | None:
+def stated_fee(row: Any, producer: Any) -> int:
+    """The fee a menu names before there is a cart: 0 when an offer frees every
+    order, whatever it comes to."""
+    return 0 if _free_from(row, producer) == 0 else int(row.shipping_fee_agorot)
+
+
+def free_shipping_from_agorot(row: Any, producer: Any) -> int | None:
     """MEH-4857: the order total from which shipping is free, when there is a
     fee to waive."""
-    if not row.shipping_fee_agorot or row.shipping_free_above_agorot is None:
+    if not row.shipping_fee_agorot:
         return None
-    return int(row.shipping_free_above_agorot)
+    return _free_from(row, producer) or None
 
 
 def refuse_unshippable(db: Session, product_ids: Iterable[Any]) -> None:

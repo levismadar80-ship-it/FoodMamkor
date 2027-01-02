@@ -56,7 +56,7 @@ import { withChipIcons } from "@/lib/chip-icons";
 import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
-import { cityMatchKey } from "@/lib/city-key";
+import { isInTown } from "@/lib/town-key";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
@@ -1093,7 +1093,7 @@ export default function ProducersClient({
   // nothing about an event or a group, so with one of them the row is not drawn.
   const onlySearched = activeRefinements <= (cityFilter ? 2 : 1);
   const hiddenRow = rowOffWhenNothingFound(showFilterEmpty && onlySearched, searchQ, [products, offers]);
-  const shownOffers = onlySearched ? offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter)) : [];
+  const shownOffers = onlySearched ? offers.offers.filter((offer) => !cityFilter || isInTown(offer.city, cityFilter)) : [];
   const showFilterSummary = activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0;
 
   return (
@@ -1359,7 +1359,7 @@ export default function ProducersClient({
           switch and the map (BusinessListBar.jsx, Sapir 28/12); from md up the
           map floats at the bottom centre. */}
         <div className={`mb-3 text-sm ${hasWideLine ? "" : "md:mb-0 "}${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${hiddenRow} ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
-          <BusinessListBar mapHref={mapHref} mapLabel={t("title.map_link")} mapTestId="producers-map-link" sort={!showFilterEmpty && sortable && renderSort("producers-sort")}>
+          <BusinessListBar mapHref={mapHref} sort={!showFilterEmpty && sortable && renderSort("producers-sort")}>
           <div className={`flex flex-wrap items-center gap-x-2 ${hasWideLine ? "" : "md:hidden"}`} data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
             <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite"

@@ -63,7 +63,7 @@ export const WHATS_ON_FAQ_CLAIMS = {
       { says: "or on another site", check: "vitest:__tests__/RegistrationCta.test.jsx::external_url → «להרשמה» with a drawn arrow to the owner's link; none without a link" },
     ],
   },
-  "listing_questions.faq.experiences.items.arranged.q": { sha: "b9089f2ed4e8", noClaim: "a question; its answer carries the claims" },
+  "listing_questions.faq.experiences.items.arranged.q": { sha: "2383462f4753", noClaim: "a question; its answer carries the claims" },
   "listing_questions.faq.experiences.items.arranged.a": {
     sha: "20bfffdf2577",
     claims: [

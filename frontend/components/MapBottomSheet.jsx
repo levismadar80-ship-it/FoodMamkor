@@ -327,7 +327,7 @@ export default function MapBottomSheet({
         data-testid="map-sheet-handle"
         onClick={() => onSnapChange(snap === PEEK ? HALF : PEEK)}
       >
-        <div className="w-11 h-[5px] rounded-full bg-[#D4C5A9]" />
+        <div className="w-11 h-[5px] rounded-full bg-border" />
       </div>
 
       {/* Peek header */}

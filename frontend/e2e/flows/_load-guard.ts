@@ -82,7 +82,7 @@ export const CONSOLE_ALLOW: readonly Allow[] = [
   {
     pattern: /^Loading the image 'https:\/\/bread\.jpg\/' violates the following Content Security Policy directive/,
     reason:
-      "A fixture, not a bug: admin-producers-queue.spec.ts gives a business the image URL https://bread.jpg on purpose to show the «תמונה שבורה» marker, and CSP refuses it. Only that one fake host is allowed; a CSP refusal of any other image still fails.",
+      "A fixture, not a bug: admin-producers-queue.spec.ts gives a business the image URL https://bread.jpg on purpose to show the \"תמונה שבורה\" marker, and CSP refuses it. Only that one fake host is allowed; a CSP refusal of any other image still fails.",
     card: "MEH-3809",
   },
   {
@@ -356,7 +356,7 @@ export function apiErrorSource(headers: Record<string, string>): string {
   const railway = headers["x-railway-request-id"];
   const app = headers["x-request-id"];
   if (railway || app) return `the backend (${railway ? `x-railway-request-id ${railway}` : `x-request-id ${app}`})`;
-  return "no backend header came back: under next start, the local Next proxy (see «Failed to proxy» in its log)";
+  return "no backend header came back: under next start, the local Next proxy (see \"Failed to proxy\" in its log)";
 }
 
 /** web-vitals CLS: the largest session window of one document's shifts. */

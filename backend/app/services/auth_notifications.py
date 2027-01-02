@@ -520,7 +520,7 @@ SENSITIVE_FIELD_LABELS: dict[str, str] = {
     # be vegan / vegetarian (services/dietary_scope_conflict.py).
     "vegan_scope_animal_category": "הצהרת טבעוני על קטגוריה מן החי (דבש, חלב, ביצים, בשר או דגים). לבדוק",
     "vegetarian_scope_animal_category": "הצהרת צמחוני על קטגוריה של בשר או דגים. לבדוק",
-    "gluten_free_facility_bread_category": "הצהרת «אין גלוטן במקום הייצור» על קטגוריית לחמים ואפייה. לבדוק",
+    "gluten_free_facility_bread_category": 'הצהרת "אין גלוטן במקום הייצור" על קטגוריית לחמים ואפייה. לבדוק',
 }
 
 
@@ -776,7 +776,7 @@ def notify_admin_shop_connected(
         f"מהמקור - החנות של {name} חוברה לבעלים",
         f"החנות של {name} חוברה לחשבון {email}, אחרי אימות של הטלפון או המייל "
         "ששמורים בחנות.\n\n"
-        "אם זה נראה לא נכון, במסך העריכה של החנות יש «ניתוק בעלים»: "
+        'אם זה נראה לא נכון, במסך העריכה של החנות יש "ניתוק בעלים": '
         f"{settings.frontend_url}/admin/producers",
         test_cause=test_cause,
         kind="admin_shop_connected",

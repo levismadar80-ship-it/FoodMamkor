@@ -163,7 +163,7 @@ def test_whatsapp_answered_by_another_version_is_ok_and_reported(
     client: TestClient, wa_configured, monkeypatch
 ):
     # Meta answers a retired version with a newer one and no error at all.
-    monkeypatch.setattr(cp.settings, "whatsapp_api_version", "v21.0")
+    monkeypatch.setattr(cp, "GRAPH_VERSION", "v21.0")
     with (
         patch.object(cp.httpx, "get", return_value=_answered_by("v22.0")),
         patch("sentry_sdk.capture_message") as capture,
@@ -183,7 +183,7 @@ def test_whatsapp_answered_by_another_version_is_ok_and_reported(
 def test_whatsapp_answered_by_our_version_is_not_reported(
     client: TestClient, wa_configured, monkeypatch
 ):
-    monkeypatch.setattr(cp.settings, "whatsapp_api_version", "v26.0")
+    monkeypatch.setattr(cp, "GRAPH_VERSION", "v26.0")
     with (
         patch.object(cp.httpx, "get", return_value=_answered_by("v26.0")),
         patch("sentry_sdk.capture_message") as capture,

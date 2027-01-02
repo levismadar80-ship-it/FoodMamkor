@@ -33,7 +33,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, Producer, Registration
-from app.schemas.schemas import RegistrationCreatedOut
+from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.sentry import one_row
 from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
@@ -43,7 +43,7 @@ from app.services.email import emails_owed_in
 from app.services.experience_interest import page_is_up
 from app.services.producer_listing import is_live_owner_row
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
-from app.services.registrations import registered_counts
+from app.services.registrations import is_hers, registered_counts
 from app.utils.clock import utc_now
 from app.constants import SIGNUP_ACTIVE_STATUSES
 
@@ -162,6 +162,21 @@ def active_row(
     )
 
 
+def own_row(
+    db: Session,
+    column: Any,
+    item_id: Any,
+    data: RegistrationCreate,
+    *scope: Any,
+    public_form: bool,
+) -> Registration | None:
+    """MEH-4821: the active row this sign-up may change. On the public form the
+    email alone proves nothing (is_hers); the assistant signs up the account it
+    is connected to, whose email is verified (mcp_customer_signups.py)."""
+    row = active_row(db, column, item_id, data.email, *scope)
+    return row if row is not None and (not public_form or is_hers(row, data)) else None
+
+
 def missed_offer(row: Registration | None) -> TypeGuard[Registration]:
     """She waits, was offered a place and did not take it. Asking for the
     list again puts her back in line (services/signup_writes.py::_signup_row);
@@ -187,6 +202,12 @@ def refuse_if_waitlist_full(
 
 
 Offer = tuple[str, RegistrantEmail, str, bool]
+
+
+def personal_link(reg: Registration, message: RegistrantEmail) -> str:
+    """MEH-4821: the item's page, and the proof that this sign-up is hers. After
+    the «#», as the order link is, so it reaches no server log."""
+    return f"{message.item_url}#t={reg.cancel_token}"
 
 
 def offer_places(
@@ -248,7 +269,12 @@ def offer_next(
     reg.waitlist_offered_at = utc_now()  # type: ignore[assignment]
     db.flush()  # the session does not autoflush; offer_places asks again
     message = _message(reg, item, _host_name_for(item))
-    offer: Offer = (str(reg.email), message, message.item_url, is_test_item(item))
+    offer: Offer = (
+        str(reg.email),
+        message,
+        personal_link(reg, message),
+        is_test_item(item),
+    )
     return offer, int(reg.party_size or 1)
 
 
@@ -303,13 +329,37 @@ def pass_on_missed_offers(db: Session) -> int:
                 # An offer made since, by a cancel or by this job in a second
                 # process, is counted here, under the lock (_on_offer).
                 found = offer_open_places(db, item.populate_existing().one(), never)
-                with emails_owed_in(db):
-                    for to, message, url, test_cause in found:
-                        send_waitlist_offer(to, message, url, test_cause=test_cause)
-                db.flush()
+                _owe_offers(db, found)
                 told += len(found)
     db.commit()
     return told
+
+
+def _owe_offers(db: Session, offers: list[Offer]) -> None:
+    """The offer emails, in the caller's own transaction."""
+    with emails_owed_in(db):
+        for to, message, url, test_cause in offers:
+            send_waitlist_offer(to, message, url, test_cause=test_cause)
+    db.flush()
+
+
+def offer_freed(
+    db: Session, item: Event | Experience, d: date | None, t: time | None
+) -> list[Offer]:
+    """What a cancel opened on its own date. MEH-4821: less the places already
+    on offer, as in offer_open_places; two changes in a row offered one place
+    twice. The caller commits, then `queue_offers`."""
+    scope = sessions_svc.scope(d, t)
+    places = places_to_offer(db, item, d, t)
+    if places is not None:
+        places -= _on_offer(db, item, scope)
+    return offer_places(db, item, places, *scope)
+
+
+def pass_on_freed_places(db: Session, item: Event | Experience) -> None:
+    """MEH-4821: a sign-up changed to fewer people. Offer what it freed, as a
+    cancel does; the caller commits."""
+    _owe_offers(db, offer_open_places(db, item))
 
 
 def queue_offers(background_tasks: BackgroundTasks, offers: list[Offer]) -> None:

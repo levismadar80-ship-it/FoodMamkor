@@ -68,3 +68,6 @@ export default function Link({
     </NextLink>
   );
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { VARIANT_CLASSES as LINK_VARIANTS };

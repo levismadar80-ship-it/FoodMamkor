@@ -49,9 +49,9 @@ def test_below_the_minimum_tells_the_business_once(db, mails):
     day = in_sentence_he(israel_today() + timedelta(days=2), AT)
     assert to == owner.email
     # Word for word what Sapir approved on 29/12/2026.
-    assert subject == "«סדנת בישול טבעוני»: עוד לא הגעתם למינימום"
+    assert subject == "\"סדנת בישול טבעוני\": עוד לא הגעתם למינימום"
     assert body.startswith(
-        f"שלום,\nהסדנה «סדנת בישול טבעוני» מתקיימת {day}. "
+        f"שלום,\nהסדנה \"סדנת בישול טבעוני\" מתקיימת {day}. "
         "נרשמו 2, והמינימום שקבעתם הוא 4.\n\n"
         "אם היא מתקיימת בכל זאת, אין צורך לעשות דבר. אם לא, אפשר לבטל אותה "
         "בלוח הבקרה, ונשלח מייל למי שנרשמו באתר.\n\n"

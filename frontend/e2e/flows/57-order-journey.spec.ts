@@ -175,6 +175,7 @@ async function pickDayWithTwoTimes(page: Page): Promise<void> {
   const times = page.getByTestId("order-sheet-slot").getByRole("radio");
   const days = page.getByTestId("order-sheet-day").getByRole("radio");
   for (let i = 0; (await times.count()) < 2 && i < (await days.count()); i++) {
+    // guard-ok: walks the row until a day has two times; no position is assumed
     if (await days.nth(i).isEnabled()) await days.nth(i).click();
   }
 }

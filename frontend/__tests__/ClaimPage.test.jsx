@@ -129,7 +129,7 @@ describe("states from the preview", () => {
   it("404 → invalid link, and the dead token is dropped", async () => {
     api.post.mockRejectedValue(httpError(404, "x"));
     wrap(<ClaimClient />);
-    expect(await screen.findByTestId("claim-invalid")).toHaveTextContent(C.invalid.body);
+    expect(await screen.findByTestId("claim-invalid")).toHaveTextContent(C.invalid.title);
     // MEH-2567: the shared status layout, not the old white card.
     expect(screen.getByTestId("claim-invalid").querySelector('[data-testid="status-page"]')).not.toBeNull();
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();

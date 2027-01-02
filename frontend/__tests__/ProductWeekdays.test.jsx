@@ -15,6 +15,7 @@ import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine";
 import ProductWeekdaysField from "@/components/dashboard/ProductWeekdaysField";
 import { cartSlots, daysOf, israelWeekday, isOpen, limitingProduct, maskOf, slotsForProducts, weekdaysLine } from "@/lib/product-weekdays";
 import { lineKey } from "@/lib/product-variants";
+import { shownText } from "./helpers/shown-text";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -123,10 +124,10 @@ describe("ProductWeekdaysField", () => {
     fireEvent.click(screen.getByTestId(`product-weekday-${THU}`));
     fireEvent.click(screen.getByTestId(`product-weekday-${FRI}`));
     expect(onMask).toHaveBeenLastCalledWith(0);
-    expect(screen.getByText(he.product_weekdays.none_picked)).toBeTruthy();
+    expect(screen.getByText(shownText(he.product_weekdays.none_picked))).toBeTruthy();
     fireEvent.click(screen.getByTestId("product-weekdays-every"));
     expect(onMask).toHaveBeenLastCalledWith(null);
-    expect(screen.queryByText(he.product_weekdays.none_picked)).toBeNull();
+    expect(screen.queryByText(shownText(he.product_weekdays.none_picked))).toBeNull();
   });
 
   it("names each day chip in full for a screen reader", () => {
@@ -200,7 +201,7 @@ describe("OrderSheet — days (MEH-3618)", () => {
     const onChange = vi.fn();
     renderSheet([product(BREAD, "חלה", bit(FRI)), product(CAKE, "עוגה", bit(THU) | bit(SAT))], { [BREAD]: 2, [CAKE]: 1 }, onChange);
     expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
-    expect(screen.getByTestId("order-sheet-day-conflict").textContent).toContain("«חלה» זמין בימי שישי");
+    expect(screen.getByTestId("order-sheet-day-conflict").textContent).toContain("\"חלה\" זמין בימי שישי");
     expect(screen.getByTestId("order-sheet-send").hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByTestId("order-sheet-day-conflict-remove"));
     expect(onChange).toHaveBeenCalledWith(BREAD, 0);

@@ -36,6 +36,8 @@ import { OrganizerPageSchema } from "@/lib/schemas";
 import { contactHref } from "@/lib/contact-method";
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 import ShareButton from "@/components/ShareButton";
+import AssistantSubject from "@/components/AssistantSubject";
+import { organizerSubject } from "@/lib/page-subject";
 import GalleryViewAllButton from "@/components/GalleryViewAllButton";
 import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -175,6 +177,7 @@ export default async function OrganizerPage(props) {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
+      <AssistantSubject subject={organizerSubject(organizer)} />
     <div className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
       {/* MEH-2547: the organizer's first photo as a cover. 24/12/2026: with no
           photo there is no band (it read as a cover that failed to load). */}

@@ -38,8 +38,8 @@ def mail(monkeypatch):
     return calls
 
 
-def _join(client, ev, email, waitlist=True, path="events"):
-    body = {**_signup(email=email), "waitlist": waitlist}
+def _join(client, ev, email, waitlist=True, path="events", **over):
+    body = {**_signup(email=email), "waitlist": waitlist, **over}
     return client.post(f"/{path}/{ev.id}/registrations", json=body)
 
 
@@ -86,10 +86,15 @@ def test_joining_twice_or_when_registered_writes_nothing(client, db, mail):
     ev = _full_event(client, db, mail)
     _join(client, ev, "w1@example.com")
     again = _join(client, ev, "w1@example.com")
-    listed = _join(client, ev, "first@example.com")
+    listed = _join(client, ev, "first@example.com", phone="0539998877")
+    new = _join(client, ev, "new@example.com", phone="0539998877")
     # the same answer for all three: capacity alone decides it
-    assert again.json() == listed.json() == {"status": "waitlisted"}
-    assert db.query(Registration).count() == 2
+    assert again.json() == listed.json() == new.json() == {"status": "waitlisted"}
+    # MEH-4821: with the phone she signed up with she is no stranger, and is
+    # told the truth: she has a place, not a turn on the list.
+    hers = _join(client, ev, "first@example.com")
+    assert hers.json() == {"status": "registered"}
+    assert db.query(Registration).count() == 3
 
 
 def test_a_cancel_offers_the_spot_to_the_first_waiting_once(client, db, mail):
@@ -106,11 +111,28 @@ def test_a_cancel_offers_the_spot_to_the_first_waiting_once(client, db, mail):
     assert client.get(her_link).json()["waitlist_offered"] is True
     offers = [m for m in mail if m[0] == "offer"]
     assert offers == [("offer", "w1@example.com", offers[0][2])]
-    assert offers[0][2].endswith(f"/events/{ev.id}")
+    assert offers[0][2].endswith(f"/events/{ev.id}#t={waiting.cancel_token}")
     # cancelling the same link again offers nobody else
     mail.clear()
     client.post(f"/registrations/{first.cancel_token}/cancel")
     assert [m for m in mail if m[0] == "offer"] == []
+
+
+def test_two_cancels_in_a_row_offer_two_places_not_three(client, db, mail):
+    """MEH-4821: the second cancel counted the place already on offer as free."""
+    ev = _event(db, _owner(db), max_participants=2)
+    for who in ("a", "b"):
+        assert _join(client, ev, f"{who}@example.com", waitlist=False).status_code == 201
+    for who in ("w1", "w2", "w3"):
+        assert _join(client, ev, f"{who}@example.com").json() == {"status": "waitlisted"}
+    mail.clear()
+    offered = []
+    for who in ("a", "b"):
+        row = db.query(Registration).filter_by(email=f"{who}@example.com").one()
+        assert client.post(f"/registrations/{row.cancel_token}/cancel").status_code == 200
+        offered.append([m[1] for m in mail if m[0] == "offer"])
+        mail.clear()
+    assert offered == [["w1@example.com"], ["w2@example.com"]]
 
 
 def test_joining_again_after_a_missed_offer_waits_for_the_next_one(client, db, mail):
@@ -256,9 +278,9 @@ def test_waitlist_emails_copy(monkeypatch):
         "https://x/events/1",
     )
     (s1, b1), (s2, b2) = out
-    assert s1 == "נכנסתם לרשימת ההמתנה ל«יום פתוח»"
+    assert s1 == "נכנסתם לרשימת ההמתנה ל\"יום פתוח\""
     assert "יציאה מרשימת ההמתנה: https://x/registration/t" in b1
-    assert s2 == "התפנה מקום ב«יום פתוח»"
+    assert s2 == "התפנה מקום ב\"יום פתוח\""
     assert "המקום אצל מאפיית הגליל." in b2
     assert "להרשמה: https://x/events/1" in b2
 

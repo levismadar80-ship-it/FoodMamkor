@@ -81,7 +81,7 @@ MAX_GAP_DAYS = 7
 DOCS = {
     "license": {
         "name": "רישיון העסק",
-        "badge": "התג «מאומת»",
+        "badge": 'התג "מאומת"',
         "new": "הרישיון החדש",
         "anchor": "license",
     },

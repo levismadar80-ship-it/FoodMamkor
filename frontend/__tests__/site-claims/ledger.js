@@ -78,16 +78,16 @@ export const SITE_CLAIMS = {
   "mcp_docs.sections.connect.item_antigravity_auth": { sha: "870c1c5a5e9a", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
   "help.order_problem.title": { sha: "3ab087bb9c14", noClaim: "a question; the line under it carries the claims" },
   "help.order_problem.body": {
-    sha: "5ea93cf215bd",
+    sha: "816c24661082",
     claims: [
-      { says: "«ההזמנות שלי» is a page of the site", check: () => he.my_orders.title === "ההזמנות שלי" && existsSync(path.join(FRONTEND, "app/[locale]/my-orders/page.js")) },
+      { says: "\"ההזמנות שלי\" is a page of the site", check: () => he.my_orders.title === "ההזמנות שלי" && existsSync(path.join(FRONTEND, "app/[locale]/my-orders/page.js")) },
     ],
   },
   "help.order_problem.guest": {
     sha: "97f3ba404bd8",
     claims: [
       { says: "the buyer's WhatsApp carries the link to the order", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_due_message_is_sent_once_with_the_buyer_link_in_the_fragment" },
-      { says: "«כתבו לנו» is the contact page", check: () => existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
+      { says: "\"כתבו לנו\" is the contact page", check: () => existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
     ],
   },
   "help.order_problem.words": { sha: "530d765446f0", noClaim: "extra search words, not shown on the page" },
@@ -103,9 +103,9 @@ export const SITE_CLAIMS = {
     claims: [{ says: "the customer pays the business, not Mehamakor", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" }],
   },
   "shopper_faq.items.how.a": {
-    sha: "c78eb5ac3d8a",
+    sha: "a9614d079f06",
     claims: [
-      { says: "«קרוב אליי» is a search control", check: () => he.home.location.near_me === "קרוב אליי" },
+      { says: "\"קרוב אליי\" is a search control", check: () => he.home.location.near_me === "קרוב אליי" },
       { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "בחירת עיר" && he.home.location.fulfillment_delivery === "משלוח" },
       { says: "some businesses take orders on the page, a draft never does", check: "pytest:tests/test_meh2312_drafts_not_orderable.py::test_a_draft_is_not_on_the_order_menu" },
       {
@@ -135,7 +135,7 @@ export const SITE_CLAIMS = {
       { says: "a buyer pays the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
       { says: "no form on the site asks for a card number", check: () => CARD_FIELD.test('autoComplete="cc-number"') && CARD_FIELD.test('name="cardNumber"') && sourceFilesWith(CARD_FIELD).length === 0 },
       { says: "a business page has a way to contact it", check: () => CONTACT_METHODS.some((c) => Boolean(contactHref(c.key, SAMPLE))) },
-      { says: "«ספרו גם לנו» leads to the contact page", check: () => customerHelp()[0].topics.find((x) => x.id === "shoppers.payment_request").link.href === "/contact" && existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
+      { says: "\"ספרו גם לנו\" leads to the contact page", check: () => customerHelp()[0].topics.find((x) => x.id === "shoppers.payment_request").link.href === "/contact" && existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
     ],
   },
   "help.words.shoppers.payment_request": { sha: "2dfe74fa2c5c", noClaim: "extra search words, not shown on the page" },
@@ -164,15 +164,15 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.who.a": {
-    sha: "7c38dd08cb13",
+    sha: "e180e5d79eff",
     claims: [
       { says: "a business is public only after approval", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
-      { says: "the «מאומת» badge drops when the recorded licence expiry has passed", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+      { says: "the \"מאומת\" badge drops when the recorded licence expiry has passed", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
     ],
   },
   "shopper_faq.items.order.q": { sha: "966cbec17e62", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.order.a": {
-    sha: "a57b55f8a648",
+    sha: "64005e814f8f",
     claims: [
       { says: "the order changes every day and every business is sometimes near the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
       { says: "within a day the order holds still, also across pages", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_same_order_all_day_and_across_pages" },
@@ -183,21 +183,21 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.sold_out.a": {
-    sha: "a5e32def466d",
+    sha: "ccc1760ee841",
     claims: [
-      { says: "«נשארו» shows only when few are left", check: () => LOW_STOCK_AT >= 1 && LOW_STOCK_AT <= 5 },
+      { says: "\"נשארו\" shows only when few are left", check: () => LOW_STOCK_AT >= 1 && LOW_STOCK_AT <= 5 },
       { says: "many left: no line", check: "vitest:__tests__/DailyStock.test.jsx::many left: no line yet" },
-      { says: "«לעדכן אותי» needs a signed-in account", check: "pytest:tests/test_meh4000_restock_requests.py::test_signed_out_is_401" },
+      { says: "\"לעדכן אותי\" needs a signed-in account", check: "pytest:tests/test_meh4000_restock_requests.py::test_signed_out_is_401" },
       { says: "an email goes out when it is back", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
     ],
   },
   "shopper_faq.items.my_area.a": {
-    sha: "a60c565e4c63",
+    sha: "b8c21bc9e710",
     claims: [
       { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "בחירת עיר" && he.home.location.fulfillment_delivery === "משלוח" },
       { says: "with none near you, the map shows the nearest ones", check: "vitest:__tests__/MapBottomSheetEmptyStates.test.jsx::near-me-empty renders a persistent notice above the rows" },
       { says: "some businesses deliver, and the page says where", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
-      { says: "«המליצו על בית עסק» is in the footer of /about", check: "vitest:__tests__/FooterNavGroups.test.jsx::groups the links: 'גלו' (what to find) · 'עלינו' (who we are) · 'לבתי עסק'" },
+      { says: "\"המליצו על בית עסק\" is in the footer of /about", check: "vitest:__tests__/FooterNavGroups.test.jsx::groups the links: 'גלו' (what to find) · 'עלינו' (who we are) · 'לבתי עסק'" },
     ],
   },
   "shopper_faq.items.how.q": { sha: "4c1c8a25edbe", noClaim: "a question; its answer carries the claims" },
@@ -224,9 +224,9 @@ export const SITE_CLAIMS = {
   "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
   "home.producers.more_heading": { sha: "423d796251db", noClaim: "a heading over the cards that follow the seasonal row" },
   "home.seasonal.all_link": {
-    sha: "5b95a948f2d0",
+    sha: "681ac0a1fe3d",
     claims: [
-      { says: "«מה בעונה עכשיו» is a page of its own", check: () => he.nav.footer.season === "מה בעונה עכשיו" && existsSync(path.join(FRONTEND, "app/[locale]/producers/season/page.js")) },
+      { says: "\"מה בעונה עכשיו\" is a page of its own", check: () => he.nav.footer.season === "מה בעונה עכשיו" && existsSync(path.join(FRONTEND, "app/[locale]/producers/season/page.js")) },
       { says: "the page lists the businesses in season", check: "vitest:__tests__/SeasonHubPage.test.jsx::draws one card per business in season, and says how many are left out" },
     ],
   },
@@ -298,13 +298,13 @@ export const SITE_CLAIMS = {
   },
   "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
   "join.how.step2_text": {
-    sha: "aeac8d265122",
+    sha: "38d95b7afade",
     claims: [
       { says: "a photo, an offering, the phone and the email are asked for before review", check: () => ["image", "product", "phone_verified", "email_verified"].every((item) => submissionMissingItems({}).includes(item)) },
       { says: "how customers receive the goods is asked for before review", check: () => submissionMissingItems({}).includes("receiving") },
       { says: "the server's review gate asks the same", check: "pytest:tests/test_meh4467_receiving_gate.py::test_the_submit_gate_names_it_once" },
       { says: "a workshop counts where a product is asked for", check: "pytest:tests/test_meh4423_workshop_host_gate.py::test_submit_passes_for_a_workshop_only_host" },
-      { says: "the button is called «שליחה לבדיקה»", check: () => he.dashboard.producer.draft.submit_cta === "שליחה לבדיקה" },
+      { says: "the button is called \"שליחה לבדיקה\"", check: () => he.dashboard.producer.draft.submit_cta === "שליחה לבדיקה" },
     ],
   },
   "join.how.step3_title": {
@@ -332,9 +332,9 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.prepare.item_license": {
-    sha: "dfc0bc2f5e7b",
+    sha: "a95c52c1daef",
     claims: [
-      { says: "without a licence the page goes up, without «מאומת»", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "without a licence the page goes up, without \"מאומת\"", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "with one it is checked and the badge is granted", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" },
       { says: "the dashboard sends a business with no licence to add it later", check: "vitest:__tests__/LicenseRecommendedChipAndLink.test.jsx::licence missing → the licence section" },
     ],
@@ -346,10 +346,10 @@ export const SITE_CLAIMS = {
   // ask of a business; no code checks a kitchen.
   "about.consumer.values.safety.body": { sha: "414b21346212", noClaim: "what we look for in a business; the badge rule is values.licence" },
   "about.consumer.values.licence": {
-    sha: "5a5e3a9b4944",
+    sha: "ad4c411e9c8c",
     claims: [
       { says: "some categories need a production licence", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_with_license_succeeds" },
-      { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a licence or an exemption, once checked, grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
     ],
   },
@@ -579,7 +579,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about.consumer.can_do.items.restock": {
-    sha: "2e8aeb45308e",
+    sha: "d19bdb175cb7",
     claims: [
       { says: "a sold-out product has a notify-me control that emails", check: () => hasFeature("restock_alerts") },
     ],
@@ -626,14 +626,14 @@ export const SITE_CLAIMS = {
   // «לא» (no other system needed) states an absence, and «נעזור להעביר» is our
   // practice; no code holds either (reported).
   "join.faq.a_integrations": {
-    sha: "5c7e34fc89fc",
+    sha: "e69bb609b09a",
     claims: [
       { says: "products come in from Google Sheets", check: "pytest:tests/test_catalog_sheet_door.py::test_a_share_link_becomes_the_csv_export_of_its_tab" },
       { says: "or from a CSV file saved from Excel", check: "pytest:tests/test_catalog_sheet_door.py::test_an_excel_hebrew_file_with_semicolons_is_read" },
       { says: "or from a photo of the menu", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
       { says: "or from screenshots of the WhatsApp catalog", check: "pytest:tests/test_meh4590_whatsapp_catalog.py::test_a_repeat_cut_off_at_a_screenshots_edge_loses_to_the_whole_one" },
       { says: "a price changed in the sheet reaches the page on the next run", check: "pytest:tests/test_catalog_sheet_door.py::test_running_again_applies_a_new_price" },
-      { says: "the run is the dashboard's «עדכון עכשיו»", check: () => he.settings.products.catalog_sync.run === "עדכון עכשיו" },
+      { says: "the run is the dashboard's \"עדכון עכשיו\"", check: () => he.settings.products.catalog_sync.run === "עדכון עכשיו" },
     ],
   },
 
@@ -748,7 +748,7 @@ export const SITE_CLAIMS = {
   "presence_check.result.gap.mentions.none": { sha: "c62aac9b172d", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
   "presence_check.result.unchecked_label": { sha: "bd5628ee5422", noClaim: "a label for something she has not checked" },
   "presence_check.q.ordering.a.whatsapp": { sha: "ac6837fa8e5b", noClaim: "an answer to the question" },
-  "presence_check.q.ai.title": { sha: "b330ed264fa7", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.ai.title": { sha: "580f0996fc3c", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.result.works.faq": { sha: "543e45c9669a", noClaim: "her own answer, said back" },
   "presence_check.result.fill.faq": {
     sha: "ad83e2cde1ea",
@@ -963,9 +963,9 @@ export const SITE_CLAIMS = {
     ],
   },
   "about.consumer.verification.body_1": {
-    sha: "6a33b50a8bfd",
+    sha: "b6453430ec69",
     claims: [
-      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "\"מאומת\" is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "granting stamps the date of the check", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" },
       { says: "tapping the badge shows that date", check: "vitest:__tests__/VerifiedPopoverDocType.test.jsx::license → names the licence check, with the date" },
@@ -1087,7 +1087,7 @@ export const SITE_CLAIMS = {
   },
   // The delivery apps' commission is about others; no code holds it (reported).
   "pricing.page.never_body": {
-    sha: "382a45513cd1",
+    sha: "5c001e85a2ac",
     claims: [
       {
         says: "nobody pays for a place: no sort the API accepts knows about money",
@@ -1125,11 +1125,11 @@ export const SITE_CLAIMS = {
     ],
   },
   "process.hero.sub": {
-    sha: "9227a692aa9d",
+    sha: "528ebc30dd57",
     claims: [
       { says: "we go over a business before it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "we can write back before approving", check: "pytest:tests/test_register_personas.py::TestPersona5ResubmitLoop::test_request_changes_then_owner_resubmit_closes_loop" },
-      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "\"מאומת\" is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
     ],
   },
@@ -1257,16 +1257,16 @@ export const SITE_CLAIMS = {
   "about_business.showcase.example_name": { sha: "3e0bf2d597d8", noClaim: "the example page's name" },
   "group_buys_guide.hero_alt": { sha: "83fa626d7b39", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_1_alt": { sha: "effbc24e18c4", noClaim: "names what a picture shows" },
-  "group_buys_guide.customer_2_alt": { sha: "7c17454d99ef", noClaim: "names what a picture shows" },
+  "group_buys_guide.customer_2_alt": { sha: "a809e92e7326", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_3_alt": { sha: "263c5659b404", noClaim: "names what a picture shows" },
   "group_buys_guide.owner_alt": { sha: "1673a97ab0f8", noClaim: "names what a picture shows" },
   "rescue_guide.hero_alt": { sha: "5ada21b923f0", noClaim: "names what a picture shows" },
   "rescue_guide.customer_1_alt": { sha: "f494cf9ed6f5", noClaim: "names what a picture shows" },
   "rescue_guide.customer_2_alt": { sha: "10c8217dbea5", noClaim: "names what a picture shows" },
   "rescue_guide.customer_3_alt": { sha: "b96b80ed6901", noClaim: "names what a picture shows" },
-  "rescue_guide.owner_alt": { sha: "e525c5ba0c87", noClaim: "names what a picture shows" },
+  "rescue_guide.owner_alt": { sha: "3e9bb93f7592", noClaim: "names what a picture shows" },
   "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
-  "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
+  "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked \"לדוגמה\"" },
   "join.demo.body": {
     sha: "2a66e6d191ec",
     claims: [

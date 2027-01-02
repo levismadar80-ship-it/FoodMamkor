@@ -65,6 +65,7 @@ import { INSIGHTS_PERIODS } from "@/lib/server-lists";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
 import ProgressBar from "@/components/ui/ProgressBar";
+import { uiNames } from "@/components/ui/UiNames";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -489,7 +490,7 @@ function CoverageRequestsCard({ data }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-fg-muted mt-3">{t("scope")}</p>
+      <p className="text-xs text-fg-muted mt-3">{uiNames(t("scope"))}</p>
     </Card>
   );
 }

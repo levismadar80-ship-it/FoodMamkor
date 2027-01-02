@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { isolate } from "@/lib/bidi";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   OwnerDetachControl
@@ -92,7 +93,7 @@ export default function OwnerDetachControl({ producerId, business, owner, onDeta
       />
       {error && (
         <InlineMessage size="sm" data-testid="owner-detach-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
       <ActionRow>

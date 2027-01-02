@@ -99,7 +99,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.bakery.screen_alt": {
     sha: "df41de5a6480",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.cakes.h1": {
     sha: "d8802e3049fe",
@@ -159,7 +159,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.cakes.screen_alt": {
     sha: "774081a66eb3",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.cooked.h1": {
     sha: "f04ac15ffd84",
@@ -219,7 +219,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.cooked.screen_alt": {
     sha: "2af7facb9ef1",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.cooked.screen_note": {
     sha: "46f7dfff2778",
@@ -266,7 +266,7 @@ export const JOIN_TYPES_CLAIMS = {
     noClaim: "a heading: the text under it carries the claims",
   },
   "join_types.dairy_eggs.q1_a": {
-    sha: "28ddb4b9e50c",
+    sha: "fb040fd132c0",
     claims: [{ says: "a checked licence gives the verified badge", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" }, { says: "only a checked, unexpired certificate counts as kosher", check: "pytest:tests/test_meh986_kosher_verified.py::test_kosher_filter_excludes_free_text_only_producer" }, { says: "and an expired one does not", check: "pytest:tests/test_meh986_kosher_verified.py::test_kosher_filter_excludes_expired_cert" }, { says: "the verified badge shows on the card", check: "vitest:__tests__/ProducerCard.test.jsx::renders the verified badge via BadgeRow when verification_tier='verified'" }, { says: "the kosher badge shows on the business page", check: "vitest:__tests__/ProducerHeaderMetaLines.test.jsx::with kashrut badges: ONE outlined kosher chip in the tags row, above the status line (Sapir 28/12)" }],
   },
   "join_types.dairy_eggs.q1_q": {
@@ -274,7 +274,7 @@ export const JOIN_TYPES_CLAIMS = {
     noClaim: "a question",
   },
   "join_types.dairy_eggs.q2_a": {
-    sha: "fcd02815366b",
+    sha: "b29ef935281f",
     claims: [C15],
   },
   "join_types.dairy_eggs.q2_q": {
@@ -283,7 +283,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.dairy_eggs.screen_alt": {
     sha: "19273d953eae",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.farm.h1": {
     sha: "f3b559bdaad9",
@@ -343,7 +343,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.farm.screen_alt": {
     sha: "59bbdd51ac78",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.pantry.h1": {
     sha: "8aa9ea55b774",
@@ -403,7 +403,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.pantry.screen_alt": {
     sha: "d4a7d9ce00de",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.shared.by_type_heading": {
     sha: "a3e6b3642ee4",

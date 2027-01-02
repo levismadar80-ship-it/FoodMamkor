@@ -37,7 +37,7 @@ export function unevenFields(): { measured: number; uneven: string[] } {
     // A textarea is as tall as its text; two one-line boxes are one size.
     const tall = shown[i].tagName === "TEXTAREA" || next.tagName === "TEXTAREA";
     const [top, height] = [Math.abs(a.top - b.top), tall ? 0 : Math.abs(a.height - b.height)].map(Math.round);
-    if (top > 4 || height > 2) uneven.push(`«${name(shown[i])}» and «${name(next)}»: ${top}px apart, ${height}px taller`);
+    if (top > 4 || height > 2) uneven.push(`"${name(shown[i])}" and "${name(next)}": ${top}px apart, ${height}px taller`);
   }
   return { measured: shown.length, uneven };
 }

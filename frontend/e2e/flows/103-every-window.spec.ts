@@ -37,8 +37,8 @@ const head = (x = "", title = "") => `<div data-window-head style="display:flex;
 
 const FAULTS: Record<string, [Parts, RegExp]> = {
   "a small button": [{ inside: '<button style="min-height:0;min-width:0;height:20px;width:20px;padding:0">x</button>' }, /Tap target/],
-  "a button cut by the screen": [{ inside: '<button style="position:fixed;left:-30px;top:300px;width:90px">שמירה</button>' }, /cut by the screen: «שמירה»|offscreen/],
-  "a button under something else": [{ inside: '<div style="position:relative"><button>שמירה</button><span style="position:absolute;inset:0;background:#fff"></span></div>' }, /covered: «שמירה»/],
+  "a button cut by the screen": [{ inside: '<button style="position:fixed;left:-30px;top:300px;width:90px">שמירה</button>' }, /cut by the screen: "שמירה"|offscreen/],
+  "a button under something else": [{ inside: '<div style="position:relative"><button>שמירה</button><span style="position:absolute;inset:0;background:#fff"></span></div>' }, /covered: "שמירה"/],
   "text that does not fit when it is big": [{ inside: '<p style="white-space:nowrap;overflow:hidden">כל הפרטים של ההזמנה יימחקו ולא יהיה אפשר להחזיר</p>' }, /at 200%/],
   "a field with no name": [{ inside: '<input style="height:48px;width:200px">' }, /axe label/],
   "an X above the title": [{ inside: head("position:absolute;top:0;left:0", "margin-top:40px") }, /X is not on the title's line/],

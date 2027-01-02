@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Check, Question, X } from "@phosphor-icons/react";
 
 import { styleForProducer } from "@/lib/category-registry";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
@@ -208,7 +209,7 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
           // MEH-4622: NearMePill hides while this is in the mobile shell
           // (group-has on group/mapshell) — it floated over the rows.
           data-map-key-panel=""
-          className={`absolute z-map-controls rounded-lg border border-border bg-surface-floating p-4 shadow-lg ${panelClassName}`}
+          className={`absolute z-map-controls ${FLOATING_PANEL} p-4 ${panelClassName}`}
         >
           <div className="flex items-start justify-between gap-3 mb-2">
             <Heading level={2} size={4} id={`${panelId}-title`}>

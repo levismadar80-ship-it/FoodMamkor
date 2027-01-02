@@ -9,6 +9,7 @@ since, the business stopped taking orders, nothing still orderable), and the
 routes that write the cart, the consent and the unsubscribe.
 """
 
+import re
 import uuid
 from datetime import datetime, time, timedelta
 
@@ -31,6 +32,7 @@ from app.models.saved_carts import (
 )
 from app.services import cart_reminder as svc
 from app.services import email_link_token
+from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
 # Tuesday 05/01/2027 12:00 Israel = 10:00 UTC; Saturday 02/01/2027 12:00 Israel.
@@ -667,3 +669,27 @@ def test_a_held_cart_is_reminded_once_the_business_is_back(db, sent):
     db.commit()
     later = WEEKDAY_NOON + timedelta(hours=1)
     assert svc.send_due_reminders(db, now=later) == {"sent": 1}
+
+
+def test_the_reminder_names_what_the_order_page_still_sells_and_no_price(
+    client, db, sent
+):
+    """A sale and a sold-out line: the items are the page's, no sum is quoted."""
+    user = _buyer(db)
+    producer, products = _business(db, n_products=3)
+    on_sale, gone, _ = products
+    on_sale.sale_price_agorot = 1500
+    on_sale.sale_started_at = utc_now() - timedelta(days=1)
+    on_sale.sale_ends_at = utc_now() + timedelta(days=5)
+    gone.in_stock = False
+    db.commit()
+    _cart(db, user, producer, products, qty=2)
+    menu = client.get(f"/producers/{producer.id}/order-menu")
+    assert menu.status_code == 200, menu.text
+    rows = menu.json()["products"]
+    sells = {row["name"] for row in rows if row["in_stock"]}
+    assert len(sells) == 2
+    assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
+    _, subject, body, k = sent[0]
+    assert set(re.findall(r"2 × (לחם \d)", body)) == sells
+    assert "₪" not in subject + body + k["html"]

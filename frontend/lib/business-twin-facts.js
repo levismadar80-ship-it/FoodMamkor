@@ -15,6 +15,7 @@
  *           three answers as the MCP server (services/kashrut_status.py); it
  *           used to be left to the server.
  */
+import { distinctDeliveryTowns } from "./town-key.js";
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/lib/producer-format";
 import { pickupPointName } from "./pickup-point-name.js";
@@ -184,7 +185,7 @@ function dayTerm(days, t, locale) {
 
 /** Towns on the same terms share one line. @param {any} p @param {T} t @param {"he" | "en"} locale @param {boolean} ownFee */
 function areaLines(p, t, locale, ownFee) {
-  /** @type {Map<string, string[]>} */
+  /** @type {Map<string, {city: string}[]>} */
   const towns = new Map();
   for (const area of p.delivery_areas || []) {
     if (!oneLine(area?.city)) continue;
@@ -198,9 +199,10 @@ function areaLines(p, t, locale, ownFee) {
       dayTerm(days, t, locale),
       ...timeTerms(area, t),
     ]);
-    towns.set(key, [...(towns.get(key) || []), oneLine(area.city)]);
+    if (!towns.has(key)) towns.set(key, []);
+    towns.get(key)?.push({ city: oneLine(area.city) });
   }
-  return [...towns].map(([terms, cities]) => `- ${joined([cities.join(", "), terms], ": ")}`);
+  return [...towns].map(([terms, cities]) => `- ${joined([distinctDeliveryTowns(cities).join(", "), terms], ": ")}`);
 }
 
 /** @param {any} loc @param {T} t @param {"he" | "en"} locale */
@@ -288,8 +290,8 @@ function allergenTerms(product, t) {
       .join(", ");
   return [
     contains.length ? t(`${PRODUCTS}.facts.contains`, { list: list(contains) }) : null,
-    may.length ? t(`${PRODUCTS}.facts.may_contain`, { list: list(may) }) : null,
-    product.no_allergens && !contains.length && !may.length ? t(`${PRODUCTS}.facts.no_allergens`) : null,
+    may.length ? t("settings.products.form.may_contain_line", { list: list(may) }) : null,
+    product.no_allergens && !contains.length && !may.length ? t("settings.products.form.no_allergens_line") : null,
   ];
 }
 
@@ -303,11 +305,19 @@ const variantText = (v, product, t, now) => {
   ], " ");
 };
 
+/** What more units cost (three for a hundred), in the product row's words; the server sends only what applies now. @param {any} product @param {T} t */
+const quantityDeals = (product, t) =>
+  joined([
+    product.multi_buy && t("product_variants.multi_buy", { qty: product.multi_buy.qty, price: formatPrice(agorotToShekels(product.multi_buy.price_agorot)) ?? "" }),
+    ...(product.qty_discounts ?? []).map((/** @type {{ min_qty: number, percent: number }} */ step) => t("product_variants.qty_discount", { percent: step.percent, qty: step.min_qty })),
+  ], ", ");
+
 /** @param {any} product @param {T} t @param {"he" | "en"} locale @param {Date} now */
 function productLine(product, t, locale, now) {
   const variants = variantsOf(product);
   return `- ${joined([
     `${oneLine(product.name)}: ${twinPriceText(product, t, now, locale)}`,
+    quantityDeals(product, t),
     product.sold_out && t("producer.detail.order_cart.sold_out"),
     variants.length > 1 && variants.map((v) => variantText(v, product, t, now)).join(", "),
     oneLine(product.description),
@@ -367,7 +377,7 @@ export function factsToConfirm(p, locale, now) {
   const t = translator(locale);
   const prices = (p.products || [])
     .filter((/** @type {any} */ x) => oneLine(x?.name))
-    .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t, now, locale)}`);
+    .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${joined([twinPriceText(x, t, now, locale), quantityDeals(x, t)])}`);
   const status = twinStatusLine(p, locale, now);
   const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
   // Nine pickup places say «איסוף עצמי» once, as their heading.

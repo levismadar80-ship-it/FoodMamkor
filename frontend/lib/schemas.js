@@ -876,6 +876,8 @@ export const LocationInputSchema = z.object({
   order_cutoff_time: z.string().nullable().optional(),
   // MEH-3593: the server enforces ≥ 3 letters and one line (Hebrew 422).
   pickup_note: z.string().trim().max(200).nullable().optional(),
+  // MEH-4467: for buyers whose order she confirmed.
+  private_pickup_address: z.string().trim().max(255).nullable().optional(),
   // MEH-4478: the server keeps only keys of its closed list (Hebrew 422).
   place_features: z.array(z.string()).max(8).optional(),
 });

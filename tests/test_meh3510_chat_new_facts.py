@@ -10,7 +10,7 @@ hidden one stays out.
 """
 
 import json
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
@@ -276,7 +276,7 @@ def test_public_activities_reach_the_chat_and_hidden_ones_do_not(db):
     assert got["events"][0]["price"] == "חינם"
     workshops = {w["title"]: w for w in got["workshops_and_experiences"]}
     assert set(workshops) == {"סדנת מחמצת", "סדנה כל שישי"}
-    assert workshops["סדנת מחמצת"]["price_per_person"] == "150.00 ₪"
+    assert workshops["סדנת מחמצת"]["price_per_person"] == "150 ₪"
     assert workshops["סדנה כל שישי"]["recurring"] == "כל שישי 9:00-12:00"
     assert workshops["סדנה כל שישי"]["date"] is None
     assert [g["title"] for g in got["open_group_buys"]] == ["רכש קמח"]
@@ -376,6 +376,7 @@ def test_a_producer_without_a_db_session_gives_no_activities_or_reviews():
         delivery_fee=None,
         free_delivery_above=None,
         special_hours=None,
+        opening_date=None,
         availability_state="accepting_orders",
         vacation_until=None,
     )
@@ -386,8 +387,8 @@ def test_a_producer_without_a_db_session_gives_no_activities_or_reviews():
 
 def test_a_group_buy_deadline_is_the_israel_date(db):
     p = make_producer(db, name="מאפיית הדגמה")
-    late = datetime.now(UTC).replace(hour=22, minute=30, second=0, microsecond=0)
-    late += timedelta(days=3)
+    late = datetime.combine(israel_today() + timedelta(days=3), time(0, 30), ISRAEL_TZ)
+    late = late.astimezone(UTC)  # half past midnight in Israel is the day before in UTC
     _group_buy(db, p, "קמח בקבוצה", deadline=late.replace(tzinfo=None))
     db.commit()
     buys = extras.activities(p)["open_group_buys"]

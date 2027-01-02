@@ -310,12 +310,12 @@ describe("BottomNav", () => {
     expect(hrefs).not.toContain("/account");
   });
 
-  it("clicking the account tab opens the account sheet", () => {
+  it("clicking the account tab opens the account sheet", async () => {
     render(<BottomNav />);
     expect(screen.queryByTestId("account-sheet")).toBeNull();
     fireEvent.click(screen.getByRole("button"));
     expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("account-sheet")).toBeInTheDocument();
+    expect(await screen.findByTestId("account-sheet")).toBeInTheDocument();
   });
 
   it("marks the active tab with aria-current and the full text colour", () => {

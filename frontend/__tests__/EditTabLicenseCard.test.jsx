@@ -11,6 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { LicenseCard } from "@/app/[locale]/producer/dashboard/edit/cards";
+import { shownText } from "./helpers/shown-text";
 
 // MEH-1306: cards.jsx now imports @/i18n/navigation (view-on-page link);
 // mock it so createNavigation's next/navigation import never loads in jsdom.
@@ -110,12 +111,12 @@ describe("Edit-tab LicenseCard (isolation)", () => {
   it("shows the required hint only when a selected category requires a license", () => {
     // "דבש" is in LICENSE_REQUIRED_CATEGORIES (MEH-743).
     renderCard({ categories: [{ id: 5, name: "דבש" }] });
-    expect(screen.getByText(L.required_hint)).toBeInTheDocument();
+    expect(screen.getByText(shownText(L.required_hint))).toBeInTheDocument();
   });
 
   it("omits the required hint for license-free categories", () => {
     renderCard({ categories: [{ id: 9, name: "שמנים" }] });
-    expect(screen.queryByText(L.required_hint)).not.toBeInTheDocument();
+    expect(screen.queryByText(shownText(L.required_hint))).not.toBeInTheDocument();
   });
 
   it("lifts its dirty flag via reportDirty('license', …)", () => {

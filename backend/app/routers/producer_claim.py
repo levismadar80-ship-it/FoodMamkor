@@ -16,7 +16,7 @@ Does NOT: create accounts (the owner signs up via /auth/* first), publish
           — producer_me.submit_for_review — and the admin approves it), or
           claim a live / imported listing — the one exception is a page the
           admin published with the owner's consent while its /c/ link was out
-          (MEH-3945, `_claim_link_usable`; it stays live) — or let the admin
+          (MEH-3945, `owner_link.claim_link_usable`; it stays live) — or let the admin
           set a draft product's diet flags (those are the owner's to declare).
 Related:  backend/app/auth.py create/decode_producer_claim_token ·
           backend/app/routers/auth.py register_producer upgrade_path (the same
@@ -90,12 +90,7 @@ from app.services.admin_products import (
     add_admin_product,
     remove_admin_product,
 )
-from app.services.auth_emails import send_welcome_email
-from app.services.auth_notifications import (
-    notify_admin_claim_link_requested,
-    notify_admin_draft_claimed,  # MEH-3410
-    notify_producer_registered,
-)
+from app.services.auth_notifications import notify_admin_claim_link_requested
 from app.services.booking_still_true import cause_ref
 from app.services.business_owner import has_owner
 from app.services.claim_phone_code import (  # MEH-4370
@@ -110,7 +105,14 @@ from app.services.claim_phone_code import (  # MEH-4370
 from app.services.email import send_email
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.producer_images import first_image  # MEH-3894
-from app.services.producer_risk import score_producer
+from app.services.draft_claimed_sends import queue_draft_claimed
+from app.services.owner_link import (  # MEH-4821
+    claim_link_usable,
+    claimable,
+    clear_email_code,
+    lapsed_invite_page,
+    spend_hand_over_links,
+)
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
 from app.services.share_links import (
     link_producer_id,
@@ -176,73 +178,6 @@ _ALREADY_CLAIMED = "החנות הזאת כבר שויכה לחשבון."
 #   this line used to describe that as an open, accepted residual risk.
 
 
-def _claimable(db: Session, producer: Producer) -> bool:
-    # DO NOT widen to approved / imported listings without a decision — a
-    # claim there would hand a stranger holding a leaked link control of a
-    # page that is already live (MEH-2321 D2). The one decided exception, a
-    # page published with the owner's consent, is `_claim_link_usable`
-    # (MEH-3945). The admin's product editing has its own, wider rule:
-    # `_admin_products_editable` (MEH-4286).
-    return producer.status == "draft" and not has_owner(db, producer.id)  # type: ignore[return-value]
-
-
-def _claim_link_usable(db: Session, producer: Producer) -> bool:
-    """Whether a /c/ link (preview + claim) may still hand this page over.
-
-    MEH-3945: an ownerless draft, as before, OR the same page after the admin
-    published it with the owner's recorded consent («פרסום בהסכמה»). Every
-    claim token was minted while the page was a draft (create_claim_link
-    refuses anything else). `owner_invite_consent_note` is also written by
-    create_owner_invite, which records the same kind of consent; what keeps
-    the link from coming back on a page that went live and changed hands is
-    `claim_link_sent_at`, cleared at the claim (_spend_hand_over_links), at
-    hide (hide_business) and at reject. Everything else keeps the 409 of
-    MEH-2321 D2. Before this, the
-    consented publish killed the link the business had just been sent, and
-    she saw «כבר שויך» on a page nobody owned (27/11/2026, three businesses).
-    The admin's product editing does not depend on the link:
-    `_admin_products_editable` (MEH-4286).
-    """
-    if _claimable(db, producer):
-        return True
-    return bool(
-        producer.status == "approved"
-        and producer.owner_invite_consent_note
-        and producer.claim_link_sent_at is not None
-        and not has_owner(db, producer.id)
-    )
-
-
-def _spend_hand_over_links(producer: Producer, now: datetime, *, live: bool) -> None:
-    """MEH-3945: the page has its owner now, so every hand-over link for it
-    dies in the claim's commit.
-
-    - `claim_link_sent_at` is cleared: `_claim_link_usable` requires it on a
-      live page, so a later detach-owner (or anything else that makes the page
-      ownerless again) cannot bring this /c/ link back. Share codes are not
-      single-use; this is what makes them so on a live page.
-    - The owner invite: same columns as producer_owner_invite.cancel_owner_invite.
-    - On a live page, `owner_invite_accepted_at` is stamped as an accepted
-      invite stamps it: it starts the onboarding clock (onboarding_followup)
-      and makes the row read «already handed over». detach_owner clears it.
-    """
-    # REUSES: backend/app/routers/producer_owner_invite.py cancel_owner_invite
-    producer.claim_link_sent_at = None  # type: ignore[assignment]
-    for col in (
-        "owner_invite_token_hash",
-        "owner_invite_expires_at",
-        "owner_invite_sent_at",
-        "owner_invite_email",
-        "owner_invite_name",
-        "owner_invite_code_hash",
-        "owner_invite_code_expires_at",
-        "owner_invite_code_attempts",
-    ):
-        setattr(producer, col, None)
-    if live:
-        producer.owner_invite_accepted_at = now  # type: ignore[assignment]
-
-
 @router.post(
     "/admin/producers/{producer_id}/claim-link",
     response_model=ProducerClaimLinkOut,
@@ -275,6 +210,8 @@ def create_claim_link(
     # link stayed valid until its own expiry, so a link sent to the wrong
     # number could not be taken back by sending the right one.
     revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
+    # MEH-4821: and the email code asked for through an earlier link.
+    clear_email_code(producer)
     # MEH-3896: a short /c/<code> link backed by a share_links row, added in
     # the same commit as the stamp below.
     code, expires_at = mint_share_code(
@@ -346,7 +283,7 @@ def preview_claim(
         # the SAME rule registration applies: an agricultural category adds
         # the grower declaration (RegisterProducerClient FARMER_DECLARATION_*).
         category_names=[c.name for c in producer.categories],
-        # MEH-3947: `_claim_link_usable` lets an approved page through only
+        # MEH-3947: `claim_link_usable` lets an approved page through only
         # after publish-with-consent; it stays live after the claim.
         is_live=producer.status == "approved",
         # MEH-4370: a preview code claims only with the WhatsApp code, or by
@@ -488,9 +425,17 @@ def request_new_claim_link(
         if producer_id
         else None
     )
+    can_claim = producer is not None and (
+        _link_can_claim(db, producer, via_preview=via_preview)
+        or (not via_preview and _awaits_owner_after_consent(db, producer))
+    )
+    if producer is None:
+        # MEH-4821: the same button on a lapsed owner invite.
+        producer = lapsed_invite_page(db, body.token)
+        can_claim = producer is not None
     # Only a page the link could still hand over: for a page that already has
     # an owner there is no link to send. MEH-3947: that includes a page the
-    # admin published with consent while its link was out (`_claim_link_usable`,
+    # admin published with consent while its link was out (`claim_link_usable`,
     # MEH-3945) — before, a lapsed link there told nobody. The admin cannot
     # mint a /c/ link for a live page, so the notice points her at the owner
     # invite instead.
@@ -498,9 +443,7 @@ def request_new_claim_link(
     # button after the server refused the link, and a notice for a live link
     # costs the admin one message.
     if (
-        producer
-        and _link_can_claim(db, producer, via_preview=via_preview)
-        and _new_link_notice_due(producer.id)  # type: ignore[arg-type]
+        producer and can_claim and _new_link_notice_due(producer.id)  # type: ignore[arg-type]
     ):
         # The cooldown is stamped when the notice is queued, not when it is
         # delivered; this line is the record if the delivery fails.
@@ -531,13 +474,24 @@ def _claim_target(db: Session, token: str) -> tuple[UUID | None, bool]:
     return producer_id, producer_id is not None
 
 
+def _awaits_owner_after_consent(db: Session, producer: Producer) -> bool:
+    """A page the business agreed to, still with no owner, whose /c/ link died
+    because the page was hidden (MEH-4821). The link opens nothing any more,
+    but «שלחו לי קישור חדש» on it must reach the admin."""
+    return bool(
+        producer.status in ("approved", "inactive")
+        and producer.owner_invite_consent_note
+        and not has_owner(db, producer.id)
+    )
+
+
 def _link_can_claim(db: Session, producer: Producer, *, via_preview: bool) -> bool:
     """A preview code hands over an ownerless DRAFT only: never the
-    consent-published exception of `_claim_link_usable`, which is bound to
+    consent-published exception of `claim_link_usable`, which is bound to
     the /c/ link the admin sent (`claim_link_sent_at`). MEH-4370."""
     if via_preview:
-        return _claimable(db, producer)
-    return _claim_link_usable(db, producer)
+        return claimable(db, producer)
+    return claim_link_usable(db, producer)
 
 
 def _lock_linked_producer(db: Session, token: str) -> tuple[Producer | None, bool]:
@@ -643,29 +597,18 @@ def claim_producer(
     # leaves a consent the admin already recorded from WhatsApp as it is.
     consent_if_ticked(db, producer, ticked=body.social_consent, source="claim")
     live = bool(producer.status == "approved")
-    _spend_hand_over_links(producer, now, live=live)
+    spend_hand_over_links(producer, now, live=live)
     db.commit()
     # MEH-3258: reviews she wrote (on this business, or on a competitor) leave
     # the rating now that she owns one.
     recompute_after_owner_linked(db, user.id)
 
     # Capture before the session closes — background tasks run after it.
-    p_id, p_name, p_phone = producer.id, producer.name, producer.phone
+    p_id, p_name = producer.id, producer.name
     # MEH-2952: a test business or a test account claiming it → no sends.
     p_test = bool(producer.is_test or user.is_test)
     logger.info("producer_claim.claimed", producer_id=str(p_id), user_id=str(user.id))
-    # A draft: same three side effects as a self-registered draft
-    # (register_producer upgrade_path), plus MEH-3410: the admin hears about the claim now, not
-    # only at submit — this is a draft SHE prepared and is waiting on.
-    background_tasks.add_task(
-        notify_admin_draft_claimed,
-        p_name,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
-        user.email,  # type: ignore[arg-type]
-        producer.city,  # type: ignore[arg-type]
-        test_cause=p_test,
-    )
-    background_tasks.add_task(score_producer, p_id)  # type: ignore[arg-type]
+    queue_draft_claimed(background_tasks, producer, user)
     if live:
         # MEH-3945: the page is already on the site, so the welcome mail and
         # WhatsApp («ממתין לאישור», «שליחה לבדיקה») would be false. She gets
@@ -681,20 +624,6 @@ def claim_producer(
             kind="producer_approved",
             about=cause_ref("producer", p_id),
         )
-        return ProducerClaimOut(producer_id=p_id, status=producer.status)
-    background_tasks.add_task(
-        notify_producer_registered,
-        p_name,  # type: ignore[arg-type]
-        p_phone,  # type: ignore[arg-type]
-        test_cause=p_test,
-    )
-    background_tasks.add_task(
-        send_welcome_email,
-        user.email,  # type: ignore[arg-type]
-        user.name,  # type: ignore[arg-type]
-        "producer",
-        test_cause=p_test,
-    )
     return ProducerClaimOut(producer_id=p_id, status=producer.status)
 
 

@@ -238,9 +238,9 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     changes = _json_safe(asked)
     name = "update_workshop"
     args = {"workshop_id": str(ex.id), **changes}
-    what = f"Change the workshop «{ex.title}»"
+    what = f'Change the workshop "{ex.title}"'
     if changes.get("is_active") is False:
-        what = f"Cancel the workshop «{ex.title}» (people signed up are told)"
+        what = f'Cancel the workshop "{ex.title}" (people signed up are told)'
     cancels = people_cancelled_by(db, ex, edit)
     if cancels and changes.get("is_active") is not False:  # that tells everyone
         what += f" (people whose sign-up this cancels, each told by email: {cancels})"
@@ -324,7 +324,7 @@ def tool_create_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     args = _json_safe(new.model_dump(exclude_unset=True))
     db: Session = ctx.db
     name = "create_workshop"
-    what = f"Add the workshop «{new.title}» (no photo)"
+    what = f'Add the workshop "{new.title}" (no photo)'
 
     def held() -> dict[str, int]:
         mine = db.query(Experience).filter(Experience.host_user_id == host.id)

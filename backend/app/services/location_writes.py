@@ -27,7 +27,11 @@ from app.schemas.schemas import (
     ProducerLocationUpdate,
 )
 from app.services import approved_edit_moderation, pickup_schedule
-from app.services.city_centroid import city_centroid, follow_town
+from app.services.city_centroid import (
+    city_centroid,
+    drop_old_private_address,
+    follow_town,
+)
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit
 from app.services.order_places import pickup_spots, tell_pickups_moved
 from app.services.order_scope import forget_point
@@ -64,7 +68,7 @@ def _get_owned_location(
 # settings.locations.errors.last_market_stand; `message` is the fallback.
 LAST_MARKET_STAND_DETAIL = {
     "code": "last_market_stand",
-    "message": "אי אפשר להוריד את הדוכן היחיד. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
+    "message": 'אי אפשר להוריד את הדוכן היחיד. סמנו קודם ב"משלוחים ואיסוף" דרך נוספת לקנות מכם',
     "params": {},
 }
 
@@ -105,7 +109,7 @@ def _reject_last_market_stand(
 # settings.locations.errors.location_has_reserved_bags; `message` is the fallback.
 RESERVED_BAGS_DETAIL = {
     "code": "location_has_reserved_bags",
-    "message": "המיקום לא נמחק, כי לקוחות שריינו סלים לאיסוף ממנו. חכו לסוף האיסוף, או בטלו את הסלים האלה ב«סלי הפתעה», ואז מחקו שוב",
+    "message": 'המיקום לא נמחק, כי לקוחות שריינו סלים לאיסוף ממנו. חכו לסוף האיסוף, או בטלו את הסלים האלה ב"סלי הפתעה", ואז מחקו שוב',
     "params": {},
 }
 
@@ -428,6 +432,21 @@ def add_location(
     return loc
 
 
+def _follow_move(
+    db: Session,
+    loc: ProducerLocation,
+    town_before: str | None,
+    point_before: tuple[float | None, float | None],
+    *,
+    keep_private: bool,
+) -> None:
+    """What the old town leaves behind: its private address, unless this save
+    gave one (MEH-4467), and its point."""
+    if not keep_private:
+        drop_old_private_address(loc, town_before)
+    follow_town(db, loc, town_before, point_before)
+
+
 def edit_location(
     db: Session,
     loc: ProducerLocation,
@@ -440,6 +459,8 @@ def edit_location(
     the fields this save changes, before anything is written."""
     producer_id = cast(UUID, loc.producer_id)
     says_how = live_and_says_how(db, loc.producer)  # MEH-4467
+    # Before the merge, which leaves out a field that did not change.
+    private_given = "private_pickup_address" in data.model_fields_set
     data = merge_row_edit(  # MEH-3625
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
     )
@@ -471,7 +492,7 @@ def edit_location(
     town_before, point_before = loc.city, (loc.lat, loc.lng)
     for field, value in patch.items():
         setattr(loc, field, value)
-    follow_town(db, loc, town_before, point_before)  # type: ignore[arg-type]
+    _follow_move(db, loc, town_before, point_before, keep_private=private_given)  # type: ignore[arg-type]
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)
 

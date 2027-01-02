@@ -58,11 +58,11 @@ describe("WebKit core image follows the lock (MEH-4716)", () => {
 
   // MEH-4467: several PRs reading the one staging server emptied it, and this
   // blocking job went red on a PR that changed nothing on the pages it opened.
-  it("gives a pull request and a push a backend of their own, never staging", () => {
+  it("gives a pull request, a push and a branch's manual run a backend of their own, never staging", () => {
     const job = jobText(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
     const staging = job.split("\n").filter((l) => !/^\s*#/.test(l) && l.includes("up.railway.app"));
     expect(staging).toEqual([
-      expect.stringContaining("(github.event_name == 'pull_request' || github.event_name == 'push') && 'http://localhost:8080' ||"),
+      expect.stringContaining("(github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != 'refs/heads/staging') && 'http://localhost:8080' ||"),
     ]);
     expect(job.indexOf("scripts/e2e/start-local-backend.sh")).toBeGreaterThan(-1);
   });
@@ -73,14 +73,20 @@ describe("WebKit core image follows the lock (MEH-4716)", () => {
   // them in staging's queue.
   it("the queue, the address and the database name the same events", () => {
     const yaml = fs.readFileSync(WORKFLOW, "utf8");
-    const events = (line, job = jobText(yaml, "e2e-webkit-core")) => [...(job.match(line)?.[0] ?? "").matchAll(/event_name == '(\w+)'/g)].map((m) => m[1]);
+    const events = (line, job = jobText(yaml, "e2e-webkit-core")) => [...(job.match(line)?.[0] ?? "").matchAll(/event_name == '(\w+)'|ref != '([\w/]+)'/g)].map((m) => m[1] ?? `not ${m[2]}`);
     const address = events(/^ +E2E_API_URL: .*$/m);
-    expect(address).toEqual(["pull_request", "push"]);
+    expect(address).toEqual(["pull_request", "push", "not refs/heads/staging"]);
     expect(events(/^ +group: .*$/m)).toEqual(address);
     expect(events(/^ +image: .*postgres.*$/m)).toEqual(address);
     const chromium = jobText(yaml, "e2e");
     expect(events(/^ +E2E_API_URL: .*$/m, chromium)).toEqual(address);
     expect(events(/^ +group: .*$/m, chromium)).toEqual(address);
+    // The full WebKit run has no pull request and no push, so only the branch decides.
+    const shadow = jobText(yaml, "e2e-webkit");
+    expect(events(/^ +E2E_API_URL: .*$/m, shadow)).toEqual(["not refs/heads/staging"]);
+    expect(events(/^ +group: .*$/m, shadow)).toEqual(["not refs/heads/staging"]);
+    expect(shadow.match(/^ +NEXT_PUBLIC_API_URL: .*$/gm).map((l) => l.trim())).toEqual(Array(2).fill("NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}"));
+    expect(shadow).toContain("run: nohup scripts/e2e/start-local-backend.sh");
   });
 
   it("reads the tag of the named job only (self-test)", () => {

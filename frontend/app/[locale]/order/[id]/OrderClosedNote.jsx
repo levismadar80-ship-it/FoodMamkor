@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { dayLabel, handoverOf } from "@/lib/product-orders";
 import { ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
+import { uiNames } from "@/components/ui/UiNames";
 
 const CLOSED = new Set(ORDER_CLOSED_STATUSES);
 const WITH_BODY = new Set(["declined", "expired", "no_show"]);
@@ -34,7 +35,7 @@ export default function OrderClosedNote({ order }) {
   const body = closedBodyKey(order);
   return (
     <div className="space-y-2 text-fg-muted empty:hidden">
-      {body && <p data-testid="order-closed-body">{t(body)}</p>}
+      {body && <p data-testid="order-closed-body">{uiNames(t(body))}</p>}
       {/* A parcel's slot is the day it leaves, not the order's day. */}
       {order.slot_start && order.fulfilment !== "shipping" && <p data-testid="order-was-for">{t("was_for", { day: dayLabel(handoverOf(order).start, locale) })}</p>}
     </div>

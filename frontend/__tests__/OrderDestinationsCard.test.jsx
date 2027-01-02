@@ -27,6 +27,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.
 import api from "@/lib/api";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
 import { confirmAsked } from "./helpers/ask-first";
+import { shown } from "./helpers/shown-text";
 
 const D = he.dashboard.producer.orders.destinations;
 const URL = "/producers/me/order-destinations";
@@ -375,7 +376,7 @@ describe("OrderDestinationsCard", () => {
     api.post.mockResolvedValue({ data: { destination: waiting, verify_code: null, verify_link: null } });
     renderIt();
     fireEvent.click(await screen.findByTestId("destinations-resend"));
-    expect((await screen.findByTestId("destinations-next-nolink")).textContent).toBe(D.wa_no_link);
+    expect((await screen.findByTestId("destinations-next-nolink")).textContent).toBe(shown(D.wa_no_link));
     expect(api.post).toHaveBeenCalledWith(`${URL}/${waiting.id}/send-code`);
     expect(screen.queryByTestId("destinations-next-email")).toBeNull();
   });

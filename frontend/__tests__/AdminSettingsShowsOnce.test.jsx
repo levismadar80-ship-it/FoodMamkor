@@ -69,7 +69,7 @@ describe("MEH-3818 — the settings page shows once", () => {
     expect(await screen.findByText(HOLIDAY)).toBeInTheDocument();
     expect(screen.getByText(CHECKLIST_TITLE)).toBeInTheDocument();
     expect(screen.getByText("פרטים בסיסיים")).toBeInTheDocument();
-    expect(placeholderSeen, "the card's one-line «טוענת…» was painted").toBe(false);
+    expect(placeholderSeen, "the card's one-line \"טוענת…\" was painted").toBe(false);
   });
 
   it("does not wait past the cap for a slow checklist", async () => {

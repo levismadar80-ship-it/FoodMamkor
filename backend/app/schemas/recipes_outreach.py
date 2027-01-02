@@ -182,6 +182,13 @@ class SeasonalRecipeOut(BaseModel):
     producer_name: str
 
 
+class PublicRecipeRef(BaseModel):
+    """MEH-4467 — where a published recipe lives: /<producer_slug>/recipes/<id>."""
+
+    id: UUID
+    producer_slug: str
+
+
 class ProducerRecipeModerationAction(BaseModel):
     """Admin action payload for /admin/recipes/{id}/{action}.
 

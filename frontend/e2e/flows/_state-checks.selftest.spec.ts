@@ -213,7 +213,7 @@ test.describe("windowAtBigText", () => {
     await page.goto("http://state-checks.test/");
     await page.evaluate((html) => (document.getElementById("m")!.innerHTML = html), dialog(`<button>20</button><button style="margin-inline-start:-2em">27</button>`, 'data-testid="w"'));
     await expect.poll(() => sizes.length, { timeout: 3000 }).toBe(1);
-    expect(sizes[0]).toMatch(/«w».* over .*fonts \w+.*20:[-\d,.]+px 27:/);
+    expect(sizes[0]).toMatch(/"w".* over .*fonts \w+.*20:[-\d,.]+px 27:/);
     expect(await page.evaluate(() => (window as unknown as { __stateProblems: string[] }).__stateProblems.filter((p) => p.includes("fonts")))).toEqual([]);
   });
 

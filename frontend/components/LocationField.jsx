@@ -6,6 +6,7 @@
  */
 import { forwardRef } from "react";
 import Input from "@/components/ui/Input";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1563: `hint` renders the field's "where it appears" / explanation line
 // under the input. Omitted → nothing renders (fields whose guidance is carried
@@ -23,7 +24,7 @@ export function Field({ label, hint, children }) {
         {children}
       </label>
       {hint ? (
-        <span className="mt-1 block text-xs text-fg-muted">{hint}</span>
+        <span className="mt-1 block text-xs text-fg-muted">{uiNames(hint)}</span>
       ) : null}
     </div>
   );

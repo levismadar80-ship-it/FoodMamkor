@@ -116,6 +116,17 @@ describe("server-first list (MEH-2233)", () => {
     expect(html).not.toContain('data-key="טעימות"');
   });
 
+  // The KNOWN row of e2e/flows/57-first-frame-controls.spec.ts (MEH-4821). Once
+  // this chip stays in place, delete that row and this test.
+  it("a category that is gone from the browser's answer loses its chip after the first frame", async () => {
+    api.get.mockResolvedValue({ data: [row("a", "2026-11-18"), row("b", "2026-11-19", "טעימות")] });
+    render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });
+    const chips = () => screen.queryAllByRole("button", { name: /events\.categories\./ }).map((chip) => chip.textContent);
+    const first = chips();
+    expect(first.length).toBeGreaterThan(2);
+    await waitFor(() => expect(first.filter((label) => !chips().includes(label))).toHaveLength(1));
+  });
+
   it("with no server rows the server HTML is the skeleton, as before", () => {
     const html = renderToString(<EventsClient initialRows={{ events: null, experiences: null }} />);
     expect(html).not.toContain("event today");

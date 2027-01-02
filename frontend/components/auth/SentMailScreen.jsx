@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentAddress from "@/components/auth/SentAddress";
 import DoneMessage from "@/components/ui/DoneMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ testId: string, message: import("react").ReactNode, messageTestId?: string, email: string, onEdit: () => void, help: import("react").ReactNode, next: { href: string, label: string, testId: string }, heroSrc?: string }} props */
 export default function SentMailScreen({ testId, message, messageTestId, email, onEdit, help, next, heroSrc }) {
@@ -33,7 +34,7 @@ export default function SentMailScreen({ testId, message, messageTestId, email, 
       >
         <div className="grid gap-2">
           <SentAddress email={email} onEdit={onEdit} />
-          <p className="text-sm text-fg-muted">{help}</p>
+          <p className="text-sm text-fg-muted">{uiNames(help)}</p>
         </div>
       </DoneMessage>
     </AuthFormLayout>

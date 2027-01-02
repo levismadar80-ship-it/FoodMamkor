@@ -8,9 +8,9 @@
 
 **קבצים מרכזיים**
 * `frontend/lib/stories.js` — הרישום: איזה סיפור קיים, איפה הקופי שלו (`stories.items.<slug>` בקבצי ההודעות), על איזה בית עסק הוא, לאיזה חג הוא שייך, והאם הוא מפורסם.
-* `frontend/app/[locale]/home/HomeHolidayStory.jsx` — תמונה קטנה, כותרת ו«לסיפור המלא» בדף הבית, אחרי שורות הפרק לעונה (`HomeHolidayShelf.jsx`; ספיר 13/12 החזירה את התמונה שהורדה ב-11/12). מצוירת כבר בשרת, לפי היום שהדף נבנה בו (MEH-4300).
+* `frontend/app/[locale]/home/HomeHolidayStory.jsx` — תמונה קטנה, כותרת ו"לסיפור המלא" בדף הבית, אחרי שורות הפרק לעונה (`HomeHolidayShelf.jsx`; ספיר 13/12 החזירה את התמונה שהורדה ב-11/12). מצוירת כבר בשרת, לפי היום שהדף נבנה בו (MEH-4300).
 * `frontend/lib/use-active-holiday.js` — איזה חג פעיל: הדריסה של האדמין ב-`/holiday-mode`, ואחרת התאריך.
-* `frontend/components/ReadingProgress.jsx` — קו ירוק דק בראש המסך שמתמלא לאורך הכתבה, ומלא בסוף הטקסט ולא בסוף הדף. CSS בלבד (`frontend/app/globals.css`); גם במדריכים לבתי עסק וב«למה מקומי». זה לא זמן קריאה ולא תאריך.
+* `frontend/components/ReadingProgress.jsx` — קו ירוק דק בראש המסך שמתמלא לאורך הכתבה, ומלא בסוף הטקסט ולא בסוף הדף. CSS בלבד (`frontend/app/globals.css`); גם במדריכים לבתי עסק וב"למה מקומי". זה לא זמן קריאה ולא תאריך.
 * `frontend/components/GuideArticle.jsx` — `GuideBlocks`, מנוע גוף הטקסט המשותף למדריכים ולסיפורים; המבנה נבנה ב-`frontend/lib/guide-blocks.js`.
 
 **איך מוסיפים סיפור.** רשומה ב-`frontend/lib/stories.js` (slug, ‏namespace, ‏`producerSlug`, ‏`holidayKey`, ‏`coverImage` מ-Cloudinary (לא כתובת `img.…/photos/`: תמונה שרק הקוד משתמש בה יורדת אחרי 30 יום, MEH-4225), ‏`structure`), והקופי תחת אותו namespace בעברית ובאנגלית: `eyebrow`, ‏`title`, ‏`preview`, ‏`cover_alt`, ‏`producer_name`, ‏`body.b0`… הקופי מאושר מילה במילה לפני שהוא נכנס (כלל 22), וכל משפט בו נכון.

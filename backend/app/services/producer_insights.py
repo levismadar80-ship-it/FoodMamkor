@@ -82,6 +82,15 @@ class WindowFilter:
     now: datetime | None = None
 
 
+def _counter(model: Any, time_col: Any, distinct_col: Any) -> Any:
+    """What one metric counts: visitors per Israel day (MEH-160), or rows."""
+    if distinct_col is None:
+        return func.count(model.id)
+    return unique_views_count(
+        israel_day_of(time_col), hash_col=distinct_col, row_id_col=model.id
+    )
+
+
 def count_in_window(
     db: Session,
     model: Any,
@@ -114,14 +123,7 @@ def count_in_window(
     ``window.now`` (naive UTC, like the columns) anchors the `days=N` window;
     unset it is `utc_now()`, which is what the dashboard always gets.
     """
-    if window.distinct_col is not None:
-        counter = unique_views_count(
-            israel_day_of(time_col),
-            hash_col=window.distinct_col,
-            row_id_col=model.id,
-        )
-    else:
-        counter = func.count(model.id)
+    counter = _counter(model, time_col, window.distinct_col)
     q = db.query(counter).filter(model.producer_id == producer_id, counted(time_col))
     rolled_up = 0
     if window.days is not None:
@@ -226,6 +228,26 @@ def metric_count_between(
     return count_in_window(
         db, model, time_col, producer_id, WindowFilter(extra_filter=in_span, **kwargs)
     )
+
+
+def metric_counts_by_business(
+    db: Session, metric: str, start: datetime, end: datetime | None = None
+) -> dict[UUID, int]:
+    """One metric for every business at once: metric_count from `start` on, or
+    metric_count_between for [start, end). A business with none has no key.
+    MEH-4467: the admin's table asked six counts per business."""
+    if end is not None and not comparable(start):
+        return {}
+    model, time_col, kwargs = _metric_specs()[metric]
+    counter = _counter(model, time_col, kwargs.get("distinct_col"))
+    q = db.query(model.producer_id, counter).filter(
+        counted(time_col), time_col >= start
+    )
+    if end is not None:
+        q = q.filter(time_col < end)
+    if kwargs.get("extra_filter") is not None:
+        q = q.filter(kwargs["extra_filter"])
+    return {pid: int(n or 0) for pid, n in q.group_by(model.producer_id).all()}
 
 
 def whole_window_count(

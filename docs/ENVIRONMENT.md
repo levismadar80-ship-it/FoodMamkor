@@ -157,7 +157,7 @@
 | `CI` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `lib/site-server-headers.js`, `middleware.js` |
 | `NEXT_PHASE` | `app/sitemap.js`, `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
-| `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` and more |
+| `NEXT_PUBLIC_API_URL` | `.storybook/main.mjs`, `lib/env.client.js`, `lib/env.server.js` and more |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | `lib/env.client.js`, `lib/env.server.js` |
@@ -173,7 +173,7 @@
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `lib/env.client.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` and more |
+| `NODE_ENV` | `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js`, `app/global-error.js` and more |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |
@@ -221,6 +221,7 @@
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` and more |
 | `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatFaqSync.test.js`, `__tests__/ChatKnowledgeSync.test.js` |
+| `WRITE_UI_NAMES` | `__tests__/UiNames.test.jsx` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
 
@@ -228,6 +229,7 @@
 |---|---|
 | `AGENT_GUARD_DIR` | `scripts/hooks/token_guard.py`, `scripts/usage/thread_usage_report.py` |
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
+| `BACK_MERGE_TOKEN` | `scripts/release/register_release.py` |
 | `BROWSERSTACK_ACCESS_KEY` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BYPASS_ORIGIN` | `scripts/ios-sim/side_swipe_check.py` |
@@ -243,6 +245,7 @@
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/example_links.py`, `backend/scripts/reset_staging.py` and more |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GH_REPO` | `scripts/ci/railway_ensure_deployed.py` |
+| `GH_TOKEN` | `scripts/release/register_release.py` |
 | `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_EVENT_PATH` | `scripts/ci/staging_health.py` |
 | `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
@@ -306,8 +309,8 @@
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` and more |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` and more |
-| `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` and more |
+| `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `release-check.yml` and more |
+| `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `release-check.yml` and more |
 | `vars.BATCH_FULL_TESTS` | `pr-checks.yml` |
 | `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` and more |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |

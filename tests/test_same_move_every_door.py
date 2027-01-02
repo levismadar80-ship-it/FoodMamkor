@@ -630,7 +630,7 @@ def test_every_writer_of_a_status_is_a_known_door():
         "kind: OTHER_ROWS."
     )
     assert sorted(known - found) == [], (
-        "Gone from the code: remove them from the lists."
+        "Gone from the code, so the entry is stale: remove it from the lists."
     )
 
 

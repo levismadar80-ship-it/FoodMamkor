@@ -217,6 +217,11 @@ def test_visitor_mail_has_no_field_for_sender_text():
         "price",
         # MEH-4467: the row's id, for the queue; never in the mail itself
         "about",
+        # MEH-3315: she picks it, but it is a whole number from 1 to 10
+        # (RegistrationCreate), so it carries no text
+        "party_size",
+        # MEH-4821: True when that number changed; the server's own yes or no
+        "party_changed",
     }
     assert fields == expected, (
         "a new field on the visitor email: did the SENDER type it? (MEH-3373)"

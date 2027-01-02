@@ -25,6 +25,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { OFFER_THRESHOLD_UNITS, OFFER_TYPES } from "@/lib/server-lists";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // MEH-1823 chunk 3 — OffersCard: the owner's single typed offer.
@@ -312,7 +313,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
       {errorMsg && (
         <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

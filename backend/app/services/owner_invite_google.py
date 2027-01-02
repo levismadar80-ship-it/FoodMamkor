@@ -91,6 +91,7 @@ def fresh_google_signin_matches(id_token: str, user: User, now: datetime) -> boo
 
 
 def lock_invite_row(db: Session, producer: Producer) -> None:
-    """Take the PRODUCER row lock the code check would have taken, so the
-    lock order in `/accept-existing` stays producer, then user."""
+    """Take the PRODUCER row lock the code check would have taken, so
+    `/accept-existing` holds it whichever proof she used (its account row is
+    locked first)."""
     db.query(Producer).filter(Producer.id == producer.id).with_for_update().one()

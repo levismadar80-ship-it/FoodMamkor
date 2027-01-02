@@ -112,14 +112,18 @@ class ClosedDays:
     `dates` are the `special_hours` keys whose `ranges` is empty — the days
     she marked closed. `until` is the last day of her vacation; `open_ended`
     is a vacation with no return date, during which nothing is offered.
+    `opens` is the first day of a business that has not opened yet.
     """
 
     dates: frozenset[date] = frozenset()
     until: date | None = None
     open_ended: bool = False
+    opens: date | None = None
 
     def covers(self, day: date) -> bool:
         if self.open_ended or day in self.dates:
+            return True
+        if self.opens is not None and day < self.opens:
             return True
         return self.until is not None and day <= self.until
 

@@ -105,17 +105,17 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
   // it without racing: the scripts are held until the text is in, and the
   // HTML is changed so hydration must fail.
   test("text typed before a failed hydration still searches", async ({ page }) => {
-    const INJECTED = "מפה-שונה";
+    const INJECTED = "תווית-שונה";
     await page.route(
       (url) => /\/producers$/.test(url.pathname),
       async (route) => {
         if (route.request().resourceType() !== "document") return route.fallback();
         const response = await route.fetch();
         const html = await response.text();
-        // The map link's text, in the markup (the RSC payload keeps the real
+        // The search box's own label, in the markup (the RSC payload keeps the real
         // one): server HTML and client render now differ.
-        const changed = html.replace(/(data-testid="producers-map-link"[^>]*>[\s\S]*?<\/svg>)([^<]+)/, `$1${INJECTED}`);
-        expect(changed, "the map link text was found and changed").not.toBe(html);
+        const changed = html.replace(/(<label[^>]*for="producers-search-input"[^>]*>)([^<]+)/, `$1${INJECTED}`);
+        expect(changed, "the label was found and changed").not.toBe(html);
         await route.fulfill({ response, body: changed });
       },
     );
@@ -146,7 +146,7 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
     release();
 
     // Control: React rendered the page again (the injected text is gone).
-    await expect(page.getByTestId("producers-map-link")).not.toContainText(INJECTED, { timeout: 15_000 });
+    await expect(page.locator('label[for="producers-search-input"]').filter({ hasText: INJECTED })).toHaveCount(0, { timeout: 15_000 });
     await page.locator("#producers-search-input:visible").first().press("Enter");
     await page.waitForURL(/[?&]q=/, { timeout: 10_000 });
     expect(new URL(page.url()).searchParams.get("q")).toBe(TERM);

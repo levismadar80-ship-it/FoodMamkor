@@ -8,8 +8,8 @@
  *           ask. One block for the group buy and the rescue bag (MEH-3610,
  *           Sapir 21/11: «למה יש אלרגנים בסלים ולא בקבוצות רכישה?»).
  * Does NOT: decide the list (the server normalises it, app/allergens.py) or
- *           claim «no allergens»: null and an empty list read the same way,
- *           as «not declared» (MEH-2752).
+ *           claim «no allergens» by itself: null and an empty list read the same
+ *           way, as «not declared» (MEH-2752), unless the business said so.
  * Related:  app/[locale]/rescue/[offerId]/RescueOfferDetails.jsx (the block
  *           this was taken from, MEH-3586)
  * History:  MEH-3610 (creation)
@@ -19,28 +19,39 @@
  * contents change daily, so a declaration is never the whole answer.
  * `beforeSignup` (MEH-4467, a workshop): the moment to ask is the sign-up, not a pickup.
  *
- * @param {{ allergens?: string[] | null, headingId: string, testId?: string, askAtPickup?: boolean, beforeSignup?: boolean }} props
+ * `declared` is the offer itself: a single item made from a product carries all
+ * the product says (may_contain, no_allergens, MEH-4821), the others only `allergens`.
+ *
+ * @param {{ declared: { allergens?: string[] | null, may_contain?: string[] | null, gluten_detail?: string | null, nuts_detail?: string | null, no_allergens?: boolean }, headingId: string, testId?: string, askAtPickup?: boolean, beforeSignup?: boolean }} props
  */
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { ALLERGEN_CODES } from "@/lib/allergens";
+import { allergenNames } from "@/lib/allergens";
 
-export default function AllergenSection({ allergens, headingId, testId, askAtPickup = false, beforeSignup = false }) {
+export default function AllergenSection({ declared, headingId, testId, askAtPickup = false, beforeSignup = false }) {
   // The copy lives with the bag (rescue.section.*) and is not bag-specific;
   // one set of words for both offers. Labels are the product sheet's
   // vocabulary (MEH-2662), so no two surfaces name an allergen differently.
   const t = useTranslations("rescue.section");
   const tProducts = useTranslations("settings.products.form");
-  const known = (allergens || []).filter((code) => ALLERGEN_CODES.includes(code));
+  /** @param {string[] | null | undefined} codes */
+  const names = (codes) => allergenNames(codes, declared, (code) => tProducts(`allergen_${code}`));
+  const contains = names(declared.allergens);
+  const mayContain = names(declared.may_contain);
+  const said = [
+    contains && t("allergens_declared", { list: contains }),
+    mayContain && tProducts("may_contain_line", { list: mayContain }),
+    declared.no_allergens && tProducts("no_allergens_line"),
+  ].filter(Boolean);
   return (
     <section aria-labelledby={headingId} data-testid={testId}>
       <SectionHeading size="content" id={headingId} className="mb-3">{t("allergens_title")}</SectionHeading>
       <p className="flex items-start gap-2 text-base text-text">
         <Warning aria-hidden="true" size={20} className="text-gold-deep shrink-0 mt-0.5" />
-        {known.length ? (
+        {said.length ? (
           <span data-testid={testId && `${testId}-declared`}>
-            {t("allergens_declared", { list: known.map((code) => tProducts(`allergen_${code}`)).join(", ") })}
+            {said.map((line) => <span key={line} className="block">{line}</span>)}
           </span>
         ) : (
           <span data-testid={testId && `${testId}-none`}>

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from app.models.product_orders import ProductOrder
 from app.services import mcp_customer_orders
+from app.services.product_order_parcel import PARCEL_LEFT_TEXT
 from tests._test_meh3263_order_route__common import stored_order
 from tests.test_meh2109_customer_order_tools import (
     _buyer,
@@ -112,6 +113,8 @@ def test_her_order_has_hebrew_status_agorot_and_the_day_hour(client, db, on):
 
 def test_status_words_are_her_orders_page(client, db):
     page = json.loads(HE_JSON.read_text(encoding="utf-8"))["my_orders"]["status"]
+    # MEH-4467: not a status: the word for a handed order that goes by parcel.
+    assert page.pop("parcel_left") == PARCEL_LEFT_TEXT
     assert mcp_customer_orders.STATUS_HE == page
 
 

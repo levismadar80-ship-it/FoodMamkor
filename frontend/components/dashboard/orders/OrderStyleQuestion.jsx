@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import Badge from "@/components/ui/Badge";
 import Pressable from "@/components/ui/Pressable";
 import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ picked: string | null, suggested?: string | null, onPick: (style: any) => void, filled: boolean }} props
@@ -63,7 +64,7 @@ export default function OrderStyleQuestion({ picked, suggested = null, onPick, f
                     <span data-testid="order-style-suggested"><Badge variant="primary" size="sm">{t("suggested")}</Badge></span>
                   )}
                 </span>
-                <span className="text-xs text-fg-muted">{t(`${id}_hint`)}</span>
+                <span className="text-xs text-fg-muted">{uiNames(t(`${id}_hint`))}</span>
               </span>
             </Pressable>
           );

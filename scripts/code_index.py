@@ -72,10 +72,12 @@ NOT_INDEXED: dict[str, str] = {
     "docs": "saved evidence",
     "frontend": "config files at the top",
     "frontend/.ds-sync-css": "made by the design tool",
+    "frontend/.storybook": "Storybook set-up",
     "frontend/data": "data, not behaviour",
     "frontend/i18n": "next-intl set-up",
     "frontend/public": "files served as they are",
     "frontend/qa-artifacts": "one-time evidence",
+    "frontend/stories": "examples of components/ui, which is listed",
     "frontend/types": "type declarations",
     "qa-artifacts": "one-time evidence",
 }

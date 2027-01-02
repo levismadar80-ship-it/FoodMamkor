@@ -77,7 +77,7 @@ async function sweep(page: Page): Promise<Sweep> {
         .map((n) => n.textContent ?? "")
         .join("")
         .trim();
-      const label = `${el.tagName.toLowerCase()} «${own.slice(0, 30)}»`;
+      const label = `${el.tagName.toLowerCase()} "${own.slice(0, 30)}"`;
       if (cs.webkitLineClamp && cs.webkitLineClamp !== "none" && !["-webkit-box", "-webkit-inline-box", "flow-root"].includes(cs.display)) {
         out.clampOff.push(`${label} display=${cs.display}`);
       }
@@ -117,7 +117,7 @@ async function layout(page: Page, withCovered: boolean): Promise<Layout> {
     const CONTROL = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch]";
     const out = { controls: 0, offscreen: [] as string[], covered: [] as string[], overflowX: 0 };
     const label = (el: Element) =>
-      `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}»`;
+      `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}"`;
     // Reachable by scrolling something other than the page: a chip row.
     const inScroller = (el: Element) => {
       for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {

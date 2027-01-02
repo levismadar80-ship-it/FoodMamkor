@@ -271,7 +271,10 @@ def test_from_the_list_to_a_place_she_keeps_the_phone_she_typed(client, db):
     assert _join_event(client, ev, "a@example.com").status_code == 201
     assert _join_event(client, ev, "w@example.com", waitlist=True).status_code == 201
     assert _cancel(client, db, "a@example.com").status_code == 200
+    # MEH-4821: a new phone goes through the link in her offer email.
+    link = db.query(Registration.cancel_token).filter_by(email="w@example.com").scalar()
     body = _signup(name="שם חדש", phone="054-1112233", email="w@example.com")
+    body["link_token"] = link
     res = client.post(f"/events/{ev.id}/registrations", json=body)
     assert res.json()["status"] == "registered"
     db.expire_all()

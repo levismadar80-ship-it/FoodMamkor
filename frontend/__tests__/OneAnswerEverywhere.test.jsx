@@ -2,9 +2,12 @@
 // Four places kept an old answer after a rule was added (a sale, a date marked
 // closed, an opening day): each computed it from the raw field, and no test
 // asked two of them the same question. tests/test_one_answer_everywhere.py asks
-// the server's places with the same files.
+// the server's places with the same files. The text pages it answers for:
+// agent-md/[...path] (buildBusinessMd), schema-feed.jsonl (buildJsonLd).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import AllergenSection from "@/components/offer-detail/AllergenSection";
+import ProductFacts from "@/components/public/ProductFacts";
 import ProductPrice from "@/components/ProductPrice";
 import { buildBusinessMd } from "@/lib/agent-twins";
 import { visitsByArrangement } from "@/lib/availability";
@@ -66,6 +69,22 @@ function shownPrice({ price_min, price_unit, want }) {
 describe.each(Object.entries(PRICE_PLACES))("the price in %s", (_place, priceIn) => {
   it.each(priceCases.map((c) => [c.name, c]))("%s", (_name, row) => {
     expect(priceIn(productOfCase(row))).toBe(shownPrice(row));
+  });
+});
+
+describe("what more units of a product cost", () => {
+  const bread = { id: "p1", name: "מוצר", price_min: 40, price_max: null, variants: [] };
+  const places = {
+    "the product row": (product) => renderHe(<ProductPrice product={product} />).container.textContent,
+    "the text page for AI agents": (product) => buildBusinessMd({ ...BASE, products: [product] }, "he", NOW),
+    "the owner's check screen": (product) => factsToConfirm({ ...BASE, products: [product] }, "he", NOW).flatMap((group) => group.lines).join("\n"),
+  };
+  it.each(Object.entries(places))("is in %s", (_place, says) => {
+    expect(says({ ...bread, multi_buy: { qty: 3, price_agorot: 10_000 } })).toMatch(/3 ב-100/);
+    const steps = says({ ...bread, qty_discounts: [{ min_qty: 2, percent: 5 }, { min_qty: 10, percent: 15 }] });
+    expect(steps).toContain("5% הנחה על שתי יחידות ומעלה");
+    expect(steps).toContain("15% הנחה על 10 יחידות ומעלה");
+    expect(says(bread)).not.toMatch(/הנחה|3 ב-/);
   });
 });
 
@@ -162,5 +181,32 @@ describe("an event with places left", () => {
   ])("%s", (_name, ahead, onOffer) => {
     const said = JSON.stringify(buildEventJsonLd({ ...event, event_date: day(ahead) }));
     expect(said.includes("https://schema.org/InStock")).toBe(onOffer);
+  });
+});
+
+// A single rescue item said «מכיל» and left out «עלול להכיל» (MEH-4821).
+const ALLERGEN_PLACES = {
+  "the product sheet": (product) => renderHe(<ProductFacts product={product} />).container.textContent,
+  "an offer's page": (product) => renderHe(<AllergenSection declared={product} headingId="h" askAtPickup />).container.textContent,
+  "the text page for AI agents": (product) => buildBusinessMd({ ...BASE, products: [product] }, "he", NOW),
+};
+
+describe.each(Object.entries(ALLERGEN_PLACES))("the allergens of a product in %s", (_place, textOf) => {
+  const PRODUCT = { id: "p1", name: "לחם", price_min: 20, price_max: 20, in_stock: true };
+  const UNDECLARED = "לא ציין אלרגנים";
+
+  it("says what it contains and what it may contain, in the owner's words", () => {
+    const text = textOf({ ...PRODUCT, allergens: ["gluten"], gluten_detail: "כוסמין", may_contain: ["peanuts"] });
+    expect(text).toContain("מכיל: גלוטן (כוסמין)");
+    expect(text).toContain("עלול להכיל: בוטנים");
+  });
+  it("says what it may contain when it contains none, and never that nothing was declared", () => {
+    const text = textOf({ ...PRODUCT, allergens: null, may_contain: ["peanuts"] });
+    expect(text).toContain("עלול להכיל: בוטנים");
+    expect(text).not.toContain(UNDECLARED);
+  });
+  it("says there are none only when the business said so", () => {
+    expect(textOf({ ...PRODUCT, no_allergens: true })).toContain("אין במוצר אף אחד");
+    expect(textOf(PRODUCT)).not.toContain("אין במוצר אף אחד");
   });
 });

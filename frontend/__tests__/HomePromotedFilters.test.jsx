@@ -3,6 +3,7 @@ import { render, screen, fireEvent, renderHook, act } from "@testing-library/rea
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeFilterPanel from "@/app/[locale]/home/HomeFilterPanel";
 import { showReal } from "./helpers/real-dynamic";
+import { HeaderLinks, mapLink } from "./helpers/header-links";
 import { useHomePage } from "@/lib/use-home-page";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
@@ -365,29 +366,29 @@ describe("MEH-2173 — the state behind it (useHomePage)", () => {
   });
 });
 
-describe("MEH-2598 — home «הצגה במפה» carries the active filters", () => {
+describe("MEH-2598 — «מפה» over home's list carries the active filters", () => {
   it("is a bare /map link when no filter is on", () => {
-    render(<HomeProducersGrid {...props()} />);
-    expect(screen.getByTestId("home-map-link").getAttribute("href")).toBe("/map");
+    render(<HomeProducersGrid {...props()} />, { wrapper: HeaderLinks("/") });
+    expect(mapLink().getAttribute("href")).toBe("/map");
   });
 
   it("carries the active chips in the /map vocabulary (has_delivery, not home's ?delivery)", () => {
-    render(<HomeProducersGrid {...props({ chips: { has_delivery: true, vegan: true } })} />);
-    expect(screen.getByTestId("home-map-link").getAttribute("href")).toBe("/map?has_delivery=1&vegan=1");
+    render(<HomeProducersGrid {...props({ chips: { has_delivery: true, vegan: true } })} />, { wrapper: HeaderLinks("/") });
+    expect(mapLink().getAttribute("href")).toBe("/map?has_delivery=1&vegan=1");
   });
 });
 
-describe("MEH-3748 — «הצגה במפה» is not prefetched on sight, only on touch", () => {
+describe("MEH-3748 — «מפה» is not prefetched on sight, only on touch", () => {
   it("carries prefetch={false}: /map is static, a viewport prefetch pulled its whole payload (~76 KB)", () => {
-    render(<HomeProducersGrid {...props()} />);
-    expect(screen.getByTestId("home-map-link").getAttribute("data-prefetch")).toBe("false");
+    render(<HomeProducersGrid {...props()} />, { wrapper: HeaderLinks("/") });
+    expect(mapLink().getAttribute("data-prefetch")).toBe("false");
   });
 
   it("a touch prefetches the same href the link opens", () => {
     navPrefetch.mockClear();
-    render(<HomeProducersGrid {...props({ chips: { vegan: true } })} />);
+    render(<HomeProducersGrid {...props({ chips: { vegan: true } })} />, { wrapper: HeaderLinks("/") });
     expect(navPrefetch).not.toHaveBeenCalled();
-    fireEvent.touchStart(screen.getByTestId("home-map-link"));
+    fireEvent.touchStart(mapLink());
     expect(navPrefetch).toHaveBeenCalledWith("/map?vegan=1");
   });
 });

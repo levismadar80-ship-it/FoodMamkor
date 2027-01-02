@@ -61,10 +61,10 @@ One face since MEH-3080 (Sapir 15/12/2026); before it, Frank Ruhl Libre headings
 - [ ] Grid gutter on mobile: 16px. Card padding: 16px mobile / 24px desktop.
 
 ### Radii
-- [ ] **Buttons/actions: `rounded-full`** — `frontend/components/ui/Button.jsx` is the canonical action radius (ruling «⚖️ 03/11», MEH-1687 E). Inputs: 8px. Cards: 12–16px. Modals: 16–20px. No `rounded-full` on non-action rectangles (cards, inputs, containers).
+- [ ] **Buttons/actions: `rounded-full`** — `frontend/components/ui/Button.jsx` is the canonical action radius (ruling "⚖️ 03/11", MEH-1687 E). Inputs: 8px. Cards: 12–16px. Modals: 16–20px. No `rounded-full` on non-action rectangles (cards, inputs, containers).
 
 ### Shadows
-- [ ] Cards stay flat. A shadow only on what floats: `shadow-sm`, `shadow-lg`, `shadow-xl` (DESIGN.md «Three shadows»).
+- [ ] Cards stay flat. A shadow only on what floats: `shadow-sm`, `shadow-lg`, `shadow-xl` (DESIGN.md "Three shadows").
 - [ ] No neon glows, no hard drop-shadows.
 
 ## III. RTL correctness (blocker territory)
@@ -87,7 +87,7 @@ One face since MEH-3080 (Sapir 15/12/2026); before it, Frank Ruhl Libre headings
 
 ## V. Interaction design
 
-- [ ] **Tap targets — mobile (< md): ≥ 44×44px, no exceptions for standalone controls** (Apple HIG 44pt; inline body-text links keep the DESIGN.md exemption). Header icons, favorite heart, bottom nav, card actions. **Desktop (md+): ≥ 32px allowed.** There is no 34px mobile carve-out (ruling «⚖️ 03/11», MEH-1687 E).
+- [ ] **Tap targets — mobile (< md): ≥ 44×44px, no exceptions for standalone controls** (Apple HIG 44pt; inline body-text links keep the DESIGN.md exemption). Header icons, favorite heart, bottom nav, card actions. **Desktop (md+): ≥ 32px allowed.** There is no 34px mobile carve-out (ruling "⚖️ 03/11", MEH-1687 E).
 - [ ] Visible focus state on every interactive element (not default browser outline — branded ring).
 - [ ] Hover states on desktop feel instant (≤ 150ms, ease-out).
 - [ ] Transitions 150–300ms with `ease-in-out`. No bouncy/spring animations except for Ken Burns hero.
@@ -187,7 +187,7 @@ prior "WhatsApp button green / Share button gray" rule.
 - [ ] Never `יצרן/ית`. Always `בית עסק` / `בעלת עסק`.
 - [ ] No translated-English phrasing. Natural Hebrew only.
 - [ ] Micro-copy table in `docs/DESIGN.md` is locked — do not invent new phrasings for existing actions.
-- [ ] Numbers: the number, then the sign (`25 ₪`, never `₪25`), commas `1,000` (DESIGN.md «Price form»).
+- [ ] Numbers: the number, then the sign (`25 ₪`, never `₪25`), commas `1,000` (DESIGN.md "Price form").
 
 ## VIII. Accessibility
 

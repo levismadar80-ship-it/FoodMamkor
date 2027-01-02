@@ -276,7 +276,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
 /** Pick a chip by its catalogue name; non-popular ones are reached through the search box. */
 async function pickCategory(page: Page, name: string): Promise<void> {
   const cat = CATEGORIES.find((c) => c.name === name);
-  if (!cat) throw new Error(`pickCategory(): «${name}» is not in the CATEGORIES fixture`);
+  if (!cat) throw new Error(`pickCategory(): "${name}" is not in the CATEGORIES fixture`);
   const chip = page.getByTestId(`category-chip-${cat.id}`);
   if ((await chip.count()) === 0) await page.getByTestId("category-search").fill(name);
   await chip.click();
@@ -469,7 +469,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await deliveryOnly(page);
     await setChecked(nationwide(page), true);
     await setChecked(nationwide(page), false);
-    const hint = page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».");
+    const hint = page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע \"משלוחים בתיאום מראש\".");
     await expect(hint).toBeVisible();
     await expect(hint).not.toHaveClass(/text-danger-600/);
     await expect(saveBtn(page)).toBeEnabled();
@@ -491,11 +491,11 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(citiesBlock(page).getByText("תל אביב-יפו")).toBeVisible();
     await expect(listbox).toHaveCount(0);
     await expect(cityInput(page)).toHaveValue("");
-    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».")).toHaveCount(0);
+    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע \"משלוחים בתיאום מראש\".")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     // MT:MEH-213:7
     await removeChip(page, "תל אביב-יפו");
-    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».")).toBeVisible();
+    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע \"משלוחים בתיאום מראש\".")).toBeVisible();
   });
 
   // MT:MEH-213:8 — keyboard: arrows move, Enter adds, Backspace on an empty input removes the last chip.

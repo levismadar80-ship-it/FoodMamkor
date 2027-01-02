@@ -189,7 +189,7 @@ class TestUrlShapesMatchSitemap:
         assert indexnow.recipe_urls(p, rid) == _both(f"/maafiya/recipes/{rid}")
 
     def test_recipe_of_a_slugless_producer_has_no_page(self, db):
-        # sitemap.js only fans recipes out over `slugged` producers.
+        # GET /recipes/public, which sitemap.js reads, leaves out a slugless producer.
         p = make_producer(db)
         assert indexnow.recipe_urls(p, uuid4()) == []
 
@@ -203,7 +203,9 @@ class TestUrlShapesMatchSitemap:
         for template in ("`/${producer.slug}`", "`/producer/${producer.id}`"):
             assert template in path_src, template
         for template in (
-            "`/${p.slug}/recipes/${recipe.id}`",
+            # MEH-4467: every recipe comes from one read, with its shop's slug.
+            "`${API_URL}/recipes/public`",
+            "`/${recipe.producer_slug}/recipes/${recipe.id}`",
             "`/events/${e.id}`",
             "`/organizers/${o.slug}`",
             "`/experiences/${x.id}`",

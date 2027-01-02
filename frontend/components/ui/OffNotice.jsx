@@ -13,6 +13,7 @@
  * History:  24/12/2026 (creation): the three pages each drew their own box.
  */
 import { Link } from "@/i18n/navigation";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ children: import("react").ReactNode, href?: string | null, linkLabel?: string, "data-testid"?: string }} props
@@ -23,7 +24,7 @@ export default function OffNotice({ children, href = null, linkLabel, "data-test
     // bg-border: the darkest quiet surface we have, so the box does not read
     // as one more white or cream card.
     <div className="rounded-md bg-border px-4 text-start text-text" data-testid={testId}>
-      <p className={`pt-3 font-medium ${linked ? "" : "pb-3"}`}>{children}</p>
+      <p className={`pt-3 font-medium ${linked ? "" : "pb-3"}`}>{uiNames(children)}</p>
       {linked && (
         <Link
           href={href}

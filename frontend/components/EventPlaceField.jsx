@@ -27,6 +27,7 @@ import CitySearch from "@/components/CitySearch";
 import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { usePinTown } from "@/lib/use-pin-town";
+import { uiNames } from "@/components/ui/UiNames";
 
 export const EVENT_PLACE_ID = "event-place";
 const OTHER = "other";
@@ -143,7 +144,7 @@ function AddressFields({ state, value, onChange, error }) {
         />
         {error && (
           <span id="city-error" className="text-xs text-error mt-1 block">
-            {error}
+            {uiNames(error)}
           </span>
         )}
       </div>

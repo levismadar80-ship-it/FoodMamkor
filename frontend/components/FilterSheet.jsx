@@ -25,6 +25,7 @@ import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { currentOpener, returnFocus } from "@/lib/opener";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -530,20 +531,9 @@ export default function FilterSheet({
         // The title and the buttons stand still and only the choices between them
         // scroll, so the scrollbar runs beside the choices and never beside the
         // buttons (Sapir 26/12). The safe-area inset is paid by the footer.
-        className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] flex flex-col overflow-hidden lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${edge === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(720px,calc(100svh-220px))]`}
+        className={`${PHONE_SHEET} lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet p-4 pb-0 max-h-[80dvh] flex flex-col overflow-hidden lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${edge === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:border-border lg:shadow-lg lg:max-h-[min(720px,calc(100svh-220px))]`}
       >
-        {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome).
-            MEH-4467: the sheet follows the finger. The negative margin with the
-            same padding gives the finger the whole top strip without moving the
-            line; touch-none keeps the browser from scrolling instead. */}
-        <div
-          className="flex shrink-0 justify-center -mx-4 -mt-4 pt-4 pb-2 cursor-grab touch-none lg:hidden"
-          data-testid="filter-sheet-handle"
-          {...dragHandle}
-          aria-hidden="true"
-        >
-          <div className="w-11 h-[5px] rounded-full bg-[#D4C5A9]" />
-        </div>
+        <SheetHandle drag={dragHandle} until="lg" testId="filter-sheet-handle" className="-mx-4 -mt-4 pt-4 pb-2" />
 
         {/* MEH-3271 (Sapir 18/11): a visible close on the phone sheet — the
             drag handle and the scrim are not discoverable, and WCAG 2.2 2.5.7
@@ -663,7 +653,7 @@ export default function FilterSheet({
           // identity instead, per docs/E2E-LOCATORS.md. Raised by the CI
           // adversarial reviewer on PR #2695.
           data-testid="filter-sheet-apply-footer"
-          className="-mx-4 flex shrink-0 items-center gap-3 border-t border-border bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:py-3"
+          className="-mx-4 flex shrink-0 items-center gap-3 border-t border-border bg-surface px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:py-3"
         >
           <Button size="sm" onClick={onClose} className="flex-1 lg:min-h-[36px]">
             {/* MEH-2169: the count is the sheet's only feedback that a toggle did

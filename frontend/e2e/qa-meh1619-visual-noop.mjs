@@ -91,7 +91,7 @@ async function capture(tag) {
     // Clicking a list card selects it on the map (a sheet that slides up on a
     // phone, nothing new on desktop): wait for every running transition and
     // animation to finish, whatever the viewport shows.
-    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline === document.timeline).map((a) => a.finished.catch(() => null))));
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.screenshot({ path: path.join(OUT, `noop-map-${label}-${tag}.png`) });
 

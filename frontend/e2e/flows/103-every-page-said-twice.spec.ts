@@ -33,14 +33,12 @@ import { OURS, blockCounts, repeats, textStill } from "./_repeated-copy";
 const TWICE = 2;
 const ROLES = ["consumer", "producer"] as const;
 
-/** key → why it is drawn twice on purpose. Only shrinks. */
-const KNOWN: Record<string, string> = {
-  "join.compare.col_social": "names its side in every row of the comparison on /join/tools: a header scrolls away (JoinCompare.jsx, 21/12)",
-  "join.compare.col_page": "as above",
-  "process.matrix.catB.fruits.declare": "a value of the table on /about/process: vegetables and fruit have the same rule",
+/** key → the page that draws it twice on purpose, and why. Only shrinks: a key its page no longer repeats is stale and fails there. */
+const KNOWN: Record<string, { on: string; why: string }> = {
+  "process.matrix.catB.fruits.declare": { on: "/about/process", why: "a value of its table: vegetables and fruit have the same rule" },
 };
 
-const saidTwice = async (page: Page) => repeats(await blockCounts(page, { pageOnly: true }), TWICE, KNOWN);
+const saidTwice = async (page: Page, known = KNOWN) => repeats(await blockCounts(page, { pageOnly: true }), TWICE, known);
 
 async function expectSaidOnce(page: Page, entry: ScanEntry): Promise<void> {
   const target = await resolvePath(page, entry);
@@ -51,6 +49,9 @@ async function expectSaidOnce(page: Page, entry: ScanEntry): Promise<void> {
   await expectLoaded(page, reads, target);
   await textStill(page);
   expect(await saidTwice(page), `our sentence twice on ${target}`).toEqual([]);
+  const all = (await saidTwice(page, {})).join("\n");
+  const stale = Object.keys(KNOWN).filter((key) => KNOWN[key].on === entry.route && !all.includes(` ${key} `));
+  expect(stale, `stale KNOWN keys, ${target} no longer says them twice`).toEqual([]);
 }
 
 test.describe("control: the reader sees a sentence said twice", () => {

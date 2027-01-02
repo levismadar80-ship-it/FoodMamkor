@@ -45,7 +45,7 @@ _ADMIN_QUEUE_ROW: Docs = {
     **_ADMIN_BUSINESS,
     "business_days_waiting": "Business days (Sun–Thu) it has waited for review.",
     "has_owner": "True when an owner account is attached; false for a page only the admin made.",
-    "possible_duplicate": "True when another business has the same name or phone (the admin list's «כפילות?»).",
+    "possible_duplicate": 'True when another business has the same name or phone (the admin list\'s "כפילות?").',
     "duplicate_ids": "Ids of those other businesses, at most 10.",
     "missing": "What it still lacks before it can be reviewed, as codes from the submission gate (image, product, category, location, phone not verified, email not verified); empty when ready.",
     "risk_score": "The signup risk score, 0 to 100 (higher is riskier); null when it was not scored.",
@@ -82,7 +82,7 @@ ADMIN_DOCS: dict[str, Docs] = {
         "tiktok": "TikTok page URL.",
         "producer_license_number": "Food licence number (admin-only).",
         "license_expires_at": "When the licence expires.",
-        "verified_at": "When the admin checked the licence («מאומת»); null if not verified.",
+        "verified_at": 'When the admin checked the licence ("מאומת"); null if not verified.',
         "kashrut_verified_at": "When a kashrut certificate was checked; null if none.",
         "phone_verified": "True when the owner verified the phone by SMS.",
         "submitted_for_review_at": "When it was sent for review.",
@@ -380,7 +380,7 @@ _IMAGES_STATE: Docs = {
     "logo_url": "The logo picture.",
     "images": (
         "The gallery pictures, in order. In a preview's after, a new one shows "
-        "as «(copy of) <link>»: it is copied into the site's storage on the confirm."
+        'as "(copy of) <link>": it is copied into the site\'s storage on the confirm.'
     ),
 }
 ADMIN_OUTPUT_DOCS.update(

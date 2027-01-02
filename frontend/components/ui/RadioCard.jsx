@@ -19,6 +19,7 @@
  */
 
 import Checkbox from "@/components/ui/Checkbox";
+import { uiNames } from "@/components/ui/UiNames";
 
 // The row itself, also for a choice that acts on the tap (the presence check).
 export const CHOICE_ROW = "flex items-start gap-3 rounded-sm border px-3 py-3";
@@ -56,7 +57,7 @@ export default function RadioCard({ id, name, value, label, hint, hintSize = "xs
         <span className="block font-medium text-text">{label}</span>
         {hint && (
           <span id={hintId} className={`block ${hintSize === "sm" ? "text-sm" : "text-xs"} text-fg-muted mt-0.5`}>
-            {hint}
+            {uiNames(hint)}
           </span>
         )}
       </span>

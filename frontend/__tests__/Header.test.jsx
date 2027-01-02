@@ -98,6 +98,7 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  House: (props) => <svg {...props} />, MapTrifold: (props) => <svg {...props} />, Tag: (props) => <svg {...props} />, // lib/use-main-links.js
   ArrowLeft: (props) => <svg {...props} />,
   ArrowRight: (props) => <svg {...props} />,
   Check: (props) => <svg {...props} />,
@@ -840,23 +841,59 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     expect(screen.getByTestId("header-cart-link")).not.toHaveClass("max-md:hidden");
   });
 
-  it.each(["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"])(
+  // The owner's dashboard has no shopper's cart at any width (Sapir 02/01/2027); the admin has one, hidden on a phone.
+  it.each([["/producer/dashboard", []], ["/producer/dashboard/products", []], ["/admin", [true]], ["/admin/producers", [true]]])(
     "%s on a phone: the account in the header, not a cart (MEH-4821)",
-    (path) => {
+    async (path, cartsHiddenOnPhone) => {
       pathnameRef.current = path;
       userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
       render(<Header />);
-      expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
+      const carts = screen.queryAllByTestId("header-cart-link");
+      expect(carts.map((cart) => cart.classList.contains("max-md:hidden"))).toEqual(cartsHiddenOnPhone);
       const account = screen.getByTestId("header-account-button");
       expect(account).toHaveClass("md:hidden");
       expect(account).toHaveAttribute("aria-expanded", "false");
       fireEvent.click(account);
       expect(account).toHaveAttribute("aria-expanded", "true");
-      const sheet = screen.getByRole("dialog");
+      const sheet = await screen.findByRole("dialog");
       // Inside the sticky header the cookie banner would cover its last rows.
       expect(screen.getByRole("banner")).not.toContainElement(sheet);
     },
   );
+
+  it("the dashboard has the way to the site, a logo that stays in it and none of the shopper's links", () => {
+    pathnameRef.current = "/producer/dashboard/orders";
+    userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
+    render(<Header />);
+    expect(screen.getByTestId("header-side-switch")).toHaveAttribute("href", "/");
+    expect(screen.queryByTestId("header-page-links")).toBeNull();
+    expect(screen.getByRole("link", { name: "nav.brand_dashboard_aria" })).toHaveAttribute("href", "/producer/dashboard");
+  });
+
+  it("on the site only an owner has the way to the dashboard", () => {
+    pathnameRef.current = "/producers";
+    for (const [role, hrefs] of [["producer", ["/producer/dashboard"]], ["user", []], ["admin", []]]) {
+      userRef.current = { id: "u-1", name: "דנה כהן", role, producer_id: role === "producer" ? "p-1" : null };
+      const view = render(<Header />);
+      const links = screen.queryAllByTestId("header-side-switch");
+      expect(links.map((link) => link.getAttribute("href")), role).toEqual(hrefs);
+      expect(screen.getByRole("link", { name: "מהמקור, דף הבית" })).toHaveAttribute("href", "/");
+      view.unmount();
+    }
+  });
+
+  it("between a phone and one bar the switch is the menu's first button; in the dashboard it is a plain row", () => {
+    userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1", producer_status: "approved" };
+    for (const [path, button] of [["/producers", true], ["/producer/dashboard", false]]) {
+      pathnameRef.current = path;
+      const view = render(<Header />);
+      fireEvent.click(screen.getAllByRole("button", { name: /דנה כהן/ }).find((el) => el.getAttribute("aria-haspopup") === "menu"));
+      const first = screen.getAllByRole("menuitem")[0];
+      expect(first, path).toHaveAttribute("href", "/producer/dashboard");
+      expect(first.className.includes("quiet-fill"), path).toBe(button);
+      view.unmount();
+    }
+  });
 
   it("the map and the favourites, with no corner button, keep the assistant's button on a computer", () => {
     for (const path of ["/map", "/favorites"]) {

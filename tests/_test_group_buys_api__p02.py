@@ -147,8 +147,8 @@ class TestFundedNotificationDispatch:
         # both ways in its own words (MEH-4467). The funded email's own latch
         # (MEH-1651) is never re-armed.
         extra = sends[first_round:]
-        below = "מהמקור: הקבוצה «רכש קמח מלא» ירדה מתחת ליעד"
-        left = "מהמקור: יצאתם מהקבוצה «רכש קמח מלא»"
+        below = "מהמקור: הקבוצה \"רכש קמח מלא\" ירדה מתחת ליעד"
+        left = "מהמקור: יצאתם מהקבוצה \"רכש קמח מלא\""
         to_business = [
             ("gbowner_flap@test.com", f'מהמקור: קבוצת הרכישה "רכש קמח מלא" {news}')
             for news in ("ירדה מתחת ליעד", "חזרה ליעד")
@@ -584,10 +584,10 @@ class TestCancelNotification:
             notify_participant_cancelled("buyer@test.com", "רכש קמח מלא", "מאפיית הגליל")
 
         assert sent["to"] == "buyer@test.com"
-        assert sent["subject"] == "מהמקור: הקבוצה «רכש קמח מלא» בוטלה"
+        assert sent["subject"] == "מהמקור: הקבוצה \"רכש קמח מלא\" בוטלה"
         assert sent["body"] == (
             "שלום,\n\n"
-            "הקבוצה שהצטרפתם אליה, «רכש קמח מלא», בוטלה על ידי מאפיית הגליל.\n"
+            "הקבוצה שהצטרפתם אליה, \"רכש קמח מלא\", בוטלה על ידי מאפיית הגליל.\n"
             "לשאלות צרו קשר עם מאפיית הגליל.\n\n"
             f"לקבוצות רכישה פתוחות: {_OPEN_GROUPS}\n\n"
             "בברכה,\nצוות מהמקור"

@@ -42,7 +42,7 @@ import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import { isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
+import { groupBuyJoinState, isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
 import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
 import { loadGroupBuySeller } from "@/lib/seller-details";
@@ -55,6 +55,7 @@ import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
+import { groupBuySubject, useAssistantSubject } from "@/lib/assistant-subject"; // MEH-4821
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import {
   cancelUntilText,
@@ -84,6 +85,8 @@ const readOpenGroups = (businessId) => api.get("/group-buys", { params: { produc
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import Notice from "@/components/ui/Notice";
+import RefundNote from "@/components/ui/RefundNote";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
@@ -270,6 +273,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   }, [draftReadFor, id]);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  // She left a group she may have paid for: the page says whom to ask, as her email does.
+  const [mayGetBack, setMayGetBack] = useState(false);
   // MEH-1250: destructive cancel-commitment confirm dialog (replaces native confirm()).
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   // MEH-3679: a guest's «כניסה להצטרפות» opens the shared sign-in window
@@ -351,6 +356,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   const moreGroups = useMoreFromBusiness(producerId, id, readOpenGroups);
+  useAssistantSubject(groupBuySubject(gb, { joinable: groupBuyJoinState(gb, now) === "open" }));
   useEffect(() => {
     // The entry carries its business id and `producer` above reads it only
     // for this group's business: if this instance is reused for another
@@ -450,7 +456,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
     setError("");
     setCancelling(true);
     try {
-      await api.delete(`/group-buys/${id}/commit`);
+      const left = await api.delete(`/group-buys/${id}/commit`);
+      setMayGetBack(Boolean(left?.data?.refund_note));
       clearMyOrdersNavGate(); // MEH-3698: that may have been her only item
       await load();
       showToast.success(t("toast_cancelled")); // MEH-1446
@@ -674,6 +681,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           </form>
         )}
 
+        {mayGetBack && !gb.user_committed && (
+          <Notice role="status"><RefundNote name={gb.producer_name} testId="group-buy-after-leave-refund-note" /></Notice>
+        )}
+
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
         {gb.user_committed && (
           <GroupBuyMemberPanel
@@ -835,7 +846,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               )}
 
               {/* MEH-3610: what the business declares, as the bag does. */}
-              <AllergenSection allergens={gb.allergens} headingId="group-buy-allergens" testId="group-buy-allergens" />
+              <AllergenSection declared={gb} headingId="group-buy-allergens" testId="group-buy-allergens" />
 
               {/* MEH-2544: how a group buy works, while it can still be joined. */}
               {takesJoins && (

@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
+import { PARCEL_LEFT } from "@/lib/parcel"; // MEH-4467
 import Badge from "@/components/ui/Badge";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { GROUP_BUY_STATUSES, ORDER_STATUSES } from "@/lib/server-lists";
@@ -31,7 +32,7 @@ const KINDS = {
   order: {
     tag: "my_orders.kind.order",
     status: Object.fromEntries(
-      ORDER_STATUSES.map((s) => [s, `my_orders.status.${s}`]),
+      [...ORDER_STATUSES, PARCEL_LEFT].map((s) => [s, `my_orders.status.${s}`]), // MEH-4467
     ),
   },
   group_buy: {

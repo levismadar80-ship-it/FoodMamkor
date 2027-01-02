@@ -71,7 +71,7 @@ const SHOWN_ERROR = /(?:[eE]rror\w*|[fF]ailed|"error")\)? (?:&&|\?) \(?\s*<(?:p|
 const silentErrors = (src) =>
   [...src.matchAll(SHOWN_ERROR)].filter(([, a]) => /text-(?:error|danger)|bg-danger/.test(a) && !/\s(?:role|aria-live|id)=/.test(a)).length;
 // Part of the page as it loads, not an answer to a press.
-const SILENT_ALLOWED = { "app/[locale]/admin/ai-visibility/page.js": 1 };
+const SILENT_ALLOWED = {};
 
 describe("InlineMessageGuard (MEH-3072)", () => {
   it("a red message that appears is announced", () => {
@@ -81,6 +81,9 @@ describe("InlineMessageGuard (MEH-3072)", () => {
     expect(silentErrors("{error && <InlineMessage>{error}</InlineMessage>}")).toBe(0);
     const over = files.filter((f) => silentErrors(f.src) > (SILENT_ALLOWED[f.rel] || 0)).map((f) => f.rel);
     expect(over).toEqual([]);
+    const counts = Object.fromEntries(files.map((f) => [f.rel, silentErrors(f.src)]));
+    const stale = Object.entries(SILENT_ALLOWED).filter(([rel, n]) => (counts[rel] ?? 0) < n).map(([rel]) => rel);
+    expect(stale, "SILENT_ALLOWED above the real count is stale: lower it or delete the entry").toEqual([]);
   });
 
   it("self-test: counts an attribute, not a comment", () => {

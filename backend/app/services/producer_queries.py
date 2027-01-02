@@ -39,7 +39,11 @@ from app.models import (
 )
 from app.data.cities import town_key
 from app.schemas.schemas import DeliveryAreaCreate
-from app.services.city_centroid import city_centroid, follow_town
+from app.services.city_centroid import (
+    city_centroid,
+    drop_old_private_address,
+    follow_town,
+)
 from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.same_town_label import reject_same_city_without_label
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -673,7 +677,7 @@ def persist_registration_delivery_areas(
 
 
 def create_primary_branch_location(
-    db: Session, producer: Producer
+    db: Session, producer: Producer, *, exact: bool = False
 ) -> ProducerLocation | None:
     """MEH-1939 (MEH-1938 chunk 1) — the registration half of the dual-write.
 
@@ -708,12 +712,13 @@ def create_primary_branch_location(
     both asking for (`.claude/rules/code-execution.md:53-55`). Callers must
     have flushed — `producer.id` is read here.
 
+    The point is an area (`approximate`) whatever the address: it may be a
+    home, and only the locations editor asks. `exact=True` is for the demo
+    shops, whose places are invented and public.
+
     # DO NOT add a backfill for existing producers here — that is chunk 2, and
     # it is an Alembic data migration, not application code.
     """
-    # Coordinates on a signup payload come from AddressSearch's geocode
-    # (MEH-1808), so when they are present the point is a real street-level fix.
-    precision = "exact"
     if producer.lat is None or producer.lng is None:
         # MEH-2480: a town with no street address used to produce NO row, which
         # left «שליחה לבדיקה» locked whenever the address provider was down
@@ -735,7 +740,7 @@ def create_primary_branch_location(
         if centroid is None:
             return None
         producer.lat, producer.lng = centroid
-        precision = "approximate"
+        exact = False
 
     location = ProducerLocation(
         producer_id=producer.id,
@@ -745,7 +750,7 @@ def create_primary_branch_location(
         address=producer.address,
         lat=producer.lat,
         lng=producer.lng,
-        location_precision=precision,
+        location_precision="exact" if exact else "approximate",
     )
     db.add(location)
     return location
@@ -799,6 +804,7 @@ def move_primary_branch_town(db: Session, producer: Producer) -> None:
         return
     town_before, point_before = row.city, (row.lat, row.lng)
     row.city = producer.city
+    drop_old_private_address(row, town_before)  # type: ignore[arg-type]
     follow_town(db, row, town_before, point_before)  # type: ignore[arg-type]
 
 
@@ -859,8 +865,8 @@ def upsert_primary_branch_location(
        drift this epic exists to remove.
 
     `location_precision` is set only on creation (by the helper above, to
-    "exact"). An existing row keeps whatever it has: the owner may have
-    downgraded it to "approximate" deliberately, and an admin editing
+    "approximate"). An existing row keeps whatever it has: the owner may have
+    chosen either one deliberately, and an admin editing
     coordinates is not a statement about precision.
 
     `city` and `address` ARE re-mirrored, because coordinates that move
@@ -879,7 +885,9 @@ def upsert_primary_branch_location(
     if existing is None:
         return create_primary_branch_location(db, producer)
 
+    town_before = existing.city
     existing.city = producer.city
+    drop_old_private_address(existing, town_before)  # type: ignore[arg-type]
     existing.address = producer.address
     existing.lat = producer.lat
     existing.lng = producer.lng
@@ -888,7 +896,7 @@ def upsert_primary_branch_location(
 
 
 MARKET_STAND_UNKNOWN_TOWN_MESSAGE = (
-    "לא מצאנו את העיר «{city}» ברשימת הערים. בחרו את העיר של השוק מהרשימה"
+    'לא מצאנו את העיר "{city}" ברשימת הערים. בחרו את העיר של השוק מהרשימה'
 )
 
 

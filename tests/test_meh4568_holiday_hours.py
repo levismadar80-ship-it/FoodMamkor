@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
@@ -551,3 +552,23 @@ class TestReview:
         user = db.query(User).filter(User.producer_id == p.id).one()
         res = client.get("/producers/me/holiday-hours", headers=auth_header(user))
         assert res.status_code == 404
+
+
+def test_the_email_asks_about_the_days_the_dashboard_asks_about(
+    client, db, sent, on_opening_day
+):
+    """One festival day is already set as closed; neither place asks about it."""
+    p = _business(db)
+    p.special_hours = {SHVII.isoformat(): []}
+    db.commit()
+    user = db.query(User).filter(User.producer_id == p.id).one()
+    page = client.get("/producers/me/holiday-hours", headers=auth_header(user))
+    assert page.status_code == 200, page.text
+    asked = [date.fromisoformat(d["date"]) for d in page.json()["days"]]
+    assert asked == [PESACH]
+    assert hh.send_holiday_hours_emails(db, now=NOW)["sent"] == 1
+    body = re.sub(r"https?://\S+", "", sent[0]["body"])
+    assert [int(n) for n in re.findall(r", (\d+) ב?אפריל:", body)] == [
+        d.day for d in asked
+    ]
+    assert not re.search(r"\d{1,2}:\d\d", body)

@@ -68,6 +68,7 @@ import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import PhotoField from "@/components/PhotoField";
 import { isWholeNumber } from "@/lib/number-shape";
+import { uiNames } from "@/components/ui/UiNames";
 
 const DEFAULTS = {
   title: "",
@@ -336,7 +337,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} className="mb-4" />}
       {error && (
         <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-sm p-3 mb-4">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 
@@ -532,7 +533,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
 
         {adminProducerId && consentAtPublish && (
           <p className="text-sm text-fg-muted" data-testid="event-consent-at-publish">
-            {tAdmin("consent_at_publish")}
+            {uiNames(tAdmin("consent_at_publish"))}
           </p>
         )}
         {adminProducerId && !consentAtPublish && (

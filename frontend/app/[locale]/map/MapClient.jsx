@@ -51,6 +51,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { PIN_CLEARANCE, mapCover } from "@/lib/map-focus-pan";
+import { moveMapTo } from "@/lib/map-flight";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { hasOrder } from "@/lib/producers-sort";
 
@@ -78,13 +79,15 @@ const CITY_FLY_ZOOM = 13;
 // MEH-1009: SSR/first-paint fallback for the desktop shell's top offset —
 // matches the 64px the height calc always hardcoded; corrected by a live
 // measurement on mount (see the measurement effect in MapPage).
-// MEH-3820: 82, not 64. The floating header ends at 82px (measured 24/11 at
+// MEH-3820: 82, not 64 (73 since MEH-4821, below). The floating header ended at 82px (measured 24/11 at
 // 320, 360, 375, 390, 430, 1024, 1280 and 1440 wide; 130 at 768, where the
 // mobile shell's own measurement corrects it). A 64 guess made the shell 18px
 // too tall until the measurement ran after hydration, so the map shrank on a
 // slow phone. A real top banner (VerifyBanner) is still caught by the
 // measurement below.
-const DESKTOP_HEADER_OFFSET_PX = 82;
+// MEH-4821: 73, not 82: the pill is a flat bar at every width from md since
+// 11/12 (measured 02/01 at 768, 1024 and 1440), the same as --chrome-top.
+const DESKTOP_HEADER_OFFSET_PX = 73;
 
 // MEH-1019: same SSR/first-paint fallback for the MOBILE shell. Corrected by a
 // live measurement on mount (mobile mirror of the desktop reservation).
@@ -418,9 +421,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
           // Replaces any GPS fix — one key, so mutual exclusion is structural.
           setUserLocation(coords.lat, coords.lng, { source: SOURCE_CITY, city });
           setSortBy("nearest");
-          mapApiRef.current
-            ?.getMap()
-            ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
+          moveMapTo(mapApiRef.current?.getMap(), [coords.lat, coords.lng], CITY_FLY_ZOOM);
         })
         .catch(() => {
           if (token !== cityOriginRequestRef.current) return;
@@ -474,7 +475,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
       showToast.error(msgs[fix.error] ?? t("map.client.errors.gps_unknown"));
       return;
     }
-    mapApiRef.current?.getMap()?.flyTo([fix.lat, fix.lng], 13, { duration: 1.2, animate: !prefersReducedMotion() });
+    moveMapTo(mapApiRef.current?.getMap(), [fix.lat, fix.lng], 13);
   }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
@@ -600,9 +601,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // business shows. One flight per empty result (the counter above).
   useEffect(() => {
     if (!nearMeFlyHome) return;
-    mapApiRef.current
-      ?.getMap()
-      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
+    moveMapTo(mapApiRef.current?.getMap(), NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM);
   }, [nearMeFlyHome, mapApiRef]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed
@@ -737,7 +736,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
     </>
   );
   const matchingListLink = listHref && <DiscoveryMapLink
-    href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
+    href={listHref} label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
   const visibleScopePills = Boolean(filters.urlCity || discovery.region || discovery.days.length || discovery.text || discovery.orderDate) && <>
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}

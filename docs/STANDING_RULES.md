@@ -16,8 +16,8 @@ live**, read by any session on any account. Why each rule exists, with her words
 
 ## Where the rules live (Sapir 11/12/2026, MEH-4604)
 
-She approved one home: the repo, in the order of `docs/CONTEXT.md` §3 «Truth
-Hierarchy» (ADR-035), with her standing rules in this file.
+She approved one home: the repo, in the order of `docs/CONTEXT.md` §3 "Truth
+Hierarchy" (ADR-035), with her standing rules in this file.
 
 - **A contradiction is removed, not ranked:** the older line is deleted where it
   lives.
@@ -36,15 +36,15 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 
 | Topic | Out of date | Current |
 |---|---|---|
-| Plan before code | a plan and «go» for every task | workflow rule 4: a queue card is the approved spec; other work, a plan and «go» |
+| Plan before code | a plan and "go" for every task | workflow rule 4: a queue card is the approved spec; other work, a plan and "go" |
 | Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below), after workflow rule 38's self-check. A `do-not-merge` label or copy she has not approved still waits for her; so does an Alembic revision that deletes or changes existing data, while an addition waits only for its two CI checks (24/12, db.md); `main` only with her word |
-| A business without a licence | «licensed businesses only», «home cooking without a licence stays out» | listed, approved, no «מאומת» badge (ADR-022 amendments 21/11 and 24/11; Sapir 17/11, 24/11, MEH-3743) |
-| Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
-| «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
-| Brand rules | Drive «03-Brand-Hub», Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` (Drive keeps drafts and the inspiration file, CONTEXT.md §17) |
+| A business without a licence | "licensed businesses only", "home cooking without a licence stays out" | listed, approved, no "מאומת" badge (ADR-022 amendments 21/11 and 24/11; Sapir 17/11, 24/11, MEH-3743) |
+| Fees | "no fees, no commissions" | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
+| "אוכל ביתי" | banned in all marketing | allowed since 27/11; "שכנות מבשלות מהבית" and "מהמטבח של השכן" still banned |
+| Brand rules | Drive "03-Brand-Hub", Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` (Drive keeps drafts and the inspiration file, CONTEXT.md §17) |
 | Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone, tablet and computer itself; CHANGELOG/HANDOFF in a separate docs PR (workflow rules 23, 31, 38) |
 | The site | mehamakor.online | mehamakor.co.il |
-| The name on messages sent for her | the account name | ספיר (30/11, «Messages» below) |
+| The name on messages sent for her | the account name | ספיר (30/11, "Messages" below) |
 
 ## Where a rule goes (Sapir 16/12/2026, MEH-4604)
 
@@ -52,18 +52,18 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 
 | The rule is about… | It goes in | Loaded when |
 |---|---|---|
-| how a session works with Sapir (asking, research, tokens, approvals, screenshots) | this file, «How to work with Sapir» | read at session start (CLAUDE.md «Documentation map» and `PROJECT_INSTRUCTIONS.md` point here) |
-| messages to businesses, posts, outreach wording | the skill under `.agents/skills/<skill>/` (wording in its `references/`); a rule that cuts across skills goes in «Messages to businesses» below | the skill runs |
+| how a session works with Sapir (asking, research, tokens, approvals, screenshots) | this file, "How to work with Sapir" | read at session start (CLAUDE.md "Documentation map" and `PROJECT_INSTRUCTIONS.md` point here) |
+| messages to businesses, posts, outreach wording | the skill under `.agents/skills/<skill>/` (wording in its `references/`); a rule that cuts across skills goes in "Messages to businesses" below | the skill runs |
 | code, tests, review, CI, model choice | `.claude/rules/<topic>.md` | that topic's files are touched |
 | one product decision (what a screen shows) | `docs/features/<slug>.md`, or an ADR when it binds the whole site | someone works on that feature |
 | a recurring check | `docs/ops/recurring-checks.md` | the scheduled task runs |
 | what was checked on the site, and what was not (Sapir 25/12: one place, no second list) | `docs/checks/README.md`; record with `scripts/ops/check_tracker.py mark` | `checks-tracker-guard.sh` |
 
 - **Shape of a rule:** a bold name, when it applies, what to do, and the check
-  that holds it (a guard, a test) or «no check». Nothing else. The date, her
+  that holds it (a guard, a test) or "no check". Nothing else. The date, her
   words, the incident, measurements and sources go in
   `docs/rules-notes/<file>.md` under the same heading, which nothing loads.
-  A date stays only when it changes what to do («blocks from 30/12»). A rule
+  A date stays only when it changes what to do ("blocks from 30/12"). A rule
   with a blocking CI check is one line that names the check.
 - **No room, no rule.** Every rules file has a size cap
   (`scripts/checks/rules-size-caps.tsv`) and the total may not go up:
@@ -75,13 +75,13 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   and `core.md` keep free room for it.
 - **Same day, docs-only PR.** Memory then keeps one line that ends with
   `Repo: <path>`, or nothing. What a thread is waiting for is state: it goes
-  in memory, Linear or the «איפה עצרנו» doc, never here.
+  in memory, Linear or the "איפה עצרנו" doc, never here.
 - **The catch net:** `scripts/ops/memory_rules_sweep.py` reads an export of an
   account's project memory (each document from `memory_list` + `memory_read` in
   one scratch folder, one `.md` per document) and lists every line that names
   Sapir with a rule word and has no `Repo:` pointer to a file that exists. It
   also fails when `MEMORY.md` is over 12,000 bytes (from PR 7623). It runs (1) when Sapir writes
-  «עוברת חשבון», on the account she is leaving, before the «איפה עצרנו» doc is
+  "עוברת חשבון", on the account she is leaving, before the "איפה עצרנו" doc is
   written; and (2) in the weekly maintenance task
   (`docs/ops/recurring-checks.md`). What it finds moves here in a docs-only PR.
 
@@ -108,7 +108,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Check every feature against every kind of business (08/12).** Before
   code and in review, walk the feature through the ten types in
   `docs/business-types.md` with their real values (a tray of eggs, a cake
-  «from 250 ₪», a Friday pickup from home, a workshop per participant, a
+  "from 250 ₪", a Friday pickup from home, a workshop per participant, a
   market stand). Skill `business-type-check`; the PR carries a
   `Business types:` line (`business-types-guard.sh`).
 - **The privacy page follows the code (08/12).** A new column, a new outside
@@ -121,8 +121,8 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   map, `docs/text-map.tsv`, and one PR line per text (`text-map-guard.sh`).
 - **Fix at the root (25/11).** One shared fix plus a guard test: the opening
   step, workflow.md rule 4.
-- **Flaky tests are fixed at once, unasked (06/12):** testing.md «E2E flake
-  prevention», in their own PR.
+- **Flaky tests are fixed at once, unasked (06/12):** testing.md "E2E flake
+  prevention", in their own PR.
 - **Nothing is done by hand (25/11, 26/12).** No feature or promise may rest
   on a manual step, hers or ours (a deletion on request, a flag): build it
   automatic in the same change. Only her approvals (core.md 7) stay hers. No check.
@@ -131,7 +131,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **What was checked comes from a list the code gives, never from memory
   (28/12).** Before a sweep: `check_tracker.py report`, a row per page, shared
   part, window and state (docs/checks/README.md). Tell her how many of how many
-  and name what was not covered, also for «we have what big sites have».
+  and name what was not covered, also for "we have what big sites have".
   `checks-tracker-guard.sh`.
 - **Check every state, not only the page load (15/12):** after an action too (a
   filter open, a scroll, Back). No example on the test site is no reason to skip
@@ -150,7 +150,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Generic UI copy does not wait for her (09/12).** Labels, buttons, empty
   states, field names and errors in the wording big sites use for the same
   thing are approved without her, after the Hebrew skills and a cold read;
-  the PR says «approved under the 09/12 generic-copy rule». Still hers: new
+  the PR says "approved under the 09/12 generic-copy rule". Still hers: new
   terms or feature names, marketing, messages to businesses or customers,
   anything about money, fees or the law, anything unusual. Workflow rules 22,
   38 and 43 carry this exception.
@@ -226,10 +226,10 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   reminders.
 - **GitHub auto-merge does not reach staging (since 18/12/2026):** only the
   Mergify queue can write there, so use the `merge-queue` label
-  ([DEPLOYMENT.md](./DEPLOYMENT.md) «only the merge queue writes to `staging`»).
+  ([DEPLOYMENT.md](./DEPLOYMENT.md) "only the merge queue writes to `staging`").
   A PR that fixes a red staging also gets the label `fixes-staging-red`.
 - **Token rules held in code (09/12, MEH-4467).** `scripts/hooks/token_guard.py`
-  refuses a wait inside the turn (security.md «Runtime guardrails in threads»).
+  refuses a wait inside the turn (security.md "Runtime guardrails in threads").
   Wait by ending the turn. A subagent started with no model runs on Sonnet where
   the settings loaded; name the model on every call
   ([model-routing.md](../.claude/rules/model-routing.md)). The rule-5a reviewer
@@ -251,16 +251,16 @@ The approved wordings, banned phrases, fact sheet and channels are in
 `.agents/skills/mehamakor-daily-outreach/references/messages.md`; they win over this list.
 Cross-cutting rules:
 
-- **No «פרסומת» anywhere, no «פרסומת · מהמקור» header (02/12, 03/12).** The
+- **No "פרסומת" anywhere, no "פרסומת · מהמקור" header (02/12, 03/12).** The
   removal line goes only at the end of the first message, never after the
   business has replied.
 - **No emoji, ever (01/12)**, even where a skill allows one.
-- **No «!» either (29/11).**
+- **No "!" either (29/11).**
 - **Sign as ספיר (30/11).** Messages sent in her name are signed ספיר.
-- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11),
+- **Never state link validity** ("בתוקף 14 יום" or any expiry) (30/11),
   except the 30-day review link in wording 12 (29/12).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Use the business
-  channels (WhatsApp Business, Instagram mehamakor, Facebook page «מהמקור»);
+  channels (WhatsApp Business, Instagram mehamakor, Facebook page "מהמקור");
   from her personal number only Sapir herself sends (04/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
@@ -270,15 +270,15 @@ Cross-cutting rules:
   photos and the caption), not only the question. Sapir approves both first.
 - **Open the preview before every offer (01/12):** business name (not a
   person's), food/product main photo (no selfies), a description, no emoji,
-  no «שכנות מבשלות מהבית» / «מהמטבח של השכן», no home street address, city + category set.
+  no "שכנות מבשלות מהבית" / "מהמטבח של השכן", no home street address, city + category set.
 - **Events go into the draft before outreach (02/12)**, so the business
   approves page and event together. Publishing only after written consent.
 - **A business that asks for more:** do it, then send the claim link (draft)
   or dashboard link (owned page) and say they can edit it themselves (03/12).
 - **Never delete a business draft (02/12)**, even after a no. Hide it, mark
-  the lead «לא מעוניין», stop contacting. Don't write «מחקתי» to a business.
+  the lead "לא מעוניין", stop contacting. Don't write "מחקתי" to a business.
   A privacy deletion demand goes to Sapir.
-- **Admin edits on a business's behalf** need the «אישר בכתב» box on every
+- **Admin edits on a business's behalf** need the "אישר בכתב" box on every
   save; no stored standing consent (25/11).
 - **Back up before removing a photo (30/11).** Removing a photo in the admin
   gallery deletes it from Cloudinary for good. Copy it first to
@@ -290,19 +290,19 @@ Cross-cutting rules:
   approves, then schedule; 1–2 posts a day, no delete/repost. When
   Metricool's monthly quota is spent (it renews on the 1st), the same
   approved post goes out through the Meta Graph API instead, still only
-  after her «כן» (Sapir 09/12, MEH-3324). The brand post about a new
+  after her "כן" (Sapir 09/12, MEH-3324). The brand post about a new
   business is the exception (Sapir 16/12, MEH-3327): she approves it on
   /admin/social-posts and the site publishes it at 12:00 through the Meta
   Graph API, with no Claude in between. No
   Chrome-driven Instagram actions beyond approved DMs. Media goes in Drive folder
-  «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
+  "מהמקור · תמונות לפרסום" (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
   subfolder per post. Reels need a cover frame.
 - **Never open another ad account (24/11).**
 - **Logo:** the five-petal mark from `frontend/public/` only; the old
   grocery-bag "MEHA MEKOR" logo is obsolete.
-- **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
-  no badge copy that repeats what the badge says («נבדק ידנית»). What a
-  business gets is «חנות», never «אתר», «עמוד» or «מיני אתר»: BRAND §11.
+- **Copy:** generic plural "שלכם" on business surfaces (BRAND §9, ADR-037);
+  no badge copy that repeats what the badge says ("נבדק ידנית"). What a
+  business gets is "חנות", never "אתר", "עמוד" or "מיני אתר": BRAND §11.
 - **Baskets are not the main focus** (25/11): group buys matter equally; no
   extra map prominence for baskets. No emoji in UI that doesn't match the
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).
@@ -310,12 +310,12 @@ Cross-cutting rules:
 ## Switching between accounts (Sapir, 09/12/2026)
 
 **Home account (Sapir 16/12/2026).** Account A (the one that runs the
-scheduled checks, «חשבון א׳» in `docs/ops/recurring-checks.md`) is the home:
+scheduled checks, "חשבון א׳" in `docs/ops/recurring-checks.md`) is the home:
 every scheduled task, the main project, its memory and its environment live
-there. Account B («מהמקור של ספיר») is overflow only, for plain threads when
+there. Account B ("מהמקור של ספיר") is overflow only, for plain threads when
 A's quota runs out: no recurring scheduled tasks, nothing kept only there.
-The move list is `docs/ops/scheduled-tasks-account-b.md` «Moving to the home
-account». Where to look: what runs on a schedule → `recurring-checks.md`;
+The move list is `docs/ops/scheduled-tasks-account-b.md` "Moving to the home
+account". Where to look: what runs on a schedule → `recurring-checks.md`;
 what is to do → Linear; rules → this file.
 No thread creates a recurring Claude scheduled task: a recurring check is
 code that runs on a clock and opens an issue only on a finding
@@ -325,21 +325,21 @@ Each account has its own project memory, project files, threads, scheduled
 tasks, environment and Claude docs. The other account sees none of them.
 Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
 
-- **Before she switches,** Sapir writes «עוברת חשבון» in any thread. That
-  thread writes one Google Doc in the Drive folder «מהמקור · פניות וסושיאל»,
-  titled «איפה עצרנו – <date> <time>». It has one block per open thread:
+- **Before she switches,** Sapir writes "עוברת חשבון" in any thread. That
+  thread writes one Google Doc in the Drive folder "מהמקור · פניות וסושיאל",
+  titled "איפה עצרנו – <date> <time>". It has one block per open thread:
   what is done, what is open, the next step, and links (PRs, cards, files).
   Every pending rule or decision of hers goes into this file the same day,
   not only into memory.
   The same thread first runs `scripts/ops/memory_rules_sweep.py` on this
-  account's memory («Where a rule goes» above).
-- **On the other account,** the first session reads the newest «איפה עצרנו»
+  account's memory ("Where a rule goes" above).
+- **On the other account,** the first session reads the newest "איפה עצרנו"
   doc, this file and `HANDOFF.md` before any work. Task state stays in
   Linear.
 - **A rule, protocol or register lives in the repo,** never only in memory
   or project files. Examples: `docs/ops/recurring-checks.md` (every
   recurring check) and `docs/ops/ai-visibility-protocol.md`.
-- **Each scheduled task runs on one account only.** The «חשבון» column of
+- **Each scheduled task runs on one account only.** The "חשבון" column of
   `docs/ops/recurring-checks.md` says which. A task enabled on both accounts
   runs twice.
 
@@ -349,11 +349,11 @@ Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
   `update_values` on an explicit `A:S` range, never `append_values` (it
   shifts columns).
 - Skills ZIP / app backup / handoff docs: Drive folder
-  «מהמקור · פניות וסושיאל» (`1L_v3i5_vVG4w_022abpAIpOuNgaFUuvQ`).
+  "מהמקור · פניות וסושיאל" (`1L_v3i5_vVG4w_022abpAIpOuNgaFUuvQ`).
 - DNS: Cloudflare (not Vercel). Images: never put a CDN in front of
   Cloudinary on a standard plan (AUP §4.2); cut usage at the source.
 - Google Cloud project: number `591935721343` (look it up by number, not by
-  name); details in `docs/SECRETS.md` «Google Cloud».
+  name); details in `docs/SECRETS.md` "Google Cloud".
 - Real traffic numbers: Sentry pageloads (Vercel Analytics is empty);
   real-user CLS per route is in Sentry.
 - Linear has room for new issues again (Sapir 21/12; the free plan caps

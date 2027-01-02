@@ -155,7 +155,7 @@ def tool_delete_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolInputError("No product with that id on this page.") from None
     tool = "delete_product"
     args = {"product_id": str(product.id)}
-    action = f"Remove product «{product.name}» from the page"
+    action = f'Remove product "{product.name}" from the page'
     if not _confirm_flag(arguments):
         view = _product_view(product)
         preview = _page_preview(

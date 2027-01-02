@@ -24,7 +24,7 @@ never from `main`.
 |---|---|---|
 | `main` | Production | mehamakor.co.il + Railway prod env |
 | `staging` | Pre-production testing | staging.mehamakor.co.il + Railway staging env |
-| `feature/*` | New work | Vercel preview only for a commit whose message contains `[preview]` (MEH-2845, 08/11); every other push is cancelled by the `ignoreCommand` **but still spends one of the 100 deployments/day** — see «PR approval flow» below |
+| `feature/*` | New work | Vercel preview only for a commit whose message contains `[preview]` (MEH-2845, 08/11); every other push is cancelled by the `ignoreCommand` **but still spends one of the 100 deployments/day** — see "PR approval flow" below |
 
 - **Never push directly to `main` or `staging`.** Both are PR-only.
 - **Hotfixes** (the only direct-to-main exception) must be back-merged to
@@ -81,5 +81,5 @@ History of the preview config (MEH-1900, MEH-2062, MEH-2845):
 [docs/rules-history/2026-11-21/deployment.md](../../docs/rules-history/2026-11-21/deployment.md).
 
 **Queuing for staging is CC's, after its checks** (label `merge-queue`;
-Mergify merges; ADR-032; workflow rules 21 and 38–41). Staging → main waits for Sapir's «go merge». The check per PR type
-is the table in workflow.md «PR approval guide».
+Mergify merges; ADR-032; workflow rules 21 and 38–41). Staging → main waits for Sapir's "go merge". The check per PR type
+is the table in workflow.md "PR approval guide".

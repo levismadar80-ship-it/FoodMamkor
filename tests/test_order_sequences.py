@@ -415,7 +415,7 @@ def machine_for(start, client, db, sent, mails):
                     kind = owed_by(event)
                     assert kind is None or (order.id, kind) in written, (
                         f"{event.from_status} to {event.to_status} by "
-                        f"{event.actor}: no «{kind}» message"
+                        f"{event.actor}: no \"{kind}\" message"
                     )
 
         @invariant()

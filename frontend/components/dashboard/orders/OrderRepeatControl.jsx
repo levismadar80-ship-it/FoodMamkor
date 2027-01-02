@@ -16,7 +16,7 @@
 import { useTranslations } from "next-intl";
 
 import OrderRepeatStop from "@/components/OrderRepeatStop";
-import { repeatWhen, stopRepeatAsBusiness } from "@/lib/order-repeat";
+import { orderRepeatWhen, stopRepeatAsBusiness } from "@/lib/order-repeat";
 
 /** @param {{ order: any, onChanged: (order: any) => void }} props */
 export default function OrderRepeatControl({ order, onChanged }) {
@@ -25,7 +25,7 @@ export default function OrderRepeatControl({ order, onChanged }) {
   if (order.repeat !== "active") return null;
   return (
     <div className="space-y-2" data-testid="order-repeat-control">
-      <p className="text-sm text-fg-muted">{t("business_line", repeatWhen(order.slot_start, tDays("days_long")))}</p>
+      <p className="text-sm text-fg-muted">{t("business_line", orderRepeatWhen(order, tDays("days_long")))}</p>
       <OrderRepeatStop variant="text" onStop={() => stopRepeatAsBusiness(order.id)} onDone={onChanged} />
     </div>
   );

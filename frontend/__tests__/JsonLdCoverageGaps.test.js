@@ -90,7 +90,7 @@ describe("business areaServed (MEH-3348)", () => {
     const ld = buildJsonLd({
       ...BUSINESS,
       offers_delivery: true,
-      delivery_areas: [{ city: "חיפה" }, { city: "חיפה" }, { city: "עתלית" }],
+      delivery_areas: [{ city: "חיפה" }, { city: "חיפה" }, { city: " עתלית " }, { city: "עתלית" }, { city: "  " }],
     });
     const biz = node(ld, "FoodEstablishment");
     expect(biz.areaServed).toEqual(["חיפה", "עתלית"]);
@@ -100,6 +100,13 @@ describe("business areaServed (MEH-3348)", () => {
   it("located + delivers nationwide → Israel", () => {
     const ld = buildJsonLd({ ...BUSINESS, offers_delivery: true, delivery_nationwide: true });
     expect(node(ld, "FoodEstablishment").areaServed).toBe("Israel");
+  });
+
+  it("everywhere except a town → never plain Israel (MEH-4821)", () => {
+    const except = { ...BUSINESS, offers_delivery: true, delivery_nationwide: true, delivery_excluded_cities: ["אילת"] };
+    expect(node(buildJsonLd(except), "FoodEstablishment")).not.toHaveProperty("areaServed");
+    const ld = buildJsonLd({ ...except, has_physical_location: false });
+    expect(node(ld, "FoodEstablishment")).not.toHaveProperty("areaServed");
   });
 
   it("located, no delivery → no areaServed, even with stale area rows", () => {

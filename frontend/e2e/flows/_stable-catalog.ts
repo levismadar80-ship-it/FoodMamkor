@@ -10,7 +10,7 @@
  *           flows/46-owner-invite.spec.ts:100 (e2e-<base36 ts>-<rand>, approved
  *           through POST /admin/producers).
  * History:  MEH-3845. The WebKit core job then ran against the one Railway
- *           staging backend, even on a PR (today only the nightly and manual
+ *           staging backend, even on a PR (today only staging's nightly and manual
  *           runs do, e2e.yml E2E_API_URL), next to other runs whose register-and-approve specs create a public
  *           business and delete it in `finally`. producer-detail took such a
  *           business from the catalog, and by the time the page asked for it

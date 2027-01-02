@@ -28,6 +28,7 @@ from typing import Any, Literal, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth import require_producer
@@ -131,6 +132,9 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     payment: Literal["unpaid"] | None = Query(default=None),
     # MEH-4233: newest slot first, for «the latest page» of closed orders.
     newest: bool = Query(default=False),
+    # MEH-4467: what waits for the business's answer: a new order, or a request
+    # to move an approved one. The open board's once-a-minute check.
+    to_answer: bool = Query(default=False),
     q: str | None = Query(default=None, min_length=SEARCH_MIN, max_length=SEARCH_MAX),
     limit: int = Query(default=20, ge=1, le=MAX_PAGE),
     offset: int = Query(default=0, ge=0, le=100_000),
@@ -149,6 +153,13 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         query = matching_orders(query, q)
     if status_filter:
         query = query.filter(ProductOrder.status.in_(status_filter))
+    if to_answer:
+        query = query.filter(
+            or_(
+                ProductOrder.status == "pending",
+                ProductOrder.change_asked_at.isnot(None),
+            )
+        )
     if payment == "unpaid":
         query = only_unpaid(query)
     total = query.count()
@@ -496,7 +507,9 @@ def hand_order_over(  # noqa: PLR0913 — slowapi needs request; FastAPI injects
     db: Session = Depends(get_db),
 ) -> Any:
     own = _own_order_id(db, order_id, access)
-    order = actions.business_hand_over(db, own, _actor(access), body.pickup_code)
+    order = actions.business_hand_over(
+        db, own, _actor(access), body.pickup_code, body.tracking_number
+    )
     return _done(db, response, order, access)
 
 

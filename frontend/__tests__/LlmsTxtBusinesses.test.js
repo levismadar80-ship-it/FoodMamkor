@@ -60,7 +60,7 @@ describe("buildLlmsTxt (MEH-3953)", () => {
     expect(at("## דף הבית")).toBeGreaterThan(at("## עמודים"));
     expect(at("## מתי להשתמש במהמקור")).toBeGreaterThan(at("## דף הבית"));
     const section = txt.slice(at("## דף הבית"), at("## מתי להשתמש במהמקור"));
-    expect(section).toContain("«אוכל מקומי, במקום אחד»");
+    expect(section).toContain("\"אוכל מקומי, במקום אחד\"");
     expect(section).toContain("שאלה אחת על המיקום");
     // Four businesses: one row from lg, two rows of two on a phone.
     expect(section).toContain("אחרי ארבעת בתי העסק הראשונים");

@@ -452,7 +452,12 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     set(switchGift(form, next, readUserCity()));
   };
   const toPickup = () => pickWay("pickup");
-  const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
+  // MEH-4821: a day order's cutoff runs from the hour still to be agreed, so
+  // there is no moment to promise yet (the server's cancel_until says none too):
+  // the sheet states the rule, while the day still leaves room for it.
+  const hourLater = menu.time_mode === "day" && !shipping;
+  const cutoff = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
+  const deadline = hourLater ? null : cutoff;
   // MEH-4010: none of the times suits her. The note opens with an opener; the
   // order still needs a slot (letting it go without one is MEH-4012).
   const askOtherTime = () => {
@@ -563,7 +568,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         )}
         {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
-        {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
+        {!manual && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
         <GuestLine manual={manual} preview={inert || practice} auth={auth} />
         <NameField value={form.name} onChange={(name) => set({ name })} />
@@ -577,7 +582,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             business that asks for a week's notice (the server refuses both).
             A practice order is one order, so it has no «every week» either.
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
+        <OrderSheetRepeat slot={slot} dayOnly={menu.time_mode === "day"} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
         {!inert && !manual && !practice && <OrderSheetCartReminder carts={[{ producerId: producer.id, picks }]} place="order_sheet" />}
         {hasAlcohol && (
           <Checkbox
@@ -596,7 +601,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {!cityRefused && !gift && <OrderRecap slot={slots.find((open) => open.start === slot)} way={fulfilment} dayOnly={menu.time_mode === "day"} place={fulfilment === "pickup" ? places.find((point) => point.id === place)?.text ?? onlyPlace ?? "" : ""} />}
       {!noTimes && totals}
       {/* Refund, hand-over and seller lines are about an order that can be sent. */}
-      {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />}
+      {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} ruleUntil={hourLater ? cutoff : null} locale={locale} t={t} manual={manual} />}
       <SendError text={error} pricing={!quote && !quoteError} />
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
@@ -704,12 +709,14 @@ function CancelPassed({ deadline }) {
   return <p className="text-sm text-text" data-testid="order-sheet-cancel-passed">{t("cancel_passed_line")}</p>;
 }
 
-function Disclosures({ producer, menu, deadline, locale, t, manual }) {
+function Disclosures({ producer, menu, deadline, ruleUntil, locale, t, manual }) {
   const now = useNow();
   const methods = producer?.payment_info?.methods ?? [];
   const payment = usePaymentText(methods, t);
   const passed = deadline ? cancelPassed(deadline, now.getTime()) : false;
-  const until = deadline && !passed ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)}, ${hhmm(deadline)}` }) : "";
+  const until = ruleUntil && !cancelPassed(ruleUntil, now.getTime())
+    ? t("cancel_before_line", { hours: menu.cancel_cutoff_hours })
+    : deadline && !passed ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)}, ${hhmm(deadline)}` }) : "";
   // MEH-3658: payment and cancel share one line; the seller and «not a party»
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.

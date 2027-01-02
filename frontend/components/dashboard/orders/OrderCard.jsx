@@ -54,6 +54,7 @@ import OrderLate from "./OrderLate";  // MEH-4035
 import useLineText from "./use-line-text";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
+import OrderTracking from "./OrderTracking";  // MEH-4467
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { useInPractice } from "@/lib/practice-order";  // MEH-4882
 import { saveOrderNote } from "@/lib/owner-notes";
@@ -61,12 +62,15 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl, { hasPayment } from "./OrderPaidControl";  // MEH-3962
 import OrderPunchGift from "./OrderPunchGift";
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
+import { isParcel, statusWord } from "@/lib/parcel";  // MEH-4467
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
+import OrderChangeRequest from "./OrderChangeRequest";  // MEH-4467
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
 import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
 import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
 import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
+import { uiNames } from "@/components/ui/UiNames";
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -123,7 +127,7 @@ function OrderLines({ order, onChanged }) {
 }
 
 /** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
-const historyKey = (order) => [order.status, order.handover_start, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
+const historyKey = (order) => [order.status, order.slot_start, order.handover_start, order.delivery_address, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
 
 /** Whether any line has a product photo: a text-only order gets no empty boxes. @param {any[]} items */
 const anyPhoto = (items) => items.some((item) => HTTPS.test(item?.image_url ?? ""));
@@ -224,8 +228,9 @@ const TONE_CLASSES = {
   usual: { pill: "font-medium text-fg-muted", dot: "bg-primary" },
 };
 
-/** @param {{ status: string }} props */
-function StatusPill({ status }) {
+/** @param {{ order: any }} props */
+function StatusPill({ order }) {
+  const { status } = order;
   const t = useTranslations("dashboard.producer.orders");
   const tone = TONE_CLASSES[/** @type {keyof typeof STATUS_TONE} */ (status) in STATUS_TONE ? STATUS_TONE[/** @type {keyof typeof STATUS_TONE} */ (status)] : "quiet"];
   return (
@@ -234,7 +239,7 @@ function StatusPill({ status }) {
       data-testid="order-status"
     >
       <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
-      {t(`status.${status}`)}
+      {t(`status.${statusWord(order)}`)}
     </span>
   );
 }
@@ -343,14 +348,14 @@ function OrderHead({ order, hideStatus, onChanged }) {
       )}
       {/* MEH-3180: marked «לא הגיע», and the buyer wrote that she came. */}
       {order.buyer_says_came && (
-        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t(order.fulfilment === "delivery" ? "buyer_says_came_delivery" : "buyer_says_came")}</p>
+        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{uiNames(t(order.fulfilment === "delivery" ? "buyer_says_came_delivery" : "buyer_says_came"))}</p>
       )}
       {/* MEH-4867: the buyer's private thank-you. */}
       {order.thanked_at && (
         <p className="text-sm font-semibold text-primary" data-testid="order-thanked">{t("thanked")}</p>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 empty:hidden">
-        {!hideStatus && <StatusPill status={order.status} />}
+        {!hideStatus && <StatusPill order={order} />}
         {/* MEH-3962: taken on and not marked paid. A quiet pill: red is for
             what deletes or cancels. */}
         {!practice && isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
@@ -424,7 +429,7 @@ function MorePanel({ order, onChanged, onNote, noteId, noteOpen }) {
       <Button variant="text" size="sm" aria-expanded={history} aria-controls={historyId} trailingIcon={<OpenCaret open={history} />} onClick={() => setHistory(!history)} data-testid="order-history">
         {tHistory("title")}
       </Button>
-      <div className="w-full px-3"><OrderHistory key={historyKey(order)} orderId={order.id} open={history} panelId={historyId} /></div>
+      <div className="w-full px-3"><OrderHistory key={historyKey(order)} orderId={order.id} parcel={isParcel(order)} open={history} panelId={historyId} /></div>
       <OrderRepeatControl order={order} onChanged={onChanged} />
       <OrderActions part="cancel" order={order} onChanged={onChanged} />
     </div>
@@ -518,8 +523,10 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       {...(inWaiting ? { tabIndex: -1, "data-open": "" } : {})}
     >
       <OrderHead order={order} hideStatus={inWaiting || order.status === listStatus} onChanged={onChanged} />
+      {!practice && <OrderChangeRequest order={order} onChanged={onChanged} />}
       <OrderLines order={order} onChanged={onChanged} />
       <OrderFacts order={order} />
+      {!practice && <OrderTracking order={order} onChanged={onChanged} />}
       {order.status === "change_proposed" && (
         <Proposed order={order} />
       )}

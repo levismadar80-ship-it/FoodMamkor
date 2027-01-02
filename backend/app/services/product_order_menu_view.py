@@ -151,7 +151,7 @@ def menu_body(
         "pickup_points": order_places.menu_points(db, producer.id, slots + full),
         # MEH-4561: pickup hours with no place to pick up from (her preview).
         "pickup_needs_place": pickup_needs_place(db, producer, row),
-        "shipping": _shipping_terms(row),  # MEH-4293
+        "shipping": _shipping_terms(row, producer),  # MEH-4293
         # MEH-4467: said before she fills the form, not only when she sends.
         "resting_until": business_rest_end(bool(row.shabbat_observant), now),
     }
@@ -166,12 +166,14 @@ def _with_pairs_on_menu(products: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return products
 
 
-def _shipping_terms(row: ProducerOrderSettings) -> dict[str, Any] | None:
+def _shipping_terms(
+    row: ProducerOrderSettings, producer: Producer
+) -> dict[str, Any] | None:
     """MEH-4293 stage 0: what the sheet tells a buyer about shipping."""
     if not shipping.offers_shipping(row):
         return None
     return {
-        "fee_agorot": int(row.shipping_fee_agorot),
-        "free_above_agorot": row.shipping_free_above_agorot,
+        "fee_agorot": shipping.stated_fee(row, producer),
+        "free_above_agorot": shipping.free_shipping_from_agorot(row, producer),
         "transit_days": row.shipping_transit_days,
     }

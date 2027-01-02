@@ -16,7 +16,6 @@ const TITLES = [
   "delivery_waitlist_host_confirm.error_title",
   "page_freshness.dead_title",
   "claim.invalid.title",
-  "owner_invite.invalid.title",
   "order_handover.dead_title",
   "registration.cancel.not_found",
   "staff_invite.invalid_title",

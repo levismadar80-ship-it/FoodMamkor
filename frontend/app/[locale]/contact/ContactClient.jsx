@@ -33,6 +33,7 @@ import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import MarkedText from "@/components/ui/MarkedText";
 import { useContactUs } from "@/components/ContactUsLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -287,7 +288,7 @@ export default function ContactClient() {
 
             {status === "error" && (
               <InlineMessage as="div" variant="box" className="rounded-md p-3">
-                <p>{errorMsg}</p>
+                <p>{uiNames(errorMsg)}</p>
                 <ExternalLink
                   href={mailtoHref}
                   className="tap-area text-primary font-semibold hover:underline inline-block mt-2"

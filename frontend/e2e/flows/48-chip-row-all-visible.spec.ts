@@ -160,8 +160,8 @@ function expectAllInside(g: RowGeometry) {
   const where = `chip ${g.chipStart.toFixed(0)}–${g.chipEnd.toFixed(0)}, row ${g.rowStart.toFixed(0)}–${g.rowEnd.toFixed(0)}, scrollLeft ${g.scrollLeft}`;
   // RTL: «הכל» is the inline-start (right-most) chip. Both edges inside the box
   // = fully visible; 1px slack for sub-pixel layout.
-  expect(g.chipEnd, `«הכל» is cut off past the row's right edge (${where})`).toBeLessThanOrEqual(g.rowEnd + 1);
-  expect(g.chipStart, `«הכל» is scrolled out past the row's left edge (${where})`).toBeGreaterThanOrEqual(g.rowStart - 1);
+  expect(g.chipEnd, `"הכל" is cut off past the row's right edge (${where})`).toBeLessThanOrEqual(g.rowEnd + 1);
+  expect(g.chipStart, `"הכל" is scrolled out past the row's left edge (${where})`).toBeGreaterThanOrEqual(g.rowStart - 1);
 }
 
 const json = (route: Route, body: unknown) =>

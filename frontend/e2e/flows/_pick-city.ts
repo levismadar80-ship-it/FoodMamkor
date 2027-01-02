@@ -34,14 +34,14 @@ export async function pickCity(scope: Locator, typed: string, option: string | R
   const input = scope.getByRole("combobox");
   await input.fill(typed);
   const row = scope.getByRole("option", { name: option }).first();
-  await expect(row, `a suggestion for «${typed}» must appear`).toBeVisible();
+  await expect(row, `a suggestion for "${typed}" must appear`).toBeVisible();
   await layoutSettled(row);
   const name = (await row.innerText()).trim();
   // Click the row by the name just read, not `.first()` again: if the
   // debounced /cities merge reorders the list in between, `.first()` could be
   // a different town from the one the assertions below expect.
   await scope.getByRole("option", { name, exact: true }).click();
-  await expect(scope.getByRole("listbox"), `the pick of «${name}» must close the list`).toHaveCount(0);
-  await expect(input, `the field must hold the picked town «${name}»`).toHaveValue(name);
+  await expect(scope.getByRole("listbox"), `the pick of "${name}" must close the list`).toHaveCount(0);
+  await expect(input, `the field must hold the picked town "${name}"`).toHaveValue(name);
   return name;
 }

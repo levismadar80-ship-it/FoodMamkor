@@ -28,7 +28,7 @@ PACKAGING_SUPERVISOR_MAX = 120
 # הכשרות») or «הכשר». DO NOT widen to a substring match — it would refuse real
 # bodies' names.
 _KOSHER_WORDS = frozenset({"כשר", "כשרה", "כשרים", "kosher"})
-NO_KOSHER_WORD_DETAIL = "כתבו רק את שם הגוף המשגיח כמו שמודפס, בלי המילה «כשר»."
+NO_KOSHER_WORD_DETAIL = 'כתבו רק את שם הגוף המשגיח כמו שמודפס, בלי המילה "כשר".'
 
 
 def _no_kosher_word(value: str | None) -> str:

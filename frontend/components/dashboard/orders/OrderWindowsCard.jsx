@@ -48,6 +48,7 @@ import SettingRow from "./SettingRow";
 import WindowDays from "./WindowDays";
 import WindowRow from "./WindowRow";
 import DisclosureRow from "@/components/ui/DisclosureRow";
+import { uiNames } from "@/components/ui/UiNames";
 
 const HHMM_LENGTH = 5;
 const MAX_WINDOWS = 28;
@@ -115,7 +116,7 @@ function PlacesFold({ testId, title, lead, startOpen, children }) {
         className="border-t-0 space-y-3"
         defaultOpen={startOpen}
         label={<Heading level={3} variant="sans" className="font-semibold text-base text-text">{title}</Heading>}
-        sub={lead}
+        sub={uiNames(lead)}
       >
         {children}
       </DisclosureRow>

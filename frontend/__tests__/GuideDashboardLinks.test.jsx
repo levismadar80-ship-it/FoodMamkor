@@ -41,6 +41,7 @@ import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, GUIDE_DASHBOARD_LINKS, RELATED_GUIDES } from "@/lib/guide-dashboard-links";
 import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
 import { webpSize } from "./_webp-size";
+import { shown as shownAs } from "./helpers/shown-text";
 
 const FRONTEND = path.resolve(__dirname, "..");
 
@@ -86,7 +87,7 @@ describe("each guide renders its dashboard links and related guides", () => {
           // Right after the block that tells her to go there.
           const body = MESSAGES[locale].guides[guide.nsKey].body[l.after];
           const anchorText = (typeof body === "string" ? body : Object.values(body).at(-1)).replace(/\*\*/g, "").split("\n")[0];
-          const anchorNode = [...container.querySelectorAll("p, li, h3, blockquote, summary")].find((n) => n.textContent.startsWith(anchorText));
+          const anchorNode = [...container.querySelectorAll("p, li, h3, blockquote, summary")].find((n) => n.textContent.startsWith(shownAs(anchorText)));
           expect(anchorNode).toBeTruthy();
           let prev = shown[i].previousElementSibling;
           while (prev?.dataset.testid?.startsWith("guide-dashboard-")) prev = prev.previousElementSibling;

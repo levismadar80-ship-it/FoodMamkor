@@ -41,7 +41,7 @@ describe("components/CLAUDE.md shared-component table", () => {
     // Owner column only: a mention in prose is not a row.
     const owners = rows.map((r) => r.split("|")[2] || "").join(" ");
     const missing = uiFiles().filter((f) => !owners.includes(`\`ui/${f}\``));
-    expect(missing, `add a row to components/CLAUDE.md «${HEADING}» for`).toEqual([]);
+    expect(missing, `add a row to components/CLAUDE.md "${HEADING}" for`).toEqual([]);
   });
 
   it("names only files that exist", () => {

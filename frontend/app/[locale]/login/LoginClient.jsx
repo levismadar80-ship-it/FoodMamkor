@@ -128,7 +128,7 @@ function LoginPageBody() {
     const passed = safeInternalRedirect(q.get("redirect"), null);
     // MEH-4467: the admin address has one place to land.
     if (passed === null && onAdminHost()) return landingPath("/admin");
-    return landingPath(passed, me?.producer_id ? "/producer/dashboard" : "/");
+    return landingPath(passed, me?.producer_id || me?.staff_of ? "/producer/dashboard" : "/");
   };
   // MEH-2233: false in the server HTML and the first client render. Until it
   // flips, the page carries data-prehydration, which app/globals.css makes

@@ -60,7 +60,7 @@ import {
   ClaimProducerProducerClaimPostResponse,
   GetFavoritesUsersMeFavoritesGetResponseItem,
   GetShareUsersMeFavoritesShareGetResponse,
-  GetOwnerInviteAuthOwnerInviteTokenGetResponse,
+  OpenOwnerLinkAuthOwnerInviteOpenPostResponse,
   GetReviewInviteLinkProducersMeReviewLinkGetResponse,
   ListMyTestimonialsProducersMeTestimonialsGetResponse,
   UploadMyTestimonialProducersMeTestimonialsPostResponse,
@@ -173,7 +173,7 @@ export const OwnerPasskeysSchema = ListOwnerPasskeysAuthOwnerPasskeyGetResponse;
 // only its check is relaxed to "a string or nothing".
 export const INVITE_EMAIL = { email: zod.optional(zod.nullable(zod.string())) };
 export const OwnerInvitePublicSchema = /* @__PURE__ */ zod.safeExtend(
-  GetOwnerInviteAuthOwnerInviteTokenGetResponse,
+  OpenOwnerLinkAuthOwnerInviteOpenPostResponse,
   INVITE_EMAIL,
 ).check(
   zod.refine((body) => isFilled(body.producer_name), { message: "invite has no business name" }),

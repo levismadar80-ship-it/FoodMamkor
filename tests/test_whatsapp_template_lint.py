@@ -237,7 +237,7 @@ def test_a_message_that_says_each_thing_once_passes():
     ("change", "problem"),
     [
         (
-            {"text": "מגיעים? אשרו בכפתור «אני מגיע/ה לאסוף»."},
+            {"text": "מגיעים? אשרו בכפתור \"אני מגיע/ה לאסוף\"."},
             "text and again in the button",
         ),
         ({"text": "האיסוף מחר, ואנחנו מחכים לכם."}, "header and again in the text"),
