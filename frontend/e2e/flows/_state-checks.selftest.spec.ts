@@ -247,7 +247,7 @@ test.describe("windowAtBigText", () => {
         await page.evaluate(() => (window as unknown as { __stateChecksRunNow: () => Promise<unknown> }).__stateChecksRunNow());
         const problems = await page.evaluate(() => (window as unknown as { __stateProblems: string[] }).__stateProblems.filter((p) => p.startsWith("window-big-text")));
         expect(problems.length > 0, problems.join("\n")).toBe(found > 0);
-        if (outside) expect(await page.locator("[role=tooltip]").evaluate((el) => el.style.position)).toBe("absolute");
+        expect(await page.locator("[role=tooltip]").evaluate((el) => el.style.position)).toBe("absolute");
       });
     }
   });
