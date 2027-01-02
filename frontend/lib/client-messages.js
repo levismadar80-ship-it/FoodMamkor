@@ -225,7 +225,7 @@ export const ROUTE_NAMESPACES = {
   "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
   // lib/help-topics.js names FAQ paths of these three; the scope test reads a path as a read.
-  "help": ["group_buys", "help", "join", "rescue"],
+  "help": ["group_buys", "help", "join", "order_help", "rescue"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
@@ -313,7 +313,7 @@ export const ROUTE_NAMESPACES = {
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "choice_disclosure", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
-  "my-orders": ["choice_disclosure", "common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
+  "my-orders": ["choice_disclosure", "common", "forms", "group_buys", "home", "order_help", "phone_verify", "punch_card", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],

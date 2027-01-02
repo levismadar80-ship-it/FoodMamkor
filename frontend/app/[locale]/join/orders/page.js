@@ -68,7 +68,7 @@ const SHOTS = {
   setup_5: { src: "/join/orders/setup-5-as-customer.webp", width: 780, height: 904 },
 };
 // MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
-const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff", "mcp"];
+const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "problem", "cancel", "delivery", "shabbat", "friday", "receipts", "staff", "mcp"];
 // Sapir 12/12: the owner's AI assistant can list, confirm and decline orders
 // and change order times (backend/app/services/mcp_owner_orders.py,
 // mcp_owner_page_writes.py), so the answer links to the /mcp page.

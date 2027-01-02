@@ -3,7 +3,8 @@
 The list (`GET /rescue/offers`) drops every bag that cannot be reserved. The
 page must not: a buyer who opens a shared link to a bag that just sold out
 should read «אזל», not «לא נמצא». So this endpoint answers four states, and
-404s only for what the list would never show at all (another day's bag, a
+404s only for what the list would never show at all (another day's bag, unless
+the reader reserved it in the past week, a
 test business, a town outside the pilot, a missing id).
 
 Clock basis: same as tests/test_rescue.py — the offer date is seeded through
@@ -13,15 +14,17 @@ Clock basis: same as tests/test_rescue.py — the offer date is seeded through
 import uuid
 from datetime import timedelta
 
-from conftest import make_producer
+import pytest
+from conftest import auth_header, make_producer, make_user
 from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401 — fixtures
 
 # ruff: noqa: F811 — the fixtures imported above are test parameters by name.
 
 from app.config import settings
-from app.models.models import ProducerLocation, RescueTypicalItems
+from app.models.models import ProducerLocation, RescueOrder, RescueTypicalItems
 from app.routers import rescue as rescue_module
 from app.services import rescue_offer_writes
+from app.services.rescue_reads import BAG_PAGE_DAYS_AFTER
 from app.utils.clock import utc_now
 from app.api_errors import detail_text
 
@@ -98,6 +101,74 @@ def test_a_bag_whose_reservations_closed_says_ended(client, db, rescue_on, shop)
         cancel_until=now - timedelta(hours=3),
     )
     assert _get(client, offer.id).json()["state"] == "ended"
+
+
+def _past_bag(db, shop, days, **over):
+    now = utc_now()
+    return _seed_offer(
+        db,
+        shop["location"],
+        date=rescue_module.israel_today() - timedelta(days=days),
+        pickup_start=now - timedelta(days=days, hours=2),
+        pickup_end=now - timedelta(days=days),
+        cancel_until=now - timedelta(days=days, hours=3),
+        **over,
+    )
+
+
+def _hold(db, offer, buyer, status="handed"):
+    db.add(
+        RescueOrder(
+            offer_id=offer.id,
+            user_id=buyer.id,
+            qty=1,
+            pickup_code="4821",
+            status=status,
+            cancelled_at=utc_now() if status == "cancelled" else None,
+        )
+    )
+    db.commit()
+
+
+@pytest.mark.parametrize("status", ["reserved", "handed", "no_show"])
+def test_a_past_bag_opens_for_the_buyer_who_reserved_it(
+    client, db, rescue_on, shop, status
+):
+    # MEH-4118: she finds who to write to about a problem after the day.
+    offer = _past_bag(db, shop, BAG_PAGE_DAYS_AFTER)
+    buyer = make_user(db, email="past4118@example.com")
+    _hold(db, offer, buyer, status)
+    res = client.get(f"/rescue/offers/{offer.id}", headers=auth_header(buyer))
+    assert res.status_code == 200, res.text
+    assert res.json()["state"] == "ended"
+
+
+def test_a_past_bag_is_not_found_for_anybody_else(client, db, rescue_on, shop):
+    offer = _past_bag(db, shop, 1)
+    buyer = make_user(db, email="holder4118@example.com")
+    stranger = make_user(db, email="stranger4118@example.com")
+    _hold(db, offer, buyer)
+    assert _get(client, offer.id).status_code == 404
+    res = client.get(f"/rescue/offers/{offer.id}", headers=auth_header(stranger))
+    assert res.status_code == 404
+    # …nor does it come back to the public list.
+    assert client.get("/rescue/offers", headers=auth_header(buyer)).json() == []
+
+
+def test_a_past_bag_she_cancelled_herself_is_not_found(client, db, rescue_on, shop):
+    offer = _past_bag(db, shop, 1)
+    buyer = make_user(db, email="left4118@example.com")
+    _hold(db, offer, buyer, "cancelled")
+    res = client.get(f"/rescue/offers/{offer.id}", headers=auth_header(buyer))
+    assert res.status_code == 404
+
+
+def test_a_past_bag_closes_after_a_week(client, db, rescue_on, shop):
+    offer = _past_bag(db, shop, BAG_PAGE_DAYS_AFTER + 1)
+    buyer = make_user(db, email="old4118@example.com")
+    _hold(db, offer, buyer)
+    res = client.get(f"/rescue/offers/{offer.id}", headers=auth_header(buyer))
+    assert res.status_code == 404
 
 
 def test_yesterdays_bag_is_not_found(client, db, rescue_on, shop, monkeypatch):

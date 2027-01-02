@@ -143,6 +143,7 @@ def build() -> dict[str, object]:
         product_order_update_message,
         request_photos,
         rescue_no_show,
+        rescue_reads,
         one_time_secret,
         share_links,
         submission_gate,
@@ -336,6 +337,8 @@ def build() -> dict[str, object]:
         "order_repeat_lead_days_max": product_order_repeat.REPEAT_LEAD_DAYS_MAX,
         "order_no_show_window_days": product_order_no_show.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
+        # How long a past bag's page opens for its buyer (MEH-4118).
+        "rescue_page_days_after": rescue_reads.BAG_PAGE_DAYS_AFTER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,
         # Numbers the site's texts promise (MEH-4780): TextFactsMatchCode.test.js

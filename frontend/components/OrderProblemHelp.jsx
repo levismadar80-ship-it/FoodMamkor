@@ -15,6 +15,7 @@
  *           keeps the business with the message; the report is
  *           BusinessReportDialog. Nor is it a way to order: a website or an
  *           order form is skipped (talkMethod), and a click is not a lead.
+ *           A business on vacation also says when it is back (OrderSheetVacation).
  * States:   a business that can be written to · one with a phone only · one
  *           with no channel, or that cannot be read (hidden, left): only us.
  * Related:  components/PrimaryContactButton.jsx (`aboutOrder`),
@@ -24,16 +25,18 @@
  *           2/1/2027: «שישר ייכתבו לבית העסק במקום שזה יעבור ביננו»).
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import ContactUsLink from "@/components/ContactUsLink";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
+import OrderSheetVacation from "@/components/public/OrderSheetVacation";
 import Pressable from "@/components/ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
 import { talkMethod } from "@/lib/contact-method";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { ORDER_HELP_PARAM } from "@/lib/order-help-link";
 import { useOrderBusiness } from "@/lib/use-order-business";
 
 const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
@@ -56,8 +59,17 @@ export default function OrderProblemHelp({ producerId = null, producer: known = 
   const producer = known ?? data;
   const id = producer?.id ?? producerId;
   const method = talkMethod(producer);
+  // From «בעיה בהזמנה?» in «ההזמנות שלי»: bring this part to her, once.
+  const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has(ORDER_HELP_PARAM)) return;
+    boxRef.current?.scrollIntoView?.({ block: "center" });
+    boxRef.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <div className={`space-y-2 ${className}`.trim()} data-testid="order-problem">
+    <div ref={boxRef} tabIndex={-1} role="group" aria-label={t("title")} className={`space-y-2 focus:outline-none ${className}`.trim()} data-testid="order-problem">
+      {/* On vacation: when it is back, before she waits for an answer. */}
+      {method && <OrderSheetVacation producer={producer} />}
       {method && (
         <PrimaryContactButton
           producer={producer}

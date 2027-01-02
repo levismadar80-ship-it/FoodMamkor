@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
@@ -15,8 +15,11 @@ import BagRow from "@/components/rescue/BagRow";
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { bagDay, fetchBusinessOffers, fetchOffer, pickupEnds } from "@/lib/rescue";
-import useIsraelToday from "@/lib/use-israel-today";
+import { useOptionalAuth } from "@/lib/auth-context";
+import { formatDate } from "@/lib/format-date";
+import { bagDay, fetchBusinessOffers, fetchOffer, isPastBag, pickupEnds } from "@/lib/rescue";
+import { useLatestRef } from "@/lib/use-latest-ref";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { producerPath } from "@/lib/producer-path";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
 import { bagSubject, useAssistantSubject } from "@/lib/assistant-subject"; // MEH-4821
@@ -37,7 +40,8 @@ import RescueOfferDetails from "./RescueOfferDetails";
  * Related:  ./RescueOfferAction.jsx, ./RescueOfferDetails.jsx,
  *           backend/app/routers/rescue.py get_offer
  * History:  MEH-3586 (creation) · MEH-3610 (pickup line = shared
- *           components/offer-detail/PickupLine, the group buy's line)
+ *           components/offer-detail/PickupLine, the group buy's line) ·
+ *           MEH-4118 (a past week's bag opens for the buyer who reserved it)
  *
  * @param {{ offerId: string }} props
  */
@@ -47,23 +51,33 @@ export default function RescueOfferPage({ offerId }) {
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
   const [failed, setFailed] = useState(false);
+  const now = useNow();
+  const locale = useLocale();
+  // MEH-4118: a past bag answers only the buyer who reserved it, so a "not
+  // found" counts once it was asked as her. `askedAs` = who the last answer was for.
+  const auth = useOptionalAuth();
+  const userId = auth?.user?.id ?? null;
+  const userIdRef = useLatestRef(userId);
+  const [askedAs, setAskedAs] = useState(/** @type {string | null} */ (null));
 
   // A newer load (a reload after a cancel) wins; an older answer is dropped.
   const latest = useRef(0);
   const load = useCallback(
     (keepOnError = false) => {
       const ticket = ++latest.current;
+      const asker = userIdRef.current;
       return fetchOffer(offerId)
         .then((row) => {
           if (ticket !== latest.current) return;
           setOffer(row);
+          setAskedAs(asker);
           setFailed(false);
         })
         .catch(() => {
           if (ticket === latest.current && !keepOnError) setFailed(true);
         });
     },
-    [offerId],
+    [offerId, userIdRef],
   );
   useEffect(() => {
     load();
@@ -72,6 +86,11 @@ export default function RescueOfferPage({ offerId }) {
       latest.current += 1;
     };
   }, [load]);
+
+  const askAgain = offer === null && userId !== null && askedAs !== userId;
+  useEffect(() => {
+    if (askAgain) load();
+  }, [askAgain, load]);
 
   const reservation = useRescueReservation({
     producerId: offer?.producer?.id,
@@ -95,7 +114,7 @@ export default function RescueOfferPage({ offerId }) {
       </Shell>
     );
   }
-  if (offer === undefined) {
+  if (offer === undefined || askAgain || (offer === null && auth?.loading)) {
     return (
       <Shell t={t}>
         <p className="sr-only" role="status">{t("offer_page.loading")}</p>
@@ -114,6 +133,7 @@ export default function RescueOfferPage({ offerId }) {
   const ends = pickupEnds(offer);
   const coverUrl = offer.item_image_url || producer.image_url;
   const eyebrow = itemName ? tHome("title") : t("offer_page.eyebrow");
+  const past = isPastBag(offer, day, now);
   const pickupLabel = (/** @type {string} */ date) => t(bagDay(date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
 
@@ -138,18 +158,18 @@ export default function RescueOfferPage({ offerId }) {
             title={itemName || eyebrow}
             kind={itemName ? { Icon: ShoppingBagOpen, label: eyebrow, href: "/rescue", testId: "rescue-offer-kind" } : null}
             facts={[
-              <PickupLine key="pickup" label={pickupLabel(offer.date)} text={ends ? `${ends.from}–${ends.until}` : ""} testId="rescue-offer-pickup" className="" />,
+              <PickupLine key="pickup" label={past ? formatDate(offer.date, locale) : pickupLabel(offer.date)} text={ends ? `${ends.from}–${ends.until}` : ""} testId="rescue-offer-pickup" className="" />,
             ]}
             business={{ ...producer, city: town, href: businessHref }}
           />
         </div>
 
-        <RescueOfferAction offer={offer} reservation={reservation} />
+        <RescueOfferAction offer={offer} reservation={reservation} past={past} />
 
         <div className="lg:col-start-1">
           {/* A bag that can't be reserved has no cancel rule to read, except
               for the buyer who already holds one. */}
-          <RescueOfferDetails offer={offer} showCancel={offer.state === "available" || Boolean(reservation.order)} />
+          <RescueOfferDetails offer={offer} showCancel={offer.state === "available" || (Boolean(reservation.order) && !past)} />
           <MoreFromBusiness
             title={t("offer_page.more_from", { name: producer.name })}
             items={moreOffers}
@@ -175,7 +195,7 @@ function Shell({ t, children }) {
   );
 }
 
-/** Another day's bag, a mistyped id, or a business no longer listed. */
+/** Another day's bag (unless she reserved it), a mistyped id, or a business no longer listed. */
 function NotFound({ t }) {
   return (
     <Shell t={t}>

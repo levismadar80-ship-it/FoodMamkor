@@ -73632,7 +73632,7 @@
     },
     "/rescue/offers/{offer_id}": {
       "get": {
-        "description": "One of today's or tomorrow's bags, for its own page (MEH-3586). Public.\n\nA sold-out, cancelled or closed bag still answers, with `state` saying\nwhy; another day's bag, a test or unapproved business, or a town outside\nthe pilot answers 404 — the same set the list never shows.",
+        "description": "One of today's or tomorrow's bags, for its own page (MEH-3586). Public.\n\nA sold-out, cancelled or closed bag still answers, with `state` saying\nwhy; another day's bag, a test or unapproved business, or a town outside\nthe pilot answers 404 — the same set the list never shows. MEH-4118: a\nbag from the past week still answers the signed-in buyer who reserved it.",
         "operationId": "get_offer_rescue_offers__offer_id__get",
         "parameters": [
           {
@@ -73668,6 +73668,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Get Offer",
         "tags": [
           "rescue"
@@ -73847,7 +73852,7 @@
     },
     "/rescue/orders/mine": {
       "get": {
-        "description": "The caller's own live reservations on today's and tomorrow's bags\n(MEH-2680, MEH-3702).\n\nOnly the caller's rows, only today's and tomorrow's offers (Israel date), only\n`reserved` / `handed` / `no_show` (the page says the reservation is\nclosed); a buyer's own cancel has nothing left to say. Carries the same fields as the\nreservation response, so the confirmation renders from either without a\nsecond shape.\n\nMEH-2738: plus the reservations the BUSINESS cancelled, flagged\n`cancelled_by_business`, so the page can say so instead of silently\ndropping the code. See `_business_cancelled_ids` for how they are told\napart from a buyer's own cancel without a column for it.",
+        "description": "The caller's own live reservations on today's and tomorrow's bags\n(MEH-2680, MEH-3702).\n\nOnly the caller's rows, only today's and tomorrow's offers (Israel date) and\nthe past week's (MEH-4118), only\n`reserved` / `handed` / `no_show` (the page says the reservation is\nclosed); a buyer's own cancel has nothing left to say. Carries the same fields as the\nreservation response, so the confirmation renders from either without a\nsecond shape.\n\nMEH-2738: plus the reservations the BUSINESS cancelled, flagged\n`cancelled_by_business`, so the page can say so instead of silently\ndropping the code. See `_business_cancelled_ids` for how they are told\napart from a buyer's own cancel without a column for it.",
         "operationId": "list_my_reservations_rescue_orders_mine_get",
         "responses": {
           "200": {

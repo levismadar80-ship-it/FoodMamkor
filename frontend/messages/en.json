@@ -14461,6 +14461,8 @@
     "faq_missed_a": "Every new order sends you a message. If it is waiting for your approval and you have not answered, a reminder comes after {remindHours} hours. Such an order with no answer within {answerHours} hours, or {customAnswerHours} hours for a custom request such as a cake for an event, is cancelled. The customer sees it on their order page, and also gets a message unless they asked not to get messages.",
     "faq_no_show_q": "A customer didn't come. What do I do?",
     "faq_no_show_a": "Tap “The customer did not come” and confirm. A customer who doesn't come {noShowLimit, plural, one {once} other {# times}} within {noShowDays} days can't order through the site with the same phone number for a while. A mark by your staff closes the order but doesn't count towards this block.",
+    "faq_problem_q": "What if a customer has a problem with an order?",
+    "faq_problem_a": "The customer writes directly to you, with the “Message the business” button on the order page. If you don't answer, there is also a link to us under the button.",
     "faq_cancel_q": "I need to cancel an order I already approved",
     "faq_cancel_a": "On the order, tap “Cancel the order”. You can write the customer a short explanation. The customer sees the cancellation and your explanation on their order page, and also gets a message unless they asked not to get messages.",
     "faq_delivery_q": "Can I deliver too?",
@@ -14810,6 +14812,7 @@
     }
   },
   "order_help": {
+    "title": "Problem with an order?",
     "write": "Message the business",
     "call": "Call the business",
     "no_answer": "No reply from the business? <link>Contact us</link>",
@@ -16229,7 +16232,6 @@
     "search_label": "Search questions and guides",
     "search_placeholder": "For example: delivery, cancel, orders",
     "order_problem": {
-      "title": "Problem with an order?",
       "lead": "Message the business first, with the button on your order page.",
       "body": "Have an account? Go to “<link>My orders</link>”.",
       "guest": "Ordered without an account? The link comes on WhatsApp when the business answers. No link? <link>Contact us</link>.",

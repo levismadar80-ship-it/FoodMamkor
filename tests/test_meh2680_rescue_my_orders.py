@@ -3,7 +3,7 @@ Module:   test_meh2680_rescue_my_orders
 Purpose:  A buyer can read back today's own reservations — the code they must
           say at the counter, the status, and whether they already reviewed —
           after leaving the page. Nobody else's, nothing cancelled, nothing
-          from another day.
+          older than the week its page stays open (MEH-4118).
 Related:  backend/app/routers/rescue.py (GET /rescue/orders/mine),
           frontend/components/rescue/RescueSection.jsx (restores from it)
 History:  MEH-2680 (creation) — staging 05/11: a reload lost the code, and the
@@ -15,6 +15,7 @@ History:  MEH-2680 (creation) — staging 05/11: a reload lost the code, and the
 
 from datetime import timedelta
 
+from app.services.rescue_reads import BAG_PAGE_DAYS_AFTER
 from app.utils.clock import israel_today
 from tests.conftest import auth_header, make_user
 from tests.test_rescue import _seed_offer, rescue_on, shop  # noqa: F401
@@ -100,6 +101,12 @@ class TestMine:
         yesterday = _seed_offer(
             db, shop["location"], date=israel_today() - timedelta(days=1)
         )
+        # MEH-4118: a week after the pickup the page closes to her too.
+        older = _seed_offer(
+            db,
+            shop["location"],
+            date=israel_today() - timedelta(days=BAG_PAGE_DAYS_AFTER + 1),
+        )
         # MEH-3702: tomorrow is now listed; the day after is the next one out.
         later = _seed_offer(
             db, shop["location"], date=israel_today() + timedelta(days=2)
@@ -110,6 +117,7 @@ class TestMine:
         free = next(c for c in ("7777", "6666", "5555", "4444") if c not in drawn)
         for offer_id, code, status in (
             (yesterday.id, "9999", "reserved"),
+            (older.id, "9998", "reserved"),
             (later.id, "8888", "reserved"),
             (today.id, free, "no_show"),
         ):
@@ -126,7 +134,6 @@ class TestMine:
 
         rows = client.get("/rescue/orders/mine", headers=auth_header(buyer)).json()
         # Her missed bag is listed too, so the page can say it is closed.
-        assert [(r["id"], r["status"]) for r in rows if r["status"] != "no_show"] == [
-            (kept["id"], "reserved")
-        ]
+        live = {r["pickup_code"] for r in rows if r["status"] != "no_show"}
+        assert live == {kept["pickup_code"], "9999"}
         assert [r["pickup_code"] for r in rows if r["status"] == "no_show"] == [free]

@@ -54,6 +54,7 @@ const readLinkedPart = () => (window.location.hash === "#business" ? "business" 
 /** @param {{ customers: Group[], business: Group[], guides: Guide[], guidesTitle: string }} props */
 export default function HelpClient({ customers, business, guides, guidesTitle }) {
   const t = useTranslations("help");
+  const tOrder = useTranslations("order_help");
   const tNav = useTranslations("nav.footer");
   const contact = useContactUs();
   const [query, setQuery] = useState("");
@@ -66,7 +67,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
   const shownBusiness = matching(business, query);
   const shownGuides = offersMatching(guides, query, (g) => [g.title, g.preview, guidesTitle]);
   const questions = size(shownCustomers) + size(shownBusiness);
-  const order = [{ title: t("order_problem.title"), body: `${t("order_problem.lead")} ${t.markup("order_problem.then_us", { link: (chunks) => chunks })}`, words: t("order_problem.words") }];
+  const order = [{ title: tOrder("title"), body: `${t("order_problem.lead")} ${t.markup("order_problem.then_us", { link: (chunks) => chunks })}`, words: t("order_problem.words") }];
   const showOrder = offersMatching(order, query, (o) => [o.title, o.body, o.words]).length > 0;
   const count = questions + shownGuides.length + (showOrder ? 1 : 0);
   const openOnly = searching && questions === 1;

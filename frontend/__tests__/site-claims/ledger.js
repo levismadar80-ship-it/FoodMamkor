@@ -76,7 +76,6 @@ export const SITE_CLAIMS = {
   "mcp_docs.sections.tools.item_get_site_info": { sha: "d0ce81b71b9a", claims: [{ says: "answers how the site works, the prices and the guides", check: "pytest:tests/test_meh4821_site_info_tool.py::test_the_prompt_and_the_tool_say_the_same" }, { says: "reads every guide", check: "pytest:tests/test_meh4821_site_info_tool.py::test_every_guide_offered_can_be_read" }] },
   "mcp_docs.sections.connect.item_antigravity": { sha: "7c79ce26071d", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
   "mcp_docs.sections.connect.item_antigravity_auth": { sha: "870c1c5a5e9a", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
-  "help.order_problem.title": { sha: "3ab087bb9c14", noClaim: "a question; the line under it carries the claims" },
   "help.order_problem.body": {
     sha: "816c24661082",
     claims: [

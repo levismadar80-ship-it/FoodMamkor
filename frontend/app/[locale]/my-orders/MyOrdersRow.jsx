@@ -7,6 +7,8 @@
  *           was ordered, the business and the date, then the kind and the
  *           status in plain text, linking to the item's own page. Only a
  *           status that is not the usual course is a pill (STANDS_OUT).
+ *           Under it «בעיה בהזמנה?», which opens the page at its button to
+ *           the business (MEH-4118).
  * Does NOT: decide which section a row is in or its order — lib/my-orders-merge.js.
  * Related:  app/[locale]/my-orders/MyOrdersClient.jsx (the list)
  * History:  MEH-3698 (creation); MEH-4066 (photo, what, status tag);
@@ -118,6 +120,10 @@ export default function MyOrdersRow({ row }) {
           </span>
         </span>
       </Link>
+      {row.problemHref && (
+        // Starts under the text, past the photo (w-14 + gap-3 + px-4).
+        <Link href={row.problemHref} className="ms-[5.25rem] me-4 mb-2 inline-flex min-h-touch items-center text-sm text-fg-muted text-link focus-ring rounded-sm" aria-label={`${tRoot("order_help.title")} ${title}`} data-testid="my-orders-problem">{tRoot("order_help.title")}</Link>
+      )}
     </li>
   );
 }

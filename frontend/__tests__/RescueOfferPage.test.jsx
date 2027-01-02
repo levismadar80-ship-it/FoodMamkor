@@ -37,6 +37,7 @@ function format(raw, values = {}) {
 }
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => {
     const t = (key, values) => format(lookup(ns ? `${ns}.${key}` : key), values);
     t.rich = (key) => lookup(ns ? `${ns}.${key}` : key);
@@ -531,5 +532,58 @@ describe("RescueOfferPage — the business's own account", () => {
     await renderWith(offer());
     expect(screen.getAllByTestId("rescue-reserve")).toHaveLength(1);
     expect(screen.queryByTestId("rescue-own-bag")).toBeNull();
+  });
+});
+
+// MEH-4118 (Sapir 2/1/2027): the page stays open to its buyer for a week.
+describe("RescueOfferPage — a bag from an earlier day", () => {
+  const pastOffer = (over = {}) => offer({ state: "ended", date: "2026-11-20", pickup_start: iso(-26 * HOUR), pickup_end: iso(-24 * HOUR), cancel_until: iso(-28 * HOUR), ...over });
+  const mine = (over = {}) => ({ id: "r1", offer_id: "o1", producer_id: "p1", date: "2026-11-20", status: "handed", pickup_code: "4821", price_agorot: 2500, qty: 1, pickup_start: iso(-26 * HOUR), pickup_end: iso(-24 * HOUR), cancel_until: iso(-28 * HOUR), reviewed: false, ...over });
+  beforeEach(() => { authUser = { id: "u1" }; });
+
+  it("collected: who to write to and the review, and nothing says «היום»", async () => {
+    fetchMyOrders.mockResolvedValue([mine()]);
+    await renderWith(pastOffer());
+    expect(await screen.findByTestId("order-problem")).toBeInTheDocument();
+    expect(await screen.findByTestId("rescue-confirmation")).toBeInTheDocument();
+    expect(screen.getByTestId("rescue-offer-pickup").textContent).not.toContain("היום");
+    expect(screen.getByTestId("rescue-offer-pickup").textContent).toContain("20.11.2026");
+  });
+
+  it("never marked by the business: the help, with no code, calendar or cancel", async () => {
+    fetchMyOrders.mockResolvedValue([mine({ status: "reserved" })]);
+    await renderWith(pastOffer());
+    await screen.findByTestId("rescue-offer-reserved");
+    expect(screen.getByTestId("order-problem")).toBeInTheDocument();
+    expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
+    expect(screen.queryByTestId("rescue-offer-add-to-calendar")).toBeNull();
+  });
+
+  it("cancelled by the business: says so without «היום», with the help under it", async () => {
+    fetchMyOrders.mockResolvedValue([mine({ status: "cancelled", cancelled_by_business: true })]);
+    await renderWith(pastOffer({ state: "cancelled" }));
+    const notice = await screen.findByTestId("rescue-business-cancelled");
+    expect(notice.textContent).toContain(lookup("my_orders.bag_status.cancelled_by_business"));
+    expect(notice.textContent).not.toContain("היום");
+    expect(screen.getByTestId("order-problem")).toBeInTheDocument();
+  });
+
+  it("not found as a guest, then asked again once she is known", async () => {
+    authUser = null;
+    fetchOffer.mockResolvedValue(null);
+    const { rerender } = render(<RescueOfferPage offerId="o1" />);
+    await screen.findByTestId("rescue-offer-not-found");
+    authUser = { id: "u1" };
+    fetchOffer.mockResolvedValue(pastOffer());
+    rerender(<RescueOfferPage offerId="o1" />);
+    expect(await screen.findByTestId("rescue-offer-page")).toBeInTheDocument();
+    expect(fetchOffer).toHaveBeenCalledTimes(2);
+  });
+
+  it("not hers either: one more read, then «לא נמצא», no loop", async () => {
+    fetchOffer.mockResolvedValue(null);
+    render(<RescueOfferPage offerId="o1" />);
+    await screen.findByTestId("rescue-offer-not-found");
+    expect(fetchOffer).toHaveBeenCalledTimes(1);
   });
 });

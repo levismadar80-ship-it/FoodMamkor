@@ -60,6 +60,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail  # MEH-1943
 from app.auth import (
     get_current_user,
+    get_current_user_optional,
     require_admin,
     require_producer,
     require_verified_email,
@@ -284,15 +285,21 @@ def get_offer(
     request: Request,
     offer_id: UUID,
     db: Session = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
 ) -> RescueOfferDetailOut | dict[str, Any]:
     """One of today's or tomorrow's bags, for its own page (MEH-3586). Public.
 
     A sold-out, cancelled or closed bag still answers, with `state` saying
     why; another day's bag, a test or unapproved business, or a town outside
-    the pilot answers 404 — the same set the list never shows.
+    the pilot answers 404 — the same set the list never shows. MEH-4118: a
+    bag from the past week still answers the signed-in buyer who reserved it.
     """
     row = offer_detail(
-        db, offer_id=offer_id, today=israel_today(), pilot=rescue_cities()
+        db,
+        offer_id=offer_id,
+        today=israel_today(),
+        pilot=rescue_cities(),
+        buyer_id=viewer.id if viewer else None,
     )
     if row is None:
         raise HTTPException(
@@ -371,7 +378,8 @@ def list_my_reservations(
     """The caller's own live reservations on today's and tomorrow's bags
     (MEH-2680, MEH-3702).
 
-    Only the caller's rows, only today's and tomorrow's offers (Israel date), only
+    Only the caller's rows, only today's and tomorrow's offers (Israel date) and
+    the past week's (MEH-4118), only
     `reserved` / `handed` / `no_show` (the page says the reservation is
     closed); a buyer's own cancel has nothing left to say. Carries the same fields as the
     reservation response, so the confirmation renders from either without a

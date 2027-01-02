@@ -5,7 +5,7 @@
  * that cannot be read, or has no channel, leaves the line to us. Real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider, createTranslator } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -137,6 +137,36 @@ describe("OrderProblemHelp", () => {
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
     expect(screen.queryByTestId("order-problem-report")).toBeNull();
     expect(screen.getByTestId("order-problem").textContent).toBe(words("us_only"));
+  });
+
+  // Sapir 2/1/2027: «כן, הכול» to the return date of a business on vacation.
+  it("a business on vacation says when it is back, above its button; an open one says nothing", async () => {
+    const button = await open({ availability_state: "on_vacation", vacation_until: "2099-05-01" });
+    const line = screen.getByTestId("order-sheet-vacation");
+    expect(line.textContent).toMatch(/^בחופשה · חוזרים ב־.*\d/);
+    expect(Boolean(line.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it("an open business: no vacation line", async () => {
+    await open();
+    expect(screen.queryByTestId("order-sheet-vacation")).toBeNull();
+  });
+
+  it("from «ההזמנות שלי» (?help=1) it comes into view and takes the focus; otherwise it stays put", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      await open();
+      expect(scroll).not.toHaveBeenCalled();
+      cleanup();
+      window.history.replaceState(null, "", "/order/1?help=1");
+      await open();
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("group", { name: H.title })).toHaveFocus();
+    } finally {
+      window.history.replaceState(null, "", "/");
+      delete Element.prototype.scrollIntoView;
+    }
   });
 
   it("a page that holds the business does not read it again", () => {

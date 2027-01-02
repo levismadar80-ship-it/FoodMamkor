@@ -64,10 +64,13 @@ const BAG_WORDS = { own: "offer_page.own_bag", cta: "offer_page.cta", barCta: "o
  *           (the shared AddToCalendarButton, MEH-3616).
  * History:  MEH-3586 (creation) · MEH-3570 (not-a-party line under the button) · MEH-3636 (add to calendar)
  *           · MEH-3702 (tomorrow's bag: its states and the business-cancel notice)
+ *           · MEH-4118 (`past`: who to write to after the day, with no code,
+ *           calendar or cancel; and the same help when her reservation closed)
  *
- * @param {{ offer: any, reservation: ReturnType<typeof import("@/lib/use-rescue-reservation").default> }} props
+ * @param {{ offer: any, reservation: ReturnType<typeof import("@/lib/use-rescue-reservation").default>, past?: boolean }} props
+ * `past`: an earlier day's bag; only the buyer who reserved it gets here.
  */
-export default function RescueOfferAction({ offer, reservation }) {
+export default function RescueOfferAction({ offer, reservation, past = false }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
   const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, missed, businessCancelled, mayHavePaid, reserve, cancel } = reservation;
@@ -88,7 +91,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   if (order) {
     return (
       <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
-        <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} justReserved={asked} />
+        <ReservedBag offer={offer} order={order} busy={busy} errorKey={errorKey} reviewed={reviewed} onReviewed={() => setReviewed(true)} onCancel={cancel} justReserved={asked} past={past} />
       </aside>
     );
   }
@@ -107,13 +110,16 @@ export default function RescueOfferAction({ offer, reservation }) {
   const off = offer.state === "cancelled";
   // No address on a cancelled bag, so a visitor with no notice of her own reads
   // the state above the dashed line: the line never opens the card.
-  const offSaid = off && !(cancelled || businessCancelled || missed);
-  const said = missed || (businessCancelled && off) || offSaid;
+  const offSaid = off && !past && !(cancelled || businessCancelled || missed);
+  // A past bag's texts about «today» are not true any more.
+  const said = past || missed || (businessCancelled && off) || offSaid;
   const p = offer.producer;
   const nav = bagNavLinks(offer);
+  // Her reservation is over with no code to show: money may still be owed.
+  const closed = past || missed || businessCancelled;
 
-  return (
-    <EntityTicket testId="rescue-offer-action" className="lg:row-span-2">
+  const ticket = (
+    <EntityTicket testId="rescue-offer-action" className={closed ? "" : "lg:row-span-2"}>
       <LoginPromptModal
         open={loginOpen}
         reason="rescue"
@@ -122,7 +128,7 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
-      <BagNotices reservation={reservation} refund={refund} offKey={offSaid ? (tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled : null} />
+      <BagNotices reservation={reservation} refund={refund} past={past} offKey={offSaid ? (tomorrow ? STATE_KEY_TOMORROW : STATE_KEY).cancelled : null} />
       {/* A cancelled bag: the notice says not to come, so no address. */}
       {!off && <BagFacts offer={offer} />}
       <TicketStub
@@ -141,7 +147,7 @@ export default function RescueOfferAction({ offer, reservation }) {
           <NotForReserving state={offer.state} tomorrow={tomorrow} said={said} />
         )}
         actions={[
-          !off && nav && <NavigateButton key="nav" look="action" links={nav} testId="rescue-ticket-nav" />,
+          !off && !past && nav && <NavigateButton key="nav" look="action" links={nav} testId="rescue-ticket-nav" />,
           available && offer.price_agorot > 0 && <SellerAction key="seller" load={() => loadBagSeller(offer.id)} testId="rescue-seller" />,
         ]}
       />
@@ -152,6 +158,19 @@ export default function RescueOfferAction({ offer, reservation }) {
       )}
     </EntityTicket>
   );
+  if (!closed) return ticket;
+  return (
+    <div className="space-y-4 lg:row-span-2">
+      {ticket}
+      <BagProblemHelp offer={offer} />
+    </div>
+  );
+}
+
+/** Who to write to about this bag. @param {{ offer: any, code?: string | null }} props */
+function BagProblemHelp({ offer, code = null }) {
+  const t = useTranslations("order_help");
+  return <OrderProblemHelp producerId={offer.producer?.id} kind="bag" message={t("bag_text", { code: code || "none" })} />;
 }
 
 /** When she pays, until when she may cancel, and who the seller is.
@@ -173,15 +192,16 @@ function ReserveTerms({ offer, errorKey }) {
 }
 
 /** What happened to her reservation, or to the bag.
- * @param {{ reservation: any, refund: import("react").ReactNode, offKey: string | null }} props */
-function BagNotices({ reservation, refund, offKey }) {
+ * @param {{ reservation: any, refund: import("react").ReactNode, offKey: string | null, past?: boolean }} props */
+function BagNotices({ reservation, refund, offKey, past = false }) {
   const t = useTranslations("rescue");
+  const tMine = useTranslations("my_orders.bag_status");
   const { cancelled, missed, businessCancelled, businessCancelledDay } = reservation;
   if (!(cancelled || businessCancelled || missed || offKey)) return null;
   return (
     <TicketNotices>
       {cancelled && <Notice as="p" role="status" ref={revealOnMount} data-testid="rescue-cancelled-notice">{t("section.cancelled")}{refund}</Notice>}
-      {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
+      {businessCancelled && <Notice as="p" tone="warning" role="status" data-testid="rescue-business-cancelled">{past ? tMine("cancelled_by_business") : t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
       {offKey && <Notice as="p" tone="warning" data-testid="rescue-offer-unavailable">{t(offKey)}</Notice>}
       {missed && <Notice as="p" tone="warning" role="status" data-testid="rescue-missed">{t("section.missed")}</Notice>}
     </TicketNotices>
@@ -212,14 +232,14 @@ function bagNavLinks(offer) {
 }
 
 /** The reserved bag: the confirmation and code, its calendar entry, and the review once it was handed.
- * @param {{ offer: any, order: any, busy: boolean, errorKey: any, reviewed: boolean, onReviewed: () => void, onCancel: () => any, justReserved: boolean }} props */
-function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCancel, justReserved }) {
+ * @param {{ offer: any, order: any, busy: boolean, errorKey: any, reviewed: boolean, onReviewed: () => void, onCancel: () => any, justReserved: boolean, past: boolean }} props */
+function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCancel, justReserved, past }) {
   const t = useTranslations("rescue");
-  const tHelp = useTranslations("order_help");
   const pickupLine = addressLine(offer.producer?.location_address, offer.producer?.location_city) || null;
   return (
     <div className="space-y-4" data-testid="rescue-offer-reserved">
-      <RescueConfirmation
+      {/* A past bag nobody marked: no code to say, no day to come. */}
+      {(!past || order.status === "handed") && <RescueConfirmation
         order={order}
         justReserved={justReserved}
         onCancel={onCancel}
@@ -241,10 +261,10 @@ function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCan
             }}
           />
         )}
-      />
+      />}
       <RescueErrorLine errorKey={errorKey} />
       {/* Above the review: someone with a complaint finds the door before she rates and leaves. */}
-      <OrderProblemHelp producerId={offer.producer?.id} kind="bag" message={tHelp("bag_text", { code: order.pickup_code || "none" })} />
+      <BagProblemHelp offer={offer} code={order.pickup_code} />
       {/* The review only once the business marked it handed (409 before). */}
       {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} goesPublic={order.review_goes_public} onDone={onReviewed} />}
       {reviewed && (

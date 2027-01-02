@@ -120,6 +120,13 @@ export function bagDay(date, today = israelToday()) {
 }
 
 /**
+ * MEH-4118: a bag of an earlier day, whose pickup is over. Its page opens only
+ * for the buyer who reserved it. A pickup still running past midnight is not
+ * past. @param {any} offer @param {string} today @param {Date} now
+ */
+export const isPastBag = (offer, today, now) => offer.date < today && new Date(offer.pickup_end) <= now;
+
+/**
  * The window and bags a routine puts up on a weekday: that weekday's own
  * `day_hours` row, or the routine's line (mirrors `plan_for` in
  * backend/app/schemas/rescue_schedule.py).

@@ -138,7 +138,7 @@ describe("/help", () => {
 
   it("an order that went wrong: one tap to «ההזמנות שלי», and the way without an account", async () => {
     await open();
-    const box = screen.getByRole("region", { name: he.help.order_problem.title });
+    const box = screen.getByRole("region", { name: he.order_help.title });
     expect(within(box).getByRole("link", { name: he.my_orders.title })).toHaveAttribute("href", "/my-orders");
     expect(box).toHaveTextContent("הקישור להזמנה מגיע בוואטסאפ כשבית העסק עונה.");
     // Sapir 2/1/2027: the business first; we are a link under it, on the order topic.
@@ -147,10 +147,10 @@ describe("/help", () => {
     expect(within(box).getByRole("link", { name: he.nav.footer.contact })).toHaveAttribute("href", "/contact?topic=order");
     for (const word of ["בעיה בהזמנה", "ביטול", "החזר"]) {
       search(word);
-      expect(screen.getByRole("region", { name: he.help.order_problem.title })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: he.order_help.title })).toBeInTheDocument();
     }
     search("רישיון");
-    expect(screen.queryByRole("region", { name: he.help.order_problem.title })).toBeNull();
+    expect(screen.queryByRole("region", { name: he.order_help.title })).toBeNull();
   });
 
   it("zero matches: says so and offers the contact form", async () => {

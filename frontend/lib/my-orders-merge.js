@@ -18,8 +18,13 @@
 
 import { parseNaiveUtc } from "@/lib/dates";
 import { groupBuyJoinState } from "@/lib/group-buy-join";
+import { addDays } from "@/lib/order-date";
+import { ORDER_HELP_PARAM } from "@/lib/order-help-link"; // MEH-4118
 import { statusWord } from "@/lib/parcel"; // MEH-4467
+import SHARED from "@/lib/server-constants.json";
 import { ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
+
+const RESCUE_PAGE_DAYS_AFTER = SHARED.rescue_page_days_after;
 
 /** An order in one of these is over: nothing more will happen to it. */
 export const ORDER_CLOSED = new Set(ORDER_CLOSED_STATUSES);
@@ -29,6 +34,7 @@ export const ORDER_CLOSED = new Set(ORDER_CLOSED_STATUSES);
  *   kind: "order" | "group_buy" | "bag",
  *   id: string,
  *   href: string,
+ *   problemHref: string | null,
  *   business: string,
  *   what: { name: string, more: number } | null,
  *   image: string | null,
@@ -39,6 +45,8 @@ export const ORDER_CLOSED = new Set(ORDER_CLOSED_STATUSES);
  * }} MyOrderRow
  * `when` is what the row prints (a Date, or a calendar day "YYYY-MM-DD");
  * `sortAt` is the same moment in ms, for ordering.
+ * MEH-4118: `problemHref` is the same page opened at «כתבו לבית העסק», or
+ * null where there is nothing to ask about yet, or that page has no such part.
  * MEH-4066: `what` is what was ordered — the first line's name and how many
  * more lines it has (null for a bag, which has no name of its own); `image`
  * is the business's first photo, or null.
@@ -61,6 +69,12 @@ function rescueDayNoonMs(day) {
   return new Date(`${day}T12:00:00Z`).getTime();
 }
 
+// Nothing was agreed yet, or ever, so there is no problem to write about.
+const NOT_AGREED = new Set(["pending", "change_proposed", "declined", "expired"]);
+
+/** The item's own page, opened at its «כתבו לבית העסק» (components/OrderProblemHelp.jsx). @param {string} href */
+const atHelp = (href) => `${href}?${ORDER_HELP_PARAM}=1`;
+
 /** @param {any} o @returns {MyOrderRow} */
 function orderRow(o) {
   const active = !ORDER_CLOSED.has(o.status);
@@ -70,6 +84,7 @@ function orderRow(o) {
   const at = new Date(active && o.slot_start ? o.slot_start : o.created_at);
   return {
     kind: "order", id: o.id, href: `/order/${o.id}`, business: o.producer_name,
+    problemHref: NOT_AGREED.has(o.status) ? null : atHelp(`/order/${o.id}`),
     what: orderWhat(o.items), image: o.producer_image_url ?? null,
     status: statusWord(o), when: at, sortAt: at.getTime(), active,
   };
@@ -86,6 +101,9 @@ function groupBuyStatus(gb, now) {
   return state === "open" && gb.full ? "full" : state;
 }
 
+/** The group went ahead: there is something to collect, or that was collected. */
+const GROUP_RAN = new Set(["funded", "fulfilled"]);
+
 /** @param {any} gb @param {Date} now @returns {MyOrderRow} */
 function groupBuyRow(gb, now) {
   // The schema requires a deadline; a value that does not parse still must
@@ -98,6 +116,7 @@ function groupBuyRow(gb, now) {
   const at = active && pickup ? pickup : deadline;
   return {
     kind: "group_buy", id: gb.id, href: `/group-buys/${gb.id}`,
+    problemHref: GROUP_RAN.has(gb.status) ? atHelp(`/group-buys/${gb.id}`) : null,
     // A group always has a title; the business name can be missing (MEH-4066:
     // then the row prints the title once, not twice).
     business: gb.producer_name || "", what: gb.title ? { name: gb.title, more: 0 } : null,
@@ -109,12 +128,15 @@ function groupBuyRow(gb, now) {
 /** @param {any} b @param {Date} now @param {string} today @returns {MyOrderRow} */
 function bagRow(b, now, today) {
   const active = b.status === "reserved" && new Date(b.pickup_end) > now;
-  // The bag's own page answers 404 for any day but today
-  // (rescue_reads.offer_detail), so another day's row opens the business —
-  // on purpose also for a bag still running past midnight.
-  const href = b.date === today ? `/rescue/${b.offer_id}` : `/producer/${b.producer_id}`;
+  // The bag's own page opens for its buyer until a week after the pickup, and
+  // not for one she cancelled herself (rescue_reads._page_days): then the row
+  // opens the business.
+  const hers = b.status !== "cancelled" || b.cancelled_by_business;
+  const ownPage = b.date === today || (hers && b.date >= addDays(today, -RESCUE_PAGE_DAYS_AFTER));
+  const href = ownPage ? `/rescue/${b.offer_id}` : `/producer/${b.producer_id}`;
   return {
     kind: "bag", id: b.id, href, business: b.producer_name, what: null,
+    problemHref: ownPage && hers ? atHelp(href) : null,
     image: b.producer_image_url ?? null,
     status: b.cancelled_by_business ? "cancelled_by_business" : b.status,
     when: b.date,

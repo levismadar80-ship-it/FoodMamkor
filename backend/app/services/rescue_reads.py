@@ -77,6 +77,35 @@ def reserve_days(today: date) -> tuple[date, date]:
     return today, today + timedelta(days=RESCUE_MAX_DAYS_AHEAD)
 
 
+# MEH-4118 (Sapir 2/1/2027): how many days after its pickup a bag's page still
+# opens for the buyer who reserved it, to write to the business or to rate.
+BAG_PAGE_DAYS_AFTER = 7
+
+
+def _still_hers() -> Any:
+    """A reservation its buyer still has something to do with: any but the one
+    she cancelled herself. Needs RescueOffer in the query."""
+    return RescueOrder.status.in_(("reserved", "handed", "no_show")) | (
+        (RescueOrder.status == "cancelled") & (RescueOffer.status == "cancelled")
+    )
+
+
+def _page_days(today: date, buyer_id: Any) -> Any:
+    """The days a bag's own page opens for: the listed ones for everybody, and
+    the past week's for a buyer who holds a reservation on that bag."""
+    first, last = reserve_days(today)
+    listed = RescueOffer.date.between(first, last)
+    if buyer_id is None:
+        return listed
+    held = exists().where(
+        RescueOrder.offer_id == RescueOffer.id,
+        RescueOrder.user_id == buyer_id,
+        _still_hers(),
+    )
+    since = first - timedelta(days=BAG_PAGE_DAYS_AFTER)
+    return or_(listed, and_(RescueOffer.date.between(since, last), held))
+
+
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """Great-circle km between two points.
 
@@ -407,7 +436,12 @@ def _allergens(offer: RescueOffer, typical: tuple[Any, Any]) -> dict[str, Any]:
 
 
 def offer_detail(
-    db: Session, *, offer_id: UUID, today: date, pilot: tuple[str, ...]
+    db: Session,
+    *,
+    offer_id: UUID,
+    today: date,
+    pilot: tuple[str, ...],
+    buyer_id: Any = None,
 ) -> dict[str, Any] | None:
     """One of today's bags, for its own page (MEH-3586). Public — no auth.
 
@@ -417,6 +451,9 @@ def offer_detail(
     the bag is gone, not a «not found». Everything the list hides for safety
     stays hidden here too — another day's bag, an unapproved or test business,
     a town outside the pilot — and those answer None (the router's 404).
+
+    `buyer_id` (MEH-4118): the signed-in reader. A bag from the past week
+    still answers the buyer who reserved it, and nobody else.
     """
     if not pilot:
         return None
@@ -430,7 +467,7 @@ def offer_detail(
         )
         .filter(
             RescueOffer.id == offer_id,
-            RescueOffer.date.between(*reserve_days(today)),
+            _page_days(today, buyer_id),
             *public_business_clauses(),
             pilot_town_clause(ProducerLocation.city, pilot),
         )
@@ -491,7 +528,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
     """The caller's own live reservations on today's bags (MEH-2680).
 
     Only the caller's rows, only today's and tomorrow's offers (Israel date,
-    MEH-3702), only
+    MEH-3702) and the past week's (MEH-4118: the bag's page stays open to her), only
     `reserved` / `handed` / `no_show` (the page says the reservation is
     closed); a buyer's own cancel has nothing left to say. Carries the same fields as the
     reservation response, so the confirmation renders from either without a
@@ -513,12 +550,10 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
         )
         .filter(
             RescueOrder.user_id == user_id,
-            RescueOffer.date.between(*reserve_days(today)),
-            (RescueOrder.status.in_(("reserved", "handed", "no_show")))
-            | (
-                (RescueOrder.status == "cancelled")
-                & (RescueOffer.status == "cancelled")
+            RescueOffer.date.between(
+                today - timedelta(days=BAG_PAGE_DAYS_AFTER), reserve_days(today)[1]
             ),
+            _still_hers(),
         )
         .order_by(RescueOrder.created_at.asc())
         .all()

@@ -63,6 +63,7 @@ function plain(key) {
 }
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => {
     const t = (key, values) => format(lookup(ns ? `${ns}.${key}` : key), values);
     t.rich = (key, values) => rich(lookup(ns ? `${ns}.${key}` : key), values);

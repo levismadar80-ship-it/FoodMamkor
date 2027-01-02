@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { addDays } from "@/lib/order-date";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
@@ -170,6 +171,33 @@ describe("MyOrdersClient", () => {
     expect(lines(row)).toEqual(["מאפיית ההצלה", "02.11.2026"]);
     expect(row).toHaveTextContent(copy.bag_status.handed);
     expect(row).toHaveAttribute("href", `/producer/${P}`);
+  });
+
+  // MEH-4118: its page stays open to the buyer for a week, to write about a problem or to rate.
+  it.each([
+    ["yesterday's", -1, {}, `/rescue/${id(4)}`],
+    ["a week ago, the last day", -7, {}, `/rescue/${id(4)}`],
+    ["eight days ago", -8, {}, `/producer/${P}`],
+    ["tomorrow's", 1, {}, `/rescue/${id(4)}`],
+    ["one she cancelled yesterday", -1, { status: "cancelled" }, `/producer/${P}`],
+  ])("a bag from %s opens the right page", async (_name, days, over, href) => {
+    serve({ bags: [bag(3, "handed", "מאפיית ההצלה", addDays(israelToday(), days), over)] });
+    mount();
+    expect(await screen.findByTestId("my-orders-row")).toHaveAttribute("href", href);
+    const problem = screen.queryByTestId("my-orders-problem");
+    expect(problem?.getAttribute("href") ?? null).toBe(href.startsWith("/rescue/") ? `${href}?help=1` : null);
+  });
+
+  it("«בעיה בהזמנה?» stands under what was agreed, and opens the page at its button", async () => {
+    serve({
+      orders: [order(1, "confirmed", "מאפיית השכונה", iso(NOW)), order(2, "pending", "הגבינה", iso(NOW))],
+      groupBuys: [groupBuy(3, "funded", "משק שפירא", iso(NOW + DAY)), groupBuy(4, "open", "משק כהן", iso(NOW + DAY))],
+    });
+    mount();
+    await screen.findAllByTestId("my-orders-row");
+    const links = screen.getAllByTestId("my-orders-problem");
+    expect(links.map((a) => a.getAttribute("href")).sort()).toEqual([`/group-buys/${id(3)}?help=1`, `/order/${id(1)}?help=1`].sort());
+    expect(links.map((a) => a.textContent)).toEqual(["בעיה בהזמנה?", "בעיה בהזמנה?"]);
   });
 
   it("a bag the business cancelled says so", async () => {

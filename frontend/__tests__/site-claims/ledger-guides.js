@@ -409,6 +409,14 @@ export const GUIDE_CLAIMS = {
       { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
     ],
   },
+  "orders_guide.faq_problem_q": { sha: "f8fbe9aec6d2", noClaim: "a question; the answer under it carries the claims" },
+  "orders_guide.faq_problem_a": {
+    sha: "2c59d125347d",
+    claims: [
+      { says: "the order page has a button that writes to the business", check: "vitest:__tests__/OrderProblemHelp.test.jsx::WhatsApp: the button is there at once, with the order in the message" },
+      { says: "and under it a link to us, for when it did not answer", check: "vitest:__tests__/OrderProblemHelp.test.jsx::us: the contact form, on the order topic and with the business" },
+    ],
+  },
   "orders_guide.faq_cancel_a": {
     sha: "2fbe6e41531b",
     claims: [
