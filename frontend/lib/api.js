@@ -30,6 +30,7 @@ export const UPLOAD_TIMEOUT_MS = 120000;
 import { addEmailLocale } from "./buyer-locale";
 import { oneTabAtATime } from "./one-tab";
 import { pagePaused } from "./page-in-use";
+import { whereItWaited } from "./request-wait";
 import { isSessionVerdict } from "./session-verdict";
 import { MAX_UPLOAD_BYTES, uploadTooLargeDetail } from "./upload-limits";
 import { noteWriteFailed, noteWriteSaved } from "./write-outcome";
@@ -344,6 +345,7 @@ api.interceptors.response.use(
           url: error.config?.url,
           method: error.config?.method,
           status,
+          ...whereItWaited(error),
         },
       });
     }
