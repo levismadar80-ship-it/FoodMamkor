@@ -179,8 +179,12 @@ describe("an event with places left", () => {
     ["today", 0, true],
     ["yesterday", -1, false],
   ])("%s", (_name, ahead, onOffer) => {
-    const said = JSON.stringify(buildEventJsonLd({ ...event, event_date: day(ahead) }));
-    expect(said.includes("https://schema.org/InStock")).toBe(onOffer);
+    const said = [];
+    JSON.stringify(buildEventJsonLd({ ...event, event_date: day(ahead) }), (key, value) => {
+      if (key === "availability") said.push(value);
+      return value;
+    });
+    expect(said).toEqual(onOffer ? ["https://schema.org/InStock"] : []);
   });
 });
 
